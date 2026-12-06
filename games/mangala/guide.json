@@ -102,8 +102,8 @@
         "tr": "Arkadaşımla oynayabilir miyim?"
       },
       "a": {
-        "en": "Yes. Create a room on ayvago.com and share the invite. Each of you sees your own pits at the bottom of the board.",
-        "tr": "Evet. ayvago.com'da bir oda kurup daveti paylaş. İkiniz de kendi kuyularınızı tahtanın altında görürsünüz."
+        "en": "Yes. Create a room on ayvago.com and share the invite. Each of you sees your own pits at the bottom of the board. Each move has 30 seconds; when the clock runs out, a random pit of yours with stones is sown for you, and if your friend's game stops answering 10 seconds past their clock, you win.",
+        "tr": "Evet. ayvago.com'da bir oda kurup daveti paylaş. İkiniz de kendi kuyularınızı tahtanın altında görürsünüz. Her hamle için 30 saniyen var; süre dolarsa senin yerine taşı olan rastgele bir kuyundaki taşlar dağıtılır, arkadaşının oyunu süresi dolduktan sonra 10 saniye daha yanıt vermezse sen kazanırsın."
       }
     }
   ]

@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { ArcadeScene, burst, shake, flash, popup, txt, t, rng, net, upper, isEasy, HudChip, hudChip, HUD_ROW_Y, HUD_ROW2_Y, HUD_GAP } from '@core';
+import { ArcadeScene, TurnClock, burst, shake, flash, popup, txt, t, rng, net, upper, isEasy, HudChip, hudChip, HUD_ROW_Y, HUD_ROW2_Y, HUD_GAP } from '@core';
 import { LEVELS, EASY_LEVELS, initial, legal, play, store, pitsOf, other, choose, isStore, type Board, type Side, type Result, type AiLevel } from './rules';
 import { makeStoneTextures, drawBoard } from './art';
 
@@ -60,6 +60,7 @@ export class PlayScene extends ArcadeScene {
   private moveNo = 0;
   private inbox: MoveMsg[] = [];
   private captured = 0;
+  private clock!: TurnClock;          // online: 30 s a move (src/core/turn-clock.ts)
 
   createGame(): void {
     const { width } = this.scale;
@@ -105,6 +106,8 @@ export class PlayScene extends ArcadeScene {
     this.status = new TurnChip(this, width / 2, 290, { align: 'center', size: 26, height: 52, minWidth: 200, depth: 30 }).setText('');
     this.rivalChip = hudChip(this, width / 2, this.online ? HUD_ROW_Y : HUD_ROW2_Y, { align: 'center', color: '#f0c890' });
     this.streakChip = hudChip(this, width / 2, HUD_ROW2_Y, { align: 'center', color: '#ffd23f' }).setVisible(!this.online);
+    // online: the move clock on the second row (where the streak sits offline)
+    this.clock = new TurnClock(this, { x: width / 2, y: HUD_ROW2_Y, tick: 'move', onTimeout: () => this.autoMove() });
     this.banner = txt(this, width / 2, MID, '', { title: true, size: 48, strokeThickness: 10 }).setDepth(60).setVisible(false);
 
     const rival = this.online ? clip(net.peerName || t('opponent'), 14) : t('cpu');
@@ -255,11 +258,13 @@ export class PlayScene extends ArcadeScene {
       if (!opts.includes(this.cur)) this.cur = opts[0];
       this.placeCursor();
       this.showMarks();
+      this.clock.start(true);
     } else {
       this.state = 'ai';
       this.cursor.setVisible(false);
       this.marks.clear();
       this.status.setText(this.online ? t('theirTurn') : t('aiTurn')).setColor('#7fd8ff');
+      this.clock.start(false);
       if (this.online) this.takeRemote();
       else this.time.delayedCall(rng.int(450, 800), () => this.aiMove());
     }
@@ -299,6 +304,15 @@ export class PlayScene extends ArcadeScene {
     this.pick(i);
   }
 
+  /** Online: my move clock ran out, so a random pit with stones is sown for me. */
+  private autoMove(): void {
+    if (this.state !== 'player' || this.isOver) return;
+    const opts = legal(this.board, this.mine);
+    if (!opts.length) return;
+    this.cur = rng.pick(opts);
+    this.pick(this.cur);
+  }
+
   private pick(i: number): void {
     if (this.state !== 'player' || this.isOver) return;
     if (!pitsOf(this.mine).includes(i)) return;
@@ -314,6 +328,7 @@ export class PlayScene extends ArcadeScene {
 
   private move(side: Side, pit: number): void {
     this.state = 'busy';
+    this.clock.hold();
     this.moveNo++;
     this.cursor.setVisible(false);
     this.marks.clear();
@@ -470,6 +485,7 @@ export class PlayScene extends ArcadeScene {
   private finish(): void {
     if (this.isOver) return;
     this.state = 'busy';
+    this.clock.hold();
     this.cursor.setVisible(false);
     this.marks.clear();
     const me = this.board[store(this.mine)], them = this.board[store(other(this.mine))];
@@ -508,8 +524,9 @@ export class PlayScene extends ArcadeScene {
     });
   }
 
-  updateGame(): void {
-    /* turn-based: driven by input, timers and tweens */
+  updateGame(_time: number, delta: number): void {
+    // turn-based: everything else is driven by input, timers and tweens
+    this.clock.update(delta);
   }
 }
 

@@ -6,7 +6,7 @@ orientation: portrait
 structure: match
 modes: [vs-ai, online-2p]
 win: Solo has no win (the run ends after two lost games); online, more stones in your store than the opponent's when a side runs empty.
-ends_when: Solo, the second lost game; online, one game won, lost or drawn, or the opponent leaving.
+ends_when: Solo, the second lost game; online, one game won, lost or drawn, the opponent leaving or timing out.
 won_flag: sometimes
 levels: 6 AI rivals (3 in Easy), the last repeats until the run ends
 session: 10–25 min solo (games of 3–5 min, a run of 3–6 games); 3–5 min online
@@ -36,9 +36,9 @@ compared → next game with the start swapped.
 ## Controls
 
 - **Touch / mouse:** tap or click one of your six pits on the bottom row; tapping a rival pit shows
-  "Not your pit" (`games/mangala/PlayScene.ts:117-124, 276-289`).
+  "Not your pit" (`games/mangala/PlayScene.ts:120-127, 292-305`).
 - **Keyboard:** ← → or A / D cycle between your pits that hold stones; Space / Enter / Z / ↑ / W sow
-  the selected pit (`PlayScene.ts:126-137`). Esc or P pauses solo games.
+  the selected pit (`PlayScene.ts:129-140`). Esc or P pauses solo games.
 - A hint line and a one-line rules reminder sit under the board.
 
 ## Rules and mechanics
@@ -58,10 +58,19 @@ All rules are pure functions in `games/mangala/rules.ts`.
 - **Game end:** after any move, if either side's six pits are empty (the mover's side is checked
   first), the game is over and the side that ran out takes every stone left on the other side
   (`rules.ts:101-113`). More stones in store wins; 24–24 is a draw. If a side ever has no legal move
-  on its turn, the game also ends (`PlayScene.ts:249`).
+  on its turn, the game also ends (`PlayScene.ts:252`).
 - **Colours / first move:** solo, the player opens odd games and the CPU even ones
-  (`PlayScene.ts:240`); online, `net.starter` moves first and each player sees their own pits at the
+  (`PlayScene.ts:243`); online, `net.starter` moves first and each player sees their own pits at the
   bottom.
+- **Online move clock** (`TurnClock`, `src/core/turn-clock.ts`; set up at `PlayScene.ts:110`): each
+  move has 30 s, shown on both screens as a bar and seconds in a chip on the second HUD row (it ticks
+  in the last 5 s of the player's own move). It starts when a turn begins (`nextTurn`,
+  `PlayScene.ts:261`, `:267`), including the extra turn after the last stone lands in the store, and
+  holds while the stones are sown and captured (`move`, `PlayScene.ts:331`) and once the game is
+  decided (`finish`, `PlayScene.ts:488`). When it runs out on the mover's own screen, their game sows
+  a random pit that holds stones and sends it like any move (`autoMove`, `PlayScene.ts:308`). The
+  waiting screen lets the clock run on; 10 s after it ran out with no move (the other game is not
+  running, e.g. a frozen background tab) the waiting player wins (see How a round ends).
 - **AI** (`rules.ts:119-180`): alpha-beta minimax over store difference × 10 plus stones on side, with a
   "slip" chance of playing a random legal pit. Normal ladder: Rookie (depth 1, slip 40%), Amateur
   (2, 20%), Café Champ (3, 10%), Tough (4, 4%), Master (6, 0), Mangala Grandmaster (8, 0). Easy:
@@ -70,17 +79,23 @@ All rules are pure functions in `games/mangala/rules.ts`.
 
 ## How a round ends
 
-- **Solo, game won / drawn / lost:** `finish()` compares the stores (`games/mangala/PlayScene.ts:470-509`).
+- **Solo, game won / drawn / lost:** `finish()` compares the stores (`games/mangala/PlayScene.ts:485-525`).
   A win scores and promotes the rival (capped at the last level); a draw scores 50; a loss costs a
   life. The next game starts about 3 s later.
 - **Solo, run over (loss):** lives reach 0 → `this.endGame({ delay: 2400 })`
-  (`games/mangala/PlayScene.ts:501`). Default title "GAME OVER" / "OYUN BİTTİ", `win` false. This is
+  (`games/mangala/PlayScene.ts:517`). Default title "GAME OVER" / "OYUN BİTTİ", `win` false. This is
   the only way a solo run ends, so a solo run never reports a win.
 - **Online, one game:** `this.endGame({ win, draw, title: draw ? t('draw') : win ? t('youWin') :
-  t('youLose'), delay: 2400 })` (`games/mangala/PlayScene.ts:491`). `win: true` when the player's store
+  t('youLose'), delay: 2400 })` (`games/mangala/PlayScene.ts:507`). `win: true` when the player's store
   holds more; titles "YOU WIN!", "YOU LOSE", "DRAW". The host can offer a rematch.
 - **Online, opponent leaves:** the core ends with `win: true` and "Your opponent left"
   (`src/core/ArcadeScene.ts:95`).
+- **Online, opponent timed out:** no move comes `PEER_GRACE` (10 s) after the opponent's 30 s move
+  clock ran out: the waiting screen's `TurnClock` calls the core's `claimTimeout()`
+  (`src/core/ArcadeScene.ts:221`), which sends `__timeout` and ends with `win: true` and "Opponent
+  timed out" / "Rakibin süresi doldu". The other game ends its round with `win: false` and "Your time
+  ran out" / "Süren doldu" when the message reaches it (`src/core/ArcadeScene.ts:124`), e.g. when a
+  frozen background tab comes back.
 - **Other:** quitting from the pause menu (solo only).
 - **Win reachable?** Only online; solo is an endless ladder that ends at the second lost game.
 - **Ads:** no `ads` block in `main.ts`: no rewarded continue, no 2× reward.
@@ -89,15 +104,15 @@ All rules are pure functions in `games/mangala/rules.ts`.
 
 Each solo win moves the rival up one level (six in Normal, three in Easy); the HUD shows the rival's
 name, level, lives and streak. Easy / Normal on the menu (`difficulty: true`) swaps the ladder
-(`PlayScene.ts:72`). Nothing persists between runs except the best score.
+(`PlayScene.ts:73`). Nothing persists between runs except the best score.
 
 ## Scoring and records
 
 - Every stone that reaches the player's store, by sowing, capture or the final sweep, scores 5
-  (`gain`, `PlayScene.ts:335-341`).
+  (`gain`, `PlayScene.ts:350-356`).
 - Solo won game: `100 × (level + 1) + 10 × (my store − theirs) + 25 × streak`; draw: 50
-  (`PlayScene.ts:496-499`).
-- Online win: `200 + 10 × margin` on top of the stone points (`PlayScene.ts:489`); the platform keeps
+  (`PlayScene.ts:512-515`).
+- Online win: `200 + 10 × margin` on top of the stone points (`PlayScene.ts:505`); the platform keeps
   online match scores off the leaderboard.
 - The run's total is the score sent in GHA_END; higher is better; Easy runs do not set the best.
 
@@ -105,7 +120,9 @@ name, level, lives and streak. Easy / Normal on the menu (`difficulty: true`) sw
 
 - **Solo vs AI**, Easy / Normal.
 - **Online 2-player** (`"multiplayer": true`): one game per match, moves sent as `{ p, n }` with a move
-  counter, illegal or stale messages ignored (`PlayScene.ts:139-146, 271-278`). No pause online.
+  counter, illegal or stale messages ignored (`PlayScene.ts:142-148, 283-290`). No pause online; each
+  move has a 30 s clock. A player who leaves, or whose game stops answering 10 s past the clock, hands
+  the other a win.
 
 ## Content
 

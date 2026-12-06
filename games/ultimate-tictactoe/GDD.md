@@ -6,7 +6,7 @@ orientation: portrait
 structure: endless
 modes: [vs-ai, online-2p]
 win: Solo has none (rounds repeat until 3 lives are lost); online, three small boards in a line.
-ends_when: Solo, the third lost round; online, one round (win, loss or draw) or the opponent leaving.
+ends_when: Solo, the third lost round; online, one round (win, loss or draw), the opponent leaving or timing out.
 won_flag: sometimes
 levels: endless (rival ladder of 6 levels, 3 on Easy)
 session: 6–15 min solo (a round is 40–60 moves, 1.5–3 min; three lost rounds end it); 2–4 min online
@@ -37,8 +37,8 @@ three rounds. Online: win the single round. Over many rounds: a higher best scor
 ## Controls
 
 - **Touch / mouse:** tap an empty square on a glowing board; with a mouse, hovering shows a ghost
-  mark (`PlayScene.ts:131-142`).
-- **Keyboard:** arrows or WASD move the cursor, Space, Enter or Z play (`PlayScene.ts:144-148`).
+  mark (`PlayScene.ts:134-145`).
+- **Keyboard:** arrows or WASD move the cursor, Space, Enter or Z play (`PlayScene.ts:147-151`).
   Esc or P pauses (solo).
 - **Gamepad:** the house mapping (d-pad moves, A plays).
 
@@ -52,8 +52,18 @@ three rounds. Online: win the single round. Over many rounds: a higher best scor
 - **Round result** (`rules.ts:61-72`): three claimed boards in a line win; when every board is closed
   with no line the round is a draw.
 - **Sides (solo):** odd rounds you are X and move first, even rounds O and the rival opens
-  (`PlayScene.ts:239`). Online, the round's starter is X.
-- **Rival AI** (`rules.ts:99-113`, `PlayScene.ts:308-345`, `:462-475`): Monte Carlo tree search run
+  (`PlayScene.ts:242`). Online, the round's starter is X.
+- **Online move clock** (`TurnClock`, `src/core/turn-clock.ts`; set up at `PlayScene.ts:119`): each
+  move has 30 s, shown on both screens as a bar and seconds in a chip on the second HUD row (it ticks
+  in the last 5 s of the player's own move). It starts when a turn begins (`setTurn`,
+  `PlayScene.ts:271`, `:277`), holds while a mark is placed and a small board closes (`place`,
+  `PlayScene.ts:365`) and hides once the round is decided, where the round banner takes its row
+  (`finish`, `PlayScene.ts:412`). When it runs out on the mover's own screen, their game marks a
+  random legal cell (inside the board they were sent to, or any open board when sent to a closed
+  one) and sends it like any move (`autoMove`, `PlayScene.ts:314`). The waiting screen lets the
+  clock run on; 10 s after it ran out with no move (the other game is not running, e.g. a frozen
+  background tab) the waiting player wins (see How a round ends).
+- **Rival AI** (`rules.ts:99-113`, `PlayScene.ts:323-360`, `:479-493`): Monte Carlo tree search run
   in a Web Worker (`ai-worker.ts`, `ai-client.ts`, the Nine Men's Morris client) for the level's whole
   budget, off the frame, so every level really searches its time. It first takes any move that wins
   the round outright (`tactical`), then the search's best move, and with a level's "slip" chance
@@ -68,14 +78,20 @@ three rounds. Online: win the single round. Over many rounds: a higher best scor
 ## How a round ends
 
 - **Solo loss (the only solo end):** losing the third round calls `endGame({ delay: 2200 })` at
-  `PlayScene.ts:441` without `win`; the result screen shows the default GAME OVER. Won and drawn
+  `PlayScene.ts:458` without `win`; the result screen shows the default GAME OVER. Won and drawn
   rounds do not end the session.
 - **Online win / loss / draw:** every online round ends the match after one round with
-  `endGame({ win, title, draw, delay: 2200 })` at `PlayScene.ts:422`: `win: true` and YOU WIN! when
+  `endGame({ win, title, draw, delay: 2200 })` at `PlayScene.ts:439`: `win: true` and YOU WIN! when
   your line completes, YOU LOSE for the opponent's, DRAW when every board closes without a line.
   The host can then call a rematch.
 - **Online, opponent leaves:** the core ends the match as a win titled "Your opponent left"
   (`src/core/ArcadeScene.ts:95`).
+- **Online, opponent timed out:** no move comes `PEER_GRACE` (10 s) after the opponent's 30 s move
+  clock ran out: the waiting screen's `TurnClock` calls the core's `claimTimeout()`
+  (`src/core/ArcadeScene.ts:221`), which sends `__timeout` and ends with `win: true` and "Opponent
+  timed out" / "Rakibin süresi doldu". The other game ends its round with `win: false` and "Your time
+  ran out" / "Süren doldu" when the message reaches it (`src/core/ArcadeScene.ts:124`), e.g. when a
+  frozen background tab comes back.
 - **Other:** quitting from the pause menu (solo).
 
 Solo has no win state: it is endless and always ends in a loss (`win: false`), so `won_flag` is only
@@ -90,21 +106,22 @@ ranked. Nothing carries over between sessions except the best score.
 
 ## Scoring and records
 
-Solo (`PlayScene.ts:386`, `:427`, `:437`):
+Solo (`PlayScene.ts:402`, `:444`, `:454`):
 
 - Each small board you claim: 10 x rival level.
 - Each round you win: 100 x rival level + 5 x max(0, 40 − your moves) + 25 x streak.
 - Each drawn round: 30.
 
 The session total (higher is better) is reported in GHA_END and kept as the best. Online the score is
-set to 100 + 5 per move under 40 for a win, 25 for a draw, 0 for a loss (`PlayScene.ts:416-419`);
+set to 100 + 5 per move under 40 for a win, 25 for a draw, 0 for a loss (`PlayScene.ts:433-436`);
 online results stay off the leaderboards.
 
 ## Modes
 
 - **Solo vs the rival:** Easy or Normal, endless rounds, 3 lives.
-- **Online 2 players:** one round per match; moves are sent as messages (`PlayScene.ts:151`,
-  `:304`); the HUD shows the opponent's name; the host offers a rematch.
+- **Online 2 players:** one round per match; moves are sent as messages (`PlayScene.ts:154`,
+  `:309`); each move has a 30 s clock; the HUD shows the opponent's name; the host offers a rematch.
+  A player who leaves, or whose game stops answering 10 s past the clock, hands the other a win.
 
 ## Content
 

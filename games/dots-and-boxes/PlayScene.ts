@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { ArcadeScene, burst, shake, flash, popup, txt, t, rng, net, isEasy, HudChip, hudChip, HUD_ROW_Y, HUD_ROW2_Y, HUD_GAP } from '@core';
+import { ArcadeScene, TurnClock, burst, shake, flash, popup, txt, t, rng, net, isEasy, HudChip, hudChip, HUD_ROW_Y, HUD_ROW2_Y, HUD_GAP } from '@core';
 import { B, LINES, BOXES, LEVELS, EASY_LEVELS, choose, completes, isH, hLine, vLine, type Level } from './ai';
 
 const CELL = 120;
@@ -37,6 +37,7 @@ export class PlayScene extends ArcadeScene {
   private online = false;
   private moveNo = 0;
   private inbox: LineMsg[] = [];
+  private clock!: TurnClock;          // online: 30 s a move (src/core/turn-clock.ts)
 
   createGame(): void {
     const { width } = this.scale;
@@ -78,6 +79,8 @@ export class PlayScene extends ArcadeScene {
     this.status = new TurnChip(this, width / 2, 206, { align: 'center', size: 26, height: 52, minWidth: 200, depth: 30 }).setText('');
     this.rivalChip = hudChip(this, width / 2, this.online ? HUD_ROW_Y : HUD_ROW2_Y, { align: 'center', color: '#9aa4ff' });
     this.streakChip = hudChip(this, width / 2, HUD_ROW2_Y, { align: 'center', color: '#ffd23f' }).setVisible(!this.online);
+    // online: the move clock on the second row (where the streak sits offline)
+    this.clock = new TurnClock(this, { x: width / 2, y: HUD_ROW2_Y, tick: 'move', onTimeout: () => this.autoLine() });
     this.banner = txt(this, width / 2, BY + S / 2, '', { title: true, size: 50, strokeThickness: 10 }).setDepth(40).setVisible(false);
 
     // score panel
@@ -224,11 +227,13 @@ export class PlayScene extends ArcadeScene {
       this.status.setIcon('mark-me', undefined, 26).icon?.setTint(ME);
       if (this.online && this.moveNo > 0 && !again && was !== 'player') this.sfx('turn', { volume: 0.45 });
       this.setHover(this.hover);
+      this.clock.start(true);
       return;
     }
     this.hoverBar.setVisible(false);
     this.status.setText(this.online ? t('theirTurn') : t('aiTurn')).setColor(THEM_S);
     this.status.setIcon('mark-them', undefined, 26).icon?.setTint(THEM);
+    this.clock.start(false);
     if (this.online) this.takeRemote();
     else this.time.delayedCall(again ? rng.int(260, 420) : rng.int(420, 700), () => this.aiMove());
   }
@@ -241,6 +246,15 @@ export class PlayScene extends ArcadeScene {
     }
     if (this.online) net.send('ln', { l, n: this.moveNo } satisfies LineMsg);
     this.draw(l, 1);
+  }
+
+  /** Online: my move clock ran out, so a random free line is drawn for me. */
+  private autoLine(): void {
+    if (this.state !== 'player' || this.isOver) return;
+    const open = [...Array(LINES).keys()].filter((l) => !this.lines[l]);
+    if (!open.length) return;
+    this.setHover(rng.pick(open));
+    this.playerLine(this.hover);
   }
 
   /** The AI at the current level (take chance, safe-line preference, giveaway care, chain control, endgame). */
@@ -260,6 +274,7 @@ export class PlayScene extends ArcadeScene {
     this.lines[l] = 1;
     this.moveNo++;
     this.state = 'busy';
+    this.clock.hold();
     this.hoverBar.setVisible(false);
     const [x1, y1, x2, y2] = this.ends(l);
     const color = who === 1 ? ME : THEM;
@@ -318,6 +333,7 @@ export class PlayScene extends ArcadeScene {
   private finishRound(): void {
     if (this.isOver) return;
     this.state = 'busy';
+    this.clock.hold();
     this.status.setText('');
     this.hoverBar.setVisible(false);
     const me = this.count(1), them = this.count(2);
@@ -367,8 +383,9 @@ export class PlayScene extends ArcadeScene {
     this.time.delayedCall(700, () => { if (!this.isOver) this.startRound(); });
   }
 
-  updateGame(): void {
-    /* turn-based: driven by input, timers and tweens */
+  updateGame(_time: number, delta: number): void {
+    // turn-based: everything else is driven by input, timers and tweens
+    this.clock.update(delta);
   }
 }
 

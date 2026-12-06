@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { ArcadeScene, burst, shake, flash, popup, txt, t, rng, net, isEasy, HudChip, hudChip, HUD_ROW_Y, HUD_ROW2_Y, HUD_GAP } from '@core';
+import { ArcadeScene, TurnClock, burst, shake, flash, popup, txt, t, rng, net, isEasy, HudChip, hudChip, HUD_ROW_Y, HUD_ROW2_Y, HUD_GAP } from '@core';
 import { State, newState, play, legal, isLegal, winLine, Mcts, LEVELS, EASY_LEVELS, tactical, type AiLevel } from './rules';
 import { think, nextToken } from './ai-client';
 
@@ -68,6 +68,7 @@ export class PlayScene extends ArcadeScene {
   private dots = 0;
   /** Id of the AI request this turn waits for (answers to older ones are dropped). */
   private aiToken = 0;
+  private clock!: TurnClock;          // online: 30 s a move (src/core/turn-clock.ts)
 
   createGame(): void {
     const { width } = this.scale;
@@ -114,6 +115,8 @@ export class PlayScene extends ArcadeScene {
     this.status = new TurnChip(this, width / 2, 200, { align: 'center', size: 26, height: 52, minWidth: 300, depth: 30 }).setText('');
     this.rivalChip = hudChip(this, width / 2, this.online ? HUD_ROW_Y : HUD_ROW2_Y, { align: 'center', color: '#c9c3ff' });
     this.streakChip = hudChip(this, width / 2, HUD_ROW2_Y, { align: 'center', color: '#ffd23f' }).setVisible(!this.online);
+    // online: the move clock on the second row (where the streak sits offline)
+    this.clock = new TurnClock(this, { x: width / 2, y: HUD_ROW2_Y, tick: 'move', onTimeout: () => this.autoMove() });
     this.banner = txt(this, width / 2, 140, '', { title: true, size: 46, strokeThickness: 10 }).setDepth(40).setVisible(false);
 
     // legend: who plays which mark, and small boards won
@@ -265,11 +268,13 @@ export class PlayScene extends ArcadeScene {
       this.status.setText(anywhere ? t('anywhere') : t('yourTurn')).setColor('#ffd23f');
       this.status.setIcon(this.mine === 1 ? 'ut-x' : 'ut-o', undefined, 28);
       if (this.moveNo > 0) this.sfx('turn', { volume: 0.4 });
+      this.clock.start(true);
       return;
     }
     if (s === 'ai') {
       this.status.setText(this.online ? t('theirTurn') : t('aiTurn')).setColor('#a9a3d8');
       this.status.setIcon(this.mine === 1 ? 'ut-o' : 'ut-x', undefined, 28);
+      this.clock.start(false);
       if (this.online) this.takeRemote();
       else this.aiMove();
     }
@@ -303,6 +308,16 @@ export class PlayScene extends ArcadeScene {
     this.myMoves++;
     if (this.online) net.send('mv', { i: this.cur, n: this.moveNo } satisfies MoveMsg);
     this.place(this.cur);
+  }
+
+  /** Online: my move clock ran out, so a random legal cell (inside the forced small board) is marked for me. */
+  private autoMove(): void {
+    if (this.turn !== 'player' || this.isOver) return;
+    const moves = legal(this.st);
+    if (!moves.length) return;
+    this.cur = rng.pick(moves);
+    this.placeCursor();
+    this.playerMove();
   }
 
   /** The AI at the current level: search budget (ms) and the chance of a careless move. */
@@ -347,6 +362,7 @@ export class PlayScene extends ArcadeScene {
   private place(m: number): void {
     const who = this.st.turn;
     this.turn = 'busy';
+    this.clock.hold();
     this.showAllowed();
     this.cursor.setVisible(false); this.ghost.setVisible(false);
     const closed = play(this.st, m);
@@ -393,6 +409,7 @@ export class PlayScene extends ArcadeScene {
 
   private finish(): void {
     this.turn = 'busy';
+    this.clock.stop();   // the round banner takes its place on the second row
     this.showAllowed();
     this.status.setText('');
     const winner = this.st.winner === 3 ? 0 : this.st.winner;
@@ -459,7 +476,8 @@ export class PlayScene extends ArcadeScene {
     this.time.delayedCall(700, () => { if (!this.isOver) this.startRound(); });
   }
 
-  updateGame(time: number): void {
+  updateGame(time: number, delta: number): void {
+    this.clock.update(delta);
     if (this.aiAt && this.turn === 'ai' && !this.online) {
       if (this.mcts) {
         // fallback without a worker: the search runs in slices of a frame and stops at AI_WALL_MS

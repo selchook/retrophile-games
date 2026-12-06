@@ -98,8 +98,8 @@
         "tr": "Arkadaşımla oynayabilir miyim?"
       },
       "a": {
-        "en": "Yes. Create a room on ayvago.com and share the invite. The starting player is X and moves first, and the host can call a rematch afterwards.",
-        "tr": "Evet. ayvago.com'da bir oda kurup daveti paylaş. Başlayan oyuncu X olur ve ilk hamleyi yapar; sonunda oda sahibi rövanş isteyebilir."
+        "en": "Yes. Create a room on ayvago.com and share the invite. The starting player is X and moves first. Each move has 30 seconds; when the clock runs out, a random free square in the board you were sent to is marked for you, and if your friend's game stops answering 10 seconds past their clock, you win. The host can call a rematch afterwards.",
+        "tr": "Evet. ayvago.com'da bir oda kurup daveti paylaş. Başlayan oyuncu X olur ve ilk hamleyi yapar. Her hamle için 30 saniyen var; süre dolarsa senin yerine gönderildiğin tahtada rastgele boş bir kareye işaret konur, arkadaşının oyunu süresi dolduktan sonra 10 saniye daha yanıt vermezse sen kazanırsın. Sonunda oda sahibi rövanş isteyebilir."
       }
     }
   ]

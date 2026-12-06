@@ -1,13 +1,14 @@
-// Skull Isle: the autopilot. It fights (closes in, swings full combos, picks targets), reads the
+// Skull Isle: the autopilot. It fights (closes in, swings full combos, holds ATTACK for the cleave
+// against brutes and bosses, attacks out of its rolls for the lunge, picks targets), reads the
 // red telegraphs and rolls or walks out of them, keeps off the waterline when sharks hunt, grabs
 // loot and power-ups, opens chests (swimming out to a hidden islet's when the beach is quiet),
 // uses the special and the powder kegs, shops between islands (crew, ship and repairs), picks a
 // route and sails: it steers out of the red warnings and round the rocks, fires the broadsides and
 // salvages what floats by. It plays behind the menu, in the store art and in the headless balance
 // run; the casual skill reacts late, misses some warnings and wanders, like a first-time player.
-import { seeded, PLAYER, SEA, type Route } from './defs';
+import { seeded, PLAYER, SEA, CHARGE, type Route } from './defs';
 import { landD, waterD } from './island';
-import { SHOP_COST, SHOP_IDS, SHIP_COST, type ShopId, type ShipId } from './upgrades';
+import { SHOP_COST, SHOP_IDS, SHIP_COST, BOON_RARITY, RARITIES, type ShopId, type ShipId } from './upgrades';
 import { NO_INPUT, type Input, type Sim, type Tele } from './sim';
 
 export interface Skill {
@@ -42,6 +43,8 @@ export class Bot {
   private wz = 0;
   private lastPress = false;
   private sailT = 0;
+  /** Holding ATTACK through a chain for the cleave (against a guarded foe). */
+  private holding = false;
 
   constructor(private sim: Sim, private skill: Skill, seed = 7) {
     this.rnd = seeded(seed * 31 + 5);
@@ -97,6 +100,7 @@ export class Bot {
       inp.mx = fleeX; inp.mz = fleeZ;
       if (!p.swim) this.stayAshore(inp);
       if (urgent && p.dodgeCd <= 0 && this.rnd() < this.skill.roll * dt * 30) inp.dodge = true;
+      this.holding = false;
       return inp;
     }
     // ---------------------------------------------- the target
@@ -145,15 +149,28 @@ export class Bot {
     else if (target) {
       const dx = target.x - p.x, dz = target.z - p.z, d = Math.hypot(dx, dz);
       const reach = Math.min(1.5 + target.r, 2.1 + target.r * 0.4);
-      if (d > reach) { gx = dx; gz = dz; }
-      else {
+      // a guarded foe (a brute, a boss) or a crowd: tap, tap, hold for the cleave
+      const guarded = foes.some((f) => (f.kind === 'brute' || f.kind === 'captain' || f.kind === 'head') && Math.hypot(f.x - p.x, f.z - p.z) < 4.5) || near >= 4;
+      if (d > reach + (p.sinceDodge < 0.3 ? 2.5 : 0)) { gx = dx; gz = dz; this.holding = false; }
+      else if (p.sinceDodge < 0.3 && this.rnd() < this.skill.tactics) {
+        // straight out of a roll: the lunge
+        gx = dx / d; gz = dz / d;
+        inp.attack = true;
+      } else {
         // in reach: swing (a steady rhythm, so the combo chains)
         gx = dx / d * 0.25; gz = dz / d * 0.25;
-        if (this.pressT <= 0) { inp.attack = true; this.pressT = 1 / this.skill.apm; }
+        if (!this.holding && guarded && (p.state === 'idle' || p.state === 'run') && this.rnd() < this.skill.tactics * dt * 20) this.holding = true;
+        if (this.pressT <= 0 && !(this.holding && (p.state === 'attack' || p.state === 'charge'))) { inp.attack = true; this.pressT = 1 / this.skill.apm; }
       }
     } else {
       // nothing to do: back to the middle
       gx = -p.x * 0.3; gz = (s.L.rz * 0.2 - p.z) * 0.3;
+    }
+    if (!target) this.holding = false;
+    if (this.holding) {
+      // let go once the charge is full (or the chain broke off)
+      inp.held = !(p.state === 'charge' && p.charge >= CHARGE.full) && (p.state === 'attack' || p.state === 'charge' || inp.attack);
+      if (!inp.held) this.holding = false;
     }
     // round the palms, rocks and houses in the way
     const gl = Math.hypot(gx, gz);
@@ -292,6 +309,12 @@ export class Bot {
     }
   }
 
-  /** A boon: the first of the three (the casual bot picks at random). */
-  draft(): number { return this.skill === SKILL.casual ? Math.floor(this.rnd() * 3) : 0; }
+  /** A boon: the rarest of the three (the casual bot picks at random). */
+  draft(): number {
+    const d = this.sim.draft;
+    if (this.skill === SKILL.casual) return Math.floor(this.rnd() * d.length);
+    let best = 0;
+    d.forEach((b, i) => { if (RARITIES.indexOf(BOON_RARITY[b]) > RARITIES.indexOf(BOON_RARITY[d[best]])) best = i; });
+    return best;
+  }
 }

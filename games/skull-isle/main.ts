@@ -3,6 +3,7 @@ import { launch, loadAudio, loadSfx, keyHelpShown, type GameMeta } from '@core';
 import meta from './game.json';
 import { PlayScene, prebakePlay } from './PlayScene';
 import { BoardScene, prebakeBoard } from './board';
+import { ArmouryScene, prebakeArmoury } from './armoury';
 import { prebakeIsleScreens } from './shop';
 import { STRINGS } from './strings';
 import { loadKit } from './kit';
@@ -109,6 +110,7 @@ launch({
     l.once(Phaser.Loader.Events.COMPLETE, () => {
       const t0 = performance.now();
       prebakeBoard(scene);
+      prebakeArmoury(scene);
       prebakeIsleScreens(scene);
       prebakePlay(scene);
       // how long that took (read by the screenshot and timing scripts)
@@ -176,6 +178,6 @@ launch({
   },
   // pirate wood, rope and parchment, the logo over a Jolly Roger (menu.ts)
   menuTheme: SKULL_THEME,
-  scenes: [PlayScene, BoardScene],
+  scenes: [PlayScene, BoardScene, ArmouryScene],
   strings: STRINGS,
 });

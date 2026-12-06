@@ -6,18 +6,23 @@
 // the sand, with the island's hazards (sharks lunging from the shallows, tentacles slamming from
 // the water, rolling barrels, a ship's cannons, rising tide pools) and on some islands a boss: the
 // Kraken (its arms first, then its head on the beach) or Captain Bonebeard (his ship's cannons and
-// crew, then himself). Between islands the dock shop sells upgrades for the island's loot; after a
-// boss a boon is drafted for free. Every attack that can hurt the player is telegraphed on the
-// ground first (red circles, lanes and cones that fill up).
+// crew, then himself). Between islands the dock shop sells upgrades for the island's loot, then a
+// boon is drafted for free (better odds after a boss). Every attack that can hurt the player is
+// telegraphed on the ground first (red circles, lanes and cones that fill up).
+// The sim owns the three combos (new-game skill §7g): A tap, tap, tap (the chain and its spin);
+// B tap, tap, then hold ATTACK (the armoured charge and the Keel Splitter's cleave and shockwave
+// lane); C ATTACK out of a roll (the Boarding Lunge). Out of combat ATTACK is one clean swing.
 import {
   DT, clamp, angDiff, seeded, TUNING, PLAYER, FOES, HERO, comboSteps, islandOf, lapOf,
   POWER_TIME, SHIELD_HITS, FISH_HEAL, POWER_WEIGHTS, TIMED_POWERS, SWIM,
+  CLEAVE, LUNGE, CHARGE, LANE, DASH_WINDOW, ENGAGE, FIGHT_MEMORY, type Finisher,
   type Mode, type FoeKind, type PowerId, type TimedPower, type Cause, type StepDef, type Tuning, type IslandDef,
   type Route, type SeaKind, type FloatKind, type SeaPower, type SeaCause,
 } from './defs';
 import { layout, landD, shoreAt, shorePoint, waterD, isletD, type Layout } from './island';
 import {
   stats, shipStats, PATCH, patchCost, SHOP_COST, SHIP_COST, REPAIR, repairCost, BOON_IDS, doubloonsFor,
+  BOON_RARITY, DRAFT_ODDS, REROLLS, RARITIES, rankOf, rankDmg, type TrackId,
   type Loadout, type Stats, type ShopId, type BoonId, type ShipId, type ShipStats,
 } from './upgrades';
 import { Voyage } from './voyage';
@@ -28,6 +33,8 @@ export interface Input {
   mz: number;
   /** Presses this frame. */
   attack: boolean;
+  /** ATTACK still held down (the chain goes on; after two hits it charges the cleave). */
+  held?: boolean;
   dodge: boolean;
   special: boolean;
   item: boolean;
@@ -36,7 +43,7 @@ export interface Input {
 }
 export const NO_INPUT: Input = { mx: 0, mz: 0, attack: false, dodge: false, special: false, item: false, sail: 0 };
 
-export type PState = 'idle' | 'run' | 'attack' | 'dodge' | 'shoot' | 'signal' | 'hurt' | 'dead' | 'cheer';
+export type PState = 'idle' | 'run' | 'attack' | 'charge' | 'dodge' | 'shoot' | 'signal' | 'hurt' | 'dead' | 'cheer';
 
 export interface Player {
   x: number; z: number; vx: number; vz: number; face: number;
@@ -52,6 +59,10 @@ export interface Player {
   moved: number;
   /** In deep water: swimming, and seconds in the water (no breath: the sharks are the danger). */
   swim: boolean; swimT: number;
+  /** The heavy charge's seconds (scaled by the charge boon), seconds since the last roll ended, the current step's dash length and where it began. */
+  charge: number; sinceDodge: number; dash: number; dx0: number; dz0: number;
+  /** A finisher's second strike to come (seconds, and which). */
+  again: number; againFin: Finisher | null;
 }
 
 export interface Foe {
@@ -78,6 +89,8 @@ export interface Foe {
   away: number;
   /** Sharks: lunges made (they swim off after a few). */
   passes: number;
+  /** Burning (seconds left, damage a second, the next tick) and thrown up in the air (seconds). */
+  burn: number; burnDps: number; burnTick: number; air: number;
 }
 
 export type TeleKind = 'circle' | 'line' | 'cone';
@@ -95,6 +108,8 @@ export interface Tele {
   /** A warning only (a barrel's lane): resolves nothing. */
   lane: boolean;
   owner: number;
+  /** The player's: sets the foes it hits burning (seconds). */
+  burn?: number;
 }
 
 export type ShotKind = 'skull' | 'cannon' | 'ink' | 'bullet' | 'keg' | 'barrage';
@@ -107,6 +122,8 @@ export interface Shot {
   dmg: number; tele: number; hit: number[];
   /** Keg: lying on the sand with its fuse burning. */
   fuse: number;
+  /** The player's shots: stun the foes hit (seconds); a keg's blast radius, whether it is a bomblet, whether it has pulled the foes in. */
+  stun?: number; r?: number; mini?: boolean; pulled?: boolean;
 }
 
 export interface Roller { id: number; x: number; z: number; dx: number; dz: number; speed: number; t: number; tele: number; live: boolean; spin: number; hitPlayer: boolean; hit: number[] }
@@ -118,7 +135,13 @@ export interface Pool { x: number; z: number; r: number; state: 'dry' | 'rise' |
 export type Phase = 'tutorial' | 'intro' | 'fight' | 'breather' | 'cleared' | 'shop' | 'draft' | 'chart' | 'sail' | 'sea' | 'dock' | 'sinking' | 'wreck' | 'dead';
 
 export type SimEvent =
-  | { type: 'swing'; step: number; last: boolean; spin: boolean; anim: string; dur: number }
+  | { type: 'swing'; step: number; last: boolean; spin: boolean; anim: string; dur: number; fin: Finisher | null }
+  /** A finisher's blow (landed on something or not), the cleave's lane (length and width ahead), a second strike. */
+  | { type: 'finisher'; fin: Finisher; x: number; z: number; face: number; hit: boolean; len: number; w: number; again: boolean }
+  /** The heavy charge: begun, full, or let go. */
+  | { type: 'charge'; stage: 'start' | 'full' | 'end' }
+  | { type: 'pearl'; n: number; x: number; z: number }
+  | { type: 'burn'; id: number; x: number; z: number }
   | { type: 'hit'; id: number; kind: FoeKind | 'chest' | 'barrel'; x: number; z: number; dmg: number; crit: boolean; heavy: boolean; src: string }
   | { type: 'kill'; id: number; kind: FoeKind; x: number; z: number; boss: boolean }
   | { type: 'hurt'; dmg: number; cause: Cause; x: number; z: number }
@@ -150,7 +173,7 @@ export type SimEvent =
   | { type: 'heal'; n: number }
   | { type: 'lunge'; x: number; z: number }
   | { type: 'shop' }
-  | { type: 'draft'; boons: BoonId[] }
+  | { type: 'draft'; boons: BoonId[]; boss: boolean; rerolls: number }
   | { type: 'chart'; dest: number }
   | { type: 'sail' }
   // at sea (voyage.ts)
@@ -235,6 +258,12 @@ export class Sim {
   sinks = 0;
   /** Doubloons from hidden treasure. */
   bonusDoubloons = 0;
+  /** Black Pearls found this run (bosses, elites, hidden islets, the ghost ship): the armoury's rare currency. */
+  pearls = 0;
+  /** Rerolls left in the draft on show. */
+  rerolls = 0;
+  /** When the hero last dealt or took a blow (in combat for a while after). */
+  lastFight = -99;
   /** The layout's island index (a voyage builds the next island's layout before it is raided). */
   private Lk = 0;
   private hunterCd = 0;
@@ -246,6 +275,8 @@ export class Sim {
   foes: Foe[] = [];
   teles: Tele[] = [];
   shots: Shot[] = [];
+  /** Bomblets thrown out by a blast this frame (added after the shots' loop). */
+  private bomblets: Shot[] = [];
   rollers: Roller[] = [];
   loot: Loot[] = [];
   chests: Chest[] = [];
@@ -289,7 +320,7 @@ export class Sim {
       x: 0, z: 2, vx: 0, vz: 0, face: Math.PI, hp: this.st.maxHp, state: 'idle', t: 0, step: 0, stepDef: null, hitDone: false,
       chainT: 0, invuln: 0, dodgeCd: 0, dodgeX: 0, dodgeZ: 1, special: 0, kegs: this.st.kegsStart, shieldHits: 0,
       powers: { rum: 0, parrot: 0, shield: 0, gold2: 0, fury: 0 }, combo: 0, comboT: 0, secondWinds: this.st.secondWinds, moved: 0,
-      swim: false, swimT: 0,
+      swim: false, swimT: 0, charge: 0, sinceDodge: 99, dash: 0, dx0: 0, dz0: 0, again: 0, againFin: null,
     };
     this.startIsland(0, !!opts.tutorial);
   }
@@ -317,6 +348,24 @@ export class Sim {
   /** Foes alive (not dying), hazards included. */
   get alive(): Foe[] { return this.foes.filter((f) => f.state !== 'dead'); }
   get atkMul(): number { return this.st.atkSpeed * (this.p.powers.fury > 0 ? 1.6 : 1); }
+  /** A rank of the armoury (0–3). */
+  rank(id: TrackId): number { return rankOf(this.load.ranks, id); }
+  /**
+   * In combat (§7g): a hostile foe within reach of a fight (a tentacle's arm, a boss up), a foe
+   * winding up, or a blow dealt or taken lately. Out of combat ATTACK is one clean swing.
+   */
+  inCombat(): boolean {
+    if (this.time - this.lastFight < FIGHT_MEMORY || this.bossKind) return true;
+    const p = this.p;
+    for (const f of this.foes) {
+      if (f.state === 'dead' || f.kind === 'hunter') continue;
+      if (f.tele >= 0) return true;
+      if (!this.targetable(f)) continue;
+      const c = f.kind === 'arm' || f.kind === 'tentacle' ? this.armPoint(f, p.x, p.z) : f;
+      if (Math.hypot(c.x - p.x, c.z - p.z) - f.r * f.scale < ENGAGE) return true;
+    }
+    return false;
+  }
   get speed(): number { return this.st.speed * (this.p.powers.rum > 0 ? 1.45 : 1); }
 
   /** Whether a foe can be hit right now. */
@@ -399,6 +448,8 @@ export class Sim {
     this.cap = Math.round(clamp((5 + this.lvl * 1.2 + w * 1.5) * this.tune.count, 3, 20));
     this.spawnT = 0.3;
     if (this.st.kegsPerWave) this.p.kegs = Math.min(PLAYER.kegsMax, this.p.kegs + this.st.kegsPerWave);
+    // Grog Shield: every wave begins behind a one-hit ghost shield
+    if (this.st.waveShield && this.p.powers.shield <= 0) { this.givePower('shield', POWER_TIME.shield, false); this.p.shieldHits = 1; }
     this.setPhase('fight');
     this.emit({ type: 'wave', n: this.wave, of: this.waves });
   }
@@ -406,9 +457,9 @@ export class Sim {
   private foeScale(kind: FoeKind): { hp: number; dmg: number; speed: number } {
     const l = this.lvl;
     return {
-      hp: (1 + 0.3 * l) * (1 + 0.35 * this.lap) * this.tune.foeHp,
+      hp: (1 + 0.3 * l) * (1 + 0.5 * this.lap) * this.tune.foeHp,
       // (1.2: a little steeper than 1.1's 0.18 a level, as the beach sharks no longer bite on the sand)
-      dmg: (1 + 0.22 * l) * (1 + 0.15 * this.lap),
+      dmg: (1 + 0.22 * l) * (1 + 0.25 * this.lap),
       speed: this.tune.speed * Math.min(1.25, 1 + 0.025 * l) * (kind === 'runner' || kind === 'skel' ? 1 : 1),
     };
   }
@@ -421,6 +472,7 @@ export class Sim {
       state: 'spawn', t: 0, cd: this.R(0.6, 1.6), tx: x, tz: z, flash: 0, stun: 0,
       bx: x, bz: z, yaw: 0, len: 0, pitch: 0, scale: kind === 'brute' ? 1.45 : kind === 'captain' ? 2 : 1,
       passive: false, tele: -1, hitPlayer: false, deadT: 0, elite: false, away: 0, passes: 0,
+      burn: 0, burnDps: 0, burnTick: 0, air: 0,
     };
     this.foes.push(f);
     this.emit({ type: 'spawn', id: f.id, kind, x, z });
@@ -663,6 +715,8 @@ export class Sim {
     p.dodgeCd -= dt * (p.powers.rum > 0 ? 2 : 1);
     p.chainT -= dt;
     p.moved += dt;
+    if (p.state !== 'dodge') p.sinceDodge += dt;
+    if (p.again > 0) { p.again -= dt; if (p.again <= 0 && p.state !== 'dead') this.secondStrike(); }
     if (p.comboT > 0) { p.comboT -= dt; if (p.comboT <= 0) p.combo = 0; }
     p.t += dt;
     if (p.state === 'dead') { p.vx *= 0.9; p.vz *= 0.9; this.moveBody(dt); return; }
@@ -679,10 +733,16 @@ export class Sim {
     }
     const canAct = this.phase !== 'cleared' && this.phase !== 'sail' && !p.swim;
 
+    const held = !!inp.held;
     if (free && canAct) {
       if (this.dodgeBuf > 0 && p.dodgeCd <= 0) this.startDodge(mx, mz);
       else if (this.specBuf > 0 && p.special >= PLAYER.pip) this.startSpecial();
-      else if (this.atkBuf > 0) this.startStep(p.chainT > 0 ? p.step + 1 : 0, mx, mz);
+      else if (this.atkBuf > 0) {
+        const fight = this.inCombat();
+        // combo C: ATTACK right out of a roll is the lunge; out of combat ATTACK is one clean swing
+        if (fight && p.sinceDodge < DASH_WINDOW) this.startSwing(LUNGE, -1, mx, mz);
+        else this.startStep(p.chainT > 0 && fight ? p.step + 1 : 0, mx, mz);
+      }
       else if (this.itemBuf > 0 && p.kegs > 0) this.throwKeg();
     }
 
@@ -699,22 +759,41 @@ export class Sim {
       case 'attack': {
         const s = p.stepDef!;
         const tt = p.t * this.atkMul;
-        // lunge forward until the hit
-        const lungeV = tt < s.hit ? s.lunge / s.hit : 0;
+        // lunge forward until the hit (the Boarding Lunge dashes its whole length)
+        const lungeV = tt < s.hit ? p.dash / s.hit : 0;
         p.vx = Math.sin(p.face) * lungeV + mx * this.speed * 0.15;
         p.vz = Math.cos(p.face) * lungeV + mz * this.speed * 0.15;
+        if (s.fin === 'lunge' && tt < s.hit && this.st.lungeSafe) p.invuln = Math.max(p.invuln, 0.05);
         if (!p.hitDone && tt >= s.hit) { p.hitDone = true; this.meleeHit(s); }
         if (tt > s.hit && this.dodgeBuf > 0 && p.dodgeCd <= 0) { this.startDodge(mx, mz); break; }
-        const next = p.step + 1 < this.steps.length;
-        if (next && this.atkBuf > 0 && tt >= s.dur * 0.78) this.startStep(p.step + 1, mx, mz);
+        // the chain goes on while ATTACK is pressed or held, only in combat; a finisher ends it
+        const next = !s.fin && p.step + 1 < this.steps.length && this.inCombat();
+        const go = tt >= s.dur * 0.78;
+        // combo B: ATTACK still held after the second hit winds up the cleave
+        if (next && go && held && p.step === 1) this.startCharge();
+        else if (next && go && (this.atkBuf > 0 || held)) this.startStep(p.step + 1, mx, mz);
         else if (tt >= s.dur) { p.state = 'idle'; p.chainT = next ? PLAYER.chain : 0; if (!next) p.step = -1; }
+        break;
+      }
+      case 'charge': {
+        // a slow wind-up: the hero turns with the stick, armoured, and lets fly on release
+        p.vx *= 0.8; p.vz *= 0.8;
+        if (ml > 0.2) p.face += angDiff(p.face, Math.atan2(mx, mz)) * Math.min(1, dt * 6);
+        const was = p.charge;
+        p.charge = p.t * this.st.chargeK;
+        if (was < CHARGE.full && p.charge >= CHARGE.full) this.emit({ type: 'charge', stage: 'full' });
+        if (this.dodgeBuf > 0 && p.dodgeCd <= 0) { this.endCharge(); this.startDodge(mx, mz); break; }
+        if (!held && p.charge < CHARGE.full) { this.endCharge(); this.startStep(2, mx, mz); break; }   // a tap after all: the chain goes on
+        if (!held || p.charge >= CHARGE.max) { this.endCharge(); this.startSwing(CLEAVE, -1, mx, mz); }
         break;
       }
       case 'dodge': {
         const k = p.t / PLAYER.dodgeTime;
         const v = PLAYER.dodgeSpeed * (1 - k * k * 0.6);
         p.vx = p.dodgeX * v; p.vz = p.dodgeZ * v;
-        if (p.t >= PLAYER.dodgeTime) { p.state = 'idle'; p.vx *= 0.3; p.vz *= 0.3; }
+        // combo C: ATTACK in the roll's last part bursts straight into the lunge
+        if (k > 0.55 && this.atkBuf > 0 && canAct && this.inCombat()) { p.sinceDodge = 0; this.startSwing(LUNGE, -1, mx, mz); break; }
+        if (p.t >= PLAYER.dodgeTime) { p.state = 'idle'; p.vx *= 0.3; p.vz *= 0.3; p.sinceDodge = 0; }
         break;
       }
       case 'shoot': {
@@ -804,10 +883,29 @@ export class Sim {
   }
 
   private startStep(i: number, mx: number, mz: number): void {
-    const p = this.p;
     const steps = this.steps;
     if (i >= steps.length || i < 0) i = 0;
-    p.state = 'attack'; p.t = 0; p.step = i; p.stepDef = steps[i]; p.hitDone = false;
+    this.startSwing(steps[i], i, mx, mz);
+  }
+
+  /** Combo B's wind-up after the second hit (armoured: see hurtPlayer). */
+  private startCharge(): void {
+    const p = this.p;
+    p.state = 'charge'; p.t = 0; p.charge = 0;
+    p.vx *= 0.3; p.vz *= 0.3;
+    this.atkBuf = 0;
+    this.emit({ type: 'charge', stage: 'start' });
+  }
+
+  private endCharge(): void { this.p.charge = 0; this.emit({ type: 'charge', stage: 'end' }); }
+
+  /** A swing: a step of the chain (`i`), or a finisher of its own (the cleave, the lunge: `i` −1). */
+  private startSwing(s: StepDef, i: number, mx: number, mz: number): void {
+    const p = this.p;
+    const steps = this.steps;
+    p.state = 'attack'; p.t = 0; p.step = i; p.stepDef = s; p.hitDone = false;
+    p.dash = s.fin === 'lunge' ? s.lunge * this.st.lungeK * (this.rank('lunge') >= 2 ? 1.3 : 1) : s.lunge;
+    p.dx0 = p.x; p.dz0 = p.z;
     this.atkBuf = 0;
     p.moved = 0;
     // aim: the nearest foe in front of the stick (or the facing), else the stick
@@ -830,8 +928,7 @@ export class Sim {
       }
     }
     p.face = best ? Math.atan2(best.x - p.x, best.z - p.z) : want;
-    const s = steps[i];
-    this.emit({ type: 'swing', step: i, last: i === steps.length - 1, spin: !!s.spin, anim: s.anim, dur: s.dur / this.atkMul });
+    this.emit({ type: 'swing', step: i, last: !!s.fin || i === steps.length - 1, spin: !!s.spin, anim: s.anim, dur: s.dur / this.atkMul, fin: s.fin ?? null });
   }
 
   /** Everything a swing can land on: foes, chests, barrels. */
@@ -856,31 +953,139 @@ export class Sim {
     return { x: f.bx + dx * u, z: f.bz + dz * u };
   }
 
+  /** The blow of a swing: every foe, chest and barrel in its arc (a finisher does more; see `finisherExtras`). */
   private meleeHit(s: StepDef): void {
     const p = this.p;
+    const fin = s.fin ?? null;
+    const reach = s.range * (fin === 'cyclone' ? this.st.cycloneK : 1);
+    // Cyclone rank II: the spin pulls the foes round the hero in first
+    if (fin === 'cyclone' && this.rank('cyclone') >= 2) this.pullFoes(p.x, p.z, reach + 2.2, 1.2);
+    const hit = new Set<number>();
     let any = false;
-    const finisher = !!s.spin;
     for (const t of this.hittables()) {
       const d = Math.hypot(t.x - p.x, t.z - p.z);
-      if (d > s.range + t.r) continue;
+      if (d > reach + t.r) continue;
       if (s.arc < TAU && Math.abs(angDiff(p.face, Math.atan2(t.x - p.x, t.z - p.z))) > s.arc / 2 + (d < 0.9 ? 1 : 0)) continue;
-      any = true;
       if (t.chest) { this.openChest(t.chest); continue; }
       if (t.roller) { this.breakRoller(t.roller); continue; }
-      const crit = this.rnd() < this.st.crit;
-      const dmg = this.st.dmg * s.dmg * (crit ? 2 : 1) * (p.powers.fury > 0 ? 1.15 : 1);
-      this.hurtFoe(t.foe!, dmg, p.x, p.z, s.kb, finisher ? 'finisher' : 'melee', crit);
+      any = true;
+      hit.add(t.foe!.id);
+      this.strike(t.foe!, s.dmg, s.kb, fin);
     }
-    if (finisher && this.st.thunder) {
+    if (fin === 'lunge') {
+      // the dash cuts through everything along its path
+      const ax = p.dx0, az = p.dz0, bx = p.x, bz = p.z, L = Math.hypot(bx - ax, bz - az) || 1e-3;
+      for (const f of this.foes) {
+        if (hit.has(f.id) || !this.targetable(f)) continue;
+        const c = f.kind === 'arm' || f.kind === 'tentacle' ? this.armPoint(f, p.x, p.z) : f;
+        const u = clamp(((c.x - ax) * (bx - ax) + (c.z - az) * (bz - az)) / (L * L), 0, 1);
+        if (Math.hypot(c.x - (ax + (bx - ax) * u), c.z - (az + (bz - az) * u)) > 1.1 + f.r * f.scale) continue;
+        any = true; hit.add(f.id);
+        this.strike(f, s.dmg, s.kb, fin);
+      }
+    }
+    let len = 0, w = 0;
+    if (fin === 'cleave') {
+      // the Keel Splitter's shockwave runs along the sand ahead
+      len = LANE.len * this.st.laneK * (this.rank('cleave') >= 3 ? 1.4 : 1);
+      w = LANE.w * this.st.laneK;
+      const ux = Math.sin(p.face), uz = Math.cos(p.face);
+      for (const f of this.foes) {
+        if (hit.has(f.id) || !this.targetable(f)) continue;
+        const c = f.kind === 'arm' || f.kind === 'tentacle' ? this.armPoint(f, p.x, p.z) : f;
+        const dx = c.x - p.x, dz = c.z - p.z, u = dx * ux + dz * uz, v = -dx * uz + dz * ux;
+        if (u < 0 || u > len + f.r || Math.abs(v) > w / 2 + f.r * f.scale) continue;
+        any = true; hit.add(f.id);
+        this.strike(f, LANE.dmg, 6, fin);
+      }
+    }
+    if (fin === 'cyclone' && this.st.thunder) {
       // Thunder Combo: the finisher's shockwave reaches further
       for (const f of this.foes) {
-        if (!this.targetable(f)) continue;
+        if (!this.targetable(f) || hit.has(f.id)) continue;
         const d = Math.hypot(f.x - p.x, f.z - p.z);
-        if (d > s.range + f.r && d < 4.6) this.hurtFoe(f, this.st.dmg * 0.9, p.x, p.z, 5, 'finisher', false);
+        if (d < 4.6 + f.r) { any = true; this.hurtFoe(f, this.st.dmg * 0.9, p.x, p.z, 5, 'finisher', false); }
       }
       this.emit({ type: 'boom', x: p.x, z: p.z, r: 4.6, kind: 'slam' });
     }
-    void any;
+    if (!fin) return;
+    if (any && this.st.stormFury) this.givePower('fury', Math.max(p.powers.fury, 4), false);
+    // ranks III: the cyclone and the lunge strike a second time a moment later
+    if ((fin === 'cyclone' && this.rank('cyclone') >= 3) || (fin === 'lunge' && this.rank('lunge') >= 3)) { p.again = 0.22; p.againFin = fin; }
+    this.emit({ type: 'finisher', fin, x: p.x, z: p.z, face: p.face, hit: any, len, w, again: false });
+  }
+
+  /** A finisher's second strike (Cyclone III: another spin; Lunge III: a ring where it landed). */
+  private secondStrike(): void {
+    const p = this.p, fin = p.againFin;
+    p.againFin = null;
+    if (!fin) return;
+    const r = fin === 'cyclone' ? 2.7 * this.st.cycloneK : 2.4;
+    let any = false;
+    for (const f of this.foes) {
+      if (!this.targetable(f)) continue;
+      const c = f.kind === 'arm' || f.kind === 'tentacle' ? this.armPoint(f, p.x, p.z) : f;
+      if (Math.hypot(c.x - p.x, c.z - p.z) > r + f.r * f.scale) continue;
+      any = true;
+      this.strike(f, fin === 'cyclone' ? 1.1 : 1, 5, fin);
+    }
+    this.emit({ type: 'finisher', fin, x: p.x, z: p.z, face: p.face, hit: any, len: 0, w: 0, again: true });
+  }
+
+  /** One blow of the hero's blade on a foe: the step's damage, the armoury's rank I, the boons, the finishers' effects. */
+  private strike(f: Foe, k: number, kb: number, fin: Finisher | null): void {
+    const p = this.p;
+    const crit = this.rnd() < this.st.crit;
+    let dmg = this.st.dmg * k * (crit ? 2 : 1) * (p.powers.fury > 0 ? 1.15 : 1);
+    if (this.st.bloodRage && p.hp < this.st.maxHp * 0.4) dmg *= 1.35;
+    if (fin) dmg *= rankDmg(this.load.ranks, fin);
+    // the cleave breaks guards: brutes, the captain and the kraken take half again
+    if (fin === 'cleave' && FOES[f.kind].poise) dmg *= 1.5;
+    this.hurtFoe(f, dmg, p.x, p.z, kb, fin ? 'finisher' : 'melee', crit);
+    if (f.state === 'dead' || !fin) return;
+    if (fin === 'cleave') {
+      if (this.rank('cleave') >= 2) this.burnFoe(f, 3, this.st.dmg * 0.35);
+      if (this.rank('cleave') >= 3) this.stunFoe(f, 1.2);
+    }
+    if (fin === 'cyclone' && this.st.cycloneBurn) this.burnFoe(f, 3, this.st.dmg * 0.3);
+    if (fin === 'lunge') this.launchFoe(f, this.rank('lunge') >= 2);
+  }
+
+  /** Walking foes (and the captain ashore) reel for a while. */
+  private stunFoe(f: Foe, secs: number): void {
+    const walker = f.kind === 'skel' || f.kind === 'runner' || f.kind === 'thrower' || f.kind === 'brute';
+    if (f.state === 'dead' || f.state === 'spawn' || !(walker || (f.kind === 'captain' && f.state !== 'ship' && f.state !== 'leap'))) return;
+    if (f.tele >= 0) this.cancelTele(f.tele);
+    f.tele = -1;
+    f.stun = Math.max(f.stun, secs);
+    f.state = 'hurt'; f.t = 0;
+  }
+
+  /** The lunge throws light foes up (all walkers with rank II). */
+  private launchFoe(f: Foe, heavy: boolean): void {
+    const light = f.kind === 'skel' || f.kind === 'runner' || f.kind === 'thrower';
+    if (!(light || (heavy && f.kind === 'brute')) || f.state === 'dead' || f.state === 'spawn') return;
+    this.stunFoe(f, 0.95);
+    f.air = 0.75;
+  }
+
+  /** Sets a foe burning (the strongest burn holds). */
+  private burnFoe(f: Foe, secs: number, dps: number): void {
+    if (f.state === 'dead' || f.kind === 'head') return;
+    if (f.burn <= 0) { f.burnTick = 0.5; this.emit({ type: 'burn', id: f.id, x: f.x, z: f.z }); }
+    f.burn = Math.max(f.burn, secs);
+    f.burnDps = Math.max(f.burnDps, dps);
+  }
+
+  /** Draws the foes round a point in towards it (to within `close`). */
+  private pullFoes(x: number, z: number, r: number, close: number): void {
+    for (const f of this.foes) {
+      if (!this.targetable(f) || FOES[f.kind].speed <= 0 || f.kind === 'captain') continue;
+      const dx = f.x - x, dz = f.z - z, d = Math.hypot(dx, dz);
+      if (d > r || d <= close) continue;
+      const k = (d - close) / d * 0.75;
+      f.x -= dx * k; f.z -= dz * k;
+    }
   }
 
   private startDodge(mx: number, mz: number): void {
@@ -893,6 +1098,8 @@ export class Sim {
     p.invuln = Math.max(p.invuln, PLAYER.dodgeIframes);
     p.chainT = 0;
     this.dodgeBuf = 0;
+    // only a press during the roll makes the lunge
+    this.atkBuf = 0;
     this.emit({ type: 'dodge', x: p.x, z: p.z });
     if (this.st.whirlwind) {
       for (const f of this.foes) if (this.targetable(f) && Math.hypot(f.x - p.x, f.z - p.z) < 2.2) this.hurtFoe(f, this.st.dmg * 0.6, p.x, p.z, 3, 'melee', false);
@@ -921,24 +1128,35 @@ export class Sim {
 
   private firePistol(): void {
     const p = this.p;
-    const dx = Math.sin(p.face), dz = Math.cos(p.face);
-    this.shots.push({
-      id: this.nextId++, kind: 'bullet', x: p.x + dx * 0.8, y: 1.1, z: p.z + dz * 0.8, x0: p.x, z0: p.z, x1: 0, z1: 0, h: 0,
-      vx: dx * 30, vz: dz * 30, t: 0, dur: 0.6, dmg: this.st.dmg * 4.2, tele: -1, hit: [], fuse: 0,
-    });
+    // Pistol rank II and Grapeshot: more balls in a fan; rank III and Deadeye: they stun
+    const n = 1 + (this.rank('pistol') >= 2 ? 2 : 0) + this.st.pistolShots;
+    const stun = Math.max(this.rank('pistol') >= 3 ? 1 : 0, this.st.pistolStun);
+    const dmg = this.st.dmg * 4.2 * rankDmg(this.load.ranks, 'pistol') * this.st.pistolK;
+    for (let i = 0; i < n; i++) {
+      const a = p.face + (i - (n - 1) / 2) * 0.16;
+      const dx = Math.sin(a), dz = Math.cos(a);
+      this.shots.push({
+        id: this.nextId++, kind: 'bullet', x: p.x + dx * 0.8, y: 1.1, z: p.z + dz * 0.8, x0: p.x, z0: p.z, x1: 0, z1: 0, h: 0,
+        vx: dx * 30, vz: dz * 30, t: 0, dur: 0.6, dmg: i === (n - 1) / 2 || n === 1 ? dmg : dmg * 0.6, tele: -1, hit: [], fuse: 0, stun,
+      });
+    }
     this.emit({ type: 'fire', kind: 'bullet', x: p.x, z: p.z });
   }
 
   private barrage(): void {
     const p = this.p;
+    // Barrage rank II and Big Barrage: more shells; rank III: they leave the ground burning
+    const shells = 6 + (this.rank('barrage') >= 2 ? 4 : 0) + this.st.barrageShells;
+    const burn = this.rank('barrage') >= 3 ? 3 : 0;
+    const dmg = this.st.dmg * 5 * rankDmg(this.load.ranks, 'barrage');
     const targets = this.foes.filter((f) => f.state !== 'dead' && f.kind !== 'head' && f.kind !== 'hunter' && Math.hypot(f.x - p.x, f.z - p.z) < 15)
-      .sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z)).slice(0, 7);
+      .sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z)).slice(0, shells + 1);
     const pts = targets.map((f) => (f.kind === 'arm' || f.kind === 'tentacle' ? this.armPoint(f, f.bx + Math.sin(f.yaw) * f.len * 0.6, f.bz + Math.cos(f.yaw) * f.len * 0.6) : { x: f.x, z: f.z }));
     const head = this.foes.find((f) => f.kind === 'head' && f.state === 'open');
     if (head) pts.push({ x: head.x, z: head.z }, { x: head.x, z: head.z });
-    while (pts.length < 6) pts.push({ x: p.x + this.R(-6, 6), z: p.z + this.R(-7, 3) });
+    while (pts.length < shells) pts.push({ x: p.x + this.R(-6, 6), z: p.z + this.R(-7, 3) });
     pts.forEach((q, i) => {
-      const tele = this.addTele({ kind: 'circle', x: q.x, z: q.z, r: 2.2, dur: 0.75 + i * 0.09, dmg: this.st.dmg * 5, cause: 'cannon', knock: 6, friendly: true, owner: -1 });
+      const tele = this.addTele({ kind: 'circle', x: q.x, z: q.z, r: 2.2, dur: 0.75 + i * 0.09, dmg, cause: 'cannon', knock: 6, friendly: true, owner: -1, burn });
       this.shots.push({ id: this.nextId++, kind: 'barrage', x: q.x, y: 30, z: q.z - 20, x0: q.x + 6, z0: q.z - 30, x1: q.x, z1: q.z, h: 12, vx: 0, vz: 0, t: 0, dur: 0.75 + i * 0.09, dmg: 0, tele, hit: [], fuse: 0 });
     });
     this.emit({ type: 'fire', kind: 'barrage', x: p.x, z: p.z });
@@ -956,7 +1174,7 @@ export class Sim {
     }
     const c = { x: tx, z: tz };
     this.keepOnLand(c, 0.3);
-    this.shots.push({ id: this.nextId++, kind: 'keg', x: p.x, y: 1.2, z: p.z, x0: p.x, z0: p.z, x1: c.x, z1: c.z, h: 2.6, vx: 0, vz: 0, t: 0, dur: 0.55, dmg: this.st.dmg * 6, tele: -1, hit: [], fuse: 0 });
+    this.shots.push({ id: this.nextId++, kind: 'keg', x: p.x, y: 1.2, z: p.z, x0: p.x, z0: p.z, x1: c.x, z1: c.z, h: 2.6, vx: 0, vz: 0, t: 0, dur: 0.55, dmg: this.st.dmg * 6 * rankDmg(this.load.ranks, 'keg'), tele: -1, hit: [], fuse: 0 });
     this.emit({ type: 'keg', x: p.x, z: p.z });
   }
 
@@ -971,8 +1189,11 @@ export class Sim {
       this.emit({ type: 'block', x: p.x, z: p.z });
       return false;
     }
-    const n = Math.max(1, Math.round(dmg * this.tune.hurt * this.st.hurt));
+    // the heavy charge's armour: less damage and no flinch
+    const charging = p.state === 'charge';
+    const n = Math.max(1, Math.round(dmg * this.tune.hurt * this.st.hurt * (charging ? CHARGE.armour : 1)));
     if (dmg <= 0) return false;
+    this.lastFight = this.time;
     p.hp -= n;
     this.damageBy[cause] = (this.damageBy[cause] ?? 0) + n;
     p.invuln = PLAYER.hurtInvuln;
@@ -996,6 +1217,7 @@ export class Sim {
       this.emit({ type: 'death', cause });
       return true;
     }
+    if (charging) return true;
     if (p.state !== 'shoot' && p.state !== 'signal') { p.state = 'hurt'; p.t = 0; }
     p.vx = dx / d * knock; p.vz = dz / d * knock;
     return true;
@@ -1003,20 +1225,21 @@ export class Sim {
 
   // ------------------------------------------------------------------ foes
 
-  hurtFoe(f: Foe, dmg: number, fx: number, fz: number, kb: number, src: 'melee' | 'finisher' | 'special' | 'keg' | 'parrot' | 'hazard', crit: boolean): void {
+  hurtFoe(f: Foe, dmg: number, fx: number, fz: number, kb: number, src: 'melee' | 'finisher' | 'special' | 'keg' | 'parrot' | 'hazard' | 'burn', crit: boolean): void {
     if (f.state === 'dead') return;
     const n = Math.max(1, Math.round(dmg));
     f.hp -= n;
     f.flash = 0.12;
     const p = this.p;
-    if (src !== 'hazard') {
+    if (src !== 'hazard' && src !== 'burn') {
       p.special = Math.min(this.maxSpecial, p.special + n * PLAYER.charge * this.st.charge * (src === 'special' ? 0.25 : 1));
       p.combo++; p.comboT = 2.6;
+      this.lastFight = this.time;
       if (this.st.lifesteal && (src === 'melee' || src === 'finisher')) p.hp = Math.min(this.st.maxHp, p.hp + this.st.lifesteal);
     }
     const heavy = src === 'finisher' || src === 'special' || src === 'keg';
     const def = FOES[f.kind];
-    if (!def.poise || heavy) {
+    if (src !== 'burn' && (!def.poise || heavy)) {
       if (f.kind !== 'tentacle' && f.kind !== 'arm' && f.kind !== 'head' && f.kind !== 'shark' && f.kind !== 'hunter') {
         const dx = f.x - fx, dz = f.z - fz, d = Math.hypot(dx, dz) || 1;
         const k = kb * def.kb;
@@ -1046,13 +1269,14 @@ export class Sim {
       this.kills++;
       this.score += Math.round(FOES[f.kind].score * this.comboMul() * (1 + this.lap * 0.5));
       const def = FOES[f.kind];
-      const coins = Math.round(def.gold * (1 + 0.08 * this.lvl) * (f.elite ? 2.5 : 1));
+      const coins = Math.round(def.gold * (1 + 0.08 * this.lvl) * (f.elite ? 2.5 : 1)) + this.st.plunder;
       this.dropCoins(f.kind === 'tentacle' || f.kind === 'arm' ? this.armPoint(f, this.p.x, this.p.z) : f, coins);
       // power-ups: brutes and elites often, the rest now and then
       const fishy = f.kind === 'shark' || f.kind === 'hunter';
-      const chance = boss ? 1 : f.kind === 'brute' || f.elite ? 0.4 : fishy ? 1 : 0.055;
+      const chance = boss ? 1 : Math.min(1, (f.kind === 'brute' || f.elite ? 0.4 : fishy ? 1 : 0.055) * this.st.powerK);
       if (this.rnd() < chance) this.dropPower(fishy ? 'fish' : this.randomPower(), f.x, f.z);
       if (f.kind === 'skel' || f.kind === 'runner') this.crewKilled++;
+      if (f.elite) this.addPearls(1, f.x, f.z);
     }
     this.emit({ type: 'kill', id: f.id, kind: f.kind, x: f.x, z: f.z, boss });
     if (boss && reward) this.bossDown(f);
@@ -1064,6 +1288,7 @@ export class Sim {
     this.bosses++;
     if (kind === 'kraken') this.krakenDown = true;
     this.score += Math.round(2500 * (1 + this.lap));
+    this.addPearls(3, f.x, f.z);
     for (let i = 0; i < 3; i++) this.dropCoins({ x: f.x * 0.6, z: f.z * 0.6 + 2 }, 10, 'bag');
     this.chests.push({ id: this.nextId++, x: clamp(f.x, -5, 5) * 0.5, z: clamp(f.z, -9, 9) * 0.5 + 1, open: false, t: 0 });
     this.emit({ type: 'bossDown', kind, x: f.x, z: f.z });
@@ -1071,6 +1296,12 @@ export class Sim {
     this.teles = [];
     this.bossKind = null;
     this.queue = [];
+  }
+
+  /** Black Pearls found (banked with the doubloons at the end of the run). */
+  addPearls(n: number, x: number, z: number): void {
+    this.pearls += n;
+    this.emit({ type: 'pearl', n, x, z });
   }
 
   private randomPower(): PowerId {
@@ -1121,6 +1352,7 @@ export class Sim {
       this.dropCoins(c, Math.round(30 + this.lvl * 8));
       this.dropPower(this.randomPower(), c.x + this.R(-0.6, 0.6), c.z + 0.6);
       this.bonusDoubloons += 2;
+      this.addPearls(1, c.x, c.z);
       this.emit({ type: 'islet', x: c.x, z: c.z, n: 2 });
     } else {
       this.dropCoins(c, Math.round(14 + this.lvl * 4));
@@ -1136,6 +1368,12 @@ export class Sim {
       f.flash -= dt;
       if (f.state === 'dead') { f.deadT += dt; continue; }
       f.cd -= dt;
+      if (f.burn > 0) {
+        f.burn -= dt; f.burnTick -= dt;
+        if (f.burnTick <= 0) { f.burnTick = 0.5; this.hurtFoe(f, f.burnDps * 0.5, f.x, f.z, 0, 'burn', false); }
+        if (f.burn <= 0) f.burnDps = 0;
+        if (f.state === 'dead') continue;
+      }
       switch (f.kind) {
         case 'skel': case 'runner': case 'thrower': case 'brute': this.walker(f, dt); break;
         case 'tentacle': case 'arm': this.tentacle(f, dt); break;
@@ -1180,7 +1418,9 @@ export class Sim {
         return;
       case 'hurt':
         f.stun -= dt;
-        if (f.stun <= 0) { f.state = 'move'; f.t = 0; f.cd = Math.max(f.cd, 0.5); }
+        // thrown up by the lunge: an arc in the air, then down on the sand
+        if (f.air > 0) { f.air = Math.max(0, f.air - dt); f.y = Math.sin((1 - f.air / 0.75) * Math.PI) * 1.7; }
+        if (f.stun <= 0) { f.state = 'move'; f.t = 0; f.cd = Math.max(f.cd, 0.5); f.air = 0; f.y = 0; }
         return;
     }
     if (playerDown || f.passive) {
@@ -1738,7 +1978,9 @@ export class Sim {
         for (const f of this.foes) {
           if (!this.targetable(f) && !(T.friendly && (f.kind === 'arm' || f.kind === 'tentacle') && f.state !== 'dead' && f.state !== 'rise')) continue;
           const c = f.kind === 'arm' || f.kind === 'tentacle' ? this.armPoint(f, T.x, T.z) : f;
-          if (this.inTele(T, c.x, c.z, f.r * f.scale)) this.hurtFoe(f, T.friendly ? T.dmg : 40, T.x, T.z, T.knock, T.friendly ? 'special' : 'hazard', false);
+          if (!this.inTele(T, c.x, c.z, f.r * f.scale)) continue;
+          this.hurtFoe(f, T.friendly ? T.dmg : 40, T.x, T.z, T.knock, T.friendly ? 'special' : 'hazard', false);
+          if (T.burn) this.burnFoe(f, T.burn, this.st.dmg * 0.4);
         }
       }
     }
@@ -1757,19 +1999,35 @@ export class Sim {
             if (t.roller) { this.breakRoller(t.roller); continue; }
             s.hit.push(t.foe!.id);
             this.hurtFoe(t.foe!, s.dmg, s.x - s.vx, s.z - s.vz, 6, 'special', false);
+            if (s.stun) this.stunFoe(t.foe!, s.stun);
           }
         }
         // the kraken's head takes bullets in the water too
         continue;
       }
       if (s.kind === 'keg' && s.t >= s.dur) {
+        const r = s.r ?? 2.7, fuse = s.mini ? 0.35 : 0.6;
         if (s.fuse === 0) {
           s.x = s.x1; s.z = s.z1; s.y = 0.3;
           s.fuse = 0.001;
-          s.tele = this.addTele({ kind: 'circle', x: s.x, z: s.z, r: 2.7, dur: 0.6, dmg: s.dmg, cause: 'cannon', knock: 7, friendly: true, owner: -1 });
+          // Keg rank II: the blast leaves the sand burning
+          s.tele = this.addTele({ kind: 'circle', x: s.x, z: s.z, r, dur: fuse, dmg: s.dmg, cause: 'cannon', knock: 7, friendly: true, owner: -1, burn: !s.mini && this.rank('keg') >= 2 ? 3 : 0 });
         }
         s.fuse += dt;
-        if (s.fuse >= 0.6) { s.t = 99; this.emit({ type: 'boom', x: s.x, z: s.z, r: 2.7, kind: 'keg' }); }
+        // Keg rank III: the fuse's last moment drags the foes round it in
+        if (!s.mini && !s.pulled && s.fuse >= fuse - 0.15 && this.rank('keg') >= 3) { s.pulled = true; this.pullFoes(s.x, s.z, 5.5, 1.2); }
+        if (s.fuse >= fuse) {
+          s.t = 99;
+          this.emit({ type: 'boom', x: s.x, z: s.z, r, kind: 'keg' });
+          // Chain Kegs: three bomblets bounce out of the blast
+          if (!s.mini && this.st.kegBomblets) {
+            for (let i = 0; i < 3; i++) {
+              const a = this.rnd() * TAU, c = { x: s.x + Math.sin(a) * 2.6, z: s.z + Math.cos(a) * 2.6 };
+              this.keepOnLand(c, 0.3);
+              this.bomblets.push({ id: this.nextId++, kind: 'keg', x: s.x, y: 0.4, z: s.z, x0: s.x, z0: s.z, x1: c.x, z1: c.z, h: 1.6, vx: 0, vz: 0, t: 0, dur: 0.35, dmg: s.dmg * 0.45, tele: -1, hit: [], fuse: 0, r: 1.7, mini: true });
+            }
+          }
+        }
         continue;
       }
       const k = Math.min(1, s.t / s.dur);
@@ -1781,6 +2039,7 @@ export class Sim {
       }
     }
     this.shots = this.shots.filter((s) => (s.kind === 'bullet' ? s.t < s.dur : s.t < 50));
+    if (this.bomblets.length) { this.shots.push(...this.bomblets); this.bomblets.length = 0; }
     void p;
   }
 
@@ -1996,22 +2255,48 @@ export class Sim {
     return true;
   }
 
-  /** Leaves the shop: a boon draft after a boss island, else the voyage on. */
+  /** Leaves the shop: the boon draft (every island; better odds after a boss), then the voyage on. */
   leaveShop(): void {
     if (this.phase !== 'shop') return;
-    if (this.isle.boss) {
-      const pool = BOON_IDS.filter((b) => b !== 'secondWind' || !this.boons.includes('secondWind'));
-      const pick: BoonId[] = [];
-      while (pick.length < 3) {
-        const b = pool[Math.floor(this.rnd() * pool.length)];
-        if (!pick.includes(b)) pick.push(b);
-      }
-      this.draft = pick;
-      this.setPhase('draft');
-      this.emit({ type: 'draft', boons: pick });
-      return;
+    const deal = this.deal([]);
+    if (!deal.length) { this.toChart(); return; }
+    this.draft = deal;
+    this.rerolls = REROLLS;
+    this.setPhase('draft');
+    this.emit({ type: 'draft', boons: deal, boss: !!this.isle.boss, rerolls: this.rerolls });
+  }
+
+  /**
+   * Three boons the run does not have yet (fewer when the pool runs dry), each of a rarity drawn by
+   * the draft's odds (a boss island's are better), avoiding `not` while it can.
+   */
+  private deal(not: BoonId[]): BoonId[] {
+    const odds = DRAFT_ODDS[this.isle.boss ? 'boss' : 'island'];
+    const left = BOON_IDS.filter((b) => !this.boons.includes(b));
+    const pick: BoonId[] = [];
+    while (pick.length < 3) {
+      let pool = left.filter((b) => !pick.includes(b) && !not.includes(b));
+      if (!pool.length) pool = left.filter((b) => !pick.includes(b));
+      if (!pool.length) break;
+      const rars = RARITIES.filter((r) => pool.some((b) => BOON_RARITY[b] === r));
+      const total = rars.reduce((s, r) => s + odds[r], 0);
+      let x = this.rnd() * total, rar = rars[rars.length - 1];
+      for (const r of rars) { x -= odds[r]; if (x <= 0) { rar = r; break; } }
+      const of = pool.filter((b) => BOON_RARITY[b] === rar);
+      pick.push(of[Math.floor(this.rnd() * of.length)]);
     }
-    this.toChart();
+    return pick;
+  }
+
+  /** The draft's reroll: three new boons (once per draft). */
+  rerollDraft(): boolean {
+    if (this.phase !== 'draft' || this.rerolls <= 0) return false;
+    const deal = this.deal(this.draft);
+    if (!deal.length) return false;
+    this.rerolls--;
+    this.draft = deal;
+    this.emit({ type: 'draft', boons: deal, boss: !!this.isle.boss, rerolls: this.rerolls });
+    return true;
   }
 
   pickBoon(i: number): void {
@@ -2021,6 +2306,7 @@ export class Sim {
     if (b === 'secondWind') this.p.secondWinds++;
     if (b === 'powder') this.p.kegs = Math.min(PLAYER.kegsMax, this.p.kegs + 2);
     this.st = this.calcStats();
+    if (b === 'heartyStew') this.p.hp = Math.min(this.st.maxHp, this.p.hp + 25);
     this.draft = [];
     this.toChart();
   }
@@ -2105,12 +2391,15 @@ export class Sim {
 
   // ------------------------------------------------------------------ the tutorial (the Play scene drives it)
 
-  tutorialDummy(): Foe {
+  tutorialDummy(hp = 70): Foe {
     const f = this.makeFoe('skel', this.p.x + 1.2, this.p.z - 2.7);
     f.passive = true;
-    f.hp = f.maxHp = 70;
+    f.hp = f.maxHp = hp;
     return f;
   }
+
+  /** Training: a dummy leaves without a reward. */
+  removeFoe(f: Foe): void { if (f.state !== 'dead') this.killFoe(f, false); }
 
   tutorialTele(): number {
     const p = this.p;

@@ -46,6 +46,21 @@ export const TUNING: Record<Mode, Tuning> = {
   },
 };
 
+/**
+ * The first night: until the player's first dawn the grove goes easier (both modes), so a new player
+ * who plays well can see the dawn before the camp has bought anything. Zombie health grows more
+ * slowly, the horde is thinner and the bosses frailer; from the first won night on (and in the
+ * endless night after it) the tuning above holds.
+ */
+export const FIRST_NIGHT = { hpPerMin: 0.5, horde: 0.8, bossK: 0.6, dmgK: 0.75 };
+export function firstNightTuning(t: Tuning): Tuning {
+  const k = FIRST_NIGHT;
+  return {
+    ...t, hpPerMin: t.hpPerMin * k.hpPerMin, capStart: Math.round(t.capStart * k.horde), capEnd: Math.round(t.capEnd * k.horde),
+    rateStart: t.rateStart * k.horde, rateEnd: t.rateEnd * k.horde, bossK: t.bossK * k.bossK, dmgK: t.dmgK * k.dmgK,
+  };
+}
+
 /** The arena is a square of ±ARENA units; the survivor stays inside ±PLAY_EDGE. */
 export const ARENA = 46;
 export const PLAY_EDGE = 41;

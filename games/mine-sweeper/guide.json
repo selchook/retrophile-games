@@ -55,8 +55,8 @@
   ],
   "features": [
     {
-      "en": "Easy, Medium and Hard, each with its own best time",
-      "tr": "Her birinin kendi en iyi süresi olan Kolay, Orta ve Zor"
+      "en": "Easy, Medium and Hard, with a best clear time kept for every field size and mine count",
+      "tr": "Kolay, Orta ve Zor; her tarla boyutu ve mayın sayısı için ayrı tutulan en iyi temizleme süresi"
     },
     {
       "en": "Endless fields with more mines and less time",

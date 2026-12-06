@@ -11,7 +11,7 @@ won_flag: never
 levels: endless (generated fields, 3 difficulty sizes)
 session: 4–10 min (fields of 3–5 min on the clock; most runs clear 1–3 fields)
 score: 5 × mult per opened square, −25 × mult per mine hit, 250 × mult × field + 2 × mult per second left per cleared field.
-issues: 1
+issues: 0
 ---
 
 # Mine Sweeper — game design document
@@ -24,8 +24,8 @@ A mine does not end the run, it costs 15 seconds; the run ends when the clock hi
 ## Goal
 
 Clear field after field before the clock runs out. Each field has more mines and less time. Over many
-rounds: a higher best score (one leaderboard for all difficulties) and a local best clear time per
-difficulty.
+rounds: a higher best score (one leaderboard for all difficulties) and a local best clear time for
+every field layout (board size and mine count).
 
 ## Core loop
 
@@ -52,28 +52,29 @@ difficulty.
   - EASY 8 × 10, 10 mines, 3:00, multiplier 1, +1 mine per field.
   - MEDIUM 8 × 12, 16 mines, 4:00, multiplier 2, +2 mines per field.
   - HARD 8 × 12, 22 mines, 5:00, multiplier 3, +2 mines per field.
-- **Field n** (`buildBoard()`, `PlayScene.ts:169-170`): mines `min(floor(cells × 0.3), base + (n − 1) ×
+- **Field n** (`buildBoard()`, `PlayScene.ts:193-194`): mines `min(floor(cells × 0.3), base + (n − 1) ×
   grow)`; time `max(55 % of base, base − 10 × (n − 1))` s.
 - **Safe first tap:** mines are placed on the first reveal, excluding that square and its 8
-  neighbours (`seed()`, `PlayScene.ts:222`). The clock only runs after this and while the field is in
+  neighbours (`seed()`, `PlayScene.ts:246`). The clock only runs after this and while the field is in
   play.
 - **Flood fill:** a zero opens its area outward with a staggered animation.
-- **Mine hit** (`explode()`, `PlayScene.ts:404`): the square stays open and marked, −15 s
+- **Mine hit** (`explode()`, `PlayScene.ts:428`): the square stays open and marked, −15 s
   (`PENALTY`), −25 × mult points, 0.9 s stun in which no square can be opened. A blown mine counts as a
   flag for chording and for the mine counter.
 - **Wrong chord:** a chord with a wrong flag sets off the hidden mine (same penalty).
-- **Field clear:** every non-mine square open (`checkWin()`, `PlayScene.ts:429`); remaining mines are
-  flagged automatically.
+- **Field clear:** every non-mine square open (`checkWin()`, `PlayScene.ts:453`); remaining mines are
+  flagged automatically. The clear band shows the clear time and either NEW BEST TIME! or the
+  standing record for this field's layout (`PlayScene.ts:463-488`).
 - HUD: field number in the centre slot, a clock chip (red in the last 10 s, ticking) and a mines-left
   chip (mines − flags − blown) in the second row.
 
 ## How a round ends
 
-- **Loss, time up:** the clock reaches zero in `updateGame()` (`PlayScene.ts:506`) or a mine penalty
-  takes it to zero (`PlayScene.ts:425`). Both call `timeUp()`, which detonates every remaining mine
-  and calls `endGame({ delay, title: t('timeUp') })` at `games/mine-sweeper/PlayScene.ts:490`. No `win`;
+- **Loss, time up:** the clock reaches zero in `updateGame()` (`PlayScene.ts:532`) or a mine penalty
+  takes it to zero (`PlayScene.ts:449`). Both call `timeUp()`, which detonates every remaining mine
+  and calls `endGame({ delay, title: t('timeUp') })` at `games/mine-sweeper/PlayScene.ts:516`. No `win`;
   the result screen shows **TIME'S UP!** / **SÜRE BİTTİ!**.
-- **Win:** none. A cleared field always leads to the next one (`PlayScene.ts:466-467`); `win: true` is
+- **Win:** none. A cleared field always leads to the next one (`PlayScene.ts:492-493`); `win: true` is
   never passed. Hitting a mine is never fatal on its own.
 - **Other:** Retry / Menu from the pause overlay abandon the run without GHA_END. Before the first tap
   of a field the clock is stopped, so a player who never taps never ends the round.
@@ -86,8 +87,14 @@ difficulty.
   from field 12, HARD 2:45 from field 15. After that every field is the same difficulty.
 - The difficulty is chosen in the Play scene every run (it is not remembered). There is no core
   Easy / Normal switch.
-- Saved across runs: the best score and, locally, a best clear time per difficulty (`ms-best-0..2`),
-  shown on the difficulty screen.
+- Saved across runs: the best score and, locally, a best clear time per field layout
+  (`ms-best-<cols>x<rows>-<mines>`, `bestKey()`, `PlayScene.ts:26-28`), so a field with more mines
+  never competes with an easier one. Fields of the same layout share a record whichever difficulty
+  dealt them (MEDIUM's field 4 and HARD's field 1 are both 8 × 12 with 22 mines). The difficulty
+  screen shows the record of each difficulty's first field (`PlayScene.ts:159`). Saves from before
+  1.0.1 kept one time per difficulty (`ms-best-0..2`); field 1 nearly always set it, so it moves to
+  that difficulty's first-field record if that is still empty (`migrateBestTimes()`,
+  `PlayScene.ts:34-42`).
 - Boards are random, not "no-guess" boards; late fields can require guesses, softened by the
   time-only mine penalty.
 
@@ -95,7 +102,7 @@ difficulty.
 
 - Opened square: 5 × mult (flood fills score every square they open).
 - Mine hit: −25 × mult (score floors at 0).
-- Field clear: `250 × mult × field + 2 × mult × floor(seconds left)` (`PlayScene.ts:451`).
+- Field clear: `250 × mult × field + 2 × mult × floor(seconds left)` (`PlayScene.ts:475`).
 - The running total is the score in GHA_END and the best; higher is better. All three difficulties
   share one leaderboard; HARD's ×3 multiplier makes it the score difficulty.
 
@@ -123,7 +130,4 @@ portrait; no platform character.
 
 ## Open questions and issues
 
-1. **The per-difficulty "best time" mixes fields of different size.** `boardClear()` compares the
-   clear time of any field with the stored best for the difficulty (`PlayScene.ts:439-442`), but later
-   fields have more mines and less time. Field 1 nearly always holds the record, so "NEW BEST TIME!"
-   on later, harder fields is rare and the shown best time does not say which field it was.
+None found.

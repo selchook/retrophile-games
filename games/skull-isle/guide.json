@@ -1,7 +1,7 @@
 {
   "about": {
-    "en": "Skull Isle is a 3D pirate brawler in two halves. On land you clear an island wave by wave in close combat: chain sword swings into a spinning finisher, roll out of the red warning circles, fire your pistol and lob powder kegs into the crowd. Between islands you take the helm, set the sails and trade broadsides with skeleton rowboats, enemy sloops and, on later stormy routes, a ghost ship.\n\nThe voyage runs through five islands: Sandy Cove, Skeleton Docks, Kraken Bay, Cursed Village and Bone Reef. The Kraken waits on the third and Captain Bonebeard on the fifth; after that the islands come round again on a tougher lap, as long as you last. Gulls circling offshore mark hidden islets you can swim out to for extra treasure, but sharks hunt swimmers.\n\nYou sail as Anne, Henry, Mako or Sharky, each with a different strength. Barbarossa, with 130 health and Ernest the parrot, joins when you beat the Kraken or buy him with doubloons.",
-    "tr": "Kurukafa Adası iki yarıdan oluşan 3B bir korsan dövüş oyunu. Karada bir adayı dalga dalga yakın dövüşle temizlersin: kılıç vuruşlarını dönen bir bitirişe bağlar, kırmızı uyarı dairelerinden yuvarlanarak çıkar, tabancanı ateşler ve kalabalığın ortasına barut fıçısı fırlatırsın. Adalar arasında dümene geçer, yelkenleri ayarlar ve iskelet sandallarıyla, düşman şalupalarıyla, sonraki fırtınalı rotalarda da bir hayalet gemiyle borda ateşi değişirsin.\n\nYolculuk beş adadan geçer: Kumsal Koyu, İskelet İskelesi, Kraken Körfezi, Lanetli Köy ve Kemik Resifi. Üçüncü adada Kraken, beşincide Kaptan Kemiksakal bekler; sonra adalar, dayanabildiğin sürece daha zorlu bir turla yeniden gelir. Açıkta dönen martılar, yüzerek gidip ek hazine alabileceğin gizli adacıkları gösterir; ama köpekbalıkları yüzücüleri avlar.\n\nAnne, Henry, Mako ya da Sharky olarak yelken açarsın; her birinin ayrı bir gücü vardır. 130 canlı Barbarossa ve papağanı Ernest, Kraken'ı yenince ya da dublonla satın alınca seninle gelir."
+    "en": "Skull Isle is a 3D pirate brawler in two halves. On land you clear an island wave by wave in close combat with three sword combos: a tap chain that ends in a spinning slash, a held, armoured Keel Splitter that cleaves through a brute's guard, and a Boarding Lunge straight out of a roll. Roll out of the red warning circles, fire your pistol and lob powder kegs into the crowd. Between islands you take the helm, set the sails and trade broadsides with skeleton rowboats, enemy sloops and, on later stormy routes, a ghost ship.\n\nThe voyage runs through five islands: Sandy Cove, Skeleton Docks, Kraken Bay, Cursed Village and Bone Reef. The Kraken waits on the third and Captain Bonebeard on the fifth; after that the islands come round again on a tougher lap, as long as you last. Gulls circling offshore mark hidden islets you can swim out to for extra treasure, but sharks hunt swimmers.\n\nYou sail as Anne, Henry, Mako or Sharky, each with a different strength. Barbarossa, with 130 health and Ernest the parrot, joins when you beat the Kraken or buy him with doubloons.",
+    "tr": "Kurukafa Adası iki yarıdan oluşan 3B bir korsan dövüş oyunu. Karada bir adayı dalga dalga, üç kılıç kombosuyla yakın dövüşerek temizlersin: dönen bir kesikle biten dokunuş zinciri, basılı tutulan ve iri düşmanların savunmasını kıran zırhlı Omurga Yaran, bir de yuvarlanmanın hemen ardından gelen Rampa Hamlesi. Kırmızı uyarı dairelerinden yuvarlanarak çıkar, tabancanı ateşler ve kalabalığın ortasına barut fıçısı fırlatırsın. Adalar arasında dümene geçer, yelkenleri ayarlar ve iskelet sandallarıyla, düşman şalupalarıyla, sonraki fırtınalı rotalarda da bir hayalet gemiyle borda ateşi değişirsin.\n\nYolculuk beş adadan geçer: Kumsal Koyu, İskelet İskelesi, Kraken Körfezi, Lanetli Köy ve Kemik Resifi. Üçüncü adada Kraken, beşincide Kaptan Kemiksakal bekler; sonra adalar, dayanabildiğin sürece daha zorlu bir turla yeniden gelir. Açıkta dönen martılar, yüzerek gidip ek hazine alabileceğin gizli adacıkları gösterir; ama köpekbalıkları yüzücüleri avlar.\n\nAnne, Henry, Mako ya da Sharky olarak yelken açarsın; her birinin ayrı bir gücü vardır. 130 canlı Barbarossa ve papağanı Ernest, Kraken'ı yenince ya da dublonla satın alınca seninle gelir."
   },
   "howToPlay": [
     {
@@ -9,12 +9,16 @@
       "tr": "Her adada iskelet dalgalarını yen. Atılan kafataslarından top ateşine kadar her saldırı önce kırmızıyla gösterilir."
     },
     {
+      "en": "Three combos, in a fight: tap ATTACK three times for the spinning chain; tap twice, then hold it to charge the Keel Splitter (you take half damage while it winds up); attack right after a roll for the Boarding Lunge. Out of a fight, ATTACK is one clean swing.",
+      "tr": "Dövüşte üç kombo var: dönen zincir için SALDIRI'ya üç kez dokun; iki kez dokunup basılı tutarak Omurga Yaran'ı doldur (dolarken yarı hasar alırsın); yuvarlandıktan hemen sonra saldırınca Rampa Hamlesi çıkar. Dövüş dışında SALDIRI tek ve temiz bir vuruştur."
+    },
+    {
       "en": "Hits fill your special meter. One pip fires a pistol shot; from the third island on, two full pips call a cannon barrage.",
       "tr": "Vuruşların özel göstergeyi doldurur. Bir dolu bölme tabanca atışı yapar; üçüncü adadan itibaren iki dolu bölme top yağmuru çağırır."
     },
     {
-      "en": "When the island is plundered, spend its gold at the Dock Shop on your crew or your ship. After a boss island you also pick one boon for the rest of the voyage.",
-      "tr": "Ada yağmalanınca altınını İskele Dükkânı'nda tayfana ya da gemine harca. Boss adasından sonra yolculuğun geri kalanı için bir lütuf da seçersin."
+      "en": "When the island is plundered, spend its gold at the Dock Shop on your crew or your ship, then pick one of three boons for the rest of the voyage. Boons are common, rare, epic or legendary, a boss island deals rarer ones, and you may reroll the three once.",
+      "tr": "Ada yağmalanınca altınını İskele Dükkânı'nda tayfana ya da gemine harca, sonra yolculuğun geri kalanı için üç lütuftan birini seç. Lütuflar sıradan, nadir, destansı ya da efsanevidir; boss adası daha nadirlerini dağıtır ve üçlüyü bir kez yenileyebilirsin."
     },
     {
       "en": "Choose Calm Waters (fewer foes, less loot) or the Stormy Passage (more of both, plus a treasure chest), then sail. Your hull carries over between legs; if the ship sinks you lose some gold and swim ashore.",
@@ -47,6 +51,10 @@
     {
       "en": "Spend doubloons on the Treasure Map between runs. Powder Monkey starts each voyage with two kegs and Cannon Drill opens the barrage from the first island.",
       "tr": "Oyunlar arasında dublonlarını Hazine Haritası'na harca. Barut Çocuğu her yolculuğa 2 fıçıyla başlatır, Top Talimi top yağmurunu ilk adadan açar."
+    },
+    {
+      "en": "Brutes shrug off the tap chain: break their guard with the Keel Splitter. Black Pearls from bosses, elites, hidden islets and the ghost ship buy the Armoury's ranks II and III, which change how a move works.",
+      "tr": "İriler dokunuş zincirine aldırmaz: savunmalarını Omurga Yaran'la kır. Bosslardan, seçkin düşmanlardan, gizli adacıklardan ve hayalet gemiden gelen Kara İnciler, Cephanelik'te bir hamlenin işleyişini değiştiren II. ve III. rütbeleri alır."
     }
   ],
   "features": [
@@ -59,12 +67,12 @@
       "tr": "Beş ada, Kraken, Kaptan Kemiksakal ve bir hayalet gemi"
     },
     {
-      "en": "Five pirates, crew and ship upgrades, and ten boons",
-      "tr": "Beş korsan, tayfa ve gemi geliştirmeleri, on lütuf"
+      "en": "Five pirates, three sword combos, crew and ship upgrades, and 26 boons in four rarities",
+      "tr": "Beş korsan, üç kılıç kombosu, tayfa ve gemi geliştirmeleri, dört nadirlikte 26 lütuf"
     },
     {
-      "en": "A Treasure Map of lasting upgrades paid in doubloons",
-      "tr": "Dublonla alınan kalıcı geliştirmelerle dolu bir Hazine Haritası"
+      "en": "A Treasure Map of lasting upgrades and an Armoury of ranks that change your finishers and skills",
+      "tr": "Kalıcı geliştirmelerle dolu bir Hazine Haritası ve bitirişlerini, becerilerini değiştiren rütbeler sunan bir Cephanelik"
     }
   ],
   "faq": [

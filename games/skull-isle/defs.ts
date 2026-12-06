@@ -132,13 +132,39 @@ export interface StepDef {
   /** Forward step while swinging (units). */
   lunge: number;
   spin?: boolean;
+  /** A combo's finisher (new-game skill §7g): the tap chain's spin, the held cleave, the roll's lunge. */
+  fin?: Finisher;
 }
+
+/** The three combos' finishers: A tap, tap, tap (the spin); B tap, tap, hold (the cleave); C attack out of a roll (the lunge). */
+export type Finisher = 'cyclone' | 'cleave' | 'lunge';
+export const FINISHERS: Finisher[] = ['cyclone', 'cleave', 'lunge'];
 
 const A: StepDef = { anim: 'Sword', dur: 0.4, hit: 0.15, dmg: 1, arc: 2.3, range: 2.15, kb: 3, lunge: 1.1 };
 const B: StepDef = { anim: 'Punch', dur: 0.36, hit: 0.13, dmg: 0.85, arc: 1.9, range: 1.95, kb: 2.5, lunge: 0.9 };
 const C: StepDef = { anim: 'Sword', dur: 0.4, hit: 0.15, dmg: 1.1, arc: 2.4, range: 2.2, kb: 3.5, lunge: 1.1 };
 const D: StepDef = { anim: 'Punch', dur: 0.36, hit: 0.13, dmg: 1, arc: 2, range: 2, kb: 3, lunge: 0.9 };
-const FIN: StepDef = { anim: 'Sword', dur: 0.56, hit: 0.24, dmg: 1.9, arc: Math.PI * 2.1, range: 2.7, kb: 7.5, lunge: 0.5, spin: true };
+const FIN: StepDef = { anim: 'Sword', dur: 0.56, hit: 0.24, dmg: 1.9, arc: Math.PI * 2.1, range: 2.7, kb: 7.5, lunge: 0.5, spin: true, fin: 'cyclone' };
+/**
+ * Combo B's finisher, the Keel Splitter: after two hits, holding ATTACK winds up a heavy overhead
+ * blow (armoured while it charges) that cleaves ahead and sends a shockwave lane along the sand.
+ */
+export const CLEAVE: StepDef = { anim: 'Sword', dur: 0.52, hit: 0.12, dmg: 2.6, arc: 1.6, range: 2.6, kb: 8, lunge: 0.7, fin: 'cleave' };
+/** Combo C, the Boarding Lunge: ATTACK out of a roll dashes forward through the foes in the way and throws the light ones up. */
+export const LUNGE: StepDef = { anim: 'Sword', dur: 0.46, hit: 0.2, dmg: 1.7, arc: 1.3, range: 2.1, kb: 4, lunge: 3.4, fin: 'lunge' };
+/**
+ * The heavy charge (seconds held after the second hit): let go before `min` and the tap chain goes
+ * on; full at `full`; it lets fly by itself at `max`. While it charges the hero takes `armour` of
+ * the damage and does not flinch.
+ */
+export const CHARGE = { min: 0.18, full: 0.4, max: 1.1, armour: 0.5 };
+/** The cleave's shockwave lane (length, width, damage factor). */
+export const LANE = { len: 7, w: 1.8, dmg: 1.4 };
+/** ATTACK in a roll's last part or this long after it is the lunge. */
+export const DASH_WINDOW = 0.35;
+/** In combat (§7g): a hostile foe this near (units), or a blow dealt or taken this recently (seconds). */
+export const ENGAGE = 6.5;
+export const FIGHT_MEMORY = 2.5;
 
 /** The steps of a combo of n hits: the first n − 1 of A B C D, then the spinning finisher. */
 export function comboSteps(n: number): StepDef[] {

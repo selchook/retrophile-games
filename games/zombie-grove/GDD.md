@@ -9,9 +9,9 @@ win: Survive the night until dawn (10 min on Normal, 7 on Easy); a run that keep
 ends_when: The hero dies before dawn (loss), the player ends the night at dawn (win), or the hero dies in the endless night after dawn (win).
 won_flag: sometimes
 levels: one night (10 min Normal / 7 min Easy) plus an optional endless night; meta-progression at the camp
-session: 4–11 min (casual autopilot with no camp upgrades lasts about 4 min on Normal; a full night is 10 min; the endless night adds about 7–11 min)
+session: 4–11 min (casual autopilot with no camp upgrades lasts about 4–6 min on Normal; a full night is 10 min; the endless night adds about 7–11 min)
 score: 2 per second survived, each zombie's value (swarmer 4 … Rot King 3,000; ×1.5 in the endless night), plus 2,500 + up to 1,000 for health left at dawn.
-issues: 1
+issues: 0
 ---
 
 # Zombie Grove — game design document
@@ -55,9 +55,16 @@ and the fifteen camp upgrades, and beat the best score.
   at 150, 300 and 450 s (Bog Brute, Goo Mother, Fallen Knight) and the Rot King at 525 s. Easy: 420 s,
   cap 24 → 170, rate 0.9 → 5.5, zombies at 86 % speed, 80 % health, 60 % damage, hero 140 health,
   bosses at 55 % health, minis at 140 / 260 / 340 s, King at 375 s, half the coins.
+- **First night** (`FIRST_NIGHT`, `firstNightTuning`, `defs.ts:49-62`): until the player's first dawn
+  (`firstNight: m.wins === 0`, `meta.ts:118`) the night in either mode is gentler: zombie health grows
+  half as fast per minute, the horde cap and spawn rate are 80 %, bosses have 60 % of their health and
+  every bite, goo and blast does 75 % (`sim.ts:265`). The opening banner says so ("First night: the
+  horde is weaker until your first dawn", `PlayScene.ts:239-241`). Times, bosses and scoring are
+  unchanged; KEEP GOING after that first dawn switches to the mode's own tuning (`sim.ts:1640`), and
+  every later night uses it.
 - **Arena:** a seeded grove of ±46 units (hero stays within ±41) with rock ridges and a wall of trees;
   zombies spawn 15.5–19 units away, just outside the view, and path round obstacles on a flow field.
-- **Zombies** (`defs.ts:85`–`94`), health / speed / bite / score: shambler 10 / 1.3 / 6 / 10, runner
+- **Zombies** (`defs.ts:99`–`109`), health / speed / bite / score: shambler 10 / 1.3 / 6 / 10, runner
   (from 70 s) 7 / 2.75 / 5 / 12, swarm (from 120 s) 3 / 2.15 / 3 / 4, spitter (from 150 s, lobs goo from
   6.5 units) 16 / 1.1 / 4 / 25, bloater (from 210 s, explodes) 14 / 1.75 / 4 / 20, hulk (from 240 s)
   95 / 0.95 / 14 / 50; bosses Bog Brute 1,100 (500 points), Goo Mother 1,300 (500), Fallen Knight
@@ -67,41 +74,43 @@ and the fifteen camp upgrades, and beat the best score.
   (companion, automatic), Tower Shield (stunning shove). At level 5 with its paired trinket each
   evolves: Moonsplitter (Ember Charm), Thornstorm (Four-Leaf Clover), Thunder Pike (Whetstone), Ember
   Repeater (Trail Boots), Bulwark Ring (Leather Vest), Wildfire (Hearty Stew), Scrap Sentinel
-  (Lodestone), Sanctuary Wall (Herbal Tea) (`EVOLVES_WITH`, `defs.ts:141`).
+  (Lodestone), Sanctuary Wall (Herbal Tea) (`EVOLVES_WITH`, `defs.ts:156`).
 - **Trinkets** (8, max 6): Trail Boots, Hearty Stew, Herbal Tea, Lodestone, Leather Vest, Whetstone,
   Ember Charm, Four-Leaf Clover.
 - **Cards** (`cards.ts`): a new weapon, a level for an owned one, a trinket, or a gold evolution card;
   rarity per card: rare (2 levels) and epic (3 levels) odds `0.2 + 0.1 × luck` and
   `0.035 + 0.05 × luck`; heal and gold cards fill in when nothing else is left. Reroll and banish
   charges come from camp upgrades.
-- **Power-ups** (`POWER_DROP`, `defs.ts:313`): a kill drops one at 0.65 % (a hulk 12 %), at most one per
+- **Power-ups** (`POWER_DROP`, `defs.ts:328`): a kill drops one at 0.65 % (a hulk 12 %), at most one per
   9 s and at least one per 50 s: Heal Stew, Gem Vacuum, Nuke Flare, Freeze Bell, Rage Tonic, Speed Boots.
   Mini-bosses drop a gold chest with 1–3 free upgrades (an evolution first when one is ready).
 - **Death:** at 0 health the run ends, unless the Second Wind upgrade revives the hero once at half
-  health with a blast (`hurt`, `sim.ts:889`–`905`).
-- **Dawn** (`startDawn`, `dawn`, `sim.ts:1602`–`1630`): at the night's end the sun burns the horde away
+  health with a blast (`hurt`, `sim.ts:890`–`906`).
+- **Dawn** (`startDawn`, `dawn`, `sim.ts:1603`–`1631`): at the night's end the sun burns the horde away
   from the edges inward, gems fly home, then the night is won and a choice appears: KEEP GOING or END
   THE NIGHT.
-- **Endless night** (`ENDLESS`, `defs.ts:320`): every minute the horde cap grows 15 % (up to 1.9×), the
+- **Endless night** (`ENDLESS`, `defs.ts:335`): every minute the horde cap grows 15 % (up to 1.9×), the
   spawn rate 25 %, zombie health ×1.24 and bites ×1.09 compounding, speed +3 % (up to +35 %); the four
   bosses return one after another every 75 s; kills score ×1.5, coins ×1.5 and 12 bonus coins a minute.
 
 ## How a round ends
 
-All endings go through `finish()` (`games/zombie-grove/PlayScene.ts:1006`), which shows the night's
+All endings go through `finish()` (`games/zombie-grove/PlayScene.ts:1007`), which shows the night's
 summary and then calls
 `this.endGame({ win: won, title: endless ? t('endlessOver') : won ? t('survived') : t('youFell'), delay: 0 })`
-at `PlayScene.ts:1009`:
+at `PlayScene.ts:1011`:
 
 - **Win, dawn:** the night timer reaches 600 s (420 on Easy), the dawn plays, and the player picks END
   THE NIGHT (the choice waits with no time limit, `sim.hold`, `PlayScene.ts:168`): `win: true`, "YOU SURVIVED!" / "GECEYİ ATLATTIN!".
 - **Win, endless night:** after KEEP GOING the run continues until the hero dies; `sim.won` stays true,
   so the result is `win: true` with "The endless night is over".
-- **Loss:** the hero dies before dawn (`phase = 'dead'`, `sim.ts:909`; over 2.4 s later): `win: false`,
+- **Loss:** the hero dies before dawn (`phase = 'dead'`, `sim.ts:910`; over 2.4 s later): `win: false`,
   "YOU FELL" / "DÜŞTÜN", the same words as the summary card before it (which also says who did it).
-- Reachability: the casual autopilot on Normal survives about 4:10 with no camp upgrades and wins 53 %
-  of nights with the full camp; the good autopilot wins 46 % with no camp (balance in `docs/GAMES.md`,
-  1.2 entry).
+- Reachability (`balance.ts`, Normal, no camp): on the first night (`--meta=first`) the good autopilot
+  sees the dawn in 84 % of 32 nights and the casual one lasts about 5:10 (6 % win); on later nights
+  with no camp the good autopilot wins 50 % and the casual one lasts about 4:00. On Easy the first
+  night is won by the casual autopilot 75 % of the time and by the good one always. With the full camp the casual autopilot wins 53 % of
+  Normal nights (`docs/GAMES.md`, 1.2 entry).
 - **Ads:** no `ads` block in `games/zombie-grove/main.ts`, so no continue and no 2× reward.
 
 ## Progression and difficulty
@@ -109,9 +118,12 @@ at `PlayScene.ts:1009`:
 - **Within a night:** the cap, spawn rate and zombie health rise with time; new kinds join at their
   minute; horde rushes ring the hero; mini-bosses and the King arrive on schedule. The hero grows
   through cards, evolutions, chests and power-ups.
+- **The first night:** until the first dawn the night is the gentler first night (above), so the
+  first win is within reach of a new player who plays well; from then on a won night needs the
+  mode's full night, and the camp is the way to win more of them.
 - **Across nights (the camp, core storage via `meta.ts`):** coins = pickups + `kills / 30 + seconds / 20
   + 8 per boss + 40 for a won night + 12 per endless minute`, × difficulty, Greed, the Curse and the
-  hero (`runBonus`, `meta.ts:207`). They buy:
+  hero (`runBonus`, `meta.ts:210`). They buy:
   - fifteen upgrades (`UPGRADES`, `meta.ts:20`): Might, Vitality, Thick Hide, Swiftness, Keen Eye, Wide
     Reach, Quick Hands, Camp Lore, Lodestone, Greed, Reroll, Banish, Drill (weapon starts at level 2),
     Second Wind (one revive) and the free, opt-in Blood Moon Curse (0–3: more and tougher zombies,
@@ -120,14 +132,14 @@ at `PlayScene.ts:1009`:
     spear are always in the drafts);
   - heroes: Survivor (the platform character, Camp Blade), Ranger 220, Worker 260, Soldier 300, Knight
     380, Scout 450 (or last 5 minutes), Medic 600 (or reach level 20 in a night), Mech 900 (or see a
-    dawn), each with its own start weapon and twist (`HEROES`, `defs.ts:289`).
+    dawn), each with its own start weapon and twist (`HEROES`, `defs.ts:303`).
 - The menu offers Easy / Normal; the hero is chosen at the camp only.
 
 ## Scoring and records
 
-- +2 per second of night survived (`sim.ts:523`); each kill adds the zombie's score (×1.5 in the endless
-  night, `sim.ts:950`); dawn adds 2,500 + 1,000 × the health fraction left (`sim.ts:1606`).
-- The scene mirrors `sim.score` (`PlayScene.ts:744`); it goes to GHA_END; higher is better. Easy runs
+- +2 per second of night survived (`sim.ts:524-525`); each kill adds the zombie's score (×1.5 in the endless
+  night, `sim.ts:951`); dawn adds 2,500 + 1,000 × the health fraction left (`sim.ts:1607`).
+- The scene mirrors `sim.score` (`PlayScene.ts:746`); it goes to GHA_END; higher is better. Easy runs
   stay off the leaderboard. Coins are separate and only feed the camp.
 
 ## Modes
@@ -143,8 +155,9 @@ kinds, 3 mini-bosses, the Rot King; 8 weapons with 8 evolutions, 8 trinkets, 6 p
 ## Session length
 
 A full night is 10 minutes on Normal (7 on Easy). New players without camp upgrades typically fall
-around 4 minutes (the casual autopilot averages 4:10); a won night is 10 minutes plus the dawn, and the
-endless night adds about 7–11 minutes for a strong build.
+around 4–6 minutes (the casual autopilot averages about 5:10 on the gentler first night and 4:00
+after it); a won night is 10 minutes plus the dawn, and the endless night adds about 7–11 minutes for a
+strong build.
 
 ## Presentation
 
@@ -159,7 +172,4 @@ mossy boards, a bramble frame). Sounds from `oga/junkala-sfx` and Kenney `sfx-im
 
 ## Open questions and issues
 
-1. **A first win needs camp progress.** With no upgrades the casual autopilot lasts about 4:10 of the
-   600 s Normal night (`TUNING.normal`, `games/zombie-grove/defs.ts:43`; `docs/GAMES.md` 1.2 balance),
-   and even the good autopilot wins under half of its nights. For a new player the dawn is a long-term
-   goal reached through the camp rather than within a run.
+None found.

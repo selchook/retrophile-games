@@ -66,6 +66,8 @@ export class PlayScene extends ArcadeScene {
   private comboQueued: { ga: Gem; gb: Gem } | null = null;
   private comboFocus: Cell | null = null;
   private swapUntil = 0;
+  /** A rainbow swapped by the player: its cell and the colour it clears (read by expandSpecials). */
+  private rainbowAim: Map<string, number> | null = null;
   private comboRings: Phaser.GameObjects.Image[] = [];
 
   createGame(): void {
@@ -102,6 +104,7 @@ export class PlayScene extends ArcadeScene {
     this.hintText = txt(this, 360, hintY, t('hint'), { size: 28, color: '#f1e8ff', wrap: 500 });
     this.pending = null; this.pendingTimer = null; this.swapping = false; this.buffered = null;
     this.resolving = false; this.comboOpen = false; this.comboUsed = false; this.comboQueued = null; this.comboRings = []; this.comboFocus = null;
+    this.rainbowAim = null;
 
     // now and then a gem catches the light
     this.time.addEvent({ delay: 700, loop: true, callback: () => this.glint() });
@@ -390,7 +393,10 @@ export class PlayScene extends ArcadeScene {
       } else {
         const other = ga.special === 'rainbow' ? gb : ga;
         for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (this.g[r][c]?.color === other.color) forced.add(`${r},${c}`);
-        forced.add(ga.special === 'rainbow' ? `${b.r},${b.c}` : `${a.r},${a.c}`);
+        // the swapped rainbow fires at the colour it was swapped with, not the most common one
+        const rk = ga.special === 'rainbow' ? `${b.r},${b.c}` : `${a.r},${a.c}`;
+        forced.add(rk);
+        this.rainbowAim = new Map([[rk, other.color]]);
       }
       this.sfx('rainbow', { volume: 0.65 });
       flash(this, 0xffffff, 150);
@@ -745,6 +751,9 @@ export class PlayScene extends ArcadeScene {
 
   /** Specials caught in the clear set fire their effect (and can chain). */
   private expandSpecials(clear: Set<string>): void {
+    // a rainbow swapped by the player aims at the swapped colour (only for this clear)
+    const aim = this.rainbowAim;
+    this.rainbowAim = null;
     const fired = new Set<string>();
     let changed = true;
     while (changed) {
@@ -793,7 +802,7 @@ export class PlayScene extends ArcadeScene {
         } else if (gem.special === 'rainbow') {
           const counts = new Array(this.colors).fill(0);
           for (const row of this.g) for (const x of row) if (x && x.color >= 0) counts[x.color]++;
-          const target = counts.indexOf(Math.max(...counts));
+          const target = aim?.get(k) ?? counts.indexOf(Math.max(...counts));
           const rays = this.add.graphics().setDepth(30).setBlendMode(Phaser.BlendModes.ADD);
           for (let rr = 0; rr < ROWS; rr++) for (let cc = 0; cc < COLS; cc++) if (this.g[rr][cc]?.color === target) {
             clear.add(`${rr},${cc}`);

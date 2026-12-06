@@ -1,6 +1,6 @@
 // Skull Isle: the treasure map, a scene of its own opened from the menu (the menu waits under it,
 // so its keys do not start a run). Doubloons buy ten lasting nodes in two trails (a node needs the
-// one above it) and free Captain Barbarossa. Mouse, touch and keyboard. It is drawn as an old
+// one above it) and free Captain Barbarossa; its ARMOURY plank (R) opens the armoury (armoury.ts). Mouse, touch and keyboard. It is drawn as an old
 // pirate chart (chart.ts): burnt parchment, a compass rose and rhumb lines, every node an inked
 // island, the trails dashed routes in red ink, a sea serpent and a ship, an X where the treasure lies.
 // Its words are in the menu theme's Pirata One, its purse, info board and buttons the theme's
@@ -59,7 +59,9 @@ const KEYS: LabelStyle = { size: 15, color: INK, stroke: null, shadow: false, bo
 
 const heroDesc = (owned: boolean): string => t('hd_barbarossa') + (owned ? '' : '. ' + t('heroLocked') + '.');
 /** The keys' lines under BACK. */
-const mapKeys = (): string[] => t('mapKeys').split('  ·  ');
+const mapKeys = (): string[] => [...t('mapKeys').split('  ·  '), t('mapKeysR')];
+const ARMOURY_BTN: LabelStyle = { size: 26 };
+const RED = 0x8e1c22;
 const nodeDesc = (id: NodeId, locked: boolean): string => t('nd_' + id) + (locked ? '. ' + t('needAbove') + '.' : '');
 
 /** The treasure chart's texture: aged parchment with the islands, the serpent, the ship and the X. */
@@ -122,6 +124,9 @@ export function prebakeBoard(scene: Phaser.Scene): void {
   bakeButton(scene, 'button', 170, 80, GREEN, true);
   labelTexture(scene, t('mapBack'), BACK);
   bakeButton(scene, 'button', 240, 64, WOOD);
+  labelTexture(scene, t('armouryBtn'), ARMOURY_BTN);
+  bakeButton(scene, 'button', PORT() ? 230 : 188, PORT() ? 56 : 64, RED);
+  if (!PORT()) bakeButton(scene, 'button', 188, 64, WOOD);
   for (const line of mapKeys()) labelTexture(scene, line, KEYS);
   if (PORT()) labelTexture(scene, mapKeys()[0], KEYS);
 }
@@ -161,7 +166,7 @@ export class BoardScene extends Phaser.Scene {
     const P = menuTheme()!.palette;
     // the side panel (landscape) or the head and foot of the chart (portrait): the purse, the
     // picked item on a plank, BACK
-    const chip = this.add.container(port ? width / 2 : PANEL_X, port ? 202 : 96);
+    const chip = this.add.container(port ? 236 : PANEL_X, port ? 202 : 96);
     chip.add(this.add.image(0, SKIN_PAD / 2, skinTexture(this, 'plate', 240, 56, 'up', P.board)));
     chip.add(this.add.image(-76, 0, DOUBLOON).setDisplaySize(42, 42));
     this.purse = new GlyphText(this, 14, 0, '', PURSE);
@@ -182,16 +187,21 @@ export class BoardScene extends Phaser.Scene {
     this.buyCoin = this.add.image(0, 0, DOUBLOON).setDisplaySize(34, 34);
     this.buyBtn.addContent(this.buyCost, this.buyCoin);
     info.add([this.infoDesc, this.buyBtn]);
-    new KitButton(this, port ? width / 2 : PANEL_X, port ? 1218 : 566, { w: 240, h: 64, color: WOOD, label: t('mapBack'), style: BACK }, () => this.close());
+    new KitButton(this, port ? width / 2 : PANEL_X + 98, port ? 1218 : 566, { w: port ? 240 : 188, h: 64, color: WOOD, label: t('mapBack'), style: BACK }, () => this.close());
+    // the armoury: the finishers' and skills' ranks, the combos, the boons
+    new KitButton(this, port ? 500 : PANEL_X - 98, port ? 202 : 566, { w: port ? 230 : 188, h: port ? 56 : 64, color: RED, label: t('armouryBtn'), style: ARMOURY_BTN }, () => this.openArmoury());
+    this.events.on('armoury-closed', () => { this.meta = loadMeta(); this.refresh(); });
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.events.off('armoury-closed'));
     if (!this.sys.game.device.input.touch) {
       if (port) labelAt(this, 150, 1218, mapKeys()[0], KEYS);
-      else mapKeys().forEach((line, i) => labelAt(this, PANEL_X, 620 + i * 20, line, KEYS));
+      else mapKeys().forEach((line, i) => labelAt(this, PANEL_X, 616 + i * 19, line, KEYS));
     }
 
     const kb = this.input.keyboard;
     kb?.on('keydown', (e: KeyboardEvent) => {
       if (this.closed) return;
       if (e.code === 'Escape' || e.code === 'KeyM' || e.code === 'Backspace') { this.close(); return; }
+      if (e.code === 'KeyR') { this.openArmoury(); return; }
       if (e.code === 'Enter' || e.code === 'Space') { this.buy(); return; }
       const dir = ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], KeyA: [-1, 0], KeyD: [1, 0], KeyW: [0, -1], KeyS: [0, 1] } as Record<string, number[]>)[e.code];
       if (dir) this.move(dir[0], dir[1]);
@@ -325,6 +335,13 @@ export class BoardScene extends Phaser.Scene {
 
   /** Test hook: gives doubloons and refreshes. */
   testGive(n: number): void { this.meta.doubloons += n; saveMeta(this.meta); this.refresh(); }
+
+  private openArmoury(): void {
+    if (this.closed || !this.scene.isActive()) return;
+    playSfx(this, 'move', { volume: 0.35 });
+    this.scene.pause();
+    this.scene.launch('Armoury', { from: this.scene.key });
+  }
 
   private close(): void {
     if (this.closed) return;

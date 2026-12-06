@@ -11,7 +11,7 @@ won_flag: sometimes
 levels: 10
 session: 8–15 min for all ten levels (18–25 moves each, a few seconds per move with cascades)
 score: 10 × cascade step per burst gem, +50 per special made, +50 per double move, +100 per combo move, +60 per unused move at each level clear.
-issues: 1
+issues: 0
 ---
 
 # Gem Match — game design document
@@ -36,37 +36,39 @@ harder target.
 ## Controls
 
 - **Touch / mouse:** swipe a gem 28 px towards a neighbour, or tap two neighbouring gems in turn.
-  Tapping a gem of a waiting (non-matching) swap puts it back (`PlayScene.ts:275-303`).
+  Tapping a gem of a waiting (non-matching) swap puts it back (`PlayScene.ts:278-306`).
 - **Keyboard:** arrows / WASD move a cursor (the first press only shows it), Space / Enter / Z picks
-  a gem, then an arrow swaps it; X or Backspace takes back a waiting swap (`PlayScene.ts:305-332`).
+  a gem, then an arrow swaps it; X or Backspace takes back a waiting swap (`PlayScene.ts:308-335`).
   Esc or P pauses.
 - **Gamepad:** house mapping (D-pad moves, A picks, Start pauses).
 
 ## Rules and mechanics
 
 - **Board:** 8×8 cells of 84 px; 5 gem colours on levels 1–3, 6 from level 4. A new board never
-  starts with a match and always has a move (`PlayScene.ts:164-180`).
-- **Matching** (`findGroups`, `PlayScene.ts:695-744`): runs of 3+ in a row or column; runs sharing a
+  starts with a match and always has a move (`PlayScene.ts:167-183`).
+- **Matching** (`findGroups`, `PlayScene.ts:701-750`): runs of 3+ in a row or column; runs sharing a
   cell merge into one group. A group whose longest run is 5+ makes a **rainbow**, an L/T shape makes
   a **bomb**, a straight 4 makes a **line gem** (horizontal or vertical as the run). The special
   appears on the moved gem's cell if it is in the group, else at the run's middle / the crossing.
-- **Specials** (`expandSpecials`, `PlayScene.ts:747-814`): a line gem caught in a clear wipes its
+- **Specials** (`expandSpecials`, `PlayScene.ts:753-823`): a line gem caught in a clear wipes its
   row or column; a bomb wipes its 3×3 square; a rainbow caught in a clear wipes every gem of the
   most common colour. Specials set each other off.
-- **Rainbow swaps** (`PlayScene.ts:386-396`): swapping a rainbow with a gem clears every gem of that
-  gem's colour; two rainbows clear the whole board. Costs a move like any swap.
+- **Rainbow swaps** (`PlayScene.ts:389-402`): swapping a rainbow with a gem clears every gem of that
+  gem's colour and nothing else: the swapped rainbow fires at that colour, not at the most common
+  one (`rainbowAim`, `PlayScene.ts:399`, `:754-756`, `:805`). A special of that colour caught in it
+  still fires its own effect. Two rainbows clear the whole board. Costs a move like any swap.
 - **Cascades:** cleared gems fall, new random gems drop in, and new matches burst as chain step 2,
-  3 … (`resolve`, `PlayScene.ts:607-693`).
+  3 … (`resolve`, `PlayScene.ts:613-699`).
 - **Double move:** a swap that matches nothing waits 380 ms and then slides back without costing a
   move. A second swap made in that window that creates a match counts the pair as one move and
   scores +50; if the second also fails, both go back and no move is spent
-  (`PlayScene.ts:397-432`).
+  (`PlayScene.ts:403-438`).
 - **Combo move:** while the chain of a matching swap is clearing, one more swap is allowed; it plays
   as soon as both gems are at rest, must form a match with one of them or it bounces back, costs no
-  move and scores +100 (`PlayScene.ts:443-506`). The line under the board says "Combo move: swap one
+  move and scores +100 (`PlayScene.ts:449-512`). The line under the board says "Combo move: swap one
   more!".
 - **No moves left:** the colours are reshuffled (SHUFFLE) until there is no match and at least one
-  move (`PlayScene.ts:552-558`, `:845-851`). After 6 s idle, two gems pulse to show a move.
+  move (`PlayScene.ts:558-564`, `:854-860`). After 6 s idle, two gems pulse to show a move.
 - **Levels** (`LEVELS`, `PlayScene.ts:20-23`): target / moves / colours.
 
 | Level | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
@@ -77,16 +79,16 @@ harder target.
 
 - **Level clear:** checked after each move's chain ends: when the level's points reach the target,
   LEVEL CLEAR, +60 per unused move, and after 1.7 s the next level with a new colour theme. Special
-  gems still on the board carry over to the same cells (`PlayScene.ts:159-179`, `:563-581`).
+  gems still on the board carry over to the same cells (`PlayScene.ts:162-182`, `:569-587`).
 
 ## How a round ends
 
 - **Win:** clearing level 10 calls `this.endGame({ win: true, delay: 200 })` —
-  `games/gem-match/PlayScene.ts:577`. No title, so the result screen shows "YOU WIN!" /
+  `games/gem-match/PlayScene.ts:583`. No title, so the result screen shows "YOU WIN!" /
   "KAZANDIN!". Reachable: level 10 needs 3,000 points in 25 moves (120 per move), which cascades,
   specials and +100 combo moves make realistic for a practised player.
 - **Loss:** a move that leaves 0 moves with the level below its target shows "OUT OF MOVES" on the
-  board and calls `this.endGame({ delay: 1400 })` — `games/gem-match/PlayScene.ts:549`. No title:
+  board and calls `this.endGame({ delay: 1400 })` — `games/gem-match/PlayScene.ts:555`. No title:
   "GAME OVER" / "OYUN BİTTİ".
 - **Other:** RETRY or MENU from the pause overlay.
 - **Ads:** no `ads` field in `main.ts`: no rewarded continue and no double-score offer.
@@ -133,9 +135,4 @@ No platform character.
 
 ## Open questions and issues
 
-1. **A rainbow swap can clear a second colour.** The guide says swapping a rainbow with a gem
-   clears every gem of that colour. In the code the rainbow's own cell is in the forced clear set
-   (`games/gem-match/PlayScene.ts:393`), so `expandSpecials` also fires it as a caught rainbow
-   (`games/gem-match/PlayScene.ts:793-799`), which clears the most common colour on the board as
-   well (counted before anything is removed, so it is a second colour whenever the swapped colour
-   is not the most common). Decide whether that bonus is intended and align guide or code.
+None found.

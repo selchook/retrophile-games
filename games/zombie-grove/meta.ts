@@ -83,6 +83,8 @@ export interface MetaFx {
   curse: number;
   weapons: WeaponId[];
   hero: HeroId;
+  /** No dawn seen yet: the night is the gentler first night (FIRST_NIGHT in defs.ts). */
+  firstNight?: boolean;
 }
 
 export const NO_META: MetaFx = {
@@ -113,6 +115,7 @@ export function metaFx(m: Meta): MetaFx {
     curse,
     weapons: m.weapons,
     hero: m.hero,
+    firstNight: m.wins === 0,
   };
 }
 

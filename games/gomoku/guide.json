@@ -98,8 +98,8 @@
         "tr": "Bir arkadaşımla oynayabilir miyim?"
       },
       "a": {
-        "en": "Yes. Open a room on ayvago.com and share the link. You play a single game; the starting player takes black, and the host can offer a rematch at the end.",
-        "tr": "Evet. ayvago.com'da bir oda açıp bağlantıyı paylaş. Tek bir oyun oynanır; başlayan oyuncu siyahı alır, sonunda oda sahibi rövanş önerebilir."
+        "en": "Yes. Open a room on ayvago.com and share the link. You play a single game and the starting player takes black. Each move has 30 seconds; when the clock runs out, a stone is placed for you, and if your friend's game stops answering 10 seconds past their clock, you win. The host can offer a rematch at the end.",
+        "tr": "Evet. ayvago.com'da bir oda açıp bağlantıyı paylaş. Tek bir oyun oynanır ve başlayan oyuncu siyahı alır. Her hamle için 30 saniyen var; süre dolarsa senin yerine bir taş konur, arkadaşının oyunu süresi dolduktan sonra 10 saniye daha yanıt vermezse sen kazanırsın. Sonunda oda sahibi rövanş önerebilir."
       }
     }
   ]

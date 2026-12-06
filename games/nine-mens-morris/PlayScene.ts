@@ -559,7 +559,7 @@ export class PlayScene extends ArcadeScene {
 
   updateGame(_time: number, delta: number): void {
     /* turn-based: driven by input, timers and tweens; online, the move clock runs here */
-    if (this.online) this.updateMoveClock(delta);
+    if (this.online) this.updateMoveClock(this.realDelta);   // real time: both screens agree
   }
 
   /**

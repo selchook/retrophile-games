@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { ArcadeScene, burst, shake, flash, popup, txt, t, rng, net, isEasy, HudChip, hudChip, HUD_ROW_Y, HUD_ROW2_Y, HUD_GAP } from '@core';
+import { ArcadeScene, TurnClock, burst, shake, flash, popup, txt, t, rng, net, isEasy, HudChip, hudChip, HUD_ROW_Y, HUD_ROW2_Y, HUD_GAP } from '@core';
 import { N, LEVELS, EASY_LEVELS, choose, winLine, type Level } from './ai';
 
 const GAP = 44;                          // distance between intersections
@@ -38,6 +38,7 @@ export class PlayScene extends ArcadeScene {
   private online = false;
   private moveNo = 0;
   private inbox: MoveMsg[] = [];
+  private clock!: TurnClock;          // online: 30 s a move (src/core/turn-clock.ts)
 
   createGame(): void {
     const { width } = this.scale;
@@ -81,6 +82,8 @@ export class PlayScene extends ArcadeScene {
     this.status = new TurnChip(this, width / 2, 200, { align: 'center', size: 26, height: 52, minWidth: 200, depth: 30 }).setText('');
     this.rivalChip = hudChip(this, width / 2, this.online ? HUD_ROW_Y : HUD_ROW2_Y, { align: 'center', color: '#ffcf8a' });
     this.streakChip = hudChip(this, width / 2, HUD_ROW2_Y, { align: 'center', color: '#ffd23f' }).setVisible(!this.online);
+    // online: the move clock on the second row (where the streak sits offline)
+    this.clock = new TurnClock(this, { x: width / 2, y: HUD_ROW2_Y, tick: 'move', onTimeout: () => this.autoMove() });
     // in the status slot (cleared when a round ends), so it never hides the winning five
     this.banner = txt(this, width / 2, 140, '', { title: true, size: 50, strokeThickness: 10 }).setDepth(40).setVisible(false);
 
@@ -209,6 +212,7 @@ export class PlayScene extends ArcadeScene {
     const mine = s === 'player';
     this.cursorRing.setVisible(mine);
     this.placeCursor();
+    this.clock.start(mine);
     if (mine) {
       this.status.setText(t('yourTurn')).setColor('#ffd23f');
       this.status.setIcon(this.mine === 1 ? 'gm-b' : 'gm-w', undefined, 32);
@@ -233,6 +237,21 @@ export class PlayScene extends ArcadeScene {
     this.place(this.cur, this.mine);
   }
 
+  /** Online: my move clock ran out, so the easiest computer level places my stone. */
+  private autoMove(): void {
+    if (this.state !== 'player' || this.isOver) return;
+    let i = -1;
+    try { i = choose(this.board, this.mine, EASY_LEVELS[0]); } catch { /* no candidate: random below */ }
+    if (i < 0 || this.board[i]) {
+      const open = this.board.flatMap((v, k) => (v ? [] : [k]));
+      if (!open.length) return;
+      i = rng.pick(open);
+    }
+    this.cur = i;
+    this.placeCursor();
+    this.playerMove();
+  }
+
   /** The AI at the current level (noise, defence weight, blunder chance, look-ahead, forcing search). */
   ai(): Level {
     return this.levels[Math.min(this.level, this.levels.length - 1)];
@@ -247,6 +266,7 @@ export class PlayScene extends ArcadeScene {
 
   private place(i: number, who: number): void {
     this.state = 'busy';
+    this.clock.hold();
     this.board[i] = who;
     this.moveNo++; this.moves++;
     this.cursor.setVisible(false); this.cursorRing.setVisible(false);
@@ -292,6 +312,7 @@ export class PlayScene extends ArcadeScene {
 
   private finish(winner: number, line: number[] | null): void {
     this.state = 'busy';
+    this.clock.stop();                 // the result banner takes its row
     this.status.setText('');
     this.cursor.setVisible(false); this.cursorRing.setVisible(false);
     if (line) this.celebrateLine(line, winner);
@@ -342,8 +363,9 @@ export class PlayScene extends ArcadeScene {
     this.time.delayedCall(700, () => { if (!this.isOver) this.startRound(); });
   }
 
-  updateGame(): void {
-    /* turn-based: driven by input, timers and tweens */
+  updateGame(_time: number, delta: number): void {
+    // turn-based: everything else is driven by input, timers and tweens
+    this.clock.update(delta);
   }
 }
 

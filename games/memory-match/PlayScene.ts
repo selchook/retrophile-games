@@ -452,7 +452,7 @@ ${clip(net.peerName || t('opponent'), 12)}: ${them} ${t('pairs')}`, { size: 34 }
   }
 
   updateGame(_time: number, delta: number): void {
-    if (this.online) { this.updateTurnClock(delta); return; }
+    if (this.online) { this.updateTurnClock(this.realDelta); return; }   // real time: both screens agree
     if (this.phase !== 'play') return;
     this.timeLeft -= delta / 1000;
     if (this.timeLeft <= 10 && Math.ceil(this.timeLeft) !== this.lastTick && this.timeLeft > 0) {

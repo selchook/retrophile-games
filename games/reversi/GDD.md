@@ -6,7 +6,7 @@ orientation: portrait
 structure: match
 modes: [vs-ai, online-2p]
 win: Online only, end a game with more discs than the opponent; solo runs have no win.
-ends_when: Solo, the player loses a second round to the computer; online, the board is decided or the opponent leaves.
+ends_when: Solo, the player loses a second round to the computer; online, the board is decided or the opponent leaves or times out.
 won_flag: sometimes
 levels: 6 computer rivals (Rookie to Legend; 3 on Easy), then endless rounds at the top level
 session: 2–4 min per game; a solo run of 3–6 games is 8–20 min
@@ -39,9 +39,9 @@ before two lost rounds end the run, for a high score. Online: end the game with 
 
 - **Touch / mouse:** tap a square. Solo, a tap on an illegal square buzzes and wiggles the cursor.
   Online, it jumps the cursor to the nearest legal square and a second tap plays it
-  (`PlayScene.ts:238-246`).
+  (`PlayScene.ts:243-251`).
 - **Keyboard:** arrows or WASD move a cursor (wrapping at the edges), Space, Enter or Z plays it
-  (`PlayScene.ts:110-114`). Esc or P pauses a solo game (online games have no pause).
+  (`PlayScene.ts:113-117`). Esc or P pauses a solo game (online games have no pause).
 
 ## Rules and mechanics
 
@@ -49,7 +49,7 @@ before two lost rounds end the run, for a high score. Online: end the game with 
   one disc in any of the eight directions, a side with no move passes, the game ends when neither can
   move, most discs wins (`ai.ts` holds the rules).
 - **Solo colours:** the player takes black and opens odd rounds; in even rounds the computer takes
-  black and opens (`PlayScene.ts:187`).
+  black and opens (`PlayScene.ts:190`).
 - **Computer rivals** (`PlayScene.ts:10-12`): Normal ladder of six, as [search depth, chance of a
   random move]: Rookie [1, 40 %], Easy [2, 15 %], Medium 3, Hard 4, Expert 5, Legend 7. Easy ladder of
   three: [1, 65 %], [1, 50 %], [2, 40 %]. The AI (`ai.ts`) is an alpha-beta search with iterative
@@ -59,17 +59,33 @@ before two lost rounds end the run, for a high score. Online: end the game with 
   2 lives and resets the streak; a draw changes nothing but pays 50.
 - **Online:** one game. The round's starter plays black (`net.myTurnFirst`); both screens apply the
   same moves (numbered, so stale messages after a rematch are dropped).
+- **Online move clock** (`TurnClock`, `src/core/turn-clock.ts`; set up at `PlayScene.ts:86`): each
+  move has 30 s, shown on both screens as a bar and seconds in a chip on the second HUD row (it ticks
+  in the last 5 s of the player's own move). It restarts at every turn (`nextTurn`,
+  `PlayScene.ts:219`), so a player who moves again after the other's pass gets a fresh 30 s; it holds
+  during a pass (`PlayScene.ts:213`), while the discs flip (`play`, `PlayScene.ts:289`) and once the
+  game is decided (`finishRound`, `PlayScene.ts:335`). When it runs out on the mover's own screen,
+  their game plays a random legal square for them and sends it like any move (`autoMove`,
+  `PlayScene.ts:264`). The waiting screen lets the clock run on; 10 s after it ran out with no move
+  (the other game is not running, e.g. a frozen background tab) the waiting player wins (see How a
+  round ends).
 
 ## How a round ends
 
 - **Solo loss (run over):** the second lost round: `endGame({ delay: 1800 })` at
-  `games/reversi/PlayScene.ts:344`. No `win`, no title: the result screen shows "GAME OVER". Won and
+  `games/reversi/PlayScene.ts:360`. No `win`, no title: the result screen shows "GAME OVER". Won and
   drawn rounds never end the run, so a solo run always ends in a loss and `win` is never true.
 - **Online:** when neither side can move, `endGame({ win, title, draw, delay: 2000 })` at
-  `games/reversi/PlayScene.ts:374`: `win: true` with YOU WIN! when the player has more discs, YOU LOSE
+  `games/reversi/PlayScene.ts:390`: `win: true` with YOU WIN! when the player has more discs, YOU LOSE
   when fewer, DRAW when equal (`draw: true`).
 - **Online, opponent leaves:** the core ends the game with `win: true` and the "opponent left" title
   (`src/core/ArcadeScene.ts:95`).
+- **Online, opponent timed out:** no move comes `PEER_GRACE` (10 s) after the opponent's 30 s move
+  clock ran out: the waiting screen's `TurnClock` calls the core's `claimTimeout()`
+  (`src/core/ArcadeScene.ts:221`), which sends `__timeout` and ends with `win: true` and "Opponent
+  timed out" / "Rakibin süresi doldu". The other game ends its round with `win: false` and "Your time
+  ran out" / "Süren doldu" when the message reaches it (`src/core/ArcadeScene.ts:124`), e.g. when a
+  frozen background tab comes back.
 - **Other:** quitting from the solo pause menu.
 - Reachability: an online win only needs a better disc count than a friend. A solo run has no win;
   reaching Legend (five straight wins on Normal) only keeps the run going.
@@ -84,17 +100,18 @@ saved between runs.
 
 ## Scoring and records
 
-- Solo, each player move: 2 × discs flipped (`PlayScene.ts:255`).
-- Solo, won round: `150 × (level + 1) + 10 × disc margin + 50 × streak` (`PlayScene.ts:329`), where
+- Solo, each player move: 2 × discs flipped (`PlayScene.ts:260`).
+- Solo, won round: `150 × (level + 1) + 10 × disc margin + 50 × streak` (`PlayScene.ts:345`), where
   `level + 1` is the beaten rival's number (1–6). Draw: 50.
-- Online: the score is set to the player's final disc count (`PlayScene.ts:361`).
+- Online: the score is set to the player's final disc count (`PlayScene.ts:377`).
 - The total goes to GHA_END and the best (solo Normal only for the best); higher is better.
 
 ## Modes
 
 - **Solo against the computer**, Easy or Normal, with the ladder above.
 - **Online, two players** (`"multiplayer": true`): one game, no pause, no lives HUD; the opponent's
-  name is shown in a chip. Rematch starters follow the core rule: the previous winner starts, a draw
+  name is shown in a chip. Each move has a 30 s clock; a player who leaves, or whose game stops
+  answering 10 s past the clock, hands the other a win. Rematch starters follow the core rule: the previous winner starts, a draw
   swaps the starter.
 
 ## Content

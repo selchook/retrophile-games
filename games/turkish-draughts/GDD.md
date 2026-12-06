@@ -6,7 +6,7 @@ orientation: portrait
 structure: match
 modes: [vs-ai, online-2p]
 win: Solo has none (a ladder of rounds until two are lost); online, leave the opponent without a legal move.
-ends_when: Solo, the second lost round; online, one game won, lost or drawn (50 plies without progress, a threefold repetition or dama against dama), or the opponent leaving.
+ends_when: Solo, the second lost round; online, one game won, lost or drawn (50 plies without progress, a threefold repetition or dama against dama), the opponent leaving or timing out.
 won_flag: sometimes
 levels: 6 rival levels (3 on Easy), then the top level repeats
 session: Solo 12–25 min (3–6 min per round, usually 3–5 rounds); online one 4–8 min game
@@ -38,9 +38,9 @@ other player in one game.
 ## Controls
 
 - **Touch / mouse:** tap a piece, then its target square; a square reached by only one move plays it
-  at once (`PlayScene.ts:97-102`).
+  at once (`PlayScene.ts:100-105`).
 - **Keyboard:** arrows / WASD move the cursor (with a piece selected they cycle its destinations),
-  Space / Enter / Z select and play, X / Backspace drop the selection (`PlayScene.ts:103-129`).
+  Space / Enter / Z select and play, X / Backspace drop the selection (`PlayScene.ts:106-132`).
   Esc / P pause (solo only; online games have no pause).
 - **Gamepad:** house mapping (d-pad, A = Space, B = X).
 
@@ -56,9 +56,9 @@ All in `rules.ts`:
   dama may not reverse 180° between two jumps (`rules.ts:27-70`).
 - Capturing is compulsory and only the sequences taking the most pieces are legal (`rules.ts:73-80`).
 - Promotion is checked at the end of the move only.
-- A side with no legal move loses the round (`PlayScene.ts:240-241`).
-- **Draws** (`DrawWatch`, `rules.ts:119-171`; checked before every turn at `PlayScene.ts:242-245`,
-  recorded after every move at `PlayScene.ts:415-417`), solo and online alike:
+- A side with no legal move loses the round (`PlayScene.ts:243-244`).
+- **Draws** (`DrawWatch`, `rules.ts:119-171`; checked before every turn at `PlayScene.ts:245-248`,
+  recorded after every move at `PlayScene.ts:427-429`), solo and online alike:
   - **No progress:** 50 plies in a row without progress. Progress is what can never be undone: a
     capture or a man's forward step (a promotion is one) (`isProgress()`, `rules.ts:131`). A man's
     sideways step and a dama move do not reset the count, so men shuffling sideways cannot keep a
@@ -66,7 +66,7 @@ All in `rules.ts`:
   - **Threefold repetition:** the same position with the same side to move for the third time since
     the last progress.
   - **Dama against dama:** each side has one dama and nothing else.
-  - The banner shows DRAW / BERABERE with the rule under it (`PlayScene.ts:482-489`).
+  - The banner shows DRAW / BERABERE with the rule under it (`PlayScene.ts:495-502`).
   `node games/turkish-draughts/draw-check.mjs` checks that a sideways shuffle reaches the repetition
   draw, that non-repeating sideways steps reach the 50-ply draw, and that AI-vs-AI games all end.
 - **AI** (`rules.ts:175-256`): negamax with alpha-beta and iterative deepening, an 800 ms budget,
@@ -74,28 +74,43 @@ All in `rules.ts`:
   promotion, +3 in the centre columns; dama 330). Ties are broken at random. The search knows no
   draw rules; standing better (evaluation above 0), the rival leaves out moves that would draw at once
   by repetition or by the no-progress count while it has others (`rules.ts:230-233`,
-  `PlayScene.ts:278-280`).
+  `PlayScene.ts:283-285`).
 - **Solo setup:** you play white and open odd rounds; the CPU plays white and opens even rounds, the
-  board turned so your pieces stay at the bottom (`PlayScene.ts:223-228`).
+  board turned so your pieces stay at the bottom (`PlayScene.ts:226-231`).
+- **Online move clock** (`TurnClock`, `src/core/turn-clock.ts`; set up at `PlayScene.ts:83`): each
+  move has 30 s, shown on both screens as a bar and seconds in a chip on the second HUD row (it ticks
+  in the last 5 s of the player's own move). It starts at every turn on both screens
+  (`PlayScene.ts:260`, `268`) and holds while a move animates and once the game is decided
+  (`PlayScene.ts:418`, `488`). A whole multi-jump capture is one move. When it runs out on the
+  mover's own screen, their game plays a random legal move, which obeys the compulsory longest
+  capture (`autoMove`, `PlayScene.ts:406`), and sends it like any move. The waiting screen lets the
+  clock run on; 10 s after it ran out with no move (the other game is not running, e.g. a frozen
+  background tab) the waiting player wins (see How a round ends).
 
 ## How a round ends
 
 The game uses "round" for one draughts game; the platform round (one `endGame`) differs by mode.
 
-- **Solo, loss:** the second lost game (2 lives, `PlayScene.ts:52`, `507`) ends the run with the default
-  "GAME OVER" title and no `win` flag (`games/turkish-draughts/PlayScene.ts:510`). Won and drawn games
+- **Solo, loss:** the second lost game (2 lives, `PlayScene.ts:53`, `520`) ends the run with the default
+  "GAME OVER" title and no `win` flag (`games/turkish-draughts/PlayScene.ts:523`). Won and drawn games
   never end the run; a win only advances the ladder. So solo has no win: `win: true` is never sent.
 - **Online:** each game ends the round at once: win (`win: true`, "YOU WIN!"), loss ("YOU LOSE") or
-  draw ("DRAW", `draw: true`, by any of the three draw rules) (`games/turkish-draughts/PlayScene.ts:500`). The online result screen
+  draw ("DRAW", `draw: true`, by any of the three draw rules) (`games/turkish-draughts/PlayScene.ts:513`). The online result screen
   offers a rematch.
 - **Online, opponent leaves:** the core ends the round with `win: true` and "Your opponent left"
   (`src/core/ArcadeScene.ts:95`).
+- **Online, opponent timed out:** no move comes `PEER_GRACE` (10 s) after the opponent's 30 s move
+  clock ran out: the waiting screen's `TurnClock` calls the core's `claimTimeout()`
+  (`src/core/ArcadeScene.ts:221`), which sends `__timeout` and ends with `win: true` and "Opponent
+  timed out" / "Rakibin süresi doldu". The other game ends its round with `win: false` and "Your time
+  ran out" / "Süren doldu" when the message reaches it (`src/core/ArcadeScene.ts:124`), e.g. when a
+  frozen background tab comes back.
 - **Other:** quitting from the pause menu (solo).
 - **Ads:** no `ads` block in `main.ts`; no continue, no score doubling.
 
 ## Progression and difficulty
 
-Each solo win moves the rival up one level (`PlayScene.ts:506`):
+Each solo win moves the rival up one level (`PlayScene.ts:519`):
 
 | level | name (EN / TR) | depth | random-move chance |
 |---|---|---|---|
@@ -114,16 +129,17 @@ After level 6 the top level repeats. Losses and draws do not lower the level. Ea
 
 - **Solo** (accumulated over the run): your captures `10 × n²` for n pieces in one move; a new dama
   +50; a won game `200 × level + 15 × men left + 30 × damas left + 50 × streak`; a drawn game +60
-  (`PlayScene.ts:451`, `460`, `503-508`).
+  (`PlayScene.ts:463`, `472`, `516-521`).
 - **Online:** the score is replaced: a win scores `200 + 15 × pieces left`, a loss or draw
-  `10 × pieces captured` (`PlayScene.ts:499`).
+  `10 × pieces captured` (`PlayScene.ts:512`).
 - The score is sent in GHA_END; Easy runs are not ranked. Higher is better.
 
 ## Modes
 
 - **Solo vs the computer**, Easy or Normal.
 - **Online 2-player** (`"multiplayer": true`): the round's starter plays white and moves first; moves
-  are sent as `mv` messages; no pause. If the opponent leaves, you win.
+  are sent as `mv` messages; no pause; each move has a 30 s clock. If the opponent leaves, or their
+  game stops answering 10 s past the clock, you win.
 
 ## Content
 

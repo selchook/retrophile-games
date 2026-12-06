@@ -101,6 +101,16 @@
         "en": "Yes. On Easy the computer never gets past Amateur and plays looser moves. Easy matches do not count for the leaderboard.",
         "tr": "Evet. Kolay'da bilgisayar Heveskâr seviyesinin üstüne çıkmaz ve daha gevşek oynar. Kolay maçlar sıralamaya girmez."
       }
+    },
+    {
+      "q": {
+        "en": "Can I play with a friend?",
+        "tr": "Arkadaşımla oynayabilir miyim?"
+      },
+      "a": {
+        "en": "Yes, online. Open a two-seat table on ayvago.com and share the invite; the host opens the first game. Each turn has 60 seconds (or the table's time per turn); when the clock runs out, the rest of your turn is played for you with random legal moves, and if your friend's game stops answering 10 seconds past their clock, you win.",
+        "tr": "Evet, çevrimiçi. ayvago.com'da iki kişilik bir masa açıp daveti paylaş; ilk oyunu masa sahibi açar. Her sıra için 60 saniyen var (ya da masanın sıra süresi); süre dolarsa kalan hamlelerin senin yerine rastgele ama kurala uygun biçimde oynanır, arkadaşının oyunu süresi dolduktan sonra 10 saniye daha yanıt vermezse sen kazanırsın."
+      }
     }
   ]
 }

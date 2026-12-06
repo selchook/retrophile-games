@@ -1165,7 +1165,7 @@ export class PlayScene extends ArcadeScene {
     // choice clock: an automatic pick when it runs out
     if (this.phase === 'aim' || this.phase === 'pick') {
       const before = Math.ceil(this.pickLeft);
-      this.pickLeft -= dt;
+      this.pickLeft -= this.online ? this.realDelta / 1000 : dt;   // online: real time, so both screens agree
       const now = Math.ceil(this.pickLeft);
       if (now !== before) this.clockText.setText(`${Math.max(0, now)}`).setColor(now <= 3 ? '#ec3013' : '#ffd23f');
       if (now !== before && now <= 3 && now > 0) this.sfx('clock', { volume: 0.4 });
@@ -1176,7 +1176,7 @@ export class PlayScene extends ArcadeScene {
     } else if (this.phase === 'wait' && this.online && this.myPick?.k === this.kick) {
       // my pick is in; no pick from the rival PEER_GRACE seconds after their clock ran out: their
       // game is frozen (a background tab), so the match is mine
-      this.pickLeft -= dt;
+      this.pickLeft -= this.realDelta / 1000;
       if (this.pickLeft <= -PEER_GRACE) this.claimTimeout();
     }
   }

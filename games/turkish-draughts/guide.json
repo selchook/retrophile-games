@@ -98,8 +98,8 @@
         "tr": "Kolay modu var mı, arkadaşımla oynayabilir miyim?"
       },
       "a": {
-        "en": "Yes to both. On Easy the rival barely looks ahead, often plays a random move and stops after three levels; those runs are not ranked. Online, open a room on ayvago.com: the starting player takes white and moves first.",
-        "tr": "İkisi de var. Kolay'da rakip ileriyi pek hesaplamaz, sık sık rastgele oynar ve üç seviyede kalır; bu oyunlar sıralamaya girmez. Çevrimiçi oynamak için ayvago.com'da bir oda aç: başlayan oyuncu beyazı alır ve ilk hamleyi yapar."
+        "en": "Yes to both. On Easy the rival barely looks ahead, often plays a random move and stops after three levels; those runs are not ranked. Online, open a room on ayvago.com: the starting player takes white and moves first. Each move has 30 seconds; when the clock runs out, a random legal move (the longest capture when one is due) plays for you, and if your friend's game stops answering 10 seconds past their clock, you win.",
+        "tr": "İkisi de var. Kolay'da rakip ileriyi pek hesaplamaz, sık sık rastgele oynar ve üç seviyede kalır; bu oyunlar sıralamaya girmez. Çevrimiçi oynamak için ayvago.com'da bir oda aç: başlayan oyuncu beyazı alır ve ilk hamleyi yapar. Her hamle için 30 saniyen var; süre dolarsa senin yerine kurala uygun rastgele bir hamle (taş almak zorunluysa en çok taş alan hamle) oynanır, arkadaşının oyunu süresi dolduktan sonra 10 saniye daha yanıt vermezse sen kazanırsın."
       }
     }
   ]

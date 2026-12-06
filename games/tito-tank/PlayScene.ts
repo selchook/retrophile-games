@@ -1054,7 +1054,7 @@ export class PlayScene extends ArcadeScene {
     }
     // online: the turn clock and the aim the other side sees
     if (this.online) {
-      if (this.phase === 'aim' || this.phase === 'wait') this.turnLeft -= dt;
+      if (this.phase === 'aim' || this.phase === 'wait') this.turnLeft -= this.realDelta / 1000;   // real time: both screens agree
       // no shot PEER_GRACE seconds after the rival's clock ran out: their game is frozen
       if (this.phase === 'wait' && this.turnLeft <= -PEER_GRACE) this.claimTimeout();
       if (this.phase === 'aim' && this.turnLeft <= 0) {

@@ -2839,8 +2839,8 @@
             "tr": "Arkadaşımla oynayabilir miyim?"
           },
           "a": {
-            "en": "Yes. Create a room on ayvago.com and send the invite link. An online match is one round of 25 boxes, then the host can call a rematch. Online games cannot be paused.",
-            "tr": "Evet. ayvago.com'da bir oda kur ve davet bağlantısını gönder. Çevrimiçi maç 25 kutuluk tek bir eldir, sonra odayı kuran rövanş isteyebilir. Çevrimiçi oyun duraklatılamaz."
+            "en": "Yes. Create a room on ayvago.com and send the invite link. An online match is one round of 25 boxes, then the host can call a rematch. Each move has 30 seconds, and closing a box starts a fresh 30 for your extra line; when the clock runs out, a random free line is drawn for you, and if your friend's game stops answering 10 seconds past their clock, you win. Online games cannot be paused.",
+            "tr": "Evet. ayvago.com'da bir oda kur ve davet bağlantısını gönder. Çevrimiçi maç 25 kutuluk tek bir eldir, sonra odayı kuran rövanş isteyebilir. Her hamle için 30 saniyen var, kutu kapatınca ek çizgin için süre yeniden 30 saniyeden başlar; süre dolarsa senin yerine rastgele boş bir çizgi çekilir, arkadaşının oyunu süresi dolduktan sonra 10 saniye daha yanıt vermezse sen kazanırsın. Çevrimiçi oyun duraklatılamaz."
           }
         },
         {
@@ -5017,8 +5017,8 @@
             "tr": "Arkadaşımla oynayabilir miyim?"
           },
           "a": {
-            "en": "Yes. Create a room on ayvago.com and share the invite. Each of you sees your own pits at the bottom of the board.",
-            "tr": "Evet. ayvago.com'da bir oda kurup daveti paylaş. İkiniz de kendi kuyularınızı tahtanın altında görürsünüz."
+            "en": "Yes. Create a room on ayvago.com and share the invite. Each of you sees your own pits at the bottom of the board. Each move has 30 seconds; when the clock runs out, a random pit of yours with stones is sown for you, and if your friend's game stops answering 10 seconds past their clock, you win.",
+            "tr": "Evet. ayvago.com'da bir oda kurup daveti paylaş. İkiniz de kendi kuyularınızı tahtanın altında görürsünüz. Her hamle için 30 saniyen var; süre dolarsa senin yerine taşı olan rastgele bir kuyundaki taşlar dağıtılır, arkadaşının oyunu süresi dolduktan sonra 10 saniye daha yanıt vermezse sen kazanırsın."
           }
         }
       ]
@@ -11181,8 +11181,8 @@
             "tr": "Arkadaşımla oynayabilir miyim?"
           },
           "a": {
-            "en": "Yes. Create a room on ayvago.com and share the invite. The starting player is X and moves first, and the host can call a rematch afterwards.",
-            "tr": "Evet. ayvago.com'da bir oda kurup daveti paylaş. Başlayan oyuncu X olur ve ilk hamleyi yapar; sonunda oda sahibi rövanş isteyebilir."
+            "en": "Yes. Create a room on ayvago.com and share the invite. The starting player is X and moves first. Each move has 30 seconds; when the clock runs out, a random free square in the board you were sent to is marked for you, and if your friend's game stops answering 10 seconds past their clock, you win. The host can call a rematch afterwards.",
+            "tr": "Evet. ayvago.com'da bir oda kurup daveti paylaş. Başlayan oyuncu X olur ve ilk hamleyi yapar. Her hamle için 30 saniyen var; süre dolarsa senin yerine gönderildiğin tahtada rastgele boş bir kareye işaret konur, arkadaşının oyunu süresi dolduktan sonra 10 saniye daha yanıt vermezse sen kazanırsın. Sonunda oda sahibi rövanş isteyebilir."
           }
         }
       ]

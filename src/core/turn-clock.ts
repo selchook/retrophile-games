@@ -33,7 +33,8 @@ export interface TurnClockOptions {
  *   tab), and the match ends as this side's win.
  *
  * The game calls `start(mine)` when a turn begins (on both screens), `hold()` while a move
- * animates or the round is decided, and `update(delta)` every frame. Offline it does nothing and
+ * animates or the round is decided, and `update()` every frame. It counts real time (the scene's
+ * `realDelta`), not the capped frame delta, so a slow device's clock keeps pace with the other's. Offline it does nothing and
  * stays hidden. References: `games/connect-four`.
  */
 export class TurnClock {
@@ -92,10 +93,11 @@ export class TurnClock {
     return this;
   }
 
-  update(delta: number): void {
+  /** Call every frame from updateGame (the argument is ignored: the clock counts real time). */
+  update(_delta?: number): void {
     if (!this.running) return;
     if (this.scene.isOver) { this.hold(); return; }
-    this.left -= delta / 1000;
+    this.left -= this.scene.realDelta / 1000;
     if (this.mine) {
       const secs = Math.ceil(this.left);
       if (this.left <= 5 && this.left > 0 && secs !== this.lastTick) {

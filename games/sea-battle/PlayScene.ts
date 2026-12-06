@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { ArcadeScene, Button, burst, shake, flash, popup, txt, t, rng, net, isEasy, HudChip, hudChip, HUD_ROW_Y, HUD_ROW2_Y, HUD_GAP } from '@core';
+import { ArcadeScene, TurnClock, PEER_GRACE, Button, burst, shake, flash, popup, txt, t, rng, net, isEasy, HudChip, hudChip, HUD_ROW_Y, HUD_ROW2_Y, HUD_GAP } from '@core';
 import { N, FLEET, LEVEL_TOP, EASY_TOP, EASY_WILD, cellsOf, fits, randomFleet, occupancy, resolve, newGunner, aim, learn, type Ship, type ShotResult, type Gunner } from './fleet';
 
 interface Grid { x: number; y: number; cell: number }
@@ -54,6 +54,9 @@ export class PlayScene extends ArcadeScene {
   private resIn: ResMsg[] = [];
   private placeLeft = PLACE_SECONDS;
   private landAt = 0;
+  private clock!: TurnClock;          // online: 30 s a shot (src/core/turn-clock.ts)
+  private placeWaited = 0;            // online: seconds since this deployment (or the rival's) began
+  private answerWait = 0;             // online: ms since my shot went out without its answer
 
   createGame(): void {
     const { width } = this.scale;
@@ -66,6 +69,7 @@ export class PlayScene extends ArcadeScene {
     this.shots = 0; this.hits = 0; this.combo = 0;
     this.online = net.active;
     this.myReady = false; this.theirReady = false; this.shotNo = 0; this.shotsIn = []; this.resIn = []; this.landAt = 0;
+    this.placeWaited = 0; this.answerWait = 0;
     this.useHud = !this.online;
     this.cameras.main.setBackgroundColor('#06172e');
     this.makeTextures();
@@ -76,6 +80,8 @@ export class PlayScene extends ArcadeScene {
     this.status = new TurnChip(this, width / 2, 178, { align: 'center', size: 24, height: 46, minWidth: 200, depth: 30 }).setText('');
     this.rivalChip = hudChip(this, width / 2, this.online ? HUD_ROW_Y : HUD_ROW2_Y, { align: 'center', color: '#8fc8ff' });
     this.streakChip = hudChip(this, width / 2, HUD_ROW2_Y, { align: 'center', color: '#ffd23f' });
+    // online: the shot clock in the deployment clock's place once the battle starts
+    this.clock = new TurnClock(this, { x: width / 2, y: HUD_ROW2_Y, seconds: 30, tick: 'tick', onTimeout: () => this.autoFire() });
     this.banner = txt(this, width / 2, BIG.y + BIG.cell * 5, '', { title: true, size: 46, strokeThickness: 10 }).setDepth(60).setVisible(false);
     this.cross = this.add.image(0, 0, 'cross').setDisplaySize(BIG.cell, BIG.cell).setDepth(40).setVisible(false);
     this.tweens.add({ targets: this.cross, angle: 90, duration: 2400, repeat: -1 });
@@ -101,6 +107,8 @@ export class PlayScene extends ArcadeScene {
         if (this.phase === 'place' && !this.myReady) { popup(this, 360, BIG.y + BIG.cell * 5, t('rivalReady'), '#5dff7a', 30); this.sfx('tick', { volume: 0.4 }); }
         this.tryBattle();
       });
+      // the rival's deployment clock started: count their 75 s from here, never from before
+      net.onScene(this, 'plc', () => { if (this.phase === 'place') this.placeWaited = 0; });
       net.onScene(this, 'shot', (d: ShotMsg) => { if (d && typeof d.i === 'number') { this.shotsIn.push(d); this.takeShots(); } });
       net.onScene(this, 'res', (d: ResMsg) => { if (d && typeof d.i === 'number') { this.resIn.push(d); this.takeResults(); } });
       this.time.addEvent({ delay: 1000, loop: true, callback: () => this.tickPlaceTimer() });
@@ -232,6 +240,8 @@ export class PlayScene extends ArcadeScene {
     this.phase = 'place'; this.turn = 'busy';
     this.myReady = false; this.theirReady = false;
     this.placeLeft = PLACE_SECONDS;
+    this.placeWaited = 0;
+    if (this.online) net.send('plc', {});
     this.clearPhase();
     this.cross.setVisible(false);
     this.ships.forEach((s) => { s.hits = 0; });
@@ -275,7 +285,14 @@ export class PlayScene extends ArcadeScene {
   }
 
   private tickPlaceTimer(): void {
-    if (this.phase !== 'place' || this.myReady || this.isOver) return;
+    if (this.phase !== 'place' || this.isOver) return;
+    this.placeWaited++;
+    if (this.myReady) {
+      // the rival's own deployment clock sends their fleet by PLACE_SECONDS: no fleet PEER_GRACE
+      // seconds after that means their game is not running (a frozen background tab)
+      if (!this.theirReady && this.placeWaited > PLACE_SECONDS + PEER_GRACE) this.claimTimeout();
+      return;
+    }
     this.placeLeft--;
     this.updateInfo();
     if (this.placeLeft <= 10 && this.placeLeft > 0) this.sfx('tick', { volume: 0.35 });
@@ -407,6 +424,7 @@ export class PlayScene extends ArcadeScene {
     const was = this.turn;
     this.turn = s;
     this.cross.setVisible(s === 'aim');
+    this.clock.start(s === 'aim');
     if (s === 'aim') {
       this.status.setText(again ? t('again') : t('yourTurn')).setColor('#ffd23f');
       if (this.online && was === 'theirs') this.sfx('turn', { volume: 0.5 });
@@ -423,6 +441,8 @@ export class PlayScene extends ArcadeScene {
     if (this.phase !== 'battle' || this.turn !== 'aim' || this.isOver) return;
     if (this.known[i]) { this.sfx('error', { volume: 0.45 }); return; }
     this.turn = 'wait';
+    this.clock.hold();
+    this.answerWait = 0;
     this.cross.setVisible(false);
     this.shots++;
     const x = this.cx(BIG, i), y = this.cy(BIG, i);
@@ -592,6 +612,7 @@ export class PlayScene extends ArcadeScene {
 
   private takeIncoming(i: number, report: (res: ShotResult) => void): void {
     this.turn = 'busy';
+    this.clock.hold();
     const res = resolve(this.ships, this.occ, this.incoming, i);
     report(res);
     const x = this.cx(SMALL, i), y = this.cy(SMALL, i);
@@ -696,6 +717,16 @@ export class PlayScene extends ArcadeScene {
     }
   }
 
+  /** Online: my shot clock ran out, so a shot goes out at a random untried cell. */
+  private autoFire(): void {
+    if (this.phase !== 'battle' || this.turn !== 'aim' || this.isOver) return;
+    const open = [...Array(N * N).keys()].filter((i) => !this.known[i]);
+    if (!open.length) return;
+    this.cur = rng.pick(open);
+    this.cross.setPosition(this.cx(BIG, this.cur), this.cy(BIG, this.cur));
+    this.fire(this.cur);
+  }
+
   private onConfirm(): void {
     if (this.phase === 'place') this.confirmPlacement();
     else if (this.phase === 'battle') this.fire(this.cur);
@@ -707,6 +738,7 @@ export class PlayScene extends ArcadeScene {
     if (this.isOver || this.phase !== 'battle') return;
     this.phase = 'done';
     this.turn = 'busy';
+    this.clock.hold();
     this.cross.setVisible(false);
     this.status.setText('');
     const acc = this.shots ? Math.round((this.hits / this.shots) * 100) : 0;
@@ -743,8 +775,14 @@ export class PlayScene extends ArcadeScene {
     });
   }
 
-  updateGame(): void {
-    /* turn-based: driven by input, timers and tweens */
+  updateGame(_time: number, delta: number): void {
+    // turn-based: everything else is driven by input, timers and tweens
+    this.clock.update(delta);
+    // online: my shot went out and its answer never came (the rival's game stopped mid-turn)
+    if (this.online && this.phase === 'battle' && this.turn === 'wait') {
+      this.answerWait += this.realDelta;   // real time, as the clocks count
+      if (this.answerWait > (this.clock.seconds + PEER_GRACE) * 1000) this.claimTimeout();
+    }
   }
 }
 

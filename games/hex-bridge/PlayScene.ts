@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { ArcadeScene, Button, burst, shake, flash, popup, txt, t, rng, net, isEasy, HudChip, hudChip, HUD_ROW_Y, HUD_ROW2_Y, HUD_GAP } from '@core';
+import { ArcadeScene, TurnClock, Button, burst, shake, flash, popup, txt, t, rng, net, isEasy, HudChip, hudChip, HUD_ROW_Y, HUD_ROW2_Y, HUD_GAP } from '@core';
 import { N, CELLS, RED, BLUE, LEVELS, EASY_LEVELS, chooseMove, winPath, openingMove, wantsSwap, swapCell, type Level } from './hex';
 import { think, nextToken } from './ai-client';
 
@@ -60,6 +60,7 @@ export class PlayScene extends ArcadeScene {
   private extras: Phaser.GameObjects.GameObject[] = [];
   /** Id of the AI request this turn waits for (answers to older ones are dropped). */
   private aiToken = 0;
+  private clock!: TurnClock;          // online: 30 s a move (src/core/turn-clock.ts)
 
   createGame(): void {
     const { width } = this.scale;
@@ -86,6 +87,8 @@ export class PlayScene extends ArcadeScene {
     this.status = new TurnChip(this, width / 2, TURN_Y, { align: 'center', size: 24, height: 48, minWidth: 200, depth: 30 }).setText('');
     this.rivalChip = hudChip(this, width / 2, this.online ? HUD_ROW_Y : HUD_ROW2_Y, { align: 'center', color: '#b8c8ff' });
     this.streakChip = hudChip(this, width / 2, HUD_ROW2_Y, { align: 'center', color: '#ffd23f' }).setVisible(!this.online);
+    // online: the move clock on the second row (where the streak sits offline)
+    this.clock = new TurnClock(this, { x: width / 2, y: HUD_ROW2_Y, tick: 'move', onTimeout: () => this.autoMove() });
     this.banner = txt(this, width / 2, TURN_Y, '', { title: true, size: 46, strokeThickness: 10 }).setDepth(40).setVisible(false);
 
     this.swapBtn = new Button(this, 548, 330, t('swap'), () => this.playerSwap(), { width: 250, height: 84, size: 24, color: 0x8b5cff });
@@ -242,6 +245,7 @@ export class PlayScene extends ArcadeScene {
     if (this.isOver) return;
     this.turn = s;
     this.placeCursor();
+    this.clock.start(s === 'player');
     const canSwap = s === 'player' && this.moveNo === 1 && this.mine === BLUE;
     this.swapBtn.setVisible(canSwap);
     if (canSwap) {
@@ -280,6 +284,16 @@ export class PlayScene extends ArcadeScene {
     this.myStones++;
     if (this.online) net.send('mv', { i: this.cur, n: this.moveNo } satisfies MoveMsg);
     this.place(this.cur);
+  }
+
+  /** Online: my move clock ran out, so a stone goes on a random empty cell for me (never the swap). */
+  private autoMove(): void {
+    const open: number[] = [];
+    this.board.forEach((v, k) => { if (!v) open.push(k); });
+    if (this.turn !== 'player' || this.isOver || !open.length) return;
+    this.cur = rng.pick(open);
+    this.placeCursor();
+    this.playerMove();
   }
 
   private playerSwap(): void {
@@ -322,6 +336,7 @@ export class PlayScene extends ArcadeScene {
     const from = this.board.findIndex((v) => v === RED);
     if (from < 0) return;
     this.turn = 'busy';
+    this.clock.hold();
     this.swapBtn.setVisible(false);
     this.cursor.setVisible(false); this.ghost.setVisible(false);
     const to = swapCell(from);
@@ -347,6 +362,7 @@ export class PlayScene extends ArcadeScene {
   private place(i: number): void {
     const who = this.mover();
     this.turn = 'busy';
+    this.clock.hold();
     this.swapBtn.setVisible(false);
     this.board[i] = who;
     this.moveNo++;
@@ -375,6 +391,7 @@ export class PlayScene extends ArcadeScene {
 
   private finish(winner: number, path: number[]): void {
     this.turn = 'busy';
+    this.clock.hold();
     this.status.setText('');
     this.swapBtn.setVisible(false);
     const g = this.add.graphics().setDepth(11);
@@ -433,8 +450,9 @@ export class PlayScene extends ArcadeScene {
     this.time.delayedCall(700, () => { if (!this.isOver) this.startRound(); });
   }
 
-  updateGame(): void {
-    /* turn-based: driven by input, timers and tweens */
+  updateGame(_time: number, delta: number): void {
+    // turn-based: everything else is driven by input, timers and tweens
+    this.clock.update(delta);
   }
 }
 

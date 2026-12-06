@@ -98,8 +98,8 @@
         "tr": "Arkadaşımla oynayabilir miyim?"
       },
       "a": {
-        "en": "Yes. Open a room on ayvago.com and share the invite. The starting player takes black and moves first; your score is the number of discs you end with.",
-        "tr": "Evet. ayvago.com'da bir oda açıp daveti paylaş. Başlayan oyuncu siyahı alır ve ilk hamleyi yapar; skorun, oyun sonunda sende kalan taş sayısıdır."
+        "en": "Yes. Open a room on ayvago.com and share the invite. The starting player takes black and moves first. Each move has 30 seconds; when the clock runs out, a random legal square is played for you, and if your friend's game stops answering 10 seconds past their clock, you win. Your score is the number of discs you end with.",
+        "tr": "Evet. ayvago.com'da bir oda açıp daveti paylaş. Başlayan oyuncu siyahı alır ve ilk hamleyi yapar. Her hamle için 30 saniyen var; süre dolarsa senin yerine rastgele geçerli bir kareye oynanır, arkadaşının oyunu süresi dolduktan sonra 10 saniye daha yanıt vermezse sen kazanırsın. Skorun, oyun sonunda sende kalan taş sayısıdır."
       }
     }
   ]

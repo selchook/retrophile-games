@@ -78,8 +78,8 @@
         "tr": "Arkadaşımla oynayabilir miyim?"
       },
       "a": {
-        "en": "Yes. Create a room on ayvago.com and send the invite link. An online match is one round of 25 boxes, then the host can call a rematch. Online games cannot be paused.",
-        "tr": "Evet. ayvago.com'da bir oda kur ve davet bağlantısını gönder. Çevrimiçi maç 25 kutuluk tek bir eldir, sonra odayı kuran rövanş isteyebilir. Çevrimiçi oyun duraklatılamaz."
+        "en": "Yes. Create a room on ayvago.com and send the invite link. An online match is one round of 25 boxes, then the host can call a rematch. Each move has 30 seconds, and closing a box starts a fresh 30 for your extra line; when the clock runs out, a random free line is drawn for you, and if your friend's game stops answering 10 seconds past their clock, you win. Online games cannot be paused.",
+        "tr": "Evet. ayvago.com'da bir oda kur ve davet bağlantısını gönder. Çevrimiçi maç 25 kutuluk tek bir eldir, sonra odayı kuran rövanş isteyebilir. Her hamle için 30 saniyen var, kutu kapatınca ek çizgin için süre yeniden 30 saniyeden başlar; süre dolarsa senin yerine rastgele boş bir çizgi çekilir, arkadaşının oyunu süresi dolduktan sonra 10 saniye daha yanıt vermezse sen kazanırsın. Çevrimiçi oyun duraklatılamaz."
       }
     },
     {

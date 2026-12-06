@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import {
-  ArcadeScene, burst, shake, flash, popup, txt, t, rng, net, currentGame,
+  ArcadeScene, TurnClock, burst, shake, flash, popup, txt, t, rng, net, currentGame,
   quickChat, isModalOpen, openPlayerCard, isPlayerCardOpen, portraitKey, lifetimeRows, recordMatch,
   playerCharacter, peerCharacter, otherCharacters, isCharacterId, isEasy, hudChip,
   type QuickChat, type CharacterId,
@@ -114,6 +114,7 @@ export class PlayScene extends ArcadeScene {
   private looks: [CharacterId, CharacterId] = ['adventurer', 'explorer'];
   private turnAt = 0;
   private slowSaid = false;
+  private clock!: TurnClock;          // online: 60 s a turn, or the table's seconds (src/core/turn-clock.ts)
 
   createGame(): void {
     this.pos = initial();
@@ -185,6 +186,11 @@ export class PlayScene extends ArcadeScene {
       const z = this.add.zone(px, y, 124, 90).setInteractive({ useHandCursor: true });
       z.on('pointerup', () => this.openCard(side));
     }
+    // online: the turn clock in the top right corner, beside the pill (the pause button's place offline)
+    this.clock = new TurnClock(this, {
+      x: 1176, y: HUD.y, barWidth: 96, seconds: net.table ? undefined : 60, tick: 'move', depth: 31,
+      onTimeout: () => this.autoTurn(this.turnNo),
+    });
     this.undoBtn = this.panelButton(px, 480, 'bg-undo', t('undo'), () => this.undo());
     this.doneBtn = this.panelButton(px, 610, 'bg-ok', t('done'), () => this.confirm());
     this.setButtons();
@@ -544,6 +550,7 @@ export class PlayScene extends ArcadeScene {
     this.sel = -1;
     this.clearHl();
     this.remoteRoll = null;
+    this.clock.start(side === this.mine);
     if (side === this.mine) {
       this.state = 'wait';
       this.setStatus(t('yourTurn'), '#ffd23f');
@@ -605,6 +612,8 @@ export class PlayScene extends ArcadeScene {
         const roll: [number, number] = [d[0], d[1]];
         this.roll = roll;
         this.rolling = true;
+        // the opponent's turn really began when they rolled: count from here
+        this.clock.start(false);
         this.showDice(other(this.mine), roll, () => {
           this.rolling = false;
           this.remoteRoll = roll;
@@ -627,6 +636,7 @@ export class PlayScene extends ArcadeScene {
         dice = removeDie(dice, die);
       }
       this.state = 'busy';
+      this.clock.hold();
       this.playSteps(side, steps, () => this.endTurn(side));
       return;
     }
@@ -905,6 +915,48 @@ export class PlayScene extends ArcadeScene {
     });
   }
 
+  /**
+   * Online: my turn clock ran out, so the rest of the turn plays itself (random legal steps, all
+   * the dice that can be used) and goes out like a confirmed turn. `turnNo` keeps a retry from
+   * reaching into a later turn.
+   */
+  private autoTurn(turnNo: number): void {
+    if (this.isOver || this.turn !== this.mine || this.turnNo !== turnNo) return;
+    if (this.state === 'done') { this.confirm(); return; }
+    if (this.state !== 'move') {
+      // the dice are still rolling or a checker is still landing: try again in a moment
+      if (this.state === 'wait' || this.state === 'busy') this.time.delayedCall(300, () => this.autoTurn(turnNo));
+      return;
+    }
+    this.state = 'busy';
+    this.clearHl();
+    this.sel = -1;
+    let pos = this.pos, dice = this.dice;
+    const steps: Step[] = [];
+    for (let legal = legalSteps(pos, this.mine, dice); legal.length; legal = legalSteps(pos, this.mine, dice)) {
+      const m = rng.pick(legal);
+      steps.push(m);
+      pos = apply(pos, this.mine, m);
+      dice = removeDie(dice, m.die);
+    }
+    steps.forEach((m, i) => {
+      this.time.delayedCall(i * 230, () => {
+        if (this.isOver) return;
+        this.history.push({ pos: this.pos, dice: this.dice, step: m, pts: stepPoints(m) });
+        this.pos = apply(this.pos, this.mine, m);
+        this.dice = removeDie(this.dice, m.die);
+        this.markDice(this.dice);
+        this.stepFx(this.mine, m);
+        this.sync(240);
+      });
+    });
+    this.time.delayedCall(steps.length * 230 + 60, () => {
+      if (this.isOver) return;
+      this.state = 'done';
+      this.confirm();
+    });
+  }
+
   private undo(): void {
     if (this.isOver || this.turn !== this.mine || (this.state !== 'move' && this.state !== 'done')) return;
     const h = this.history.pop();
@@ -923,6 +975,7 @@ export class PlayScene extends ArcadeScene {
   private confirm(): void {
     if (this.state !== 'done' || this.turn !== this.mine || this.isOver) return;
     this.state = 'busy';
+    this.clock.hold();
     if (this.online) net.send('turn', { m: this.history.map((h) => [h.step.from, h.step.to, h.step.die] as Wire), n: this.turnNo } satisfies TurnMsg);
     this.sfx('confirm', { volume: 0.5 });
     this.setButtons();
@@ -933,6 +986,7 @@ export class PlayScene extends ArcadeScene {
     if (this.isOver) return;
     this.turnNo++;
     this.state = 'busy';
+    this.clock.hold();
     this.setButtons();
     const pts = result(this.pos, side);
     if (pts) { this.gameWon(side, pts); return; }
@@ -956,6 +1010,7 @@ export class PlayScene extends ArcadeScene {
 
   private gameWon(side: Side, pts: number): void {
     this.state = 'busy';
+    this.clock.hold();
     this.status.setText('');
     this.clearHl();
     this.match[side] += pts;
@@ -1013,8 +1068,10 @@ export class PlayScene extends ArcadeScene {
     this.scoreText?.setText(String(this.score));
   }
 
-  updateGame(): void {
-    // turn-based: driven by input, timers and tweens; solo, a slow player may hear from the CPU
+  updateGame(_time: number, delta: number): void {
+    // turn-based: driven by input, timers and tweens; online, the turn clock counts down
+    this.clock.update(delta);
+    // solo, a slow player may hear from the CPU
     if (!this.online && !this.slowSaid && this.turn === this.mine && this.turnAt > 0 && this.state === 'move' && this.time.now - this.turnAt > SLOW_MS) {
       this.slowSaid = true;
       this.chat.botSay(other(this.mine), 'hurry', 0.6);

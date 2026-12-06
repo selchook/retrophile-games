@@ -98,8 +98,8 @@
         "tr": "Arkadaşımla oynayabilir miyim?"
       },
       "a": {
-        "en": "Yes. Open a room on ayvago.com and share the invite. Both of you deploy at the same time; if the 75-second clock runs out, your fleet is locked in as it stands.",
-        "tr": "Evet. ayvago.com'da bir oda açıp daveti paylaş. İkiniz aynı anda filonuzu dizersiniz; 75 saniyelik süre biterse filon o anki hâliyle onaylanır."
+        "en": "Yes. Open a room on ayvago.com and share the invite. Both of you deploy at the same time; if the 75-second clock runs out, your fleet is locked in as it stands. Then each shot has 30 seconds; when the clock runs out, a shot goes out at a random square you have not tried, and if your friend's game stops answering 10 seconds past their clock, you win.",
+        "tr": "Evet. ayvago.com'da bir oda açıp daveti paylaş. İkiniz aynı anda filonuzu dizersiniz; 75 saniyelik süre biterse filon o anki hâliyle onaylanır. Sonra her atış için 30 saniyen var; süre dolarsa senin yerine henüz atış yapmadığın rastgele bir kareye atış yapılır, arkadaşının oyunu süresi dolduktan sonra 10 saniye daha yanıt vermezse sen kazanırsın."
       }
     }
   ]

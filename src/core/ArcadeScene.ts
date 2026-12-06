@@ -48,6 +48,12 @@ export abstract class ArcadeScene extends Phaser.Scene {
   isOver = false;
   /** Seconds since this round started (excluding pauses). */
   elapsed = 0;
+  /**
+   * Real milliseconds since the previous frame, unclamped (the delta passed to updateGame is capped
+   * at 50 ms). Online turn clocks count with it, so both screens agree whatever their frame rate.
+   */
+  realDelta = 0;
+  private lastFrameAt = 0;
 
   constructor(key = 'Play') {
     super(key);
@@ -144,6 +150,9 @@ export abstract class ArcadeScene extends Phaser.Scene {
   }
 
   update(time: number, delta: number): void {
+    const now = performance.now();
+    this.realDelta = this.lastFrameAt ? now - this.lastFrameAt : delta;
+    this.lastFrameAt = now;
     if (this.isOver) return;
     const d = Math.min(delta, 50);   // clamp long frames (tab switch, GC)
     this.elapsed += d / 1000;

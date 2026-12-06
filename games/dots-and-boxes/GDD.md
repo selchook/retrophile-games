@@ -6,7 +6,7 @@ orientation: portrait
 structure: campaign
 modes: [vs-ai, online-2p]
 win: Solo, beating the last rival of the ladder (Master; Apprentice on Easy); online, taking more of the 25 boxes.
-ends_when: Solo, the last rival beaten or the third lost round; online, the one round of 25 boxes ends or the opponent leaves.
+ends_when: Solo, the last rival beaten or the third lost round; online, the one round of 25 boxes ends, or the opponent leaves or times out.
 won_flag: sometimes
 levels: 5 AI rivals (3 on Easy); beating the last wins the run
 session: 6–12 min solo (2 min a round, three lives); about 2 min online
@@ -36,17 +36,17 @@ high score. Online: take more of the 25 boxes than a friend.
 ## Controls
 
 - **Touch / mouse:** tap between two dots; the nearest free line within half a cell is drawn
-  (`games/dots-and-boxes/PlayScene.ts:98-104,160-173`). The mouse highlights it on hover.
+  (`games/dots-and-boxes/PlayScene.ts:101-107,163-176`). The mouse highlights it on hover.
 - **Keyboard:** arrows / WASD move a line cursor, X, Shift or Tab flips it between horizontal and
-  vertical, Space, Enter or Z draws it (`PlayScene.ts:105-126`). Esc / P pause (solo only).
+  vertical, Space, Enter or Z draws it (`PlayScene.ts:108-129`). Esc / P pause (solo only).
 - **Gamepad:** house mapping (D-pad moves the cursor, A draws, B is X and flips).
 
 ## Rules and mechanics
 
 - Board: 5 × 5 boxes, 6 × 6 dots, 60 lines (`games/dots-and-boxes/ai.ts:1-7`).
 - Drawing a box's fourth side claims it (two at once if the line is shared) and gives another move
-  (`PlayScene.ts:258-291`). The board is full when all 25 boxes are owned.
-- Who starts: solo, the player starts odd rounds and the AI even rounds (`PlayScene.ts:214`); online,
+  (`PlayScene.ts:272-306`). The board is full when all 25 boxes are owned.
+- Who starts: solo, the player starts odd rounds and the AI even rounds (`PlayScene.ts:217`); online,
   `net.myTurnFirst`.
 - **AI rivals** (`ai.ts:98-112`), each a mix of: chance to take an available box (`take`), chance to
   play a safe line that gives no third side (`safe`), giving away as few boxes as possible (`minGive`),
@@ -55,25 +55,40 @@ high score. Online: take more of the 25 boxes than a friend.
   - Normal ladder: Rookie (take 0.6, safe 0.35), Easy (take 1, safe 0.8), Sly (always safe, minimises
     giveaways), Chainer (chain control, exact at ≤ 11 free lines), Master (exact at ≤ 16).
   - Easy ladder: Novice (0.45 / 0.25), Rookie (0.6 / 0.35), Apprentice (0.8 / 0.6).
-- The AI waits 420–700 ms before a move, 260–420 ms for an extra move (`PlayScene.ts:233`).
-- Lives: 3 in solo (`PlayScene.ts:48`); a lost round costs one.
+- The AI waits 420–700 ms before a move, 260–420 ms for an extra move (`PlayScene.ts:238`).
+- Lives: 3 in solo (`PlayScene.ts:49`); a lost round costs one.
+- **Online move clock** (`TurnClock`, `src/core/turn-clock.ts`; set up at `PlayScene.ts:83`): each
+  move has 30 s, shown on both screens as a bar and seconds in a chip on the second HUD row (it ticks
+  in the last 5 s of the player's own move). It starts whenever a turn begins (`setTurn`,
+  `PlayScene.ts:230`, `:236`), so a completed box gives the mover a fresh 30 s for the extra line; it
+  holds while a line is drawn (`draw`, `PlayScene.ts:277`) and once the board is full
+  (`finishRound`, `PlayScene.ts:336`). When it runs out on the mover's own screen, their game draws a
+  random free line and sends it like any move (`autoLine`, `PlayScene.ts:252`). The waiting screen
+  lets the clock run on; 10 s after it ran out with no move (the other game is not running, e.g. a
+  frozen background tab) the waiting player wins (see How a round ends).
 
 ## How a round ends
 
-- **Solo, win:** `games/dots-and-boxes/PlayScene.ts:347` — beating the last rival of the ladder
+- **Solo, win:** `games/dots-and-boxes/PlayScene.ts:363` — beating the last rival of the ladder
   (Master, or Apprentice on Easy) scores the round and calls `endGame({ win: true, title:
   t('champion'), delay: 2000 })`: **CHAMPION! / ŞAMPİYON!**. Any earlier won round raises the rival
   and play goes on.
-- **Solo, loss:** `games/dots-and-boxes/PlayScene.ts:353` — `endGame({ delay: 2000 })` when lives reach
+- **Solo, loss:** `games/dots-and-boxes/PlayScene.ts:369` — `endGame({ delay: 2000 })` when lives reach
   0 after a lost round. No `win`, default title **GAME OVER / OYUN BİTTİ**. The in-game banner after
-  every round shows YOU WIN! / YOU LOSE (`PlayScene.ts:327-334`).
-- **Online:** `PlayScene.ts:338` — `endGame({ win, title, delay: 2000 })` after the single round:
+  every round shows YOU WIN! / YOU LOSE (`PlayScene.ts:343-350`).
+- **Online:** `PlayScene.ts:354` — `endGame({ win, title, delay: 2000 })` after the single round:
   `win: true` with **YOU WIN! / KAZANDIN!** when the player has more boxes, otherwise **YOU LOSE /
   KAYBETTİN**. The online result screen offers a rematch.
 - **No draws:** the board has 25 boxes (`ai.ts:5`), an odd number, so one side always has more and a
   round never ends level; the game has no draw banner or draw result.
 - **Online, opponent leaves:** core `src/core/ArcadeScene.ts:95` — `endGame({ win: true, title: 'Your
   opponent left' })`.
+- **Online, opponent timed out:** no move comes `PEER_GRACE` (10 s) after the opponent's 30 s move
+  clock ran out: the waiting screen's `TurnClock` calls the core's `claimTimeout()`
+  (`src/core/ArcadeScene.ts:221`), which sends `__timeout` and ends with `win: true` and "Opponent
+  timed out" / "Rakibin süresi doldu". The other game ends its round with `win: false` and "Your time
+  ran out" / "Süren doldu" when the message reaches it (`src/core/ArcadeScene.ts:124`), e.g. when a
+  frozen background tab comes back.
 - **Other:** pause menu RETRY / MENU in solo (no result screen).
 - **Ads:** no `ads` option in `games/dots-and-boxes/main.ts`, so no continue or double.
 
@@ -81,17 +96,17 @@ The won flag is set by the solo champion ending and by an online win.
 
 ## Progression and difficulty
 
-Each won round moves to the next rival (`PlayScene.ts:350`); beating Master (or Apprentice on Easy)
+Each won round moves to the next rival (`PlayScene.ts:366`); beating Master (or Apprentice on Easy)
 wins the run. Losses do not lower the rival. The menu's Easy / Normal switch
 (`difficulty: true`, `main.ts:9`) picks the ladder; Easy runs are practice (no best, off the board).
 
 ## Scoring and records
 
 - Solo, per box claimed by the player: `10 + 5 × (closing lines earlier in the same turn)`
-  (`PlayScene.ts:307`), so a chain scores 10, 15, 20 ...
+  (`PlayScene.ts:322`), so a chain scores 10, 15, 20 ...
 - Solo, per won round: `100 × rival level (1–5) + 10 × box margin + 25 × win streak`
-  (`PlayScene.ts:343`). The streak resets on a lost round; drawn rounds cannot happen (25 boxes).
-- Online: score = 10 × the player's boxes (`PlayScene.ts:337`).
+  (`PlayScene.ts:359`). The streak resets on a lost round; drawn rounds cannot happen (25 boxes).
+- Online: score = 10 × the player's boxes (`PlayScene.ts:353`).
 - The run total is the GHA_END score and the best. Higher is better.
 
 ## Modes
@@ -99,7 +114,8 @@ wins the run. Losses do not lower the rival. The menu's Easy / Normal switch
 - **Vs AI:** the ladder above, three lives.
 - **Online 2 players** (game.json `multiplayer: true`): one round of 25 boxes through an ayvago.com
   room; moves are sent as `ln` messages with a move number so chains arrive in order
-  (`PlayScene.ts:128-134,184-193`). No pause online. A leaving opponent hands the other the win.
+  (`PlayScene.ts:131-137,187-196`). No pause online; each move has a 30 s clock. A player who leaves,
+  or whose game stops answering 10 s past the clock, hands the other the win.
 
 ## Content
 

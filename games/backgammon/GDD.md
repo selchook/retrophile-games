@@ -6,7 +6,7 @@ orientation: landscape
 structure: match
 modes: [vs-ai, online-2p]
 win: Reach 5 match points first (a game is 1 point, a gammon / mars 2).
-ends_when: One side reaches 5 match points, or the opponent leaves an online match.
+ends_when: One side reaches 5 match points, or the opponent leaves an online match or times out.
 won_flag: sometimes
 levels: one match to 5 points (3–9 games)
 session: 15–30 min (a game of about 25 turns each takes 3–5 min; a match is 3–9 games)
@@ -40,12 +40,12 @@ opponent bears off any (a gammon, "mars", worth 2). Over many matches: a higher 
 
 - **Touch / mouse:** tap a checker, then its target; tapping the selected checker again sends it to its
   first target. UNDO and DONE sit on the right-hand panel; a chat button top-left; tapping a player
-  card opens their stats (`games/backgammon/PlayScene.ts:186`–`192`).
-- **Keyboard** (`PlayScene.ts:193`–`200`): ← → or A / D cycle checkers or targets; Space, Enter, ↑, W
+  card opens their stats (`games/backgammon/PlayScene.ts:187`–`198`).
+- **Keyboard** (`PlayScene.ts:199`–`206`): ← → or A / D cycle checkers or targets; Space, Enter, ↑, W
   or Z pick up, put down and confirm; ↓ or S deselect; X, Backspace or U undo; Tab or I opens the
   player card; C opens quick chat. Esc or P pauses solo; online has no pause.
 - A turn with no legal move shows NO MOVES and passes after 1.3 s; a turn that bears off the last
-  checker confirms itself (`PlayScene.ts:683`–`693`).
+  checker confirms itself (`PlayScene.ts:693`–`703`).
 
 ## Rules and mechanics
 
@@ -63,7 +63,7 @@ All rules are pure functions in `games/backgammon/rules.ts`:
   triple backgammon and no doubling cube (`result`, `rules.ts:152`).
 - **First game:** solo, an opening roll of one die each decides who starts (ties roll again); the
   starter then rolls fresh. Online, the core's round starter (`net.starter`) begins with no opening
-  roll. After each game, its winner opens the next (`PlayScene.ts:1001`–`1006`).
+  roll. After each game, its winner opens the next (`PlayScene.ts:1057`–`1063`).
 - **The computer** (`chooseTurn`, `rules.ts`): enumerates every distinct end position of its turn,
   takes a winning one if there is one, otherwise the best heuristic value (pip race and checkers off;
   with contact: made points weighted toward the home board, primes, enemy checkers on the bar, own bar
@@ -72,18 +72,39 @@ All rules are pure functions in `games/backgammon/rules.ts`:
   (`LEVELS`, `rules.ts`). It climbs one step after every game the player wins and never drops. **Easy**
   stops at Amateur (`EASY_TOP = 1`) and adds 8 noise; Easy matches are not ranked.
 - **Online:** the mover rolls and sends the dice, then sends the whole turn as steps; the receiver
-  checks it with `playTurn` and ignores an invalid turn (`PlayScene.ts:619`). Quick chat with house
+  checks it with `playTurn` and ignores an invalid turn (`PlayScene.ts:628`). Quick chat with house
   phrases both ways; solo, the computer "says" a few lines (hello, hits, slow play after 25 s).
+- **Online turn clock** (`TurnClock`, `src/core/turn-clock.ts`; set up at `PlayScene.ts:190`): each
+  turn (the roll plus every checker move, doubles' four included, until DONE) has 60 s, or the
+  table's seconds per turn at a platform table (`net.table.turnSeconds`, protocol 2.7). It shows on
+  both screens as a bar and seconds in a chip in the top-right corner beside the scoreboard pill
+  (it ticks in the last 5 s of the player's own turn). It starts when a turn begins on both screens
+  (`beginTurn`, `PlayScene.ts:553`); the waiting screen starts it again when the mover's dice arrive
+  (`PlayScene.ts:616`), so it never counts ahead of the mover's own clock. It runs on through the
+  player's own checker moves and undo, and holds once the turn is sent or arrives, and when a game
+  is decided (`PlayScene.ts:639`, `978`, `989`, `1013`). A turn with no legal move passes by itself
+  after 1.3 s as before. When it runs out on the mover's own screen, their game plays the rest of
+  the turn with random legal steps (all the dice that can be used, the larger die when only one
+  can) and confirms it, which sends it like any turn (`autoTurn`, `PlayScene.ts:923`); if a checker
+  is still landing it tries again 0.3 s later, never past that turn. The waiting screen lets the
+  clock run on; 10 s after it ran out with no turn (the other game is not running, e.g. a frozen
+  background tab) the waiting player wins (see How a round ends).
 
 ## How a round ends
 
 - **Win / loss:** when either side reaches 5 match points, `gameWon` calls
   `this.endGame({ win: matchWin, title: matchWin ? t('youWin') : t('youLose'), delay: 3200 })` at
-  `games/backgammon/PlayScene.ts:999` ("YOU WIN!" with `win: true`, or "YOU LOSE"). The same line
+  `games/backgammon/PlayScene.ts:1054` ("YOU WIN!" with `win: true`, or "YOU LOSE"). The same line
   serves solo and online. Reachable by winning 3–5 games.
 - **Online, opponent left:** at a two-seat platform table, `onSeatLeave` ends the match as a win for
   the one who stayed: `this.endGame({ win: true, title: t('peerLeft'), delay: 300 })` at
-  `PlayScene.ts:243`; in an old-style room the core does the same at `src/core/ArcadeScene.ts:95`.
+  `PlayScene.ts:249`; in an old-style room the core does the same at `src/core/ArcadeScene.ts:95`.
+- **Online, opponent timed out:** no turn comes `PEER_GRACE` (10 s) after the opponent's turn clock
+  ran out: the waiting screen's `TurnClock` calls the core's `claimTimeout()`
+  (`src/core/ArcadeScene.ts:221`), which sends `__timeout` and ends the match with `win: true` and
+  "Opponent timed out" / "Rakibin süresi doldu". The other game ends its round with `win: false`
+  and "Your time ran out" / "Süren doldu" when the message reaches it
+  (`src/core/ArcadeScene.ts:124`), e.g. when a frozen background tab comes back.
 - No draw is possible. Quitting from the pause menu (solo) ends without a result screen.
 - **Ads:** no `ads` block in `games/backgammon/main.ts`, so no continue and no 2× reward.
 
@@ -97,16 +118,17 @@ All rules are pure functions in `games/backgammon/rules.ts`:
 ## Scoring and records
 
 - During play: +10 per hit and +2 per checker borne off by the player; UNDO takes them back
-  (`stepPoints`, `PlayScene.ts:1026`).
+  (`stepPoints`, `PlayScene.ts:1083`).
 - Per game won: +100 × points (+50 more for a gammon: 250).
-- Match won: +300 + 50 × (my points − theirs) (`PlayScene.ts:992`).
+- Match won: +300 + 50 × (my points − theirs) (`PlayScene.ts:1047`).
 - A lost match keeps the points earned on the way. The total goes to GHA_END; higher is better.
 
 ## Modes
 
 - **Against the computer,** Easy or Normal, one match to 5.
 - **Online, two players** (`"multiplayer": 2`: a two-seat table in the ayvago.com lobby, no bots; old
-  room links still work): the same match, with quick chat; a player who leaves loses.
+  room links still work): the same match, with quick chat and a 60 s turn clock (the table's seconds
+  at a table); a player who leaves, or whose game stops answering 10 s past the clock, loses.
 
 ## Content
 

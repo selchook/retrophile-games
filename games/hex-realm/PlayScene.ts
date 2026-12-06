@@ -1332,7 +1332,8 @@ export class PlayScene extends ArcadeScene {
         this.battle = null;
         this.fade.setAlpha(1);
         this.tweens.add({ targets: this.fade, alpha: 0, duration: 420 });
-        if (sp.boss) { this.summary(sp.boss === 'lord' ? 'victoryTitle' : 'chapterTitle', true, sp); return; }
+        // a rift floor's boss closes the rift; a chapter boss ends the chapter (the lord: the realm)
+        if (sp.boss) { this.summary(f.kind === 'rift' ? 'riftTitle' : sp.boss === 'lord' ? 'victoryTitle' : 'chapterTitle', true, sp); return; }
         this.view.battle.clear();
         this.view.battle.dropArenas();
         this.enterMap();

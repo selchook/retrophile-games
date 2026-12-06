@@ -1,7 +1,7 @@
 {
   "about": {
-    "en": "Crypt Crawler is a 3D action dungeon crawler that takes you one floor deeper into a cursed crypt at a time. Each floor is a new layout of connected rooms, five at first and up to nine further down. Step into a fighting room and the doors slam shut until every enemy is dead: slimes and skeletons first, then spearmen, ghosts, zombies, orcs and vampires.\n\nEvery floor has a shrine offering three of ten blessings, such as Keen Blade, Orbiting Blade, Vampire Blade or Iron Guard, each with several levels. From floor 2 there is a trap room of spikes and saws, and often a vault behind a golden door whose key waits in a chest on the same floor. Every third floor ends with a guardian: the Bone King, the Orc Warlord, the Vampire Lord, then stronger versions again.\n\nYou start with five hearts and every hit costs one. Your score is 200 per floor cleared plus the gold you collect, and the gold also goes to the bank for lasting camp upgrades.",
-    "tr": "Mahzen Avcısı, seni lanetli bir mahzenin her seferinde bir kat daha derinine indiren 3D bir aksiyon zindan oyunu. Her kat birbirine bağlı odalardan oluşan yeni bir plandır; başta beş oda vardır, derinlerde dokuza çıkar. Savaş odasına girince kapılar kapanır ve tüm düşmanlar ölmeden açılmaz: önce balçıklar ve iskeletler, sonra mızraklılar, hayaletler, zombiler, orklar ve vampirler.\n\nHer katta on güçten üçünü sunan bir sunak bulunur: Keskin Kılıç, Dönen Bıçak, Vampir Kılıcı, Demir Kalkan gibi; her birinin birkaç seviyesi vardır. 2. kattan itibaren dikenli ve testereli bir tuzak odası çıkar; çoğu zaman altın bir kapının ardında bir hazine odası da olur, anahtarı aynı kattaki bir sandıktadır. Her üç katta bir muhafız bekler: Kemik Kral, Ork Savaş Beyi, Vampir Lordu, sonra hepsinin daha güçlü hâlleri.\n\nBeş canla başlarsın, her darbe bir can götürür. Puanın, geçtiğin her kat için 200 artı topladığın altındır; altın kasaya da girer ve kampta kalıcı güçlere harcanır."
+    "en": "Crypt Crawler is a 3D action dungeon crawler that takes you one floor deeper into a cursed crypt at a time. Each floor is a new layout of connected rooms, five at first and up to nine further down. Step into a fighting room and the doors slam shut until every enemy is dead: slimes and skeletons first, then spearmen, ghosts, zombies, orcs and vampires.\n\nEvery floor has a rune stone offering three of ten powers, such as Keen Blade, Orbiting Blade, Vampire Blade or Iron Guard, each with several levels. From floor 2 there is a trap room of spikes and saws, and often a vault behind a golden door whose key waits in a chest on the same floor. Every third floor ends with a guardian: the Bone King, the Orc Warlord, the Vampire Lord, then stronger versions again.\n\nYou start with five hearts and every hit costs one. Your score is 200 per floor cleared plus the gold you collect, and the gold also goes to the bank for lasting camp upgrades.",
+    "tr": "Mahzen Avcısı, seni lanetli bir mahzenin her seferinde bir kat daha derinine indiren 3D bir aksiyon zindan oyunu. Her kat birbirine bağlı odalardan oluşan yeni bir plandır; başta beş oda vardır, derinlerde dokuza çıkar. Savaş odasına girince kapılar kapanır ve tüm düşmanlar ölmeden açılmaz: önce balçıklar ve iskeletler, sonra mızraklılar, hayaletler, zombiler, orklar ve vampirler.\n\nHer katta on güçten üçünü sunan bir rün taşı bulunur: Keskin Kılıç, Dönen Bıçak, Vampir Kılıcı, Demir Kalkan gibi; her birinin birkaç seviyesi vardır. 2. kattan itibaren dikenli ve testereli bir tuzak odası çıkar; çoğu zaman altın bir kapının ardında bir hazine odası da olur, anahtarı aynı kattaki bir sandıktadır. Her üç katta bir muhafız bekler: Kemik Kral, Ork Savaş Beyi, Vampir Lordu, sonra hepsinin daha güçlü hâlleri.\n\nBeş canla başlarsın, her darbe bir can götürür. Puanın, geçtiğin her kat için 200 artı topladığın altındır; altın kasaya da girer ve kampta kalıcı güçlere harcanır."
   },
   "howToPlay": [
     {
@@ -17,8 +17,8 @@
       "tr": "Kırmızı işaretlere dikkat et: gelecek saldırının nereye ineceğini gösterirler, dolmadan oradan çekil."
     },
     {
-      "en": "Smash pots and barrels, open chests, step on the shrine's glowing ring to pick a blessing, and take the stairs once the exit room is clear.",
-      "tr": "Küpleri ve fıçıları kır, sandıkları aç, güç seçmek için sunaktaki parlayan halkaya bas; çıkış odası temizlenince merdivenden aşağı in."
+      "en": "Smash pots and barrels, open chests, step on the rune stone's glowing ring to pick a power, and take the stairs once the exit room is clear.",
+      "tr": "Küpleri ve fıçıları kır, sandıkları aç, güç seçmek için rün taşındaki parlayan halkaya bas; çıkış odası temizlenince merdivenden aşağı in."
     },
     {
       "en": "When your hearts run out, or you leave a run early, your gold goes to the bank. Spend it at the camp before the next run.",
@@ -27,8 +27,8 @@
   ],
   "controls": {
     "keyboard": {
-      "en": "WASD or the arrows walk. Space, Z, Enter or J attacks, or click to swing at the mouse cursor; hold to charge the spin. Shift, X, K or right click dashes. At a shrine, 1–3 pick a blessing.",
-      "tr": "WASD ya da oklarla yürürsün. Boşluk, Z, Enter ya da J saldırır; fareyle tıklarsan kılıç imlecin yönüne savrulur, basılı tutunca dönüş darbesi dolar. Shift, X, K ya da sağ tık atılır. Sunakta 1–3 ile güç seçilir."
+      "en": "WASD or the arrows walk. Space, Z, Enter or J attacks, or click to swing at the mouse cursor; hold to charge the spin. Shift, X, K or right click dashes. At a rune stone, 1–3 pick a power.",
+      "tr": "WASD ya da oklarla yürürsün. Boşluk, Z, Enter ya da J saldırır; fareyle tıklarsan kılıç imlecin yönüne savrulur, basılı tutunca dönüş darbesi dolar. Shift, X, K ya da sağ tık atılır. Rün taşında 1–3 ile güç seçilir."
     },
     "touch": {
       "en": "Touch and drag on the left half of the screen to walk. The sword button swings at the nearest enemy; hold it for the spin. The dash button (an arrow) is beside it.",
@@ -55,12 +55,12 @@
   ],
   "features": [
     {
-      "en": "A new floor layout every time, with fighting, shrine, trap and vault rooms",
-      "tr": "Her seferinde yeni kat planı; savaş, sunak, tuzak ve hazine odaları"
+      "en": "A new floor layout every time, with fighting, rune stone, trap and vault rooms",
+      "tr": "Her seferinde yeni kat planı; savaş, rün taşı, tuzak ve hazine odaları"
     },
     {
-      "en": "Ten shrine blessings that stack within a run",
-      "tr": "Sefer içinde üst üste binen on sunak gücü"
+      "en": "Ten rune stone powers that stack within a run",
+      "tr": "Sefer içinde üst üste binen on rün taşı gücü"
     },
     {
       "en": "Three guardian bosses, one on every third floor",
@@ -78,8 +78,8 @@
         "tr": "Seferler arasında ne kalıcı?"
       },
       "a": {
-        "en": "Gold and what it buys at the camp: Vigor (+1 starting heart), Master Smith (+10% damage), Treasure Hunter (+15% gold), Light Boots (faster dash) and Blessing (a random blessing at the start). Shrine blessings last one run.",
-        "tr": "Altın ve kampta onunla aldıkların: Dayanıklılık (+1 başlangıç canı), Usta Demirci (+%10 hasar), Hazine Avcısı (+%15 altın), Hafif Çizmeler (daha sık atılma) ve Kutsama (başlangıçta rastgele bir güç). Sunak güçleri tek sefer sürer."
+        "en": "Gold and what it buys at the camp: Vigor (+1 starting heart), Master Smith (+10% damage), Treasure Hunter (+15% gold), Light Boots (faster dash) and Head Start (a random power at the start). Rune stone powers last one run.",
+        "tr": "Altın ve kampta onunla aldıkların: Dayanıklılık (+1 başlangıç canı), Usta Demirci (+%10 hasar), Hazine Avcısı (+%15 altın), Hafif Çizmeler (daha sık atılma) ve İyi Başlangıç (başlangıçta rastgele bir güç). Rün taşı güçleri tek sefer sürer."
       }
     },
     {

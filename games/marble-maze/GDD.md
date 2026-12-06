@@ -11,7 +11,7 @@ won_flag: sometimes
 levels: 24 handcrafted levels in 4 worlds of 6
 session: 5–15 min (levels take 20–80 s par time; a full 24-level run is 20–30 min)
 score: The sum over the run of each played level's best result (100 per star, 25 per gem, a time bonus and 10 × level number).
-issues: 1
+issues: 0
 ---
 
 # Marble Maze — game design document
@@ -137,5 +137,4 @@ water splashes in the garden. Kenney impact sounds and `oga/junkala-sfx`. No pla
 
 ## Open questions and issues
 
-1. `docs/GAMES.md:24` describes Marble Maze as portrait; `game.json` is `"orientation": "adaptive"`
-   and the code lays out both shapes (`isLandscape()` throughout `PlayScene.ts`).
+None found.

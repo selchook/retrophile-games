@@ -92,6 +92,8 @@ export class PlayScene extends ArcadeScene {
   private flashT = 0;
   private specialHinted = false;
   private newGoals: GoalDef[] = [];
+  /** The session beat this park's best score (a win, like a new goal). */
+  private parkRecord = false;
   /** Frame times of the first Play frames (ms), and the shader programs before the first frame (warm-up check). */
   firstFrames: number[] = [];
   programsAtStart = -1;
@@ -179,6 +181,7 @@ export class PlayScene extends ArcadeScene {
     this.flashT = 0;
     this.specialHinted = false;
     this.newGoals = [];
+    this.parkRecord = false;
     this.firstFrames = [];
     this.frameStart = 0;
     this.testSpeed = 1;
@@ -347,7 +350,7 @@ export class PlayScene extends ArcadeScene {
     if (sim.over && !this.finished) this.finish();
     if (this.summaryT >= 0) {
       this.summaryT += dt;
-      if (this.summaryT > this.summaryLen) this.endGame({ title: t('sessionOver'), win: this.newGoals.length > 0, delay: 0 });
+      if (this.summaryT > this.summaryLen) this.endGame({ title: t('sessionOver'), win: this.newGoals.length > 0 || this.parkRecord, delay: 0 });
     }
     const d = performance.now() - now;
     this.perf.frames++;
@@ -721,7 +724,8 @@ export class PlayScene extends ArcadeScene {
   private finish(): void {
     this.finished = true;
     this.keyHint?.close();
-    const res = this.bank() ?? { goals: [], parks: [], boards: [] };
+    const res = this.bank() ?? { goals: [], parks: [], boards: [], record: false };
+    this.parkRecord = res.record;
     this.summaryT = 0;
     this.comboOut(false);
     this.balance.hide();
@@ -730,7 +734,8 @@ export class PlayScene extends ArcadeScene {
     const c = this.add.container(width / 2, land() ? 380 : 600).setScrollFactor(0).setDepth(UI_DEPTH + 150);
     const lines: [string, string, number][] = [];
     for (const g of this.newGoals) lines.push(['• ' + goalText(g, this.sim.goalNeed(g)), '#7dffa0', 24]);
-    if (!this.newGoals.length) lines.push([t('noGoals'), '#cfd8f0', 24]);
+    if (res.record) lines.push([t('parkBest', { n: fmt(this.sim.score) }), '#ffd23f', 26]);
+    else if (!this.newGoals.length) lines.push([t('noGoals'), '#cfd8f0', 24]);
     for (const p of res.parks) lines.push([t('newPark', { name: t('park_' + p) }), '#ffd23f', 26]);
     for (const b of res.boards) lines.push([t('newBoard', { name: loc(boardDef(b).name) }), '#ff9ae6', 24]);
     const H = 190 + lines.length * 46;

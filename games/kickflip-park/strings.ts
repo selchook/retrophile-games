@@ -115,6 +115,7 @@ const S: Record<string, Pair> = {
   sessionOver: ['SEANS BİTTİ', 'SESSION OVER'],
   goalsThis: ['Bu seansta tamamlanan hedefler', 'Goals completed this session'],
   noGoals: ['Bu sefer hedef yok, bir daha dene!', 'No goals this time, have another go!'],
+  parkBest: ['PARK REKORU: {n}', 'PARK BEST: {n}'],
   newPark: ['YENİ PARK AÇILDI: {name}', 'NEW PARK UNLOCKED: {name}'],
   newBoard: ['YENİ KAYKAY AÇILDI: {name}', 'NEW BOARD UNLOCKED: {name}'],
   newBoardTitle: ['YENİ KAYKAY AÇILDI!', 'NEW BOARD UNLOCKED!'],

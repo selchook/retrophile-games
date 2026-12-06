@@ -3,12 +3,11 @@
 // found per park, the board ridden, whether the first-session tutorial was done and whether a park
 // and board were ever chosen.
 //
-// Saves from 1.0 had a deck and a wheel colour instead of a board: they map onto the board that
-// stands for them (boards.ts `legacy`), and every board's rule reads the same progress the old
-// decks (goals) and wheels (best score) did, so nothing unlocked is lost.
+// A save whose board is not in the game any more (1.0's decks and wheels, 1.1's Kenney boards)
+// rides the default board; every board's rule reads the save's progress, so what it earned opens.
 import { storage } from '@core';
 import { PARKS, UNLOCK_GOALS, park, type ParkId } from './parks';
-import { BOARDS, FALLBACK_BOARD, boardOpen, legacyBoard, legacyOwned, type BoardProgress } from './boards';
+import { BOARDS, FALLBACK_BOARD, boardOpen, type BoardProgress } from './boards';
 
 export interface Meta {
   park: ParkId;
@@ -38,10 +37,9 @@ export const TUTORIAL_STEPS = 4;
 
 const KEY = 'kickflip-park:meta';
 
-interface Saved extends Partial<Meta> { deck?: string; wheel?: string }
 
 export function loadMeta(): Meta {
-  const m = storage.get<Saved>(KEY, {});
+  const m = storage.get<Partial<Meta>>(KEY, {});
   const goals = { plaza: [], yard: [], roofs: [], ...(m.goals ?? {}) } as Record<ParkId, string[]>;
   const tapes = { plaza: [], yard: [], roofs: [], ...(m.tapes ?? {}) } as Record<ParkId, number[]>;
   const sessions = m.sessions ?? 0;
@@ -50,7 +48,7 @@ export function loadMeta(): Meta {
     goals,
     best: { plaza: 0, yard: 0, roofs: 0, ...(m.best ?? {}) },
     bestAny: m.bestAny ?? 0,
-    board: typeof m.board === 'string' ? m.board : legacyBoard(m.deck, m.wheel),
+    board: typeof m.board === 'string' ? m.board : FALLBACK_BOARD,
     owned: Array.isArray(m.owned) ? m.owned.filter((x) => typeof x === 'string') : [],
     tapes,
     hinted: !!m.hinted,
@@ -61,12 +59,6 @@ export function loadMeta(): Meta {
     picked: m.picked ?? sessions > 0,
   };
   if (!unlocked(meta, meta.park)) meta.park = 'plaza';
-  // a 1.0 save (decks and wheels, no board yet): what it had opened stays open under the new ladder
-  if (typeof m.board !== 'string' && (m.deck !== undefined || m.wheel !== undefined)) {
-    const goals = PARKS.reduce((s, p) => s + goals0(meta, p), 0);
-    meta.owned = [...new Set([...meta.owned, ...legacyOwned(goals, meta.bestAny), meta.board])];
-    saveMeta(meta);
-  }
   const b = BOARDS.find((q) => q.id === meta.board);
   if (!b || !boardOpen(b, progress(meta))) meta.board = FALLBACK_BOARD;
   return meta;
@@ -95,18 +87,20 @@ export const boardIsOpen = (m: Meta, id: string): boolean => {
   return !!b && boardOpen(b, progress(m));
 };
 
-/** Records a finished session; returns what it newly opened. */
-export function bankSession(m: Meta, id: ParkId, score: number, done: Iterable<string>, tapes: readonly boolean[] = []): { goals: string[]; parks: ParkId[]; boards: string[] } {
+/** Records a finished session; returns what it newly opened and whether it beat the park's best. */
+export function bankSession(m: Meta, id: ParkId, score: number, done: Iterable<string>, tapes: readonly boolean[] = []): { goals: string[]; parks: ParkId[]; boards: string[]; record: boolean } {
   const before = { parks: PARKS.filter((p) => unlocked(m, p)), boards: BOARDS.filter((b) => boardOpen(b, progress(m))).map((b) => b.id) };
   const fresh: string[] = [];
   const valid = new Set(park(id).goals.map((g) => g.id));
   for (const g of done) if (valid.has(g) && !m.goals[id].includes(g)) { m.goals[id].push(g); fresh.push(g); }
   tapes.forEach((got, i) => { if (got && !m.tapes[id].includes(i)) m.tapes[id].push(i); });
+  const record = score > m.best[id];
   m.best[id] = Math.max(m.best[id], score);
   m.bestAny = Math.max(m.bestAny, score);
   m.sessions++;
   saveMeta(m);
   return {
+    record,
     goals: fresh,
     parks: PARKS.filter((p) => unlocked(m, p) && !before.parks.includes(p)),
     boards: BOARDS.filter((b) => boardOpen(b, progress(m)) && !before.boards.includes(b.id)).map((b) => b.id),

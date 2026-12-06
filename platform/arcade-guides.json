@@ -734,6 +734,16 @@
             "en": "Yes. On Easy the computer never gets past Amateur and plays looser moves. Easy matches do not count for the leaderboard.",
             "tr": "Evet. Kolay'da bilgisayar Heveskâr seviyesinin üstüne çıkmaz ve daha gevşek oynar. Kolay maçlar sıralamaya girmez."
           }
+        },
+        {
+          "q": {
+            "en": "Can I play with a friend?",
+            "tr": "Arkadaşımla oynayabilir miyim?"
+          },
+          "a": {
+            "en": "Yes, online. Open a two-seat table on ayvago.com and share the invite; the host opens the first game. Each turn has 60 seconds (or the table's time per turn); when the clock runs out, the rest of your turn is played for you with random legal moves, and if your friend's game stops answering 10 seconds past their clock, you win.",
+            "tr": "Evet, çevrimiçi. ayvago.com'da iki kişilik bir masa açıp daveti paylaş; ilk oyunu masa sahibi açar. Her sıra için 60 saniyen var (ya da masanın sıra süresi); süre dolarsa kalan hamlelerin senin yerine rastgele ama kurala uygun biçimde oynanır, arkadaşının oyunu süresi dolduktan sonra 10 saniye daha yanıt vermezse sen kazanırsın."
+          }
         }
       ]
     },
@@ -3495,8 +3505,8 @@
             "tr": "Bir arkadaşımla oynayabilir miyim?"
           },
           "a": {
-            "en": "Yes. Open a room on ayvago.com and share the link. You play a single game; the starting player takes black, and the host can offer a rematch at the end.",
-            "tr": "Evet. ayvago.com'da bir oda açıp bağlantıyı paylaş. Tek bir oyun oynanır; başlayan oyuncu siyahı alır, sonunda oda sahibi rövanş önerebilir."
+            "en": "Yes. Open a room on ayvago.com and share the link. You play a single game and the starting player takes black. Each move has 30 seconds; when the clock runs out, a stone is placed for you, and if your friend's game stops answering 10 seconds past their clock, you win. The host can offer a rematch at the end.",
+            "tr": "Evet. ayvago.com'da bir oda açıp bağlantıyı paylaş. Tek bir oyun oynanır ve başlayan oyuncu siyahı alır. Her hamle için 30 saniyen var; süre dolarsa senin yerine bir taş konur, arkadaşının oyunu süresi dolduktan sonra 10 saniye daha yanıt vermezse sen kazanırsın. Sonunda oda sahibi rövanş önerebilir."
           }
         }
       ]
@@ -3601,8 +3611,8 @@
             "tr": "Arkadaşımla oynayabilir miyim?"
           },
           "a": {
-            "en": "Yes. Open a room on ayvago.com and share the invite. The starting player is red, the other is blue and may swap after the first stone.",
-            "tr": "Evet. ayvago.com'da bir oda açıp daveti paylaş. Başlayan oyuncu kırmızı olur, diğeri mavidir ve ilk taştan sonra değiştirebilir."
+            "en": "Yes. Open a room on ayvago.com and share the invite. The starting player is red, the other is blue and may swap after the first stone. Each move has 30 seconds; when the clock runs out, a stone goes on a random empty cell for you, and if your friend's game stops answering 10 seconds past their clock, you win.",
+            "tr": "Evet. ayvago.com'da bir oda açıp daveti paylaş. Başlayan oyuncu kırmızı olur, diğeri mavidir ve ilk taştan sonra değiştirebilir. Her hamle için 30 saniyen var; süre dolarsa senin yerine rastgele boş bir hücreye taş konur, arkadaşının oyunu süresi dolduktan sonra 10 saniye daha yanıt vermezse sen kazanırsın."
           }
         }
       ]
@@ -7749,8 +7759,8 @@
             "tr": "Arkadaşımla oynayabilir miyim?"
           },
           "a": {
-            "en": "Yes. Open a room on ayvago.com and share the invite. The starting player takes black and moves first; your score is the number of discs you end with.",
-            "tr": "Evet. ayvago.com'da bir oda açıp daveti paylaş. Başlayan oyuncu siyahı alır ve ilk hamleyi yapar; skorun, oyun sonunda sende kalan taş sayısıdır."
+            "en": "Yes. Open a room on ayvago.com and share the invite. The starting player takes black and moves first. Each move has 30 seconds; when the clock runs out, a random legal square is played for you, and if your friend's game stops answering 10 seconds past their clock, you win. Your score is the number of discs you end with.",
+            "tr": "Evet. ayvago.com'da bir oda açıp daveti paylaş. Başlayan oyuncu siyahı alır ve ilk hamleyi yapar. Her hamle için 30 saniyen var; süre dolarsa senin yerine rastgele geçerli bir kareye oynanır, arkadaşının oyunu süresi dolduktan sonra 10 saniye daha yanıt vermezse sen kazanırsın. Skorun, oyun sonunda sende kalan taş sayısıdır."
           }
         }
       ]
@@ -8173,8 +8183,8 @@
             "tr": "Arkadaşımla oynayabilir miyim?"
           },
           "a": {
-            "en": "Yes. Open a room on ayvago.com and share the invite. Both of you deploy at the same time; if the 75-second clock runs out, your fleet is locked in as it stands.",
-            "tr": "Evet. ayvago.com'da bir oda açıp daveti paylaş. İkiniz aynı anda filonuzu dizersiniz; 75 saniyelik süre biterse filon o anki hâliyle onaylanır."
+            "en": "Yes. Open a room on ayvago.com and share the invite. Both of you deploy at the same time; if the 75-second clock runs out, your fleet is locked in as it stands. Then each shot has 30 seconds; when the clock runs out, a shot goes out at a random square you have not tried, and if your friend's game stops answering 10 seconds past their clock, you win.",
+            "tr": "Evet. ayvago.com'da bir oda açıp daveti paylaş. İkiniz aynı anda filonuzu dizersiniz; 75 saniyelik süre biterse filon o anki hâliyle onaylanır. Sonra her atış için 30 saniyen var; süre dolarsa senin yerine henüz atış yapmadığın rastgele bir kareye atış yapılır, arkadaşının oyunu süresi dolduktan sonra 10 saniye daha yanıt vermezse sen kazanırsın."
           }
         }
       ]
@@ -10959,8 +10969,8 @@
             "tr": "Kolay modu var mı, arkadaşımla oynayabilir miyim?"
           },
           "a": {
-            "en": "Yes to both. On Easy the rival barely looks ahead, often plays a random move and stops after three levels; those runs are not ranked. Online, open a room on ayvago.com: the starting player takes white and moves first.",
-            "tr": "İkisi de var. Kolay'da rakip ileriyi pek hesaplamaz, sık sık rastgele oynar ve üç seviyede kalır; bu oyunlar sıralamaya girmez. Çevrimiçi oynamak için ayvago.com'da bir oda aç: başlayan oyuncu beyazı alır ve ilk hamleyi yapar."
+            "en": "Yes to both. On Easy the rival barely looks ahead, often plays a random move and stops after three levels; those runs are not ranked. Online, open a room on ayvago.com: the starting player takes white and moves first. Each move has 30 seconds; when the clock runs out, a random legal move (the longest capture when one is due) plays for you, and if your friend's game stops answering 10 seconds past their clock, you win.",
+            "tr": "İkisi de var. Kolay'da rakip ileriyi pek hesaplamaz, sık sık rastgele oynar ve üç seviyede kalır; bu oyunlar sıralamaya girmez. Çevrimiçi oynamak için ayvago.com'da bir oda aç: başlayan oyuncu beyazı alır ve ilk hamleyi yapar. Her hamle için 30 saniyen var; süre dolarsa senin yerine kurala uygun rastgele bir hamle (taş almak zorunluysa en çok taş alan hamle) oynanır, arkadaşının oyunu süresi dolduktan sonra 10 saniye daha yanıt vermezse sen kazanırsın."
           }
         }
       ]

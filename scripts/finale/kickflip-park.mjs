@@ -1,5 +1,5 @@
 // Kickflip Park: the only end is the session clock. The result says win when a goal was completed
-// for the first time in that session (games/kickflip-park/GDD.md).
+// for the first time in that session, or the score beat the park's best (games/kickflip-park/GDD.md).
 
 /** Starts the session (the first-time setup's START), with the tutorial and the hint card done. */
 async function session(t) {
@@ -32,11 +32,13 @@ export default {
   }, {
     id: 'lose',
     expect: 'lose',
-    note: 'Session over with no new goal: the two-minute clock runs out.',
+    note: "Session over with no new goal and under the park's best: the two-minute clock runs out.",
     timeout: 150000,
     run: async (t) => {
       await session(t);
       await t.play((p) => {
+        // a park best of 12,000 from earlier sessions stands, so 3,150 is no record
+        p.meta.best[p.parkId] = Math.max(p.meta.best[p.parkId], 12000);
         p.sim.score = 3150; p.sim.timeLeft = 0.15;
         // the rider rolls along while the clock runs out
         p.sim.speed = 4;

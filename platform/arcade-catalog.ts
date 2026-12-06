@@ -448,7 +448,7 @@ export const ARCADE_GAMES: SeedGame[] = [
     tags: ['multiplayer', 'connect', 'four', 'retro'],
     orientation: 'portrait',
     input: ['touch', 'keyboard', 'mouse'],
-    version: '1.1.2',
+    version: '1.1.3',
     multiplayer: true,
   }),
   arcadeGame({
@@ -1579,7 +1579,7 @@ export const ARCADE_GAMES: SeedGame[] = [
     tags: ['multiplayer', 'sumo', 'push', 'retro'],
     orientation: 'portrait',
     input: ['touch', 'keyboard', 'mouse'],
-    version: '1.1.0',
+    version: '1.1.1',
     addedAt: '2026-11-04',
     multiplayer: true,
   }),

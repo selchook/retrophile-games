@@ -2425,8 +2425,8 @@
             "tr": "Arkadaşımla oynayabilir miyim?"
           },
           "a": {
-            "en": "Yes, online. One of you opens a room on ayvago.com and shares the invite; the host plays red. After the game the host can call a rematch.",
-            "tr": "Evet, çevrimiçi. Biriniz ayvago.com'da oda açıp davet bağlantısını paylaşır; oda sahibi kırmızıyla oynar. Oyun bitince oda sahibi rövanş başlatabilir."
+            "en": "Yes, online. One of you opens a room on ayvago.com and shares the invite; the host plays red. Each move has 30 seconds; when the clock runs out, a random column drops for you, and if your friend's game stops answering 10 seconds past their clock, you win. After the game the host can call a rematch.",
+            "tr": "Evet, çevrimiçi. Biriniz ayvago.com'da oda açıp davet bağlantısını paylaşır; oda sahibi kırmızıyla oynar. Her hamle için 30 saniyen var; süre dolarsa senin yerine rastgele bir sütuna taş düşer, arkadaşının oyunu süresi dolduktan sonra 10 saniye daha yanıt vermezse sen kazanırsın. Oyun bitince oda sahibi rövanş başlatabilir."
           }
         }
       ]
@@ -9888,8 +9888,8 @@
       },
       "howToPlay": [
         {
-          "en": "Wait for the 3-2-1 countdown. At GO, one wrestler's dash is ready at once and the other's needs a second to charge: you get the head start in the first bout, and after that it goes to whoever lost the last bout.",
-          "tr": "3-2-1 geri sayımını bekle. BAŞLA dendiğinde bir güreşçinin hücumu hemen hazırdır, diğerininki bir saniyede dolar: ilk turda öncelik sendedir, sonrasında bir önceki turu kaybedene geçer."
+          "en": "Wait for the 3-2-1 countdown. At GO, one wrestler's dash is ready at once and the other's needs a second to charge: you get the head start in the first bout, and after that whoever won the last bout keeps it.",
+          "tr": "3-2-1 geri sayımını bekle. BAŞLA dendiğinde bir güreşçinin hücumu hemen hazırdır, diğerininki bir saniyede dolar: ilk turda öncelik sendedir, sonrasında bir önceki turu kazananda kalır."
         },
         {
           "en": "Walk into your rival to lean on them, and DASH when you are lined up to send them flying. A dash lasts a fraction of a second and then needs 1.5 seconds to recharge.",
@@ -10428,8 +10428,8 @@
       },
       "howToPlay": [
         {
-          "en": "At the start of a round the camera shows both tanks. Against the computer you fire first in round 1; after that, whoever lost the last round starts.",
-          "tr": "Tur başında kamera iki tankı da gösterir. Bilgisayara karşı 1. turda ilk atış senindir; sonrasında bir önceki turu kaybeden başlar."
+          "en": "At the start of a round the camera shows both tanks. Against the computer you fire first in round 1; after that, whoever won the last round starts.",
+          "tr": "Tur başında kamera iki tankı da gösterir. Bilgisayara karşı 1. turda ilk atış senindir; sonrasında bir önceki turu kazanan başlar."
         },
         {
           "en": "On your turn, check the WIND chip, set the barrel's angle and, if you like, drive a little to either side.",

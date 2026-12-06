@@ -817,7 +817,7 @@ export class PlayScene extends ArcadeScene {
         if (this.isOver) return;
         this.round++;
         this.shotNo++;
-        this.startRound(winner === 0 ? 1 : 0);              // the loser of the round starts the next
+        this.startRound(winner);                            // the winner of the round starts the next
       });
     });
   }

@@ -273,7 +273,7 @@ export class PlayScene extends ArcadeScene {
   private boutOver(meLost: boolean): void {
     this.phase = 'over'; this.phaseT = 0;
     if (meLost) this.kOp++; else this.kMe++;
-    this.adv = meLost ? 0 : 1;           // the loser gets the next dash advantage
+    this.adv = meLost ? 1 : 0;           // the winner keeps the dash advantage for the next bout
     this.boutFx(!meLost);
     if (!this.online) {
       if (!meLost) this.addScore(100 * (this.level + 1) + Math.max(0, Math.round(20 - this.boutT)) * 5, CX, CY - 160);

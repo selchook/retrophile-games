@@ -5,8 +5,8 @@
   },
   "howToPlay": [
     {
-      "en": "At the start of a round the camera shows both tanks. Against the computer you fire first in round 1; after that, whoever lost the last round starts.",
-      "tr": "Tur başında kamera iki tankı da gösterir. Bilgisayara karşı 1. turda ilk atış senindir; sonrasında bir önceki turu kaybeden başlar."
+      "en": "At the start of a round the camera shows both tanks. Against the computer you fire first in round 1; after that, whoever won the last round starts.",
+      "tr": "Tur başında kamera iki tankı da gösterir. Bilgisayara karşı 1. turda ilk atış senindir; sonrasında bir önceki turu kazanan başlar."
     },
     {
       "en": "On your turn, check the WIND chip, set the barrel's angle and, if you like, drive a little to either side.",

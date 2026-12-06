@@ -52,7 +52,7 @@ Constants at `PlayScene.ts:5–15`:
   collisions, adds 240 px/s of extra shove and its dash ends on contact (`collide`,
   `PlayScene.ts:357`). Restitution 1.35. The simulation runs 4 sub-steps per frame.
 - **Dash advantage:** at GO the other side's dash needs 1 s to charge. The player has it in the first
-  bout (online: the room's starter); afterwards the loser of the last bout gets it
+  bout (online: the room's starter); afterwards the winner of the last bout keeps it
   (`PlayScene.ts:276`).
 - **AI** (`think`, `PlayScene.ts:406`): skill `s` from 0 to 1. Below 0.35 it walks straight at the
   player and dashes at random; from 0.35 it gets on the centre side to push outwards, stays off the

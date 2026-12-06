@@ -61,7 +61,7 @@ Rules in `world.ts` (pure and deterministic, so both online screens compute the 
 - **Wind** (`nextWind`, `PlayScene.ts:392`): random each shot, strength
   `(0.025 + 0.006 × min(round, 4)) × tune.wind` (half on Easy).
 - **Turns:** solo, the player fires first in round 1 (`PlayScene.ts:189`); online the room's starter.
-  The loser of a round starts the next. Online turns have a 25 s clock, after which the tank fires
+  The winner of a round starts the next (`PlayScene.ts:820`). Online turns have a 25 s clock, after which the tank fires
   by itself with the current charge or its last power (or 55) (`PlayScene.ts:1060`); 10 s after the
   rival's clock ran out with no shot, the waiting player wins (`PlayScene.ts:1059`).
 - **AI** (`aiAim`, `world.ts:145`): searches angles 15–80° and power 18–100 for the shot landing

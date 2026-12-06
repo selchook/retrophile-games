@@ -84,6 +84,16 @@
     },
     {
       "q": {
+        "en": "What happens if my connection drops at an online table?",
+        "tr": "Çevrimiçi masada bağlantım koparsa ne olur?"
+      },
+      "a": {
+        "en": "Your seat is not left empty: until you are back, your turns are played for you, by a bot or by the table's server. Open the table again and you sit straight back down in the same hand, with your own tiles.",
+        "tr": "Koltuğun boş kalmaz: sen dönene kadar hamlelerin bir bot ya da masanın sunucusu tarafından yapılır. Masayı yeniden açtığında aynı ele, kendi taşlarınla hemen geri oturursun."
+      }
+    },
+    {
+      "q": {
         "en": "Is there an easy mode?",
         "tr": "Kolay modu var mı?"
       },

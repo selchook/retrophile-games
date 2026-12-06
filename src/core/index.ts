@@ -37,7 +37,7 @@ export {
 } from './characters';
 export type { CharacterId, CharacterPose, CharacterPart, CharacterRig } from './characters';
 export type { NetHandler } from './net';
-export type { TableSettings } from './ayvago/adapter';
+export type { TableSettings, RefereeAct, RefereeResult, RefereeState } from './ayvago/adapter';
 export { playAyvagoIntro, INTRO_DURATION } from './intro';
 export type { GameDefinition, GameMeta, Genre, AdsOptions, RunOutcome, Orientation, OrientationSetting, ModeBoard } from './registry';
 export { currentGame, gameOrientation, isLandscape, isAdaptive, isPhone, resolveOrientation } from './registry';

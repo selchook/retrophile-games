@@ -1,5 +1,7 @@
-// Turkish Okey rules, pure and deterministic so every seat computes the same table from the
-// shared seed (online play sends only the actions).
+// Copied verbatim from selchook/ayvago packages/shared/src/okey/rules.ts (the original): do not edit here; CI compares the lines below this one with the platform's main.
+// Turkish Okey rules, pure and deterministic. The platform's Okey referee (referee.ts) runs them
+// on the server for online tables; the studio's Okey game (selchook/ayvago-games,
+// games/okey/logic.ts) plays solo with the same rules. This file is the original (ADR 0033).
 //
 // 106 tiles: four colours × 1–13 × two copies, plus two false jokers. A face-up indicator
 // tile decides the okey: the next number in the same colour (13 → 1). Okeys are wild; the
@@ -28,7 +30,8 @@ export function makeTiles(): Tile[] {
   const tiles: Tile[] = [];
   let id = 0;
   for (let copy = 0; copy < 2; copy++)
-    for (let c = 0; c < COLORS; c++) for (let n = 1; n <= MAX_NUM; n++) tiles.push({ id: id++, color: c, num: n });
+    for (let c = 0; c < COLORS; c++)
+      for (let n = 1; n <= MAX_NUM; n++) tiles.push({ id: id++, color: c, num: n });
   tiles.push({ id: id++, color: -1, num: FALSE_JOKER }, { id: id++, color: -1, num: FALSE_JOKER });
   return tiles;
 }
@@ -64,18 +67,18 @@ export function deal(seed: number, dealer: number, players = 4): Deal {
   const order = tiles.map((t) => t.id);
   for (let i = order.length - 1; i > 0; i--) {
     const j = Math.floor(r() * (i + 1));
-    [order[i], order[j]] = [order[j], order[i]];
+    [order[i], order[j]] = [order[j]!, order[i]!];
   }
   // the indicator is never a false joker
-  let ii = order.findIndex((id) => tiles[id].num !== FALSE_JOKER);
-  const indicator = order.splice(ii, 1)[0];
+  let ii = order.findIndex((id) => tiles[id]!.num !== FALSE_JOKER);
+  const indicator = order.splice(ii, 1)[0]!;
   const hands: number[][] = [];
   for (let p = 0; p < players; p++) {
     const seat = (dealer + p) % players;
     hands[seat] = order.splice(0, seat === dealer ? HAND + 1 : HAND);
   }
   ii = 0;
-  return { hands, pile: order, indicator, okey: okeyOf(tiles[indicator]), dealer };
+  return { hands, pile: order, indicator, okey: okeyOf(tiles[indicator]!), dealer };
 }
 
 /** What a tile is worth in play: okeys are wild, false jokers stand for the okey's value. */
@@ -87,7 +90,8 @@ export interface Face {
 
 export function faceOf(t: Tile, okey: { color: number; num: number }): Face {
   if (t.num === FALSE_JOKER) return { wild: false, color: okey.color, num: okey.num };
-  if (t.color === okey.color && t.num === okey.num) return { wild: true, color: t.color, num: t.num };
+  if (t.color === okey.color && t.num === okey.num)
+    return { wild: true, color: t.color, num: t.num };
   return { wild: false, color: t.color, num: t.num };
 }
 
@@ -104,10 +108,16 @@ export interface Analysis {
  * Best arrangement of a hand into sets and runs (wilds fill gaps). A memoized search over
  * the set of used tiles; hands are at most 15 tiles with at most two wilds.
  */
-export function analyse(ids: number[], tiles: Tile[], okey: { color: number; num: number }): Analysis {
-  const faces = ids.map((id) => ({ id, f: faceOf(tiles[id], okey) }));
+export function analyse(
+  ids: number[],
+  tiles: Tile[],
+  okey: { color: number; num: number },
+): Analysis {
+  const faces = ids.map((id) => ({ id, f: faceOf(tiles[id]!, okey) }));
   const wilds = faces.filter((x) => x.f.wild).map((x) => x.id);
-  const plain = faces.filter((x) => !x.f.wild).sort((a, b) => a.f.color - b.f.color || a.f.num - b.f.num);
+  const plain = faces
+    .filter((x) => !x.f.wild)
+    .sort((a, b) => a.f.color - b.f.color || a.f.num - b.f.num);
   const n = plain.length;
   const memo = new Map<number, { score: number; groups: number[][] }>();
 
@@ -118,7 +128,7 @@ export function analyse(ids: number[], tiles: Tile[], okey: { color: number; num
     if (hit) return hit;
     let i = 0;
     while (mask & (1 << i)) i++;
-    const fi = plain[i].f;
+    const fi = plain[i]!.f;
     // leave tile i out
     let best = solve(mask | (1 << i), w);
     best = { score: best.score, groups: best.groups };
@@ -128,7 +138,7 @@ export function analyse(ids: number[], tiles: Tile[], okey: { color: number; num
       const rest = solve(m, w - wildsUsed);
       const score = rest.score + used.length;
       if (score > best.score) {
-        const group = used.map((u) => plain[u].id);
+        const group = used.map((u) => plain[u]!.id);
         for (let k = 0; k < wildsUsed; k++) group.push(-1 - k);
         best = { score, groups: [group, ...rest.groups] };
       }
@@ -137,8 +147,9 @@ export function analyse(ids: number[], tiles: Tile[], okey: { color: number; num
     const byColor: number[] = [];
     for (let j = i + 1; j < n; j++) {
       if (mask & (1 << j)) continue;
-      const fj = plain[j].f;
-      if (fj.num === fi.num && fj.color !== fi.color && byColor[fj.color] === undefined) byColor[fj.color] = j;
+      const fj = plain[j]!.f;
+      if (fj.num === fi.num && fj.color !== fi.color && byColor[fj.color] === undefined)
+        byColor[fj.color] = j;
     }
     const others = byColor.filter((x) => x !== undefined);
     for (let pick = 0; pick < 1 << others.length; pick++) {
@@ -166,14 +177,20 @@ export function analyse(ids: number[], tiles: Tile[], okey: { color: number; num
         let j = -1;
         for (let k = i + 1; k < n; k++) {
           if (m2 & (1 << k)) continue;
-          if (plain[k].f.color === fi.color && plain[k].f.num === want) { j = k; break; }
+          if (plain[k]!.f.color === fi.color && plain[k]!.f.num === want) {
+            j = k;
+            break;
+          }
         }
         // a 1 after 13 must be a different tile than a 1 already used
         if (want === 1 && next === MAX_NUM + 1) {
           j = -1;
           for (let k = 0; k < n; k++) {
             if (k === i || m2 & (1 << k) || used.includes(k)) continue;
-            if (plain[k].f.color === fi.color && plain[k].f.num === 1) { j = k; break; }
+            if (plain[k]!.f.color === fi.color && plain[k]!.f.num === 1) {
+              j = k;
+              break;
+            }
           }
         }
         if (j >= 0) {
@@ -196,7 +213,10 @@ export function analyse(ids: number[], tiles: Tile[], okey: { color: number; num
         let j = -1;
         for (let k = i + 1; k < n; k++) {
           if (m2 & (1 << k)) continue;
-          if (plain[k].f.color === fi.color && plain[k].f.num === v) { j = k; break; }
+          if (plain[k]!.f.color === fi.color && plain[k]!.f.num === v) {
+            j = k;
+            break;
+          }
         }
         if (j >= 0) {
           used.push(j);
@@ -213,24 +233,37 @@ export function analyse(ids: number[], tiles: Tile[], okey: { color: number; num
   const res = solve(0, wilds.length);
   // swap the wild placeholders (-1, -2) for real wild ids
   const wildQueue = [...wilds];
-  const groups = res.groups.map((g) => g.map((id) => (id < 0 ? (wildQueue.shift() as number) : id)));
+  const groups = res.groups.map((g) =>
+    g.map((id) => (id < 0 ? (wildQueue.shift() as number) : id)),
+  );
   const used = new Set(groups.flat());
   const loose = ids.filter((id) => !used.has(id));
   return { covered: res.score, groups, loose };
 }
 
 /** Seven pairs: identical tiles (wilds pair with anything). Returns the number of pairs possible. */
-export function pairCount(ids: number[], tiles: Tile[], okey: { color: number; num: number }): number {
+export function pairCount(
+  ids: number[],
+  tiles: Tile[],
+  okey: { color: number; num: number },
+): number {
   const counts = new Map<string, number>();
   let wild = 0;
   for (const id of ids) {
-    const f = faceOf(tiles[id], okey);
-    if (f.wild) { wild++; continue; }
+    const f = faceOf(tiles[id]!, okey);
+    if (f.wild) {
+      wild++;
+      continue;
+    }
     const k = `${f.color}:${f.num}`;
     counts.set(k, (counts.get(k) ?? 0) + 1);
   }
-  let pairs = 0, singles = 0;
-  for (const c of counts.values()) { pairs += Math.floor(c / 2); singles += c % 2; }
+  let pairs = 0,
+    singles = 0;
+  for (const c of counts.values()) {
+    pairs += Math.floor(c / 2);
+    singles += c % 2;
+  }
   const fill = Math.min(wild, singles);
   pairs += fill;
   pairs += Math.floor((wild - fill) / 2);
@@ -240,10 +273,14 @@ export function pairCount(ids: number[], tiles: Tile[], okey: { color: number; n
 export type WinKind = 'normal' | 'pairs';
 
 /** Whether 14 tiles form a finished hand, and how. Seven pairs scores double, so it wins a tie. */
-export function winKind(ids: number[], tiles: Tile[], okey: { color: number; num: number }): WinKind | null {
+export function winKind(
+  ids: number[],
+  tiles: Tile[],
+  okey: { color: number; num: number },
+): WinKind | null {
   if (ids.length !== HAND) return null;
   if (pairCount(ids, tiles, okey) >= 7) return 'pairs';
-  const plainCount = ids.filter((id) => !faceOf(tiles[id], okey).wild).length;
+  const plainCount = ids.filter((id) => !faceOf(tiles[id]!, okey).wild).length;
   const a = analyse(ids, tiles, okey);
   // every plain tile in a group; left-over wilds can always extend one of them
   if (a.covered === plainCount && (a.groups.length > 0 || plainCount === 0)) return 'normal';
@@ -264,26 +301,40 @@ export interface Finish {
  * wins, so when an okey is spare (the other 14 tiles finish without it) the okey is the tile
  * thrown: that doubles the hand. On a tie the `prefer` tile (the one the player picked) is kept.
  */
-export function findFinish(ids: number[], tiles: Tile[], okey: { color: number; num: number }, prefer?: number | null): Finish | null {
+export function findFinish(
+  ids: number[],
+  tiles: Tile[],
+  okey: { color: number; num: number },
+  prefer?: number | null,
+): Finish | null {
   let found: Finish | null = null;
   const tried = new Set<string>();
   for (const id of ids) {
     // two identical tiles give the same finish: test one of them
-    const f = faceOf(tiles[id], okey);
-    const sig = `${tiles[id].num === FALSE_JOKER ? 'j' : ''}${f.wild ? 'w' : ''}${f.color}:${f.num}`;
+    const f = faceOf(tiles[id]!, okey);
+    const sig = `${tiles[id]!.num === FALSE_JOKER ? 'j' : ''}${f.wild ? 'w' : ''}${f.color}:${f.num}`;
     if (tried.has(sig) && id !== prefer) continue;
     tried.add(sig);
-    const kind = winKind(ids.filter((x) => x !== id), tiles, okey);
+    const kind = winKind(
+      ids.filter((x) => x !== id),
+      tiles,
+      okey,
+    );
     if (!kind) continue;
     const withOkey = f.wild;
     const points = handPoints(kind, withOkey);
-    if (!found || points > found.points || (points === found.points && id === prefer)) found = { discard: id, kind, withOkey, points };
+    if (!found || points > found.points || (points === found.points && id === prefer))
+      found = { discard: id, kind, withOkey, points };
   }
   return found;
 }
 
 /** True when the hand can finish by throwing an okey (the okey is spare). */
-export function okeySpare(ids: number[], tiles: Tile[], okey: { color: number; num: number }): boolean {
+export function okeySpare(
+  ids: number[],
+  tiles: Tile[],
+  okey: { color: number; num: number },
+): boolean {
   return !!findFinish(ids, tiles, okey)?.withOkey;
 }
 
@@ -299,52 +350,92 @@ export function handPoints(kind: WinKind, withOkey: boolean): number {
  * taken, the chance of ignoring a discard it wants, and the chance of finishing with a spare okey.
  * Normal is the full-strength bot (online seats always use it); Easy is the practice bot.
  */
-export interface BotSkill { noise: number; takeEdge: number; takeMiss: number; okeyFinish: number }
+export interface BotSkill {
+  noise: number;
+  takeEdge: number;
+  takeMiss: number;
+  okeyFinish: number;
+}
 export const BOT_NORMAL: BotSkill = { noise: 0.2, takeEdge: 1.5, takeMiss: 0, okeyFinish: 1 };
 export const BOT_EASY: BotSkill = { noise: 2.5, takeEdge: 3, takeMiss: 0.35, okeyFinish: 0.1 };
 
 /** How promising a hand is: tiles in groups, plus partial groups and pairs. */
-export function handValue(ids: number[], tiles: Tile[], okey: { color: number; num: number }): number {
+export function handValue(
+  ids: number[],
+  tiles: Tile[],
+  okey: { color: number; num: number },
+): number {
   const a = analyse(ids, tiles, okey);
   let partial = 0;
-  const loose = a.loose.map((id) => faceOf(tiles[id], okey)).filter((f) => !f.wild);
+  const loose = a.loose.map((id) => faceOf(tiles[id]!, okey)).filter((f) => !f.wild);
   for (let i = 0; i < loose.length; i++) {
     for (let j = i + 1; j < loose.length; j++) {
-      const p = loose[i], q = loose[j];
+      const p = loose[i]!,
+        q = loose[j]!;
       if (p.color === q.color && Math.abs(p.num - q.num) <= 2 && p.num !== q.num) partial += 0.6;
       else if (p.num === q.num && p.color !== q.color) partial += 0.6;
     }
   }
-  const wilds = ids.filter((id) => faceOf(tiles[id], okey).wild).length;
+  const wilds = ids.filter((id) => faceOf(tiles[id]!, okey).wild).length;
   const pairs = pairCount(ids, tiles, okey);
   return a.covered * 3 + Math.min(partial, 6) + wilds * 2 + (pairs >= 5 ? pairs * 1.5 : 0);
 }
 
 /** Bot: take the previous player's discard if it improves the hand clearly. */
 export function botTakesDiscard(
-  hand: number[], discard: number, tiles: Tile[], okey: { color: number; num: number },
-  skill: BotSkill = BOT_NORMAL, rand: () => number = Math.random,
+  hand: number[],
+  discard: number,
+  tiles: Tile[],
+  okey: { color: number; num: number },
+  skill: BotSkill = BOT_NORMAL,
+  rand: () => number = Math.random,
 ): boolean {
   if (skill.takeMiss && rand() < skill.takeMiss) return false;
-  if (faceOf(tiles[discard], okey).wild) return true;
+  if (faceOf(tiles[discard]!, okey).wild) return true;
   const withIt = [...hand, discard];
   // best value after also throwing one tile
-  const best = Math.max(...withIt.filter((id) => id !== discard).map((out) => handValue(withIt.filter((x) => x !== out), tiles, okey)));
+  const best = Math.max(
+    ...withIt
+      .filter((id) => id !== discard)
+      .map((out) =>
+        handValue(
+          withIt.filter((x) => x !== out),
+          tiles,
+          okey,
+        ),
+      ),
+  );
   return best > handValue(hand, tiles, okey) + skill.takeEdge;
 }
 
 /** Bot: the tile to throw from 15 (never a wild unless it finishes). */
-export function botDiscard(hand: number[], tiles: Tile[], okey: { color: number; num: number }, rand: () => number, skill: BotSkill = BOT_NORMAL): number {
-  let best = -Infinity, pick = hand[0];
+export function botDiscard(
+  hand: number[],
+  tiles: Tile[],
+  okey: { color: number; num: number },
+  rand: () => number,
+  skill: BotSkill = BOT_NORMAL,
+): number {
+  let best = -Infinity,
+    pick = hand[0]!;
   for (const id of hand) {
-    if (faceOf(tiles[id], okey).wild) continue;
-    const v = handValue(hand.filter((x) => x !== id), tiles, okey) + rand() * skill.noise;
-    if (v > best) { best = v; pick = id; }
+    if (faceOf(tiles[id]!, okey).wild) continue;
+    const v =
+      handValue(
+        hand.filter((x) => x !== id),
+        tiles,
+        okey,
+      ) +
+      rand() * skill.noise;
+    if (v > best) {
+      best = v;
+      pick = id;
+    }
   }
   return pick;
 }
 
 /** Tile label for logs and tests: "R7", "K13", "*" for a false joker. */
 export function label(t: Tile): string {
-  return t.num === FALSE_JOKER ? '*' : 'RYBK'[t.color] + t.num;
+  return t.num === FALSE_JOKER ? '*' : `${'RYBK'[t.color] ?? '?'}${t.num}`;
 }

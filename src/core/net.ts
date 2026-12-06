@@ -6,6 +6,9 @@
 // per match, seconds per turn, bots allowed) and host hand-over: when the host's page is gone the
 // platform makes another seated player the host (`net.hostSeat`, `net.onHostChange`), and
 // `net.isHost` follows it, so the new host's game takes over the bots and the resyncs.
+// Protocol 2.10: at a table the platform referees on its server (`net.referee`, today only
+// 'okey'), the server deals, keeps the racks and plays the bots; the game sends acts
+// (`net.refereeAct`) and draws the state it receives (`net.refereeState`, `net.onRefereeState`).
 //
 // Every message is { t: type, d: payload }. Types starting with "__" belong to the core flow
 // (round start, back to menu); games use their own short types ('move', 'input', 'state', …).
@@ -13,7 +16,9 @@
 // In real-time games the host runs the authoritative simulation and the guest sends its input;
 // turn-based games alternate seats.
 import Phaser from 'phaser';
-import type { Multiplayer, SeatInfo, TableSettings } from './ayvago/adapter';
+import type {
+  Multiplayer, RefereeAct, RefereeActOptions, RefereeResult, RefereeState, SeatInfo, TableSettings,
+} from './ayvago/adapter';
 import { sdk } from './sdk';
 
 /** `from` is the sender's seat (the other player in a two-player room). */
@@ -108,6 +113,41 @@ export const net = {
    */
   get table(): TableSettings | null {
     return mp()?.table?.settings ?? null;
+  },
+  /**
+   * Protocol 2.10: the kind of server referee running this table's match ('okey'), or null when
+   * the game runs the match itself (solo, rooms, tables on platforms without a referee).
+   */
+  get referee(): string | null {
+    return mp()?.referee ?? null;
+  },
+  /** Protocol 2.10: the referee's latest state (public view and own rack); null before the first. */
+  get refereeState(): RefereeState | null {
+    return mp()?.refereeState ?? null;
+  },
+  /**
+   * Protocol 2.10: sends an act to the table's referee ('start' host only, 'move', 'timeout',
+   * 'next' with `hand`). Resolves with its answer and never rejects (`disabled` without a referee).
+   */
+  refereeAct(act: RefereeAct, options?: RefereeActOptions): Promise<RefereeResult> {
+    const m = mp();
+    return m ? m.refereeAct(act, options) : Promise.resolve({ ok: false, reason: 'disabled' });
+  },
+  /**
+   * Protocol 2.10: every new referee state (the public view or this player's rack changed), until
+   * the scene shuts down. Read `net.refereeState` for the latest one at any time.
+   */
+  onRefereeState(scene: Phaser.Scene, handler: (state: RefereeState) => void): void {
+    const m = mp();
+    if (!m) return;
+    const off = m.onRefereeState((state) => {
+      try {
+        handler(state);
+      } catch (error) {
+        console.error('[ayvago] referee state handler failed', error);
+      }
+    });
+    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, off);
   },
   /** 0 = host, 1 = guest. */
   get seat(): 0 | 1 {

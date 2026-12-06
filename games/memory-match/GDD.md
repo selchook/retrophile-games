@@ -71,7 +71,7 @@ Online: find more pairs than the opponent. Over many rounds: a higher best score
   (`src/core/ArcadeScene.ts:95`).
 - **Online, opponent timed out:** no flip comes `PEER_GRACE` (10 s) after the opponent's 15 s flip
   clock ran out: the waiting screen calls the core's `claimTimeout()` (`PlayScene.ts:478`; core
-  `src/core/ArcadeScene.ts:219`), which sends `__timeout` and ends with `win: true` and "Opponent
+  `src/core/ArcadeScene.ts:221`), which sends `__timeout` and ends with `win: true` and "Opponent
   timed out" / "Rakibin süresi doldu". The other game ends its round with `win: false` and "Your time
   ran out" / "Süren doldu" when the message reaches it (`src/core/ArcadeScene.ts:124`), e.g. when a
   frozen background tab comes back.

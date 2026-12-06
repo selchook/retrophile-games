@@ -85,7 +85,7 @@ crowned champion. Online: win the shoot-out. Over many rounds: a higher best sco
   (`src/core/ArcadeScene.ts:95`).
 - **Online, opponent timed out:** this side's pick is in and no pick comes `PEER_GRACE` (10 s) after
   the 10 s choice clock ran out: the waiting screen calls the core's `claimTimeout()`
-  (`PlayScene.ts:1180`; core `src/core/ArcadeScene.ts:219`), which sends `__timeout` and ends with
+  (`PlayScene.ts:1180`; core `src/core/ArcadeScene.ts:221`), which sends `__timeout` and ends with
   `win: true` and "Opponent timed out" / "Rakibin süresi doldu". The other game ends its round with
   `win: false` and "Your time ran out" / "Süren doldu" when the message reaches it
   (`src/core/ArcadeScene.ts:124`), e.g. when a frozen background tab comes back.

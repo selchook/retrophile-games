@@ -83,7 +83,7 @@ the match, which is the platform round, ends at three:
 - **Online, opponent leaves:** core, `win: true`, "Your opponent left" (`src/core/ArcadeScene.ts:95`).
 - **Online, opponent timed out:** no shot comes `PEER_GRACE` (10 s) after the rival's 25 s turn clock
   ran out: the waiting screen calls the core's `claimTimeout()` (`PlayScene.ts:1059`; core
-  `src/core/ArcadeScene.ts:219`), which sends `__timeout` and ends with `win: true` and "Opponent
+  `src/core/ArcadeScene.ts:221`), which sends `__timeout` and ends with `win: true` and "Opponent
   timed out" / "Rakibin süresi doldu". The other game ends its round with `win: false` and "Your time
   ran out" / "Süren doldu" when the message reaches it (`src/core/ArcadeScene.ts:124`), e.g. when a
   frozen background tab comes back.

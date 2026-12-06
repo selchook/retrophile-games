@@ -4,6 +4,8 @@ import './polyfills';
 export { default as Phaser } from 'phaser';
 export { launch } from './launch';
 export { ArcadeScene, PEER_GRACE } from './ArcadeScene';
+export { TurnClock } from './turn-clock';
+export type { TurnClockOptions } from './turn-clock';
 export type { EndOptions } from './ArcadeScene';
 export { Controls } from './controls';
 export type { ControlsOptions } from './controls';

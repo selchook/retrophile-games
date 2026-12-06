@@ -121,7 +121,7 @@ export abstract class ArcadeScene extends Phaser.Scene {
       // The opponent's game claimed this side's turn clock ran out (claimTimeout): this tab was
       // frozen or stopped moving, so the round ends as a loss once the message gets through.
       net.onScene(this, '__timeout', () => {
-        if (!net.isTable && !this.isOver) this.endGame({ win: false, title: t('youTimedOut'), delay: 300 });
+        if (!this.isOver) this.endGame({ win: false, title: t('youTimedOut'), delay: 300 });
       });
     }
 
@@ -215,9 +215,11 @@ export abstract class ArcadeScene extends Phaser.Scene {
    * screen and no move came. Their own game plays an automatic move when its clock runs out, so
    * this happens only when it is not running (a frozen background tab, a stuck connection): this
    * side wins, and the opponent's game ends its round as a loss when the message reaches it.
+   * Two-player games only (a room, or a two-seat table): a bigger table plays a stalled seat
+   * instead (okey). `TurnClock` (src/core/turn-clock.ts) calls it for the games that use it.
    */
   claimTimeout(): void {
-    if (!net.active || net.isTable || this.isOver) return;
+    if (!net.active || this.isOver) return;
     net.send('__timeout');
     this.notice(t('peerTimedOut'));
     this.endGame({ win: true, title: t('peerTimedOut'), delay: 300 });

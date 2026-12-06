@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { ArcadeScene, burst, shake, flash, txt, t, rng, net, isEasy, hudChip, HudChip, HUD_ROW_Y, HUD_ROW2_Y, HUD_GAP } from '@core';
+import { ArcadeScene, TurnClock, burst, shake, flash, txt, t, rng, net, isEasy, hudChip, HudChip, HUD_ROW_Y, HUD_ROW2_Y, HUD_GAP } from '@core';
 import { Brain, COLS, ROWS, winLine } from './ai';
 
 const CELL = 96;
@@ -38,6 +38,7 @@ export class PlayScene extends ArcadeScene {
   private mine = 1;
   private moveNo = 0;
   private inbox: DropMsg[] = [];
+  private clock!: TurnClock;          // online: 30 s a move (src/core/turn-clock.ts)
 
   createGame(): void {
     const { width } = this.scale;
@@ -68,6 +69,8 @@ export class PlayScene extends ArcadeScene {
     this.status = new TurnChip(this, width / 2, 190, { align: 'center', size: 26, height: 52, minWidth: 200, depth: 30 }).setText('');
     this.rivalChip = hudChip(this, width / 2, this.online ? HUD_ROW_Y : HUD_ROW2_Y, { align: 'center', color: '#3ee6ff' });
     this.streakChip = hudChip(this, width / 2, HUD_ROW2_Y, { align: 'center', color: '#ffd23f' }).setVisible(!this.online);
+    // online: the move clock on the second row (where the streak sits offline)
+    this.clock = new TurnClock(this, { x: width / 2, y: HUD_ROW2_Y, tick: 'move', onTimeout: () => this.autoDrop() });
     this.banner = txt(this, width / 2, BY + ROWS * CELL / 2, '', { title: true, size: 50, strokeThickness: 10 }).setDepth(40).setVisible(false);
 
     // legend
@@ -203,6 +206,7 @@ export class PlayScene extends ArcadeScene {
       if (mine) {
         if (this.moveNo > 0) this.sfx('turn', { volume: 0.45 });
       }
+      if (s === 'busy') this.clock.hold(); else this.clock.start(mine);
       if (s === 'ai') this.takeRemote();
       return;
     }
@@ -232,6 +236,15 @@ export class PlayScene extends ArcadeScene {
     this.drop(this.hoverCol, this.mine);
   }
 
+  /** Online: my move clock ran out, so a random open column drops for me. */
+  private autoDrop(): void {
+    const open = [...Array(COLS).keys()].filter((c) => this.height(c) < ROWS);
+    if (this.state !== 'player' || !open.length) return;
+    this.hoverCol = rng.pick(open);
+    this.placeHover();
+    this.playerDrop();
+  }
+
   /** The AI at the current level: search depth and the chance of a random move. */
   ai(): { depth: number; random: number } {
     const [depth, random] = this.levels[Math.min(this.level, this.levels.length - 1)];
@@ -253,6 +266,7 @@ export class PlayScene extends ArcadeScene {
     this.cells[idx] = who;
     this.moveNo++;
     this.state = 'busy';
+    this.clock.hold();
     if (this.online && who === this.mine) { this.status.setText(t('netTheirs')).setTextColor('#8890b8'); this.turnIcon(3 - this.mine); }
     this.hover.setVisible(false); this.colGlow.setVisible(false);
     const chip = this.add.image(this.cellX(col), BY - 62, who === 1 ? 'chip-p' : 'chip-ai').setDisplaySize(CHIP, CHIP).setDepth(10);
@@ -366,8 +380,9 @@ export class PlayScene extends ArcadeScene {
     this.time.delayedCall(800, () => { if (!this.isOver) this.startRound(); });
   }
 
-  updateGame(): void {
-    /* turn-based: everything runs from input events and tweens */
+  updateGame(_time: number, delta: number): void {
+    // turn-based: everything else runs from input events and tweens
+    this.clock.update(delta);
   }
 }
 

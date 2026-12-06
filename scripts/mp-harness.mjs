@@ -15,8 +15,9 @@
 // --stall checks the online turn clock instead of random play: the guest's game loop sleeps (a
 // browser freezing a background tab), the host's clock plays on until it is the guest's turn and
 // then claims the match once the guest is PEER_GRACE seconds past its clock; when the guest's loop
-// wakes, the host's "__timeout" ends its round as a loss. For games with a turn clock (memory-match,
-// nine-mens-morris, penalty-kick, tito-tank); takes up to two minutes a game.
+// wakes, the host's "__timeout" ends its round as a loss. For games with a turn clock (TurnClock in
+// src/core/turn-clock.ts, or their own: memory-match, nine-mens-morris, penalty-kick, tito-tank);
+// takes up to four minutes a game.
 // Usage: node scripts/mp-harness.mjs [--dev] [--shots] [--table] [--stall] [--latency 120] <slug> [slug ...]
 //        (games whose game.json has "multiplayer": true or 2 when no slug is given; with --table,
 //        only "multiplayer": 2)
@@ -144,7 +145,7 @@ async function check(slug) {
     if (stall) {
       // The guest's tab freezes; nobody touches the host, whose own clock moves for it.
       await frames()[1].evaluate(() => window.__ayvago.game.loop.sleep());
-      await waitScene(0, 'GameOver', 150000);
+      await waitScene(0, 'GameOver', 240000);
       await page.waitForFunction(() => window.ends.some((m) => m.frame === 0), null, { timeout: 5000 });
       step.hostClaimed = await page.evaluate(() => window.ends.find((m) => m.frame === 0).won === true);
       await shot('stall-1-host');

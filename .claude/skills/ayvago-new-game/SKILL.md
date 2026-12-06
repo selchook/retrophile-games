@@ -227,12 +227,15 @@ Your PlayScene only implements the match, in `createGame()`:
   - **Turn-based** (board games, alternate shots): both sides run the same rules. A player
     acts only on their turn and sends the move, and the other side applies it. Seat 0 starts
     unless the rules say otherwise; alternate the starting seat on rematches if you like.
-    A turn clock counts on both screens. When it runs out on the mover's own screen, their game
-    plays an automatic move. The waiting screen lets it run on, and `PEER_GRACE` (10) seconds
-    past zero with no move it calls `this.claimTimeout()`: the core sends `__timeout`, ends this
-    side as a win ("Opponent timed out") and the frozen side as a loss once the message reaches
-    it. A browser freezes background tabs, so only the waiting side can end that stall
-    (references `games/memory-match`, `games/nine-mens-morris`).
+    Every turn-based online game has a move clock: `TurnClock` (`src/core/turn-clock.ts`),
+    created in `createGame` with the chip's place and `onTimeout` (play a random legal move for
+    the player and send it like any move); `clock.start(mine)` whenever a turn begins on either
+    screen, `clock.hold()` while a move animates, `clock.update(delta)` in `updateGame`. It counts
+    on both screens; the mover's game moves when it runs out, and the waiting screen claims the
+    match `PEER_GRACE` (10) seconds past zero (`claimTimeout()`: the core sends `__timeout`, this
+    side wins with "Opponent timed out", the frozen side loses once the message reaches it). A
+    browser freezes background tabs, so only the waiting side can end that stall. Reference
+    `games/connect-four`; test with `node scripts/mp-harness.mjs --dev --stall <slug>`.
   - **Real-time** (pong, air hockey): the **host simulates**. The guest sends its input
     (paddle position) about 20 times per second. The host sends compact state snapshots
     (positions, velocities, score) about 20 times per second. The guest renders the snapshots

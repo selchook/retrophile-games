@@ -124,13 +124,22 @@ export class PlayScene extends ArcadeScene {
 
   // ---------------------------------------------------------------- spawning
 
+  /**
+   * Second stage of the ramp: 0 up to wave 23 (where the item count, bomb chance and simulation speed
+   * have all hit their first caps), then rising toward 1 (0.63 at wave 31, 0.86 at wave 39). It pushes
+   * the bomb chance and the simulation speed toward a fixed ceiling, so long runs keep getting harder.
+   */
+  private late(): number {
+    return 1 - Math.exp(-Math.max(0, this.wave - 23) / 8);
+  }
+
   private launchWave(): void {
     this.wave++;
     this.sinceWave = 0;
     const w = this.wave;
     const frenzy = w % 6 === 0;
     let n = frenzy ? Math.min(12, 5 + Math.floor(w / 3)) : Math.min(8, 1 + Math.floor(w * 0.55));
-    const bombP = frenzy || w < 3 ? 0 : Math.min(0.3, 0.06 + w * 0.018);
+    const bombP = frenzy || w < 3 ? 0 : Math.min(0.3, 0.06 + w * 0.018) + 0.08 * this.late();
     const stream = !frenzy && w > 2 && rng.chance(0.4);
     const kinds: Array<FruitKind | null> = [];
     for (let i = 0; i < n; i++) kinds.push(rng.chance(bombP) ? null : rng.pick(FRUITS));
@@ -336,7 +345,7 @@ export class PlayScene extends ArcadeScene {
 
   updateGame(_time: number, delta: number): void {
     const real = delta / 1000;
-    const ramp = 1 + Math.min(0.4, this.wave * 0.018);
+    const ramp = 1 + Math.min(0.4, this.wave * 0.018) + 0.15 * this.late();
     if (this.freeze > 0) {
       this.freeze -= real;
       if (this.freeze <= 0) this.tweens.add({ targets: this.freezeTint, fillAlpha: 0, duration: 400 });

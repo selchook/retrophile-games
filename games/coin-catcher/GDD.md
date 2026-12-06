@@ -11,7 +11,7 @@ won_flag: never
 levels: endless
 session: 2–4 min (about 20–30 s per level at 15 catches a level; most players lose the third life between levels 5 and 10)
 score: Coin, gem and star values (5 / 10 / 20 / 50 / 25) times the combo multiplier (x1–x5).
-issues: 1
+issues: 0
 ---
 
 # Coin Catcher — game design document
@@ -41,7 +41,7 @@ beat the stored best score. There is no level target and no win.
   `games/coin-catcher/PlayScene.ts:88`), read as a horizontal axis only. A hint "Run with the
   joystick" shows for about 2 s at the start.
 - **Keyboard:** ← → or A / D; Esc or P pauses (core). A hint "< Arrow keys >" shows at the start.
-- **Speed curve:** `sign(axis) × |axis|^0.7 × 820` px/s (`PlayScene.ts:160`), so a half push already
+- **Speed curve:** `sign(axis) × |axis|^0.7 × 820` px/s (`PlayScene.ts:169`), so a half push already
   runs at about 500 px/s and a full push sprints at 820 px/s. The hero is clamped 70 px from each
   edge of the 720 px wide screen.
 
@@ -50,37 +50,37 @@ beat the stored best score. There is no level target and no win.
 - **The hero** is the player's platform character (`loadCharacter`, poses `front`, `walk1`, `walk2`,
   `hit`), 135 px tall, standing on the ground at y 1168. The basket rides 165 px above the feet and
   tilts with speed. The catch zone is the basket's width (150 px) plus 6 px on each side, in a 94 px
-  tall band at the rim (`PlayScene.ts:193`).
-- **Falling items** (`spawn`, `PlayScene.ts:106`), picked in this order each spawn:
-  - bomb: chance `min(0.4, 0.12 + 0.03 × (level − 1))`;
+  tall band at the rim (`PlayScene.ts:202`).
+- **Falling items** (`spawn`, `PlayScene.ts:115`), picked in this order each spawn:
+  - bomb: chance `min(0.4, 0.12 + 0.03 × (level − 1)) + 0.1 × late` (`late` under Progression);
   - heart: 1.5 %, only while the player is missing a life;
   - star: 2.5 %;
   - gem (blue, green, red or yellow): `0.08 + 0.01 × level`;
   - otherwise a coin: bronze, bronze, silver, silver or gold (bronze and silver twice as likely as gold).
 - **Values:** bronze 5, silver 10, gold 20, gem 50, star 25, heart and bomb 0.
-- **Fall speed:** `min(760, 250 + 42 × (level − 1))` px/s, each item ×0.88–1.15. Stars and hearts fall
-  at 75 % of that. Gems and stars sway sideways (40–90 px/s amplitude); from level 4, 40 % of bombs
-  sway too.
-- **Spawn interval:** `max(0.3, 0.95 − 0.07 × (level − 1))` s, ×0.8–1.2 random.
+- **Fall speed:** `min(760, 250 + 42 × (level − 1)) + 120 × late` px/s (`PlayScene.ts:140`), each item
+  ×0.88–1.15. Stars and hearts fall at 75 % of that. Gems and stars sway sideways (40–90 px/s
+  amplitude); from level 4, `40 % + 20 % × late` of bombs sway too.
+- **Spawn interval:** `max(0.3, 0.95 − 0.07 × (level − 1))` s, ×0.8–1.2 random (`PlayScene.ts:186`).
 - **Catching a coin, gem or star:** adds `value × multiplier`, raises the combo by one and counts as a
   catch toward the next level. The coin sound rises in pitch with the combo (up to 20).
-- **Star:** also turns on the MAGNET for 7 s (`PlayScene.ts:227`): every non-bomb item up to 520 px
+- **Star:** also turns on the MAGNET for 7 s (`PlayScene.ts:236`): every non-bomb item up to 520 px
   above the basket is pulled sideways toward it at up to 600 px/s. A pink ring shows round the basket
   and blinks in the last 1.5 s.
-- **Heart:** +1 life (max 3), no score, no combo, no catch count (`PlayScene.ts:218`).
+- **Heart:** +1 life (max 3), no score, no combo, no catch count (`PlayScene.ts:227`).
 - **Catching a bomb:** −1 life, the combo resets to 0, a big shake, red flash and a "BOOM!" popup
-  (`explode`, `PlayScene.ts:269`). A low-health alarm plays when one life is left.
+  (`explode`, `PlayScene.ts:278`). A low-health alarm plays when one life is left.
 - **A bomb landing on the grass** bursts harmlessly (a small shake only).
 - **A coin or gem landing on the grass** resets the combo (with a "COMBO 0" popup and a sound when
-  the combo was at least 5). Missed stars and hearts do not break the combo (`PlayScene.ts:259`).
-- **Bomb rain** (`bombRain`, `PlayScene.ts:138`): from level 3, every `max(9, 18 − level)` s a
+  the combo was at least 5). Missed stars and hearts do not break the combo (`PlayScene.ts:268`).
+- **Bomb rain** (`bombRain`, `PlayScene.ts:147`): from level 3, every `max(9, 18 − level) − 2 × late` s a
   "BOMB RAIN!" banner shows and 0.7 s later six items fall in an evenly spaced row: five bombs and
   one gold coin in the single safe gap.
 
 ## How a round ends
 
 - **Loss:** the third caught bomb (lives reach 0; hearts can restore lives, so it may take more) ends
-  the run: `this.endGame({ delay: 1000 })` at `games/coin-catcher/PlayScene.ts:291`. No `win`, no
+  the run: `this.endGame({ delay: 1000 })` at `games/coin-catcher/PlayScene.ts:300`. No `win`, no
   title, so the result screen shows the core's "GAME OVER" / "OYUN BİTTİ".
 - **Win:** none. This is an endless game; the only way a round ends is the loss above (or quitting
   from the pause menu, which does not reach the result screen).
@@ -94,8 +94,15 @@ beat the stored best score. There is no level target and no win.
 - Per level: fall speed +42 px/s, spawn interval −0.07 s, bomb chance +3 points, gem chance +1 point.
 - Bomb rain from level 3 (every 15 s at level 3, down to every 9 s from level 9); swaying bombs from
   level 4.
-- Caps: spawn interval reaches 0.3 s at level 11, bomb chance 40 % at level 11, fall speed 760 px/s at
-  level 13; bomb rain interval 9 s from level 9. From level 13 nothing ramps any more.
+- Stage-one caps: spawn interval reaches 0.3 s at level 11, bomb chance 40 % at level 11, fall speed
+  760 px/s at level 13; bomb rain interval 9 s from level 9.
+- **Stage two, from level 14:** `late = 1 − e^(−(level − 13) / 6)` (`PlayScene.ts:110`) rises from 0
+  toward 1 (0.15 at level 14, 0.63 at level 19, 0.86 at level 25) and pushes four knobs toward a hard
+  ceiling: fall speed 760 → 880 px/s, bomb chance 40 % → 50 %, swaying bombs 40 % → 60 % and the bomb
+  rain every 9 → 7 s. The spawn interval stays at 0.3 s, so the coin flow (and the score rate) does
+  not inflate; the pressure comes from more, faster and less predictable bombs. At 880 px/s an item
+  still takes about 1.2 s to reach the basket, and a full sprint crosses the 720 px field in under a second, so the
+  ceiling stays fair on a phone. Levels 1–13 are unchanged.
 - No difficulty option, no saved progress besides the best score.
 
 ## Scoring and records
@@ -120,7 +127,7 @@ only drives the formulas above.
 At level 1 an item falls about every 0.95 s and roughly 85 % of items are catchable, so a player who
 catches most things levels up about every 18–25 s. Bombs are only dangerous when caught; most players
 lose lives once bomb rains and 30–40 % bomb rates arrive (levels 5–10). Estimate: 2–4 minutes; a
-strong player can go much longer because the ramp stops at level 13.
+strong player can go much longer, though past level 13 the second-stage ramp keeps closing in.
 
 ## Presentation
 
@@ -133,7 +140,4 @@ the hero, including the menu backdrop where they walk back and forth.
 
 ## Open questions and issues
 
-1. **The difficulty stops ramping at level 13.** Spawn interval and bomb chance cap at level 11
-   (`games/coin-catcher/PlayScene.ts:109`, `:177`), fall speed at level 13 (`PlayScene.ts:131`) and the
-   bomb rain interval at level 9 (`PlayScene.ts:181`). After that the run is a fixed-difficulty
-   endurance test with no new pressure; a strong player's run can last a very long time.
+None found.

@@ -3,7 +3,7 @@
 // glowing disc in the item's colour.
 import Phaser from 'phaser';
 import { POWER_IDS, POWER_COLOR, SEA_POWERS, SEA_POWER_COLOR, ROUTES, type PowerId, type SeaPower, type Route } from './defs';
-import { SHOP_IDS, SHIP_IDS, BOON_IDS, NODES, type ShopId, type ShipId, type BoonId, type NodeId } from './upgrades';
+import { SHOP_IDS, SHIP_IDS, BOON_IDS, NODES, TRACK_IDS, type ShopId, type ShipId, type BoonId, type NodeId, type TrackId } from './upgrades';
 
 export const powerArt = (id: PowerId) => 'si-pw-' + id;
 export const shopArt = (id: ShopId | 'patch') => 'si-shop-' + id;
@@ -20,6 +20,10 @@ export const seaPowerArt = (id: SeaPower) => 'si-sea-' + id;
 export const shipArt = (id: ShipId | 'repair') => 'si-ship-' + id;
 export const routeArt = (id: Route) => 'si-route-' + id;
 export const SHIP = 'si-shipicon';
+/** The armoury's moves, the Black Pearl (its rare currency) and the HUD's boon chip. */
+export const trackArt = (id: TrackId) => 'si-track-' + id;
+export const PEARL = 'si-pearl';
+export const BOONS = 'si-boons';
 
 type G = CanvasRenderingContext2D;
 const S = 128;
@@ -57,6 +61,15 @@ function ink(g: G, fill: string, line = 6): void {
 // ------------------------------------------------------------------ symbols
 
 const SYM: Record<string, (g: G) => void> = {
+  /** A Black Pearl in its half shell. */
+  pearl: (g) => {
+    g.beginPath(); g.moveTo(16, 74); g.quadraticCurveTo(64, 132, 112, 74); g.closePath(); ink(g, '#e8c8a8');
+    for (let i = 1; i < 5; i++) { g.beginPath(); g.moveTo(64, 104); g.lineTo(16 + i * 19.2, 78); g.lineWidth = 3; g.strokeStyle = '#a87a5a'; g.stroke(); }
+    const r = g.createRadialGradient(54, 50, 4, 64, 62, 34);
+    r.addColorStop(0, '#9aa8c8'); r.addColorStop(0.35, '#3a3f5a'); r.addColorStop(1, '#0e0f1a');
+    g.beginPath(); g.arc(64, 60, 30, 0, Math.PI * 2); g.lineWidth = 6; g.strokeStyle = 'rgba(20,12,8,0.9)'; g.stroke(); g.fillStyle = r; g.fill();
+    g.beginPath(); g.arc(54, 49, 7, 0, Math.PI * 2); g.fillStyle = 'rgba(255,255,255,0.75)'; g.fill();
+  },
   heart: (g) => {
     g.beginPath(); g.moveTo(64, 104); g.bezierCurveTo(10, 66, 22, 18, 64, 42); g.bezierCurveTo(106, 18, 118, 66, 64, 104); g.closePath();
     ink(g, '#ff4a5e');
@@ -162,7 +175,8 @@ const SYM: Record<string, (g: G) => void> = {
   },
   shield: (g) => {
     g.beginPath(); g.moveTo(64, 14); g.lineTo(104, 30); g.quadraticCurveTo(104, 88, 64, 114); g.quadraticCurveTo(24, 88, 24, 30); g.closePath(); ink(g, '#9aa8b8');
-    g.beginPath(); g.moveTo(64, 28); g.lineTo(64, 100); g.moveTo(36, 54); g.lineTo(92, 54); g.lineWidth = 8; g.strokeStyle = '#4a5868'; g.stroke();
+    g.beginPath(); g.moveTo(30, 52); g.lineTo(98, 52); g.lineWidth = 8; g.strokeStyle = '#4a5868'; g.stroke();
+    g.beginPath(); g.arc(64, 62, 13, 0, Math.PI * 2); ink(g, '#d8e2ec');
   },
   swirl: (g) => {
     for (let i = 0; i < 3; i++) {
@@ -314,6 +328,15 @@ export const BOON_SYM: Record<BoonId, [string, number]> = {
   vampire: ['fang', 0xff3a5a], thunder: ['bolt', 0x9fd8ff], ironclad: ['shield', 0xb8c8d8], cursedGold: ['coins', 0x9aff6a],
   powder: ['barrel', 0xff7a3a], ernest: ['parrot', 0x6fe36a], rumRunner: ['bottle', 0xffa94d], quickdraw: ['cutlass', 0xff4f7b],
   whirlwind: ['swirl', 0x7fe8ff], secondWind: ['wind', 0xfff0a0],
+  ironWill: ['hammer', 0xffc83a], heartyStew: ['heart', 0xff8a5a], sharpEye: ['star', 0xfff07a], brineBlade: ['sword', 0x7fe8ff],
+  plunder: ['coin', 0xffd23f], keelhaul: ['anchor', 0x7ab8ff], boarding: ['hook', 0xffa94d], deadeye: ['spyglass', 0xffe27a],
+  kegChain: ['barrel', 0xffb43a], grogShield: ['ghost', 0x7fe8ff], treasureNose: ['map', 0xffd27a], maelstrom: ['swirl', 0xff7a3a],
+  grapeshot: ['chain', 0xc8c8d8], bigBarrage: ['cannon', 0xff9a5a], bloodRage: ['skull', 0xff4a4a], stormFury: ['bolt', 0xff4f7b],
+};
+/** The armoury's moves: the three finishers and the three skills. */
+export const TRACK_SYM: Record<TrackId, [string, number]> = {
+  cyclone: ['swirl', 0xffa83a], cleave: ['sword', 0xff7a3a], lunge: ['slashes', 0x7fe8ff],
+  pistol: ['bolt', 0xffd23f], barrage: ['cannon', 0xff9a5a], keg: ['barrel', 0xff5a3c],
 };
 const NODE_SYM: Record<NodeId, [string, number]> = {
   hardy: ['heart', 0xff5a6a], whetstone: ['sword', 0xdfe8ff], nimble: ['boot', 0x9fe8ff], gunpowder: ['bolt', 0xffd23f], secondWind: ['wind', 0xfff0a0],
@@ -342,4 +365,7 @@ export function makeArt(scene: Phaser.Scene): void {
   icon(scene, LOCK, SYM.lock);
   icon(scene, MAP, SYM.map);
   icon(scene, WAVE, SYM.wave);
+  for (const id of TRACK_IDS) icon(scene, trackArt(id), (g) => { disc(g, TRACK_SYM[id][1]); SYM[TRACK_SYM[id][0]](g); });
+  icon(scene, PEARL, SYM.pearl);
+  icon(scene, BOONS, (g) => { disc(g, 0xffd23f); SYM.star(g); });
 }

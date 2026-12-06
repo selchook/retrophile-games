@@ -11,7 +11,7 @@ won_flag: never
 levels: endless (a new level every 250 m)
 session: 1–3 min (speed rises from 11 to 26 m/s over the first 825 m)
 score: One point per row of blocks passed (1.6 m) plus 10 per coin.
-issues: 1
+issues: 0
 ---
 
 # Sky Road — game design document
@@ -31,28 +31,28 @@ the best score.
 1. The car drives forward on its own.
 2. Steer freely across the three lanes (not lane-locked) to dodge obstacles and stay on blocks.
 3. Jump gaps and obstacles; land on a block.
-4. Collect coins (and hearts when one is missing); every 250 m a SPEED UP! sign.
+4. Collect coins (and hearts when one is missing); every 250 m a new level and a callout.
 
 ## Controls
 
 - **Touch:** the shared `@core` car steering chosen on the menu (`menuOption: steeringOption`):
   ARROWS, WHEEL or TILT (full lock at 26° tilt) under the left thumb, and a round blue JUMP button
-  with the house jump icon under the right thumb (`PlayScene.ts:121-131`).
+  with the house jump icon under the right thumb (`PlayScene.ts:122-132`).
 - **Keyboard:** ← → / A D steer; Space, ↑, W, Z or Enter jump. Esc / P pause. The keys are shown along
   the bottom on the first drive and in the pause strip (`keyHelp`, `main.ts:12-16`;
-  `showKeyHelp`, `PlayScene.ts:148`).
+  `showKeyHelp`, `PlayScene.ts:149`).
 - **Gamepad:** house mapping (stick steers, A jumps).
 
 ## Rules and mechanics
 
 - **Road:** three lanes of 1.6 m blocks along −z; 46 rows are built ahead, 6 kept behind
   (`PlayScene.ts:6-9`).
-- **Car:** speed `11 + min(15, distance / 55)` m/s (`PlayScene.ts:322`). Sideways speed at full lock
+- **Car:** speed `11 + min(15, distance / 55)` m/s (`PlayScene.ts:323`). Sideways speed at full lock
   7.2 m/s at top speed, 85% of that at the start; the car may drift up to 1.98 m from the centre
-  (`PlayScene.ts:10`, `20-21`, `333-336`). Jump: 8.2 m/s up, gravity 26 m/s², about 0.63 s in the air
+  (`PlayScene.ts:10`, `21-22`, `337-340`). Jump: 8.2 m/s up, gravity 26 m/s², about 0.63 s in the air
   (`PlayScene.ts:11-12`). The car only falls once none of its four corners is over a block
-  (`PlayScene.ts:298-301`).
-- **Track chunks** (`PlayScene.ts:160-206`), with difficulty `d = min(1, distance / 900)`:
+  (`PlayScene.ts:299-302`).
+- **Track chunks** (`PlayScene.ts:161-207`), with difficulty `d = min(1, distance / 900)`:
   - 22%: a straight of 5–8 rows with a coin line; if a heart is missing, 18% of these end in a heart;
   - 23%: missing lanes for 4 to `6 + 4d` rows: one lane kept, or two (`two` chance `0.3 + 0.4 d`
     keeps only one), coins on the kept lane;
@@ -61,15 +61,15 @@ the best score.
   - 25%: a full-width gap of 2 to `2 + 2d` rows, capped at the jump length at the current speed minus
     two rows, with coins along the jump arc.
 - **Hazards:** a crate (height 0.8) or spikes (0.3) hit below their height costs a heart, the obstacle
-  shatters and the car blinks for 1.6 s (`PlayScene.ts:382-399`, `417-442`). Falling 6 m below the
+  shatters and the car blinks for 1.6 s (`PlayScene.ts:386-403`, `421-446`). Falling 6 m below the
   road costs a heart; after 0.6 s the car drops back in over the next solid, obstacle-free pair of
-  rows with 1.6 s of invulnerability (`PlayScene.ts:444-465`).
-- **Hearts:** start with 3, at most 3; a heart pickup gives one back (`PlayScene.ts:13`, `405-410`).
+  rows with 1.6 s of invulnerability (`PlayScene.ts:448-469`).
+- **Hearts:** start with 3, at most 3; a heart pickup gives one back (`PlayScene.ts:13`, `409-414`).
 
 ## How a round ends
 
 - **Loss:** the third heart is lost (crash or fall); the car freezes and the round ends with the
-  default "GAME OVER" / "OYUN BİTTİ", no `win` flag (`games/sky-road/PlayScene.ts:433`).
+  default "GAME OVER" / "OYUN BİTTİ", no `win` flag (`games/sky-road/PlayScene.ts:437`).
 - **Win:** none. This is the only `endGame` call; the road is endless.
 - **Other:** quitting from the pause menu.
 - **Ads:** no `ads` block in `main.ts`; no continue, no score doubling.
@@ -78,12 +78,14 @@ the best score.
 
 Speed climbs from 11 to 26 m/s over the first 825 m and the camera's field of view widens with it;
 the track difficulty `d` rises over the first 900 m (longer lane drops, more single-lane stretches,
-denser and doubled obstacles, wider gaps). The level counter goes up every 250 m with a SPEED UP!
-callout (`PlayScene.ts:320-330`). No Easy / Normal option; nothing carries over between runs.
+denser and doubled obstacles, wider gaps). The level counter goes up every 250 m with a callout
+(`PlayScene.ts:321-334`): SPEED UP! / HIZ ARTIYOR! at 250, 500 and 750 m while the speed still climbs, TOP SPEED! / SON SÜRAT! at 1000 m, the first sign past its cap
+(`TOP_SPEED_M`, `PlayScene.ts:14`), and then LEVEL n / SEVİYE n. From 1000 m on the run is at its
+hardest and stays there. No Easy / Normal option; nothing carries over between runs.
 
 ## Scoring and records
 
-`score = floor(distance / 1.6) + 10 × coins`, set every frame (`PlayScene.ts:374`); hearts give no
+`score = floor(distance / 1.6) + 10 × coins`, set every frame (`PlayScene.ts:378`); hearts give no
 points. The final score is sent in GHA_END and kept as the best; higher is better.
 
 ## Modes
@@ -103,7 +105,7 @@ between 500 m and 1500 m, from falls at single-lane stretches and gaps at top sp
 ## Presentation
 
 3D through `@core/three` (World3D with fog and shadows), adaptive: portrait on phones, landscape on
-desktops and tablets, with a closer chase camera in landscape (`CAM_LAND`, `PlayScene.ts:34-36`).
+desktops and tablets, with a closer chase camera in landscape (`CAM_LAND`, `PlayScene.ts:35-37`).
 Kenney Car Kit (race car) and Platformer Kit (blocks, coins, crates, spikes, hearts, trees, rocks).
 A themed menu (`menuTheme: SKY_THEME`, `theme.ts`: Racing Sans One, road signs, clouds, a winged car
 emblem) and callouts painted in the same face (`callouts.ts`). Squash on landing, shards on crashes,
@@ -111,6 +113,4 @@ flash and shake. Junkala SFX. Core music. No platform character (a car).
 
 ## Open questions and issues
 
-1. The SPEED UP! callout fires every 250 m forever (`games/sky-road/PlayScene.ts:323-330`), but the
-   speed stops rising at 825 m (`min(15, dist / 55)`, `games/sky-road/PlayScene.ts:322`) and the
-   track difficulty at 900 m, so from the 1000 m sign on nothing speeds up.
+None found.

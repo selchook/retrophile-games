@@ -5,13 +5,13 @@ engine: phaser-3d
 orientation: adaptive
 structure: timed
 modes: [solo]
-win: Complete at least one park goal for the first time during the session.
+win: Complete a park goal for the first time, or beat the park's best session score.
 ends_when: The 2:00 session clock (2:30 on Easy) runs out and the trick in progress lands or bails.
 won_flag: sometimes
 levels: 3 parks with 8 goals and 5 mixtapes each
 session: about 2.5 min (120 s clock, up to 9 s for the last trick, a 3–4.6 s summary)
 score: Sum of banked combos: each combo's trick points × trick count × landing quality (1.2 / 1 / 0.8).
-issues: 2
+issues: 0
 ---
 
 # Kickflip Park — game design document
@@ -81,12 +81,13 @@ special → repeat until the clock runs out.
 ## How a round ends
 
 - **Win / loss:** the only end is the session clock. When the summary has shown,
-  `this.endGame({ title: t('sessionOver'), win: this.newGoals.length > 0, delay: 0 })` —
-  `games/kickflip-park/PlayScene.ts:350`. The result heading is "SESSION OVER" / "SEANS BİTTİ" either
-  way; `win` is true only if a goal was completed for the first time in this session. The first
-  sessions win easily (5,000 points in Plaza); once a park's eight goals are all done, sessions
-  there can only end with `win: false`, and after all 24 goals every session does.
-- **Other:** the overridden `endGame` (`PlayScene.ts:766-771`) banks the session (score, goals,
+  `this.endGame({ title: t('sessionOver'), win: this.newGoals.length > 0 || this.parkRecord, delay: 0 })` —
+  `games/kickflip-park/PlayScene.ts:353`. The result heading is "SESSION OVER" / "SEANS BİTTİ" either
+  way; `win` is true if a goal was completed for the first time in this session, or if the score beat
+  the park's best session score (`bankSession()` returns `record`, `meta.ts:91-108`; the summary
+  card then shows PARK BEST / PARK REKORU). The first sessions win easily (5,000 points in Plaza);
+  once a park's eight goals are all done, a session there wins by beating that park's best.
+- **Other:** the overridden `endGame` (`PlayScene.ts:771-776`) banks the session (score, goals,
   tapes) if the round is ended from outside during play, or closes the setup if it had not begun.
   RETRY or MENU from the pause overlay.
 - **Ads:** no `ads` field in `main.ts`: no rewarded continue and no double-score offer.
@@ -97,7 +98,10 @@ special → repeat until the clock runs out.
   (half-pipe, bowl, funbox) opens with 3 Plaza goals; Skyline Roofs (gaps between buildings, long
   rails, kickers) with 3 Yard goals. Goal targets rise park by park (score goals up to 110,000).
 - **Boards** (`boards.ts`): 14 skins of two board models, unlocked by best session score (15,000 …
-  200,000), goals done (10, 24), tapes (a full park, all 15) or opening a park. Cosmetic only.
+  200,000), goals done (10, 24), tapes (a full park, all 15) or opening a park. Cosmetic only. A save
+  whose board is no longer in the game (1.0's decks and wheels, 1.1's Kenney boards) rides the
+  default black board; if no board file loads, the kit's plain Kenney Mini Skate board stands in
+  (`boardmodel.ts` `kitBoard`).
 - **Easy / Normal** (`difficulty: true`, `defs.ts` `TUNING`): Easy gives 150 s instead of 120, wider
   landing tolerance and flip grace, calmer grinds and manuals, a stronger rail snap, a longer link
   window, a faster special meter, stronger spin assist and 30% lower score / combo goals. Easy
@@ -138,12 +142,4 @@ Core music.
 
 ## Open questions and issues
 
-1. **`win` stops being reachable.** `win` is `newGoals.length > 0`
-   (`games/kickflip-park/PlayScene.ts:350`), so once every goal of a park is done (and after all 24
-   goals, in every park) a session can never report a win to the platform, however well it is
-   skated. Decide whether a finished park should count a personal best or a three-star score as a
-   win instead.
-2. **Dead board catalogue.** Fifteen Kenney Mini Skate boards from version 1.1 are kept in
-   `KENNEY_BOARDS` but switched off by `KENNEY_BOARDS_ON = false`
-   (`games/kickflip-park/boards.ts:127`, `:132-148`); `boardart.ts` (their deck graphics) and the
-   Kenney branch of `boardmodel.ts` exist only for them. Either bring them back or remove them.
+None found.

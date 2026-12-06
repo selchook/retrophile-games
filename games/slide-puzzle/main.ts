@@ -43,11 +43,13 @@ launch({
       chooseSize: 'BOYUT SEÇ', bestMoves: 'En az hamle', bestTime: 'En iyi süre', none: '—', solved: 'ÇÖZÜLDÜ!',
       nextSize: 'Sıradaki: {n}', allSolved: 'HEPSİ ÇÖZÜLDÜ!', record: 'YENİ REKOR!', keysHint: '1-2-3 ya da oklar + Boşluk',
       runInfo: 'Seçtiğin boyuttan başla, 5×5 ile bitir', puzzle: 'BULMACA',
+      endRun: 'OYUNU BİTİR', endConfirm: 'ONAY İÇİN TEKRAR', runEnded: 'PUANLAR KAYDEDİLDİ',
     },
     en: {
       chooseSize: 'CHOOSE SIZE', bestMoves: 'Fewest moves', bestTime: 'Best time', none: '—', solved: 'SOLVED!',
       nextSize: 'Next: {n}', allSolved: 'ALL SOLVED!', record: 'NEW RECORD!', keysHint: '1-2-3 or arrows + Space',
       runInfo: 'Start at any size, finish with 5×5', puzzle: 'PUZZLE',
+      endRun: 'END RUN', endConfirm: 'AGAIN TO CONFIRM', runEnded: 'RUN BANKED',
     },
   },
 });

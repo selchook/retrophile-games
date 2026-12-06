@@ -18,6 +18,29 @@ const DIFFS: Diff[] = [
 ];
 const DIFF_KEYS = ['easy', 'medium', 'hard'];
 
+/**
+ * Best clear times are kept per field layout (columns × rows and mine count), so a field with more
+ * mines never competes with the 10-mine opener. Fields of the same layout share one record, whichever
+ * difficulty dealt them (MEDIUM's field 4 is HARD's field 1: 8×12 with 22 mines).
+ */
+function bestKey(cols: number, rows: number, mines: number): string {
+  return `ms-best-${cols}x${rows}-${mines}`;
+}
+
+/**
+ * Saves before 1.0.1 kept one best per difficulty (`ms-best-0..2`). Field 1 nearly always set it,
+ * so it becomes that difficulty's field-1 record unless that record already exists.
+ */
+function migrateBestTimes(): void {
+  DIFFS.forEach((d, i) => {
+    const old = storage.get<number>(`ms-best-${i}`, 0);
+    if (!old) return;
+    const key = bestKey(d.cols, d.rows, d.mines);
+    if (!storage.get<number>(key, 0)) storage.set(key, old);
+    storage.set(`ms-best-${i}`, 0);
+  });
+}
+
 /** Procedural tile textures (raised cover, opened floor, exploded floor). */
 export function makeMineTextures(scene: Phaser.Scene): void {
   if (scene.textures.exists('ms-cover')) return;
@@ -91,6 +114,7 @@ export class PlayScene extends ArcadeScene {
     this.covers = []; this.icons = []; this.nums = []; this.selectLayer = []; this.lastTick = 0; this.stun = 0;
     this.timeLeft = 0; this.boardTime = 0;
     this.input.mouse?.disableContextMenu();
+    migrateBestTimes();
 
     this.boardLayer = this.add.container(0, 0).setDepth(2);
     this.cursorBox = this.add.rectangle(0, 0, CELL - 4, CELL - 4).setStrokeStyle(6, 0xffd23f).setDepth(8).setVisible(false);
@@ -132,7 +156,7 @@ export class PlayScene extends ArcadeScene {
         width: 440, height: 96, size: 30, color: [0x2fa84f, 0xd98a1a, COLORS.red][i],
       });
       b.setDepth(20);
-      const best = storage.get<number>(`ms-best-${i}`, 0);
+      const best = storage.get<number>(bestKey(d.cols, d.rows, d.mines), 0);
       const info = txt(this, 360, y + 78, `${d.cols}×${d.rows} · ${d.mines} ${t('mines')} · ${t('bestTime')}: ${best ? this.fmt(best) : t('none')}`, { size: 24, color: '#aab0d0' }).setDepth(20);
       b.setScale(0);
       this.tweens.add({ targets: b, scale: 1, duration: 320, delay: i * 90, ease: 'Back.easeOut' });
@@ -436,7 +460,7 @@ export class PlayScene extends ArcadeScene {
     this.cursorBox.setVisible(false);
     const d = DIFFS[this.diff];
     const t0 = this.boardTime;
-    const key = `ms-best-${this.diff}`;
+    const key = bestKey(this.cols, this.rows, this.mineCount);
     const prev = storage.get<number>(key, 0);
     const newBest = !prev || t0 < prev;
     if (newBest) storage.set(key, Math.round(t0 * 10) / 10);
@@ -459,7 +483,9 @@ export class PlayScene extends ArcadeScene {
       this.tweens.add({ targets: band, scaleY: 1, duration: 200 });
       const msg = txt(this, 360, 560, t('cleared'), { title: true, size: 40, color: '#5dff7a' }).setDepth(30).setScale(0);
       this.tweens.add({ targets: msg, scale: 1, duration: 380, ease: 'Back.easeOut' });
-      const sub = txt(this, 360, 640, `${t('time')}: ${this.fmt(t0)}${newBest ? '\n' + t('newBestTime') : ''}`, { title: true, size: 22, color: newBest ? '#ff4fa3' : '#ffd23f' }).setDepth(30);
+      // this field layout's record: a new one, or the one still standing
+      const second = newBest ? t('newBestTime') : `${t('bestTime')}: ${this.fmt(prev)}`;
+      const sub = txt(this, 360, 640, `${t('time')}: ${this.fmt(t0)}\n${second}`, { title: true, size: 22, color: newBest ? '#ff4fa3' : '#ffd23f' }).setDepth(30);
       this.time.delayedCall(2200, () => {
         msg.destroy(); sub.destroy(); band.destroy();
         if (this.isOver) return;

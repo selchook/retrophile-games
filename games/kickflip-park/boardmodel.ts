@@ -1,10 +1,7 @@
 // Kickflip Park: builds a board's 3D model from its catalogue entry (boards.ts) in the game's board
 // frame: metres, the nose along +z (the travel axis), the wheels on y = 0, centred between the
 // trucks, as long as the standard board (1.54 m, the Kenney board at the rider's scale).
-//   - The Kenney Mini Skate board is split into its parts (deck graphic underneath, grip on top,
-//     deck edges, wheels, trucks) so each takes the entry's colours; a longboard stretches the deck
-//     and moves the trucks out with it.
-//   - Any other GLB is fitted by itself: the longest side of its bounding box becomes the length,
+//   - A board's GLB is fitted by itself: the longest side of its bounding box becomes the length,
 //     the shortest the height, the side with the long flat deck goes up; `fit` overrides it. Then
 //     it is normalised to the Kenney board's size (normalise): the deck as wide, its top as high
 //     and as thick as the Kenney deck, the trucks and wheels scaled (round) to fit under it. The
@@ -13,10 +10,10 @@
 //     recolours parts of them (skin): on a one-mesh board by what each texel is (dark grip, wooden
 //     deck, white wheels, grey trucks), on a board in parts by the material's name.
 // It also measures what the rider needs: the deck's top (feet), the board's middle (the flip
-// pivot), the trucks (manual pivots) and the length (grab points).
+// pivot), the trucks (manual pivots) and the length (grab points). If no board file loads at all,
+// the plain Kenney Mini Skate board of the kit stands in (kitBoard), so the game still has a board.
 import { THREE, model } from '@core/three';
 import { boardModelKey, boardDef, boardOn, FALLBACKS, type BoardDef, type BoardFit } from './boards';
-import { paintDeck } from './boardart';
 import type { Mats } from './kit';
 
 /** Metres per model unit for the rider and the Kenney board. */
@@ -52,23 +49,25 @@ const _d = new THREE.Vector3();
 
 /** Is a GLB board's model loaded (a missing file leaves the board out). */
 export function boardReady(def: BoardDef): boolean {
-  if (def.model === 'kenney') return true;
   try { model(boardModelKey(def), { shadows: false }); return true; } catch { return false; }
 }
 
-/** The board to show for `id`: itself when it is on and its model is there, else the first fallback that is. */
+/**
+ * The board to show for `id`: itself when it is in the game and its model is there, else the first
+ * fallback that is (with none loaded, buildBoardModel draws the kit's board for it).
+ */
 export function usableBoard(id: string): BoardDef {
   const d = boardDef(id);
   if (boardOn(d.id) && boardReady(d)) return d;
   for (const f of FALLBACKS) { const q = boardDef(f); if (boardReady(q)) return q; }
-  return boardDef('classic');
+  return d;
 }
 
 export function buildBoardModel(def: BoardDef, mats: Mats): BoardModel {
   const own: { dispose(): void }[] = [];
   let fitted: Fitted;
-  if (def.model === 'kenney' || !boardReady(def)) {
-    fitted = fitBoard(kenneyBoard(def.model === 'kenney' ? def : boardDef('classic'), mats, own), {}, BOARD_LEN * (def.model === 'kenney' ? def.length ?? 1 : 1));
+  if (!boardReady(def)) {
+    fitted = fitBoard(kitBoard(mats), {}, BOARD_LEN);
   } else {
     // the model's fitted, normalised shape (shared by its skins) with this skin's materials
     const shape = glbShape(def);
@@ -87,75 +86,15 @@ export function buildBoardModel(def: BoardDef, mats: Mats): BoardModel {
   return { ...fitted, dispose: () => own.forEach((r) => r.dispose()) };
 }
 
-// ------------------------------------------------------------------ the Kenney board
+// ------------------------------------------------------------------ the last resort
 
-/**
- * The Kenney skateboard split into material groups by its colormap cells and shape: 0 trucks and
- * the rest (colormap), 1 the deck's underside (the graphic, UV'd flat), 2 wheels, 3 grip, 4 edges.
- */
-function kenneyBoard(def: BoardDef, mats: Mats, own: { dispose(): void }[]): THREE.Object3D {
-  const src = model('ms:skateboard', { shadows: true });
-  let mesh: THREE.Mesh | null = null;
-  src.traverse((o) => { if ((o as THREE.Mesh).isMesh && !mesh) mesh = o as THREE.Mesh; });
+/** The Kenney Mini Skate board as the kit draws it: stands in only when no board file loaded. */
+function kitBoard(mats: Mats): THREE.Object3D {
   const g = new THREE.Group();
-  if (!mesh) return g;
-  const m0 = mesh as THREE.Mesh;
-  m0.updateMatrixWorld(true);
-  const geo = m0.geometry.index ? m0.geometry.toNonIndexed() : m0.geometry.clone();
-  geo.applyMatrix4(m0.matrixWorld);
-  const pos = geo.attributes.position as THREE.BufferAttribute, nor = geo.attributes.normal as THREE.BufferAttribute, uv = geo.attributes.uv as THREE.BufferAttribute;
-  const groups: number[] = [];
-  for (let t = 0; t < pos.count; t += 3) {
-    let cy = 0, cx = 0, ny = 0, u = 0;
-    for (let k = 0; k < 3; k++) { cy += pos.getY(t + k) / 3; cx += Math.abs(pos.getX(t + k)) / 3; ny += nor.getY(t + k) / 3; u += uv.getX(t + k) / 3; }
-    let grp = 0;
-    if (ny < -0.6 && cy > 0.075 && cy < 0.1) grp = 1;           // the deck's underside
-    else if (cy < 0.05 && cx > 0.095) grp = 2;                  // the wheels
-    else if (u < 0.2 && cy > 0.1) grp = 3;                      // grip tape on top
-    else if (u > 0.55 && u < 0.65 && cy > 0.085) grp = 4;       // the deck's edges
-    groups.push(grp);
-    if (grp === 1) for (let k = 0; k < 3; k++) uv.setXY(t + k, (pos.getX(t + k) + 0.15) / 0.3, (pos.getZ(t + k) + 0.35) / 0.7);
-  }
-  // a longer deck: the deck stretches, the trucks and wheels move out with it (their shape kept)
-  const k = def.length ?? 1;
-  if (k !== 1) {
-    for (let i = 0; i < pos.count; i++) {
-      const y = pos.getY(i), z = pos.getZ(i);
-      pos.setZ(i, y > 0.084 ? z * k : z + Math.sign(z) * 0.21 * (k - 1));
-    }
-  }
-  const P: number[] = [], N: number[] = [], U: number[] = [];
-  const starts: number[] = [];
-  for (let grp = 0; grp < 5; grp++) {
-    starts.push(P.length / 3);
-    for (let t = 0, i = 0; t < pos.count; t += 3, i++) {
-      if (groups[i] !== grp) continue;
-      for (let q = 0; q < 3; q++) {
-        P.push(pos.getX(t + q), pos.getY(t + q), pos.getZ(t + q));
-        N.push(nor.getX(t + q), nor.getY(t + q), nor.getZ(t + q));
-        U.push(uv.getX(t + q), uv.getY(t + q));
-      }
-    }
-  }
-  starts.push(P.length / 3);
-  const out = new THREE.BufferGeometry();
-  out.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
-  out.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
-  out.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
-  for (let i = 0; i < 5; i++) out.addGroup(starts[i], starts[i + 1] - starts[i], i);
-  geo.dispose();
-  const tex = new THREE.CanvasTexture(paintDeck(def.deck));
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  const base = mats.of(m0.material as THREE.Material);
-  const deckMat = new THREE.MeshLambertMaterial({ map: tex });
-  const wheelMat = new THREE.MeshLambertMaterial({ color: def.wheel ?? 0xf4f1ea });
-  const gripMat = new THREE.MeshLambertMaterial({ color: def.grip ?? 0x3c3c48 });
-  const edgeMat = new THREE.MeshLambertMaterial({ color: def.edge ?? 0xdb845d });
-  own.push(out, tex, deckMat, wheelMat, gripMat, edgeMat);
-  const board = new THREE.Mesh(out, [base, deckMat, wheelMat, gripMat, edgeMat]);
-  board.scale.setScalar(C);
-  g.add(board);
+  const src = model('ms:skateboard', { shadows: true });
+  src.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && !Array.isArray(m.material)) m.material = mats.of(m.material); });
+  src.scale.setScalar(C);
+  g.add(src);
   return g;
 }
 

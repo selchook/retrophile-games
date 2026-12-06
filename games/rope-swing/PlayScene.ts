@@ -22,6 +22,7 @@ const HALF_W = 16;
 const SCREEN_X = 420;                          // hero's x on screen
 const MAX_V = 1050;                            // grows to 1500 with difficulty
 const HOOK_HOP = 420;                          // upward pop when the rope is fired from the ground
+const FULL_M = 1600;                           // metres to full difficulty (speed, pits, spikes)
 
 // The hero is the player's chosen character (pc-* textures), 76 px tall, anchored at the hand so
 // it can lean along the rope while swinging.
@@ -120,7 +121,7 @@ export class PlayScene extends ArcadeScene {
   // ---------- world generation ----------
 
   private difficulty(): number {
-    return Phaser.Math.Clamp(this.meters / 1600, 0, 1);
+    return Phaser.Math.Clamp(this.meters / FULL_M, 0, 1);
   }
 
   private addGround(x: number, tiles: number, top: number, spikeA: number, spikeB: number): Ground {
@@ -362,9 +363,11 @@ export class PlayScene extends ArcadeScene {
     this.hud.setCenter(t('meters', { n: this.meters }));
     if (this.meters >= this.nextMilestone && !this.dead) {
       const label = `${this.nextMilestone} m!`;
+      // SPEEDING UP! while the speed still rises, TOP SPEED! at the first sign past FULL_M, then the distance alone
+      const note = this.nextMilestone < FULL_M ? t('faster') : this.nextMilestone - 250 < FULL_M ? t('topSpeed') : '';
       this.nextMilestone += 250;
       this.sfx('milestone', { volume: 0.6 });
-      const b = txt(this, W / 2, H * 0.3, `${label}\n${t('faster')}`, { title: true, size: 34, color: '#5dff7a', strokeThickness: 8 })
+      const b = txt(this, W / 2, H * 0.3, note ? `${label}\n${note}` : label, { title: true, size: 34, color: '#5dff7a', strokeThickness: 8 })
         .setScrollFactor(0).setDepth(9000).setScale(0.3);
       this.tweens.add({ targets: b, scale: 1, duration: 260, ease: 'Back.easeOut' });
       this.tweens.add({ targets: b, alpha: 0, delay: 1200, duration: 300, onComplete: () => b.destroy() });

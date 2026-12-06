@@ -50,11 +50,16 @@ export class PlayScene extends ArcadeScene {
   private downX = 0;
   private downY = 0;
   private downPos = -1;
+  /** END RUN: banks the points of the puzzles solved so far (shown once a run has some). */
+  private endBtn: Button | null = null;
+  private endArmed = false;
+  private endArmTimer?: Phaser.Time.TimerEvent;
 
   createGame(): void {
     makeTileTexture(this);
     this.phase = 'select'; this.n = 3; this.startSize = 3; this.puzzle = 1; this.grid = []; this.tiles = new Map();
     this.moves = 0; this.puzzleTime = 0; this.selectLayer = []; this.selectFocus = 0; this.downPos = -1;
+    this.endBtn = null; this.endArmed = false; this.endArmTimer = undefined;
     this.frame = this.add.graphics();
     this.infoText = hudChip(this, 360, 1060, { align: 'center', size: 16, color: '#aab0d0' }).setVisible(false);
 
@@ -147,6 +152,37 @@ export class PlayScene extends ArcadeScene {
     this.phase = 'play';
     this.refreshCorrect();
     this.updateHud();
+    // after a solve the run has points to keep: END RUN banks them instead of leaving through pause
+    if (this.score > 0) {
+      this.endBtn = new Button(this, 360, 1160, t('endRun'), () => this.endRun(), { width: 400, height: 72, size: 18, color: 0x5a6378 });
+      this.endBtn.setScale(0);
+      this.tweens.add({ targets: this.endBtn, scale: 1, duration: 260, delay: 400, ease: 'Back.easeOut' });
+    }
+  }
+
+  /** END RUN, pressed twice (a slip of the finger must not end a long run): ends it with its score. */
+  private endRun(): void {
+    if (this.phase !== 'play' || !this.endBtn) return;
+    if (!this.endArmed) {
+      this.endArmed = true;
+      this.endBtn.setText(t('endConfirm'));
+      this.tweens.add({ targets: this.endBtn, scale: { from: 1.12, to: 1 }, duration: 220, ease: 'Back.easeOut' });
+      this.sfx('move', { volume: 0.5 });
+      this.endArmTimer?.remove();
+      this.endArmTimer = this.time.delayedCall(2500, () => this.disarmEnd());
+      return;
+    }
+    this.endArmTimer?.remove();
+    this.phase = 'between';
+    this.sfx('pick', { volume: 0.6 });
+    this.endBtn.destroy(); this.endBtn = null;
+    this.endGame({ banked: true, title: t('runEnded'), delay: 300 });
+  }
+
+  private disarmEnd(): void {
+    this.endArmed = false;
+    this.endArmTimer?.remove(); this.endArmTimer = undefined;
+    this.endBtn?.setText(t('endRun'));
   }
 
   private adjacent(pos: number): number[] {
@@ -200,6 +236,7 @@ export class PlayScene extends ArcadeScene {
       return;
     }
     if (this.phase !== 'play') return;
+    if (e.code === 'KeyE' || e.code === 'Enter' || e.code === 'Space') { this.endRun(); return; }
     const map: Record<string, string> = {
       ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down',
     };
@@ -276,6 +313,8 @@ export class PlayScene extends ArcadeScene {
 
   private solved(): void {
     this.phase = 'between';
+    this.disarmEnd();
+    this.endBtn?.destroy(); this.endBtn = null;
     const n = this.n, moves = this.moves, secs = this.puzzleTime;
     const mk = `sp-moves-${n}`, tk = `sp-time-${n}`;
     const bm = storage.get<number>(mk, 0), bt = storage.get<number>(tk, 0);

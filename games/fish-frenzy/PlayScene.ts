@@ -18,6 +18,7 @@ const SEA_TOP = 70;
 const SEA_BOTTOM = 640;
 const START_SIZE = 56;
 const MAX_LIVES = 3;
+const TOP_LEVEL = 10;  // the reef stops getting meaner here
 
 type Kind = 'fish' | 'puffer' | 'shark';
 interface Fish {
@@ -32,6 +33,7 @@ interface Fish {
   chase: number;       // seconds of chasing left (sharks)
   dead: boolean;
   glow?: Phaser.GameObjects.Ellipse;
+  threat?: boolean;    // has glowed red at the player (a meal once the player outgrows it)
 }
 
 
@@ -59,12 +61,13 @@ export class PlayScene extends ArcadeScene {
   private sharkCd = 0;
   private eatenCount = 0;
   private transition = false;
+  private biggerAt = -99;
 
   createGame(): void {
     const { width, height } = this.scale;
     this.fish = [];
     this.size = START_SIZE; this.level = 1; this.lives = MAX_LIVES; this.vx = 0; this.vy = 0;
-    this.invuln = 0; this.spawnCd = 0.5; this.sharkCd = 0; this.eatenCount = 0; this.transition = false;
+    this.invuln = 0; this.spawnCd = 0.5; this.sharkCd = 0; this.eatenCount = 0; this.transition = false; this.biggerAt = -99;
     this.target = this.targetFor(1);
 
     this.buildSea(width, height);
@@ -85,8 +88,9 @@ export class PlayScene extends ArcadeScene {
     this.banner(`${t('level')} 1`, '#ffd23f');
   }
 
+  /** 136, 152 ... 200 at level 5, then 8 px more a level up to 240 at level 10. */
   private targetFor(level: number): number {
-    return Math.min(200, 120 + level * 16);
+    return Math.min(200, 120 + level * 16) + 8 * Phaser.Math.Clamp(level - 5, 0, TOP_LEVEL - 5);
   }
 
   private buildSea(width: number, height: number): void {
@@ -169,7 +173,7 @@ export class PlayScene extends ArcadeScene {
     if (atX !== undefined) this.tweens.add({ targets: img, alpha: 1, duration: 500 });
     const baseW = puffer ? PUFFER_W : sp.w;
     img.setScale(size / baseW);
-    const speed = (puffer ? 55 : 150 - Math.min(80, size * 0.3)) * (1 + 0.07 * (lvl - 1)) * rng.int(80, 125) / 100;
+    const speed = (puffer ? 55 : 150 - Math.min(80, size * 0.3)) * (1 + 0.07 * (Math.min(lvl, TOP_LEVEL) - 1)) * rng.int(80, 125) / 100;
     const dir = atX !== undefined ? (rng.chance(0.5) ? 1 : -1) : fromLeft ? 1 : -1;
     img.setFlipX(dir < 0);
     this.fish.push({ img, kind: puffer ? 'puffer' : 'fish', size, baseW, vx: speed * dir, vy: 0, t: rng.int(0, 100) / 10, puffed: false, chase: 0, dead: false });
@@ -216,14 +220,14 @@ export class PlayScene extends ArcadeScene {
 
     // spawning (paused while the level-clear transition runs)
     this.spawnCd -= dt;
-    const maxFish = 8 + this.level;
+    const maxFish = 8 + Math.min(this.level, TOP_LEVEL);
     if (!this.transition && this.spawnCd <= 0) {
       if (this.fish.filter((f) => f.kind !== 'shark').length < maxFish) {
         // keep enough food around: if few edible fish exist, force a small one
         const edible = this.fish.filter((f) => f.kind === 'fish' && f.size < this.size * 0.92).length;
         this.spawnFish(edible < 3);
       }
-      this.spawnCd = Math.max(0.45, 1.3 - this.level * 0.08) * rng.int(70, 130) / 100;
+      this.spawnCd = Math.max(0.45, 1.3 - Math.min(this.level, TOP_LEVEL) * 0.08) * rng.int(70, 130) / 100;
     }
     if (this.level >= 2 && !this.transition) {
       this.sharkCd -= dt;
@@ -265,6 +269,7 @@ export class PlayScene extends ArcadeScene {
       // danger tint: anything bigger than you glows reddish
       const danger = eff > this.size * 1.08;
       if (danger) {
+        f.threat = true;
         if (!f.glow) f.glow = this.add.ellipse(0, 0, 100, 100, 0xff2a2a, 0.3).setStrokeStyle(4, 0xff4040, 0.9).setDepth(9);
         f.glow.setPosition(f.img.x, f.img.y)
           .setScale(f.img.displayWidth * 1.05 / 100, f.img.displayHeight * (f.kind === 'shark' ? 0.8 : 0.75) / 100)
@@ -305,6 +310,24 @@ export class PlayScene extends ArcadeScene {
     this.tweens.add({ targets: this.player, scaleY: this.player.scaleY * 1.25, duration: 70, yoyo: true });
     this.updateHud();
     if (this.size >= this.target) this.levelClear();
+    else this.outgrow();
+  }
+
+  /** "BIGGER!" when a fish that glowed red at you is now small enough to eat. */
+  private outgrow(): void {
+    const meals = this.fish.filter((f) => f.threat && !f.dead && f.kind === 'fish' && f.size < this.size * 0.92);
+    if (!meals.length) return;
+    for (const f of meals) {
+      f.threat = false;
+      burst(this, f.img.x, f.img.y, [0x5dff7a, 0xffffff], 12, 180);
+    }
+    if (this.elapsed - this.biggerAt < 2.5) return;
+    this.biggerAt = this.elapsed;
+    this.sfx('grow', { volume: 0.35 });
+    const b = txt(this, this.player.x, this.player.y - this.size * 0.6 - 30, t('bigger'), { title: true, size: 30, color: '#5dff7a' })
+      .setDepth(60).setScale(0.4);
+    this.tweens.add({ targets: b, scale: 1, duration: 220, ease: 'Back.easeOut' });
+    this.tweens.add({ targets: b, y: b.y - 50, alpha: 0, delay: 500, duration: 500, onComplete: () => b.destroy() });
   }
 
   private hurt(f: Fish): void {

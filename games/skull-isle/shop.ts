@@ -1,10 +1,11 @@
 // Skull Isle: the overlays between islands, drawn over the frozen beach inside the Play scene.
 //   - The dock shop: the island's loot buys levels of seven crew upgrades and a patch-up (CREW
 //     tab), and of six ship upgrades and the shipwright's repair (SHIP tab); SET SAIL goes on.
-//   - The boon draft (after a boss): a free pick of one of three lasting boons.
+//   - The boon draft (after every island): a free pick of one of three boons for the run, each
+//     common, rare, epic or legendary (its colour on the note), with one reroll.
 //   - The sea chart: two routes to the next island (calm waters or a stormy passage).
 // Touch: tap a tile or a tab. Keyboard: arrows to pick, Enter to buy or sail, Tab to switch tabs
-// (1/2/3 in the draft, 1/2 on the chart).
+// (1/2/3 and R in the draft, 1/2 on the chart).
 // They wear the menu theme (menu.ts): the shop a weathered plank notice board with its wares on
 // burnt parchment notes, plank buttons (SET SAIL in the red of the flag), the boons on parchment,
 // the chart's words in Pirata One. Everything they show, the sea charts too, is painted under the
@@ -15,7 +16,7 @@ import {
   labelAt, fitWidth, wrapLines, GlyphText, FmtLine, Para, KitButton, type LabelStyle,
 } from '@core';
 import type { Sim } from './sim';
-import { SHOP_IDS, SHOP_COST, PATCH, SHIP_IDS, SHIP_COST, shipStats, REPAIR, BOON_IDS, type ShopId, type ShipId, type BoonId } from './upgrades';
+import { SHOP_IDS, SHOP_COST, PATCH, SHIP_IDS, SHIP_COST, shipStats, REPAIR, BOON_IDS, BOON_RARITY, RARITIES, type ShopId, type ShipId, type BoonId, type Rarity } from './upgrades';
 import { shopArt, boonArt, shipArt, routeArt, GOLD, SHIP } from './art';
 import { BOON_SYM } from './art';
 import { chartTexture, compassRose, rhumbLines, inkIsland, serpent, shipDoodle, stormDoodle, waves, xMark, scrollBanner, dashedPath, INK, INK_N, RED_INK, BLUE_INK } from './chart';
@@ -109,6 +110,10 @@ const CH_GHOST: LabelStyle = { size: 26, color: '#a3202a', stroke: null, shadow:
 const CH_NUM_CALM: LabelStyle = { size: 24, color: '#1f5a8a', stroke: null, shadow: false };
 const CH_NUM: LabelStyle = { size: 24, color: INK, stroke: null, shadow: false };
 const INK_KEYS: LabelStyle = { size: 19, color: INK, stroke: null, shadow: false, body: true };
+/** The rarities' inks (the note's rule and the word on it), shared with the armoury's boon list. */
+export const RARITY_INK: Record<Rarity, number> = { common: 0x7a6a5a, rare: 0x1f6ab8, epic: 0x8a2ab8, legendary: 0xc8840a };
+export const rarityStyle = (r: Rarity): LabelStyle => ({ size: 20, color: '#' + RARITY_INK[r].toString(16).padStart(6, '0'), stroke: null, shadow: false });
+const REROLL: LabelStyle = { size: 28 };
 const boonName = (id: BoonId): LabelStyle => ({ size: 36, color: '#' + BOON_SYM[id][1].toString(16).padStart(6, '0'), stroke: '#2a1206', strokeWidth: 6 });
 
 const PAD = 14;
@@ -167,7 +172,9 @@ function noteTexture(scene: Phaser.Scene, w: number, h: number): string {
     }
   });
 }
-const note = (scene: Phaser.Scene, x: number, y: number, w: number, h: number): Phaser.GameObjects.Image => scene.add.image(x, y + PAD / 2, noteTexture(scene, w, h));
+export const note = (scene: Phaser.Scene, x: number, y: number, w: number, h: number): Phaser.GameObjects.Image => scene.add.image(x, y + PAD / 2, noteTexture(scene, w, h));
+/** Paints a note ahead (the armoury's combo cards). */
+export const bakeNote = (scene: Phaser.Scene, w: number, h: number): void => { noteTexture(scene, w, h); };
 
 /** The keys' line under SET SAIL, in two lines (landscape: the left column is narrow) or one (portrait). */
 const shopKeys = (): string[] => {
@@ -280,7 +287,10 @@ export function prebakeIsleScreens(scene: Phaser.Scene): void {
   bakePara(scene, t('draftSub'), { ...CREAM, size: 24 }, PORT ? 640 : 900);
   for (const id of BOON_IDS) { labelTexture(scene, t('bn_' + id), boonName(id)); bakePara(scene, t('bd_' + id), D_DESC, DRAFT_TEXT); }
   for (const n of ['1', '2', '3']) labelTexture(scene, n, D_NUM);
-  labelTexture(scene, t('draftKeys'), KEYS);
+  labelTexture(scene, t('draftKeys') + '  ·  ' + t('draftKeysR'), KEYS);
+  for (const r of RARITIES) labelTexture(scene, t('rar_' + r), rarityStyle(r));
+  labelTexture(scene, t('reroll'), REROLL);
+  bakeButton(scene, 'button', 240, 64, WOOD, true);
   // the sea chart
   seaChart(scene, false);
   seaChart(scene, true);
@@ -724,9 +734,10 @@ export class DraftOverlay {
   readonly root: Phaser.GameObjects.Container;
   private cards: { box: Phaser.GameObjects.Container; bg: Phaser.GameObjects.Graphics; y: number; id: BoonId }[] = [];
   private focus = 0;
+  private rerollBtn: KitButton;
   done = false;
 
-  constructor(private scene: Phaser.Scene, private boons: BoonId[], private host: OverlayHost, private onPick: (i: number) => void) {
+  constructor(private scene: Phaser.Scene, boons: BoonId[], rerolls: number, private host: OverlayHost, private onPick: (i: number) => void, onReroll: () => void) {
     const { width, height } = scene.scale;
     this.root = scene.add.container(0, 0).setScrollFactor(0).setDepth(OVERLAY_DEPTH);
     fitOrientation();
@@ -734,13 +745,29 @@ export class DraftOverlay {
     const tw = PORT ? 640 : 900;
     this.root.add(fitWidth(labelAt(scene, width / 2, PORT ? 250 : 82, t('draftTitle'), GOLD_HEAD), tw));
     this.root.add(new Para(scene, width / 2, PORT ? 296 : 124, t('draftSub'), { ...CREAM, size: 24 }, tw, 0.5, 30));
-    // the three boons side by side (landscape) or in a column of wide notes (portrait)
+    // the one reroll: a plank under the notes
+    this.rerollBtn = new KitButton(scene, width / 2, PORT ? 1150 : 618, { w: 240, h: 64, color: WOOD, label: t('reroll'), style: REROLL, sfx: null, tapWhenOff: true }, onReroll);
+    this.root.add(this.rerollBtn);
+    if (!host.touch) this.root.add(labelAt(scene, width / 2, PORT ? 1212 : 676, t('draftKeys') + '  ·  ' + t('draftKeysR'), KEYS));
+    this.deal(boons, rerolls, false);
+  }
+
+  /** Lays the notes out: the three boons side by side (landscape) or in a column of wide notes (portrait). */
+  private deal(boons: BoonId[], rerolls: number, again: boolean): void {
+    const scene = this.scene, host = this.host;
+    const { width } = scene.scale;
+    for (const c of this.cards) c.box.destroy();
+    this.cards = [];
+    this.focus = 0;
+    this.rerollBtn.setEnabled(rerolls > 0);
     boons.forEach((id, i) => {
-      const y = PORT ? 470 + i * 230 : 382;
+      const y = PORT ? 470 + i * 230 : 372;
       const box = scene.add.container(PORT ? width / 2 : width / 2 + (i - (boons.length - 1) / 2) * (DRAFT_W + 34), y);
       const face = note(scene, 0, 0, DRAFT_W, DRAFT_H);
       const bg = scene.add.graphics();
-      const icon = PORT ? scene.add.image(-222, 0, boonArt(id)).setDisplaySize(130, 130) : scene.add.image(0, -88, boonArt(id)).setDisplaySize(140, 140);
+      const rar = BOON_RARITY[id];
+      const icon = PORT ? scene.add.image(-222, 8, boonArt(id)).setDisplaySize(124, 124) : scene.add.image(0, -84, boonArt(id)).setDisplaySize(130, 130);
+      const rarity = PORT ? labelAt(scene, -222, -70, t('rar_' + rar), rarityStyle(rar)) : labelAt(scene, 0, -DRAFT_H / 2 + 34, t('rar_' + rar), rarityStyle(rar));
       const name = PORT ? fitWidth(labelAt(scene, -134, -44, t('bn_' + id), boonName(id), 0), 390) : fitWidth(labelAt(scene, 0, 20, t('bn_' + id), boonName(id)), DRAFT_W - 40);
       const desc = PORT ? new Para(scene, -134, -18, t('bd_' + id), D_DESC, DRAFT_TEXT, 0, 27) : new Para(scene, 0, 50, t('bd_' + id), D_DESC, DRAFT_TEXT, 0.5, 27);
       const num = PORT ? labelAt(scene, 262, -64, String(i + 1), D_NUM) : labelAt(scene, DRAFT_W / 2 - 34, -DRAFT_H / 2 + 40, String(i + 1), D_NUM);
@@ -748,32 +775,40 @@ export class DraftOverlay {
       const hit = scene.add.zone(0, 0, DRAFT_W, DRAFT_H).setInteractive({ useHandCursor: true });
       hit.on('pointerdown', (_p: Phaser.Input.Pointer, _x: number, _y: number, ev: Phaser.Types.Input.EventData) => ev?.stopPropagation?.());
       hit.on('pointerup', () => this.pick(i));
-      box.add([face, bg, icon, name, desc, num, hit]);
+      box.add([face, bg, icon, rarity, name, desc, num, hit]);
       box.setScale(0.6).setAlpha(0);
-      scene.tweens.add({ targets: box, scale: 1, alpha: 1, duration: 320, delay: 120 + i * 110, ease: 'Back.easeOut', onStart: () => host.sfx('card', 0.4) });
+      scene.tweens.add({ targets: box, scale: 1, alpha: 1, duration: 320, delay: (again ? 40 : 120) + i * 110, ease: 'Back.easeOut', onStart: () => host.sfx('card', 0.4) });
       this.root.add(box);
       this.cards.push({ box, bg, y, id });
     });
-    if (!host.touch) this.root.add(labelAt(scene, width / 2, PORT ? 1180 : 640, t('draftKeys'), KEYS));
     this.refresh();
+  }
+
+  /** The reroll's new deal. */
+  redeal(boons: BoonId[], rerolls: number): void {
+    if (this.done) return;
+    this.host.sfx('card', 0.6);
+    this.deal(boons, rerolls, true);
   }
 
   private refresh(): void {
     this.cards.forEach((c, i) => {
       const on = i === this.focus && !this.host.touch;
-      const hue = BOON_SYM[c.id][1];
-      // the boon's colour as an inked rule round the note; the one in focus in red ink
+      const rar = BOON_RARITY[c.id], hue = RARITY_INK[rar];
+      // the rarity's colour as an inked rule round the note (doubled for epic and legendary); the one in focus in red ink
       c.bg.clear()
-        .lineStyle(3, hue, 0.9).strokeRoundedRect(-DRAFT_W / 2 + 10, -DRAFT_H / 2 + 10, DRAFT_W - 20, DRAFT_H - 20, 14);
+        .lineStyle(rar === 'common' ? 3 : 5, hue, 0.9).strokeRoundedRect(-DRAFT_W / 2 + 10, -DRAFT_H / 2 + 10, DRAFT_W - 20, DRAFT_H - 20, 14);
+      if (rar === 'epic' || rar === 'legendary') c.bg.lineStyle(2, hue, 0.8).strokeRoundedRect(-DRAFT_W / 2 + 18, -DRAFT_H / 2 + 18, DRAFT_W - 36, DRAFT_H - 36, 10);
       if (on) c.bg.lineStyle(6, RED_INK, 1).strokeRoundedRect(-DRAFT_W / 2 + 4, -DRAFT_H / 2 + 4, DRAFT_W - 8, DRAFT_H - 8, 18);
     });
   }
 
   key(code: string): boolean {
     if (this.done) return false;
+    const n = this.cards.length;
     if (code === 'Digit1' || code === 'Digit2' || code === 'Digit3') { this.pick(Number(code.slice(5)) - 1); return true; }
-    if (code === 'ArrowLeft' || code === 'KeyA' || code === 'ArrowUp' || code === 'KeyW') { this.focus = (this.focus + 2) % 3; this.host.sfx('move', 0.3); this.refresh(); return true; }
-    if (code === 'ArrowRight' || code === 'KeyD' || code === 'ArrowDown' || code === 'KeyS') { this.focus = (this.focus + 1) % 3; this.host.sfx('move', 0.3); this.refresh(); return true; }
+    if (code === 'ArrowLeft' || code === 'KeyA' || code === 'ArrowUp' || code === 'KeyW') { this.focus = (this.focus + n - 1) % n; this.host.sfx('move', 0.3); this.refresh(); return true; }
+    if (code === 'ArrowRight' || code === 'KeyD' || code === 'ArrowDown' || code === 'KeyS') { this.focus = (this.focus + 1) % n; this.host.sfx('move', 0.3); this.refresh(); return true; }
     if (code === 'Enter' || code === 'Space' || code === 'KeyJ') { this.pick(this.focus); return true; }
     return false;
   }

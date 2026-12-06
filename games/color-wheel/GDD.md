@@ -11,7 +11,7 @@ won_flag: never
 levels: endless
 session: 1–3 min (waves of 11, 14, 17 … dots at about 15 s a wave; most players fall in waves 4–8)
 score: 10 per matched dot and 30 per rainbow dot, times the streak multiplier (x1–x8), plus 50 × the wave number per cleared wave.
-issues: 1
+issues: 0
 ---
 
 # Color Wheel — game design document
@@ -54,23 +54,24 @@ beat the best score. There is no final wave.
   plus, cyan star; `games/color-wheel/symbols.ts`), on the ring and on the dots.
 - **Dots** (radius 26) fly in along a fixed angle at a speed that brings every dot to the ring in the
   wave's travel time. A dot lands on the segment under its angle at the moment it arrives
-  (`resolve`, `PlayScene.ts:326`).
+  (`resolve`, `PlayScene.ts:329`).
 - **Rainbow dots** (7 % of single dots from wave 3) match any segment and are worth 30 instead of 10.
 - **Pairs:** from wave 5 some dots come two at once from two segment directions; their colours always
-  fit one ring position (`PlayScene.ts:222`–`235`). Chance per dot `min(0.3, 0.06 × (wave − 4))`.
+  fit one ring position (`PlayScene.ts:225`–`238`). Chance per dot `min(0.3, 0.06 × (wave − 4)) + 0.1 × late`.
 - **Fairness:** the wave planner spaces arrivals so that two consecutive dots needing different ring
   positions are at least 0.16 s + 0.15 s per step apart (`MIN_GAP`, `TURN_TIME`, `PlayScene.ts:12`),
   so a wave can always be matched by tapping.
-- **Per wave** (`PlayScene.ts:203`–`207`):
+- **Per wave** (`PlayScene.ts:205`–`210`; `late` is the second-stage ramp under Progression):
   - dots: `8 + 3 × wave` (11, 14, 17 …);
-  - travel time: `max(1.05, 2.35 − 0.13 × (wave − 1))` s;
-  - base gap between arrivals: `max(0.32, 0.85 − 0.06 × (wave − 1))` s, each ×0.85–1.45 (pairs 1.9×).
+  - travel time: `max(1.05, 2.35 − 0.13 × (wave − 1)) − 0.2 × late` s;
+  - base gap between arrivals: `max(0.32, 0.85 − 0.06 × (wave − 1)) − 0.06 × late` s, each ×0.85–1.45
+    (pairs 1.9×), never below the fairness spacing above.
 - **Wrong colour:** the run ends at once (see below).
 
 ## How a round ends
 
 - **Loss:** a non-rainbow dot strikes a segment of another colour: `lose()` calls
-  `this.endGame({ title: t('wrong'), delay: 1100 })` at `games/color-wheel/PlayScene.ts:393`. No `win`;
+  `this.endGame({ title: t('wrong'), delay: 1100 })` at `games/color-wheel/PlayScene.ts:396`. No `win`;
   the result screen's title is "WRONG COLOUR!" / "YANLIŞ RENK!".
 - **Win:** none. Waves never run out; the only end is the first mistake (or quitting from the pause
   menu, which shows no result screen).
@@ -80,17 +81,22 @@ beat the best score. There is no final wave.
 
 - Within a round, wave by wave: more dots, shorter travel time, tighter gaps, a 5th colour at wave 4,
   a 6th at wave 7, rainbow dots from wave 3, pairs from wave 5.
-- Caps: pair chance 30 % at wave 9, gap 0.32 s at wave 10, travel time 1.05 s at wave 11. After that
-  only the number of dots per wave keeps growing.
+- Stage-one caps: pair chance 30 % at wave 9, gap 0.32 s at wave 10, travel time 1.05 s at wave 11.
+- **Stage two, from wave 12:** `late = 1 − e^(−(wave − 11) / 6)` (`PlayScene.ts:205`) rises from 0
+  toward 1 (0.15 at wave 12, 0.63 at wave 17, 0.86 at wave 23) and eases three knobs toward a hard
+  ceiling: travel time 1.05 → 0.85 s, base gap 0.32 → 0.26 s, pair chance 30 % → 40 %. The fairness
+  planner (`MIN_GAP` + `TURN_TIME` per ring step) still spaces every pair of arrivals, so the waves stay
+  solvable by tapping; 0.85 s is still enough to read a dot's guide line on a phone. The number of dots
+  per wave keeps growing too. Waves 1–11 are unchanged.
 - One mistake ends the run, so there are no lives to manage.
 - No difficulty option and nothing saved besides the best score.
 
 ## Scoring and records
 
 - A matched dot: 10 × multiplier; a rainbow dot: 30 × multiplier.
-- Multiplier `min(8, 1 + floor(streak / 5))` (`PlayScene.ts:360`), shown in the centre of the ring
+- Multiplier `min(8, 1 + floor(streak / 5))` (`PlayScene.ts:363`), shown in the centre of the ring
   (yellow, green from x3, pink from x5). The streak never resets during a run, because a miss ends it.
-- A cleared wave: 50 × the wave number (`waveClear`, `PlayScene.ts:372`).
+- A cleared wave: 50 × the wave number (`waveClear`, `PlayScene.ts:375`).
 - The running total is the score sent in GHA_END and kept as the best; higher is better. The HUD shows
   the score and "WAVE n" in the right slot.
 
@@ -118,6 +124,4 @@ coins, power-ups, blip, fanfare, damage) and Kenney `sfx-impact` (glass). No pla
 
 ## Open questions and issues
 
-1. **The ramp stops at wave 11.** Travel time, gap and pair chance all reach their caps by wave 11
-   (`games/color-wheel/PlayScene.ts:203`–`206`); from then on waves only get longer (`8 + 3 × wave`
-   dots). A strong player's run becomes an endurance test rather than a rising challenge.
+None found.

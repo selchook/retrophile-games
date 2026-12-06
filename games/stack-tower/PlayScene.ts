@@ -134,8 +134,11 @@ export class PlayScene extends ArcadeScene {
     this.cur.c.setAlpha(0);
     this.tweens.add({ targets: this.cur.c, alpha: 1, duration: 150 });
     this.armT = ARM_TIME;
-    // speed ramps per floor; later levels add a random wobble so the rhythm can't be memorised
-    const base = Math.min(860, 300 + this.floors * 11);
+    // speed ramps per floor; later levels add a random wobble so the rhythm can't be memorised.
+    // Past floor 51 a second, slower stage adds up to 120 px/s more (+76 by floor 76, +104 by floor
+    // 101), so the slider keeps speeding up every floor but never past 980 px/s.
+    const late = 1 - Math.exp(-Math.max(0, this.floors - 51) / 25);
+    const base = Math.min(860, 300 + this.floors * 11) + 120 * late;
     this.speed = this.level >= 3 ? base * rng.int(85, 118) / 100 : base;
   }
 

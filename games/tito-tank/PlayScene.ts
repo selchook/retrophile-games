@@ -799,6 +799,8 @@ export class PlayScene extends ArcadeScene {
   private roundOver(winner: 0 | 1): void {
     if (this.isOver) return;
     this.scores[winner]++;
+    // online the score is the match itself (like Sumo Push): 100 per round won, +300 for the match
+    if (this.online) this.setScore(this.scores[this.mySeat] * 100);
     this.updateBoard();
     const champ = this.tanks[winner];
     let k = 0;
@@ -827,6 +829,7 @@ export class PlayScene extends ArcadeScene {
     this.sfx(youWon ? 'victory' : 'roundlose', { volume: 0.6, exact: true });
     if (youWon) { this.confetti(110); this.time.delayedCall(500, () => this.confetti(80)); }
     if (this.online) {
+      this.setScore(this.scores[this.mySeat] * 100 + (youWon ? 300 : 0));
       this.endGame({ win: youWon, title: youWon ? t('youWin') : t('youLose'), delay: 2400 });
     } else {
       if (youWon) this.addScore(1000);

@@ -197,12 +197,18 @@ const PAINT: Record<string, Paint> = {
     c.fillStyle = '#ffffff'; c.beginPath(); c.arc(48, 48, 12, 0, Math.PI * 2); c.fill();
   },
   storm: (c) => { for (const [x, y] of [[26, 38], [48, 28], [70, 38], [36, 66], [60, 66]]) bullet(c, x, y, 0.75); },
+  // Second Wind (internal id angel): a heart inside a circling revive arrow
   angel: (c) => {
-    outline(c, 3);
-    c.fillStyle = '#ffffff';
-    for (const s of [-1, 1]) { c.beginPath(); c.moveTo(48, 50); c.quadraticCurveTo(48 + s * 44, 20, 48 + s * 40, 62); c.quadraticCurveTo(48 + s * 24, 56, 48, 60); c.fill(); c.stroke(); }
-    c.strokeStyle = '#ffd24a'; c.lineWidth = 6; c.beginPath(); c.ellipse(48, 22, 18, 6, 0, 0, Math.PI * 2); c.stroke();
-    c.fillStyle = '#ffd24a'; outline(c, 3); c.beginPath(); c.arc(48, 56, 10, 0, Math.PI * 2); c.fill(); c.stroke();
+    c.strokeStyle = INK; c.lineWidth = 14; c.lineCap = 'round';
+    c.beginPath(); c.arc(48, 50, 34, -Math.PI * 0.35, Math.PI * 1.45); c.stroke();
+    c.strokeStyle = '#7dffb0'; c.lineWidth = 8;
+    c.beginPath(); c.arc(48, 50, 34, -Math.PI * 0.35, Math.PI * 1.45); c.stroke();
+    const a = -Math.PI * 0.35, hx = 48 + 34 * Math.cos(a), hy = 50 + 34 * Math.sin(a);
+    c.fillStyle = '#7dffb0'; outline(c, 3);
+    c.beginPath(); c.moveTo(hx + 14, hy + 2); c.lineTo(hx - 8, hy - 12); c.lineTo(hx - 6, hy + 14); c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = grad(c, 30, 72, '#ff8a9a', '#d8183a'); outline(c, 3);
+    c.beginPath(); c.moveTo(48, 70); c.bezierCurveTo(26, 56, 26, 36, 38, 35); c.bezierCurveTo(44, 34, 48, 39, 48, 42);
+    c.bezierCurveTo(48, 39, 52, 34, 58, 35); c.bezierCurveTo(70, 36, 70, 56, 48, 70); c.fill(); c.stroke();
   },
   nest: (c) => {
     // an alien nest: a glowing egg in a crown of spines

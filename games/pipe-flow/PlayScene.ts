@@ -327,7 +327,8 @@ export class PlayScene extends ArcadeScene {
     this.phase = 'flow';
     this.flowBtn.setVisible(false);
     this.earlySecs = early ? Math.floor(this.countdown) : 0;
-    if (this.earlySecs > 0) popup(this, 360, 200, `${t('earlyBonus')} +${this.earlySecs * 10 * this.level}`, '#3ee6ff', 22);
+    // the early bonus is only paid when the water reaches the drain (success): say so now
+    if (this.earlySecs > 0) popup(this, 360, 200, t('earlyPending', { n: this.earlySecs * 10 * this.level }), '#3ee6ff', 18);
     this.countdown = 0;
     this.flowAcc = this.flowStep * 0.6;
     this.srcStub.setTexture('pf-water-straight');
@@ -404,6 +405,7 @@ export class PlayScene extends ArcadeScene {
     const dx = this.x0 + this.cd * this.cell + this.cell / 2, yb = this.y0 + this.rows * this.cell;
     for (let k = 0; k < 5; k++) this.time.delayedCall(k * 120, () => burst(this, dx, yb + this.cell * 0.5, [0x3ee6ff, 0xffffff, 0x5dff7a], 20, 360));
     this.addScore(bonus, 360, 640);
+    if (this.earlySecs > 0) popup(this, 360, 720, `${t('earlyBonus')} +${this.earlySecs * 10 * this.level}`, '#5dff7a', 22);
     const band = this.add.rectangle(360, 620, 720, 150, 0x000000, 0.75).setDepth(29);
     const msg = txt(this, 360, 600, t('levelClear'), { title: true, size: 38, color: '#5dff7a' }).setDepth(30).setScale(0);
     const sub = txt(this, 360, 656, `${t('pipes')}: ${filled}`, { size: 28, color: '#ffd23f' }).setDepth(30);
@@ -426,6 +428,7 @@ export class PlayScene extends ArcadeScene {
     const band = this.add.rectangle(360, 620, 720, 130, 0x000000, 0.75).setDepth(29);
     const msg = txt(this, 360, 620, t('blocked'), { title: true, size: 34, color: '#ec3013' }).setDepth(30).setScale(0);
     this.tweens.add({ targets: msg, scale: 1, duration: 360, ease: 'Back.easeOut' });
+    if (this.earlySecs > 0) popup(this, 360, 700, t('earlyLost'), '#ec3013', 18);
     if (this.lives <= 0) { this.phase = 'over'; this.endGame({ delay: 1600 }); return; }
     this.time.delayedCall(2000, () => {
       band.destroy(); msg.destroy();

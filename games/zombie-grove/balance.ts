@@ -1,8 +1,8 @@
 // Headless balance check: the autopilot plays whole nights on the pure simulation.
 // Run: npx tsx games/zombie-grove/balance.ts [runs] [--skill=good|casual] [--mode=easy|normal]
-//        [--meta=none|old|full|curse] [--hero=survivor|ranger|…] [--from=seed offset]
+//        [--meta=none|first|old|full|curse] [--hero=survivor|ranger|…] [--from=seed offset]
 //   old: the 1.0 camp (its seven upgrades at their top); full: every upgrade of 1.1 at its top;
-//   curse: the full camp with the Curse at its top.
+//   curse: the full camp with the Curse at its top; first: no camp on the gentler first night (no dawn seen yet).
 //   reports, per difficulty, skill and camp: survival time, win rate, level reached, kills, coins,
 //   what killed the survivor most often and which weapons did the damage.
 import { Sim, seeded } from './sim';
@@ -43,6 +43,8 @@ if (proc?.argv[1]?.endsWith('balance.ts')) {
   const hero = (opt('hero') ?? 'survivor') as HeroId;
   const all: Record<string, [string, MetaFx]> = {
     none: ['no camp', { ...NO_META, hero, weapons: hero === 'survivor' ? NO_META.weapons : NO_META.weapons }],
+    // a brand-new player's first night: no camp, the gentler first-night grove (FIRST_NIGHT)
+    first: ['1st night', { ...NO_META, hero, firstNight: true }],
     old: ['1.0 camp', { ...oldFullMeta(), hero }],
     full: ['full camp', fullMeta(hero)],
     curse: ['full+curse', fullMeta(hero, 3)],

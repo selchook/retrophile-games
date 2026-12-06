@@ -11,7 +11,7 @@ won_flag: sometimes
 levels: 3 maps of 12, 14 and 15 waves
 session: 8–12 min per map; a full three-map run about 30–40 min
 score: Kills, wave-clear bonuses, early wave calls and a clear bonus per map, summed over the run.
-issues: 2
+issues: 0
 ---
 
 # Crystal Keep — game design document
@@ -114,7 +114,7 @@ The rules are the pure simulation `sim.ts`, shared with the autopilot bot (`bot.
   unlock the next map. Crystal Shards per cleared map: `ceil((2 + map index + 2 × stars) × (Easy ½))`
   plus one per star above the old record, +25% with Shard Hunter (`meta.ts:149-152`). The Talent board
   (`meta.ts:25-38`, 73 Shards in all): Treasury I and II (+10 gold each), +2 lives, Shard Hunter;
-  Frost Nova, Lightning Storm, a third power slot, Reinforcements; Focus (cooldowns ×0.92), an extra
+  Frost Nova, Lightning Storm, a third power slot, Reinforcements; Focus (cooldowns ×0.9, the −10% its card shows), an extra
   reroll, Fortune, four-card drafts. A reset refunds everything.
 
 ## Scoring and records
@@ -152,8 +152,4 @@ sounds; the core's `stage1` play track plus select and boss music. No platform c
 
 ## Open questions and issues
 
-1. The Focus talent says "Power cooldowns −10%" (`games/crystal-keep/strings.ts:179`, `377`), but the
-   code applies ×0.92, an 8% cut (`games/crystal-keep/meta.ts:132`).
-2. The guide calls the third map "Snowy Pass" (`games/crystal-keep/guide.json`, about), while the game
-   shows "Frozen Pass" (`games/crystal-keep/strings.ts:230`). `docs/GAMES.md:30` also still describes the
-   game as portrait, but `game.json` is adaptive.
+None found.

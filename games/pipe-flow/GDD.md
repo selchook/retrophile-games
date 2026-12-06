@@ -11,7 +11,7 @@ won_flag: never
 levels: endless (generated grids, 5×5 growing to 7×9 from level 6)
 session: 5–8 min (about 30–50 s per grid; most runs end around level 8–12)
 score: 10 × level per filled pipe, 250 × level per cleared level, 10 × level per second left when opening the water early.
-issues: 1
+issues: 0
 ---
 
 # Pipe Flow — game design document
@@ -60,16 +60,16 @@ higher best score, mostly from reaching higher levels and opening the water earl
   crosses included. Open ends only leak (a splash, no penalty). Pipes can be rotated during the flow
   until they fill.
 - **Stall:** if the source pipe does not open upward, or no new pipe fills for 3 consecutive steps,
-  the level fails: "WATER BLOCKED!" and −1 life (`PlayScene.ts:352-384`, `PlayScene.ts:419-434`).
+  the level fails: "WATER BLOCKED!" and −1 life (`PlayScene.ts:353-385`, `PlayScene.ts:421-437`).
   A fresh grid of the same level follows.
 - **Lives:** 3, no way to earn more.
 
 ## How a round ends
 
 - **Loss:** a grid fails with no lives left: `endGame({ delay: 1600 })` at
-  `games/pipe-flow/PlayScene.ts:429`. No `win` and no title, so `win = false` and the result screen
+  `games/pipe-flow/PlayScene.ts:432`. No `win` and no title, so `win = false` and the result screen
   shows "GAME OVER" / "OYUN BİTTİ" (after the "WATER BLOCKED!" band).
-- **Win:** none. Reaching the drain (`success()`, `PlayScene.ts:397`) shows "LEVEL CLEAR!" and builds
+- **Win:** none. Reaching the drain (`success()`, `PlayScene.ts:398`) shows "LEVEL CLEAR!" and builds
   the next level after 2.3 s; levels never run out. The game is endless.
 - **Other:** quitting from the pause menu returns to the menu without a result screen.
 
@@ -86,7 +86,10 @@ No menu difficulty, no saved progress.
 
 - Each pipe the water fills: 10 × level, branches included (`PlayScene.ts:349`).
 - Level cleared: 250 × level, plus the early bonus of 10 × level per whole second left on the
-  countdown when FLOW NOW (or F / Enter) was pressed (`PlayScene.ts:329`, `PlayScene.ts:401`).
+  countdown when FLOW NOW (or F / Enter) was pressed (`PlayScene.ts:329`, `PlayScene.ts:402`). The
+  early bonus is paid with the clear: opening the water pops "EARLY BONUS +N AT THE DRAIN" as a
+  promise (`PlayScene.ts:331`), the clear pops "EARLY BONUS +N" as it is paid (`PlayScene.ts:408`),
+  and a failed level pops "EARLY BONUS LOST" (`PlayScene.ts:431`).
 
 The run total is the score sent to ayvago.com, higher is better.
 
@@ -115,6 +118,4 @@ No platform character.
 
 ## Open questions and issues
 
-1. Pressing FLOW NOW pops "EARLY BONUS +N" at once (`PlayScene.ts:330`), but the bonus is only added
-   when the water reaches the drain (`PlayScene.ts:401`). If the level then fails, the shown points
-   never arrive, which reads as a broken promise; either label it as pending or pay it on opening.
+None found.

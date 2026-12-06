@@ -11,7 +11,7 @@ won_flag: sometimes
 levels: 6 quests on one hand-made 11 x 17 hex map, then the endless rift and New Game+ cycles
 session: 6–12 min per journey (one boss chapter); the whole campaign about 20–35 min on Normal
 score: The renown this journey earned (the campaign's saved renown grows across journeys; only this session's part is sent): battle XP + half the gold, quests 200–1500, bosses 400 x (1 + cycle), camps 80, rift floors.
-issues: 1
+issues: 0
 ---
 
 # Hex Realm — game design document
@@ -51,7 +51,7 @@ resting. Over many sessions: grow the realm's renown; each session's score is th
 ## Rules and mechanics
 
 - **Classes** (`defs.ts:34`, `:125-237`): Warrior (sword and shield, 150 HP), Rogue (twin daggers),
-  Ranger (bow), Monk (fists), Cleric (holy staff), Wizard (staff and spells). Each has three
+  Ranger (bow), Brawler (fists; internal id `monk`), Sage (a staff of light; internal id `cleric`), Wizard (staff and spells). Each has three
   combos (`defs.ts:37-40`): A, the blade chain (tap ATTACK); B, the heavy chain (tap, tap, hold: a
   charged finisher with armour while it charges, 0.35 s charge); C, the dash strike (ATTACK within
   0.45 s after a roll). Out of combat ATTACK is a single swing (`battle.ts:14-17`). Two skills per
@@ -59,8 +59,8 @@ resting. Over many sessions: grow the realm's renown; each session's score is th
   Wizard). The class is chosen after PLAY on the first run and can be changed at the inn.
 - **Dodge** (`defs.ts:256`): 4.4 m in 0.42 s, 0.36 s of i-frames, 0.75 s cooldown. Rolling through a
   blow inside the i-frames is a perfect dodge: a short slow motion and a critical next hit.
-- **Foes** (`defs.ts:294-308`): bandit, archer, skeleton, ghoul (lunges), brute (slams), acolyte
-  (heals), knight (shield; break it with the heavy finisher or hit from the side), cultist (fire);
+- **Foes** (`defs.ts:294-308`): bandit, archer, skeleton, ghoul (lunges), brute (slams), apprentice
+  (internal id `acolyte`; heals), knight (shield; break it with the heavy finisher or hit from the side), shadow mage (internal id `cultist`; fire);
   mini-bosses Chief Rask (farm), the Bone Warden (fort), Captain Vale (port); bosses Grukk the Mine
   Troll, Morvane the Dark, Lord Varek with phases. Every blow that can hurt is shown first as a red
   zone that fills up. Foe health scales x(1 + 0.46 per level), damage x(1 + 0.21 per level).
@@ -89,15 +89,17 @@ resting. Over many sessions: grow the realm's renown; each session's score is th
 
 ## How a round ends
 
-A round is one journey. Every end goes through `summary()` (`PlayScene.ts:1368-1408`), a card with
+A round is one journey. Every end goes through `summary()` (`PlayScene.ts:1369-1409`), a card with
 the renown this journey earned, the level, kills and gold, and then `finishSession()`, which sets the
 score to the journey's renown and calls `endGame({ win: this.summaryWin, banked: this.summaryBanked,
-title })` at `games/hex-realm/PlayScene.ts:1419`.
+title })` at `games/hex-realm/PlayScene.ts:1420`.
 
-- **Win, chapter:** a won fight in which Grukk or Morvane died (`PlayScene.ts:1335`); title
+- **Win, chapter:** a won fight in which Grukk or Morvane died (`PlayScene.ts:1336`); title
   CHAPTER COMPLETE! (BÖLÜM TAMAM!), `win: true`.
 - **Win, campaign:** a won fight in which Lord Varek died; title THE REALM IS SAVED! (DİYAR
-  KURTULDU!), `win: true`. The same titles follow the troll, mage and lord on rift boss floors.
+  KURTULDU!), `win: true`.
+- **Win, rift:** a won rift boss floor (the troll, mage or lord again, `PlayScene.ts:1336`); title
+  THE RIFT CLOSES (YARIK KAPANDI), `win: true`.
 - **Banked, rest (not a win):** END THE DAY at the inn (`PlayScene.ts:993`, `summary('restTitle',
   true, undefined, true)`); title JOURNEY SAVED (YOLCULUK KAYDEDİLDİ), `banked: true`: the journey's
   renown is sent with `won: false`, the result screen is dressed like a win (colour, jingle).
@@ -124,7 +126,7 @@ The campaign's renown is saved and never goes down (`campaign.ts:576-640`): won 
 the gold (x1.2 with the Glory card), a lost fight its XP, quests 200 / 600 / 300 / 300 / 900 / 1500,
 each boss 400 x (1 + cycle), each camp 80, each rift floor 120 x ceil(floor / 2). The score of a
 session is the renown **this journey** earned: the saved renown minus what it held when the journey
-began (`journeyRenown()`, `PlayScene.ts:1426-1428`; the HUD, the summary's "Renown earned" line and
+began (`journeyRenown()`, `PlayScene.ts:1427-1429`; the HUD, the summary's "Renown earned" line and
 GHA_END all show it), so a session never re-sends the renown of earlier sessions. Quests, camps and
 bosses pay once per cycle and a cleared place cannot be entered again (`campaign.ts:513-520`); rift
 floors only go up. Higher is better.
@@ -156,7 +158,4 @@ Quaternius model).
 
 ## Open questions and issues
 
-1. The rift's own ending is dead. `riftTitle` (THE RIFT CLOSES / YARIK KAPANDI, `strings.ts:126`,
-   `:361`) is only baked (`PlayScene.ts:129`) and never shown; rift boss floors set `out.boss`
-   (`campaign.ts:627-629`) and end with CHAPTER COMPLETE! or a second THE REALM IS SAVED!
-   (`PlayScene.ts:1335`).
+None found.

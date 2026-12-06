@@ -236,7 +236,9 @@ export class PlayScene extends ArcadeScene {
     // a run left through the pause menu still banks what it earned
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { if (!this.banked && this.sim.time > 20) this.bankCoins(); this.view.dispose(); });
     playMusic(this, 'level3');
-    banner(this, 400, t('nightFalls'), t('surviveDawn'), { color: '#ffb27a', hold: 1.6 });
+    // until the first dawn the night is the gentler first night (FIRST_NIGHT, defs.ts), and says so
+    const first = !!this.sim.meta.firstNight;
+    banner(this, 400, t('nightFalls'), t(first ? 'surviveDawnFirst' : 'surviveDawn'), { color: '#ffb27a', hold: first ? 2.4 : 1.6 });
     // a hero who starts with an automatic weapon (the Medic's shields, the Scout's robot) hears that
     // the ATTACK button wakes up with the first weapon card
     const auto = !this.sim.weapons.some((w) => isManual(w.id));

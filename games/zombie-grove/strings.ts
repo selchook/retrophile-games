@@ -46,7 +46,7 @@ const tr: S = {
   z_goo: 'Balçık', z_blast: 'Patlama',
   // HUD and banners
   hudLv: 'Sv {n}', warning: 'DİKKAT', bossComing: 'geliyor!', horde: 'SÜRÜ GELİYOR!', nightFalls: 'GECE ÇÖKÜYOR',
-  surviveDawn: 'Şafağa kadar hayatta kal!', dawn: 'ŞAFAK SÖKTÜ!', dawnSub: 'Güneş sürüyü yakıyor', bossDown: '{name} yenildi!',
+  surviveDawn: 'Şafağa kadar hayatta kal!', surviveDawnFirst: 'İlk gece: ilk şafağını görene dek sürü daha zayıf', dawn: 'ŞAFAK SÖKTÜ!', dawnSub: 'Güneş sürüyü yakıyor', bossDown: '{name} yenildi!',
   evolution: 'EVRİM!', levelUp: 'SEVİYE {n}', offerPlus: '+1 KART', cardsWaiting: 'Kartlar bekliyor!', lowHp: 'Can azaldı!',
   secondWind: 'İKİNCİ NEFES!', chest: 'SANDIK!', coinsPlus: '+{n} altın', rage: 'Kral öfkelendi!', healed: '+{n} can', magnetOn: 'Mıknatıs!',
   lastMinute: 'SON DAKİKA!',
@@ -165,7 +165,7 @@ const en: S = {
   z_brute: 'Bog Brute', z_matron: 'Goo Mother', z_knight: 'Fallen Knight', z_king: 'The Rot King',
   z_goo: 'Goo', z_blast: 'A blast',
   hudLv: 'Lv {n}', warning: 'WARNING', bossComing: 'is coming!', horde: 'HORDE INCOMING!', nightFalls: 'NIGHT FALLS',
-  surviveDawn: 'Survive until dawn!', dawn: 'DAWN!', dawnSub: 'The sun burns the horde away', bossDown: '{name} is down!',
+  surviveDawn: 'Survive until dawn!', surviveDawnFirst: 'First night: the horde is weaker until your first dawn', dawn: 'DAWN!', dawnSub: 'The sun burns the horde away', bossDown: '{name} is down!',
   evolution: 'EVOLUTION!', levelUp: 'LEVEL {n}', offerPlus: '+1 CARD', cardsWaiting: 'Cards waiting!', lowHp: 'Low health!',
   secondWind: 'SECOND WIND!', chest: 'CHEST!', coinsPlus: '+{n} coins', rage: 'The King is enraged!', healed: '+{n} health', magnetOn: 'Magnet!',
   lastMinute: 'LAST MINUTE!',

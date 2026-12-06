@@ -1,5 +1,5 @@
 // Ultimate Tic-Tac-Toe, solo: the run ends when the third round is lost (finish() -> endGame at
-// games/ultimate-tictactoe/PlayScene.ts:411); solo has no win. On the last life a late position is
+// games/ultimate-tictactoe/PlayScene.ts:441); solo has no win. On the last life a late position is
 // set up: O holds the two top-left big boards and two in a row on the top-right one; the player (X)
 // must play the last cell of the middle-right board, which sends the CPU to the top-right board,
 // where its own search completes the big line.

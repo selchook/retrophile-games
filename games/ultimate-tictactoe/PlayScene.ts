@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { ArcadeScene, burst, shake, flash, popup, txt, t, rng, net, isEasy, HudChip, hudChip, HUD_ROW_Y, HUD_ROW2_Y, HUD_GAP } from '@core';
 import { State, newState, play, legal, isLegal, winLine, Mcts, LEVELS, EASY_LEVELS, tactical, type AiLevel } from './rules';
+import { think, nextToken } from './ai-client';
 
 // Board layout (720 x 1280 world)
 const BX = 15, BY = 280;          // top-left of the big board
@@ -8,8 +9,12 @@ const SB = 222, GAP = 12;         // small board size and the gap between small 
 const CELL = SB / 3;              // 74 px cells
 const MARK = 54;
 const X_COL = 0xff4fa3, O_COL = 0x3ee6ff;
-/** Longest the AI thinks per move (wall time, ms). */
+/** Fallback only (no Web Worker): longest the frame-sliced main-thread search thinks per move (wall time, ms). */
 const AI_WALL_MS = 950;
+/** The rival never answers faster than this (ms), so its move reads as a move. */
+const AI_MIN_MS = 450;
+/** The worker's answer when the search has to run on the main thread instead. */
+const SLICED = -2;
 
 type Turn = 'player' | 'ai' | 'busy';
 interface MoveMsg { i: number; n: number }
@@ -61,6 +66,8 @@ export class PlayScene extends ArcadeScene {
   private mcts: Mcts | null = null;
   private aiAt = 0;
   private dots = 0;
+  /** Id of the AI request this turn waits for (answers to older ones are dropped). */
+  private aiToken = 0;
 
   createGame(): void {
     const { width } = this.scale;
@@ -71,7 +78,7 @@ export class PlayScene extends ArcadeScene {
     this.level = 0; this.lives = 3; this.streak = 0; this.round = 0; this.myMoves = 0;
     this.levels = isEasy() ? EASY_LEVELS : LEVELS;
     this.online = net.active; this.mine = 1; this.moveNo = 0; this.inbox = [];
-    this.mcts = null; this.aiAt = 0; this.dots = 0;
+    this.mcts = null; this.aiAt = 0; this.dots = 0; this.aiToken = 0;
     this.useHud = !this.online;
     this.cameras.main.setBackgroundColor('#12102a');
     makeMarkTextures(this);
@@ -264,7 +271,7 @@ export class PlayScene extends ArcadeScene {
       this.status.setText(this.online ? t('theirTurn') : t('aiTurn')).setColor('#a9a3d8');
       this.status.setIcon(this.mine === 1 ? 'ut-o' : 'ut-x', undefined, 28);
       if (this.online) this.takeRemote();
-      else { this.mcts = new Mcts(this.cloneState()); this.aiAt = this.time.now; }
+      else this.aiMove();
     }
   }
 
@@ -303,13 +310,36 @@ export class PlayScene extends ArcadeScene {
     return this.levels[Math.min(this.level, this.levels.length - 1)];
   }
 
-  private aiChoose(): void {
-    if (!this.mcts || this.isOver || this.turn !== 'ai') return;
+  /**
+   * Solo: the rival's turn. The search runs for the level's whole budget in a Web Worker
+   * (`ai-worker.ts`), off the frame, so Tough, Expert and Grandmaster really think 0.65, 1 and 1.5 s;
+   * without a worker it falls back to the frame-sliced search in updateGame.
+   */
+  private aiMove(): void {
+    const token = (this.aiToken = nextToken());
+    const lvl = this.ai(), t0 = this.time.now, s = this.st;
+    this.aiAt = t0;
+    const req = { cells: Array.from(s.cells), macro: Array.from(s.macro), next: s.next, turn: s.turn, ms: lvl.ms };
+    think<number>(req, () => SLICED, lvl.ms + 2000).then((m) => {
+      if (token !== this.aiToken || (!this.sys.isActive() && !this.sys.isPaused())) return;
+      if (this.isOver || this.turn !== 'ai') return;
+      if (m === SLICED) { this.mcts = new Mcts(this.cloneState()); this.aiAt = this.time.now; return; }
+      this.time.delayedCall(Math.max(0, AI_MIN_MS - (this.time.now - t0)), () => {
+        if (token !== this.aiToken || this.isOver || this.turn !== 'ai') return;
+        this.aiChoose(typeof m === 'number' && isLegal(this.st, m) ? m : -1);
+      });
+    });
+  }
+
+  /** Plays the rival's move: a round-winning move first, else the search's pick (`searched`, or the sliced search's). */
+  private aiChoose(searched = -1): void {
+    if (this.isOver || this.turn !== 'ai') return;
     const lvl = this.ai();
     let m = tactical(this.st);
-    if (m < 0) m = this.mcts.best();
+    if (m < 0) m = searched >= 0 ? searched : this.mcts ? this.mcts.best() : -1;
+    if (m < 0) m = rng.pick(legal(this.st)) ?? -1;
     if (lvl.slip && rng.chance(lvl.slip)) m = rng.pick(legal(this.st));
-    this.mcts = null;
+    this.mcts = null; this.aiAt = 0;
     if (m < 0) return;
     this.place(m);
   }
@@ -430,13 +460,15 @@ export class PlayScene extends ArcadeScene {
   }
 
   updateGame(time: number): void {
-    if (this.mcts && this.turn === 'ai' && !this.online) {
-      const lvl = this.ai();
-      // the search runs in slices of a frame; the top levels also stop at AI_WALL_MS of wall
-      // time, so a slow phone answers in about a second with a shallower search
-      const waited = time - this.aiAt;
-      if (this.mcts.spent < lvl.ms && waited < AI_WALL_MS) this.mcts.run(Math.min(12, lvl.ms - this.mcts.spent));
-      else if (waited > 450) this.aiChoose();
+    if (this.aiAt && this.turn === 'ai' && !this.online) {
+      if (this.mcts) {
+        // fallback without a worker: the search runs in slices of a frame and stops at AI_WALL_MS
+        // of wall time, so the top levels are cut short here
+        const lvl = this.ai();
+        const waited = time - this.aiAt;
+        if (this.mcts.spent < lvl.ms && waited < AI_WALL_MS) this.mcts.run(Math.min(12, lvl.ms - this.mcts.spent));
+        else if (waited > AI_MIN_MS) this.aiChoose();
+      }
       const d = Math.floor((time - this.aiAt) / 300) % 4;
       if (d !== this.dots) { this.dots = d; this.status.setText(t('aiTurn') + '.'.repeat(d), false); }
     }

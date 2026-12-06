@@ -15,6 +15,8 @@ const TW = 120;
 const TH = 156;
 /** Online match board: 4×6 = 12 pairs, the same deck on both screens (seeded). */
 const ONLINE_GRID: [number, number] = [4, 6];
+/** Online: seconds the player on turn has for each card flip before their game flips a random card. */
+const TURN_TIME = 15;
 
 /** Online flip message: card index + flip number (guards against stale messages after a rematch). */
 interface FlipMsg { i: number; n: number }
@@ -98,6 +100,9 @@ export class PlayScene extends ArcadeScene {
   private pairsBy: [number, number] = [0, 0];
   private flipNo = 0;
   private turnChip!: HudChip;
+  private turnLeft = TURN_TIME;       // online: seconds left for the next flip
+  /** Counts boards dealt: the deal and peek timers of an older board do nothing. */
+  private gen = 0;
 
   createGame(): void {
     makeCardTextures(this);
@@ -105,7 +110,7 @@ export class PlayScene extends ArcadeScene {
     this.moves = 0; this.matched = 0; this.combo = 0; this.cursor = 0; this.showCursor = false; this.banner = [];
     this.lastTick = 0;
     this.online = net.active;
-    this.turn = this.online ? net.starter : 0; this.pairsBy = [0, 0]; this.flipNo = 0;
+    this.turn = this.online ? net.starter : 0; this.pairsBy = [0, 0]; this.flipNo = 0; this.turnLeft = TURN_TIME;
     this.useHud = !this.online;
 
     // the clock: a bar and the seconds left in a chip on the second HUD row
@@ -119,8 +124,9 @@ export class PlayScene extends ArcadeScene {
 
     this.turnChip = hudChip(this, 360, HUD_ROW_Y, { align: 'center', text: '', color: '#ffd23f' }).setVisible(false);
     if (this.online) {
-      // no clock online: the top row shows whose turn it is, the second the pair count
-      this.timeChip.setVisible(false);
+      // online: the top row shows whose turn it is, the second the pair count, and the clock chip
+      // moves under the board as the turn clock (TURN_TIME per flip)
+      this.timeChip.setAnchor(360, 1215).setVisible(false);
       this.infoChip.setAnchor(360, HUD_ROW2_Y);
       net.onScene(this, 'flip', (d: FlipMsg) => this.remoteFlip(d));
     }
@@ -135,6 +141,7 @@ export class PlayScene extends ArcadeScene {
     this.banner = [];
     this.cards = []; this.open = []; this.pendingBack = []; this.backTimer?.remove(); this.backTimer = undefined;
     this.moves = 0; this.matched = 0; this.combo = 0;
+    const gen = ++this.gen;
     const [cols, rows] = this.online ? ONLINE_GRID : GRIDS[Math.min(this.level - 1, GRIDS.length - 1)];
     this.cols = cols; this.rows = rows;
     const pairs = (cols * rows) / 2;
@@ -182,7 +189,7 @@ export class PlayScene extends ArcadeScene {
       this.phase = 'preview';
       this.setInfo('');
       this.time.delayedCall(deck.length * 25 + 400, () => {
-        if (this.phase !== 'preview') return;
+        if (gen !== this.gen || this.phase !== 'preview') return;
         this.phase = 'play';
         this.updateHud();
         this.announceTurn();
@@ -198,15 +205,17 @@ export class PlayScene extends ArcadeScene {
     this.setInfo('');
     this.tweens.add({ targets: msg, scale: { from: 1.15, to: 0.95 }, duration: 300, yoyo: true, repeat: -1 });
     this.time.delayedCall(dealT, () => {
+      if (gen !== this.gen) return;
       this.cards.forEach((c, k) => this.time.delayedCall(k * 12, () => this.flip(c, true, false)));
       this.sfx('deal', { volume: 0.6 });
     });
     this.time.delayedCall(dealT + peek, () => {
       msg.destroy();
+      if (gen !== this.gen) return;
       this.cards.forEach((c) => this.flip(c, false, false));
       this.sfx('flipback', { volume: 0.5 });
       this.time.delayedCall(250, () => {
-        if (this.phase !== 'preview') return;
+        if (gen !== this.gen || this.phase !== 'preview') return;
         this.phase = 'play';
         this.updateHud();
       });
@@ -214,6 +223,7 @@ export class PlayScene extends ArcadeScene {
   }
 
   private flip(card: Card, up: boolean, sound = true): void {
+    if (!card.c.scene) return;   // a card of a board that was dealt away
     if (card.up === up && !card.busy) return;
     card.up = up;
     card.busy = true;
@@ -258,6 +268,7 @@ export class PlayScene extends ArcadeScene {
 
   private reveal(card: Card): void {
     this.flipNo++;
+    if (this.online) { this.turnLeft = TURN_TIME; this.lastTick = 0; }
     this.flip(card, true);
     this.open.push(card);
     if (this.open.length === 2) {
@@ -325,6 +336,8 @@ export class PlayScene extends ArcadeScene {
   private announceTurn(): void {
     if (!this.online || this.phase !== 'play') return;
     const mine = this.turn === net.seat;
+    this.turnLeft = TURN_TIME; this.lastTick = 0;
+    this.timeChip.setVisible(true);
     if (!mine) { this.showCursor = false; this.cursorBox.setVisible(false); }
     this.turnChip.setText(mine ? t('yourTurn') : t('theirTurn')).setTextColor(mine ? '#5dff7a' : '#ff8a7a').setVisible(true);
     this.tweens.add({ targets: this.turnChip, scale: { from: 1.3, to: 1 }, duration: 260, ease: 'Back.easeOut' });
@@ -338,6 +351,7 @@ export class PlayScene extends ArcadeScene {
     const me = this.pairsBy[net.seat], them = this.pairsBy[net.seat === 0 ? 1 : 0];
     const win = me > them, title = win ? t('youWin') : me < them ? t('youLose') : t('draw');
     this.turnChip.setText('').setVisible(false);
+    this.timeChip.setVisible(false);
     this.sfx(win ? 'clear' : me < them ? 'lose' : 'draw', { volume: 0.6 });
     softFlash(this, win ? 0x5dff7a : me < them ? 0xec3013 : 0xffd23f);
     if (!win) shake(this, 0.01, 250);
@@ -363,11 +377,15 @@ ${clip(net.peerName || t('opponent'), 12)}: ${them} ${t('pairs')}`, { size: 34 }
     softFlash(this, 0x5dff7a);
     this.cards.forEach((c, k) => this.tweens.add({ targets: c.c, angle: 360, duration: 500, delay: k * 18, ease: 'Cubic.easeOut' }));
 
-    const panel = this.add.rectangle(360, 640, 600, 420, 0x0b1424, 0.92).setStrokeStyle(6, 0xffd23f).setDepth(40).setScale(0);
+    const panel = this.add.rectangle(360, 650, 600, 480, 0x0b1424, 0.92).setStrokeStyle(6, 0xffd23f).setDepth(40).setScale(0);
     this.tweens.add({ targets: panel, scale: 1, duration: 300, ease: 'Back.easeOut' });
     const title = txt(this, 360, 500, t('levelClear'), { title: true, size: 34, color: '#5dff7a' }).setDepth(41);
     const lines = txt(this, 360, 740, `${t('moves')}: ${this.moves}\n${t('timeBonus')}: +${timeBonus}\n${t('starBonus')}: +${starBonus}`, { size: 30 }).setDepth(41);
-    this.banner.push(panel, title, lines);
+    // the next board deals 3 s after the clear: say so at the foot of the card
+    const next = txt(this, 360, 850, t('nextLevel'), { size: 24, color: '#9fb3d1' }).setDepth(41).setAlpha(0);
+    this.tweens.add({ targets: next, alpha: 1, delay: 900, duration: 300 });
+    this.tweens.add({ targets: next, alpha: 0.5, delay: 1200, duration: 500, yoyo: true, repeat: -1 });
+    this.banner.push(panel, title, lines, next);
     for (let s = 0; s < 3; s++) {
       const on = s < stars;
       const st = this.add.image(360 + (s - 1) * 120, 610, 'icon-star').setDisplaySize(96, 96).setDepth(41)
@@ -378,6 +396,8 @@ ${clip(net.peerName || t('opponent'), 12)}: ${them} ${t('pairs')}`, { size: 34 }
         if (on) {
           this.sfx('star', { volume: 0.5, detune: s * 200, exact: true });
           burst(this, st.x, st.y, [0xffd23f, 0xffffff], 16, 260);
+          // a three-star board earns a GREAT! cheer over the stars
+          if (s === 2) popup(this, 360, 600, t('great'), '#ffd23f', 30);
         }
       });
     }
@@ -432,7 +452,8 @@ ${clip(net.peerName || t('opponent'), 12)}: ${them} ${t('pairs')}`, { size: 34 }
   }
 
   updateGame(_time: number, delta: number): void {
-    if (this.phase !== 'play' || this.online) return;
+    if (this.online) { this.updateTurnClock(delta); return; }
+    if (this.phase !== 'play') return;
     this.timeLeft -= delta / 1000;
     if (this.timeLeft <= 10 && Math.ceil(this.timeLeft) !== this.lastTick && this.timeLeft > 0) {
       this.lastTick = Math.ceil(this.timeLeft);
@@ -443,6 +464,39 @@ ${clip(net.peerName || t('opponent'), 12)}: ${them} ${t('pairs')}`, { size: 34 }
     this.updateHud();
   }
 
+  /**
+   * Online turn clock (the Tito Tank pattern): both screens count the TURN_TIME the player on turn
+   * has for each flip; when it runs out on that player's own screen, their game flips a random
+   * face-down card for them and sends it like a tap, so a player who stops flipping cannot stall.
+   */
+  private updateTurnClock(delta: number): void {
+    if (this.phase !== 'play' || this.isOver) return;
+    this.turnLeft = Math.max(0, this.turnLeft - delta / 1000);
+    const mine = this.turn === net.seat;
+    if (mine && this.turnLeft <= 5 && this.turnLeft > 0 && Math.ceil(this.turnLeft) !== this.lastTick) {
+      this.lastTick = Math.ceil(this.turnLeft);
+      this.sfx('tick', { volume: 0.45 });
+      this.tweens.add({ targets: this.timeChip, scale: { from: 1.15, to: 1 }, duration: 250 });
+    }
+    this.drawClock(this.turnLeft / TURN_TIME, this.turnLeft, 5);
+    if (mine && this.turnLeft <= 0) {
+      const free = this.cards.filter((c) => !c.done && !c.up && !this.open.includes(c));
+      this.turnLeft = TURN_TIME;
+      if (free.length) this.tap(rng.pick(free));
+    }
+  }
+
+  /** The clock chip: a bar that turns yellow then red, and the whole seconds left. */
+  private drawClock(f: number, secsLeft: number, redAt: number): void {
+    f = Phaser.Math.Clamp(f, 0, 1);
+    const h = 16;
+    this.bar.clear().fillStyle(0x000000, 0.3).fillRoundedRect(-BAR_W / 2, -h / 2, BAR_W, h, h / 2);
+    if (f > 0) this.bar.fillStyle(f > 0.5 ? 0x5dff7a : f > 0.2 ? 0xffd23f : 0xec3013, 1).fillRoundedRect(-BAR_W / 2, -h / 2, Math.max(h, BAR_W * f), h, h / 2);
+    const secs = `${Math.ceil(secsLeft)}s`;
+    if (secs !== this.timeText.text) { this.timeText.setText(secs); this.timeChip.layout(); }
+    this.timeText.setColor(secsLeft <= redAt ? '#ec3013' : '#ffd23f');
+  }
+
   private updateHud(): void {
     if (this.online) {
       const peer = clip(net.peerName || t('opponent'), 10);
@@ -450,13 +504,7 @@ ${clip(net.peerName || t('opponent'), 12)}: ${them} ${t('pairs')}`, { size: 34 }
       return;
     }
     this.hud.setLevel(this.level);
-    const f = Phaser.Math.Clamp(this.timeLeft / this.timeMax, 0, 1);
-    const h = 16;
-    this.bar.clear().fillStyle(0x000000, 0.3).fillRoundedRect(-BAR_W / 2, -h / 2, BAR_W, h, h / 2);
-    if (f > 0) this.bar.fillStyle(f > 0.5 ? 0x5dff7a : f > 0.2 ? 0xffd23f : 0xec3013, 1).fillRoundedRect(-BAR_W / 2, -h / 2, Math.max(h, BAR_W * f), h, h / 2);
-    const secs = `${Math.ceil(this.timeLeft)}s`;
-    if (secs !== this.timeText.text) { this.timeText.setText(secs); this.timeChip.layout(); }
-    this.timeText.setColor(this.timeLeft <= 10 ? '#ec3013' : '#ffd23f');
+    this.drawClock(this.timeLeft / this.timeMax, this.timeLeft, 10);
     if (this.phase === 'play') this.setInfo(`${t('pairs')} ${this.matched}/${this.cards.length / 2}   ${t('moves')} ${this.moves}`);
   }
 

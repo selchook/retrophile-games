@@ -11,7 +11,7 @@ won_flag: sometimes
 levels: 3 matches (quarter-final, semi-final, final)
 session: 3–4 min for a full cup (each shoot-out about 1 min); about 1–1.5 min online
 score: Goals 100 (200 top corner), saves 150, rival misses 50, 300 × match per match won (solo).
-issues: 1
+issues: 0
 ---
 
 # Penalty Kick — game design document
@@ -95,8 +95,8 @@ Nothing is saved between runs; no menu difficulty option. Online has no difficul
 ## Scoring and records
 
 - Your goal: 100, or 200 in a top corner (within 80 px of the bar and 90 px of a post).
-- Your save as keeper: 150. A rival kick that goes wide, over or hits the post: 50 (solo only,
-  `PlayScene.ts:845`).
+- Your save as keeper: 150. A rival kick that goes wide, over or hits the post: 50, solo
+  and online alike (`PlayScene.ts:845`, `PlayScene.ts:1124`).
 - Match won: 300 × match number (solo).
 
 A full cup with no misses scores roughly 3,000–4,500. The total is the score sent to ayvago.com,
@@ -127,6 +127,4 @@ Uses the player's platform character, and the online opponent's character.
 
 ## Open questions and issues
 
-1. A rival kick that goes wide, over or hits the post scores 50 in solo (`PlayScene.ts:845`) but
-   nothing online (`PlayScene.ts:1118-1125` has no such branch). The guide's FAQ lists the 50 points
-   without a solo-only note, so online scores follow a different rule from what the guide says.
+None found.

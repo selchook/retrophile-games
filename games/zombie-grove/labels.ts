@@ -42,7 +42,7 @@ export const BANNERS: Record<string, [string, number]> = {
   nightFalls: ['#ffb27a', 54], pw_nuke: ['#ffe07a', 48], endlessBanner: ['#ff6a7a', 58], evolution: ['#ffd23f', 56],
   rage: ['#ff6a8a', 40], horde: ['#ff8a6a', 46], dawn: ['#ffd27a', 64], secondWind: ['#ffd27a', 54], lastMinute: ['#ff8a6a', 44],
 };
-const SUBS = ['surviveDawn', 'endlessSub', 'dawnSub'];
+const SUBS = ['surviveDawn', 'surviveDawnFirst', 'endlessSub', 'dawnSub'];
 
 /** Paints the Play scene's fixed words ahead (under the intro, and again in create for a new language). */
 export function prebakePlay(scene: Phaser.Scene): void {

@@ -836,6 +836,7 @@ export class Voyage {
         this.addFloat('bottle', c.x - 2, c.z + 1.5);
         this.addFloat('barrel', c.x + 2, c.z - 1.5);
         sim.score += 1500;
+        sim.addPearls(2, c.x, c.z);
       } else if (f.kind === 'sloop') {
         this.addFloat('barrel', c.x - 1, c.z);
         if (this.rnd() < 0.3 + this.sim.shipSt.luck) this.addFloat('bottle', c.x + 1.2, c.z + 1);

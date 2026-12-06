@@ -10,7 +10,7 @@ import { isLandscape } from '@core';
 import { World3D, THREE, model } from '@core/three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Sim, SimEvent, Foe } from './sim';
-import { PLAYER, POWER_COLOR, POWER_IDS, SEA_POWER_COLOR, SAIL, type HeroId, type PowerId } from './defs';
+import { PLAYER, CHARGE, POWER_COLOR, POWER_IDS, SEA_POWER_COLOR, SAIL, type HeroId, type PowerId } from './defs';
 import { PALETTES, shoreAt, groundY, type Layout, type Palette } from './island';
 import { pk, kk, mergeModels, soloGeometry, keepPrograms, kenneyMap, sceneryMaterial, type Placed } from './kit';
 import { Billboards, Particles, Telegraphs, TEX, SHAPE, waterMaterial, setCoast, HealthBars, Wakes, stepBar, swellY, type BarState } from './fx3d';
@@ -644,6 +644,45 @@ export class View {
         if (ev.spin) { this.spinT = 0; this.spinDur = ev.dur * 0.75; }
         break;
       }
+      case 'charge':
+        // the heavy charge: the sword clip held back in a slow wind-up; full: a flash at the hand
+        if (ev.stage === 'start') { this.hero.play('Sword', { once: true, restart: true, speed: 0.22, fade: 0.08 }); this.lastState = 'charge'; }
+        else if (ev.stage === 'full') {
+          const p = sim.p;
+          this.flashes.push({ x: p.x + Math.sin(p.face) * 0.5, y: 1.3, z: p.z + Math.cos(p.face) * 0.5, s: 2.2, t: 0.25, max: 0.25, c: 0xffd23f, kind: 'glow' });
+          P.burst(p.x, 1.2, p.z, 10, 3, [0xffe27a, 0xffffff], 0.35, 0.3, 0.6, 3);
+        }
+        break;
+      case 'finisher': {
+        // each finisher's own impact
+        if (ev.fin === 'cleave') {
+          // the shockwave runs along the sand ahead: a row of dust bursts and rings
+          const ux = Math.sin(ev.face), uz = Math.cos(ev.face);
+          const n = Math.max(3, Math.round(ev.len / 1.1));
+          for (let i = 0; i <= n; i++) {
+            const d = 0.8 + (ev.len - 0.8) * (i / n), x = ev.x + ux * d, z = ev.z + uz * d;
+            this.flashes.push({ x, y: 0.1, z, s: ev.w * 1.3, t: 0.3 + i * 0.03, max: 0.3 + i * 0.03, c: 0xffc080, kind: 'ring' });
+            D.burst(x, 0.2, z, 5, 3.5, [pal.sand, pal.wet, 0xffffff], 0.7, 0.8, 0.45, 1);
+          }
+          this.flashes.push({ x: ev.x + ux * 1.4, y: 0.9, z: ev.z + uz * 1.4, s: 3.2, t: 0.22, max: 0.22, c: 0xffd2a0, kind: 'glow' });
+          this.shake(ev.hit ? 0.45 : 0.25, 0.25);
+        } else if (ev.fin === 'lunge') {
+          this.flashes.push({ x: ev.x, y: 0.1, z: ev.z, s: ev.again ? 5 : 3, t: 0.3, max: 0.3, c: 0x9fe8ff, kind: 'ring' });
+          P.burst(ev.x, 0.8, ev.z, ev.again ? 16 : 8, 5, [0x9fe8ff, 0xffffff], 0.4, 0.35, 0.9, 4);
+          if (ev.hit) this.shake(0.2, 0.12);
+        } else {
+          this.flashes.push({ x: ev.x, y: 0.1, z: ev.z, s: 5.6, t: 0.35, max: 0.35, c: 0xffa83a, kind: 'ring' });
+          if (ev.again) this.swings.push({ a0: sim.p.face, arc: Math.PI * 2, r: 2.7, t: 0, dur: 0.25, spin: true, big: true });
+        }
+        break;
+      }
+      case 'burn':
+        P.burst(ev.x, 0.9, ev.z, 8, 3, [0xffb040, 0xff6a1a, 0xffe27a], 0.4, 0.4, 0.8, 4);
+        break;
+      case 'pearl':
+        this.flashes.push({ x: ev.x, y: 1, z: ev.z, s: 2.4, t: 0.4, max: 0.4, c: 0xc8d4ff, kind: 'glow' });
+        P.burst(ev.x, 1, ev.z, 12, 3, [0xc8d4ff, 0x5a6a9a, 0xffffff], 0.5, 0.4, 0.8, 3);
+        break;
       case 'hit': {
         const fv = this.foes.get(ev.id);
         fv?.fig?.flash();
@@ -1022,7 +1061,7 @@ export class View {
       this.pistol.rotation.set(0, a, 0);
     }
     // fury: the sword arm glows red; the second-wind and post-hit blink
-    h.setGlow(p.powers.fury > 0 ? 0x401008 + (Math.sin(this.time * 12) > 0 ? 0x200000 : 0) : 0);
+    h.setGlow(p.state === 'charge' ? (p.charge >= CHARGE.full ? 0x3a2a00 + (Math.sin(this.time * 20) > 0 ? 0x202000 : 0) : Math.round(0x30 * Math.min(1, p.charge / CHARGE.full)) * 0x10100) : p.powers.fury > 0 ? 0x401008 + (Math.sin(this.time * 12) > 0 ? 0x200000 : 0) : 0);
     h.update(dt);
     this.blinkT -= dt;
     h.root.visible = !(this.blinkT > 0 && p.state !== 'dodge' && !this.heroDead && Math.floor(this.time * 16) % 2 === 0);
@@ -1327,6 +1366,14 @@ export class View {
       }
       if (p.powers.rum > 0 && Math.hypot(p.vx, p.vz) > 2 && Math.random() < dt * 30) this.particles.emit(p.x, 0.5, p.z, 0, 0.4, 0, 0.35, 0.5, 0.1, POWER_COLOR.rum, 2, 0);
       if (p.powers.gold2 > 0 && Math.random() < dt * 6) this.particles.emit(p.x + (Math.random() - 0.5), 2 + Math.random() * 0.3, p.z + (Math.random() - 0.5), 0, 0.6, 0, 0.6, 0.3, 0.05, 0xffd23f, 1, 0);
+      // the heavy charge: a ring on the sand closing in on the hero (gold when full), sparks at the sword hand
+      if (p.state === 'charge') {
+        const k = Math.min(1, p.charge / CHARGE.full);
+        this.rings.add(p.x, 0.06, p.z, 3.6 - k * 1.6, 3.6 - k * 1.6, 0, k >= 1 ? 0xffd23f : 0xffffff, 0.35 + k * 0.45);
+        if (Math.random() < dt * 30) this.particles.emit(p.x + Math.sin(p.face + 0.6) * 0.55, 1.2, p.z + Math.cos(p.face + 0.6) * 0.55, (Math.random() - 0.5) * 0.6, 0.8, (Math.random() - 0.5) * 0.6, 0.3, 0.22, 0.05, k >= 1 ? 0xffd23f : 0xfff0c0, 1, 0);
+      }
+      // the lunge's wake
+      if (p.state === 'attack' && p.stepDef?.fin === 'lunge' && p.t * sim.atkMul < p.stepDef.hit && Math.random() < dt * 40) this.particles.emit(p.x, 0.7, p.z, (Math.random() - 0.5), 0.6, (Math.random() - 0.5), 0.3, 0.3, 0.05, 0x9fe8ff, 1.5, 0);
       if (p.powers.fury > 0 && Math.random() < dt * 14) this.particles.emit(p.x + (Math.random() - 0.5) * 0.8, 0.4 + Math.random(), p.z + (Math.random() - 0.5) * 0.8, 0, 1.2, 0, 0.4, 0.35, 0.05, 0xff4f7b, 1, 0);
     }
     if (this.pf.on) { const q = this.pf.pos, gy2 = groundY(sim.L, q.x, q.z); if (gy2 > -0.2) this.shadows.add(q.x, gy2 + 0.03, q.z, 0.55, 0.55, 0, 0xffffff, 0.55 * Math.max(0.3, 1 - q.y / 5)); }
@@ -1334,6 +1381,8 @@ export class View {
     // foes' shadows, elites' glow, and their health bars
     for (const f of sim.foes) {
       const dead = f.state === 'dead';
+      // burning foes smoulder
+      if (!dead && f.burn > 0 && Math.random() < dt * 18) this.particles.emit(f.x + (Math.random() - 0.5) * 0.6, Math.max(0.3, f.y + 0.6 + Math.random() * 0.8), f.z + (Math.random() - 0.5) * 0.6, 0, 1.4, 0, 0.45, 0.3, 0.05, Math.random() < 0.5 ? 0xff7a2a : 0xffc040, 1, 0);
       if (f.kind === 'tentacle' || f.kind === 'arm' || f.kind === 'head') {
         if (!dead && f.y > -2) this.rings.add(f.bx, this.surf(f.bx, f.bz), f.bz, 2.6, 2.6, 0, 0xe8fbff, 0.35 + Math.sin(t * 3 + f.id) * 0.15);
         if (f.kind === 'head' && f.state === 'open') this.glows.add(f.x, 2.2, f.z, 7, 7, 0, 0xff6ad0, 0.25);

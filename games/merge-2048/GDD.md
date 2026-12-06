@@ -11,7 +11,7 @@ won_flag: sometimes
 levels: endless
 session: 5–20 min (a 2048 tile needs roughly 900–1000 moves; most runs lock up at 256–1024)
 score: The sum of every merged tile's new value (classic 2048 scoring), undone moves subtracted.
-issues: 1
+issues: 0
 ---
 
 # Merge 2048 — game design document
@@ -105,5 +105,4 @@ a new biggest tile from 128 flashes the screen. Fanfare and confetti at 2048. So
 
 ## Open questions and issues
 
-1. The catalogue row in `docs/GAMES.md:218` says "undo once"; the code gives three undos per round
-   (`games/merge-2048/PlayScene.ts:15`). The guide (`guide.json`) correctly says three.
+None found.

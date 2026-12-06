@@ -16,7 +16,7 @@
 //     player may then keep going into an endless night that only gets harder (keepGoing).
 // Everything the view and the sounds need to show is in the state and in `events`.
 import {
-  TUNING, ZOMBIES, ARENA, PLAY_EDGE, PLAYER_SPEED, PLAYER_R, SPAWN_R, BITE_CD, FUSE_R, FUSE, BLAST_R, BLAST_DMG,
+  TUNING, firstNightTuning, ZOMBIES, ARENA, PLAY_EDGE, PLAYER_SPEED, PLAYER_R, SPAWN_R, BITE_CD, FUSE_R, FUSE, BLAST_R, BLAST_DMG,
   SPIT_RANGE, SPIT_CD, GOO_DMG, GOO_SPEED, MINIS, PASSIVE_STEP, MAX_LEVEL, HEROES, isBoss, weaponStats, xpToNext,
   BUFF_IDS, BUFF_TIME, RAGE_K, BOOTS_K, STEW_HP, POWER_DROP, POWER_W, POWER_IDS, ENDLESS, BOSS_KINDS,
   bladeCombo, BLADE_RESET, BLADE_WAVE, isManual, AIM, TAP_BUFFER, TORCH_AHEAD, type BladeKind, type BladeStep,
@@ -167,7 +167,8 @@ const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -
 
 export class Sim {
   readonly mode: Mode;
-  readonly tune: Tuning;
+  /** The mode's tuning (the gentler first night's until the first dawn, then the mode's own). */
+  tune: Tuning;
   readonly rnd: () => number;
   readonly meta: MetaFx;
   time = 0;
@@ -261,7 +262,7 @@ export class Sim {
 
   constructor(mode: Mode, seed: number, meta: MetaFx = NO_META) {
     this.mode = mode;
-    this.tune = TUNING[mode];
+    this.tune = meta.firstNight ? firstNightTuning(TUNING[mode]) : TUNING[mode];
     this.rnd = seeded(seed);
     this.meta = meta;
     this.rushT = 100;
@@ -1635,6 +1636,8 @@ export class Sim {
     if (this.phase !== 'won' || this.endless) return false;
     this.endless = true;
     this.hold = false;
+    // the first night's gentler grove ends with its dawn
+    this.tune = TUNING[this.mode];
     this.phase = 'night';
     this.phaseT = 0;
     this.endlessT0 = this.time;

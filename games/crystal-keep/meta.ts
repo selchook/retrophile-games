@@ -129,7 +129,7 @@ export function talentFx(owned: readonly TalentId[]): TalentFx {
     ...NO_TALENTS,
     gold: (has('gold1') ? TALENT_GOLD : 0) + (has('gold2') ? TALENT_GOLD : 0),
     lives: has('lives') ? 2 : 0,
-    cdK: has('focus') ? 0.92 : 1,
+    cdK: has('focus') ? 0.9 : 1,     // "Power cooldowns −10%"
     draftN: has('wide') ? 4 : 3,
     rerolls: has('reroll') ? 2 : 1,
     luck: has('luck'),

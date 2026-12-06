@@ -11,7 +11,7 @@ won_flag: never
 levels: endless
 session: 1–2 min (waves every 2.5–3 s; most runs end between waves 10 and 30)
 score: 10 per fruit (ice 20, star 50), +40 for a random critical cut, plus 10 × n × (n − 2) for n ≥ 3 fruits in one swipe.
-issues: 1
+issues: 0
 ---
 
 # Fruit Slash — game design document
@@ -41,7 +41,7 @@ beat the best score.
   (`MIN_SPEED`), so a slow drag cuts nothing (and is safe over bombs).
 - **Keyboard:** arrows or W A S D move a visible blade at 1300 px/s; holding Space, Z or Enter slashes
   for up to 0.7 s (`KB_SLASH`), then it must be pressed again. While slashing, the keyboard blade cuts
-  anything within 34 px extra reach, moving or not (`PlayScene.ts:201`, `:358`–`365`). Esc or P pauses.
+  anything within 34 px extra reach, moving or not (`PlayScene.ts:210`, `:367`–`374`). Esc or P pauses.
 
 ## Rules and mechanics
 
@@ -50,34 +50,41 @@ beat the best score.
 - **Fruits** (`art.ts:17`–`26`): melon, orange, apple, lemon, kiwi, plum, 10 points each; the star
   fruit (50) from wave 4 with a 10 % chance per wave; the ice fruit (20) from wave 5 with a 12 % chance
   per wave when no slow-motion is running.
-- **Ice fruit:** slows the game to 45 % speed for 4.5 s with a blue tint (`PlayScene.ts:262`).
-- **Critical:** every cut except the ice fruit has a 10 % chance of +40 (`PlayScene.ts:248`).
+- **Ice fruit:** slows the game to 45 % speed for 4.5 s with a blue tint (`PlayScene.ts:271`).
+- **Critical:** every cut except the ice fruit has a 10 % chance of +40 (`PlayScene.ts:257`).
 - **Bombs** (dark, red glow, sparking fuse): from wave 3, each slot in a wave is a bomb with chance
-  `min(0.3, 0.06 + 0.018 × wave)` (`PlayScene.ts:133`); every wave has at least one fruit.
-- **Waves** (`launchWave`, `PlayScene.ts:127`):
+  `min(0.3, 0.06 + 0.018 × wave) + 0.08 × late` (`PlayScene.ts:142`; `late` under Progression); every wave has at least one fruit.
+- **Waves** (`launchWave`, `PlayScene.ts:136`):
   - normal: `min(8, 1 + floor(0.55 × wave))` items, launched together (0.06 s apart);
   - stream (40 % of waves from wave 3): launched one after another across the board, 0.16–0.34 s apart;
   - FRUIT FRENZY every 6th wave: `min(12, 5 + floor(wave / 3))` fruits, no bombs, with a banner.
   - The next wave starts once at least `max(0.3, 1 − 0.03 × wave)` s have passed and either nothing is
     left in the air or the wave's duration (`max(1, 2.8 − 0.07 × wave)` + launch spread) is over.
-- **Global speed:** the whole simulation runs `1 + min(0.4, 0.018 × wave)` times faster (`PlayScene.ts:339`).
+- **Global speed:** the whole simulation runs `1 + min(0.4, 0.018 × wave) + 0.15 × late` times faster
+  (`PlayScene.ts:348`).
 - **Misses:** an ordinary fruit that falls off the bottom is a miss (a red X, a sound and a small
   shake). Star and ice fruits and bombs never count. Three X marks sit in a chip in the HUD's right slot.
 
 ## How a round ends
 
 - **Loss, bomb:** the blade touches a bomb: everything else on screen pops, a big flash and shake, then
-  `this.endGame({ title: t('boom'), delay: 1500 })` at `games/fruit-slash/PlayScene.ts:299`
+  `this.endGame({ title: t('boom'), delay: 1500 })` at `games/fruit-slash/PlayScene.ts:308`
   ("BOOM!" / "BOMBA!").
 - **Loss, misses:** the third missed fruit: `this.endGame({ title: t('tooManyMiss'), delay: 900 })` at
-  `PlayScene.ts:317` ("3 FRUIT MISSED" / "3 MEYVE KAÇTI").
+  `PlayScene.ts:326` ("3 FRUIT MISSED" / "3 MEYVE KAÇTI").
 - **Win:** none; neither call passes `win`. The game is endless.
 - **Ads:** no `ads` block in `games/fruit-slash/main.ts`, so no continue and no 2× reward.
 
 ## Progression and difficulty
 
 - Wave by wave: more items (up to 8 at wave 13; frenzies up to 12), more bombs (30 % from wave 14),
-  shorter pauses, a faster simulation (×1.4 from wave 23).
+  shorter pauses (floors at waves 24 and 26), a faster simulation (×1.4 at wave 23).
+- **Stage two, from wave 24:** `late = 1 − e^(−(wave − 23) / 8)` (`PlayScene.ts:132`) rises from 0
+  toward 1 (0.12 at wave 24, 0.63 at wave 31, 0.86 at wave 39) and pushes two knobs toward a hard
+  ceiling: bomb chance 30 % → 38 % and simulation speed ×1.4 → ×1.55. Item counts stay capped (8, or
+  12 in a frenzy) and every wave still has at least one fruit, so the board stays readable on a phone;
+  the late game gets harder through faster tosses and more bombs to steer around. Waves 1–23 are
+  unchanged.
 - Waves 1–2 have no bombs; stars from wave 4, ice from wave 5.
 - No difficulty option; nothing saved besides the best score.
 
@@ -85,7 +92,7 @@ beat the best score.
 
 - Each cut fruit: its points (10 / 20 / 50) + 40 on a critical.
 - Combo: n ≥ 3 fruits in one stroke (a stroke ends on release or 0.26 s after its last cut) adds
-  `10 × n × (n − 2)`: 30 for 3, 80 for 4, 150 for 5 (`endStroke`, `PlayScene.ts:212`).
+  `10 × n × (n − 2)`: 30 for 3, 80 for 4, 150 for 5 (`endStroke`, `PlayScene.ts:221`).
 - The running total is the score in GHA_END and the best; higher is better.
 
 ## Modes
@@ -112,6 +119,4 @@ dagger swishes, explosions and power-ups from `oga/junkala-sfx`, Kenney `sfx-imp
 
 ## Open questions and issues
 
-1. **The ramp stops at wave 23.** Item count caps at wave 13, bomb chance at wave 14
-   (`games/fruit-slash/PlayScene.ts:132`–`133`) and the simulation speed at wave 23
-   (`PlayScene.ts:339`); after that waves repeat at the same difficulty.
+None found.

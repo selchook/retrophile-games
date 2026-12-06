@@ -28,7 +28,7 @@ const ENEMY: Record<Kind, { tex: string; top?: string; hp: number; speed: number
   tank: { tex: 'td-tank', top: 'td-tank-t', hp: 200, speed: 40, gold: 16, lives: 2 },
   tank2: { tex: 'td-tank2', top: 'td-tank2-t', hp: 360, speed: 34, gold: 24, lives: 3 },
   plane: { tex: 'td-plane', hp: 75, speed: 92, gold: 12, lives: 1, air: true },
-  boss: { tex: 'td-tank2', top: 'td-tank2-t', hp: 520, speed: 24, gold: 150, lives: 10, scale: 1.6 },
+  boss: { tex: 'td-tank2', top: 'td-tank2-t', hp: 1300, speed: 24, gold: 150, lives: 10, scale: 1.6 }, // ~21,600 at wave 15 (bot-tested)
 };
 
 interface TDef { name: string; base: string; head: string; cost: number; dmg: number; rate: number; range: number; air: boolean; splash: number; shot: string; speed: number; homing: boolean; sfx: string }

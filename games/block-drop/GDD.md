@@ -11,7 +11,7 @@ won_flag: never
 levels: endless
 session: 4–10 min (about 10 lines per level; casual players top out around levels 4–8)
 score: Line clears (100 / 300 / 500 / 800 × level), back-to-back quads ×1.5, combos 50 × combo × level, 1 point per soft-dropped row and 2 per hard-dropped row.
-issues: 1
+issues: 0
 ---
 
 # Block Drop — game design document
@@ -56,10 +56,12 @@ Over many rounds: beat the best score. There is no final level.
 - **Spawn:** column 3, dropped one row at once when there is room (`spawn`, `PlayScene.ts:266`).
 - **Rotation:** SRS wall kicks with the I piece's own table (`KICKS`, `KICKS_I`); a failed rotation
   plays an error sound.
-- **Gravity:** `max(0.03, (0.8 − 0.007 × (level − 1))^(level − 1))` s per row (`gravity`,
-  `PlayScene.ts:605`): 1 s at level 1, about 0.043 s at level 11, capped at 0.03 s from level 12.
-- **Lock delay:** 0.5 s on the ground (the piece pulses); moving or rotating resets it up to 15 times
-  (`touchLock`, `PlayScene.ts:365`).
+- **Gravity:** `max(0.03 − 0.015 × late, (0.8 − 0.007 × (level − 1))^(level − 1))` s per row
+  (`gravity`, `PlayScene.ts:614`): 1 s at level 1, about 0.043 s at level 11, 0.03 s at level 12,
+  then a floor that eases toward 0.015 s (`late`, below).
+- **Lock delay:** `0.5 − 0.2 × late` s on the ground (`lockDelay`, `PlayScene.ts:619`; 0.5 s up to
+  level 12; the piece pulses); moving or rotating resets it up to 15 times (`touchLock`,
+  `PlayScene.ts:365`; lock at `:664`).
 - **Hold:** swap the falling piece with the stored one, once per piece (greyed out until the next lock).
 - **Line clear:** 0.28 s animation with beams and shards, then the rows collapse with a bounce.
 - **Danger:** when the stack is 16 or more rows high an alarm sounds once and the top of the well
@@ -80,8 +82,14 @@ screen shows "GAME OVER" / "OYUN BİTTİ"):
 
 - Level = `floor(lines / 10) + 1` (`PlayScene.ts:466`). Each level speeds up gravity, shows "LEVEL UP!",
   flashes and moves the backdrop and well rim to the next of five colour themes (`art.ts:40`).
-- Gravity is the only thing that ramps; it reaches its fastest at level 12 (0.03 s a row, a piece
-  crosses the well in about 0.6 s). Lock delay stays 0.5 s, so very high levels remain playable.
+- **Stage one, levels 1–12:** only gravity ramps, from 1 s a row to 0.03 s a row at level 12 (a piece
+  crosses the well in about 0.6 s); lock delay stays 0.5 s.
+- **Stage two, from level 13:** `late = 1 − e^(−(level − 12) / 8)` (`PlayScene.ts:610`) rises from 0
+  toward 1 (0.12 at level 13, 0.63 at level 20, 0.86 at level 28). It lowers the gravity floor toward
+  0.015 s a row (0.021 s at level 20) and shortens the lock delay toward 0.3 s (0.37 s at level 20).
+  The ceiling is bounded on purpose: with 15 lock resets and a 0.3 s lock, sliding and spinning a
+  piece on the stack stays possible on touch buttons, so high levels keep getting harder without
+  turning into instant locks. Levels 1–12 are unchanged.
 - No difficulty option, no saved progress besides the best score.
 
 ## Scoring and records
@@ -120,6 +128,4 @@ slot `play: 'stage2'`. No platform character.
 
 ## Open questions and issues
 
-1. **Speed stops ramping at level 12.** `gravity()` is clamped at 0.03 s a row
-   (`games/block-drop/PlayScene.ts:606`) and lock delay never shortens (`PlayScene.ts:650`), so from
-   level 12 the game gets no harder; a skilled player can play for a very long time.
+None found.

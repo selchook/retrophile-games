@@ -52,10 +52,12 @@ launch({
     tr: {
       flowIn: 'SU GELİYOR: {s}', flowing: 'SU AKIYOR!', openNow: 'SUYU AÇ', connected: 'BAĞLANDI!', leak: 'SIZINTI!',
       drained: 'TAMAM!', blocked: 'SU TIKANDI!', earlyBonus: 'ERKEN BONUSU', pipes: 'BORU',
+      earlyPending: 'GİDERE VARINCA +{n} ERKEN BONUSU', earlyLost: 'ERKEN BONUSU KAÇTI',
     },
     en: {
       flowIn: 'WATER IN: {s}', flowing: 'WATER FLOWING!', openNow: 'FLOW NOW', connected: 'CONNECTED!', leak: 'LEAK!',
       drained: 'DONE!', blocked: 'WATER BLOCKED!', earlyBonus: 'EARLY BONUS', pipes: 'PIPES',
+      earlyPending: 'EARLY BONUS +{n} AT THE DRAIN', earlyLost: 'EARLY BONUS LOST',
     },
   },
 });

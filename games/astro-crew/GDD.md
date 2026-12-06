@@ -11,7 +11,7 @@ won_flag: sometimes
 levels: 12 open-world planet missions (4 desert, 4 purple, 2 ice, 2 lava; 3 bosses)
 session: 15–40 min (missions run 3–6 min against 210–300 s pars; a run is usually 3–8 missions with draft and base screens)
 score: Alien, nest and boss kills, fixed rovers and castaways, plus 400 × mission number, 4 per second under par and 250 per star for each mission won in the run.
-issues: 1
+issues: 0
 ---
 
 # Astro Crew — game design document
@@ -81,7 +81,7 @@ an autopilot (`bot.ts`) used for the menu backdrop, store art and the balance ch
 - **Stars** (`stars()`, `sim.ts:1751`): won; won with health (and the dome) at half or more; won
   under par.
 - **Power cards** (`CARDS`, `powers.ts`): 26 cards, 8 common (stack ×3), 8 rare (×2), 6 epic,
-  4 legendary (Nova, Titan Core, Bullet Storm, Guardian Angel). XP to the next level `12 + 11 × (level − 1)`.
+  4 legendary (Nova, Titan Core, Bullet Storm, Second Wind). XP to the next level `12 + 11 × (level − 1)`.
 - **Base modules** (`UPGRADE`, `powers.ts:15`): Hull Dome, Armory, Lab, Thrusters, Solar Panels, Radar,
   Antenna, three ranks each (50–340 crystals); ranks II and III change behaviour (regeneration, a
   once-per-mission revive, piercing, every 6th shot ×3, two skill charges, a roll shockwave and an
@@ -90,8 +90,8 @@ an autopilot (`bot.ts`) used for the menu backdrop, store art and the balance ch
 ## How a round ends
 
 - **Loss, the hero falls:** `sim.ts:994` emits `lose` → `games/astro-crew/PlayScene.ts:902`,
-  `endGame({ title: t('loseHero'), delay: 1700 })`, no `win`: "You fell!" / "Düştün!". Guardian
-  Angel and Hull Dome III can each get the hero back up once first.
+  `endGame({ title: t('loseHero'), delay: 1700 })`, no `win`: "You fell!" / "Düştün!". Second
+  Wind and Hull Dome III can each get the hero back up once first.
 - **Loss, the dome falls** (defend missions): `sim.ts:1293` → same line, "The dome fell!" /
   "Kubbe düştü!".
 - **Win:** mission 12's summary closes → `games/astro-crew/PlayScene.ts:728`,
@@ -151,5 +151,4 @@ animal astronauts).
 
 ## Open questions and issues
 
-1. `docs/GAMES.md:89` describes Astro Crew as landscape (1280 × 720), but `game.json` is
-   `"orientation": "adaptive"` and the game lays out both shapes.
+None found.

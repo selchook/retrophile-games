@@ -1,7 +1,7 @@
 // Skull Isle: the Play scene. Runs the simulation (sim.ts) at a fixed 60 Hz, draws it in 3D
 // (view.ts) under a Phaser HUD, reads the stick, the action buttons and the keys, plays the sounds,
-// banners, hit-stop and damage numbers, runs the short first-run training, opens the dock shop,
-// the boon draft and the sea chart between islands, sails the voyages (the same buttons fire the
+// banners, hit-stop and damage numbers, runs the short first-run training (the three combos
+// included), opens the dock shop, the boon draft (with its reroll) and the sea chart between islands, sails the voyages (the same buttons fire the
 // broadsides and evade; the HUD shows the hull and the way to the island), shows the first-voyage
 // card and the swimming hints, and banks the run's doubloons at the end.
 import Phaser from 'phaser';
@@ -15,14 +15,15 @@ import { INK } from './chart';
 import type { World3D } from '@core/three';
 import { Sim, NO_INPUT, type Input, type SimEvent } from './sim';
 import {
-  DT, PLAYER, FISH_HEAL, POWER_COLOR, TIMED_POWERS, SEA_POWERS, SEA_POWER_COLOR, islandOf,
+  DT, PLAYER, FISH_HEAL, POWER_COLOR, TIMED_POWERS, SEA_POWERS, SEA_POWER_COLOR, CHARGE, FINISHERS, islandOf,
   type Mode, type PowerId, type FoeKind, type HeroId, type TimedPower, type SeaPower, type Route, type SeaKind, type FloatKind,
 } from './defs';
 import { View } from './view';
 import { shorePoint } from './island';
 import { Bot, SKILL } from './bot';
 import { loadMeta, saveMeta, bankRun, type Meta } from './meta';
-import { makeArt, GOLD, powerArt, seaPowerArt, DOUBLOON, SHIP } from './art';
+import { makeArt, GOLD, powerArt, seaPowerArt, DOUBLOON, SHIP, PEARL, BOONS } from './art';
+import { pauseBoons } from './armoury';
 import { HpBar, PowerChips, BossBar, ProgressChip, SailLever, SailChip, banner, bossIntro, calloutStyle, SUB_STYLE, FLOAT_PX, actionButton, drawButton, showButton, setButtonIcon, glass, Pill, type ActionButton } from './ui';
 import { ShopOverlay, DraftOverlay, RouteOverlay, type OverlayHost } from './shop';
 import type { ShopId, BoonId, ShipId } from './upgrades';
@@ -105,6 +106,8 @@ const BANNER_WORDS: Array<[string, string]> = [
   ['r_calm', '#9fe8ff'], ['r_storm', '#c8d4e8'],
 ];
 const FLOAT_WORDS: Array<[string, string]> = [['lowHp', '#ff7a6a'], ['blocked', '#7fe8ff'], ['chestOpen', '#ffd23f'], ['rockHit', '#ffb08a'], ['current', '#9fe8ff']];
+/** The finishers' names, popped small at the impact when one lands (§7g), in their colours. */
+const FIN_COLOR: Record<string, string> = { cyclone: '#ffb04a', cleave: '#ff8a5a', lunge: '#9fe8ff' };
 
 /** Paints the Play scene's callouts ahead (main.ts under the intro, and each create: cached by text). */
 export function prebakePlay(scene: Phaser.Scene): void {
@@ -115,11 +118,13 @@ export function prebakePlay(scene: Phaser.Scene): void {
     labelTexture(scene, t('islandN', { n }), calloutStyle('#ffe6a0'));
     labelTexture(scene, t('waveN', { n }), calloutStyle('#ffe6c0'));
   }
-  for (let n = 1; n <= 4; n++) labelTexture(scene, t('tutTitle') + '  ' + t('tutStep', { n }), TUT_HEAD);
+  for (const f of FINISHERS) labelTexture(scene, t('fin_' + f), calloutStyle(FIN_COLOR[f], FLOAT_PX));
+  for (let n = 1; n <= 3; n++) labelTexture(scene, t('pearl', { n }), calloutStyle('#c8d4ff', FLOAT_PX));
+  for (let n = 1; n <= 5; n++) labelTexture(scene, t('tutTitle') + '  ' + t('tutStep', { n }), TUT_HEAD);
   labelTexture(scene, t('seaTutTitle'), SEA_HEAD);
   for (const c of DMG_COLORS) new GlyphText(scene, 0, 0, '', calloutStyle(c, FLOAT_PX), 0.5, '0123456789').destroy();
 }
-type TutStep = 'move' | 'combo' | 'dodge' | 'power' | 'done';
+type TutStep = 'move' | 'combo' | 'dodge' | 'heavy' | 'power' | 'done';
 
 export class PlayScene extends ArcadeScene {
   view!: View;
@@ -149,6 +154,8 @@ export class PlayScene extends ArcadeScene {
   private goldChip!: HudChip;
   private waveChip!: HudChip;
   private comboChip!: HudChip;
+  /** The boons of the run (a count by a gold star; the list is under the pause). */
+  private boonChip!: HudChip;
   private specialChip: HudChip | null = null;
   private specialPips: Phaser.GameObjects.Graphics | null = null;
   private kegChip: HudChip | null = null;
@@ -170,7 +177,7 @@ export class PlayScene extends ArcadeScene {
   private bot: Bot | null = null;
   private dmg: DmgText[] = [];
   private dmgPool: DmgText[] = [];
-  private shown = { gold: -1, wave: '', combo: -1, kegs: -1, special: -1, island: -1 };
+  private shown = { gold: -1, wave: '', combo: -1, kegs: -1, special: -1, island: -1, boons: -1, waveLeft: -1 };
   private sfxGap: Record<string, number> = {};
   private redT = 0;
   private lowWarned = false;
@@ -188,6 +195,8 @@ export class PlayScene extends ArcadeScene {
   private tutAt: { x: number; z: number } | null = null;
   private tutTele: { x: number; z: number; r: number; id: number } | null = null;
   private tutT = 0;
+  /** Training: the cleaves and lunges landed in the combos step. */
+  private tutHeavy = 0;
   private hintBox: Phaser.GameObjects.Container | null = null;
   /** The first-time keys along the bottom (desktop, once): the first island goes on under them. */
   private keyHint: KeyHelpHint | null = null;
@@ -214,7 +223,7 @@ export class PlayScene extends ArcadeScene {
     this.acc = 0; this.hitStop = 0; this.slowT = 0; this.holdT = 0; this.bossHold = 0;
     this.bot = null;
     this.dmg = []; this.dmgPool = [];
-    this.shown = { gold: -1, wave: '', combo: -1, kegs: -1, special: -1, island: -1 };
+    this.shown = { gold: -1, wave: '', combo: -1, kegs: -1, special: -1, island: -1, boons: -1, waveLeft: -1 };
     this.sfxGap = {};
     this.redT = 0; this.lowWarned = false; this.ended = false; this.banked = false; this.earned = 0; this.freedBarb = false;
     this.summaryBox = null; this.shop = null; this.draft = null; this.route = null; this.seaCard = null; this.seaCardT = 0; this.seaHud = false;
@@ -251,6 +260,11 @@ export class PlayScene extends ArcadeScene {
 
     this.setupInput();
     this.setupHud();
+    // the run's boons beside the pause card
+    this.events.on(Phaser.Scenes.Events.PAUSE, () => {
+      const ps = this.scene.get('Pause');
+      ps?.events.once(Phaser.Scenes.Events.CREATE, () => { if (!this.isOver) pauseBoons(ps, this.sim.boons); });
+    });
     this.vignette = this.add.graphics().setDepth(60).setScrollFactor(0);
     this.threats = this.add.graphics().setDepth(70).setScrollFactor(0);
     this.fade = this.add.rectangle(0, 0, this.scale.width, this.scale.height, 0x02060a, 1).setOrigin(0).setScrollFactor(0).setDepth(9300);
@@ -308,13 +322,13 @@ export class PlayScene extends ArcadeScene {
         if (this.seaCard && (e.code === 'Enter' || e.code === 'Space' || e.code === 'KeyJ' || e.code === 'Escape' || e.code === 'KeyQ')) { this.closeSeaCard(); return; }
         if (this.route?.key(e.code)) return;
         if (this.draft?.key(e.code)) return;
+        if (e.code === 'KeyR' && this.draft) { this.rerollDraft(); return; }
         if (this.shop?.key(e.code)) { if (e.code === 'Tab') e.preventDefault(); return; }
         if (e.code === 'KeyQ' && this.tut) this.endTutorial(true);
       });
     }
   }
 
-  private atkRepeat = 0;
   private gunN = 0;
   /** Sail steps from the touch lever, read with the next input. */
   private sailStep = 0;
@@ -324,11 +338,10 @@ export class PlayScene extends ArcadeScene {
     if (this.bot) return this.bot.input(dt);
     const c = this.controls;
     const jd = (k: string) => !!this.keys[k] && Phaser.Input.Keyboard.JustDown(this.keys[k]);
+    // holding ATTACK carries the chain on and, after two hits, charges the cleave: the sim decides (§7g)
     const held = c.a || !!this.keys.j?.isDown;
-    let attack = c.justA() || jd('j');
-    // holding ATTACK keeps the combo going
-    if (held) { this.atkRepeat -= dt; if (this.atkRepeat <= 0) { attack = true; this.atkRepeat = 0.17; } } else this.atkRepeat = 0;
-    if (attack && held) this.atkRepeat = 0.17;
+    const attack = c.justA() || jd('j');
+    void dt;
     const special = jd('l') || !!this.btnSpecial?.pressed;
     const item = jd('e') || !!this.btnKeg?.pressed;
     if (this.btnSpecial) this.btnSpecial.pressed = false;
@@ -341,7 +354,7 @@ export class PlayScene extends ArcadeScene {
       this.sailStep -= lever;
       sail = lever + (jd('w') || jd('up') ? 1 : 0) - (jd('s') || jd('down') ? 1 : 0);
     }
-    return { mx: c.axisX, mz: this.sim.atSea ? 0 : c.axisY, attack, dodge: c.justB() || jd('k'), special, item, sail };
+    return { mx: c.axisX, mz: this.sim.atSea ? 0 : c.axisY, attack, held: held && !this.sim.atSea, dodge: c.justB() || jd('k'), special, item, sail };
   }
 
   // ------------------------------------------------------------------ HUD
@@ -362,6 +375,11 @@ export class PlayScene extends ArcadeScene {
       : hudChip(this, width - HUD_MARGIN, ROW3_Y, { align: 'right', text: '', size: 22, minWidth: 120 });
     this.comboChip = hudChip(this, width - HUD_MARGIN, ROW2_Y, { align: 'right', text: '', size: 24, color: '#ffd25a' });
     this.comboChip.setVisible(false);
+    // landscape: row 3 on the right; portrait: row 3, left of the wave
+    this.boonChip = this.land
+      ? hudChip(this, width - HUD_MARGIN, ROW3_Y, { align: 'right', icon: BOONS, iconSize: 30, text: '0', size: 22, color: '#ffe68a', minWidth: 76 })
+      : hudChip(this, this.waveChip.left - HUD_GAP, ROW3_Y, { align: 'right', icon: BOONS, iconSize: 30, text: '0', size: 22, color: '#ffe68a', minWidth: 76 });
+    this.boonChip.setVisible(false);
     this.powerChips = new PowerChips<TimedPower>(this, HUD_MARGIN, ROW3_Y, TIMED_POWERS, (id) => powerArt(id), (id) => POWER_COLOR[id]);
     this.seaChips = new PowerChips<SeaPower>(this, HUD_MARGIN, ROW3_Y, SEA_POWERS, (id) => seaPowerArt(id), (id) => SEA_POWER_COLOR[id]);
     this.bossBar = new BossBar(this, width / 2, LAY().bossY);
@@ -384,6 +402,7 @@ export class PlayScene extends ArcadeScene {
     this.hp.chip.setVisible(!sea);
     this.hullBar.chip.setVisible(sea);
     this.waveChip.setVisible(!sea);
+    this.boonChip.setVisible(!sea && this.sim.boons.length > 0);
     if (sea) { this.comboChip.setVisible(false); this.shown.combo = -1; this.progress.show(t('i_' + islandOf(this.sim.voyage?.dest ?? this.sim.k + 1).id)); }
     else this.progress.hide();
     this.hud.levelChip.setVisible(!sea || !this.land);
@@ -420,6 +439,13 @@ export class PlayScene extends ArcadeScene {
       this.waveChip.setText(waveText);
       this.waveChip.setTextColor(sim.bossActive ? '#ff8a6a' : '#ffffff');
     }
+    if (this.shown.boons !== sim.boons.length) {
+      if (this.shown.boons >= 0 && sim.boons.length > this.shown.boons) this.tweens.add({ targets: this.boonChip, scale: 1.2, duration: 90, yoyo: true });
+      this.shown.boons = sim.boons.length;
+      this.boonChip.setText(String(sim.boons.length)).setVisible(sim.boons.length > 0);
+      if (!this.land) this.boonChip.setAnchor(this.waveChip.left - HUD_GAP, ROW3_Y, 'right');
+    }
+    if (!this.land && this.boonChip.visible && this.shown.waveLeft !== this.waveChip.left) { this.shown.waveLeft = this.waveChip.left; this.boonChip.setAnchor(this.waveChip.left - HUD_GAP, ROW3_Y, 'right'); }
     const combo = p.combo >= 3 ? p.combo : 0;
     if (combo !== this.shown.combo) {
       this.comboChip.setVisible(combo > 0);
@@ -443,7 +469,9 @@ export class PlayScene extends ArcadeScene {
     const seg = Array.from({ length: pips }, (_, i) => Math.max(0, Math.min(1, (p.special - i * pip) / pip)));
     const ready = p.special >= pip;
     const wet = p.swim;
-    if (this.btnAttack) drawButton(this.btnAttack, { held: this.controls.a, dim: wet });
+    // the heavy charge fills a ring round the touch ATTACK button (gold when full)
+    const charge = p.state === 'charge' ? [Math.min(1, p.charge / CHARGE.full)] : undefined;
+    if (this.btnAttack) drawButton(this.btnAttack, { held: this.controls.a, dim: wet, ring: charge });
     if (this.btnDodge) drawButton(this.btnDodge, { held: this.controls.b, ring: [Math.max(0, 1 - p.dodgeCd / sim.st.dodgeCd)], dim: p.dodgeCd > 0 || wet });
     if (this.btnSpecial) drawButton(this.btnSpecial, { ring: seg, ready: ready && !wet, dim: !ready || wet, time: this.elapsed, held: this.btnSpecial.down });
     if (this.btnKeg) {
@@ -633,13 +661,37 @@ export class PlayScene extends ArcadeScene {
     this.view.handle(ev, sim);
     switch (ev.type) {
       case 'swing':
-        this.s(ev.spin ? 'swing3' : ev.anim === 'Punch' ? 'swing2' : 'swing1', ev.spin ? 0.6 : 0.42, 0.04);
+        this.s(ev.spin || ev.fin ? 'swing3' : ev.anim === 'Punch' ? 'swing2' : 'swing1', ev.spin || ev.fin ? 0.6 : 0.42, 0.04, undefined, ev.fin === 'cleave' ? 0.8 : ev.fin === 'lunge' ? 1.2 : 1);
+        if (ev.fin === 'lunge') this.s('lunge', 0.5, 0.1);
         break;
+      case 'finisher': {
+        if (!ev.hit) break;
+        // each finisher's own impact: the name small where it lands, a hit-stop, a shake and a sound
+        if (!ev.again) this.floatAt(ev.x + Math.sin(ev.face) * 1.2, ev.z + Math.cos(ev.face) * 1.2, t('fin_' + ev.fin), FIN_COLOR[ev.fin], 22);
+        this.hitStop = Math.max(this.hitStop, ev.fin === 'cleave' ? 0.13 : ev.fin === 'lunge' ? 0.08 : 0.07);
+        if (ev.fin === 'cleave') { this.s('slam', 0.55, 0.1); shake(this, 0.009, 200); }
+        else if (ev.fin === 'lunge') { this.s('thud', 0.5, 0.1); shake(this, 0.005, 120); }
+        else this.s('thud', 0.35, 0.1);
+        if (ev.fin !== 'cyclone') this.markHint(ev.fin === 'cleave' ? 'hintCleave' : 'hintLunge');
+        if (this.tut === 'heavy' && ev.fin !== 'cyclone') this.tutHeavy++;
+        break;
+      }
+      case 'charge':
+        if (ev.stage === 'start') this.s('fuse', 0.3, 0.2, undefined, 1.4);
+        else if (ev.stage === 'full') this.sfx('ready', { volume: 0.4, exact: true, rate: 1.3 });
+        break;
+      case 'pearl':
+        this.sfx('bling', { volume: 0.55 });
+        if (!this.sim.atSea) this.floatAt(ev.x, ev.z - 0.6, t('pearl', { n: ev.n }), '#c8d4ff', 26);
+        else this.say(LAY().bannerY, t('pearl', { n: ev.n }), '', { color: '#c8d4ff', size: 40, hold: 1 });
+        break;
+      case 'burn': this.s('fireUp', 0.25, 0.4); break;
       case 'hit': {
         const sxv = this.sx(ev.x, ev.z).x;
         if (ev.kind === 'chest' || ev.kind === 'barrel' || ev.src === 'hazard') break;
-        if (ev.crit || ev.heavy || ev.dmg >= 25 || Math.random() < 0.6) this.dmgNumber(ev.x, ev.z, ev.dmg, ev.crit);
+        if (ev.src !== 'burn' && (ev.crit || ev.heavy || ev.dmg >= 25 || Math.random() < 0.6)) this.dmgNumber(ev.x, ev.z, ev.dmg, ev.crit);
         this.s(ev.crit ? 'crit' : ev.src === 'parrot' ? 'peck' : 'hit', ev.crit ? 0.5 : 0.36, 0.05, sxv);
+        if (ev.src === 'burn') { if (Math.random() < 0.5) this.dmgNumber(ev.x, ev.z, ev.dmg, false, '#ffb04a'); break; }
         if (ev.src === 'finisher' || ev.crit) this.hitStop = Math.max(this.hitStop, 0.07);
         else if (ev.src === 'melee') this.hitStop = Math.max(this.hitStop, 0.035);
         if (ev.src === 'finisher') shake(this, 0.004, 90);
@@ -659,7 +711,11 @@ export class PlayScene extends ArcadeScene {
         this.dmgNumber(sim.p.x, sim.p.z, ev.dmg, false, '#ff6a5a');
         break;
       case 'block': this.sfx('clang', { volume: 0.55 }); this.floatAt(ev.x, ev.z, t('blocked'), '#7fe8ff', 26); break;
-      case 'dodge': this.s('roll', 0.45, 0.05); break;
+      case 'dodge':
+        this.s('roll', 0.45, 0.05);
+        // the first roll in a fight teaches combo C
+        if (sim.phase === 'fight' && sim.inCombat()) this.hint(this.touch ? 'hintLunge_touch' : 'hintLunge_keys', 'hintLunge');
+        break;
       case 'special':
         if (ev.which === 'barrage') { this.sfx('horn', { volume: 0.6 }); this.say(LAY().bannerY, t('barrage'), '', { color: '#ffc23a', size: 44, hold: 0.8 }); }
         break;
@@ -710,7 +766,7 @@ export class PlayScene extends ArcadeScene {
         flash(this, 0xfff0c0, 200, 0.3);
         break;
       case 'shop': this.openShop(); break;
-      case 'draft': this.openDraft(ev.boons); break;
+      case 'draft': this.openDraft(ev.boons, ev.rerolls); break;
       case 'chart': this.openRoute(); break;
       case 'sail':
         this.sfx('sail', { volume: 0.6, exact: true });
@@ -770,6 +826,8 @@ export class PlayScene extends ArcadeScene {
       case 'heal': if (ev.n > 0) this.floatAt(sim.p.x, sim.p.z - 0.4, t('healed', { n: ev.n }), '#7affa0', 28); break;
       case 'lunge': this.s('lunge', 0.55, 0.2, this.sx(ev.x, ev.z).x); this.hint('hintShark'); break;
       case 'spawn':
+        // the first brute teaches combo B (the cleave breaks its guard)
+        if (ev.kind === 'brute') this.time.delayedCall(900, () => this.hint(this.touch ? 'hintCleave_touch' : 'hintCleave_keys', 'hintCleave'));
         if (ev.kind === 'tentacle') { this.s('splash', 0.5, 0.1); this.hint('hintTentacle'); }
         else if (ev.kind !== 'shark' && ev.kind !== 'arm' && ev.kind !== 'head' && ev.kind !== 'captain' && ev.kind !== 'hunter') this.s('rise', 0.2, 0.2, this.sx(ev.x, ev.z).x);
         break;
@@ -1020,16 +1078,26 @@ export class PlayScene extends ArcadeScene {
     this.tweens.add({ targets: c, alpha: 0, scale: 0.9, duration: 200, onComplete: () => c.destroy() });
   }
 
-  private openDraft(boons: BoonId[]): void {
+  private openDraft(boons: BoonId[], rerolls: number): void {
     this.closeKeyHint();
-    if (this.draft || this.isOver || this.bot) return;
+    if (this.isOver || this.bot) return;
+    // a reroll deals new cards into the draft on show
+    if (this.draft) { this.draft.redeal(boons, rerolls); return; }
     this.sfx('card', { volume: 0.5, exact: true });
-    this.draft = new DraftOverlay(this, boons, this.overlayHost(), (i) => {
+    this.draft = new DraftOverlay(this, boons, rerolls, this.overlayHost(), (i) => {
       this.draft = null;
       this.sim.pickBoon(i);
       for (const ev of this.sim.events) this.onEvent(ev);
       this.sim.events.length = 0;
-    });
+    }, () => this.rerollDraft());
+  }
+
+  /** The draft's one reroll (R, or its plank). */
+  private rerollDraft(): void {
+    if (!this.draft || this.draft.done) return;
+    if (!this.sim.rerollDraft()) { this.sfx('error', { volume: 0.4, exact: true }); return; }
+    for (const ev of this.sim.events) this.onEvent(ev);
+    this.sim.events.length = 0;
   }
 
   // ------------------------------------------------------------------ the training
@@ -1052,7 +1120,7 @@ export class PlayScene extends ArcadeScene {
     const step = this.tut;
     if (!step) return;
     this.tutCard?.destroy();
-    const n = { move: 1, combo: 2, dodge: 3, power: 4, done: 4 }[step];
+    const n = { move: 1, combo: 2, dodge: 3, heavy: 4, power: 5, done: 5 }[step];
     const key = step === 'done' ? 'tut_done' : step === 'power' ? 'tut_power' : `tut_${step}_${this.touch ? 'touch' : 'keys'}`;
     // low in the middle, under the hero and clear of the right thumb's buttons
     const tx = txt(this, 0, 8, t(key), { size: 25, color: '#ffffff', strokeThickness: 0, shadow: false, wrap: LAY().tutWrap });
@@ -1076,6 +1144,7 @@ export class PlayScene extends ArcadeScene {
     const sim = this.sim;
     if (next === 'combo') sim.tutorialDummy();
     if (next === 'dodge') this.armTutTele();
+    if (next === 'heavy') { this.tutHeavy = 0; sim.tutorialDummy(400); }
     if (next === 'power') sim.tutorialPower();
     this.tutPrompt();
     if (next === 'done') this.time.delayedCall(1500, () => this.endTutorial(false));
@@ -1106,9 +1175,15 @@ export class PlayScene extends ArcadeScene {
         const T = this.tutTele;
         if (T && !sim.teles.some((x) => x.id === T.id)) {
           const out = Math.hypot(p.x - T.x, p.z - T.z) > T.r + 0.1;
-          if (out) { this.tutTele = null; this.tutNext('power'); }
+          if (out) { this.tutTele = null; this.tutNext('heavy'); }
           else { this.floatAt(p.x, p.z, t('tut_dodge_' + (this.touch ? 'touch' : 'keys')).split('!')[0] + '!', '#ff8a6a', 24); this.armTutTele(); }
         }
+        break;
+      }
+      case 'heavy': {
+        // a cleave or a lunge that lands (or a while trying) moves on; a fallen dummy rises again
+        if (this.tutHeavy > 0 || this.tutT > 16) { for (const f of sim.foes) if (f.passive && f.state !== 'dead') sim.removeFoe(f); this.tutNext('power'); }
+        else if (!sim.foes.some((f) => f.passive && f.state !== 'dead')) sim.tutorialDummy(400);
         break;
       }
       case 'power':
@@ -1141,13 +1216,19 @@ export class PlayScene extends ArcadeScene {
 
   // ------------------------------------------------------------------ hints
 
-  /** A first-run hint (each shown once per player). */
-  private hint(key: string): void {
-    if (this.isOver || this.bot || this.quiet || this.tut) return;
-    if (this.meta.hints.includes(key)) return;
-    this.meta.hints.push(key);
+  /** Notes a first-run hint as done (a combo used before its hint came up needs none). */
+  private markHint(id: string): void {
+    if (this.bot || this.meta.hints.includes(id)) return;
+    this.meta.hints.push(id);
     const m = loadMeta();
-    if (!m.hints.includes(key)) { m.hints.push(key); saveMeta(m); }
+    if (!m.hints.includes(id)) { m.hints.push(id); saveMeta(m); }
+  }
+
+  /** A first-run hint (each shown once per player; `id` when the text differs by device). */
+  private hint(key: string, id = key): void {
+    if (this.isOver || this.bot || this.quiet || this.tut) return;
+    if (this.meta.hints.includes(id)) return;
+    this.markHint(id);
     this.hintBox?.destroy();
     const tx = txt(this, 0, 0, t(key), { size: 24, color: '#ffffff', strokeThickness: 0, shadow: false, wrap: LAY().hintWrap });
     const c = this.add.container(this.midX, LAY().hintY - tx.height / 2).setScrollFactor(0).setDepth(9400).setAlpha(0);
@@ -1232,7 +1313,7 @@ export class PlayScene extends ArcadeScene {
     const sim = this.sim;
     const m = loadMeta();
     this.earned = sim.doubloons;
-    const r = bankRun(m, { doubloons: this.earned, islands: sim.islandsCleared, kraken: sim.krakenDown, voyages: sim.voyages, islets: sim.bonusDoubloons / 2 });
+    const r = bankRun(m, { doubloons: this.earned, islands: sim.islandsCleared, kraken: sim.krakenDown, voyages: sim.voyages, islets: sim.bonusDoubloons / 2, pearls: sim.pearls });
     this.freedBarb = r.freedBarbarossa;
     saveMeta(m);
     this.meta = m;
@@ -1268,7 +1349,13 @@ export class PlayScene extends ArcadeScene {
     earned.setX(-row / 2 + 66).setText(t('doubloonsEarned', { n: 0 }));
     c.add([coin, earned]);
     c.add(txt(this, 0, 92, t('purse', { n: this.meta.doubloons }) + (this.mode === 'easy' ? '  ·  ' + t('easyHalf') : ''), { size: 21, color: INK, ...ink }));
-    if (this.freedBarb) c.add(themeText(this, 0, 140, t('barbFreed'), { size: 34, color: '#1f6b2a', strokeWidth: 0, shadow: false }));
+    if (sim.pearls > 0) {
+      const pt = txt(this, 0, 120, t('pearlsEarned', { n: sim.pearls }), { size: 22, color: '#2a3a6a', ...ink }).setOrigin(0, 0.5);
+      const pw = 30 + 6 + pt.width;
+      pt.setX(-pw / 2 + 36);
+      c.add([this.add.image(-pw / 2 + 15, 120, PEARL).setDisplaySize(30, 30), pt]);
+    }
+    if (this.freedBarb) c.add(themeText(this, 0, sim.pearls > 0 ? 156 : 140, t('barbFreed'), { size: 34, color: '#1f6b2a', strokeWidth: 0, shadow: false }));
     c.setScale(0.6).setAlpha(0);
     this.tweens.add({ targets: c, scale: 1, alpha: 1, duration: 320, ease: 'Back.easeOut' });
     this.tweens.addCounter({ from: 0, to: this.earned, duration: 900, delay: 350, onUpdate: (tw) => earned.setText(t('doubloonsEarned', { n: Math.round(tw.getValue() ?? 0) })), onComplete: () => { if (this.earned > 0) this.sfx('bag', { volume: 0.6 }); } });

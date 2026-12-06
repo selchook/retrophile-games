@@ -106,7 +106,7 @@ export class PlayScene extends ArcadeScene {
   private loadLevel(): void {
     for (const b of this.bricks) { b.img.destroy(); b.sh.destroy(); b.crack?.destroy(); }
     this.bricks = [];
-    const map = LEVELS[this.level % LEVELS.length];
+    const map = LEVELS[this.level];   // the run ends with a win after the last level (levelClear)
     this.speed = Math.min(900, 560 + this.level * 30);
     map.forEach((row, r) => {
       [...row].forEach((ch, c) => {
@@ -128,8 +128,7 @@ export class PlayScene extends ArcadeScene {
     for (const b of this.balls) { b.img.destroy(); b.glow.destroy(); }
     this.balls = [];
     this.addBall(true);
-    const n = this.level % LEVELS.length;
-    this.banner(`${t('level')} ${this.level + 1}`, t('lv' + (n + 1)), '#ffd23f', 0xffd23f);
+    this.banner(`${t('level')} ${this.level + 1}`, t('lv' + (this.level + 1)), '#ffd23f', 0xffd23f);
   }
 
   /** A ribbon with a title and subtitle that slide in, hold and slide out. */

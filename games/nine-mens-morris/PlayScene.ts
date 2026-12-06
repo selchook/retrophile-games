@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { ArcadeScene, burst, shake, flash, popup, txt, t, rng, net, isEasy, HudChip, hudChip, HUD_ROW_Y, HUD_ROW2_Y, HUD_GAP } from '@core';
+import { ArcadeScene, burst, shake, flash, popup, txt, t, rng, net, isEasy, HudChip, hudChip, hudText, HUD_ROW_Y, HUD_ROW2_Y, HUD_GAP } from '@core';
 import {
   POS, MILLS, DRAW_PLIES, LEVELS, EASY_LEVELS, State, Move, newState, clone, count, apply, result, moves,
   targets, closesMill, removable, flying, millsAt, choose, type Level,
@@ -12,6 +12,9 @@ const STONE = 66;
 const HAND_STONE = 40;
 const ME_Y = 1035, OPP_Y = 250;
 const TURN_Y = 186;                 // the turn chip, between the HUD rows and the rival's hand
+/** Online: seconds per move before the player's own game plays a random legal move for them. */
+const MOVE_TIME = 30;
+const CLOCK_W = 200;                // the online move clock's bar
 
 type Turn = 'player' | 'ai' | 'busy';
 /** Player sub-step while it is their turn. */
@@ -69,6 +72,13 @@ export class PlayScene extends ArcadeScene {
   private extras: Phaser.GameObjects.GameObject[] = [];
   /** Id of the AI request this turn waits for (answers to older ones are dropped). */
   private aiToken = 0;
+  // online move clock (MOVE_TIME per move, on the second HUD row)
+  private moveLeft = MOVE_TIME;
+  private lastTick = 0;
+  private clockChip!: HudChip;
+  private clockBar!: Phaser.GameObjects.Graphics;
+  private clockText!: Phaser.GameObjects.Text;
+  private clockOn = false;
 
   createGame(): void {
     const { width } = this.scale;
@@ -79,6 +89,7 @@ export class PlayScene extends ArcadeScene {
     this.level = 0; this.lives = 3; this.streak = 0; this.round = 0; this.captures = 0; this.myMoves = 0;
     this.levels = isEasy() ? EASY_LEVELS : LEVELS;
     this.online = net.active; this.mine = 1; this.moveNo = 0; this.inbox = []; this.extras = []; this.aiToken = 0;
+    this.moveLeft = MOVE_TIME; this.lastTick = 0; this.clockOn = false;
     this.useHud = !this.online;
     this.cameras.main.setBackgroundColor('#1a1410');
     makeMorrisTextures(this);
@@ -94,6 +105,10 @@ export class PlayScene extends ArcadeScene {
     this.status = new TurnChip(this, width / 2, TURN_Y, { align: 'center', size: 24, height: 48, minWidth: 200, depth: 30 }).setText('');
     this.rivalChip = hudChip(this, width / 2, this.online ? HUD_ROW_Y : HUD_ROW2_Y, { align: 'center', color: '#e0c49a' });
     this.streakChip = hudChip(this, width / 2, HUD_ROW2_Y, { align: 'center', color: '#ffd23f' }).setVisible(!this.online);
+    // online: the move clock takes the streak's place on the second row
+    this.clockBar = this.add.graphics().setData('chipWidth', CLOCK_W);
+    this.clockText = hudText(this, '', 22, '#ffd23f');
+    this.clockChip = hudChip(this, width / 2, HUD_ROW2_Y, { align: 'center', items: [this.clockBar, this.clockText] }).setVisible(false);
     this.banner = txt(this, width / 2, TURN_Y, '', { title: true, size: 46, strokeThickness: 10 }).setDepth(40).setVisible(false);
     this.prompt = txt(this, width / 2, 1110, '', { size: 30, color: '#ffe9b8', wrap: 660 }).setDepth(30);
     this.nameOpp = txt(this, 40, OPP_Y, '', { title: true, size: 18 }).setOrigin(0, 0.5);
@@ -234,6 +249,7 @@ export class PlayScene extends ArcadeScene {
   private setTurn(s: Turn): void {
     if (this.isOver) return;
     this.turn = s;
+    this.moveLeft = MOVE_TIME; this.lastTick = 0; this.clockOn = this.online;
     this.step = 'pick'; this.sel = -1; this.pending = null;
     this.selRing.setVisible(false);
     if (s === 'player') {
@@ -482,6 +498,7 @@ export class PlayScene extends ArcadeScene {
 
   private finish(r: number): void {
     this.turn = 'busy';
+    this.clockOn = false; this.clockChip.setVisible(false);
     this.status.setText(''); this.prompt.setText('');
     const winner = r === 3 ? 0 : r;
     const win = winner === this.mine;
@@ -540,8 +557,47 @@ export class PlayScene extends ArcadeScene {
     this.time.delayedCall(700, () => { if (!this.isOver) this.startRound(); });
   }
 
-  updateGame(): void {
-    /* turn-based: driven by input, timers and tweens */
+  updateGame(_time: number, delta: number): void {
+    /* turn-based: driven by input, timers and tweens; online, the move clock runs here */
+    if (this.online) this.updateMoveClock(delta);
+  }
+
+  /**
+   * Online move clock (the Tito Tank pattern): both screens count MOVE_TIME for the side to move;
+   * when it runs out on that player's own screen, their game plays a random legal move for them
+   * (keeping a stone already placed for a mill) and sends it like any move, so a player who stops
+   * moving cannot stall the game.
+   */
+  private updateMoveClock(delta: number): void {
+    // shown from the first turn to the end of the game; it holds still while a move animates
+    if (this.isOver) this.clockOn = false;
+    this.clockChip.setVisible(this.clockOn);
+    if (!this.clockOn || (this.turn !== 'player' && this.turn !== 'ai')) return;
+    this.moveLeft = Math.max(0, this.moveLeft - delta / 1000);
+    const f = this.moveLeft / MOVE_TIME, h = 14;
+    this.clockBar.clear().fillStyle(0x000000, 0.3).fillRoundedRect(-CLOCK_W / 2, -h / 2, CLOCK_W, h, h / 2);
+    if (f > 0) this.clockBar.fillStyle(f > 0.5 ? 0x5dff7a : f > 0.2 ? 0xffd23f : 0xec3013, 1).fillRoundedRect(-CLOCK_W / 2, -h / 2, Math.max(h, CLOCK_W * f), h, h / 2);
+    const secs = `${Math.ceil(this.moveLeft)}s`;
+    if (secs !== this.clockText.text) { this.clockText.setText(secs); this.clockChip.layout(); }
+    this.clockText.setColor(this.moveLeft <= 5 ? '#ec3013' : '#ffd23f');
+    if (this.turn !== 'player') return;
+    if (this.moveLeft <= 5 && this.moveLeft > 0 && Math.ceil(this.moveLeft) !== this.lastTick) {
+      this.lastTick = Math.ceil(this.moveLeft);
+      this.sfx('move', { volume: 0.45 });
+      this.tweens.add({ targets: this.clockChip, scale: { from: 1.15, to: 1 }, duration: 250 });
+    }
+    if (this.moveLeft > 0) return;
+    this.moveLeft = MOVE_TIME;
+    if (this.step === 'take' && this.pending) {
+      // the stone is already in place for a mill: take a random rival stone
+      const rem = removable(this.boardAfterPending(), 3 - this.mine);
+      this.commit({ f: this.pending.f, t: this.pending.t, x: rng.pick(rem) });
+      return;
+    }
+    const all = moves(this.st);
+    if (!all.length) return;
+    this.step = 'pick'; this.sel = -1;
+    this.commit(rng.pick(all));
   }
 }
 

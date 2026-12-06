@@ -19,7 +19,7 @@ issues: 0
 ## Pitch
 
 A 3D top-down action dungeon crawler: descend a cursed crypt floor by floor, fight through rooms that
-lock behind you, pick blessings at shrines, raid vaults, dash past traps and beat a guardian every
+lock behind you, pick powers at rune stones, raid vaults, dash past traps and beat a guardian every
 third floor. Banked gold buys lasting camp upgrades for the next run.
 
 ## Goal
@@ -33,7 +33,7 @@ the five camp upgrades, and push the best score.
 2. Floor banner; walk into a room, the doors slam, fight every wave, the doors open, a reward chest may
    pop up.
 3. Explore: smash pots, open chests, find the key for the golden vault, cross the trap room, use the
-   shrine (1 of 3 blessings).
+   rune stone (1 of 3 powers).
 4. Clear the exit room (or the guardian) and step on the stairs: FLOOR n CLEARED card with stats, GO
    DEEPER.
 5. Repeat until the hearts run out; the run's gold goes to the bank (also when the run is left early).
@@ -42,7 +42,7 @@ the five camp upgrades, and push the best score.
 
 - **Keyboard / mouse** (`keyHelp` in `main.ts`): WASD / arrows walk; a click or Space / Z / Enter / J
   swings toward the cursor, hold to charge a spin; Shift / X / K / right click dash (invulnerable);
-  1–3 pick a blessing; Esc pauses. Hovering highlights chests, doors, pots, the altar and the stairs;
+  1–3 pick a power; Esc pauses. Hovering highlights chests, doors, pots, the rune stone and the stairs;
   a click opens a chest in reach.
 - **Touch:** floating stick on the left half; ATTACK (sword icon; aims at the nearest enemy; hold to
   charge, a ring fills round it) and DASH buttons on the right.
@@ -57,7 +57,7 @@ All rules are a pure simulation in `sim.ts`; the Play scene draws it and handles
   for ×2; dash cooldown 0.95 s with invulnerability. Each hit costs one heart and gives 1 s of
   invulnerability. Swings knock enemy shots out of the air.
 - **Floors** (`generate()`, `sim.ts:538`): `min(9, 5 + floor((n − 1) / 2) (+1 at 40 %))` rooms of 9 × 11
-  tiles on a grid, with a start, an exit (or boss room), a shrine, from floor 2 a trap room and (with
+  tiles on a grid, with a start, an exit (or boss room), a rune stone, from floor 2 a trap room and (with
   6+ rooms) a key-locked golden vault whose key is in a reward chest of another fight.
 - **Fights:** wave budgets `(3 + 1.35 × level) × (1.15 in the exit room)`, a second wave at 45 % from
   level 2.6 and always in the exit room; elite rooms from floor 4. The level is `1 + (floor − 1) × ramp`
@@ -67,7 +67,7 @@ All rules are a pure simulation in `sim.ts`; the Play scene draws it and handles
   blinks, orb fans). Every attack is telegraphed by a red floor marker; stunned enemies take +50 %.
 - **Guardians** every third floor (`BOSS_EVERY`): Bone King (360 hp), Orc Warlord (560), Vampire Lord
   (640), cycling with +60 % health per cycle; each enrages below half health.
-- **Shrine blessings** (10, per run, `UPGRADES`, `sim.ts:232`): Keen Blade (+25 % dmg, 5 levels), Quick
+- **Rune stone powers** (10, per run; the room's internal type is `shrine`, `UPGRADES`, `sim.ts:232`): Keen Blade (+25 % dmg, 5 levels), Quick
   Hands (+20 % speed, 4), Wind Step (−22 % dash cooldown, 3), Stout Heart (+1 heart, 4), Vampire Blade
   (a heart per 12 / 9 / 6 kills), Orbiting Blade (3), Long Reach (3), Whirlwind (2), Gold Magnet (+15 %
   gold, 2), Iron Guard (blocks a hit, refilled per cleared room, 2).
@@ -75,7 +75,7 @@ All rules are a pure simulation in `sim.ts`; the Play scene draws it and handles
 - **Traps:** spike plates (up for the last 28 % of their cycle) and sliding saws; dashing passes them.
 - **Camp** (`META`, `sim.ts:239`; saved in core storage): Vigor (+1 starting heart; 60 / 150 / 320),
   Master Smith (+10 % damage; 50 / 130 / 280), Treasure Hunter (+15 % gold; 40 / 110 / 240), Light Boots
-  (−10 % dash cooldown; 45 / 120), Blessing (a random starting blessing; 180).
+  (−10 % dash cooldown; 45 / 120), Head Start (a random starting power; 180).
 
 ## How a round ends
 
@@ -98,7 +98,7 @@ All rules are a pure simulation in `sim.ts`; the Play scene draws it and handles
 
 Within a run: more rooms per floor (5 → 9 by floor 9), bigger wave budgets and +14 % enemy health per
 floor, new enemy kinds up to floor 5, spike rooms from floor 3, elites from floor 4, a guardian every
-third floor with harder cycles. The hero grows through shrine blessings (one per floor). Across runs:
+third floor with harder cycles. The hero grows through rune stone powers (one per floor). Across runs:
 the camp upgrades (1,935 gold for everything). The menu has Easy / Normal (`difficulty: true`): Easy
 gives 7 hearts, a heart back per floor, 70 % enemy health, slower enemies and shots, longer wind-ups,
 more heart drops and a 0.65 floor ramp; Easy runs stay off the best and the leaderboard.
@@ -131,7 +131,7 @@ players fall on floor 3–5. Easy runs last much longer.
 
 3D (three.js via `@core/three`) under a tilted top-down camera; the hero is the player's platform
 character as a rigged Kenney Mini Character with sword and shield (`hero.ts`). A themed crypt UI
-(`theme.ts`, `screens.ts`): iron-banded stone menus, shrine, clear card and camp. Juice: hit-stop,
+(`theme.ts`, `screens.ts`): iron-banded stone menus, rune stone, clear card and camp. Juice: hit-stop,
 knockback and white flashes, damage numbers, slash arcs and trails, coins flying to the hero, doors
 slamming with dust, camera shake, guardian intro banner, boss bar and music, slow motion on boss
 kills, contextual one-time hints. An autopilot run plays behind the menu. Sounds from

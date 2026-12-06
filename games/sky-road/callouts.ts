@@ -6,7 +6,7 @@ import { Phaser, t, labelAt, labelTexture, type LabelStyle } from '@core';
 /** The theme's navy outline (theme.ts; kept here, theme.ts imports this file). */
 const NAVY = '#0d2a55';
 
-/** "SPEED UP!": the logo's white-to-amber gradient. */
+/** "SPEED UP!", "TOP SPEED!" and "LEVEL n": the logo's white-to-amber gradient. */
 export const S_LEVEL: LabelStyle = { size: 54, fill: ['#ffffff', '#fff2a6', '#ffb21a'], stroke: NAVY, strokeWidth: 8 };
 /** "+10" from a coin: gold. */
 export const S_COIN: LabelStyle = { size: 36, fill: ['#fffbe0', '#ffd23f', '#e08a10'], stroke: NAVY, strokeWidth: 6 };
@@ -19,6 +19,7 @@ export const HEART_POP = '+1 ♥';
 /** Paints the run's words ahead (under the intro). */
 export function prebakeCallouts(scene: Phaser.Scene): void {
   labelTexture(scene, t('levelUp'), S_LEVEL);
+  labelTexture(scene, t('topSpeed'), S_LEVEL);
   labelTexture(scene, COIN_POP, S_COIN);
   labelTexture(scene, HEART_POP, S_HEART);
 }

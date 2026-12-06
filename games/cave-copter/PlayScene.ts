@@ -6,6 +6,8 @@ const SL = 24;                 // cave slice width
 const TOPMIN = 110;            // ceiling never goes above the HUD
 const HX = 180;                // helicopter screen x
 const ZONE_LEN = 4000;         // px per zone (400 m)
+const SPIKE_CLEAR = 230;       // free passage always left beside a spike
+const SPIKE_MIN = 60;          // a spike that would be shorter is not placed
 
 interface Slice { x: number; top: number; bot: number; }
 interface Spike { img: Phaser.GameObjects.Image; x: number; base: number; tip: number; w: number; fromTop: boolean; }
@@ -177,8 +179,10 @@ export class PlayScene extends ArcadeScene {
       this.nextSpike = x + Math.max(380, 1000 - d * 0.02) + rng.int(0, 300);
       const fromTop = rng.chance(0.5);
       const room = bot - top;
-      const h = Phaser.Math.Clamp(room * (rng.int(30, 52) / 100), 120, room - 230);
-      if (h >= 100) {
+      // 30–52% of the tunnel, at least 120 px, but never closer than SPIKE_CLEAR to the other wall:
+      // narrow tunnels get shorter spikes, and none once a spike would be under SPIKE_MIN
+      const h = Math.min(Math.max(room * (rng.int(30, 52) / 100), 120), room - SPIKE_CLEAR);
+      if (h >= SPIKE_MIN) {
         const b = this.biome;
         const w = 86;
         const base = fromTop ? top - 30 : bot + 30;

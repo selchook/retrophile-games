@@ -5,6 +5,7 @@ const W = 1280, H = 720;
 const COUNTER = 640;          // top of the wooden counter (tap = reload)
 const MAX_AMMO = 6;
 const ROUND_TIME = 30;
+const TOP_ROUND = 8;          // rows (and the bullseye share) stop speeding up here: x1.98
 
 type Kind = { key: string; pts: number; scale: number; gold?: boolean; duck: boolean };
 const DUCKS: Kind[] = [
@@ -145,7 +146,7 @@ export class PlayScene extends ArcadeScene {
 
   private pickKind(row: Row): Kind {
     if (row.targets) {
-      if (this.round >= 2 && rng.chance(0.12 + this.round * 0.02)) return BULLSEYE;
+      if (this.round >= 2 && rng.chance(0.12 + Math.min(this.round, TOP_ROUND) * 0.02)) return BULLSEYE;
       return rng.pick(TARGETS);
     }
     if (rng.chance(0.07)) return GOLD;
@@ -297,7 +298,7 @@ export class PlayScene extends ArcadeScene {
     this.waters[1].tilePositionX -= 45 * dt;
 
     // rows
-    const mult = 1 + (this.round - 1) * 0.14;
+    const mult = 1 + (Math.min(this.round, TOP_ROUND) - 1) * 0.14;
     for (const r of this.rows) {
       const step = r.speed * mult * dt;
       r.dist += step;

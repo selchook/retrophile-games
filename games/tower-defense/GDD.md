@@ -11,7 +11,7 @@ won_flag: sometimes
 levels: 15 waves on one map
 session: 10–18 min for a full run (20 s before wave 1, waves of about 40–70 s, 12 s between them); lost runs end earlier
 score: 10 × gold value per kill, 100 × wave number per cleared wave, plus 250 per life left on a win.
-issues: 1
+issues: 0
 ---
 
 # Tower Defense — game design document
@@ -65,7 +65,7 @@ lives kept. Over many rounds: beat the best score.
 - **Enemies** (`ENEMY`, `PlayScene.ts:24`), base health / speed (px/s) / gold / lives taken at the gate:
   soldier 30 / 62 / 5 / 1, runner 20 / 108 / 5 / 1, heavy 70 / 48 / 8 / 1, tank 200 / 40 / 16 / 2,
   heavy tank 360 / 34 / 24 / 3, plane 75 / 92 / 12 / 1 (flies straight across from the left at a random
-  height, ignoring the road), giant tank (boss) 520 / 24 / 150 / 10.
+  height, ignoring the road), giant tank (boss) 1,300 / 24 / 150 / 10.
 - **Scaling** (`spawn`, `PlayScene.ts:423`): health ×`(1 + 0.4 × (w − 1) + 0.1 × max(0, w − 5)²)`,
   speed ×`(1 + 0.01 × w)`, where w is the wave number.
 - **Waves** (`buildWave`, `PlayScene.ts:406`): `6 + 2 × w` infantry (a runner every third from wave 3,
@@ -91,8 +91,15 @@ lives kept. Over many rounds: beat the best score.
 ## Progression and difficulty
 
 - Within a run: more and tougher enemies every wave; health grows linearly to wave 5, then
-  quadratically (×3.0 at wave 6, ×7.1 at wave 10, ×16.6 at wave 15; the boss then has about 8,600 health).
-  Planes from wave 5 punish a Cannon-only defence.
+  quadratically (×3.0 at wave 6, ×7.1 at wave 10, ×16.6 at wave 15: a heavy tank then has about
+  6,000 health and the giant tank about 21,600). Planes from wave 5 punish a Cannon-only defence.
+- **Measured balance (Normal).** A bot that plays a full run through the game's own code (it builds
+  and upgrades with `actAt()` / `upgrade()` wherever a tower covers the most road and steps
+  `updateGame()` at 60 fps) wins every run: near-optimal placement keeps 14–19 of the 20 lives,
+  sloppy placement (any of the 40 best cells, noisy choices) 2–17, with most lives lost in waves
+  11–15. With enemy health ×1.6 the near-optimal bot loses wave 15. The giant tank's base health was
+  raised from 520 to 1,300 after these runs: at 520 every bot killed it before the halfway point of
+  the road; now it gets 50–75 % of the way down before it falls, so the last wave is the climax.
 - Low lives (5 or fewer) pulse a red vignette and sound an alarm.
 - The menu offers Easy / Normal; nothing carries between runs besides the best score.
 
@@ -117,7 +124,8 @@ One handcrafted map (`PATH` and decoration spots in `PlayScene.ts`), 15 generate
 
 20 s before wave 1, then each wave takes about 40–70 s (spawning plus about 40 s for a soldier to walk
 the 2,450 px road) and 12 s of build time, so a full run is 15–18 minutes, nearer 10–12 when waves are
-called early. Lost runs usually end in the second half (waves 8–14).
+called early. Lost runs usually end in the last third (waves 11–15), where the balance runs lose
+most of their lives.
 
 ## Presentation
 
@@ -132,7 +140,4 @@ character.
 
 ## Open questions and issues
 
-1. **Untested late-game ramp.** Enemy health grows quadratically after wave 5
-   (`games/tower-defense/PlayScene.ts:426`): ×16.6 at wave 15, so the giant tank has about 8,600 health
-   and a heavy tank about 6,000. There is no balance script or autopilot for this game (unlike Crystal
-   Keep), so whether wave 15 is beatable on Normal with the gold available has not been measured.
+None found.

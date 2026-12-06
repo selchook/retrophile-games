@@ -63,11 +63,11 @@ launch({
   scenes: [PlayScene],
   strings: {
     tr: {
-      coins: 'ALTIN', meters: '{n} m', fell: 'DÜŞTÜN!', spiked: 'DİKENE TAKILDIN!', faster: 'HIZLANIYOR!',
+      coins: 'ALTIN', meters: '{n} m', fell: 'DÜŞTÜN!', spiked: 'DİKENE TAKILDIN!', faster: 'HIZLANIYOR!', topSpeed: 'SON SÜRAT!',
       tutorial: 'Basılı tut: ip at · Bırak: uç', miss: 'TUTMADI!',
     },
     en: {
-      coins: 'COINS', meters: '{n} m', fell: 'YOU FELL!', spiked: 'SPIKED!', faster: 'SPEEDING UP!',
+      coins: 'COINS', meters: '{n} m', fell: 'YOU FELL!', spiked: 'SPIKED!', faster: 'SPEEDING UP!', topSpeed: 'TOP SPEED!',
       tutorial: 'Hold: fire the rope · Release: fly', miss: 'MISSED!',
     },
   },

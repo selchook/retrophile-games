@@ -72,7 +72,7 @@ launch({
   menuTheme: SKY_THEME,
   scenes: [PlayScene],
   strings: {
-    tr: { levelUp: 'HIZ ARTIYOR!', kh_steer: 'Direksiyon', kh_jump: 'Zıpla' },
-    en: { levelUp: 'SPEED UP!', kh_steer: 'Steer', kh_jump: 'Jump' },
+    tr: { levelUp: 'HIZ ARTIYOR!', topSpeed: 'SON SÜRAT!', kh_steer: 'Direksiyon', kh_jump: 'Zıpla' },
+    en: { levelUp: 'SPEED UP!', topSpeed: 'TOP SPEED!', kh_steer: 'Steer', kh_jump: 'Jump' },
   },
 });

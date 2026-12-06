@@ -11,6 +11,7 @@ const EDGE = TILE * 1.5 - 0.42;   // how far the car may steer from the centre
 const GRAVITY = 26;
 const JUMP_V = 8.2;
 const START_LIVES = 3;
+const TOP_SPEED_M = 15 * 55;   // the speed stops rising here (825 m): 11 + min(15, dist / 55) m/s
 const CAR_HALF_W = 0.36;
 const CAR_HALF_L = 0.62;
 /**
@@ -325,8 +326,11 @@ export class PlayScene extends ArcadeScene {
       this.level = lvl;
       this.hud.setLevel(lvl);
       this.sfx('level', { exact: true });
+      // SPEED UP! while the speed still climbs, TOP SPEED! on the first sign past it, then the level alone
+      const start = (lvl - 1) * 250;
+      const word = start < TOP_SPEED_M ? t('levelUp') : start - 250 < TOP_SPEED_M ? t('topSpeed') : `${t('level')} ${lvl}`;
       // in the sky band above the road: a fifth down in portrait, a little higher in landscape
-      pop(this, this.scale.width / 2, Math.round(this.scale.height * (isLandscape() ? 0.28 : 0.2)), t('levelUp'), S_LEVEL);
+      pop(this, this.scale.width / 2, Math.round(this.scale.height * (isLandscape() ? 0.28 : 0.2)), word, S_LEVEL);
     }
 
     // steering

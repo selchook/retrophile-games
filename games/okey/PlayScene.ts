@@ -10,6 +10,7 @@ import {
   type BotSkill, type Finish, type Tile, type WinKind,
 } from './logic';
 import { TILE_H, TILE_W, makeRack, makeTable, makeTiles as makeTileArt, tileKey } from './art';
+import { NETWORK_REASONS, readRack, readView, sameEntry, type RefEntry, type RefRack, type RefView, type RefWin } from './referee-view';
 
 // ---------- layout (landscape 1280 × 720) ----------
 const W = 1280;
@@ -47,6 +48,24 @@ const TURN_MS = 30000;
 const GRACE_MS = 5000;
 /** Solo: after this share of the turn (22 s of 30) a bot may ask the player to hurry. */
 const SLOW_FRAC = 0.73;
+/**
+ * Server referee (protocol 2.10): the pause between two moves of other seats as the log plays out
+ * (the server plays the bots at once), between my own, and while catching up with a long backlog.
+ */
+const REF_STEP_MS = 480;
+const REF_STEP_MINE_MS = 160;
+const REF_STEP_FAST_MS = 90;
+/** Server referee: how long a hand's result stays up at least before the next hand replaces it. */
+const REF_HOLD_MS = 2800;
+/** Server referee: the platform's grace past a turn's clock before an overdue turn may be claimed. */
+const REF_GRACE_MS = 5000;
+/** Server referee: past the grace, the next player's game claims a turn the platform page did not. */
+const REF_CLAIM_EXTRA_MS = 4000;
+/**
+ * Server referee: this device's clock minus the server's, estimated as the smallest gap seen
+ * between a turn's start on the server and its arrival here (kept across rounds).
+ */
+let refClockOffset: number | null = null;
 
 /**
  * One move. `n` is its place in the hand's log, `h` the hand. `x` marks a move the host played on
@@ -159,6 +178,36 @@ export class PlayScene extends ArcadeScene {
   private finishBtn!: Button;
   private overlay: Phaser.GameObjects.GameObject[] = [];
   private chat!: QuickChat;
+  // ---- server referee (protocol 2.10): the platform deals, keeps the racks and plays the bots ----
+  /** This round is an online table refereed by the platform's server: the game only draws its state. */
+  private ref = false;
+  /** Changes with every round, so answers and timers of an earlier round are dropped. */
+  private refRound = 0;
+  /** A hand from the referee is on the table (false while waiting for the deal). */
+  private refDealt = false;
+  /** A finished match was the latest state when the round began: wait for the next one. */
+  private refAwaitNew = false;
+  /** The screen shows the referee's latest log (no moves left to play out). */
+  private refLive = false;
+  /** The latest view the screen was brought in line with. */
+  private refView: RefView | null = null;
+  private refTimer: Phaser.Time.TimerEvent | null = null;
+  /** An act of mine is on its way to the referee. */
+  private refBusy = false;
+  /** My throw shown before the referee confirmed it: its place in the log and its rack slot. */
+  private refOpt: { n: number; id: number; slot: number } | null = null;
+  /** Where I dropped a tile I drew; the draw lands it there once the referee answers. */
+  private refDrop: { slot: number; x: number; y: number } | null = null;
+  /** Since when the view and my rack have had different revisions (they arrive separately). */
+  private refApartSince = 0;
+  private refHoldUntil = 0;
+  private refStartTries = 0;
+  private refTurnKey = -1;
+  private refClaimed = -1;
+  /** The last word shown about a refused act (read by the referee bench). */
+  private refToast = '';
+  /** The tile of a refused throw goes back to this slot. */
+  private refBack: { id: number; slot: number } | null = null;
 
   createGame(): void {
     this.tiles = makeTiles();
@@ -225,6 +274,23 @@ export class PlayScene extends ArcadeScene {
     this.pull = null;
     this.dropAt = null;
 
+    // protocol 2.10: the platform's server referees this table (deals, keeps the racks, plays the bots)
+    this.ref = net.isTable && net.referee === 'okey';
+    this.refRound++;
+    this.refDealt = false;
+    this.refLive = false;
+    this.refView = null;
+    this.refTimer = null;
+    this.refBusy = false;
+    this.refOpt = null;
+    this.refDrop = null;
+    this.refApartSince = 0;
+    this.refHoldUntil = 0;
+    this.refStartTries = 0;
+    this.refTurnKey = -1;
+    this.refClaimed = -1;
+    this.refBack = null;
+
     this.buildTable();
     this.buildHud();
     this.bindInput();
@@ -238,7 +304,8 @@ export class PlayScene extends ArcadeScene {
 
     const sync = pendingSync && pendingSync.seat === this.me ? pendingSync : null;
     setPendingSync(null);
-    if (sync) this.applySync(sync);
+    if (this.ref) this.refBegin();
+    else if (sync) this.applySync(sync);
     else this.startHand();
     // a friendly hello from one of the bots, now and then
     if (!net.active) this.time.delayedCall(1600, () => this.chat.botSay(1 + Math.floor(Math.random() * 3), 'hello', 0.4));
@@ -255,13 +322,17 @@ export class PlayScene extends ArcadeScene {
    * so a host hand-over moves them to the new host's game at once.
    */
   private controls(seat: number): boolean {
-    if (seat === this.me) return false;
+    if (seat === this.me || this.ref) return false;
     if (!net.active) return true;
     return net.isHost && (this.seats[seat].bot || this.away.has(seat));
   }
   private isHuman(seat: number): boolean { return !this.seats[seat].bot && !this.away.has(seat); }
   /** My turn, and mine to play (not while a bot still finishes it after I came back). */
-  private myTurn(): boolean { return this.turn === this.me && !this.away.has(this.me) && !this.yielded; }
+  private myTurn(): boolean {
+    // refereed: mine once the screen shows the referee's latest state (my own act brings me back if the table took me for away)
+    if (this.ref) return this.turn === this.me && this.refLive && this.phase !== 'over';
+    return this.turn === this.me && !this.away.has(this.me) && !this.yielded;
+  }
   private slotPos(i: number): { x: number; y: number } {
     return { x: RACK_X0 + (i % SLOTS) * SLOT, y: ROW_Y[Math.floor(i / SLOTS)] };
   }
@@ -517,6 +588,7 @@ export class PlayScene extends ArcadeScene {
 
   /** Applies an action here and tells the other players. */
   private doAct(a: Act): void {
+    if (this.ref) { this.refMove(a); return; }
     if (net.active) a.h = this.hand;
     if (a.x === undefined) delete a.x;
     if (!this.apply(a)) return;
@@ -977,6 +1049,7 @@ export class PlayScene extends ArcadeScene {
    * GRACE_MS (a throttled background tab), so the table never stalls.
    */
   private autoPlay(seat = this.me): void {
+    if (this.ref) return;   // the referee plays overdue turns
     if (this.turn !== seat || this.phase === 'over' || this.isOver) return;
     const mine = seat === this.me;
     if (mine && (this.away.has(seat) || this.yielded)) return;
@@ -1022,16 +1095,19 @@ export class PlayScene extends ArcadeScene {
 
   // ---------- state display ----------
   private refresh(): void {
-    this.pileText.setText(t('left', { n: this.pile.length }));
+    // refereed, before the first deal: no counts yet
+    const dealing = this.ref && !this.refDealt;
+    this.pileText.setText(t('left', { n: this.pile.length })).setVisible(!dealing);
     this.pileImg.setVisible(this.pile.length > 0);
     for (let seat = 0; seat < 4; seat++) {
       const r = this.rel(seat);
       const ui = this.seatUi[r];
       if (r === 0) continue;
       const n = this.hands[seat]?.length ?? 0;
-      ui.count.setText(String(n));
+      ui.count.setText(String(n)).setVisible(!dealing);
       const p = SEAT_POS[r];
-      ui.countBg.clear().fillStyle(0xfff3c4, 1).fillCircle(p.x + 34, p.y - 32, 15).lineStyle(2, 0x1b1d2e, 0.5).strokeCircle(p.x + 34, p.y - 32, 15);
+      ui.countBg.clear();
+      if (!dealing) ui.countBg.fillStyle(0xfff3c4, 1).fillCircle(p.x + 34, p.y - 32, 15).lineStyle(2, 0x1b1d2e, 0.5).strokeCircle(p.x + 34, p.y - 32, 15);
       ui.name.setColor(this.away.has(seat) ? '#9aa4b2' : '#ffffff');
       ui.avatar.setAlpha(this.away.has(seat) ? 0.55 : 1);
       ui.note.setVisible(this.away.has(seat) && !this.seats[seat].bot);
@@ -1046,9 +1122,10 @@ export class PlayScene extends ArcadeScene {
       if (myTurn) {
         col = '#fff3c4';
         hint = this.phase === 'draw' ? t('yourDraw') : fin ? (fin.withOkey ? t('canFinishOkey') : t('canFinish')) : t('yourDiscard');
-      } else if (this.turn === this.me) hint = this.yielded ? t('timeUp') : t('backNextTurn');
+      } else if (this.turn === this.me) hint = this.ref ? '' : this.yielded ? t('timeUp') : t('backNextTurn');
       else hint = t('waitingFor', { name: this.seats[this.turn].name });
     }
+    if (this.ref && !this.refDealt) hint = t('refDealing');
     // the hint stays between the discard piles on either side (a long translation shrinks)
     this.hint.setText(hint).setColor(col).setScale(1);
     if (this.hint.width > HINT_MAX) this.hint.setScale(HINT_MAX / this.hint.width);
@@ -1099,14 +1176,15 @@ export class PlayScene extends ArcadeScene {
   }
 
   // ---------- hand end ----------
-  private endHand(win: { seat: number; kind: WinKind; withOkey: boolean; last: number } | null): void {
+  private endHand(win: { seat: number; kind: WinKind; withOkey: boolean; last: number; points?: number } | null): void {
     this.phase = 'over';
     this.botTimer?.remove();
     this.lastGain = [0, 0, 0, 0];
     let pts = 0;
     if (win) {
-      pts = 2 * (win.kind === 'pairs' ? 2 : 1) * (win.withOkey ? 2 : 1);
-      this.scores[win.seat] += pts;
+      pts = win.points ?? 2 * (win.kind === 'pairs' ? 2 : 1) * (win.withOkey ? 2 : 1);
+      // refereed: the totals come from the referee's view
+      if (!this.ref) this.scores[win.seat] += pts;
       this.lastGain[win.seat] = pts;
       for (let s = 0; s < 4; s++) {
         const st = this.stats[s];
@@ -1287,7 +1365,13 @@ export class PlayScene extends ArcadeScene {
     if (this.phase !== 'over' || this.isOver || !this.panelOpen) return;
     const D = 101, by = 640;
     const last = this.hand + 1 >= this.handsPerMatch;
-    if (!net.active || net.isHost) {
+    if (this.ref) {
+      // refereed: any player at the table deals the next hand (or ends the match)
+      const btn = new Button(this, W / 2, by, last ? t('results') : t('nextHand'), () => this.refNext(btn), { width: 300, height: 66, size: 24, color: COLORS.red });
+      btn.setDepth(D + 2);
+      this.panelCtl.push(btn);
+      this.input.keyboard?.once('keydown-ENTER', () => { if (btn.active && !isModalOpen(this)) btn.press(); });
+    } else if (!net.active || net.isHost) {
       const btn = new Button(this, W / 2, by, last ? t('results') : t('nextHand'), () => {
         if (this.phase !== 'over' || this.isOver || (net.active && !net.isHost)) return;
         if (net.active) net.send('next', { hand: this.hand + 1, last });
@@ -1327,6 +1411,7 @@ export class PlayScene extends ArcadeScene {
   // ---------- online ----------
   private bindNet(): void {
     if (!net.active) return;
+    if (this.ref) { this.bindReferee(); return; }
     net.onScene(this, 'act', (a: Act, from: number) => {
       if (!a || typeof a.s !== 'number' || typeof a.n !== 'number') return;
       if (typeof a.h === 'number' && a.h !== this.hand) {
@@ -1420,7 +1505,8 @@ export class PlayScene extends ArcadeScene {
   }
 
   protected onSeatLeave(seat: number): void {
-    if (seat === this.me) return;
+    // refereed: the server plays a seat whose player left; the view marks it away
+    if (seat === this.me || this.ref) return;
     this.away.add(seat);
     this.back.delete(seat);
     this.refresh();
@@ -1429,6 +1515,7 @@ export class PlayScene extends ArcadeScene {
   }
 
   protected onSeatJoin(seat: number): void {
+    if (this.ref) return;
     // their page is back: from the next turn on the seat is theirs again; their game restarts
     // and says "hello" for the table (seatBack runs again then, harmlessly)
     this.seatBack(seat);
@@ -1478,6 +1565,394 @@ export class PlayScene extends ArcadeScene {
     this.refresh();
   }
 
+  // ---------- server referee (protocol 2.10) ----------
+  // At a refereed table the platform's server deals, keeps every rack and the pile, checks each
+  // move and plays the bots and the seats of players who are away. This game is a thin client: it
+  // sends the player's moves (`move`), the host's `start` and anyone's `next`, and draws the
+  // referee's state (GHA_REFEREE_STATE): the public view and this player's own rack. The moves in
+  // the view's log play out one by one (another seat's draw as a face-down tile), then the screen
+  // settles on the view. The player's own arrangement of the rack is kept: only tiles that came
+  // or went move.
+
+  private bindReferee(): void {
+    net.onRefereeState(this, (st) => {
+      // a turn that just started here tells how far this clock is from the server's
+      const v = readView(st.view);
+      if (v && v.turnStartedAt !== this.refTurnKey) {
+        this.refTurnKey = v.turnStartedAt;
+        const seen = Date.now() - v.turnStartedAt;
+        refClockOffset = refClockOffset === null ? seen : Math.min(refClockOffset, seen);
+      }
+      this.refSync();
+    });
+    // protocol 2.7: a new host deals when nobody has yet
+    net.onHostChange(this, () => { if (net.isHost && this.refAwaitNew) this.refStart(); });
+  }
+
+  /** The round starts: the host deals (or, after a finished match, the next one); everyone waits for the state. */
+  private refBegin(): void {
+    this.hands = [[], [], [], []];
+    this.pile = [];
+    this.discards = [[], [], [], []];
+    this.rack = new Array(SLOTS * 2).fill(null);
+    this.log = [];
+    // nothing to play until the referee's deal arrives ("Dealing the tiles…")
+    this.phase = 'over';
+    this.turn = 0;
+    const v = readView(net.refereeState?.view);
+    this.refAwaitNew = !v || v.phase === 'done';
+    if (this.refAwaitNew) this.refStart();
+    this.refresh();
+    this.refSync();
+  }
+
+  private refStart(): void {
+    if (!net.isHost || this.isOver) return;
+    const round = this.refRound;
+    void net.refereeAct('start').then((r) => {
+      if (round !== this.refRound || r.ok || this.isOver || !this.refAwaitNew) return;
+      if (r.reason === 'not-host') return;
+      // a network failure: ask again a few times
+      if (++this.refStartTries < 5) this.time.delayedCall(2000, () => { if (round === this.refRound && this.refAwaitNew) this.refStart(); });
+      else this.refSay(t('refNetwork'));
+    });
+  }
+
+  /** A short word about a refused act, across the top (the turn hint is redrawn with every state). */
+  private refSay(text: string): void {
+    this.refToast = text;
+    this.notice(text);
+    this.sfx('bad', { volume: 0.4 });
+  }
+
+  /** The server's clock now, as far as this device can tell. */
+  private refServerNow(): number {
+    return Date.now() - (refClockOffset ?? 0);
+  }
+
+  /** Runs refSync after `ms` (one pending step at a time). */
+  private refLater(ms: number): void {
+    if (this.refTimer) return;
+    const round = this.refRound;
+    this.refTimer = this.time.delayedCall(Math.max(0, ms), () => {
+      this.refTimer = null;
+      if (round === this.refRound) this.refSync();
+    });
+  }
+
+  /**
+   * Brings the screen one step closer to the referee's latest state: deals a new hand, plays the
+   * next move of the log, or settles on the view (and ends the hand or the match).
+   */
+  private refSync(): void {
+    if (!this.ref || this.isOver || this.refTimer) return;
+    const st = net.refereeState;
+    const v = readView(st?.view);
+    if (!st || !v) return;
+    if (this.refAwaitNew) {
+      if (v.phase === 'done') return;
+      this.refAwaitNew = false;
+    }
+    let rack = readRack(st.rack);
+    // the view and my rack belong together when their revisions match; the lagging part comes next
+    if (st.viewRev !== st.rackRev) {
+      const now = this.time.now;
+      if (!this.refApartSince) this.refApartSince = now;
+      if (now - this.refApartSince < 1500) { this.refLater(200); return; }
+    } else this.refApartSince = 0;
+    if (rack && rack.hand !== v.hand) rack = null;
+    // my throw is on its way: wait until the referee has it (or refused it)
+    if (this.refOpt && v.hand === this.hand && v.log.length <= this.refOpt.n && (v.phase === 'draw' || v.phase === 'discard')) return;
+
+    const now = this.time.now;
+    if (!this.refDealt || v.hand !== this.hand) {
+      // a new hand: the last one's result stays up a moment first
+      if (this.refDealt && this.phase === 'over' && now < this.refHoldUntil) { this.refLater(this.refHoldUntil - now); return; }
+      this.refDeal(v, rack);
+      return;
+    }
+    if (this.phase === 'over') {
+      // the hand's result is up: the match ends once someone pressed RESULTS
+      this.refView = v;
+      this.scores = [...v.scores];
+      if (v.phase === 'done') {
+        if (now < this.refHoldUntil) { this.refLater(this.refHoldUntil - now); return; }
+        this.finishMatch();
+      }
+      return;
+    }
+    // my screen must show a beginning of the referee's log; anything else (a refused move, a
+    // turn the referee played for me meanwhile) is drawn again from the view
+    const n = this.log.length;
+    if (n > v.log.length || this.log.some((e, i) => !sameEntry(e, v.log[i]))) {
+      this.refSnap(v, rack);
+    } else if (n < v.log.length) {
+      const e = v.log[n];
+      this.refLive = false;
+      if (this.refOpt && n >= this.refOpt.n) this.refOpt = null;
+      this.refPlay(e, v, rack);
+      const left = v.log.length - this.log.length;
+      this.refLater(left > 8 ? REF_STEP_FAST_MS : e.s === this.me ? REF_STEP_MINE_MS : REF_STEP_MS);
+      return;
+    }
+    this.refOpt = null;
+    this.refSettle(v, rack);
+  }
+
+  /** Deals the referee's hand: the deal animation, then the moves already made play out. */
+  private refDeal(v: RefView, rack: RefRack | null): void {
+    this.clearOverlay();
+    this.endToken++;
+    this.refDealt = true;
+    this.refLive = false;
+    this.refOpt = null;
+    this.refDrop = null;
+    this.refView = v;
+    this.hand = v.hand;
+    this.handsPerMatch = v.handsPerMatch;
+    this.turnMs = v.turnMs;
+    this.dealer = v.dealer;
+    this.indicator = v.indicator;
+    this.okey = { ...v.okey };
+    this.selected = null;
+    this.turnSeat = -1;
+    this.panelCtl = [];
+    this.finCache = { key: '', fin: null };
+    this.lastGain = [0, 0, 0, 0];
+    this.scores = [...v.scores];
+    this.handStart = { scores: [...this.scores], stats: this.stats.map((s) => ({ ...s })) };
+    this.away = new Set([0, 1, 2, 3].filter((s) => v.away[s] && !this.seats[s].bot));
+    for (const s of this.sprites.values()) s.destroy();
+    this.sprites.clear();
+    for (const c of [...this.cornerImgs, ...this.cornerUnder]) c?.destroy();
+    this.cornerImgs = [null, null, null, null];
+    this.cornerUnder = [null, null, null, null];
+    this.indImg.setTexture(tileKey(this.tiles[this.indicator]));
+    this.tweens.add({ targets: this.indImg, scale: { from: 0.4, to: 1 }, duration: 420, ease: 'Back.easeOut' });
+    // a fresh hand in which I have not moved yet starts from the deal, and the moves since (the
+    // bots', the other players') play out after it; otherwise (a reload, a hand the referee
+    // played for me) the table is drawn as it is now
+    const live = v.phase === 'draw' || v.phase === 'discard';
+    const fromDeal = live && !!rack && !v.log.some((e) => e.s === this.me);
+    let mine: number[];
+    if (fromDeal) {
+      this.log = [];
+      this.discards = [[], [], [], []];
+      this.turn = this.dealer;
+      this.phase = 'discard';
+      this.pile = new Array(v.pile + v.log.filter((e) => e.a === 'draw').length).fill(-1);
+      this.hands = [0, 1, 2, 3].map((s) => new Array(s === this.dealer ? 15 : 14).fill(-1));
+      mine = rack!.rack;
+    } else {
+      this.log = v.log.map((e, n) => ({ ...e, n }));
+      this.discards = v.discards.map((d) => [...d]);
+      this.turn = v.turn;
+      this.phase = v.phase === 'draw' ? 'draw' : 'discard';
+      this.pile = new Array(v.pile).fill(-1);
+      this.hands = v.racks.map((k) => new Array(k).fill(-1));
+      mine = rack?.rack ?? [];
+      for (let s = 0; s < 4; s++) this.refreshCorner(s);
+    }
+    this.hands[this.me] = [...mine];
+    this.rack = new Array(SLOTS * 2).fill(null);
+    this.sortedIds(mine, 'runs').forEach((id, i) => {
+      this.rack[i] = id;
+      const p = this.slotPos(i);
+      const img = this.tileSprite(id, PILE.x, PILE.y);
+      img.setScale(0.6).setAlpha(0);
+      this.tweens.add({ targets: img, x: p.x, y: p.y, scale: 1, alpha: 1, duration: 380, delay: 30 * i, ease: 'Cubic.easeOut' });
+    });
+    for (let r = 1; r < 4; r++) this.tweens.add({ targets: this.seatUi[r].backs, alpha: { from: 0, to: 1 }, duration: 500, delay: 120 * r });
+    this.sfx('shuffle', { volume: 0.5 });
+    this.refresh();
+    this.refLater(fromDeal ? 750 : 0);
+  }
+
+  /** Plays one move of the referee's log on the screen. */
+  private refPlay(e: RefEntry, v: RefView, rack: RefRack | null): void {
+    const s = e.s;
+    const mine = s === this.me;
+    const n = this.log.length;
+    this.log.push({ ...e, n });
+    if (mine && e.auto && e.a !== 'draw') this.notice(t('timeUp'));
+    if (e.a === 'finish') return;   // the hand ends when the screen settles on the view
+    if (e.a === 'draw') {
+      this.phase = 'discard';
+      if (!this.pile.length) return;   // the centre ran out: the hand ends with no winner
+      this.pile.pop();
+      let id = -1;
+      if (mine) {
+        // the drawn tile: in my rack now (or thrown later in the log) and not on my screen yet
+        const later = v.log.slice(n + 1).filter((x) => x.s === this.me);
+        const taken = new Set(later.filter((x) => x.a === 'take').map((x) => x.id));
+        const pool = [...(rack?.rack ?? []), ...later.filter((x) => x.a !== 'take').map((x) => x.id ?? -1)];
+        id = pool.find((x) => x >= 0 && !taken.has(x) && !this.hands[this.me].includes(x)) ?? -1;
+        if (id < 0) { this.refDrop = null; this.refTurn(); return; }   // settled from the rack later
+        this.dropAt = this.refDrop;
+        this.refDrop = null;
+      }
+      this.hands[s].push(mine ? id : -1);
+      this.animateDraw(s, id, null);
+    } else if (e.a === 'take') {
+      const from = this.prev(s);
+      this.discards[from].pop();
+      this.phase = 'discard';
+      this.hands[s].push(mine ? e.id! : -1);
+      if (mine) { this.dropAt = this.refDrop; this.refDrop = null; }
+      this.animateDraw(s, e.id!, from);
+    } else {
+      const hand = this.hands[s];
+      if (mine) { const k = hand.indexOf(e.id!); if (k >= 0) hand.splice(k, 1); } else hand.pop();
+      this.discards[s].push(e.id!);
+      this.animateDiscard(s, e.id!);
+      this.turn = this.next(s);
+      this.phase = 'draw';
+    }
+    this.refTurn();
+  }
+
+  /** A new turn on the screen: the clock restarts and I hear when it is mine. */
+  private refTurn(): void {
+    if (this.turn !== this.turnSeat) {
+      this.turnSeat = this.turn;
+      this.turnStarted = this.time.now;
+      this.lastTick = 0;
+      if (this.turn === this.me && this.phase !== 'over') this.myTurnCue();
+    }
+    this.refresh();
+  }
+
+  /** The screen drifted from the referee (a refused move, a turn played for me): draw the table again from the view. */
+  private refSnap(v: RefView, rack: RefRack | null): void {
+    this.log = v.log.map((e, n) => ({ ...e, n }));
+    this.refOpt = null;
+    this.refDrop = null;
+    this.dropAt = null;
+    this.phase = v.phase === 'draw' ? 'draw' : 'discard';
+    this.turn = v.turn;
+    for (let s = 0; s < 4; s++) this.discards[s] = [...v.discards[s]];
+    for (let s = 0; s < 4; s++) this.refreshCorner(s);
+    this.pile = new Array(v.pile).fill(-1);
+  }
+
+  /** The log has played out: the screen takes everything else from the view (and the hand may end). */
+  private refSettle(v: RefView, rack: RefRack | null): void {
+    this.refView = v;
+    this.handsPerMatch = v.handsPerMatch;
+    this.turnMs = v.turnMs;
+    this.scores = [...v.scores];
+    this.away = new Set([0, 1, 2, 3].filter((s) => v.away[s] && !this.seats[s].bot));
+    this.pile = new Array(v.pile).fill(-1);
+    for (let s = 0; s < 4; s++) {
+      const same = this.discards[s].length === v.discards[s].length && this.discards[s].every((id, i) => id === v.discards[s][i]);
+      if (!same) { this.discards[s] = [...v.discards[s]]; this.refreshCorner(s); }
+      if (s !== this.me) this.hands[s] = new Array(v.racks[s]).fill(-1);
+    }
+    if (v.phase === 'over' || v.phase === 'done') {
+      // the hand is over: its result (the winner's rack is public now), then the next hand or the match's end
+      this.refLive = false;
+      if (v.win) this.hands[v.win.seat] = [...v.win.rack];
+      const win: RefWin | null = v.win;
+      this.refHoldUntil = this.time.now + REF_HOLD_MS + (win?.withOkey ? 2100 : win ? 1200 : 500);
+      this.endHand(win ? { seat: win.seat, kind: win.kind, withOkey: win.withOkey, last: win.last, points: win.points } : null);
+      if (v.phase === 'done') this.refLater(this.refHoldUntil - this.time.now + 50);
+      return;
+    }
+    this.turn = v.turn;
+    this.phase = v.phase;
+    if (rack) this.refFitRack(rack.rack);
+    this.refLive = true;
+    this.refTurn();
+  }
+
+  /**
+   * Makes my rack hold exactly these tiles, keeping where the player put each one: tiles that went
+   * are taken off, new ones go to a free slot (a tile coming back from a refused throw to its old one).
+   */
+  private refFitRack(ids: number[]): void {
+    const want = new Set(ids);
+    this.rack.forEach((id, i) => {
+      if (id === null || want.has(id)) return;
+      this.rack[i] = null;
+      this.sprites.get(id)?.destroy();
+      this.sprites.delete(id);
+      if (this.selected === id) this.selected = null;
+    });
+    for (const id of ids) {
+      if (this.rack.includes(id)) continue;
+      let slot = this.refBack?.id === id ? this.refBack.slot : -1;
+      if (slot < 0 || this.rack[slot] !== null) slot = this.rack.indexOf(null);
+      if (slot < 0) continue;
+      this.rack[slot] = id;
+      this.sprites.get(id)?.destroy();
+      const p = this.slotPos(slot);
+      this.tileSprite(id, p.x, p.y);
+    }
+    this.refBack = null;
+    this.hands[this.me] = this.rack.filter((x): x is number => x !== null);
+    this.layoutRack();
+  }
+
+  /** My move: a throw shows at once, a draw or a finish when the referee's state comes. */
+  private refMove(a: Act): void {
+    if (this.refBusy || a.s !== this.me || !this.refLive) return;
+    const move: Record<string, unknown> = a.a === 'draw' || a.a === 'take' ? { a: a.a } : { a: a.a, id: a.id };
+    if (a.a === 'discard' && a.id !== undefined) {
+      const n = this.log.length;
+      this.refOpt = { n, id: a.id, slot: this.rack.indexOf(a.id) };
+      this.refBack = { id: a.id, slot: this.refOpt.slot };
+      this.refLive = false;
+      this.refPlay({ s: this.me, a: 'discard', id: a.id }, this.refView!, null);
+    } else if (a.a === 'draw' || a.a === 'take') this.refDrop = this.dropAt;
+    this.refBusy = true;
+    const round = this.refRound;
+    void net.refereeAct('move', { move }).then((r) => {
+      if (round !== this.refRound) return;
+      this.refBusy = false;
+      if (r.ok) { this.refSync(); return; }
+      // refused: back to the referee's table, with a word when it helps the player
+      this.refOpt = null;
+      this.refDrop = null;
+      const reason = r.reason ?? '';
+      const say = reason === 'not-your-turn' ? t('refNotTurn') : reason === 'not-finished' ? t('cantFinish') : NETWORK_REASONS.has(reason) ? t('refNetwork') : '';
+      if (say && !this.isOver) this.refSay(say);
+      if (this.refTimer) { this.refTimer.remove(); this.refTimer = null; }
+      this.refSync();
+    });
+  }
+
+  /** NEXT HAND / RESULTS on the hand's panel: any player at the table may press it. */
+  private refNext(btn: Button): void {
+    if (this.refBusy || this.phase !== 'over' || this.isOver) return;
+    this.refBusy = true;
+    btn.setAlpha(0.5);
+    const round = this.refRound;
+    void net.refereeAct('next', { hand: this.hand }).then((r) => {
+      if (round !== this.refRound) return;
+      this.refBusy = false;
+      if (btn.active) btn.setAlpha(1);
+      if (!r.ok && NETWORK_REASONS.has(r.reason ?? '')) this.refSay(t('refNetwork'));
+      this.refSync();
+    });
+  }
+
+  /**
+   * A safety net for the platform page, which claims overdue turns itself: when a turn is still
+   * not played well past its clock and the grace, the next present player's game asks the referee
+   * to play it (once per turn; an early or doubled claim is only refused).
+   */
+  private refClaimOverdue(): void {
+    const v = this.refView;
+    if (!v || !this.refLive || this.isOver || (v.phase !== 'draw' && v.phase !== 'discard')) return;
+    if (this.refClaimed === v.turnStartedAt) return;
+    if (this.refServerNow() - v.turnStartedAt < v.turnMs + REF_GRACE_MS + REF_CLAIM_EXTRA_MS) return;
+    let claimer = this.next(v.turn);
+    while (claimer !== v.turn && (this.seats[claimer].bot || v.away[claimer])) claimer = this.next(claimer);
+    if (claimer !== this.me) return;
+    this.refClaimed = v.turnStartedAt;
+    void net.refereeAct('timeout');
+  }
+
   updateGame(): void {
     // turn-based: everything runs on events; the okey's glow follows its tile, and the turn clock
     for (const img of this.sprites.values()) {
@@ -1485,6 +1960,7 @@ export class PlayScene extends ArcadeScene {
       if (halo) halo.setPosition(img.x, img.y).setVisible(img.visible);
     }
     this.drawTurnClock();
+    if (this.ref) this.refClaimOverdue();
   }
 
   /** A ring around the player to act: a countdown for people online, a spinner for bots. */
@@ -1495,8 +1971,14 @@ export class PlayScene extends ArcadeScene {
     const seat = this.turn;
     const r = this.rel(seat);
     const now = this.time.now;
-    const spent = now - this.turnStarted;
-    const timed = net.active && this.isHuman(seat);
+    let spent = now - this.turnStarted;
+    let timed = net.active && this.isHuman(seat);
+    // refereed: the clock of the referee's turn (display only: the server plays an overdue turn)
+    const v = this.refView;
+    if (this.ref) {
+      timed = timed && this.refLive && !!v && v.turn === seat;
+      if (timed && v) spent = Math.max(0, this.refServerNow() - v.turnStartedAt);
+    }
     const left = timed ? Math.max(0, 1 - spent / this.turnMs) : 1;
     // the host plays the automatic move for a player whose own game missed the clock (a throttled tab)
     if (timed && seat !== this.me && net.isHost && spent > this.turnMs + GRACE_MS && now - this.autoAt > 450) this.autoPlay(seat);

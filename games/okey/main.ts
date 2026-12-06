@@ -56,8 +56,21 @@ launch({
         scene.tweens.add({ targets: img, y: 150, duration: 1600 + i * 120, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
       }
     });
-    // at a table, a player who comes back asks the host for the game so far
-    if (net.isTable && !net.isHost) {
+    // protocol 2.10: at a table the platform referees, a match in play is on the server; anyone
+    // whose menu opens meanwhile (a reload, coming back) sits straight down at it
+    if (net.isTable && net.referee === 'okey') {
+      let went = false;
+      const join = () => {
+        const v = net.refereeState?.view as { phase?: unknown } | null | undefined;
+        const live = v?.phase === 'draw' || v?.phase === 'discard' || v?.phase === 'over';
+        if (went || !live || !scene.scene.isActive()) return;
+        went = true;
+        scene.scene.start('Play');
+      };
+      net.onRefereeState(scene, join);
+      scene.time.delayedCall(0, join);
+    } else if (net.isTable && !net.isHost) {
+      // at a table, a player who comes back asks the host for the game so far
       net.onScene(scene, 'sync', (d: SyncData) => {
         if (!d || d.seat !== net.playerIndex) return;
         setPendingSync(d);
@@ -82,6 +95,7 @@ launch({
       okeyFinish: 'OKEY ATARAK BİTİRDİ! ×2', okeyFinishYou: 'Okeyi atarak bitirdin, puanın iki katı!', okeyFinishBy: '{name} okeyi atarak bitirdi',
       player: 'OYUNCU', thisHand: 'BU EL', total: 'TOPLAM', timeUp: 'Süre doldu: hamle senin yerine yapıldı',
       standIn: 'bağlantı koptu', backNextTurn: 'Bu tur bitince yerine dönüyorsun…',
+      refDealing: 'Taşlar dağıtılıyor…', refNotTurn: 'Sıra sende değil', refNetwork: 'Bağlantı sorunu: tekrar dene',
       botLevel: 'Orta', stPoints: 'Puan', stHands: 'Kazanılan el', stOkey: 'Okeyle bitiş', stPairs: 'Çiftle bitiş', stStreak: 'Seri', stTiles: 'Elindeki taş',
     },
     en: {
@@ -98,6 +112,7 @@ launch({
       okeyFinish: 'FINISHED WITH THE OKEY! ×2', okeyFinishYou: 'You threw the okey to finish: double points!', okeyFinishBy: '{name} threw the okey to finish',
       player: 'PLAYER', thisHand: 'THIS HAND', total: 'TOTAL', timeUp: 'Time is up: your move was played for you',
       standIn: 'disconnected', backNextTurn: 'You take your seat back after this turn…',
+      refDealing: 'Dealing the tiles…', refNotTurn: 'It is not your turn', refNetwork: 'Connection problem: try again',
       botLevel: 'Medium', stPoints: 'Points', stHands: 'Hands won', stOkey: 'Okey finishes', stPairs: 'Pairs finishes', stStreak: 'Streak', stTiles: 'Tiles in hand',
     },
   },

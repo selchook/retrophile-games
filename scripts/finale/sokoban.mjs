@@ -1,5 +1,6 @@
-// Sokoban: 20 levels and no fail state. Solving level 20 wins; there is no loss
-// (games/sokoban/GDD.md).
+// Sokoban: 20 levels and no fail state. Solving level 20 wins; after a cleared level END RUN,
+// pressed twice, banks the run (endRun() -> endGame({ banked: true }), games/sokoban/PlayScene.ts:112);
+// there is no loss (games/sokoban/GDD.md).
 export default {
   cases: [{
     id: 'win',
@@ -27,6 +28,21 @@ export default {
       await t.wait(500);
       // the final push
       await t.key('ArrowLeft');
+    },
+  }, {
+    id: 'banked',
+    expect: 'banked',
+    note: 'Run banked: the player stops on level 12 with END RUN (E twice) and keeps the points.',
+    run: async (t) => {
+      // eleven levels cleared: the game's own loader opens level 12 with END RUN beside undo and restart
+      await t.play((p) => { p.level = 11; p.setScore(5320); p.loadLevel(); });
+      await t.until((p) => !!p.endBtn, null, 5000);
+      await t.wait(800);
+      await t.key('ArrowRight');
+      await t.wait(300);
+      await t.key('KeyE', 60);
+      await t.wait(500);
+      await t.key('KeyE', 60);
     },
   }],
 };

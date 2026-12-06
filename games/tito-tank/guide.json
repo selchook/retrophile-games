@@ -94,8 +94,8 @@
         "tr": "Bir arkadaşıma karşı oynayabilir miyim?"
       },
       "a": {
-        "en": "Yes, online through a room on ayvago.com. Both screens show the same valley and the same wind, and each turn has a 25-second clock; if it runs out, the tank fires on its own.",
-        "tr": "Evet, ayvago.com'da kurulan bir odadan çevrimiçi. İki ekranda da aynı vadi ve aynı rüzgâr görünür; her sıranın 25 saniyelik süresi vardır, süre biterse tank kendiliğinden ateş eder."
+        "en": "Yes, online through a room on ayvago.com. Both screens show the same valley and the same wind, and each turn has a 25-second clock; if it runs out, the tank fires on its own. Online each tank you destroy is worth 100 points, and winning the match adds 300.",
+        "tr": "Evet, ayvago.com'da kurulan bir odadan çevrimiçi. İki ekranda da aynı vadi ve aynı rüzgâr görünür; her sıranın 25 saniyelik süresi vardır, süre biterse tank kendiliğinden ateş eder. Çevrimiçi maçta yok ettiğin her tank 100 puan, maçı kazanmak 300 puan daha getirir."
       }
     }
   ]

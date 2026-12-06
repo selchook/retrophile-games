@@ -11,7 +11,7 @@ won_flag: sometimes
 levels: 5 terrain settings (rounds 1–5 of a first-to-3 match)
 session: 5–10 min (3–5 rounds of 1–2 min each)
 score: Solo, 400 + 150 × (round − 1) per kill (+300 for a first-shot kill), 40 per near miss, 1000 for the match; online always 0.
-issues: 1
+issues: 0
 ---
 
 # Tito's Tank — game design document
@@ -62,7 +62,7 @@ Rules in `world.ts` (pure and deterministic, so both online screens compute the 
   `(0.025 + 0.006 × min(round, 4)) × tune.wind` (half on Easy).
 - **Turns:** solo, the player fires first in round 1 (`PlayScene.ts:189`); online the room's starter.
   The loser of a round starts the next. Online turns have a 25 s clock, after which the tank fires
-  by itself with the current charge or its last power (or 55) (`PlayScene.ts:1055`).
+  by itself with the current charge or its last power (or 55) (`PlayScene.ts:1058`).
 - **AI** (`aiAim`, `world.ts:145`): searches angles 15–80° and power 18–100 for the shot landing
   nearest the target (35% of the time preferring a high lob), skips shots that would hit itself, then
   adds error: ±(1 + 7·spread)° and ±(1 + 12·spread) power, spread = 1 − skill. Skill
@@ -74,10 +74,10 @@ Rules in `world.ts` (pure and deterministic, so both online screens compute the 
 A "round" here is one tank destroyed (`destroyTank` → `roundOver`, `PlayScene.ts:770`, `:799`);
 the match, which is the platform round, ends at three:
 
-- **Solo, match won:** `games/tito-tank/PlayScene.ts:833`,
+- **Solo, match won:** `games/tito-tank/PlayScene.ts:836`,
   `endGame({ win: true, title: t('champion') })`: "CHAMPION!" / "ŞAMPİYON!", +1000 points.
 - **Solo, match lost:** same line, `win: false`, "DEFEATED!" / "YENİLDİN!".
-- **Online, match decided:** `games/tito-tank/PlayScene.ts:830`,
+- **Online, match decided:** `games/tito-tank/PlayScene.ts:833`,
   `endGame({ win: youWon, title: youWon ? 'YOU WIN!' : 'YOU LOSE' })`.
 - **Online, opponent leaves:** core, `win: true`, "Your opponent left" (`src/core/ArcadeScene.ts:77`).
 - **Other:** quitting from the pause menu (solo). A round cannot stall online (25 s turn clock);
@@ -95,9 +95,12 @@ saved besides the best score.
 
 ## Scoring and records
 
-Solo only (`PlayScene.ts:695`, `:706`, `:832`): destroying the CPU tank `400 + 150 × round index`
+Solo (`PlayScene.ts:695`, `:706`, `:835`): destroying the CPU tank `400 + 150 × round index`
 (+300 when it was the player's first shot of the round); a near miss (< 130 px) +40; winning the
-match +1000. A lost match keeps the points earned. Higher is better. Online no points are added.
+match +1000. A lost match keeps the points earned. Higher is better.
+
+Online (`PlayScene.ts:803`, `:832`), like Sumo Push: the score is the match itself, 100 per round
+(tank) the player won, +300 for winning the match (a 3–0 win scores 600, a 2–3 loss 200).
 
 ## Modes
 
@@ -128,6 +131,4 @@ poses.
 
 ## Open questions and issues
 
-1. An online match always reports a score of 0: points are only added when `!this.online`
-   (`games/tito-tank/PlayScene.ts:693`, `:706`, `:832`), and the online branch never calls
-   `setScore` (`PlayScene.ts:829`), unlike the other online games (e.g. Sumo Push sets bouts × 100).
+None found.

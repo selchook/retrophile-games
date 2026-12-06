@@ -50,11 +50,11 @@ launch({
   strings: {
     tr: {
       memorize: 'EZBERLE!', pairs: 'ÇİFT', timeUp: 'SÜRE BİTTİ!', great: 'HARİKA!', timeBonus: 'Süre bonusu',
-      starBonus: 'Yıldız bonusu', tapAnywhere: 'Bir sonraki bölüm geliyor…',
+      starBonus: 'Yıldız bonusu', nextLevel: 'Sıradaki bölüm geliyor…',
     },
     en: {
       memorize: 'MEMORIZE!', pairs: 'PAIRS', timeUp: "TIME'S UP!", great: 'GREAT!', timeBonus: 'Time bonus',
-      starBonus: 'Star bonus', tapAnywhere: 'Next level coming up…',
+      starBonus: 'Star bonus', nextLevel: 'Next level coming up…',
     },
   },
 });

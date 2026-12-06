@@ -11,7 +11,7 @@ won_flag: never
 levels: endless days (new dishes and stations on days 1–5, then a growing rush)
 session: 10–20 min (a day is 64–94 s of service plus its cards; most runs close between days 5 and 9)
 score: Order prices plus tips, plus each day's star bonus.
-issues: 1
+issues: 0
 ---
 
 # Snack Shack — game design document
@@ -49,11 +49,13 @@ the best score (Normal runs only).
 
 All rules live in the pure simulation `sim.ts`, shared with the menu's attract demo and the balance bot.
 
-- **Stations** (`sim.ts:21-23`, `431-547`): grill (patty cooks 4.2 s, burns 5 s after done; a tap
+- **Stations** (`sim.ts:21-23`, `431-553`): grill (patty cooks 4.2 s, burns 5 s after done; a tap
   moves a done patty to a free plate as a burger, bins a burnt one, or starts a new one), plates /
   pass (serves the plate item the most impatient customer wants; if all plates are full and nobody
   wants them, clears the oldest), soda (fills in 2.6 s), fryer (a batch of 2 in 4.8 s into a tray of
-  up to 3), veggie (turns a plain burger on a plate into a deluxe), hot dogs (like the grill, 3.4 s,
+  up to 3), veggie (turns a plain burger on a plate into a deluxe, but only when a deluxe is owed that no
+  plate covers yet: a seated customer waits for one, or an owed deluxe meets more plain burgers on the
+  pass than are owed; otherwise "Nobody ordered that", `sim.ts:540-552`), hot dogs (like the grill, 3.4 s,
   2 slots), ice cream (1.6 s). Stations open on days 1, 1, 1, 2, 3, 4, 5.
 - **Menu and prices** (`sim.ts:24-27`): burger 10 and soda 5 (day 1), fries 6 (day 2), deluxe 14
   (day 3), hot dog 9 (day 4), ice cream 7 (day 5). A day's new item appears in 55% of its orders.
@@ -63,7 +65,7 @@ All rules live in the pure simulation `sim.ts`, shared with the menu's attract d
   Comfy Stools level; the queue gives up after 14 s. A customer who runs out storms off and costs a
   heart.
 - **Hearts:** 4 at the start, at most 5 (Easy 6 / 8). A day with 2+ stars gives one back
-  (`sim.ts:616-624`).
+  (`sim.ts:622-630`).
 - **Upgrades** (tips, run only, `sim.ts:62-70`): Comfy Stools (patience +15%, 3 levels: 50/110/190),
   Hot Grill (patties and sausages ×0.8 cook time, 2 levels: 70/150), Extra Stool (+1 seat, 2 levels:
   90/190), Bigger Pass (4th plate and 4th burner, 90), Kitchen Timer (burn time ×1.8, 55), Fast Tap
@@ -78,7 +80,7 @@ All rules live in the pure simulation `sim.ts`, shared with the menu's attract d
 - **Other:** quitting from the pause menu.
 - **Ads:** `ads: { continue }` is enabled (`main.ts:29`). One rewarded continue: two hearts back (up to
   the maximum), seated customers back to at least 60% patience and the queue's wait reset
-  (`sim.ts:646-651`, `PlayScene.ts:1021-1027`). No score doubling.
+  (`sim.ts:652-657`, `PlayScene.ts:1021-1027`). No score doubling.
 
 ## Progression and difficulty
 
@@ -92,9 +94,9 @@ cooking, burn 8 s (`sim.ts:56-59`). Upgrades and hearts carry over between days 
 ## Scoring and records
 
 - A completed order pays its price plus a tip `round(price × (0.06 + 0.36 × patience left) × combo)`,
-  where orders within 8 s of each other add +15% per combo step up to +75% (`sim.ts:580-598`).
+  where orders within 8 s of each other add +15% per combo step up to +75% (`sim.ts:586-604`).
 - Day end: stars from the share of happy customers (3 at 100%, 2 at 80%, 1 at 50%), and a bonus of
-  6 / 14 / 26 + 2 × (day - 1) added to score and tips (`sim.ts:603-613`).
+  6 / 14 / 26 + 2 × (day - 1) added to score and tips (`sim.ts:609-619`).
 - The score is the total earned (`sim.score`) and is sent in GHA_END; Easy runs are not ranked.
   Higher is better. Tips are a separate wallet for the shop.
 
@@ -124,7 +126,4 @@ Kenney sounds; the core's `level3` play track. The chef is not the player's plat
 
 ## Open questions and issues
 
-1. The veggie station's comment says it prefers a plain burger "when someone waits for a deluxe one",
-   but the code turns the first plain burger on the pass into a deluxe regardless of demand
-   (`games/snack-shack/sim.ts:540-546`). A tap can spoil a burger a seated customer ordered, leaving
-   a deluxe nobody wants.
+None found.

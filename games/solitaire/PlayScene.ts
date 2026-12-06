@@ -16,7 +16,8 @@ const rankOf = (id: number): number => (id % 13) + 1;
 const isRed = (id: number): boolean => suitOf(id) === 1 || suitOf(id) === 2;
 const isFound = (p: number): boolean => p >= F0 && p < T0;
 
-interface Snap { piles: number[][]; up: boolean[]; score: number; passes: number; moves: number }
+/** An undo step; `pen` is the hint penalty paid so far, which undo never refunds. */
+interface Snap { piles: number[][]; up: boolean[]; score: number; passes: number; moves: number; pen: number }
 interface Move { from: number; index: number; to: number }
 interface Card { box: Phaser.GameObjects.Container; face: Phaser.GameObjects.Image; shadow: Phaser.GameObjects.Image; shown: boolean }
 interface Flyer { id: number; x: number; y: number; vx: number; vy: number }
@@ -28,6 +29,8 @@ export class PlayScene extends ArcadeScene {
   private history: Snap[] = [];
   private passes = 1;
   private moves = 0;
+  /** Points paid for hints this deal (kept off the score through undo). */
+  private hintPen = 0;
   private busy = false;
   private finished = false;
   private autoRun = false;
@@ -54,7 +57,7 @@ export class PlayScene extends ArcadeScene {
     this.up = new Array(52).fill(false);
     this.cards = [];
     this.history = [];
-    this.passes = 1; this.moves = 0;
+    this.passes = 1; this.moves = 0; this.hintPen = 0;
     this.busy = true; this.finished = false; this.autoRun = false; this.autoReady = false;
     this.giveArmed = false; this.giveTimer = undefined;
     this.drag = null; this.sel = { src: 0, depth: 0, on: false };
@@ -291,6 +294,78 @@ export class PlayScene extends ArcadeScene {
     return out.sort((a, b) => b.w - a.w);
   }
 
+  /**
+   * With nothing useful in sight: the first move of the shortest chain of legal moves (shuffling runs
+   * between columns, taking cards back off the foundations) that ends in progress: a hidden card
+   * turned up, the waste card played, or more cards on the foundations than now. Null when no chain
+   * within MAX_SEARCH positions gets there. Used by the stuck check and the hint.
+   */
+  private progressMove(): Move | null {
+    const MAX_SEARCH = 4000;
+    const waste = this.piles[WASTE];
+    const hidden = this.piles.slice(T0).map((p) => p.filter((id) => !this.up[id]).length);
+    const found0 = [0, 1, 2, 3].map((k) => this.piles[F0 + k].length);
+    const total0 = found0.reduce((a, b) => a + b, 0);
+    interface S { tabs: number[][]; found: number[]; first: Move | null }
+    const key = (st: S) => st.found.join(',') + '|' + st.tabs.map((a) => a.join(',')).join('/');
+    const fits = (id: number, tabs: number[][], d: number) => {
+      const col = tabs[d];
+      if (!col.length) return hidden[d] === 0 && rankOf(id) === 13;
+      const top = col[col.length - 1];
+      return isRed(top) !== isRed(id) && rankOf(top) === rankOf(id) + 1;
+    };
+    const start: S = { tabs: this.piles.slice(T0).map((p, c) => p.slice(hidden[c])), found: found0, first: null };
+    const seen = new Set([key(start)]);
+    const queue: S[] = [start];
+    for (let qi = 0; qi < queue.length && seen.size < MAX_SEARCH; qi++) {
+      const st = queue[qi];
+      // the waste card is fixed while the stock is spent: playing it anywhere is progress
+      const w = waste[waste.length - 1];
+      if (w !== undefined) {
+        if (rankOf(w) === st.found[suitOf(w)] + 1) return st.first ?? { from: WASTE, index: waste.length - 1, to: F0 + suitOf(w) };
+        for (let d = 0; d < 7; d++) if (fits(w, st.tabs, d)) return st.first ?? { from: WASTE, index: waste.length - 1, to: T0 + d };
+      }
+      const next = (m: Move, tabs: number[][], found: number[]) => {
+        const ns: S = { tabs, found, first: st.first ?? m };
+        const k = key(ns);
+        if (!seen.has(k)) { seen.add(k); queue.push(ns); }
+      };
+      for (let c = 0; c < 7; c++) {
+        const col = st.tabs[c];
+        for (let i = 0; i < col.length; i++) {
+          const id = col[i];
+          const m = (to: number): Move => ({ from: T0 + c, index: hidden[c] + i, to });
+          const reveals = i === 0 && hidden[c] > 0;
+          if (i === col.length - 1 && rankOf(id) === st.found[suitOf(id)] + 1) {
+            const found = st.found.slice(); found[suitOf(id)]++;
+            if (reveals || found.reduce((a, b) => a + b, 0) > total0) return st.first ?? m(F0 + suitOf(id));
+            const tabs = st.tabs.slice(); tabs[c] = col.slice(0, i);
+            next(m(F0 + suitOf(id)), tabs, found);
+          }
+          for (let d = 0; d < 7; d++) {
+            if (d === c || !fits(id, st.tabs, d)) continue;
+            if (reveals) return st.first ?? m(T0 + d);
+            const tabs = st.tabs.slice(); tabs[c] = col.slice(0, i); tabs[d] = [...st.tabs[d], ...col.slice(i)];
+            next(m(T0 + d), tabs, st.found);
+          }
+        }
+      }
+      // a card taken back off a foundation can make room for the waste card or a run
+      for (let k = 0; k < 4; k++) {
+        const n = st.found[k];
+        if (!n) continue;
+        const id = k * 13 + n - 1;
+        for (let d = 0; d < 7; d++) {
+          if (!fits(id, st.tabs, d)) continue;
+          const found = st.found.slice(); found[k]--;
+          const tabs = st.tabs.slice(); tabs[d] = [...st.tabs[d], id];
+          next({ from: F0 + k, index: n - 1, to: T0 + d }, tabs, found);
+        }
+      }
+    }
+    return null;
+  }
+
   private canDraw(): boolean {
     return this.piles[STOCK].length > 0 || (this.piles[WASTE].length > 0 && this.passes < MAX_PASSES);
   }
@@ -316,7 +391,7 @@ export class PlayScene extends ArcadeScene {
 
   // ---------- actions ----------
   private snapshot(): void {
-    this.history.push({ piles: this.piles.map((p) => p.slice()), up: this.up.slice(), score: this.score, passes: this.passes, moves: this.moves });
+    this.history.push({ piles: this.piles.map((p) => p.slice()), up: this.up.slice(), score: this.score, passes: this.passes, moves: this.moves, pen: this.hintPen });
     if (this.history.length > 300) this.history.shift();
   }
 
@@ -330,7 +405,8 @@ export class PlayScene extends ArcadeScene {
     if (!s) { this.sfx('error', { volume: 0.3 }); return; }
     this.clearHint();
     this.piles = s.piles; this.up = s.up; this.passes = s.passes; this.moves = s.moves;
-    this.setScore(s.score);
+    // hints taken since that step stay paid
+    this.setScore(Math.max(0, s.score - (this.hintPen - s.pen)));
     this.sfx('undo', { volume: 0.5 });
     this.sfx(rng.pick(['flip1', 'flip2']), { volume: 0.35, rate: 0.85 });
     this.layout({ dur: 260 });
@@ -422,7 +498,7 @@ export class PlayScene extends ArcadeScene {
     this.refreshInfo();
     if (this.piles.slice(F0, T0).every((p) => p.length === 13)) { this.win(); return; }
     this.updateAuto();
-    if (!this.autoRun && !this.autoReady && !this.canDraw() && !this.usefulMoves().length) this.stuck();
+    if (!this.autoRun && !this.autoReady && !this.canDraw() && !this.usefulMoves().length && !this.progressMove()) this.stuck();
   }
 
   /** Offers the auto-finish button (in the hint button's place) while the deal can finish by itself. */
@@ -559,7 +635,8 @@ export class PlayScene extends ArcadeScene {
   private hint(): void {
     if (this.blocked()) return;
     this.clearHint();
-    const m = this.usefulMoves()[0];
+    // nothing useful at hand and the stock spent: the first step of a longer way forward, if any
+    const m = this.usefulMoves()[0] ?? (this.canDraw() ? undefined : this.progressMove() ?? undefined);
     if (!m) {
       if (this.canDraw()) {
         this.sfxAt('hint', colX(0), { volume: 0.45 });
@@ -571,7 +648,9 @@ export class PlayScene extends ArcadeScene {
       }
       return;
     }
+    const before = this.score;
     if (this.score > 0) this.addScore(-5);
+    this.hintPen += before - this.score;
     const run = this.piles[m.from].slice(m.index);
     const [sx, sy] = this.posOf(m.from, m.index);
     const [, ey] = this.posOf(m.from, m.index + run.length - 1);

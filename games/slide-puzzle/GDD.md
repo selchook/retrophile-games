@@ -6,12 +6,12 @@ orientation: portrait
 structure: puzzle-set
 modes: [solo]
 win: Solve the 5x5 board at the end of a run that started at 3x3, 4x4 or 5x5.
-ends_when: The 5x5 puzzle is solved (there is no loss; leaving is only possible through the pause menu).
-won_flag: always
+ends_when: The 5x5 puzzle is solved (win), or the player banks the run with END RUN after at least one solve (no loss).
+won_flag: sometimes
 levels: 3 sizes (3x3, 4x4, 5x5), each puzzle generated
 session: 10–30 min from 3x3 (about 1–2, 4–8 and 8–20 min per size); 8–20 min from 5x5 alone
 score: Per solve, base 500/1500/3000 x move efficiency (0.3–1.5) plus a per-second bonus under par time; summed over the run.
-issues: 1
+issues: 0
 ---
 
 # Slide Puzzle — game design document
@@ -38,16 +38,19 @@ size, kept on the size screen.
 
 - **Touch / mouse:** tap a tile in the same row or column as the gap to slide it and every tile
   between it and the gap; or swipe on the board to push the tile next to the gap in that direction
-  (`PlayScene.ts:185`).
+  (`PlayScene.ts:221-222`).
 - **Keyboard:** arrows or WASD push the tile next to the gap; on the size screen 1, 2 or 3 pick a
-  size, ↑/↓ move the focus and Space or Enter confirms (`PlayScene.ts:193-204`). Esc or P pauses.
+  size, ↑/↓ move the focus and Space or Enter confirms (`PlayScene.ts:227-238`). Esc or P pauses.
+- **END RUN** (from the second puzzle of a run on): a grey button under the board, or E / Enter /
+  Space on the keyboard (gamepad A). It must be pressed twice within 2.5 s (the first press turns it
+  into AGAIN TO CONFIRM / ONAY İÇİN TEKRAR) (`PlayScene.ts:158-186`, `PlayScene.ts:239`).
 - **Gamepad:** the house mapping (d-pad as arrows, A as Space).
 
 ## Rules and mechanics
 
 - **Boards:** 3x3 (tiles 1–8), 4x4 (1–15), 5x5 (1–24) on a 640 px board; the gap starts anywhere and
   must end bottom-right.
-- **Scramble** (`PlayScene.ts:121-130`): a random walk of the gap from the solved board, never
+- **Scramble** (`PlayScene.ts:126-135`): a random walk of the gap from the solved board, never
   undoing the previous step, 90 / 260 / 520 steps, repeated while the result is still solved. Every
   deal is therefore solvable.
 - **Feedback:** tiles are tinted by the row they belong to; tiles in their home cell are fully opaque,
@@ -56,14 +59,18 @@ size, kept on the size screen.
   The HUD shows MOVES in the centre chip and TIME on the right.
 - **Run:** a run starts at the picked size and steps up one size after each solve; from 3x3 it is
   three puzzles, from 4x4 two, from 5x5 one.
-- **Per-size records** (`PlayScene.ts:278-284`): fewest moves (`sp-moves-n`) and best time
+- **Per-size records** (`PlayScene.ts:319-323`): fewest moves (`sp-moves-n`) and best time
   (`sp-time-n`) are stored locally and shown under each size button.
 
 ## How a round ends
 
 - **Win (the only end):** solving the 5x5 puzzle shows ALL SOLVED! and calls
-  `endGame({ win: true, delay: 2600, title: t('allSolved') })` at `PlayScene.ts:313`. The result
+  `endGame({ win: true, delay: 2600, title: t('allSolved') })` at `PlayScene.ts:352`. The result
   screen title is ALL SOLVED! (HEPSİ ÇÖZÜLDÜ!).
+- **Banked run:** once a puzzle of the run is solved, the next puzzle shows END RUN; confirming it
+  calls `endGame({ banked: true, title: t('runEnded'), delay: 300 })` at `PlayScene.ts:179`: not a
+  win (GHA_END `won: false`) but the points of the solved puzzles are kept and reported; the result
+  title is RUN BANKED (PUANLAR KAYDEDİLDİ). Not offered on the first puzzle of a run (nothing to bank).
 - **Loss:** none. There is no timer limit and no move limit.
 - **Other:** the pause menu's retry or menu buttons leave the run without a result screen and without
   GHA_END, so no score is reported.
@@ -79,14 +86,14 @@ score are saved. No Easy/Normal option.
 
 ## Scoring and records
 
-Per solve (`PlayScene.ts:285-286`):
+Per solve (`PlayScene.ts:324-325`):
 
 - Efficiency `eff = clamp(2 x par / (moves + par), 0.3, 1.5)`, with par moves 40 / 120 / 260.
 - Points `= base x eff + max(0, par time − seconds) x 5 x (n − 2)`, base 500 / 1500 / 3000, par time
   60 / 180 / 420 s, so 5, 10 or 15 points per second under par.
 
-The run score is the sum over the run's puzzles (higher is better), reported in GHA_END and kept as
-the best. A run from 3x3 earns three solves, so it scores more than a run that starts at 5x5.
+The run score is the sum over the run's solved puzzles (higher is better), reported in GHA_END and
+kept as the best, whether the run is finished or banked with END RUN. A run from 3x3 earns three solves, so it scores more than a run that starts at 5x5.
 
 ## Modes
 
@@ -110,6 +117,4 @@ Does not use the platform character.
 
 ## Open questions and issues
 
-1. A run can only end by solving 5x5 (`PlayScene.ts:313`). A player who solves 3x3 and 4x4 but gives
-   up on 5x5 has no way to bank those points: leaving through pause (`src/core/scenes.ts:445-454`)
-   sends no GHA_END, so the score is lost.
+None found.

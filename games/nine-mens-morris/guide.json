@@ -98,8 +98,8 @@
         "tr": "Arkadaşımla oynayabilir miyim?"
       },
       "a": {
-        "en": "Yes. Open a room on ayvago.com and send the invite. The starting player gets the light stones and moves first.",
-        "tr": "Evet. ayvago.com'da bir oda açıp daveti gönder. Başlayan oyuncu açık renkli taşları alır ve ilk hamleyi yapar."
+        "en": "Yes. Open a room on ayvago.com and send the invite. The starting player gets the light stones and moves first. Each move has 30 seconds; when the clock runs out, the game plays a random move for you.",
+        "tr": "Evet. ayvago.com'da bir oda açıp daveti gönder. Başlayan oyuncu açık renkli taşları alır ve ilk hamleyi yapar. Her hamle için 30 saniyen var; süre dolarsa oyun senin yerine rastgele bir hamle yapar."
       }
     }
   ]

@@ -170,7 +170,8 @@ export class PlayScene extends ArcadeScene {
     return 1 + (this.wave - 1) * this.tune.ramp;
   }
 
-  private spawnEnemy(): void {
+  /** Spawns one wave tank on a free spot; false (and a retry in 0.5 s) when every spot is taken or too near. */
+  private spawnEnemy(): boolean {
     const { width, height } = this.scale;
     const pool = ['green'], lvl = this.lvl();
     if (lvl >= 2) pool.push('beige');
@@ -180,7 +181,7 @@ export class PlayScene extends ArcadeScene {
     const spots = [[CELL / 2, height / 2], [width - CELL / 2, height / 2], [width / 2, height - CELL / 2], [CELL / 2, height - CELL / 2], [width - CELL / 2, height - CELL / 2], [width / 2 - 200, CELL / 2]];
     const far = spots.filter(([x, y]) => Phaser.Math.Distance.Between(x, y, this.player.b.x, this.player.b.y) > 300 &&
       !this.enemies.some((e) => Phaser.Math.Distance.Between(x, y, e.b.x, e.b.y) < 80));
-    if (!far.length) { this.spawnCd = 0.5; return; }
+    if (!far.length) { this.spawnCd = 0.5; return false; }
     const [x, y] = rng.pick(far);
     const e = this.makeTank(x, y, KINDS[rng.pick(pool)], this.enemyGroup);
     e.heading = e.aim = Phaser.Math.Angle.Between(x, y, width / 2, height / 2);
@@ -190,6 +191,7 @@ export class PlayScene extends ArcadeScene {
     this.tweens.add({ targets: [e.b, e.barrel], scale: sc, duration: 400, ease: 'Back.easeOut' });
     this.puff(x, y, 'smokeg', 1.4);
     this.enemies.push(e);
+    return true;
   }
 
   private puff(x: number, y: number, key: string, scale: number): void {
@@ -459,8 +461,8 @@ export class PlayScene extends ArcadeScene {
       this.spawnCd -= dt;
       if (this.spawnCd <= 0 && this.enemies.length < 4 + Math.floor(lvl / 2)) {
         this.spawnCd = Math.max(0.6, 1.6 - lvl * 0.08);
-        this.toSpawn--;
-        this.spawnEnemy();
+        // a tank that finds no free spot stays owed: the wave keeps its full count
+        if (this.spawnEnemy()) this.toSpawn--;
       }
     } else if (this.enemies.length === 0) {
       if (this.betweenWaves <= 0 && this.wave > 0) {

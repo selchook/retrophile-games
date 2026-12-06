@@ -11,7 +11,7 @@ won_flag: sometimes
 levels: 6 AI rivals on Normal (Rookie to Grandmaster), 3 on Easy
 session: 10–30 min solo (2–4 min per game, a run of 5–10 games); 3–5 min online
 score: Solo, 10 × rival level per capture, 100 × level + 15 per stone left + 25 × streak per win, 30 per draw.
-issues: 1
+issues: 0
 ---
 
 # Nine Men's Morris — game design document
@@ -39,7 +39,7 @@ game. Many rounds: a higher best score.
 - **Touch / mouse:** tap a point to place; tap your stone, then the target; after a mill, tap the
   rival stone to take. The mouse cursor follows the pointer.
 - **Keyboard:** arrows / WASD move between points, Space / Enter / Z act, X drops the selection
-  (`PlayScene.ts:115`). Esc / P pause (solo only).
+  (`PlayScene.ts:137`). Esc / P pause (solo only).
 - A prompt under the board always says the next step ("Place a stone on an empty point" ...).
 
 ## Rules and mechanics
@@ -57,7 +57,7 @@ All rules are in `rules.ts`:
   (hand + board) loses; no legal move in the moving phase loses; 50 plies in the moving phase with no
   capture is a draw (`DRAW_PLIES`). A hint "No capture soon means a draw" appears 10 plies before.
 - **Colours:** the light stones move first. Solo: the player is light in odd games and dark in even
-  ones (`PlayScene.ts:221`). Online: the room's starter is light.
+  ones (`PlayScene.ts:236`). Online: the room's starter is light.
 - **AI** (`choose`, `rules.ts:193`): iterative-deepening negamax with alpha-beta, captures searched
   first, a time budget per level, run in a Web Worker (`ai-worker.ts`, `ai-client.ts`) with a
   main-thread fallback. Evaluation: material (120 per stone), mills and open two-in-a-rows, mobility.
@@ -77,12 +77,12 @@ shown with the first three names.
 
 ## How a round ends
 
-- **Solo, the third lost game:** `games/nine-mens-morris/PlayScene.ts:525`,
+- **Solo, the third lost game:** `games/nine-mens-morris/PlayScene.ts:542`,
   `endGame({ delay: 2400 })`, no `win`, no title: the core's "GAME OVER" / "OYUN BİTTİ". Each lost
-  game costs one of 3 lives (`PlayScene.ts:517`); a won game raises the rival one level (capped at
+  game costs one of 3 lives (`PlayScene.ts:534`); a won game raises the rival one level (capped at
   the last); a draw costs nothing. Solo has no win state: the ladder caps at Grandmaster and games go
   on until the lives are gone.
-- **Online, one game:** `games/nine-mens-morris/PlayScene.ts:506`,
+- **Online, one game:** `games/nine-mens-morris/PlayScene.ts:523`,
   `endGame({ win, title: draw ? 'DRAW' : win ? 'YOU WIN!' : 'YOU LOSE', draw, delay: 2400 })`.
   `win: true` for the winner.
 - **Online, the opponent leaves:** the core ends with `win: true` and "Your opponent left"
@@ -99,7 +99,7 @@ between runs except the best.
 
 ## Scoring and records
 
-Solo (`PlayScene.ts:460`, `:511`): each capture `10 × level`; a won game `100 × level + 15 × own
+Solo (`PlayScene.ts:476`, `:528`): each capture `10 × level`; a won game `100 × level + 15 × own
 stones left + 25 × streak`; a draw 30 (level = 1 for Rookie ... 6 for Grandmaster). Online the score
 is set at the end: a win `100 + 10 × captures + 15 × stones left`, a draw 25, a loss 0. Higher is
 better.
@@ -109,6 +109,12 @@ better.
 - **Against the computer:** the ladder above, 3 lives.
 - **Online, 2 players** (`"multiplayer": true`): one game; moves are sent as `{ f, t, x, n }`
   (from, to, captured point, move number) and checked against the rules on arrival.
+- **Online move clock** (`MOVE_TIME`, `PlayScene.ts:16`; `updateMoveClock`, `PlayScene.ts:571`): each
+  move has 30 s, shown on both screens as a bar and seconds in a chip on the second HUD row (it ticks
+  in the last 5 s of the player's own move). When it runs out on the mover's own screen, their game
+  plays a random legal move for them and sends it like any move (`PlayScene.ts:600`); if a stone was
+  already placed for a mill, it only picks a random rival stone to take. A player who stops moving
+  cannot stall the game.
 
 ## Content
 
@@ -128,6 +134,4 @@ capture shake, tumbling stones for the loser, banners per game. Kenney `sfx-casi
 
 ## Open questions and issues
 
-1. Online there is no move timer: a player who stops moving without leaving the room stalls the
-   game indefinitely (`games/nine-mens-morris/PlayScene.ts:541`, `updateGame` is empty; turns are
-   driven only by input and messages).
+None found.

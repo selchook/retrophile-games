@@ -538,9 +538,15 @@ export class Sim {
   }
 
   private veggieAct(): boolean {
-    // prefer a plain burger when someone waits for a deluxe one
+    // a plain burger on the pass becomes a deluxe only for a deluxe nobody has a plate for yet: a
+    // seated customer waiting for one, or an owed deluxe (queued too) while the pass holds more plain
+    // burgers than are owed. Otherwise the tap would spoil a burger someone ordered plain.
     const i = this.plates.findIndex((p, k) => k < this.plateCount && p === 'burger');
     if (i < 0) { this.events.push({ type: 'error', st: 'veggie', reason: 'noBurger' }); return false; }
+    const onPass = (it: Item) => this.plates.filter((p, k) => k < this.plateCount && p === it).length;
+    const d = this.demand(), deluxePlates = onPass('deluxe');
+    const wanted = this.wanting('deluxe').length > deluxePlates || (d.deluxe > deluxePlates && onPass('burger') > d.burger);
+    if (!wanted) { this.events.push({ type: 'error', st: 'veggie', reason: 'nobody' }); return false; }
     this.plates[i] = 'deluxe';
     this.events.push({ type: 'veggie', to: i });
     return true;

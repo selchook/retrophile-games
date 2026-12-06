@@ -1,5 +1,6 @@
-// Slide Puzzle: the run's only end is solving the 5x5 (solved() -> endGame at
-// games/slide-puzzle/PlayScene.ts:313). The run starts at 3x3 from the size menu; the game's own
+// Slide Puzzle: a run ends by solving the 5x5 (solved() -> endGame at
+// games/slide-puzzle/PlayScene.ts:352) or, after a solve, by END RUN pressed twice (endRun() ->
+// endGame({ banked: true }) at :179). The run starts at 3x3 from the size menu; the game's own
 // loader then builds the 5x5 (as after solving the 3x3 and the 4x4), its board is set one slide from
 // solved (the 24 next to the gap) and the player pushes it home with an arrow key.
 export default {
@@ -24,6 +25,23 @@ export default {
       });
       await t.wait(300);
       await t.key('ArrowLeft', 60);
+    },
+  }, {
+    id: 'banked',
+    expect: 'banked',
+    note: 'Run banked: after the 3x3 the player stops on the 4x4 with END RUN (E twice).',
+    run: async (t) => {
+      await t.until((p) => p.phase === 'select', null, 10000);
+      await t.key('Digit1', 50);
+      await t.until((p) => p.phase === 'play', null, 10000);
+      // the 3x3 solved: the game's own loader builds the 4x4 with END RUN under it
+      await t.play((p) => { p.phase = 'between'; p.n = 4; p.puzzle = 2; p.setScore(780); p.buildPuzzle(); });
+      await t.until((p) => p.phase === 'play' && !!p.endBtn, null, 5000);
+      await t.wait(900);
+      await t.play((p) => { p.moves = 57; p.puzzleTime = 84; p.updateHud(); });
+      await t.key('KeyE', 60);
+      await t.wait(500);
+      await t.key('KeyE', 60);
     },
   }],
 };

@@ -1121,7 +1121,7 @@ export class PlayScene extends ArcadeScene {
         this.showBanner(t('bigSave'), '#5dff7a');
         flash(this, 0x3ee6ff, 120);
         this.sfx('goal', { volume: 0.6 });
-      }
+      } else this.addScore(50, s.tx, s.ty);   // a rival kick wide, over or off the post: 50, as in solo
     }
     this.drawBoard();
     this.time.delayedCall(1500, () => this.nextOnline());

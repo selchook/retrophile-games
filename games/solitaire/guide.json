@@ -78,8 +78,8 @@
         "tr": "Puan nasıl hesaplanıyor?"
       },
       "a": {
-        "en": "A card to a foundation scores 10, from the waste to a column 5 and every card turned face up 5. Taking a card back from a foundation costs 15 and each new pass 50. A solved deal adds 500 plus a time bonus that starts at 1,500 and drops by 2 every second.",
-        "tr": "Yığına giden kart 10, açık yığından sütuna giden kart 5, açılan her kapalı kart 5 puan getirir. Yığından kart geri almak 15, her yeni tur 50 puan götürür. Çözülen el 500 puan ve 1.500'den başlayıp her saniye 2 azalan bir süre bonusu ekler."
+        "en": "A card to a foundation scores 10, from the waste to a column 5 and every card turned face up 5. Taking a card back from a foundation costs 15, each new pass 50 and each hint 5. A solved deal adds 500 plus a time bonus that starts at 1,500 and drops by 2 every second.",
+        "tr": "Yığına giden kart 10, açık yığından sütuna giden kart 5, açılan her kapalı kart 5 puan getirir. Yığından kart geri almak 15, her yeni tur 50, her ipucu 5 puan götürür. Çözülen el 500 puan ve 1.500'den başlayıp her saniye 2 azalan bir süre bonusu ekler."
       }
     },
     {
@@ -88,8 +88,8 @@
         "tr": "Her el çözülebilir mi?"
       },
       "a": {
-        "en": "No. Deals are random shuffles, and some cannot be won. When no useful move or draw remains, the game says NO MOVES LEFT and the deal ends with the points you have.",
-        "tr": "Hayır. Eller rastgele karıştırılır ve bazıları kazanılamaz. Yararlı hamle ya da çekilecek kart kalmayınca oyun HAMLE KALMADI der ve el o ana kadarki puanla biter."
+        "en": "No. Deals are random shuffles, and some cannot be won. When no draw remains and no series of moves can turn up a card, play the waste card or add to a foundation, the game says NO MOVES LEFT and the deal ends with the points you have.",
+        "tr": "Hayır. Eller rastgele karıştırılır ve bazıları kazanılamaz. Çekilecek kart kalmayınca ve hiçbir hamle dizisi kapalı bir kartı açamıyor, açık yığındaki kartı oynayamıyor ya da yığınlara kart ekleyemiyorsa oyun HAMLE KALMADI der ve el o ana kadarki puanla biter."
       }
     },
     {
@@ -98,8 +98,8 @@
         "tr": "Geri almak puan götürür mü?"
       },
       "a": {
-        "en": "No. Undo restores the score along with the cards, so the points from the move you took back are simply removed.",
-        "tr": "Hayır. Geri alma kartlarla birlikte puanı da eski hâline getirir; geri aldığın hamlenin puanı yalnızca silinir."
+        "en": "No. Undo restores the score along with the cards, so the points from the move you took back are simply removed. Hints are the exception: their 5-point cost stays paid.",
+        "tr": "Hayır. Geri alma kartlarla birlikte puanı da eski hâline getirir; geri aldığın hamlenin puanı yalnızca silinir. İpuçları bunun dışındadır: ödediğin 5 puan geri gelmez."
       }
     }
   ]

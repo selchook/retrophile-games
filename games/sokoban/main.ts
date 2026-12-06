@@ -45,7 +45,8 @@ launch({
   },
   scenes: [PlayScene],
   strings: {
-    tr: { par: 'HEDEF' },
-    en: { par: 'PAR' },
+    // PAR is İDEAL in Turkish: HEDEF already names the target squares
+    tr: { par: 'İDEAL', endRun: 'OYUNU BİTİR', endConfirm: 'ONAY İÇİN TEKRAR', runEnded: 'PUANLAR KAYDEDİLDİ' },
+    en: { par: 'PAR', endRun: 'END RUN', endConfirm: 'AGAIN TO CONFIRM', runEnded: 'RUN BANKED' },
   },
 });

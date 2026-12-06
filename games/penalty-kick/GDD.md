@@ -6,7 +6,7 @@ orientation: portrait
 structure: campaign
 modes: [vs-ai, online-2p]
 win: Solo, win three shoot-outs (quarter-final, semi-final, final); online, win the single shoot-out.
-ends_when: Solo, the player loses a shoot-out or wins the final; online, the shoot-out is decided or the opponent leaves.
+ends_when: Solo, the player loses a shoot-out or wins the final; online, the shoot-out is decided or the opponent leaves or times out.
 won_flag: sometimes
 levels: 3 matches (quarter-final, semi-final, final)
 session: 3–4 min for a full cup (each shoot-out about 1 min); about 1–1.5 min online
@@ -69,7 +69,8 @@ crowned champion. Online: win the shoot-out. Over many rounds: a higher best sco
 - **Online:** each kick both players choose at the same time within 10 s (automatic pick when the
   clock runs out): the shooter aims, the keeper picks one of six zones (3 × 2). The kick plays once
   both picks are in; both screens compute the same outcome. The round's starter takes the even
-  kicks. The HUD and pause are off online; a head chip shows the kick count.
+  kicks. The HUD and pause are off online; a head chip shows the kick count. With a pick sent, the
+  waiting screen keeps counting; 10 s after the rival's clock ran out with no pick, it wins.
 
 ## How a round ends
 
@@ -81,7 +82,13 @@ crowned champion. Online: win the shoot-out. Over many rounds: a higher best sco
 - **Online:** the shoot-out is decided: `endGame({ win, title: win ? t('youWin') : t('youLose'), delay: 1600 })`
   at `games/penalty-kick/PlayScene.ts:1143`, `win: true` for the winner ("YOU WIN!" / "YOU LOSE").
 - **Online, opponent leaves:** the core ends the match as a win, title "Your opponent left" / "Rakip ayrıldı"
-  (`src/core/ArcadeScene.ts:77`).
+  (`src/core/ArcadeScene.ts:95`).
+- **Online, opponent timed out:** this side's pick is in and no pick comes `PEER_GRACE` (10 s) after
+  the 10 s choice clock ran out: the waiting screen calls the core's `claimTimeout()`
+  (`PlayScene.ts:1180`; core `src/core/ArcadeScene.ts:219`), which sends `__timeout` and ends with
+  `win: true` and "Opponent timed out" / "Rakibin süresi doldu". The other game ends its round with
+  `win: false` and "Your time ran out" / "Süren doldu" when the message reaches it
+  (`src/core/ArcadeScene.ts:124`), e.g. when a frozen background tab comes back.
 - **Other:** quitting from the pause menu (solo) returns to the menu without a result screen.
 
 Rewarded ads: no `ads` option in `main.ts`, so no continue and no 2× offer.

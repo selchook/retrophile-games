@@ -89,7 +89,7 @@ The game uses "round" for one draughts game; the platform round (one `endGame`) 
   draw ("DRAW", `draw: true`, by any of the three draw rules) (`games/turkish-draughts/PlayScene.ts:500`). The online result screen
   offers a rematch.
 - **Online, opponent leaves:** the core ends the round with `win: true` and "Your opponent left"
-  (`src/core/ArcadeScene.ts:77`).
+  (`src/core/ArcadeScene.ts:95`).
 - **Other:** quitting from the pause menu (solo).
 - **Ads:** no `ads` block in `main.ts`; no continue, no score doubling.
 

@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import {
-  ArcadeScene, burst, shake, flash, popup, t, txt, rng, net, CHARACTER_FRAME, loadCharacter,
+  ArcadeScene, PEER_GRACE, burst, shake, flash, popup, t, txt, rng, net, CHARACTER_FRAME, loadCharacter,
   playerCharacter, peerCharacter, otherCharacters, type CharacterId,
   hudChip, hudText, HudChip, HUD_ROW_Y, HUD_ROW2_Y, HUD_CHIP_H,
 } from '@core';
@@ -1173,6 +1173,11 @@ export class PlayScene extends ArcadeScene {
         if (this.phase === 'aim') this.shoot(this.rx, this.ry, 0.5, this.kbCurve, 18);
         else this.commitZone(this.zone);
       }
+    } else if (this.phase === 'wait' && this.online && this.myPick?.k === this.kick) {
+      // my pick is in; no pick from the rival PEER_GRACE seconds after their clock ran out: their
+      // game is frozen (a background tab), so the match is mine
+      this.pickLeft -= dt;
+      if (this.pickLeft <= -PEER_GRACE) this.claimTimeout();
     }
   }
 

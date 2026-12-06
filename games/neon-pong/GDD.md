@@ -65,7 +65,7 @@ Score points for long rallies and lopsided wins. Online: be first to 7.
   winning match 5. Title **CHAMPION! / ŞAMPİYON!**.
 - **Online:** `PlayScene.ts:447` — `endGame({ win, title: win ? YOU WIN! : YOU LOSE })` when either side
   reaches 7 (`finishOnline`, called from `:414` on the host and `:463` on the guest).
-- **Online, opponent leaves:** core `src/core/ArcadeScene.ts:77`, `win: true`, "Your opponent left".
+- **Online, opponent leaves:** core `src/core/ArcadeScene.ts:95`, `win: true`, "Your opponent left".
 - **Other:** pause menu RETRY / MENU (solo).
 - **Ads:** no `ads` option in `games/neon-pong/main.ts`.
 

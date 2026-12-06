@@ -72,7 +72,7 @@ Constants at `PlayScene.ts:5–15`:
 - **Online, match decided:** `games/sumo-push/PlayScene.ts:305`,
   `endGame({ win, title: win ? 'YOU WIN!' : 'YOU LOSE', delay: 1600 })`, `win: true` for three bout
   wins.
-- **Online, opponent leaves:** core, `win: true`, "Your opponent left" (`src/core/ArcadeScene.ts:77`).
+- **Online, opponent leaves:** core, `win: true`, "Your opponent left" (`src/core/ArcadeScene.ts:95`).
 - **Other:** quitting from the pause menu (solo). A bout cannot stall for long: the ring reaches its
   150 px minimum 30 s after GO.
 - **Ads:** no `ads` entry in `main.ts`; no continue and no doubled reward.

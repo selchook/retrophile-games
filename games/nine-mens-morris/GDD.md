@@ -6,7 +6,7 @@ orientation: portrait
 structure: match
 modes: [vs-ai, online-2p]
 win: Solo has none (a ladder of games until three are lost); online, leave the rival with two stones or no move.
-ends_when: Solo, the third lost game; online, one game ends in a win, a loss, a 50-ply draw or the opponent leaving.
+ends_when: Solo, the third lost game; online, one game ends in a win, a loss, a 50-ply draw, the opponent leaving or timing out.
 won_flag: sometimes
 levels: 6 AI rivals on Normal (Rookie to Grandmaster), 3 on Easy
 session: 10–30 min solo (2–4 min per game, a run of 5–10 games); 3–5 min online
@@ -86,7 +86,13 @@ shown with the first three names.
   `endGame({ win, title: draw ? 'DRAW' : win ? 'YOU WIN!' : 'YOU LOSE', draw, delay: 2400 })`.
   `win: true` for the winner.
 - **Online, the opponent leaves:** the core ends with `win: true` and "Your opponent left"
-  (`src/core/ArcadeScene.ts:77`).
+  (`src/core/ArcadeScene.ts:95`).
+- **Online, the opponent times out:** no move comes `PEER_GRACE` (10 s) after the opponent's 30 s move
+  clock ran out: the waiting screen calls the core's `claimTimeout()` (`PlayScene.ts:579`; core
+  `src/core/ArcadeScene.ts:219`), which sends `__timeout` and ends with `win: true` and "Opponent
+  timed out" / "Rakibin süresi doldu". The other game ends its round with `win: false` and "Your time
+  ran out" / "Süren doldu" when the message reaches it (`src/core/ArcadeScene.ts:124`), e.g. when a
+  frozen background tab comes back.
 - **Other:** quitting from the pause menu (solo).
 - **Ads:** no `ads` entry in `main.ts`; no continue and no doubled reward.
 
@@ -109,12 +115,13 @@ better.
 - **Against the computer:** the ladder above, 3 lives.
 - **Online, 2 players** (`"multiplayer": true`): one game; moves are sent as `{ f, t, x, n }`
   (from, to, captured point, move number) and checked against the rules on arrival.
-- **Online move clock** (`MOVE_TIME`, `PlayScene.ts:16`; `updateMoveClock`, `PlayScene.ts:571`): each
+- **Online move clock** (`MOVE_TIME`, `PlayScene.ts:16`; `updateMoveClock`, `PlayScene.ts:573`): each
   move has 30 s, shown on both screens as a bar and seconds in a chip on the second HUD row (it ticks
   in the last 5 s of the player's own move). When it runs out on the mover's own screen, their game
-  plays a random legal move for them and sends it like any move (`PlayScene.ts:600`); if a stone was
+  plays a random legal move for them and sends it like any move (`PlayScene.ts:603`); if a stone was
   already placed for a mill, it only picks a random rival stone to take. A player who stops moving
-  cannot stall the game.
+  cannot stall the game. The waiting screen lets the clock run on; 10 s after it ran out with no move
+  (the other game is not running, e.g. a frozen background tab) the waiting player wins.
 
 ## Content
 

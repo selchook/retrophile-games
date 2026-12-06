@@ -6,7 +6,7 @@ orientation: landscape
 structure: match
 modes: [vs-ai, online-2p]
 win: Win three rounds (destroy the rival tank three times) before the rival does.
-ends_when: One side wins its third round (CHAMPION! or DEFEATED!; online YOU WIN! / YOU LOSE), or the online opponent leaves.
+ends_when: One side wins its third round (CHAMPION! or DEFEATED!; online YOU WIN! / YOU LOSE), or the online opponent leaves or times out.
 won_flag: sometimes
 levels: 5 terrain settings (rounds 1–5 of a first-to-3 match)
 session: 5–10 min (3–5 rounds of 1–2 min each)
@@ -62,7 +62,8 @@ Rules in `world.ts` (pure and deterministic, so both online screens compute the 
   `(0.025 + 0.006 × min(round, 4)) × tune.wind` (half on Easy).
 - **Turns:** solo, the player fires first in round 1 (`PlayScene.ts:189`); online the room's starter.
   The loser of a round starts the next. Online turns have a 25 s clock, after which the tank fires
-  by itself with the current charge or its last power (or 55) (`PlayScene.ts:1058`).
+  by itself with the current charge or its last power (or 55) (`PlayScene.ts:1060`); 10 s after the
+  rival's clock ran out with no shot, the waiting player wins (`PlayScene.ts:1059`).
 - **AI** (`aiAim`, `world.ts:145`): searches angles 15–80° and power 18–100 for the shot landing
   nearest the target (35% of the time preferring a high lob), skips shots that would hit itself, then
   adds error: ±(1 + 7·spread)° and ±(1 + 12·spread) power, spread = 1 − skill. Skill
@@ -79,7 +80,13 @@ the match, which is the platform round, ends at three:
 - **Solo, match lost:** same line, `win: false`, "DEFEATED!" / "YENİLDİN!".
 - **Online, match decided:** `games/tito-tank/PlayScene.ts:833`,
   `endGame({ win: youWon, title: youWon ? 'YOU WIN!' : 'YOU LOSE' })`.
-- **Online, opponent leaves:** core, `win: true`, "Your opponent left" (`src/core/ArcadeScene.ts:77`).
+- **Online, opponent leaves:** core, `win: true`, "Your opponent left" (`src/core/ArcadeScene.ts:95`).
+- **Online, opponent timed out:** no shot comes `PEER_GRACE` (10 s) after the rival's 25 s turn clock
+  ran out: the waiting screen calls the core's `claimTimeout()` (`PlayScene.ts:1059`; core
+  `src/core/ArcadeScene.ts:219`), which sends `__timeout` and ends with `win: true` and "Opponent
+  timed out" / "Rakibin süresi doldu". The other game ends its round with `win: false` and "Your time
+  ran out" / "Süren doldu" when the message reaches it (`src/core/ArcadeScene.ts:124`), e.g. when a
+  frozen background tab comes back.
 - **Other:** quitting from the pause menu (solo). A round cannot stall online (25 s turn clock);
   solo the player's turn has no clock but the player is the only one who can stall it.
 - A win is reachable in every match: it takes three kills before the CPU gets three.

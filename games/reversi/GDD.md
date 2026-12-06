@@ -69,7 +69,7 @@ before two lost rounds end the run, for a high score. Online: end the game with 
   `games/reversi/PlayScene.ts:374`: `win: true` with YOU WIN! when the player has more discs, YOU LOSE
   when fewer, DRAW when equal (`draw: true`).
 - **Online, opponent leaves:** the core ends the game with `win: true` and the "opponent left" title
-  (`src/core/ArcadeScene.ts:77`).
+  (`src/core/ArcadeScene.ts:95`).
 - **Other:** quitting from the solo pause menu.
 - Reachability: an online win only needs a better disc count than a friend. A solo run has no win;
   reaching Legend (five straight wins on Normal) only keeps the run going.

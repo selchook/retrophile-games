@@ -75,7 +75,7 @@ three rounds. Online: win the single round. Over many rounds: a higher best scor
   your line completes, YOU LOSE for the opponent's, DRAW when every board closes without a line.
   The host can then call a rematch.
 - **Online, opponent leaves:** the core ends the match as a win titled "Your opponent left"
-  (`src/core/ArcadeScene.ts:77`).
+  (`src/core/ArcadeScene.ts:95`).
 - **Other:** quitting from the pause menu (solo).
 
 Solo has no win state: it is endless and always ends in a loss (`win: false`), so `won_flag` is only

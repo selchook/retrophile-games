@@ -96,7 +96,7 @@ option. The only saved value is the best score.
 Per action (`PlayScene.ts:456-473`): +10 for a card to a foundation, +5 for waste to a column, +5 for
 each card turned face up, −15 for a card taken off a foundation, −50 for each new pass
 (`PlayScene.ts:439`), −5 per hint (not refunded by undo). A win adds 500 + max(0, round(1500 − 2 x seconds))
-(`PlayScene.ts:551`). The score never drops below 0 (`src/core/ArcadeScene.ts:132`). A solved deal
+(`PlayScene.ts:551`). The score never drops below 0 (`src/core/ArcadeScene.ts:155`). A solved deal
 scores roughly 520 for the cards plus 500–2000. The final score (higher is better) is reported in
 GHA_END on every ending, won or not, and kept as the best.
 

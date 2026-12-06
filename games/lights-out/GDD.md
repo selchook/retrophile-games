@@ -78,7 +78,7 @@ the best score.
 - Solved board: `100 × level + 20 × moves left + 250 if moves ≤ par` (`PlayScene.ts:219`). "PERFECT!"
   is shown (with a coin sound) only when par is met without a hint.
 - Hint: −25 (`PlayScene.ts:212`). The core never lets the score go below 0
-  (`src/core/ArcadeScene.ts:144`), so the part of a hint's 25 that the score cannot pay is kept as a
+  (`src/core/ArcadeScene.ts:155`), so the part of a hint's 25 that the score cannot pay is kept as a
   debt (`hintDebt`) and taken off the next solved board's points (`PlayScene.ts:219-221`); every hint
   costs the full 25. A new run starts with no debt.
 - The running score goes to GHA_END; higher is better.

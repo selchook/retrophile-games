@@ -78,7 +78,7 @@ A "round" here is one game on the board; the run (what the result screen ends) s
   draw, delay: 2200 })` (`games/gomoku/PlayScene.ts:307`). `win: true` for the player who made five;
   titles "YOU WIN!", "YOU LOSE" or "DRAW". The host can offer a rematch.
 - **Online, opponent leaves:** the core ends the game with `win: true` and the title "Your opponent
-  left" (`src/core/ArcadeScene.ts:77`).
+  left" (`src/core/ArcadeScene.ts:95`).
 - **Other:** quitting from the pause menu (solo only).
 - **Win reachable?** Only online. Solo is an endless ladder; Grandmaster repeats until three losses.
 - **Ads:** no `ads` block in `main.ts`: no rewarded continue, no 2× reward.

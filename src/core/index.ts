@@ -3,7 +3,7 @@
 import './polyfills';
 export { default as Phaser } from 'phaser';
 export { launch } from './launch';
-export { ArcadeScene } from './ArcadeScene';
+export { ArcadeScene, PEER_GRACE } from './ArcadeScene';
 export type { EndOptions } from './ArcadeScene';
 export { Controls } from './controls';
 export type { ControlsOptions } from './controls';

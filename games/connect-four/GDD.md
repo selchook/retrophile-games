@@ -76,7 +76,7 @@ game.
   `this.endGame({ win, title, draw: winner === 0, delay: 1800 })` at `PlayScene.ts:350`, with the
   title "YOU WIN!" (`win: true`), "YOU LOSE" or "DRAW" (`win: false`).
 - **Online, opponent left:** the core ends the match as a win for the player who stayed:
-  `endGame({ win: true, title: t('peerLeft') })` at `src/core/ArcadeScene.ts:77` ("Your opponent
+  `endGame({ win: true, title: t('peerLeft') })` at `src/core/ArcadeScene.ts:95` ("Your opponent
   left").
 - **Unreachable path:** `aiMove` calls `finishRound(0, null)` (a draw) when the computer has no legal
   column (`PlayScene.ts:245`), but a full board is already caught after every drop

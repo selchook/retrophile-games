@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { ArcadeScene, burst, shake, flash, popup, txt, t, rng, net, isEasy, HudChip, hudChip, hudText, HUD_ROW_Y, HUD_ROW2_Y, HUD_GAP } from '@core';
+import { ArcadeScene, PEER_GRACE, burst, shake, flash, popup, txt, t, rng, net, isEasy, HudChip, hudChip, hudText, HUD_ROW_Y, HUD_ROW2_Y, HUD_GAP } from '@core';
 import {
   POS, MILLS, DRAW_PLIES, LEVELS, EASY_LEVELS, State, Move, newState, clone, count, apply, result, moves,
   targets, closesMill, removable, flying, millsAt, choose, type Level,
@@ -566,18 +566,21 @@ export class PlayScene extends ArcadeScene {
    * Online move clock (the Tito Tank pattern): both screens count MOVE_TIME for the side to move;
    * when it runs out on that player's own screen, their game plays a random legal move for them
    * (keeping a stone already placed for a mill) and sends it like any move, so a player who stops
-   * moving cannot stall the game.
+   * moving cannot stall the game. If no move comes PEER_GRACE seconds after the clock ran out on
+   * the waiting screen (the other game is frozen in a background tab), the waiting player claims
+   * the match (claimTimeout).
    */
   private updateMoveClock(delta: number): void {
     // shown from the first turn to the end of the game; it holds still while a move animates
     if (this.isOver) this.clockOn = false;
     this.clockChip.setVisible(this.clockOn);
     if (!this.clockOn || (this.turn !== 'player' && this.turn !== 'ai')) return;
-    this.moveLeft = Math.max(0, this.moveLeft - delta / 1000);
-    const f = this.moveLeft / MOVE_TIME, h = 14;
+    this.moveLeft -= delta / 1000;
+    if (this.turn === 'ai' && this.moveLeft <= -PEER_GRACE) { this.claimTimeout(); return; }
+    const f = Math.max(0, this.moveLeft) / MOVE_TIME, h = 14;
     this.clockBar.clear().fillStyle(0x000000, 0.3).fillRoundedRect(-CLOCK_W / 2, -h / 2, CLOCK_W, h, h / 2);
     if (f > 0) this.clockBar.fillStyle(f > 0.5 ? 0x5dff7a : f > 0.2 ? 0xffd23f : 0xec3013, 1).fillRoundedRect(-CLOCK_W / 2, -h / 2, Math.max(h, CLOCK_W * f), h, h / 2);
-    const secs = `${Math.ceil(this.moveLeft)}s`;
+    const secs = `${Math.max(0, Math.ceil(this.moveLeft))}s`;
     if (secs !== this.clockText.text) { this.clockText.setText(secs); this.clockChip.layout(); }
     this.clockText.setColor(this.moveLeft <= 5 ? '#ec3013' : '#ffd23f');
     if (this.turn !== 'player') return;

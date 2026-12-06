@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { ArcadeScene, burst, shake, popup, txt, t, rng, net, hudChip, hudText, HudChip, HUD_ROW_Y, HUD_ROW2_Y } from '@core';
+import { ArcadeScene, PEER_GRACE, burst, shake, popup, txt, t, rng, net, hudChip, hudText, HudChip, HUD_ROW_Y, HUD_ROW2_Y } from '@core';
 
 export const ANIMALS = [
   'bear', 'buffalo', 'chick', 'chicken', 'cow', 'crocodile', 'dog', 'duck', 'elephant', 'frog',
@@ -468,17 +468,20 @@ ${clip(net.peerName || t('opponent'), 12)}: ${them} ${t('pairs')}`, { size: 34 }
    * Online turn clock (the Tito Tank pattern): both screens count the TURN_TIME the player on turn
    * has for each flip; when it runs out on that player's own screen, their game flips a random
    * face-down card for them and sends it like a tap, so a player who stops flipping cannot stall.
+   * If no flip comes PEER_GRACE seconds after the clock ran out on the waiting screen (the other
+   * game is frozen in a background tab), the waiting player claims the match (claimTimeout).
    */
   private updateTurnClock(delta: number): void {
     if (this.phase !== 'play' || this.isOver) return;
-    this.turnLeft = Math.max(0, this.turnLeft - delta / 1000);
+    this.turnLeft -= delta / 1000;
     const mine = this.turn === net.seat;
+    if (!mine && this.turnLeft <= -PEER_GRACE) { this.claimTimeout(); return; }
     if (mine && this.turnLeft <= 5 && this.turnLeft > 0 && Math.ceil(this.turnLeft) !== this.lastTick) {
       this.lastTick = Math.ceil(this.turnLeft);
       this.sfx('tick', { volume: 0.45 });
       this.tweens.add({ targets: this.timeChip, scale: { from: 1.15, to: 1 }, duration: 250 });
     }
-    this.drawClock(this.turnLeft / TURN_TIME, this.turnLeft, 5);
+    this.drawClock(Math.max(0, this.turnLeft) / TURN_TIME, Math.max(0, this.turnLeft), 5);
     if (mine && this.turnLeft <= 0) {
       const free = this.cards.filter((c) => !c.done && !c.up && !this.open.includes(c));
       this.turnLeft = TURN_TIME;

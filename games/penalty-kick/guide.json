@@ -84,8 +84,8 @@
         "tr": "Çevrimiçi maç nasıl oynanıyor?"
       },
       "a": {
-        "en": "You take turns, five kicks each, then sudden death. For every kick the shooter aims and the keeper picks one of six dive zones, both within 10 seconds, and the kick plays out once both have chosen.",
-        "tr": "Sırayla beşer penaltı atılır, sonra ani ölüm gelir. Her atışta şutör nişan alır, kaleci altı atlama bölgesinden birini seçer; ikisi de 10 saniye içinde. İki taraf da seçince atış oynanır."
+        "en": "You take turns, five kicks each, then sudden death. For every kick the shooter aims and the keeper picks one of six dive zones, both within 10 seconds, and the kick plays out once both have chosen. If your friend's game stops answering and their clock has been out for 10 more seconds, you win the match.",
+        "tr": "Sırayla beşer penaltı atılır, sonra ani ölüm gelir. Her atışta şutör nişan alır, kaleci altı atlama bölgesinden birini seçer; ikisi de 10 saniye içinde. İki taraf da seçince atış oynanır. Arkadaşının oyunu yanıt vermez ve süresi dolduktan sonra 10 saniye daha geçerse maçı sen kazanırsın."
       }
     },
     {

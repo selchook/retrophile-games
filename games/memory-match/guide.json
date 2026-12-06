@@ -78,8 +78,8 @@
         "tr": "Arkadaşımla oynayabilir miyim?"
       },
       "a": {
-        "en": "Yes, online. Create a room on ayvago.com and send your friend the invite link. You both get the same 4×6 board of 12 pairs, with no peek. Each card must be flipped within 15 seconds, or the game flips a random one for you. Finding a pair keeps your turn, a miss passes it, and whoever has more pairs at the end wins; 6 to 6 is a draw.",
-        "tr": "Evet, çevrimiçi. ayvago.com'da bir oda kur ve davet bağlantısını arkadaşına gönder. İkiniz de 12 çiftlik aynı 4×6 tahtayı görürsünüz; ezber anı yoktur. Her kartı 15 saniye içinde çevirmelisin, yoksa oyun senin yerine rastgele bir kart çevirir. Çift bulan sırayı korur, ıskalayan sırayı devreder; sonunda daha çok çifti olan kazanır, 6'ya 6 berabere biter."
+        "en": "Yes, online. Create a room on ayvago.com and send your friend the invite link. You both get the same 4×6 board of 12 pairs, with no peek. Each card must be flipped within 15 seconds, or the game flips a random one for you. Finding a pair keeps your turn, a miss passes it, and whoever has more pairs at the end wins; 6 to 6 is a draw. If your friend's game stops answering and their clock has been out for 10 more seconds, you win the match.",
+        "tr": "Evet, çevrimiçi. ayvago.com'da bir oda kur ve davet bağlantısını arkadaşına gönder. İkiniz de 12 çiftlik aynı 4×6 tahtayı görürsünüz; ezber anı yoktur. Her kartı 15 saniye içinde çevirmelisin, yoksa oyun senin yerine rastgele bir kart çevirir. Çift bulan sırayı korur, ıskalayan sırayı devreder; sonunda daha çok çifti olan kazanır, 6'ya 6 berabere biter. Arkadaşının oyunu yanıt vermez ve süresi dolduktan sonra 10 saniye daha geçerse maçı sen kazanırsın."
       }
     },
     {

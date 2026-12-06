@@ -72,7 +72,7 @@ high score. Online: take more of the 25 boxes than a friend.
   KAYBETTİN**. The online result screen offers a rematch.
 - **No draws:** the board has 25 boxes (`ai.ts:5`), an odd number, so one side always has more and a
   round never ends level; the game has no draw banner or draw result.
-- **Online, opponent leaves:** core `src/core/ArcadeScene.ts:77` — `endGame({ win: true, title: 'Your
+- **Online, opponent leaves:** core `src/core/ArcadeScene.ts:95` — `endGame({ win: true, title: 'Your
   opponent left' })`.
 - **Other:** pause menu RETRY / MENU in solo (no result screen).
 - **Ads:** no `ads` option in `games/dots-and-boxes/main.ts`, so no continue or double.

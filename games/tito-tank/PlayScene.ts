@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import {
-  ArcadeScene, burst, flash, shake, t, txt, rng, net, playerCharacter, CHARACTER_FRAME, isEasy,
+  ArcadeScene, PEER_GRACE, burst, flash, shake, t, txt, rng, net, playerCharacter, CHARACTER_FRAME, isEasy,
   hudChip, hudText, HudChip, HUD_ROW_Y, HUD_CHIP_H, HUD_GAP,
 } from '@core';
 import {
@@ -817,7 +817,7 @@ export class PlayScene extends ArcadeScene {
         if (this.isOver) return;
         this.round++;
         this.shotNo++;
-        this.startRound(winner === 0 ? 1 : 0);              // the loser of the round starts the next
+        this.startRound(winner);                            // the winner of the round starts the next
       });
     });
   }
@@ -1055,6 +1055,8 @@ export class PlayScene extends ArcadeScene {
     // online: the turn clock and the aim the other side sees
     if (this.online) {
       if (this.phase === 'aim' || this.phase === 'wait') this.turnLeft -= dt;
+      // no shot PEER_GRACE seconds after the rival's clock ran out: their game is frozen
+      if (this.phase === 'wait' && this.turnLeft <= -PEER_GRACE) this.claimTimeout();
       if (this.phase === 'aim' && this.turnLeft <= 0) {
         const tk = this.tanks[this.turn];
         const power = this.charging ? this.chargePower() : tk.lastPower || 55;

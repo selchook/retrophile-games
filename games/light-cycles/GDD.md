@@ -85,7 +85,7 @@ A round ends at the first crash (`hostTick`, `PlayScene.ts:369`); the match ends
 - **Online, win / loss:** `this.endGame({ win: won, title: won ? t('youWin') : t('youLose'),
   delay: 1400 })` at `PlayScene.ts:430`.
 - **Online, opponent left:** the core ends the match as a win: `endGame({ win: true, title:
-  t('peerLeft') })` at `src/core/ArcadeScene.ts:77`.
+  t('peerLeft') })` at `src/core/ArcadeScene.ts:95`.
 - **Ads:** no `ads` block in `games/light-cycles/main.ts`, so no continue and no 2× reward.
 
 ## Progression and difficulty

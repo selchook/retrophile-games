@@ -12,7 +12,13 @@
 // --table seats the two players at a two-seat table instead (game.json "multiplayer": 2, Tavla;
 // platform ADR 0026): GHA_START adds the seats and the table settings (no bots), the peer is the
 // other seat, moves carry `from`, and GHA_PEER_LEAVE carries the seat.
-// Usage: node scripts/mp-harness.mjs [--dev] [--shots] [--table] [--latency 120] <slug> [slug ...]
+// --stall checks the online turn clock instead of random play: the guest's game loop sleeps (a
+// browser freezing a background tab), the host's clock plays on until it is the guest's turn and
+// then claims the match once the guest is PEER_GRACE seconds past its clock; when the guest's loop
+// wakes, the host's "__timeout" ends its round as a loss. For games with a turn clock (TurnClock in
+// src/core/turn-clock.ts, or their own: memory-match, nine-mens-morris, penalty-kick, tito-tank);
+// takes up to four minutes a game.
+// Usage: node scripts/mp-harness.mjs [--dev] [--shots] [--table] [--stall] [--latency 120] <slug> [slug ...]
 //        (games whose game.json has "multiplayer": true or 2 when no slug is given; with --table,
 //        only "multiplayer": 2)
 import { createRequire } from 'node:module';
@@ -32,6 +38,7 @@ const args = process.argv.slice(2);
 const dev = args.includes('--dev');
 const shots = args.includes('--shots');
 const table = args.includes('--table');
+const stall = args.includes('--stall');
 const latency = args.includes('--latency') ? Number(args[args.indexOf('--latency') + 1]) : 60;
 const only = args.filter((a, i) => !a.startsWith('--') && args[i - 1] !== '--latency');
 const isMultiplayer = (s) => {
@@ -71,7 +78,7 @@ const hostPage = (slug, land) => {
     if (i < 0 || e.origin !== '${GAME_ORIGIN}') return;
     const m = e.data || {};
     window.log[i].push(m.type);
-    if (m.type === 'GHA_END') window.ends.push(m);
+    if (m.type === 'GHA_END') window.ends.push({ ...m, frame: i });
     // At a table the platform also lists the seats and the settings, and names the other seat
     // as the peer (two seats, so no bots).
     const seats = ${table} ? { seats: names.map((name, k) => ({ name, character: chars[k], bot: false })),
@@ -109,7 +116,8 @@ async function check(slug) {
   const active = (i, key) => frames()[i].evaluate((k) => !!window.__ayvago?.game.scene.isActive(k), key).catch(() => false);
   const waitScene = (i, key, ms) => frames()[i].waitForFunction((k) => window.__ayvago?.game.scene.isActive(k), key, { timeout: ms });
   const shot = async (name) => { if (shots) await page.screenshot({ path: join(root, 'reports', 'mp', `${slug}${table ? '-table' : ''}-${name}.png`) }); };
-  const step = { menus: false, start: false, hostToGuest: 0, guestToHost: 0, nonBlank: false, peerLeave: false, noToggle: false, normal: false };
+  const step = stall ? { menus: false, start: false, hostClaimed: false, guestLost: false, noToggle: false, normal: false }
+    : { menus: false, start: false, hostToGuest: 0, guestToHost: 0, nonBlank: false, peerLeave: false, noToggle: false, normal: false };
   // a player who picked Easy for solo play: online matches are Normal all the same
   await page.addInitScript((id) => { try { localStorage.setItem(`ayvago:difficulty:${id}`, '"easy"'); } catch {} }, slug);
   try {
@@ -134,42 +142,58 @@ async function check(slug) {
     await page.waitForTimeout(600);
     await shot('2-start');
 
-    // Random play on both sides: taps, drags and keys.
-    const keys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'];
-    for (let n = 0; n < 48; n++) {
-      if (n % 6 === 0 && (await active(0, 'GameOver')) && (await active(1, 'GameOver'))) break;
-      const i = n % 2, b = boxes[i];
-      const x = b.x + b.width * (0.12 + Math.random() * 0.76), y = b.y + b.height * (0.22 + Math.random() * 0.66);
-      if (Math.random() < 0.6) await page.mouse.click(x, y);
-      else { await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + 40, y - 30, { steps: 3 }); await page.mouse.up(); }
-      const k = keys[Math.floor(Math.random() * keys.length)];
-      await page.keyboard.down(k); await page.waitForTimeout(90); await page.keyboard.up(k);
-      await page.waitForTimeout(80);
-      if (n === 20) await shot('3-play');
-    }
-    const relayed = await page.evaluate(() => window.relayed);
-    step.hostToGuest = relayed[0].filter((t) => t && !String(t).startsWith('__')).length;
-    step.guestToHost = relayed[1].filter((t) => t && !String(t).startsWith('__')).length;
+    if (stall) {
+      // The guest's tab freezes; nobody touches the host, whose own clock moves for it.
+      await frames()[1].evaluate(() => window.__ayvago.game.loop.sleep());
+      await waitScene(0, 'GameOver', 240000);
+      await page.waitForFunction(() => window.ends.some((m) => m.frame === 0), null, { timeout: 5000 });
+      step.hostClaimed = await page.evaluate(() => window.ends.find((m) => m.frame === 0).won === true);
+      await shot('stall-1-host');
+      await frames()[1].evaluate(() => window.__ayvago.game.loop.wake());
+      await waitScene(1, 'GameOver', 10000);
+      await page.waitForFunction(() => window.ends.some((m) => m.frame === 1), null, { timeout: 5000 });
+      step.guestLost = await page.evaluate(() => window.ends.find((m) => m.frame === 1).won === false);
+      step.normal = await page.evaluate(() => window.ends.every((m) => m.difficulty === undefined || m.difficulty === 'normal'));
+      await page.waitForTimeout(800);
+      await shot('stall-2-guest');
+    } else {
+      // Random play on both sides: taps, drags and keys.
+      const keys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'];
+      for (let n = 0; n < 48; n++) {
+        if (n % 6 === 0 && (await active(0, 'GameOver')) && (await active(1, 'GameOver'))) break;
+        const i = n % 2, b = boxes[i];
+        const x = b.x + b.width * (0.12 + Math.random() * 0.76), y = b.y + b.height * (0.22 + Math.random() * 0.66);
+        if (Math.random() < 0.6) await page.mouse.click(x, y);
+        else { await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + 40, y - 30, { steps: 3 }); await page.mouse.up(); }
+        const k = keys[Math.floor(Math.random() * keys.length)];
+        await page.keyboard.down(k); await page.waitForTimeout(90); await page.keyboard.up(k);
+        await page.waitForTimeout(80);
+        if (n === 20) await shot('3-play');
+      }
+      const relayed = await page.evaluate(() => window.relayed);
+      step.hostToGuest = relayed[0].filter((t) => t && !String(t).startsWith('__')).length;
+      step.guestToHost = relayed[1].filter((t) => t && !String(t).startsWith('__')).length;
 
-    const canvases = await Promise.all([0, 1].map((i) => page.locator('iframe').nth(i).screenshot()));
-    step.nonBlank = canvases.every((c) => new Set(Array.from(c.subarray(200, Math.min(c.length, 20000)))).size > 40);
+      const canvases = await Promise.all([0, 1].map((i) => page.locator('iframe').nth(i).screenshot()));
+      step.nonBlank = canvases.every((c) => new Set(Array.from(c.subarray(200, Math.min(c.length, 20000)))).size > 40);
 
-    // The platform reports the opponent leaving: an unfinished round ends for the guest (at a
-    // two-seat table nobody can play the empty seat, so it ends as in a room).
-    if (!(await active(1, 'GameOver'))) {
-      await page.evaluate((t) => send(1, t ? { type: 'GHA_PEER_LEAVE', seat: 0 } : { type: 'GHA_PEER_LEAVE' }), table);
-      await waitScene(1, 'GameOver', 20000);
+      // The platform reports the opponent leaving: an unfinished round ends for the guest (at a
+      // two-seat table nobody can play the empty seat, so it ends as in a room).
+      if (!(await active(1, 'GameOver'))) {
+        await page.evaluate((t) => send(1, t ? { type: 'GHA_PEER_LEAVE', seat: 0 } : { type: 'GHA_PEER_LEAVE' }), table);
+        await waitScene(1, 'GameOver', 20000);
+      }
+      step.peerLeave = true;
+      await page.waitForFunction(() => window.ends.length > 0, null, { timeout: 5000 });
+      step.normal = await page.evaluate(() => window.ends.every((m) => m.difficulty === undefined || m.difficulty === 'normal'));
+      await shot('4-end');
     }
-    step.peerLeave = true;
-    await page.waitForFunction(() => window.ends.length > 0, null, { timeout: 5000 });
-    step.normal = await page.evaluate(() => window.ends.every((m) => m.difficulty === undefined || m.difficulty === 'normal'));
-    await shot('4-end');
   } catch (e) {
     const scenes = await Promise.all([0, 1].map((i) => frames()[i]?.evaluate(() => window.__ayvago?.game.scene.getScenes(true).map((x) => x.scene.key).join('+')).catch(() => '?')));
     errors.push('flow: ' + String(e.message).split('\n')[0] + ` | host=${scenes[0]} guest=${scenes[1]}`);
   }
   await page.close();
-  const ok = step.menus && step.start && step.hostToGuest > 0 && step.guestToHost > 0 && step.nonBlank && step.peerLeave && step.noToggle && step.normal && errors.length === 0;
+  const ok = Object.values(step).every(Boolean) && errors.length === 0;
   return { slug, ok: !!ok, step, errors: [...new Set(errors)].slice(0, 8) };
 }
 

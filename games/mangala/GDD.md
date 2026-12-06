@@ -80,7 +80,7 @@ All rules are pure functions in `games/mangala/rules.ts`.
   t('youLose'), delay: 2400 })` (`games/mangala/PlayScene.ts:491`). `win: true` when the player's store
   holds more; titles "YOU WIN!", "YOU LOSE", "DRAW". The host can offer a rematch.
 - **Online, opponent leaves:** the core ends with `win: true` and "Your opponent left"
-  (`src/core/ArcadeScene.ts:77`).
+  (`src/core/ArcadeScene.ts:95`).
 - **Other:** quitting from the pause menu (solo only).
 - **Win reachable?** Only online; solo is an endless ladder that ends at the second lost game.
 - **Ads:** no `ads` block in `main.ts`: no rewarded continue, no 2× reward.

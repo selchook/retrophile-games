@@ -52,7 +52,7 @@ Constants at `PlayScene.ts:5–15`:
   collisions, adds 240 px/s of extra shove and its dash ends on contact (`collide`,
   `PlayScene.ts:357`). Restitution 1.35. The simulation runs 4 sub-steps per frame.
 - **Dash advantage:** at GO the other side's dash needs 1 s to charge. The player has it in the first
-  bout (online: the room's starter); afterwards the loser of the last bout gets it
+  bout (online: the room's starter); afterwards the winner of the last bout keeps it
   (`PlayScene.ts:276`).
 - **AI** (`think`, `PlayScene.ts:406`): skill `s` from 0 to 1. Below 0.35 it walks straight at the
   player and dashes at random; from 0.35 it gets on the centre side to push outwards, stays off the
@@ -72,7 +72,7 @@ Constants at `PlayScene.ts:5–15`:
 - **Online, match decided:** `games/sumo-push/PlayScene.ts:305`,
   `endGame({ win, title: win ? 'YOU WIN!' : 'YOU LOSE', delay: 1600 })`, `win: true` for three bout
   wins.
-- **Online, opponent leaves:** core, `win: true`, "Your opponent left" (`src/core/ArcadeScene.ts:77`).
+- **Online, opponent leaves:** core, `win: true`, "Your opponent left" (`src/core/ArcadeScene.ts:95`).
 - **Other:** quitting from the pause menu (solo). A bout cannot stall for long: the ring reaches its
   150 px minimum 30 s after GO.
 - **Ads:** no `ads` entry in `main.ts`; no continue and no doubled reward.

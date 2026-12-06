@@ -98,8 +98,8 @@
         "tr": "Arkadaşımla oynayabilir miyim?"
       },
       "a": {
-        "en": "Yes, online. One of you opens a room on ayvago.com and shares the invite; the host plays red. After the game the host can call a rematch.",
-        "tr": "Evet, çevrimiçi. Biriniz ayvago.com'da oda açıp davet bağlantısını paylaşır; oda sahibi kırmızıyla oynar. Oyun bitince oda sahibi rövanş başlatabilir."
+        "en": "Yes, online. One of you opens a room on ayvago.com and shares the invite; the host plays red. Each move has 30 seconds; when the clock runs out, a random column drops for you, and if your friend's game stops answering 10 seconds past their clock, you win. After the game the host can call a rematch.",
+        "tr": "Evet, çevrimiçi. Biriniz ayvago.com'da oda açıp davet bağlantısını paylaşır; oda sahibi kırmızıyla oynar. Her hamle için 30 saniyen var; süre dolarsa senin yerine rastgele bir sütuna taş düşer, arkadaşının oyunu süresi dolduktan sonra 10 saniye daha yanıt vermezse sen kazanırsın. Oyun bitince oda sahibi rövanş başlatabilir."
       }
     }
   ]

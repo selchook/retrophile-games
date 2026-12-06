@@ -73,7 +73,7 @@ lost battles end the run, for a high score. Online: sink the friend's fleet firs
   `games/sea-battle/PlayScene.ts:729`, `win: true` with YOU WIN! for the player who sank the other's fleet,
   YOU LOSE for the other. No draw is possible.
 - **Online, opponent leaves:** the core ends the game with `win: true` and the "opponent left" title
-  (`src/core/ArcadeScene.ts:77`).
+  (`src/core/ArcadeScene.ts:95`).
 - **Other:** quitting from the solo pause menu.
 - Reachability: an online win is the normal outcome of a game for one of the two players; solo has no win.
 - Rewarded ads: no `ads` block in `main.ts`, so no continue and no double-score offer.

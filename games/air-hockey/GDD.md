@@ -84,7 +84,7 @@ from `scored()` (`PlayScene.ts:385`, solo and host) and from the guest's snapsho
   Solo adds 1000 + 150 x (7 − CPU goals) before the result screen.
 - **Loss:** the opponent reaches 7 first. `win: false`. Solo: default title GAME OVER; online: YOU LOSE.
 - **Other:** online, the opponent leaving ends the match as a win for you with the title
-  "Your opponent left" (`src/core/ArcadeScene.ts:77`). Quitting from the pause menu returns to the menu
+  "Your opponent left" (`src/core/ArcadeScene.ts:95`). Quitting from the pause menu returns to the menu
   without a result screen. There is no draw and no time limit.
 
 A win is reachable on both difficulties: the player must out-score a CPU that reaches level 7 after

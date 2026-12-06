@@ -36,6 +36,12 @@ export interface EndOptions {
  * Implement `createGame()` and `updateGame(time, delta)`; the base handles HUD, score,
  * pause (button / Esc / P / tab hidden / host command), CRT overlay and the result screen.
  */
+/**
+ * Online duels: seconds the waiting side gives the opponent past the end of their turn clock
+ * before it may call claimTimeout(). Covers network lag and a move already on its way.
+ */
+export const PEER_GRACE = 10;
+
 export abstract class ArcadeScene extends Phaser.Scene {
   score = 0;
   hud!: Hud;
@@ -111,6 +117,11 @@ export abstract class ArcadeScene extends Phaser.Scene {
       });
       net.onScene(this, '__menu', () => {
         if (!this.isOver && !net.isHost) this.scene.start('Menu');
+      });
+      // The opponent's game claimed this side's turn clock ran out (claimTimeout): this tab was
+      // frozen or stopped moving, so the round ends as a loss once the message gets through.
+      net.onScene(this, '__timeout', () => {
+        if (!this.isOver) this.endGame({ win: false, title: t('youTimedOut'), delay: 300 });
       });
     }
 
@@ -197,6 +208,21 @@ export abstract class ArcadeScene extends Phaser.Scene {
     const cam = this.cameras.main;
     burst(this, cam.scrollX + width / 2, cam.scrollY + height * 0.3, [0x5dff7a, 0xffd23f, 0xffffff], 36, 420);
     sdk.emit('continue', { score: this.score });
+  }
+
+  /**
+   * Online duels with a turn clock: the opponent's clock ran out PEER_GRACE seconds ago on this
+   * screen and no move came. Their own game plays an automatic move when its clock runs out, so
+   * this happens only when it is not running (a frozen background tab, a stuck connection): this
+   * side wins, and the opponent's game ends its round as a loss when the message reaches it.
+   * Two-player games only (a room, or a two-seat table): a bigger table plays a stalled seat
+   * instead (okey). `TurnClock` (src/core/turn-clock.ts) calls it for the games that use it.
+   */
+  claimTimeout(): void {
+    if (!net.active || this.isOver) return;
+    net.send('__timeout');
+    this.notice(t('peerTimedOut'));
+    this.endGame({ win: true, title: t('peerTimedOut'), delay: 300 });
   }
 
   /** Ends the round and shows the result overlay (score saving is handled there). */

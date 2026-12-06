@@ -71,7 +71,7 @@ possible before three losses, for a high score. Online: connect your edges befor
   `games/hex-bridge/PlayScene.ts:401`, `win: true` with YOU WIN! for the player whose chain it is,
   otherwise YOU LOSE. Hex has no draw.
 - **Online, opponent leaves:** the core ends the game with `win: true` and the "opponent left" title
-  (`src/core/ArcadeScene.ts:77`).
+  (`src/core/ArcadeScene.ts:95`).
 - **Other:** quitting from the solo pause menu.
 - Reachability: an online win needs only to out-connect a friend; solo has no win at all.
 - Rewarded ads: no `ads` block in `main.ts`, so no continue and no double-score offer.

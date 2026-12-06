@@ -6,7 +6,7 @@ orientation: portrait
 structure: levels
 modes: [solo, online-2p]
 win: Solo has none (levels go on until the clock runs out); online, find more pairs than the opponent.
-ends_when: Solo, the level clock reaches zero; online, every pair is found (or the opponent leaves).
+ends_when: Solo, the level clock reaches zero; online, every pair is found (or the opponent leaves or times out).
 won_flag: sometimes
 levels: endless (grids 3×4, 4×4, 4×5, 4×6, 5×6, then 6×6 from level 6 on)
 session: 4–8 min solo (5–8 levels of 48–83 s each plus 3 s breaks); 2–4 min online
@@ -68,7 +68,13 @@ Online: find more pairs than the opponent. Over many rounds: a higher best score
   `endGame({ win, title, draw: me === them, delay: 2200 })`. `win: true` when the player has more
   pairs; title "YOU WIN!" / "YOU LOSE" / "DRAW" (core strings). With 12 pairs a 6–6 draw is possible.
 - **Online, opponent leaves:** the core ends the round with `win: true` and "Your opponent left"
-  (`src/core/ArcadeScene.ts:77`).
+  (`src/core/ArcadeScene.ts:95`).
+- **Online, opponent timed out:** no flip comes `PEER_GRACE` (10 s) after the opponent's 15 s flip
+  clock ran out: the waiting screen calls the core's `claimTimeout()` (`PlayScene.ts:478`; core
+  `src/core/ArcadeScene.ts:221`), which sends `__timeout` and ends with `win: true` and "Opponent
+  timed out" / "Rakibin süresi doldu". The other game ends its round with `win: false` and "Your time
+  ran out" / "Süren doldu" when the message reaches it (`src/core/ArcadeScene.ts:124`), e.g. when a
+  frozen background tab comes back.
 - **Other:** quitting from the pause menu (solo).
 - **Ads:** no `ads` entry in `main.ts`; no continue and no doubled reward.
 
@@ -94,11 +100,13 @@ nothing but the best score is saved.
 - **Online, 2 players** (`"multiplayer": true`): both get the same seeded 4×6 board (12 pairs) from
   `net.seed`, no level clock and no peek. `net.starter` begins; a pair keeps the turn, a miss passes it.
   Each flip is sent as `{ i, n }` (card index and flip number) and replayed on the other screen.
-- **Online turn clock** (`TURN_TIME`, `PlayScene.ts:19`; `updateTurnClock`, `PlayScene.ts:472`): the
+- **Online turn clock** (`TURN_TIME`, `PlayScene.ts:19`; `updateTurnClock`, `PlayScene.ts:474`): the
   player on turn has 15 s for each card flip, shown as a bar and seconds in a chip under the board on
   both screens (it ticks in the last 5 s on the player's own turn). When it runs out on that player's
   own screen, their game flips a random face-down card for them and sends it like a tap
-  (`PlayScene.ts:485`), so a player who stops flipping cannot stall the match.
+  (`PlayScene.ts:486`), so a player who stops flipping cannot stall the match. The waiting screen
+  lets the clock run on; 10 s after it ran out with no flip (the other game is not running, e.g. a
+  frozen background tab) the waiting player wins (see How a round ends).
 
 ## Content
 

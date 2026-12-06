@@ -83,7 +83,7 @@ The round is a match of several hands.
   <names>" / "Ortak birinci: <names>" (a shared first place, the player among them), "Nobody finished
   a hand" (every total 0) or "Winner: <names>".
 - **Online two-player room, opponent leaves:** the core ends with `win: true`, "Your opponent left"
-  (`src/core/ArcadeScene.ts:77`). At a table (protocol 2.7) a leaving player's seat is played by a bot
+  (`src/core/ArcadeScene.ts:95`). At a table (protocol 2.7) a leaving player's seat is played by a bot
   and the match goes on (`PlayScene.ts:1418-1430`).
 - **Other:** quitting from the pause menu (solo only).
 - **Win reachable?** Yes: win more points than each of the three bots over 5 hands. Against Normal

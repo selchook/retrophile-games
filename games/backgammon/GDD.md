@@ -83,7 +83,7 @@ All rules are pure functions in `games/backgammon/rules.ts`:
   serves solo and online. Reachable by winning 3–5 games.
 - **Online, opponent left:** at a two-seat platform table, `onSeatLeave` ends the match as a win for
   the one who stayed: `this.endGame({ win: true, title: t('peerLeft'), delay: 300 })` at
-  `PlayScene.ts:243`; in an old-style room the core does the same at `src/core/ArcadeScene.ts:77`.
+  `PlayScene.ts:243`; in an old-style room the core does the same at `src/core/ArcadeScene.ts:95`.
 - No draw is possible. Quitting from the pause menu (solo) ends without a result screen.
 - **Ads:** no `ads` block in `games/backgammon/main.ts`, so no continue and no 2× reward.
 

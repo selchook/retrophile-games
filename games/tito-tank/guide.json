@@ -5,8 +5,8 @@
   },
   "howToPlay": [
     {
-      "en": "At the start of a round the camera shows both tanks. Against the computer you fire first in round 1; after that, whoever lost the last round starts.",
-      "tr": "Tur başında kamera iki tankı da gösterir. Bilgisayara karşı 1. turda ilk atış senindir; sonrasında bir önceki turu kaybeden başlar."
+      "en": "At the start of a round the camera shows both tanks. Against the computer you fire first in round 1; after that, whoever won the last round starts.",
+      "tr": "Tur başında kamera iki tankı da gösterir. Bilgisayara karşı 1. turda ilk atış senindir; sonrasında bir önceki turu kazanan başlar."
     },
     {
       "en": "On your turn, check the WIND chip, set the barrel's angle and, if you like, drive a little to either side.",
@@ -94,8 +94,8 @@
         "tr": "Bir arkadaşıma karşı oynayabilir miyim?"
       },
       "a": {
-        "en": "Yes, online through a room on ayvago.com. Both screens show the same valley and the same wind, and each turn has a 25-second clock; if it runs out, the tank fires on its own. Online each tank you destroy is worth 100 points, and winning the match adds 300.",
-        "tr": "Evet, ayvago.com'da kurulan bir odadan çevrimiçi. İki ekranda da aynı vadi ve aynı rüzgâr görünür; her sıranın 25 saniyelik süresi vardır, süre biterse tank kendiliğinden ateş eder. Çevrimiçi maçta yok ettiğin her tank 100 puan, maçı kazanmak 300 puan daha getirir."
+        "en": "Yes, online through a room on ayvago.com. Both screens show the same valley and the same wind, and each turn has a 25-second clock; if it runs out, the tank fires on its own. If the rival's game stops answering and their clock has been out for 10 more seconds, you win the match. Online each tank you destroy is worth 100 points, and winning the match adds 300.",
+        "tr": "Evet, ayvago.com'da kurulan bir odadan çevrimiçi. İki ekranda da aynı vadi ve aynı rüzgâr görünür; her sıranın 25 saniyelik süresi vardır, süre biterse tank kendiliğinden ateş eder. Rakibin oyunu yanıt vermez ve süresi dolduktan sonra 10 saniye daha geçerse maçı sen kazanırsın. Çevrimiçi maçta yok ettiğin her tank 100 puan, maçı kazanmak 300 puan daha getirir."
       }
     }
   ]

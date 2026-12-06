@@ -602,8 +602,22 @@ export class PlayScene extends ArcadeScene {
     }
   }
 
+  /**
+   * Second stage of the ramp: 0 up to level 12 (where the gravity curve reaches its 0.03 s floor),
+   * then rising toward 1 (0.63 at level 20, 0.86 at level 28). It lowers that floor toward 0.015 s a
+   * row and shortens the lock delay from 0.5 s toward 0.3 s, so long runs keep getting harder.
+   */
+  private late(): number {
+    return 1 - Math.exp(-Math.max(0, this.level - 12) / 8);
+  }
+
   private gravity(): number {
-    return Math.max(0.03, Math.pow(0.8 - (this.level - 1) * 0.007, this.level - 1));
+    return Math.max(0.03 - 0.015 * this.late(), Math.pow(0.8 - (this.level - 1) * 0.007, this.level - 1));
+  }
+
+  /** Seconds a grounded piece waits before it locks. */
+  private lockDelay(): number {
+    return 0.5 - 0.2 * this.late();
   }
 
   // ---------- loop ----------
@@ -647,7 +661,7 @@ export class PlayScene extends ArcadeScene {
       // pulse the piece while it is about to lock
       const k2 = 0.6 + 0.4 * Math.cos(this.lockT * 20);
       for (const im of this.pieceImgs) im.setAlpha(k2);
-      if (this.lockT >= 0.5) { for (const im of this.pieceImgs) im.setAlpha(1); this.lock(); }
+      if (this.lockT >= this.lockDelay()) { for (const im of this.pieceImgs) im.setAlpha(1); this.lock(); }
     } else {
       for (const im of this.pieceImgs) im.setAlpha(1);
       this.fallT += dt;

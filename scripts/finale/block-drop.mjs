@@ -1,6 +1,6 @@
 // Block Drop is endless: the round ends on a top-out (games/block-drop/GDD.md). The stack is built
 // up to the top visible row; the falling piece is hard-dropped with Space and locks entirely in the
-// two hidden spawn rows, so lock() calls gameOver() itself (lock-out, PlayScene.ts:386).
+// two hidden spawn rows, so lock() calls gameOver() itself (lock-out, PlayScene.ts:392).
 export default {
   cases: [{
     id: 'lose',

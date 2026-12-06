@@ -88,6 +88,16 @@ export class PlayScene extends ArcadeScene {
     return 1 + (this.level - 1) * this.tune.ramp;
   }
 
+  /**
+   * Second stage of the ramp. The first-stage knobs all reach their caps by difficulty level 10;
+   * past it this rises from 0 toward 1 (0.39 at lvl 16, 0.63 at lvl 22, 0.86 at lvl 34) and pushes
+   * march speed, bomb rate, aimed fire and bomb speed toward a fixed ceiling, so long runs keep
+   * getting harder without ever becoming unfair.
+   */
+  private late(): number {
+    return 1 - Math.exp(-Math.max(0, this.lvl() - 10) / 12);
+  }
+
   // ---------- setup ----------
   private nextLevel(): void {
     this.level++;
@@ -305,11 +315,11 @@ export class PlayScene extends ArcadeScene {
     for (const a of alive) { const cur = cols.get(a.col); if (!cur || a.row > cur.row) cols.set(a.col, a); }
     const shooters = [...cols.values()];
     let s = rng.pick(shooters);
-    if (rng.chance(Math.min(0.6, 0.15 + this.lvl() * 0.07))) {
+    if (rng.chance(Math.min(0.6, 0.15 + this.lvl() * 0.07) + 0.15 * this.late())) {
       s = shooters.reduce((best, a) => (Math.abs(a.img.x - this.player.x) < Math.abs(best.img.x - this.player.x) ? a : best), s);
     }
     const img = this.add.image(s.img.x, s.img.y + 24, 'bomb').setScale(0.55).setDepth(8);
-    this.bombs.push({ img, vy: (330 + Math.min(10, this.lvl()) * 25) * this.tune.bombSpeed });
+    this.bombs.push({ img, vy: (330 + Math.min(10, this.lvl()) * 25 + 80 * this.late()) * this.tune.bombSpeed });
     this.sfxAt('bomb', s.img.x, { volume: 0.18 });
   }
 
@@ -337,13 +347,13 @@ export class PlayScene extends ArcadeScene {
     else if (alive && !this.clearing) {
       this.stepCd -= dt;
       if (this.stepCd <= 0) {
-        const speedUp = 1 - Math.min(0.45, (this.lvl() - 1) * 0.07);
+        const speedUp = 1 - Math.min(0.45, (this.lvl() - 1) * 0.07) - 0.1 * this.late();
         this.stepCd = (0.035 + 0.6 * (alive / (ROWS * COLS))) * speedUp * this.tune.march;
         this.marchStep();
       }
       this.bombCd -= dt;
       if (this.bombCd <= 0) {
-        this.bombCd = Math.max(0.3, 1.25 - this.lvl() * 0.1) * (0.6 + Math.random() * 0.8) * this.tune.bombs;
+        this.bombCd = (Math.max(0.3, 1.25 - this.lvl() * 0.1) - 0.08 * this.late()) * (0.6 + Math.random() * 0.8) * this.tune.bombs;
         this.dropBomb();
       }
     }

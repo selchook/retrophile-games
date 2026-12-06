@@ -11,7 +11,7 @@ won_flag: never
 levels: endless
 session: 1–3 min (one floor every 1–2 s; most players reach 20–50 floors)
 score: 10 per floor, 10 more per perfect in the current streak (up to 110 a floor), plus 50 × level at every 10th floor.
-issues: 1
+issues: 0
 ---
 
 # Stack Tower — game design document
@@ -47,37 +47,42 @@ Over many rounds: beat the best score.
 - **Sliding:** the block moves between x = 360 ± 330 and bounces at those limits. It spawns on
   alternate sides (left on even floors, right on odd), just clear of the tower (`spawnNext`,
   `PlayScene.ts:126`).
-- **Speed:** `min(860, 300 + 11 × floors)` px/s (`PlayScene.ts:138`); from level 3 each block's speed
+- **Speed:** `min(860, 300 + 11 × floors) + 120 × late` px/s with
+  `late = 1 − e^(−max(0, floors − 51) / 25)` (`PlayScene.ts:140`–`141`); from level 3 each block's speed
   is randomly ×0.85–1.18 so the rhythm cannot be memorised.
-- **Drop** (`drop`, `PlayScene.ts:142`):
+- **Drop** (`drop`, `PlayScene.ts:145`):
   - offset ≤ 9 px (`PERFECT`): a perfect drop. The block snaps onto the one below at full width and
     the streak grows. From the third perfect in a row (streak ≥ 3), each perfect also widens the block
     by 18 px (`GROW`) up to 420 px, with a "REGROW!" popup.
   - partial overlap: the streak resets, the new block is the overlap, the overhang tumbles away as a
     slice with a sword sound and a small shake.
-  - no overlap: a miss (`miss`, `PlayScene.ts:235`). The block falls, the tower wobbles, −1 life.
+  - no overlap: a miss (`miss`, `PlayScene.ts:238`). The block falls, the tower wobbles, −1 life.
 - **Lives:** three (`MAX_LIVES`), never refilled during play.
-- **Retry after a miss** (`retryFloor`, `PlayScene.ts:259`): the same floor again after 1.2 s. If the
+- **Retry after a miss** (`retryFloor`, `PlayScene.ts:262`): the same floor again after 1.2 s. If the
   top block is narrower than 160 px (`MERCY_W`) it is rebuilt to 160 px first, so a retry is always
   fair.
 
 ## How a round ends
 
 - **Loss:** the third complete miss: `this.endGame({ title: t('down'), delay: 1300 })` at
-  `games/stack-tower/PlayScene.ts:252`. No `win`; the result screen's title is "TOWER DOWN!" /
+  `games/stack-tower/PlayScene.ts:255`. No `win`; the result screen's title is "TOWER DOWN!" /
   "KULE YIKILDI!".
 - **Win:** none. The game is endless and only ends in the loss above (or by quitting from the pause
   menu, which shows no result screen).
 - **Continue:** `ads: { continue }` is enabled (`games/stack-tower/main.ts:10`). On the result screen
   the player may watch a rewarded ad once per run (when the platform has ads on); `revive()`
-  (`PlayScene.ts:283`) sets lives to 1, clears the streak and retries the same floor. No `double`.
+  (`PlayScene.ts:286`) sets lives to 1, clears the streak and retries the same floor. No `double`.
 
 ## Progression and difficulty
 
 - A new level every 10 floors (`FLOORS_PER_LEVEL`) with a banner, fanfare, white flash and a bonus.
-- The slide speed rises 11 px/s per floor and caps at 860 px/s from floor 51.
+- **Stage one:** the slide speed rises 11 px/s per floor up to 860 px/s at floor 51.
+- **Stage two, from floor 52:** a slower rise toward a hard ceiling of 980 px/s (+5 px/s at floor 52,
+  +76 at floor 76, +104 at floor 101), so the slider keeps speeding up every floor, as the guide says,
+  without becoming impossible on a phone. Floors 1–51 are unchanged.
 - Random per-block speed from level 3 (after floor 20).
-- The perfect window stays 9 px, so at top speed it is about a 10 ms window.
+- The perfect window stays 9 px on purpose (at 860–980 px/s a perfect is already a window of about
+  ±10 ms); shrinking it would mostly take away the regrow, the only way back from a thin block.
 - Width only shrinks by imprecision; the mercy rebuild after a miss keeps the game from becoming
   impossible.
 - The sky fades from day blue through dusk to night over the first ~70 floors; stars fade in from
@@ -87,8 +92,8 @@ Over many rounds: beat the best score.
 ## Scoring and records
 
 - Each placed floor: 10 points.
-- A perfect: 10 + 10 × min(streak, 10), so 20, 30 … up to 110 per floor (`PlayScene.ts:196`).
-- Every 10th floor: 50 × the new level (100 at floor 10, 150 at floor 20 …, `PlayScene.ts:226`).
+- A perfect: 10 + 10 × min(streak, 10), so 20, 30 … up to 110 per floor (`PlayScene.ts:199`).
+- Every 10th floor: 50 × the new level (100 at floor 10, 150 at floor 20 …, `PlayScene.ts:229`).
 - The running total is the round's score (GHA_END and the best); higher is better. The HUD shows
   score, level, three lives and a big FLOOR chip.
 
@@ -116,6 +121,4 @@ falling, explosion, fanfare). No platform character.
 
 ## Open questions and issues
 
-1. **Speed ramp stops at floor 51.** `min(860, 300 + 11 × floors)` (`games/stack-tower/PlayScene.ts:138`)
-   caps there and the perfect window stays 9 px (`PlayScene.ts:7`); after that only the per-block
-   random speed adds variety. Not a bug, but the late game has no new pressure.
+None found.

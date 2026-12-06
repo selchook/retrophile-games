@@ -200,10 +200,13 @@ export class PlayScene extends ArcadeScene {
     this.sfx('wave', { volume: 0.5, exact: true });
 
     // plan the wave: arrival times on the wave clock
-    this.travel = Math.max(1.05, 2.35 - 0.13 * (w - 1));
+    // stage two past wave 11, where the first-stage caps are all reached: `late` rises from 0
+    // toward 1 (0.63 at wave 17) and eases travel, gap and pair chance toward a fixed ceiling
+    const late = 1 - Math.exp(-Math.max(0, w - 11) / 6);
+    this.travel = Math.max(1.05, 2.35 - 0.13 * (w - 1)) - 0.2 * late;
     const n = 8 + w * 3;
-    const gapBase = Math.max(0.32, 0.85 - 0.06 * (w - 1));
-    const doubleP = w >= 5 ? Math.min(0.3, 0.06 * (w - 4)) : 0;
+    const gapBase = Math.max(0.32, 0.85 - 0.06 * (w - 1)) - 0.06 * late;
+    const doubleP = w >= 5 ? Math.min(0.3, 0.06 * (w - 4)) + 0.1 * late : 0;
     const rainbowP = w >= 3 ? 0.07 : 0;
     this.plan = [];
     let at = this.travel + (grow ? 1.6 : 1.0);

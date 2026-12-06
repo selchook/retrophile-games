@@ -102,11 +102,20 @@ export class PlayScene extends ArcadeScene {
     this.comboChip.setText(`x${this.mult}`).setVisible(this.mult > 1);
   }
 
+  /**
+   * Second stage of the ramp: 0 up to level 13 (where the first-stage knobs have all hit their caps),
+   * then rising toward 1 (0.63 at level 19, 0.86 at level 25). It pushes fall speed, bomb share,
+   * swaying bombs and the bomb rain toward a fixed ceiling, so long runs keep getting harder.
+   */
+  private late(): number {
+    return 1 - Math.exp(-Math.max(0, this.level - 13) / 6);
+  }
+
   // ---------- spawning ----------
   private spawn(x?: number, forced?: Kind): void {
     const { width } = this.scale;
     const lvl = this.level;
-    const bombChance = Math.min(0.4, 0.12 + 0.03 * (lvl - 1));
+    const bombChance = Math.min(0.4, 0.12 + 0.03 * (lvl - 1)) + 0.1 * this.late();
     let kind: Kind;
     if (forced) kind = forced;
     else if (rng.chance(bombChance)) kind = 'bomb';
@@ -128,10 +137,10 @@ export class PlayScene extends ArcadeScene {
       // coins spin
       this.tweens.add({ targets: img, scaleX: { from: scale, to: 0.1 }, duration: 260, yoyo: true, repeat: -1, delay: 200 });
     }
-    const speed = Math.min(760, 250 + 42 * (lvl - 1)) * rng.int(88, 115) / 100;
+    const speed = (Math.min(760, 250 + 42 * (lvl - 1)) + 120 * this.late()) * rng.int(88, 115) / 100;
     this.items.push({
       img, kind, value, vy: kind === 'star' || kind === 'heart' ? speed * 0.75 : speed, vx: 0, r: 30,
-      sway: kind === 'gem' || kind === 'star' || (kind === 'bomb' && lvl >= 4 && rng.chance(0.4)) ? rng.int(40, 90) : 0, t: rng.int(0, 100) / 10, done: false,
+      sway: kind === 'gem' || kind === 'star' || (kind === 'bomb' && lvl >= 4 && rng.chance(0.4 + 0.2 * this.late())) ? rng.int(40, 90) : 0, t: rng.int(0, 100) / 10, done: false,
     });
   }
 
@@ -178,7 +187,7 @@ export class PlayScene extends ArcadeScene {
     }
     if (this.level >= 3) {
       this.rainT += dt;
-      if (this.rainT > Math.max(9, 18 - this.level)) { this.rainT = 0; this.bombRain(); }
+      if (this.rainT > Math.max(9, 18 - this.level) - 2 * this.late()) { this.rainT = 0; this.bombRain(); }
     }
 
     const top = by - 30;

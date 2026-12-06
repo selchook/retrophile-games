@@ -11,7 +11,7 @@ won_flag: never
 levels: endless
 session: 3–8 min (a 40-alien fleet takes about 1–2 min to clear; most players lose three lives within 3–5 fleets)
 score: Alien kills by row (10/20/30) times a level multiplier, plus 250 × level per cleared fleet, 5 per downed bomb and 50–300 per UFO.
-issues: 1
+issues: 0
 ---
 
 # Alien Invaders — game design document
@@ -44,40 +44,41 @@ a new, faster fleet appears with fresh bunkers.
 
 - **Field:** a portrait 720×1280 screen. Ship line at y 1110, bunkers at y 950, ground at y 1165
   (`PlayScene.ts:16`).
-- **Ship:** moves at up to 480 px/s scaled by the stick or key axis (`PlayScene.ts:326`), clamped
+- **Ship:** moves at up to 480 px/s scaled by the stick or key axis (`PlayScene.ts:336`), clamped
   40 px from the edges. Only **one player shot** can be on screen at once, with a 0.12 s cooldown;
-  the laser flies at 1050 px/s (`PlayScene.ts:200-206`).
+  the laser flies at 1050 px/s (`PlayScene.ts:210-216`).
 - **Fleet:** 5 rows × 8 columns (`COLS = 8, ROWS = 5`), spaced 72 × 62 px. Top row is worth 30,
   the middle two 20, the bottom two 10 (`ROW_PTS`, `PlayScene.ts:13`). The fleet steps
   12 + min(6, level) px sideways per march step and drops 28 px and reverses when its outermost
-  living alien would pass a wall (`PlayScene.ts:271-280`). Step interval is
+  living alien would pass a wall (`PlayScene.ts:281-290`). Step interval is
   `(0.035 + 0.6 × alive/40) × speedUp × tune.march`, so a nearly empty fleet steps almost every
-  frame; `speedUp = 1 − min(0.45, (level − 1) × 0.07)` (`PlayScene.ts:340-341`). The march plays a
+  frame; `speedUp = 1 − min(0.45, (level − 1) × 0.07) − 0.1 × late` (`PlayScene.ts:350-351`; `late` is
+  the second-stage ramp below). The march plays a
   four-note descending tone.
 - **Bombs:** dropped by the bottom-most alien of a random column every
-  `max(0.3, 1.25 − level × 0.1) × (0.6–1.4)` s (`PlayScene.ts:346`). With probability
-  `min(0.6, 0.15 + level × 0.07)` the shooter is the column nearest the player (aimed fire,
-  `PlayScene.ts:308`). Bomb speed is `(330 + min(10, level) × 25)` px/s (`PlayScene.ts:312`).
+  `(max(0.3, 1.25 − level × 0.1) − 0.08 × late) × (0.6–1.4)` s (`PlayScene.ts:356`). With probability
+  `min(0.6, 0.15 + level × 0.07) + 0.15 × late` the shooter is the column nearest the player (aimed fire,
+  `PlayScene.ts:318`). Bomb speed is `330 + min(10, level) × 25 + 80 × late` px/s (`PlayScene.ts:322`).
   A player shot can destroy a bomb for 5 points.
 - **Bunkers:** 4 bunkers of 15 × 10 cells (8 px cells) with an arch cut out. Shots erode a radius 1,
   bombs a radius 2 (70% chance per neighbour cell). Aliens that march into the bunker band chew out
-  every cell they overlap (`PlayScene.ts:285-294`). Bunkers are rebuilt every level.
+  every cell they overlap (`PlayScene.ts:295-304`). Bunkers are rebuilt every level.
 - **Mystery UFO:** appears every 15–25 s (first after 14–20 s) while at least 6 aliens are alive,
   crosses at y 135 at `170 + level × 10` px/s with a warbling alarm loop; a hit pays a random
-  50, 100, 150 or 300 (`PlayScene.ts:370-380, 408-416`).
+  50, 100, 150 or 300 (`PlayScene.ts:380-390, 418-426`).
 - **Getting hit:** a bomb on the ship costs one life, clears all bombs, freezes the fleet for 1.4 s,
   respawns the ship in the centre after 1.3 s with 1.5 s of blinking invulnerability
-  (`PlayScene.ts:235-256`). A low-health alarm plays when one life remains.
+  (`PlayScene.ts:245-266`). A low-health alarm plays when one life remains.
 - **Lives:** 3 in Normal, 5 in Easy (`TUNING`, `PlayScene.ts:23-26`).
 
 ## How a round ends
 
 - **Loss, out of lives:** the last life is lost to a bomb → `this.endGame({ delay: 1200 })`
-  (`games/alien-invaders/PlayScene.ts:243`). No `win`, no title: the result screen shows the
+  (`games/alien-invaders/PlayScene.ts:253`). No `win`, no title: the result screen shows the
   default "GAME OVER" / "OYUN BİTTİ".
 - **Loss, invaded:** any living alien's bottom reaches the ship line (`a.img.y + 20 >= PLAYER_Y − 24`)
-  → `this.endGame({ title: t('invaded'), delay: 1200 })` (`games/alien-invaders/PlayScene.ts:268`,
-  called from `:295`). Title "INVADED!" / "İSTİLA EDİLDİ!". Ends the run regardless of remaining lives.
+  → `this.endGame({ title: t('invaded'), delay: 1200 })` (`games/alien-invaders/PlayScene.ts:278`,
+  called from `:305`). Title "INVADED!" / "İSTİLA EDİLDİ!". Ends the run regardless of remaining lives.
 - **Other:** quitting from the pause menu returns to the menu without a result.
 - **Win:** none. The game is endless; `win: true` is never passed. Levels repeat forever.
 - **Ads:** the definition has no `ads` block, so no rewarded continue and no 2× reward.
@@ -85,21 +86,28 @@ a new, faster fleet appears with fresh bunkers.
 ## Progression and difficulty
 
 - Each cleared fleet starts the next level after 2.2 s with new bunkers and the fleet spawning
-  28 px lower per level, capped at 6 steps (`PlayScene.ts:100`).
+  28 px lower per level, capped at 6 steps (`PlayScene.ts:110`).
 - The "difficulty level" `lvl = 1 + (level − 1) × ramp` drives march step size (cap at lvl 6),
   march speed-up (cap at lvl ≈ 7.4), bomb rate (floor 0.3 s at lvl ≈ 9.5), aimed-bomb chance
-  (cap 60% at lvl 6.4), bomb speed (cap at lvl 10) and UFO speed (uncapped). So Normal stops
-  getting harder at about level 10.
+  (cap 60% at lvl 6.4), bomb speed (cap at lvl 10) and UFO speed (uncapped). This first stage is
+  complete at lvl 10.
+- **Second stage** past lvl 10: `late = 1 − e^(−(lvl − 10) / 12)` (`PlayScene.ts:97-99`) rises from 0
+  toward 1 (0.39 at level 16, 0.63 at level 22, 0.86 at level 34 in Normal) and keeps pushing four
+  knobs toward a hard ceiling: march speed-up 0.45 → 0.55 (step interval up to 18% shorter), bomb
+  interval floor 0.3 → 0.22 s, aimed-bomb chance 60% → 75%, bomb speed 580 → 660 px/s. Step size
+  and spawn height stay capped, so the fleet never starts closer than it does at level 7. Long runs
+  keep getting harder while the growing score multiplier rewards them, but the ceiling keeps the
+  game readable on a phone; levels 1–10 play exactly as before.
 - **Easy / Normal** toggle on the menu (`difficulty: true` in `main.ts`). Easy: 5 lives,
   march 25% slower, bombs 40% rarer and 25% slower, ramp at half pace, and +1 life after every
-  second cleared level up to 6 (`PlayScene.ts:225-229`).
+  second cleared level up to 6 (`PlayScene.ts:235-239`).
 - Nothing carries over between runs except the best score.
 
 ## Scoring and records
 
 - Alien: row points × `1 + floor((level − 1) / 3)` (×1 on levels 1–3, ×2 on 4–6, ×3 on 7–9 ...,
-  `PlayScene.ts:210`).
-- Level clear: 250 × level (`PlayScene.ts:221`).
+  `PlayScene.ts:220`).
+- Level clear: 250 × level (`PlayScene.ts:231`).
 - Downed bomb: 5. Mystery UFO: 50 / 100 / 150 / 300.
 - The running score is the round score sent in GHA_END; higher is better. Easy runs do not set the
   best and are reported as Easy.
@@ -130,7 +138,4 @@ player's platform character.
 
 ## Open questions and issues
 
-1. **Difficulty plateau.** Every difficulty knob except UFO speed is capped by level ~10 in Normal
-   (`PlayScene.ts:276, 308, 312, 340, 346`), while the score multiplier keeps growing
-   (`PlayScene.ts:210`). A skilled player can farm high levels at constant difficulty; worth a look
-   if leaderboard scores run away.
+None found.

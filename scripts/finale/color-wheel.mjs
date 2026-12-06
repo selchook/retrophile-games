@@ -1,5 +1,5 @@
 // Color Wheel is endless: the only ending is the first wrong colour (lose(),
-// games/color-wheel/PlayScene.ts:381). The game's own wave builder brings the ring to wave 7
+// games/color-wheel/PlayScene.ts:384). The game's own wave builder brings the ring to wave 7
 // (six colours); the next dot heads for a segment of another colour and the update resolves it.
 export default {
   cases: [{

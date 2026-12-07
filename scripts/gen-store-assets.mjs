@@ -249,6 +249,38 @@ const CARD = {
     pick: 1,
   },
   'color-bounce': { pick: 2 },
+  // Connect Four's cards show a game well under way: the stage drops the player's chips through
+  // the game's own move path (a column that does not end the game) against a rival that plays at
+  // random, until about sixteen chips of both colours stand on the board, then leaves the player
+  // to move with the chip hovering. Both orientations (the layout is the game's).
+  'connect-four': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      const COLS = 7, ROWS = 6;
+      const at = (c, r) => (c < 0 || c >= COLS || r < 0 || r >= ROWS ? -1 : p.cells[c * ROWS + r]);
+      const four = (c, r, w) => [[1, 0], [0, 1], [1, 1], [1, -1]].some(([dc, dr]) => {
+        let n = 1;
+        for (const s of [1, -1]) for (let k = 1; k < 4 && at(c + dc * k * s, r + dr * k * s) === w; k++) n++;
+        return n >= 4;
+      });
+      const height = (c) => { let h = 0; while (h < ROWS && p.cells[c * ROWS + h]) h++; return h; };
+      // a rival that plays at random for the card, so the board fills with both colours
+      p.ai = () => ({ depth: 1, random: 1 });
+      for (let i = 0; i < 300; i++) {
+        const n = p.cells.filter((v) => v).length;
+        if (n >= 16 && p.state === 'player') break;
+        if (p.isOver || n > 30) break;
+        if (p.state === 'player') {
+          const ok = [...Array(COLS).keys()].filter((c) => height(c) < ROWS && !four(c, height(c), 1) && !(height(c) + 1 < ROWS && four(c, height(c) + 1, 2)));
+          if (ok.length) { p.hoverCol = ok[Math.floor(Math.random() * ok.length)]; p.placeHover(); p.playerDrop(); }
+        }
+        await wait(120);
+      }
+      p.hoverCol = 3; p.placeHover();
+      await wait(500);
+    }`,
+  },
   // Dots and Boxes' cards show a round well under way: the stage plays the player's lines through
   // the game's own move path (take a box when one is open, else a line that gives none away, and
   // hand one over when well ahead) against a careless rival until boxes of both colours are on the

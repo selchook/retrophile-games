@@ -1,12 +1,8 @@
 import Phaser from 'phaser';
-import { ArcadeScene, TurnClock, burst, shake, flash, txt, t, rng, net, isEasy, hudChip, HudChip, HUD_ROW_Y, HUD_ROW2_Y, HUD_GAP } from '@core';
+import { ArcadeScene, TurnClock, burst, shake, flash, txt, t, rng, net, isEasy, showKeyHelp, hudChip, HudChip, HUD_ROW_Y, HUD_ROW2_Y, HUD_GAP } from '@core';
 import { Brain, COLS, ROWS, winLine } from './ai';
+import { BoardView, Legend, YELLOW as AI_TINT } from './board';
 
-const CELL = 96;
-const BX = (720 - COLS * CELL) / 2;   // board left
-const BY = 360;                        // board top
-const CHIP = 84;
-const AI_TINT = 0xffd23f;
 // [search depth, random-move chance] per difficulty level
 const LEVELS: Array<[number, number]> = [[1, 0.45], [2, 0.25], [3, 0.12], [4, 0.05], [5, 0], [6, 0], [9, 0]];
 // Easy (practice): a short, gentle ladder that never searches deeper than 2 and often plays at random
@@ -18,11 +14,10 @@ interface DropMsg { c: number; n: number }
 
 export class PlayScene extends ArcadeScene {
   private cells: number[] = [];
-  private chips: Array<Phaser.GameObjects.Image | null> = [];
+  /** The board's drawing (board.ts): room, frame, chips, hover chip; the menu's backdrop uses it too. */
+  board!: BoardView;
   private state: State = 'busy';
   private hoverCol = 3;
-  private hover!: Phaser.GameObjects.Image;
-  private colGlow!: Phaser.GameObjects.Rectangle;
   private status!: TurnChip;
   private rivalChip!: HudChip;
   private streakChip!: HudChip;
@@ -41,9 +36,7 @@ export class PlayScene extends ArcadeScene {
   private clock!: TurnClock;          // online: 30 s a move (src/core/turn-clock.ts)
 
   createGame(): void {
-    const { width } = this.scale;
     this.cells = new Array(COLS * ROWS).fill(0);
-    this.chips = new Array(COLS * ROWS).fill(null);
     this.state = 'busy'; this.hoverCol = 3;
     this.level = 0; this.lives = 3; this.streak = 0; this.round = 0; this.playerMoves = 0;
     this.levels = isEasy() ? EASY_LEVELS : LEVELS;
@@ -53,45 +46,38 @@ export class PlayScene extends ArcadeScene {
     this.useHud = !this.online;
 
     this.cameras.main.setBackgroundColor('#101a3a');
-    this.makeBoardTexture();
-    // backdrop panel + column highlight sit behind the chips; the holed board sits in front
-    this.add.rectangle(width / 2, BY + ROWS * CELL / 2, COLS * CELL + 24, ROWS * CELL + 24, 0x0a1230).setDepth(0);
-    this.colGlow = this.add.rectangle(0, BY + ROWS * CELL / 2, CELL - 8, ROWS * CELL, 0xffffff, 0.08).setDepth(1);
-    this.add.image(width / 2, BY + ROWS * CELL / 2, 'c4-board').setDepth(20);
-    this.add.rectangle(width / 2, BY + ROWS * CELL + 30, COLS * CELL + 36, 26, 0x1d3fa8).setStrokeStyle(4, 0x0b1f66).setDepth(21);
+    const board = this.board = new BoardView(this);
+    const L = board.L;
+    board.setHover(this.hoverCol, this.mine);
 
-    this.hover = this.add.image(0, BY - 62, this.mine === 1 ? 'chip-p' : 'chip-ai').setDisplaySize(CHIP, CHIP).setDepth(25);
-    if (this.mine === 2) this.hover.setTint(AI_TINT);
-    this.tweens.add({ targets: this.hover, y: BY - 72, duration: 500, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    // HUD: whose turn in a highlighted chip over the board (landscape: atop the side column); the
+    // rival and the streak in chips (portrait: the HUD's second row; landscape: the side column;
+    // online: the opponent's name on the top row, as there is no core HUD)
+    this.status = new TurnChip(this, L.col, L.statusY, { align: 'center', size: 26, height: 52, minWidth: 200, depth: 30 }).setText('');
+    const chipsY = L.land ? L.chipsY : HUD_ROW2_Y;
+    this.rivalChip = hudChip(this, L.col, this.online ? (L.land ? L.chipsY : HUD_ROW_Y) : chipsY, { align: 'center', color: '#3ee6ff' });
+    this.streakChip = hudChip(this, L.col, chipsY, { align: 'center', color: '#ffd23f' }).setVisible(!this.online);
+    // online: the move clock (portrait: on the second row, where the streak sits offline;
+    // landscape: under the rival in the side column)
+    this.clock = new TurnClock(this, { x: L.col, y: L.land ? L.chipsY + 64 : HUD_ROW2_Y, tick: 'move', onTimeout: () => this.autoDrop() });
+    this.banner = txt(this, L.bx + COLS * L.cell / 2, L.by + ROWS * L.cell / 2, '', { title: true, size: 50, strokeThickness: 10 }).setDepth(40).setVisible(false);
 
-    // HUD: whose turn in a highlighted chip over the board; the rival and the streak (online: the
-    // opponent's name) in chips on the second row (online there is no core HUD, so the top row)
-    this.status = new TurnChip(this, width / 2, 190, { align: 'center', size: 26, height: 52, minWidth: 200, depth: 30 }).setText('');
-    this.rivalChip = hudChip(this, width / 2, this.online ? HUD_ROW_Y : HUD_ROW2_Y, { align: 'center', color: '#3ee6ff' });
-    this.streakChip = hudChip(this, width / 2, HUD_ROW2_Y, { align: 'center', color: '#ffd23f' }).setVisible(!this.online);
-    // online: the move clock on the second row (where the streak sits offline)
-    this.clock = new TurnClock(this, { x: width / 2, y: HUD_ROW2_Y, tick: 'move', onTimeout: () => this.autoDrop() });
-    this.banner = txt(this, width / 2, BY + ROWS * CELL / 2, '', { title: true, size: 50, strokeThickness: 10 }).setDepth(40).setVisible(false);
-
-    // legend
-    const ly = BY + ROWS * CELL + 110;
+    // legend: each side's chip and name
     const peer = clip(net.peerName || t('opponent'), 9);
     const redName = !this.online ? t('you') : this.mine === 1 ? t('you') : peer;
     const yellowName = !this.online ? t('cpu') : this.mine === 2 ? t('you') : peer;
-    const [x1, x2] = this.online ? [-250, 40] : [-200, 90];   // online names can be longer
-    this.add.image(width / 2 + x1, ly, 'chip-p').setDisplaySize(56, 56);
-    txt(this, width / 2 + x1 + (this.online ? 44 : 70), ly, redName, { title: true, size: 20 }).setOrigin(0, 0.5);
-    this.add.image(width / 2 + x2, ly, 'chip-ai').setDisplaySize(56, 56).setTint(AI_TINT);
-    txt(this, width / 2 + x2 + (this.online ? 44 : 70), ly, yellowName, { title: true, size: 20 }).setOrigin(0, 0.5);
-    txt(this, width / 2, ly + 90, t('keysHint'), { size: 24, color: '#8890b8' });
+    new Legend(this, L, redName, yellowName);
+    // on touch screens how to drop a chip; desktops get the key caps, once per browser
+    if (this.sys.game.device.input.touch) txt(this, L.col, L.hintY, t('touchHint'), { size: 24, color: '#8890b8', wrap: L.hintW });
+    showKeyHelp(this, L.land ? { x: L.col, maxW: 440, bottom: 24 } : {});
 
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
-      const c = this.colAt(p.x);
+      const c = this.board.colAt(p.x);
       if (c >= 0 && c !== this.hoverCol) { this.hoverCol = c; this.placeHover(); }
     });
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
       if (p.y < 110) return;
-      const c = this.colAt(p.x);
+      const c = this.board.colAt(p.x);
       if (c < 0) return;
       this.hoverCol = c; this.placeHover();
       this.playerDrop();
@@ -133,35 +119,8 @@ export class PlayScene extends ArcadeScene {
     }
   }
 
-  private makeBoardTexture(): void {
-    if (this.textures.exists('c4-board')) return;
-    const pad = 12, w = COLS * CELL + pad * 2, h = ROWS * CELL + pad * 2;
-    const tex = this.textures.createCanvas('c4-board', w, h)!;
-    const ctx = tex.getContext();
-    ctx.fillStyle = '#2456d6';
-    ctx.beginPath(); ctx.roundRect(0, 0, w, h, 26); ctx.fill();
-    ctx.fillStyle = '#3b6cf0';
-    ctx.fillRect(10, 8, w - 20, 6);
-    for (let c = 0; c < COLS; c++) for (let r = 0; r < ROWS; r++) {
-      const x = pad + c * CELL + CELL / 2, y = pad + r * CELL + CELL / 2;
-      ctx.globalCompositeOperation = 'destination-out';
-      ctx.beginPath(); ctx.arc(x, y, CHIP / 2 - 1, 0, Math.PI * 2); ctx.fill();
-      ctx.globalCompositeOperation = 'source-over';
-      ctx.strokeStyle = '#0b2b8a'; ctx.lineWidth = 5;
-      ctx.beginPath(); ctx.arc(x, y, CHIP / 2 + 1, 0, Math.PI * 2); ctx.stroke();
-    }
-    ctx.lineWidth = 6; ctx.strokeStyle = '#0b1f66';
-    ctx.beginPath(); ctx.roundRect(3, 3, w - 6, h - 6, 24); ctx.stroke();
-    tex.refresh();
-  }
-
-  private colAt(x: number): number {
-    const c = Math.floor((x - BX) / CELL);
-    return c >= 0 && c < COLS ? c : -1;
-  }
-
-  private cellX(c: number): number { return BX + c * CELL + CELL / 2; }
-  private cellY(r: number): number { return BY + (ROWS - 1 - r) * CELL + CELL / 2; }
+  cellX(c: number): number { return this.board.cellX(c); }
+  cellY(r: number): number { return this.board.cellY(r); }
   private height(c: number): number {
     let h = 0;
     while (h < ROWS && this.cells[c * ROWS + h]) h++;
@@ -169,8 +128,7 @@ export class PlayScene extends ArcadeScene {
   }
 
   private placeHover(): void {
-    this.hover.x = this.cellX(this.hoverCol);
-    this.colGlow.x = this.hover.x;
+    this.board.setHover(this.hoverCol, this.mine);
   }
 
   private updateHud(): void {
@@ -182,10 +140,11 @@ export class PlayScene extends ArcadeScene {
     this.hud.setLevel(this.level + 1);
     this.rivalChip.setText(t('rival', { name: t('d' + Math.min(this.level, this.levels.length - 1)) }));
     this.streakChip.setText(t('streak', { n: this.streak }));
-    // the two sit side by side, centred
-    const w = this.rivalChip.chipWidth + HUD_GAP + this.streakChip.chipWidth, x0 = this.scale.width / 2 - w / 2;
-    this.rivalChip.setAnchor(x0, HUD_ROW2_Y, 'left');
-    this.streakChip.setAnchor(x0 + this.rivalChip.chipWidth + HUD_GAP, HUD_ROW2_Y, 'left');
+    // the two sit side by side, centred (portrait: the HUD's second row; landscape: the side column)
+    const L = this.board.L, y = L.land ? L.chipsY : HUD_ROW2_Y;
+    const w = this.rivalChip.chipWidth + HUD_GAP + this.streakChip.chipWidth, x0 = L.col - w / 2;
+    this.rivalChip.setAnchor(x0, y, 'left');
+    this.streakChip.setAnchor(x0 + this.rivalChip.chipWidth + HUD_GAP, y, 'left');
   }
 
   /** The turn chip shows the colour of the side to move. */
@@ -197,8 +156,7 @@ export class PlayScene extends ArcadeScene {
   private setTurn(s: State): void {
     this.state = s;
     const mine = s === 'player';
-    this.hover.setVisible(mine);
-    this.colGlow.setVisible(mine);
+    this.board.showHover(mine);
     if (this.online) {
       this.status.setText(mine ? t('netMine') : s === 'ai' ? t('netTheirs') : '');
       this.status.setTextColor(mine ? (this.mine === 1 ? '#ff5a4a' : '#ffd23f') : '#8890b8');
@@ -228,7 +186,7 @@ export class PlayScene extends ArcadeScene {
     if (this.state !== 'player' || this.isOver) return;
     if (this.height(this.hoverCol) >= ROWS) {
       this.sfx('error', { volume: 0.5 });
-      this.tweens.add({ targets: this.hover, x: this.hover.x + 10, duration: 50, yoyo: true, repeat: 2 });
+      this.tweens.add({ targets: this.board.hover, x: this.board.hover.x + 10, duration: 50, yoyo: true, repeat: 2 });
       return;
     }
     this.playerMoves++;
@@ -268,47 +226,31 @@ export class PlayScene extends ArcadeScene {
     this.state = 'busy';
     this.clock.hold();
     if (this.online && who === this.mine) { this.status.setText(t('netTheirs')).setTextColor('#8890b8'); this.turnIcon(3 - this.mine); }
-    this.hover.setVisible(false); this.colGlow.setVisible(false);
-    const chip = this.add.image(this.cellX(col), BY - 62, who === 1 ? 'chip-p' : 'chip-ai').setDisplaySize(CHIP, CHIP).setDepth(10);
-    if (who === 2) chip.setTint(AI_TINT);
-    this.chips[idx] = chip;
-    const ty = this.cellY(r);
-    this.tweens.add({
-      targets: chip, y: ty, duration: 180 + (ROWS - r) * 55, ease: 'Bounce.easeOut',
-      onComplete: () => {
-        this.sfx(rng.chance(0.5) ? 'drop1' : 'drop2', { volume: 0.7 });
-        burst(this, chip.x, ty + CHIP / 2 - 6, who === 1 ? 0xec3013 : AI_TINT, 6, 120);
-        if (this.isOver) return;
-        const line = winLine(this.cells, idx);
-        if (this.online) {
-          if (line) return this.finishOnline(who, line);
-          if (this.cells.every((v) => v !== 0)) return this.finishOnline(0, null);
-          return this.setTurn(who === this.mine ? 'ai' : 'player');
-        }
-        if (line) return this.finishRound(who, line);
-        if (this.cells.every((v) => v !== 0)) return this.finishRound(0, null);
-        this.setTurn(who === 1 ? 'ai' : 'player');
-      },
+    this.board.showHover(false);
+    this.board.drop(col, r, who, () => {
+      this.sfx(rng.chance(0.5) ? 'drop1' : 'drop2', { volume: 0.7 });
+      if (this.isOver) return;
+      const line = winLine(this.cells, idx);
+      if (this.online) {
+        if (line) return this.finishOnline(who, line);
+        if (this.cells.every((v) => v !== 0)) return this.finishOnline(0, null);
+        return this.setTurn(who === this.mine ? 'ai' : 'player');
+      }
+      if (line) return this.finishRound(who, line);
+      if (this.cells.every((v) => v !== 0)) return this.finishRound(0, null);
+      this.setTurn(who === 1 ? 'ai' : 'player');
     });
   }
 
   private finishRound(winner: number, line: number[] | null): void {
     this.state = 'busy';
     this.status.setText('');
-    if (line) {
-      for (const i of line) {
-        const c = this.chips[i]!;
-        c.setDepth(30);
-        this.tweens.add({ targets: c, scale: c.scale * 1.18, duration: 220, yoyo: true, repeat: 3 });
-        burst(this, c.x, c.y, winner === 1 ? [0xec3013, 0xffffff, 0xffd23f] : [AI_TINT, 0xffffff], 14, 260);
-      }
-      shake(this, 0.012, 300);
-    }
+    if (line) this.winLine(line, winner);
     let msg: string, color: string;
     if (winner === 1) {
       this.streak++;
       const bonus = Math.max(0, 22 - this.playerMoves) * 10;
-      this.addScore(100 * (this.level + 1) + bonus + this.streak * 25, this.scale.width / 2, BY - 20);
+      this.addScore(100 * (this.level + 1) + bonus + this.streak * 25, this.board.cellX(3), this.board.L.by - 20);
       this.level = Math.min(this.level + 1, this.levels.length - 1);
       msg = t('roundWin'); color = '#5dff7a';
       this.sfx('win'); flash(this, 0x5dff7a, 150);
@@ -317,7 +259,7 @@ export class PlayScene extends ArcadeScene {
       msg = t('roundLose'); color = '#ec3013';
       this.sfx('lose'); flash(this, 0xec3013, 200); shake(this, 0.02, 350);
     } else {
-      this.addScore(25, this.scale.width / 2, BY - 20);
+      this.addScore(25, this.board.cellX(3), this.board.L.by - 20);
       msg = t('roundDraw'); color = '#3ee6ff';
       this.sfx('draw');
     }
@@ -335,16 +277,8 @@ export class PlayScene extends ArcadeScene {
   private finishOnline(winner: number, line: number[] | null): void {
     this.state = 'busy';
     this.status.setText('');
-    this.hover.setVisible(false); this.colGlow.setVisible(false);
-    if (line) {
-      for (const i of line) {
-        const c = this.chips[i]!;
-        c.setDepth(30);
-        this.tweens.add({ targets: c, scale: c.scale * 1.18, duration: 220, yoyo: true, repeat: 3 });
-        burst(this, c.x, c.y, winner === 1 ? [0xec3013, 0xffffff, 0xffd23f] : [AI_TINT, 0xffffff], 14, 260);
-      }
-      shake(this, 0.012, 300);
-    }
+    this.board.showHover(false);
+    if (line) this.winLine(line, winner);
     let msg: string, color: string, title: string;
     const win = winner === this.mine;
     if (winner === 0) {
@@ -368,16 +302,19 @@ export class PlayScene extends ArcadeScene {
     if (this.isOver) return;
     this.tweens.add({ targets: this.banner, alpha: 0, duration: 250, onComplete: () => this.banner.setVisible(false) });
     this.sfx('clear', { volume: 0.6 });
-    this.chips.forEach((c, i) => {
-      if (!c) return;
-      this.tweens.add({
-        targets: c, y: 1400 + rng.int(0, 200), angle: rng.int(-90, 90), delay: (i % ROWS) * 30 + rng.int(0, 80),
-        duration: 550, ease: 'Quad.easeIn', onComplete: () => c.destroy(),
-      });
-    });
+    this.board.clear();
     this.cells.fill(0);
-    this.chips.fill(null);
     this.time.delayedCall(800, () => { if (!this.isOver) this.startRound(); });
+  }
+
+  /** The winning four pulse over the frame, with bursts in the winner's colours. */
+  private winLine(line: number[], winner: number): void {
+    this.board.highlight(line);
+    for (const i of line) {
+      const c = this.board.chips[i];
+      if (c) burst(this, c.x, c.y, winner === 1 ? [0xec3013, 0xffffff, 0xffd23f] : [AI_TINT, 0xffffff], 14, 260);
+    }
+    shake(this, 0.012, 300);
   }
 
   updateGame(_time: number, delta: number): void {

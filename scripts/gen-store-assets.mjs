@@ -1143,6 +1143,88 @@ const CARD = {
     }`,
   },
   'whack-a-mole': { pick: 3 },
+  // Memory Match's cards show a board mid-game instead of level 1's peek: the stage deals level 4
+  // through the game's own level setup, waits for play, finds four pairs through the game's own taps
+  // (green cards) and turns one more card face up. Both orientations.
+  'memory-match': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      p.level = 4; p.buildLevel();
+      for (let i = 0; i < 100 && p.phase !== 'play'; i++) await wait(100);
+      const by = {};
+      for (const c of p.cards) (by[c.animal] ??= []).push(c);
+      const pairs = Object.values(by).sort(() => Math.random() - 0.5);
+      for (const [a, b] of pairs.slice(0, 4)) { p.tap(a); await wait(200); p.tap(b); await wait(450); }
+      p.tap(pairs[5][0]);
+      await wait(900);
+    }`,
+  },
+  // Secret Word's cards show a five-letter word being cracked instead of an empty board: the stage
+  // moves the run to word 4 through the game's own word setup, then types three guesses that share
+  // letters with the answer through the game's own keys and submit (green and amber tiles, coloured
+  // keys) and starts a fourth. Both orientations.
+  'secret-word': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      for (let i = 0; i < 50 && p.busy; i++) await wait(100);
+      p.wordNum = 3; p.nextWord();
+      await wait(1800);
+      const ans = [...p.answer];
+      const near = (w) => [...new Set(w)].filter((c) => ans.includes(c)).length + [...w].filter((c, i) => ans[i] === c).length;
+      const list = (p.dict.answers.get(p.len) || []).filter((w) => w !== p.answer).sort((a, b) => near(b) - near(a)).slice(0, 12);
+      for (let g = 0; g < 4 && list.length; g++) {
+        const w = [...list.splice(Math.floor(Math.random() * list.length), 1)[0]];
+        if (g === 3) { w.slice(0, 2).forEach((ch) => p.typeLetter(ch)); break; }
+        w.forEach((ch) => p.typeLetter(ch));
+        p.submit();
+        for (let i = 0; i < 40 && p.busy; i++) await wait(100);
+      }
+      await wait(500);
+    }`,
+  },
+  // Letter Loop's cards show a six-letter wheel mid-level instead of level 1's four letters: the
+  // stage makes level 7 through the game's own level maker, finds three of its words through the
+  // game's own find and leaves the next word half swiped on the wheel. Both orientations.
+  'letter-loop': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      for (let i = 0; i < 50 && p.locked; i++) await wait(100);
+      p.level = 6; p.nextLevel();
+      await wait(1200);
+      p.words.slice(0, 3).forEach((gw) => p.foundWord(gw));
+      await wait(1400);
+      const w = p.words.find((x) => !x.found);
+      if (w) {
+        const free = [...p.view.letters];
+        for (const ch of w.p.word.slice(0, Math.max(2, w.p.word.length - 1))) {
+          const i = free.findIndex((l) => l.ch === ch);
+          if (i >= 0) p.add_(free.splice(i, 1)[0]);
+        }
+        p.drawLine();
+      }
+      await wait(600);
+    }`,
+  },
+  // Word Hunt's cards show a bigger grid well under way instead of level 1 with nothing found: the
+  // stage builds level 5 through the game's own level setup, finds half its words through the
+  // game's own selection check and leaves a selection being dragged. Both orientations.
+  'word-hunt': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      for (let i = 0; i < 50 && p.locked; i++) await wait(100);
+      p.levelIdx = 4; p.buildLevel();
+      await wait(1400);
+      const open = p.words.filter((w) => !w.found);
+      for (const w of open.slice(0, Math.ceil(open.length / 2))) { p.trySelection(w.cells[0], w.cells[w.cells.length - 1]); await wait(120); }
+      const w = p.words.find((x) => !x.found);
+      if (w) { p.dragStart = w.cells[0]; p.dragEnd = w.cells[Math.max(1, w.cells.length - 2)]; p.drawSelection(); }
+      await wait(900);
+    }`,
+  },
   // Twin Corridor's cards show a light room mid-solve (room 17, Twin Crystals): the default run
   // stays in room 1, which has only walls and floor; the stored solution's first moves bend both
   // beams into the crystals while the twins head for the exit.

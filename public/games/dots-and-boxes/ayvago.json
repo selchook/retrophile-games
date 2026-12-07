@@ -23,7 +23,7 @@
     "retro"
   ],
   "entry": "https://ayvago-games-nine.vercel.app/games/dots-and-boxes/",
-  "orientation": "portrait",
+  "orientation": "any",
   "input": [
     "touch",
     "keyboard",
@@ -63,10 +63,18 @@
       "en": "/games/dots-and-boxes/ayvago/card-1280x720.webp",
       "tr": "/games/dots-and-boxes/ayvago/card-tr-1280x720.webp"
     },
+    "cardPortrait": {
+      "en": "/games/dots-and-boxes/ayvago/card-portrait-360x640.webp",
+      "tr": "/games/dots-and-boxes/ayvago/card-portrait-tr-360x640.webp"
+    },
+    "cardPortrait2x": {
+      "en": "/games/dots-and-boxes/ayvago/card-portrait-720x1280.webp",
+      "tr": "/games/dots-and-boxes/ayvago/card-portrait-tr-720x1280.webp"
+    },
     "logo": {
       "en": "/games/dots-and-boxes/ayvago/logo-en.png",
       "tr": "/games/dots-and-boxes/ayvago/logo-tr.png"
     }
   },
-  "version": "1.1.4"
+  "version": "1.2.0"
 }

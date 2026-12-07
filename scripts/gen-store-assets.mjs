@@ -613,6 +613,34 @@ const CARD = {
       p.tweens.pauseAll();
     }`,
   },
+  // Tile Triple's cards show a busy level 5 instead of the small first board: the stage builds it
+  // through the game's own level setup, takes a run of tiles through the game's own pick (pairs
+  // first, as a player would), leaves a few in the tray and holds the frame as a triple bursts.
+  'tile-triple': {
+    stage: `async () => {
+      const p = window.__ayvago.game.scene.getScene('Play');
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      p.level = 5; p.setScore(2860); p.buildLevel();
+      await wait(1900);
+      const inTray = (ty) => p.tray.filter((x) => x.type === ty).length;
+      const choose = (wantTriple) => {
+        const free = p.tiles.filter((x) => x.onBoard && x.free);
+        const f = (ty) => free.filter((x) => x.type === ty).length;
+        let best = null, bs = -Infinity;
+        for (const tl of free) {
+          const n = inTray(tl.type);
+          const s = (n === 2 ? (wantTriple ? 100 : -50) : 0) + (n + f(tl.type) >= 3 ? 30 : 0) + f(tl.type) * 2 + Math.random();
+          if (s > bs) { bs = s; best = tl; }
+        }
+        return best;
+      };
+      for (let i = 0; i < 12; i++) { const tl = choose(i % 3 === 2); if (!tl || p.tray.length >= 5) break; p.pick(tl); await wait(330); }
+      while (p.tray.length < 4) { const tl = choose(false); if (!tl) break; p.pick(tl); await wait(330); }
+      const tl = choose(true);
+      if (tl) { p.pick(tl); await wait(470); }
+      p.tweens.pauseAll();
+    }`,
+  },
   'water-sort': {
     stage: `async () => {
       const p = window.__ayvago.game.scene.getScene('Play');

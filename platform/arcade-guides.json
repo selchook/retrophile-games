@@ -10484,8 +10484,8 @@
           "tr": "Ok tuşları imleci açık taşlar arasında gezdirir; Boşluk, Enter ya da Z taşı alır. U, X ya da Backspace GERİ AL, S ya da C KARIŞTIR'dır. Esc ya da P duraklatır."
         },
         "touch": {
-          "en": "Tap a free tile to pick it. UNDO and SHUFFLE are the two buttons under the tray, each showing how many uses are left.",
-          "tr": "Almak için açık bir taşa dokun. GERİ AL ve KARIŞTIR, tepsinin altındaki iki düğmedir; üzerlerinde kalan hak sayısı yazar."
+          "en": "Tap a free tile to pick it. UNDO and SHUFFLE are the two round buttons; the chip under each shows the uses left.",
+          "tr": "Almak için açık bir taşa dokun. GERİ AL ve KARIŞTIR iki yuvarlak düğmedir; altlarındaki kutucuk kalan hakkı gösterir."
         },
         "mouse": {
           "en": "Click tiles and buttons.",

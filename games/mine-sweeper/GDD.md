@@ -45,7 +45,7 @@ every field layout (board size and mine count).
 - **Keyboard:** difficulty screen: 1 / 2 / 3, or the arrows / WASD and Space / Enter / Z. Field: arrows
   or WASD move a cursor the way the arrow points on screen (wrapping at the edges), Space / Enter / Z
   open, X / F flag, M / Tab toggle the mode. Esc or P pauses. The keys are listed in `keyHelp`
-  (`main.ts:123`): the menu's HOW TO PLAY box, the pause strip, and once per browser when the first
+  (`main.ts:120`): the menu's HOW TO PLAY box, the pause strip, and once per browser when the first
   field starts (`showKeyHelp`, `PlayScene.ts:164`).
 - Opening an already open number "chords" it (opens all unflagged neighbours when the flag count
   matches).
@@ -146,11 +146,11 @@ in landscape; each shows the field size as it will appear, its mines and the bes
 **Menu:** its own theme (`theme.ts`, `SWEEPER_THEME`): "the classic field at night", indigo bevelled
 covers, a mine-red primary button, gold trim, the Press Start 2P title, a 3 × 3 emblem (numbers, a
 mine, a flag), a border of covers and opened squares with a red mine at each corner, and themed pause
-and result cards. The live backdrop (`sweeperDecor()`, `main.ts:14`) is a real MEDIUM field (8 × 12,
+and result cards. The live backdrop (`sweeperDecor()`, `main.ts:15`) is a real MEDIUM field (8 × 12,
 16 mines) sweeping itself where the Play scene draws it: it opens mid-game, flags squares the numbers
 prove are mines, opens the squares a full number clears, otherwise opens a safe square at the edge of
-the open ground; a cleared field gets its last flags and a new one is dealt. In landscape the DIG /
-FLAG button beside it shows the sweeper's next move.
+the open ground; a cleared field gets its last flags and a new one is dealt. The DIG / FLAG button
+is left out of the menu: beside PLAY it would read as a menu button.
 
 ## Open questions and issues
 

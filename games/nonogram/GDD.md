@@ -42,7 +42,7 @@ Read a row or column clue → fill the squares that must be filled, mark the one
 - **Keyboard:** arrows / WASD move a cursor (the first arrow press only shows it); Space, Enter or
   Z fills (or marks / unmarks in MARK mode), and held while moving repeats that action along the
   line; X toggles a mark; M or Tab switches FILL / MARK (`PlayScene.ts:191-220`). Esc or P pauses.
-  The keys are listed in `keyHelp` (`main.ts:138-144`: the menu's HOW TO PLAY box and the pause
+  The keys are listed in `keyHelp` (`main.ts:123-129`: the menu's HOW TO PLAY box and the pause
   strip) and shown once on desktop when play first starts (`showKeyHelp`, `PlayScene.ts:68`).
 - **Gamepad:** house mapping (D-pad moves, A fills, Start pauses).
 
@@ -127,17 +127,18 @@ menu's backdrop.
   (the clues and grid fitted on the left, a side column with the mistakes chip, the mode buttons
   and the solved picture's name); `layout()` in `board.ts:39-51` holds both, and `build` fits each
   puzzle into its box (`board.ts:116`).
-- **Menu theme** (`theme.ts`, `menuTheme` at `main.ts:136`): "a mosaic workshop at night": the
+- **Menu theme** (`theme.ts`, `menuTheme` at `main.ts:121`): "a mosaic workshop at night": the
   title in Bungee, cyan with a gold rim, over a solved 5 × 5 heart with its clues (the emblem);
   buttons as grid tiles cut into faint pixels with a staircase of painted pixels in a corner (PLAY
   teal, the rest violet; hover wears the gold five-line); a strip of grid cells, painted and
   crossed, round the screen with a pixel gem in each corner; the how-to on a plum card ruled like
   the grid. The pause and result screens wear it.
-- **Live backdrop** (`menuDecor`, `main.ts:35-135`): the twelve pictures solving themselves on the
+- **Live backdrop** (`menuDecor`, `main.ts:35-120`): the twelve pictures solving themselves on the
   real grid: the bands pick the line with the fewest squares left, paint it square by square,
   sometimes cross an empty square first in MARK mode, finished lines grey their clue, and a solved
   grid bursts into its picture with its name before the next one is built. It opens on the 8 × 8
-  cat part solved. Landscape also shows the mode buttons switching; portrait shows the puzzle only.
+  cat part solved. The puzzle only, in both orientations: the FILL / MARK buttons beside PLAY would
+  read as menu buttons.
 - Sounds from `oga/junkala-sfx` (blips for fill and mark rising in pitch through a drag, an error
   sound, coins for lines and a perfect solve, a fanfare per picture, countdown beeps, a time-up
   sound). Core music. No platform character.

@@ -2,7 +2,7 @@ import { launch, loadAudio, type GameMeta } from '@core';
 import meta from './game.json';
 import { PlayScene } from './PlayScene';
 import { generate, candidates, popcount, rowOf, colOf, boxOf } from './generator';
-import { SudokuView, SudokuPad, layout, unitsDone } from './board';
+import { SudokuView, layout, unitsDone } from './board';
 import { SUDOKU_THEME } from './theme';
 
 const J = 'oga/junkala-sfx/general-sounds/';
@@ -27,21 +27,20 @@ launch({
     loadAudio(l, 'start', J + 'menu-sounds/sfx-menu-select4');
   },
   // the live backdrop: a real generated puzzle solving itself on the real grid, as a round looks in
-  // play (the grid where the Play scene puts it; landscape also the pad beside it): the selection
+  // play (the grid where the Play scene puts it): the selection
   // jumps to the cell with the fewest candidates, sometimes pencils its candidates in first, then
   // the digit lands, its key presses and finished rows, columns and boxes flash. A solved grid
   // bounces and the next puzzle pops in. It opens half solved and sits under the theme's vignette
-  // (depth -100). Portrait shows the grid only: the pad would sit behind the menu's bottom row.
+  // (depth -100). The pad and its buttons are left out: beside PLAY they would read as menu
+  // buttons, and in portrait they would sit behind the menu's bottom row.
   menuDecor(scene) {
     const L = layout();
     const view = new SudokuView(scene, L, -100);
-    const pad = L.land ? new SudokuPad(scene, L, -100) : null;
     let solution: number[] = [], grid: number[] = [], given: boolean[] = [], notes: number[] = [];
     const hinted = new Array(81).fill(false);
     let sel = 40, target = -1, wait = 0;
     const paint = (): void => {
       view.paint({ grid, given, hinted, notes, sel });
-      pad?.update(grid, grid[sel] ?? 0, false, 3);
     };
     /** The next cell a solver would fill: one of the empty cells with the fewest candidates. */
     const next = (): number => {
@@ -94,7 +93,6 @@ launch({
         put(target);
         paint();
         view.land(target, false);
-        pad?.press(d - 1, d);
         unitsDone(grid, target).forEach((u, n) => view.wave(u, target, n * 120));
         target = -1;
       },

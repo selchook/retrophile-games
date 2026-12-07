@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { launch, kenney, loadAudio, rng, TouchFace, type GameMeta } from '@core';
+import { launch, kenney, loadAudio, rng, type GameMeta } from '@core';
 import meta from './game.json';
 import { PlayScene } from './PlayScene';
 import { MineView, layout } from './board';
@@ -9,14 +9,13 @@ import { SWEEPER_THEME } from './theme';
  * The menu's live backdrop: a real MEDIUM field (8 x 12, 16 mines) sweeping itself where the Play
  * scene draws it. It opens mid-game, reads the numbers (flags a square that must be a mine, opens
  * the squares a full number clears), and when the numbers say nothing it opens a safe square next
- * to the open ground. A cleared field gets its last flags and a fresh one is dealt.
+ * to the open ground. A cleared field gets its last flags and a fresh one is dealt. The side
+ * column's DIG / FLAG button is left out: beside PLAY it would read as a menu button.
  */
 function sweeperDecor(scene: Phaser.Scene): void {
   const COLS = 8, ROWS = 12, MINES = 16, N = COLS * ROWS;
   const L = layout();
   const view = new MineView(scene, L, -100);
-  // landscape: the side column's DIG / FLAG button, showing what the sweeper does next
-  const face = L.land ? new TouchFace(scene, L.modeX, L.modeY, { texture: 'ms-dig', color: 0x4c54a6, radius: L.modeR, depth: -95 }) : null;
   let mines: boolean[] = [], adj: number[] = [], open: boolean[] = [], flags: boolean[] = [];
 
   const nb = (i: number): number[] => {
@@ -59,10 +58,8 @@ function sweeperDecor(scene: Phaser.Scene): void {
     return true;
   };
 
-  const act = (i: number, flag: boolean, animate: boolean): void => {
-    if (!animate) return;
-    view.cursor(i, true);
-    face?.setTexture(flag ? 'ms-flag' : 'ms-dig').setColor(flag ? 0xb3261e : 0x4c54a6);
+  const act = (i: number, _flag: boolean, animate: boolean): void => {
+    if (animate) view.cursor(i, true);
   };
 
   const deal = (): void => {

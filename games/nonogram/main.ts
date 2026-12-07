@@ -1,9 +1,8 @@
-import { launch, loadAudio, loc, upper, TouchFace, type GameMeta } from '@core';
-import Phaser from 'phaser';
+import { launch, loadAudio, loc, upper, type GameMeta } from '@core';
 import meta from './game.json';
 import { PlayScene } from './PlayScene';
 import { PUZZLES } from './puzzles';
-import { NonogramView, layout, modeIcons, EMPTY, FILLED, MARKED } from './board';
+import { NonogramView, layout, EMPTY, FILLED, MARKED } from './board';
 import { PIXEL_THEME } from './theme';
 
 launch({
@@ -26,28 +25,16 @@ launch({
     loadAudio(l, 'timeup', J + 'negative-sounds/sfx-sounds-negative2');
   },
   // the live backdrop: the real puzzles solving themselves, as a round looks in play (the clues and
-  // the grid where the Play scene puts them; landscape also the FILL / MARK buttons): the bands
+  // the grid where the Play scene puts them): the bands
   // pick a line, its squares are painted one by one along it, now and then MARK mode crosses an
   // empty square, finished lines grey their clue and cross out the rest, and a solved grid bursts
   // into its picture with its name before the next one is built. It opens on an 8 x 8 picture part
-  // solved and sits under the theme's vignette (depth -100). Portrait shows the puzzle only: the
-  // buttons would sit behind the menu's bottom row.
+  // solved and sits under the theme's vignette (depth -100). The FILL / MARK buttons are left out:
+  // beside PLAY they would read as menu buttons, and in portrait they would sit behind the menu's
+  // bottom row.
   menuDecor(scene) {
     const L = layout();
     const view = new NonogramView(scene, L, -100);
-    let fillBtn: TouchFace | null = null, markBtn: TouchFace | null = null, ring: Phaser.GameObjects.Arc | null = null;
-    if (L.land) {
-      modeIcons(scene);
-      fillBtn = new TouchFace(scene, L.fill.x, L.fill.y, { texture: 'ng-fill', color: 0x1f8aa0, radius: L.modeR, depth: -95 }).setHeld(true);
-      markBtn = new TouchFace(scene, L.mark.x, L.mark.y, { texture: 'ng-mark', color: 0x3a3450, radius: L.modeR, depth: -95 });
-      ring = scene.add.circle(L.fill.x, L.fill.y, L.modeR + 9).setStrokeStyle(6, 0xffd23f).setDepth(-94);
-    }
-    const mode = (m: 'fill' | 'mark'): void => {
-      if (!fillBtn || !markBtn || !ring) return;
-      fillBtn.setColor(m === 'fill' ? 0x1f8aa0 : 0x3a3450).setHeld(m === 'fill');
-      markBtn.setColor(m === 'mark' ? 0x8b5cff : 0x3a3450).setHeld(m === 'mark');
-      ring.setPosition(m === 'fill' ? fillBtn.x : markBtn.x, L.fill.y);
-    };
     let idx = 4, sol: boolean[][] = [], state: number[][] = [], rowDone: boolean[] = [], colDone: boolean[] = [];
     let queue: Array<[number, number, 'fill' | 'mark']> = [], wait = 0;
     const n = (): number => sol.length;
@@ -109,7 +96,6 @@ launch({
         for (let k = 0; k < 5; k++) { plan(); for (const [r, c, a] of queue) put(r, c, a, false); }
         queue = [];
       }
-      mode('fill');
     };
     build(true);
     scene.time.addEvent({
@@ -127,7 +113,6 @@ launch({
         const next = queue.shift();
         if (!next) return;
         const [r, c, a] = next;
-        mode(a);
         view.cursor(r, c, true, false);
         put(r, c, a, true);
       },

@@ -42,7 +42,7 @@ boxes flash → the grid is full: SOLVED!, score bonus → the next difficulty i
 - **Keyboard:** arrows / WASD move the selection (wrapping around), 1–9 (or numpad) enter a digit,
   N or Space toggles notes, H takes a hint, Backspace / Delete / 0 / X erases notes
   (`PlayScene.ts:189-216`). On the difficulty screen the arrows move the focus and Enter / Space
-  picks, or 1–4 to pick directly. Esc or P pauses. The keys are listed in `keyHelp` (`main.ts:105-112`:
+  picks, or 1–4 to pick directly. Esc or P pauses. The keys are listed in `keyHelp` (`main.ts:103-110`:
   the menu's HOW TO PLAY box and the pause strip) and shown once on desktop when the first puzzle
   starts (`showKeyHelp`, `PlayScene.ts:115`).
 - **Gamepad:** house mapping (D-pad moves, A = Enter on the difficulty screen, Start pauses).
@@ -133,18 +133,18 @@ shared by the Play scene and the menu's backdrop.
   and mistake chips on the HUD's second row, the tools row and the 5 + 4 keys under the grid) and
   landscape 1280×720 on desktops and tablets (the grid on the left, a side column with the chips,
   the tools row and a 3 × 3 keypad); `layout()` in `board.ts:39-52` holds both.
-- **Menu theme** (`theme.ts`, `menuTheme` at `main.ts:103`): "a puzzle book at midnight": Fredoka
+- **Menu theme** (`theme.ts`, `menuTheme` at `main.ts:101`): "a puzzle book at midnight": Fredoka
   title in white and lavender with a gold rim over a 3 × 3 box being solved (the emblem), buttons as
   grid tiles (a lavender box line, a faint cell line, pencil notes in a corner; PLAY violet, the
   rest indigo; hover and focus wear the gold selection ring), a strip of cells with shaded cells
   round the screen and a 3 × 3 box in each corner, the how-to on a sheet of grid paper with gold
   selection corners. The pause and result screens wear it, and the difficulty buttons use the same
   tiles in their own colours (`pieces`).
-- **Live backdrop** (`menuDecor`, `main.ts:35-102`): a generated puzzle solving itself on the real
+- **Live backdrop** (`menuDecor`, `main.ts:36-100`): a generated puzzle solving itself on the real
   grid: the selection jumps to a cell with the fewest candidates, sometimes pencils its candidates
   first, the digit lands with a burst and finished units flash; a solved grid bounces and a new one
-  pops in. It opens half solved with a few pencil marks. Landscape also shows the pad pressing its
-  keys; portrait shows the grid only (the pad would sit behind the menu's bottom row).
+  pops in. It opens half solved with a few pencil marks. The grid only, in both orientations: the pad
+  and its buttons beside PLAY would read as menu buttons (portrait: behind the menu's bottom row).
 - **Juice:** pop-in tweens, row/column/box flash waves, a red ghost digit and screen flash on
   mistakes, a burst on SOLVED!. Sounds from `oga/junkala-sfx` (menu moves, blips, errors, coins for
   completed units, a power-up for hints, a fanfare per solve). Core music. No platform character.

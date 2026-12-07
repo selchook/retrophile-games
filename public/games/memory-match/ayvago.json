@@ -22,7 +22,7 @@
     "retro"
   ],
   "entry": "https://ayvago-games-nine.vercel.app/games/memory-match/",
-  "orientation": "portrait",
+  "orientation": "any",
   "input": [
     "touch",
     "keyboard",
@@ -62,10 +62,18 @@
       "en": "/games/memory-match/ayvago/card-1280x720.webp",
       "tr": "/games/memory-match/ayvago/card-tr-1280x720.webp"
     },
+    "cardPortrait": {
+      "en": "/games/memory-match/ayvago/card-portrait-360x640.webp",
+      "tr": "/games/memory-match/ayvago/card-portrait-tr-360x640.webp"
+    },
+    "cardPortrait2x": {
+      "en": "/games/memory-match/ayvago/card-portrait-720x1280.webp",
+      "tr": "/games/memory-match/ayvago/card-portrait-tr-720x1280.webp"
+    },
     "logo": {
       "en": "/games/memory-match/ayvago/logo-en.png",
       "tr": "/games/memory-match/ayvago/logo-tr.png"
     }
   },
-  "version": "1.0.2"
+  "version": "1.1.0"
 }

@@ -1,54 +1,20 @@
 import Phaser from 'phaser';
-import { ArcadeScene, burst, shake, flash, txt, t, getLang, upper, type Lang, hudChip, HudChip, HUD_ROW2_Y, HUD_MARGIN } from '@core';
+import { ArcadeScene, TouchFace, burst, shake, flash, txt, t, getLang, upper, type Lang, hudChip, HudChip, showKeyHelp } from '@core';
 import {
-  ALPHABET, KEY_ROWS, LIVES, MAX_JOKERS, REMOVE_COUNT, SOLVES_PER_JOKER, START_JOKERS, TRIES,
-  buildDict, chars, evaluate, lengthFor, multiplierFor, pickAnswer, pointsFor, resolveGuess, timeFor,
+  ALPHABET, LIVES, MAX_JOKERS, REMOVE_COUNT, SOLVES_PER_JOKER, START_JOKERS, TRIES,
+  chars, evaluate, lengthFor, multiplierFor, pickAnswer, pointsFor, resolveGuess, timeFor,
   type Dict, type Mark,
 } from './logic';
-import { AMBER, CREAM, GOLD, GREEN, GREY, INK, ROSE, TEAL, backdrop, makeTextures, markColor } from './art';
-import { COMMON as TR_COMMON, EXTRA as TR_EXTRA } from '../../src/words/tr';
-import { COMMON as EN_COMMON, EXTRA as EN_EXTRA } from '../../src/words/en';
+import { AMBER, CREAM, GOLD, GREEN, GREY, ROSE, TEAL } from './art';
+import { WordBoard, dictFor, type Key, type Layout } from './board';
 
-// ---------------------------------------------------------------- layout (720x1280)
-const W = 720;
-// the clock bar sits in a chip on the second HUD row, the multiplier chip right of it
-const TIMER_W = 532;
-const TIMER_X0 = -TIMER_W / 2;
-const BOARD_TOP = 156;
-const TILE = 96;
-const GAP = 10;
-const BOARD_H = TRIES * TILE + (TRIES - 1) * GAP;
-const BOARD_MID = BOARD_TOP + BOARD_H / 2;
-const JOKER_Y = 842;
-const KEY_Y0 = 944;
-const KEY_PITCH_Y = 106;
-const KEY_H = 98;
-const KB_W = 708;
 /** Seconds left when the clock starts to pulse, and when it starts to tick. */
 const LOW_TIME = 15;
 const TICK_TIME = 10;
 
-const dicts: Partial<Record<Lang, Dict>> = {};
-function dictFor(lang: Lang): Dict {
-  return (dicts[lang] ??= lang === 'tr' ? buildDict('tr', TR_COMMON, TR_EXTRA) : buildDict('en', EN_COMMON, EN_EXTRA));
-}
-
-interface Tile {
-  c: Phaser.GameObjects.Container;
-  img: Phaser.GameObjects.Image;
-  label: Phaser.GameObjects.Text;
-}
-
-interface Key {
-  ch: string;
-  c: Phaser.GameObjects.Container;
-  img: Phaser.GameObjects.Image;
-  label: Phaser.GameObjects.Text;
-}
-
 interface JokerButton {
+  face: TouchFace;
   c: Phaser.GameObjects.Container;
-  img: Phaser.GameObjects.Image;
 }
 
 /**
@@ -81,14 +47,10 @@ export class PlayScene extends ArcadeScene {
   private lastTick = 0;
   private busy = true;
 
-  private boardLayer!: Phaser.GameObjects.Container;
-  private rows: Phaser.GameObjects.Container[] = [];
-  private tiles: Tile[][] = [];
-  private tileSize = TILE;
-  /** Key objects by letter (public so test scripts can tap them). */
-  keys = new Map<string, Key>();
-  private enterKey!: Phaser.GameObjects.Container;
-  private backKey!: Phaser.GameObjects.Container;
+  /** The board and keyboard drawing (board.ts); the menu's backdrop uses it too. */
+  view!: WordBoard;
+  private L!: Layout;
+  private timerW = 532;
   revealBtn!: JokerButton;
   removeBtn!: JokerButton;
   private pips: Phaser.GameObjects.Image[] = [];
@@ -121,20 +83,19 @@ export class PlayScene extends ArcadeScene {
     this.timeMax = 1;
     this.lastTick = 0;
     this.busy = true;
-    this.rows = [];
-    this.tiles = [];
-    this.keys = new Map();
     this.pips = [];
     this.lastFillW = -1;
     this.lastFillColor = -1;
 
-    makeTextures(this);
-    backdrop(this);
+    this.view = new WordBoard(this);
+    this.L = this.view.L;
+    this.timerW = this.L.timerW;
     this.buildTimer();
-    this.boardLayer = this.add.container(0, 0).setDepth(2);
     this.buildJokers();
-    this.buildKeyboard();
+    this.bindKeyboard();
     this.hud.setLives(this.lives, LIVES);
+    // desktop: the keys, once per browser (landscape: under the board, which ends at its foot)
+    showKeyHelp(this, this.L.land ? { x: this.L.kbCx, maxW: this.L.kbW, bottom: 16 } : { bottom: 300 });
 
     this.input.keyboard?.on('keydown', (e: KeyboardEvent) => this.onKey(e));
     this.nextWord();
@@ -143,117 +104,75 @@ export class PlayScene extends ArcadeScene {
   // ---------------------------------------------------------------- building
 
   private buildTimer(): void {
+    const L = this.L, TW = this.timerW, X0 = -TW / 2;
     const g = this.add.graphics();
-    g.fillStyle(0x000000, 0.3).fillRoundedRect(TIMER_X0 - 4, -15, TIMER_W + 8, 30, 15);
-    g.lineStyle(2, 0xffffff, 0.18).strokeRoundedRect(TIMER_X0 - 4, -15, TIMER_W + 8, 30, 15);
+    g.fillStyle(0x000000, 0.3).fillRoundedRect(X0 - 4, -15, TW + 8, 30, 15);
+    g.lineStyle(2, 0xffffff, 0.18).strokeRoundedRect(X0 - 4, -15, TW + 8, 30, 15);
     this.timerFill = this.add.graphics();
     this.timerText = txt(this, 0, 0, '', { title: true, size: 20, color: '#ffffff', strokeThickness: 4 });
-    this.timer = this.add.container(0, 0, [g, this.timerFill, this.timerText]).setData('chipWidth', TIMER_W + 8);
-    hudChip(this, HUD_MARGIN, HUD_ROW2_Y, { items: [this.timer] });
-    // the multiplier the next solved word earns
-    this.multText = hudChip(this, W - HUD_MARGIN, HUD_ROW2_Y, { align: 'right', text: '×1', color: '#ffd04a', minWidth: 108 });
+    this.timer = this.add.container(0, 0, [g, this.timerFill, this.timerText]).setData('chipWidth', TW + 8);
+    // the clock bar sits in a chip (portrait: the second HUD row; landscape: atop the side column),
+    // the multiplier the next solved word earns in a chip right of it
+    hudChip(this, L.timerX, L.timerY, { items: [this.timer] });
+    this.multText = hudChip(this, L.multX, L.timerY, { align: 'right', text: '×1', color: '#ffd04a', minWidth: 108 });
   }
 
   private buildJokers(): void {
-    const make = (x: number, icon: string, label: string, hint: string, color: number, onClick: () => void): JokerButton => {
-      const img = this.add.image(0, 0, 'sw-btn').setDisplaySize(250, 86).setTint(color);
-      const ic = this.add.image(-86, -4, icon).setDisplaySize(42, 42);
-      const tx = txt(this, 18, -4, label, { title: true, size: 26, color: '#ffffff', strokeThickness: 4 });
-      const hb = this.add.circle(108, -30, 15, 0x000000, 0.35).setStrokeStyle(2, 0xffffff, 0.5);
-      const ht = txt(this, 108, -31, hint, { size: 18, color: '#ffffff', strokeThickness: 0, shadow: false });
-      const c = this.add.container(x, JOKER_Y, [img, ic, tx, hb, ht]).setDepth(4).setSize(250, 86)
-        .setInteractive({ useHandCursor: true });
-      c.on('pointerdown', () => this.tweens.add({ targets: c, scale: 0.93, duration: 60 }));
-      c.on('pointerout', () => this.tweens.add({ targets: c, scale: 1, duration: 100 }));
-      c.on('pointerup', () => {
-        this.tweens.add({ targets: c, scale: 1, duration: 200, ease: 'Back.easeOut' });
+    const L = this.L;
+    // a round touch face with the joker's own art; its key (1, 2) on a small badge
+    const make = (x: number, icon: string, hint: string, color: number, onClick: () => void): JokerButton => {
+      const face = new TouchFace(this, x, L.jokerY, { texture: icon, color, radius: L.jokerR, depth: 4 });
+      face.disc.setInteractive({ useHandCursor: true }).on('pointerdown', () => {
+        face.setHeld(true);
+        this.time.delayedCall(120, () => face.setHeld(false));
         onClick();
       });
-      return { c, img };
+      const hb = this.add.circle(0, 0, 15, 0x000000, 0.45).setStrokeStyle(2, 0xffffff, 0.6);
+      const ht = txt(this, 0, -1, hint, { size: 18, color: '#ffffff', strokeThickness: 0, shadow: false });
+      const c = this.add.container(x + L.jokerR * 0.74, L.jokerY - L.jokerR * 0.74, [hb, ht]).setDepth(5);
+      return { face, c };
     };
-    this.revealBtn = make(146, 'sw-eye', t('reveal'), '1', 0x4f7cf0, () => this.useReveal());
-    this.removeBtn = make(W - 146, 'sw-eraser', t('remove'), '2', 0xa05be0, () => this.useRemove());
+    this.revealBtn = make(L.revealX, 'sw-eye', '1', 0x4f7cf0, () => this.useReveal());
+    this.removeBtn = make(L.removeX, 'sw-eraser', '2', 0xa05be0, () => this.useRemove());
     for (let i = 0; i < MAX_JOKERS; i++) {
-      this.pips.push(this.add.image(W / 2, JOKER_Y - 28 + i * 28, 'sw-star').setDisplaySize(30, 30).setDepth(4));
+      this.pips.push(this.add.image(L.pipsX, L.jokerY - 28 + i * 28, 'sw-star').setDisplaySize(30, 30).setDepth(4));
     }
     this.refreshJokers();
   }
 
   private refreshJokers(): void {
     this.pips.forEach((p, i) => p.setTint(i < this.jokers ? GOLD : 0x8890b8).setAlpha(i < this.jokers ? 1 : 0.45));
-    const a = this.jokers > 0 ? 1 : 0.5;
-    this.revealBtn.c.setAlpha(a);
-    this.removeBtn.c.setAlpha(a);
+    for (const b of [this.revealBtn, this.removeBtn]) {
+      b.face.setAvailable(this.jokers > 0);
+      b.c.setAlpha(this.jokers > 0 ? 1 : 0.5);
+    }
   }
 
-  private buildKeyboard(): void {
-    const rows = KEY_ROWS[this.lang];
-    // the bottom row also holds Enter and Backspace, 1.5 keys wide each
-    const units = Math.max(...rows.map((r, i) => chars(r).length + (i === rows.length - 1 ? 3 : 0)));
-    const pitch = KB_W / units;
-    const kw = pitch - 6;
-    rows.forEach((r, ri) => {
-      const letters = chars(r);
-      const last = ri === rows.length - 1;
-      const rowUnits = letters.length + (last ? 3 : 0);
-      let x = W / 2 - (rowUnits * pitch) / 2;
-      const y = KEY_Y0 + ri * KEY_PITCH_Y;
-      if (last) {
-        this.enterKey = this.specialKey(x + pitch * 0.75, y, pitch * 1.5 - 6, 'sw-enter', () => this.submit());
-        x += pitch * 1.5;
-      }
-      for (const ch of letters) {
-        const img = this.add.image(0, 0, 'sw-key').setDisplaySize(kw, KEY_H).setTint(0xe8ebf7);
-        const label = txt(this, 0, -4, ch, { title: true, size: 36, color: INK, strokeThickness: 0, shadow: false });
-        const c = this.add.container(x + pitch / 2, y, [img, label]).setDepth(4).setSize(kw + 6, KEY_H + 8)
-          .setInteractive({ useHandCursor: true });
-        const key: Key = { ch, c, img, label };
-        c.on('pointerdown', () => {
-          this.tweens.add({ targets: c, scale: 0.9, duration: 50, yoyo: true });
-          this.typeLetter(ch);
-        });
-        this.keys.set(ch, key);
-        x += pitch;
-      }
-      if (last) this.backKey = this.specialKey(x + pitch * 0.75, y, pitch * 1.5 - 6, 'sw-back', () => this.backspace());
-    });
-  }
-
-  private specialKey(x: number, y: number, w: number, icon: string, onPress: () => void): Phaser.GameObjects.Container {
-    const img = this.add.image(0, 0, 'sw-wide').setDisplaySize(w, KEY_H).setTint(0x7c86b8);
-    const ic = this.add.image(0, -4, icon).setDisplaySize(44, 44);
-    const c = this.add.container(x, y, [img, ic]).setDepth(4).setSize(w + 6, KEY_H + 8).setInteractive({ useHandCursor: true });
-    c.on('pointerdown', () => {
+  /** The keyboard's keys type, Enter sends, Backspace deletes. */
+  private bindKeyboard(): void {
+    for (const key of this.view.keys.values()) {
+      key.c.setInteractive({ useHandCursor: true }).on('pointerdown', () => {
+        this.tweens.add({ targets: key.c, scale: 0.9, duration: 50, yoyo: true });
+        this.typeLetter(key.ch);
+      });
+    }
+    const special = (c: Phaser.GameObjects.Container | undefined, onPress: () => void) => c?.setInteractive({ useHandCursor: true }).on('pointerdown', () => {
       this.tweens.add({ targets: c, scale: 0.92, duration: 50, yoyo: true });
       onPress();
     });
-    return c;
+    special(this.view.enterKey, () => this.submit());
+    special(this.view.backKey, () => this.backspace());
   }
 
-  private buildBoard(): void {
-    this.boardLayer.removeAll(true);
-    this.rows = [];
-    this.tiles = [];
-    this.tileSize = this.len >= 6 ? Math.min(TILE, Math.floor((W - 60 - (this.len - 1) * GAP) / this.len)) : TILE;
-    const s = this.tileSize;
-    const x0 = -((this.len - 1) * (s + GAP)) / 2;
-    for (let r = 0; r < TRIES; r++) {
-      const y = BOARD_TOP + s / 2 + r * (TILE + GAP);
-      const rc = this.add.container(W / 2, y);
-      const rowTiles: Tile[] = [];
-      for (let i = 0; i < this.len; i++) {
-        const img = this.add.image(0, 3, 'sw-slot').setDisplaySize(s, s * 136 / 128);
-        const label = txt(this, 0, -1, '', { title: true, size: Math.round(s * 0.56), color: INK, strokeThickness: 0, shadow: false });
-        const c = this.add.container(x0 + i * (s + GAP), 0, [img, label]);
-        rc.add(c);
-        rowTiles.push({ c, img, label });
-        c.setScale(0);
-        this.tweens.add({ targets: c, scale: 1, duration: 260, delay: 60 + (r * this.len + i) * 14, ease: 'Back.easeOut' });
-      }
-      this.boardLayer.add(rc);
-      this.rows.push(rc);
-      this.tiles.push(rowTiles);
-    }
+  /** Key objects by letter (public so test scripts can tap them). */
+  get keys(): Map<string, Key> { return this.view.keys; }
+  private get rows(): Phaser.GameObjects.Container[] { return this.view.rows; }
+  private get tiles() { return this.view.tiles; }
+  private get tileSize(): number { return this.view.tileSize; }
+  private get boardMid(): number { return this.view.boardMid; }
+
+  private paintTile(r: number, i: number, ch: string | null, mark: number): void {
+    this.view.paintTile(r, i, ch, mark);
   }
 
   // ---------------------------------------------------------------- words
@@ -272,7 +191,7 @@ export class PlayScene extends ArcadeScene {
     this.lastTick = 0;
     this.hud.setLevel(this.wordNum);
     this.multText.setText('×' + this.fmt(multiplierFor(this.streak + 1)));
-    this.buildBoard();
+    this.view.build(this.len);
     this.refreshKeys();
     this.startRow();
     this.updateTimer();
@@ -293,19 +212,6 @@ export class PlayScene extends ArcadeScene {
       tl.c.setScale(0.6);
       this.tweens.add({ targets: tl.c, scale: 1, duration: 220, ease: 'Back.easeOut' });
     }
-  }
-
-  /** Paints one tile: an empty slot, a typed letter (mark -1) or a marked letter. */
-  private paintTile(r: number, i: number, ch: string | null, mark: number): void {
-    const tl = this.tiles[r][i];
-    const s = this.tileSize;
-    if (!ch) {
-      tl.img.setTexture('sw-slot').clearTint().setDisplaySize(s, s * 136 / 128);
-      tl.label.setText('');
-      return;
-    }
-    tl.img.setTexture('sw-tile').setDisplaySize(s, s * 136 / 128).setTint(mark < 0 ? CREAM : markColor(mark));
-    tl.label.setText(ch).setColor(mark < 0 ? INK : '#ffffff');
   }
 
   // ---------------------------------------------------------------- input
@@ -331,11 +237,7 @@ export class PlayScene extends ArcadeScene {
     const i = this.cur.findIndex((c, k) => c === null && !this.locked.has(k));
     if (i < 0) { this.nudgeRow(2); return; }
     this.cur[i] = ch;
-    this.paintTile(this.row, i, ch, -1);
-    const tl = this.tiles[this.row][i];
-    this.tweens.killTweensOf(tl.c);
-    tl.c.setScale(1.18);
-    this.tweens.add({ targets: tl.c, scale: 1, duration: 160, ease: 'Back.easeOut' });
+    this.view.typed(this.row, i, ch);
     const filled = this.cur.filter((c) => c !== null).length;
     this.sfx('type', { rate: 0.95 + filled * 0.05, volume: 0.6 });
   }
@@ -360,8 +262,9 @@ export class PlayScene extends ArcadeScene {
     const rc = this.rows[this.row];
     if (!rc) return;
     this.tweens.killTweensOf(rc);
-    rc.x = W / 2;
-    this.tweens.add({ targets: rc, x: W / 2 + dist, duration: 45, yoyo: true, repeat: times, ease: 'Sine.easeInOut', onComplete: () => rc.setX(W / 2) });
+    const cx = this.L.boardCx;
+    rc.x = cx;
+    this.tweens.add({ targets: rc, x: cx + dist, duration: 45, yoyo: true, repeat: times, ease: 'Sine.easeInOut', onComplete: () => rc.setX(cx) });
   }
 
   // ---------------------------------------------------------------- guesses
@@ -389,27 +292,10 @@ export class PlayScene extends ArcadeScene {
     this.cur = guess;
     const marks = evaluate(guess, this.ans);
     this.busy = true;
-    const r = this.row;
-    const step = 190;
-    guess.forEach((ch, i) => {
-      const tl = this.tiles[r][i];
-      this.tweens.killTweensOf(tl.c);
-      tl.c.setScale(1);
-      this.tweens.add({
-        targets: tl.c, scaleY: 0, duration: 120, delay: i * step, ease: 'Quad.easeIn',
-        onStart: () => this.sfx('flip', { rate: 0.85 + i * 0.12, volume: 0.7 }),
-        onComplete: () => {
-          // the colour changes at mid-flip
-          this.paintTile(r, i, ch, marks[i]);
-          this.tweens.add({
-            targets: tl.c, scaleY: 1, duration: 140, ease: 'Quad.easeOut',
-            onComplete: () => {
-              if (i === guess.length - 1) this.time.delayedCall(160, () => this.afterGuess(guess, marks));
-            },
-          });
-        },
-      });
-    });
+    // the tiles flip one by one; the colour changes at mid-flip
+    this.view.flip(this.row, guess, marks,
+      (i) => this.sfx('flip', { rate: 0.85 + i * 0.12, volume: 0.7 }),
+      () => this.time.delayedCall(160, () => this.afterGuess(guess, marks)));
   }
 
   private afterGuess(guess: string[], marks: Mark[]): void {
@@ -436,10 +322,7 @@ export class PlayScene extends ArcadeScene {
     this.sfx('solve', { exact: true });
     this.time.delayedCall(250, () => this.sfx('coins', { volume: 0.7 }));
     // the row bounces in a wave
-    this.tiles[this.row].forEach((tl, i) => {
-      this.tweens.add({ targets: tl.c, y: -s * 0.32, duration: 170, delay: i * 80, yoyo: true, ease: 'Sine.easeOut' });
-      this.time.delayedCall(i * 80 + 120, () => burst(this, rc.x + tl.c.x, rc.y - s * 0.3, [GREEN, GOLD, 0xffffff], 10, 220));
-    });
+    this.view.bounce(this.row, (_i, x, y) => burst(this, x, y, [GREEN, GOLD, 0xffffff], 10, 220));
     shake(this, 0.004, 140);
     this.addScore(total);
     this.pointsPopup(`+${total}`, rc.y - s);
@@ -456,7 +339,7 @@ export class PlayScene extends ArcadeScene {
         p.setScale(0);
         this.tweens.add({ targets: p, scaleX: 30 / 48, scaleY: 30 / 48, duration: 320, ease: 'Back.easeOut' });
         burst(this, p.x, p.y, [GOLD, 0xffffff], 12, 180);
-        this.pointsPopup(t('newJoker'), JOKER_Y - 70, '#ffd04a', 30);
+        this.pointsPopup(t('newJoker'), this.L.jokerY - 70, '#ffd04a', 30, this.L.pipsX);
       });
     }
     this.time.delayedCall(1700, () => this.leaveBoard(() => this.nextWord()));
@@ -480,7 +363,7 @@ export class PlayScene extends ArcadeScene {
     g.lineStyle(3, ROSE, 0.8).strokeRoundedRect(-pw / 2, -ph / 2, pw, ph, 30);
     const title = txt(this, 0, -100, reason, { title: true, size: 44, color: '#ff8ea0' });
     const sub = txt(this, 0, -46, t('wordWas'), { size: 28, color: '#ffffff' });
-    const panel = this.add.container(W / 2, BOARD_MID, [g, title, sub]).setDepth(40).setScale(0.6).setAlpha(0);
+    const panel = this.add.container(this.L.boardCx, this.boardMid, [g, title, sub]).setDepth(40).setScale(0.6).setAlpha(0);
     const s = Math.min(92, Math.floor((pw - 60 - (this.len - 1) * 10) / this.len));
     const x0 = -((this.len - 1) * (s + 10)) / 2;
     this.ans.forEach((ch, i) => {
@@ -502,7 +385,7 @@ export class PlayScene extends ArcadeScene {
       this.endGame({ delay: 2600 });
       return;
     }
-    if (this.lives === 1) this.time.delayedCall(1200, () => this.pointsPopup(t('lastLife'), BOARD_MID + 190, '#ff8ea0', 34));
+    if (this.lives === 1) this.time.delayedCall(1200, () => this.pointsPopup(t('lastLife'), this.boardMid + 190, '#ff8ea0', 34));
     this.time.delayedCall(2700, () => {
       this.tweens.add({ targets: panel, alpha: 0, scale: 0.8, duration: 220, onComplete: () => panel.destroy() });
       this.leaveBoard(() => this.nextWord());
@@ -511,14 +394,7 @@ export class PlayScene extends ArcadeScene {
 
   private leaveBoard(then: () => void): void {
     if (this.isOver) return;
-    this.tweens.add({
-      targets: this.boardLayer, alpha: 0, y: -30, duration: 240, ease: 'Quad.easeIn',
-      onComplete: () => {
-        if (this.isOver) return;
-        this.boardLayer.setAlpha(1).setY(0);
-        then();
-      },
-    });
+    this.view.leave(then, () => !this.isOver);
   }
 
   // ---------------------------------------------------------------- jokers
@@ -571,7 +447,7 @@ export class PlayScene extends ArcadeScene {
     tl.c.setScale(1, 0);
     this.tweens.add({ targets: tl.c, scaleY: 1, duration: 220, ease: 'Back.easeOut' });
     // a star flies from the button to the tile
-    const star = this.add.image(this.revealBtn.c.x, JOKER_Y, 'sw-star').setTint(GOLD).setDepth(30).setDisplaySize(40, 40);
+    const star = this.add.image(this.revealBtn.face.x, this.L.jokerY, 'sw-star').setTint(GOLD).setDepth(30).setDisplaySize(40, 40);
     this.tweens.add({
       targets: star, x: rc.x + tl.c.x, y: rc.y, angle: 360, duration: 380, ease: 'Cubic.easeInOut',
       onComplete: () => {
@@ -603,22 +479,11 @@ export class PlayScene extends ArcadeScene {
   // ---------------------------------------------------------------- keyboard colours
 
   private paintKey(k: Key): void {
-    const m = this.keyState.get(k.ch);
-    if (m === undefined) {
-      k.img.setTint(0xe8ebf7);
-      k.label.setColor(INK).setAlpha(1);
-    } else {
-      k.img.setTint(m === 0 ? 0x3f4560 : markColor(m));
-      k.label.setColor('#ffffff').setAlpha(m === 0 ? 0.55 : 1);
-    }
+    this.view.paintKey(k, this.keyState.get(k.ch));
   }
 
   private refreshKeys(pop = false): void {
-    for (const k of this.keys.values()) {
-      const before = k.img.tintTopLeft;
-      this.paintKey(k);
-      if (pop && before !== k.img.tintTopLeft) this.tweens.add({ targets: k.c, scale: 1.12, duration: 90, yoyo: true });
-    }
+    this.view.refreshKeys(this.keyState, pop);
   }
 
   // ---------------------------------------------------------------- feedback
@@ -634,25 +499,26 @@ export class PlayScene extends ArcadeScene {
     const g = this.add.graphics();
     g.fillStyle(0x120f2a, 0.9).fillRoundedRect(-w / 2, -34, w, 68, 34);
     g.lineStyle(2, 0xffffff, 0.3).strokeRoundedRect(-w / 2, -34, w, 68, 34);
-    const y = Math.min(BOARD_TOP + (this.row + 1) * (TILE + GAP) + 26, BOARD_TOP + BOARD_H - 30);
-    const c = this.add.container(W / 2, y, [g, label]).setDepth(45).setScale(0.6).setAlpha(0);
+    const L = this.L, top = L.boardTop, boardH = this.view.boardH;
+    const y = Math.min(top + (this.row + 1) * (L.tile + L.gap) + 26, top + boardH - 30);
+    const c = this.add.container(L.boardCx, y, [g, label]).setDepth(45).setScale(0.6).setAlpha(0);
     this.tweens.add({ targets: c, scale: 1, alpha: 1, duration: 160, ease: 'Back.easeOut' });
     this.tweens.add({ targets: c, alpha: 0, y: y - 20, duration: 260, delay: 1100, onComplete: () => c.destroy() });
   }
 
   private banner(text: string, color: string, size: number, sub?: string): void {
-    const b = txt(this, W / 2, BOARD_MID - 20, text, { title: true, size, color, strokeThickness: 10 }).setDepth(46).setScale(0.3).setAlpha(0);
+    const b = txt(this, this.L.boardCx, this.boardMid - 20, text, { title: true, size, color, strokeThickness: 10 }).setDepth(46).setScale(0.3).setAlpha(0);
     this.tweens.add({ targets: b, scale: 1, alpha: 1, duration: 280, ease: 'Back.easeOut' });
     this.tweens.add({ targets: b, y: b.y - 60, alpha: 0, duration: 420, delay: 1000, onComplete: () => b.destroy() });
     if (sub) {
-      const s = txt(this, W / 2, BOARD_MID + size * 0.6, sub, { title: true, size: 40, color: '#ffffff', strokeThickness: 8 }).setDepth(46).setAlpha(0);
+      const s = txt(this, this.L.boardCx, this.boardMid + size * 0.6, sub, { title: true, size: 40, color: '#ffffff', strokeThickness: 8 }).setDepth(46).setAlpha(0);
       this.tweens.add({ targets: s, alpha: 1, duration: 200, delay: 160 });
       this.tweens.add({ targets: s, y: s.y - 60, alpha: 0, duration: 420, delay: 1000, onComplete: () => s.destroy() });
     }
   }
 
-  private pointsPopup(text: string, y: number, color = '#7dffb0', size = 44): void {
-    const p = txt(this, W / 2, y, text, { title: true, size, color, strokeThickness: 8 }).setDepth(47).setScale(0.5);
+  private pointsPopup(text: string, y: number, color = '#7dffb0', size = 44, x = this.L.boardCx): void {
+    const p = txt(this, x, y, text, { title: true, size, color, strokeThickness: 8 }).setDepth(47).setScale(0.5);
     this.tweens.add({ targets: p, scale: 1, duration: 200, ease: 'Back.easeOut' });
     this.tweens.add({ targets: p, y: y - 80, alpha: 0, duration: 600, delay: 700, ease: 'Cubic.easeIn', onComplete: () => p.destroy() });
   }
@@ -661,7 +527,7 @@ export class PlayScene extends ArcadeScene {
 
   private updateTimer(): void {
     const f = Phaser.Math.Clamp(this.timeLeft / this.timeMax, 0, 1);
-    const w = Math.round(TIMER_W * f);
+    const w = Math.round(this.timerW * f);
     const color = this.timeLeft <= LOW_TIME ? ROSE : f < 0.45 ? AMBER : TEAL;
     if (w !== this.lastFillW || color !== this.lastFillColor) {
       this.lastFillW = w;
@@ -669,8 +535,8 @@ export class PlayScene extends ArcadeScene {
       const g = this.timerFill.clear();
       if (w > 0) {
         const h = 22;
-        g.fillStyle(color, 1).fillRoundedRect(TIMER_X0, -h / 2, Math.max(w, h), h, h / 2);
-        g.fillStyle(0xffffff, 0.28).fillRoundedRect(TIMER_X0 + 6, -h / 2 + 3, Math.max(w - 12, 6), 6, 3);
+        g.fillStyle(color, 1).fillRoundedRect(-this.timerW / 2, -h / 2, Math.max(w, h), h, h / 2);
+        g.fillStyle(0xffffff, 0.28).fillRoundedRect(-this.timerW / 2 + 6, -h / 2 + 3, Math.max(w - 12, 6), 6, 3);
       }
     }
     const s = Math.max(0, Math.ceil(this.timeLeft));

@@ -1,6 +1,70 @@
-import { launch, loadAudio, type GameMeta } from '@core';
+import Phaser from 'phaser';
+import { launch, loadAudio, rng, type GameMeta } from '@core';
 import meta from './game.json';
-import { PlayScene, makeTileTexture, tileColor } from './PlayScene';
+import { PlayScene } from './PlayScene';
+import { SlideView, layout } from './board';
+import { SLIDE_THEME } from './theme';
+
+/**
+ * The menu's live backdrop: a real 4 x 4 tray where the Play scene draws it, solving itself. Each
+ * round is shuffled by a random walk of the gap (as the game shuffles); the backdrop then plays the
+ * walk back, one slide at a time, so every move is a real slide and the tray ends solved. It opens
+ * part-way through, the last tile drops in at the end and a new shuffle follows.
+ */
+function slideDecor(scene: Phaser.Scene): void {
+  const N = 4;
+  const L = layout();
+  const view = new SlideView(scene, L, -100);
+  let grid: number[] = [], path: number[] = [];
+
+  const adjacent = (pos: number): number[] => {
+    const r = Math.floor(pos / N), c = pos % N, out: number[] = [];
+    if (r > 0) out.push(pos - N);
+    if (r < N - 1) out.push(pos + N);
+    if (c > 0) out.push(pos - 1);
+    if (c < N - 1) out.push(pos + 1);
+    return out;
+  };
+  /** The gap moves to square q (the tile there slides into the old gap). */
+  const move = (q: number, animate: boolean): void => {
+    const gap = grid.indexOf(0), v = grid[q];
+    grid[gap] = v; grid[q] = 0;
+    if (animate) view.slideTo(v, gap, 160);
+  };
+
+  const deal = (): void => {
+    grid = [...Array(N * N).keys()].map((i) => (i + 1) % (N * N));
+    // the walk of the gap, its squares in order; undoing it solves the tray
+    path = [N * N - 1];
+    let prev = -1;
+    for (let s = 0; s < 64; s++) {
+      const gap = path[path.length - 1];
+      const q = rng.pick(adjacent(gap).filter((x) => x !== prev));
+      move(q, false); path.push(q); prev = gap;
+    }
+    // part-way through already: undo the first part of the walk before showing it
+    for (let k = 0; k < 18; k++) { path.pop(); move(path[path.length - 1], false); }
+    view.build(N, grid);
+    view.goalLabel?.setVisible(false);
+    view.markCorrect(grid, false);
+  };
+
+  deal();
+  let rest = 0;
+  scene.time.addEvent({
+    delay: 420, loop: true, callback: () => {
+      if (rest > 0) { rest--; if (!rest) deal(); return; }
+      if (path.length > 1) {
+        path.pop();
+        move(path[path.length - 1], true);
+        view.markCorrect(grid, true);
+        return;
+      }
+      view.celebrate();
+      rest = 7;
+    },
+  });
+}
 
 launch({
   meta: meta as GameMeta,
@@ -20,35 +84,27 @@ launch({
     loadAudio(l, 'pick', S + 'menu-sounds/sfx-menu-select1');
     loadAudio(l, 'move', S + 'menu-sounds/sfx-menu-move2');
   },
-  menuDecor(scene) {
-    makeTileTexture(scene);
-    const { width, height } = scene.scale;
-    const order = [1, 2, 3, 4, 5, 6, 7, 0, 8];
-    order.forEach((v, i) => {
-      if (!v) return;
-      const x = width / 2 + ((i % 3) - 1) * 70, y = height * 0.83 + (Math.floor(i / 3) - 1) * 70;
-      const c = scene.add.container(x, y);
-      c.add(scene.add.image(0, 0, 'sp-tile').setDisplaySize(64, 64).setTint(tileColor(v - 1, 3)));
-      c.add(scene.add.text(0, 2, String(v), { fontFamily: '"Press Start 2P"', fontSize: '22px', color: '#fff', stroke: '#000', strokeThickness: 5 }).setOrigin(0.5));
-      if (v === 8) scene.tweens.add({ targets: c, x: x - 70, duration: 700, yoyo: true, repeat: -1, hold: 500, repeatDelay: 500, ease: 'Cubic.easeInOut' });
-    });
-    for (let i = 0; i < 6; i++) {
-      const s = scene.add.image(width * (0.1 + i * 0.16), height * 0.08 + (i % 2) * 26, 'sp-tile').setDisplaySize(64, 64).setTint(tileColor(i * 3, 5)).setAngle(i % 2 ? 8 : -8);
-      scene.tweens.add({ targets: s, y: s.y - 10, duration: 900 + i * 110, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    }
-  },
+  menuDecor: slideDecor,
+  menuTheme: SLIDE_THEME,
+  keyHelp: [
+    { keys: ['Up Down Left Right', 'W A S D'], label: 'kh_slide' },
+    { keys: ['E', 'Enter'], label: 'kh_end' },
+    { keys: ['Esc'], label: 'kh_pause' },
+  ],
   scenes: [PlayScene],
   strings: {
     tr: {
       chooseSize: 'BOYUT SEÇ', bestMoves: 'En az hamle', bestTime: 'En iyi süre', none: '—', solved: 'ÇÖZÜLDÜ!',
       nextSize: 'Sıradaki: {n}', allSolved: 'HEPSİ ÇÖZÜLDÜ!', record: 'YENİ REKOR!', keysHint: '1-2-3 ya da oklar + Boşluk',
-      runInfo: 'Seçtiğin boyuttan başla, 5×5 ile bitir', puzzle: 'BULMACA',
+      runInfo: 'Seçtiğin boyuttan başla, 5×5 ile bitir', puzzle: 'BULMACA', goal: 'HEDEF', tiles: 'karo',
+      kh_slide: 'Karoyu boşluğa it', kh_end: 'Oyunu bitir (iki kez)',
       endRun: 'OYUNU BİTİR', endConfirm: 'ONAY İÇİN TEKRAR', runEnded: 'PUANLAR KAYDEDİLDİ',
     },
     en: {
       chooseSize: 'CHOOSE SIZE', bestMoves: 'Fewest moves', bestTime: 'Best time', none: '—', solved: 'SOLVED!',
       nextSize: 'Next: {n}', allSolved: 'ALL SOLVED!', record: 'NEW RECORD!', keysHint: '1-2-3 or arrows + Space',
-      runInfo: 'Start at any size, finish with 5×5', puzzle: 'PUZZLE',
+      runInfo: 'Start at any size, finish with 5×5', puzzle: 'PUZZLE', goal: 'GOAL', tiles: 'tiles',
+      kh_slide: 'Push a tile into the gap', kh_end: 'End run (twice)',
       endRun: 'END RUN', endConfirm: 'AGAIN TO CONFIRM', runEnded: 'RUN BANKED',
     },
   },

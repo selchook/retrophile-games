@@ -11,13 +11,13 @@ export type TouchIcon =
   | 'recover' | 'camera' | 'jump' | 'fire' | 'horn'
   | 'attack' | 'dodge' | 'dash' | 'slide' | 'special' | 'bomb' | 'swap' | 'use'
   | 'ally' | 'left' | 'right' | 'breathe' | 'stroke' | 'manual' | 'stun' | 'drop'
-  | 'launch' | 'nudge' | 'kick';
+  | 'launch' | 'nudge' | 'kick' | 'undo' | 'hint' | 'giveup' | 'auto';
 
 export const TOUCH_ICONS: readonly TouchIcon[] = [
   'gas', 'brake', 'boost', 'lights', 'map', 'collect', 'recover', 'camera', 'jump', 'fire', 'horn',
   'attack', 'dodge', 'dash', 'slide', 'special', 'bomb', 'swap', 'use',
   'ally', 'left', 'right', 'breathe', 'stroke', 'manual', 'stun', 'drop',
-  'launch', 'nudge', 'kick',
+  'launch', 'nudge', 'kick', 'undo', 'hint', 'giveup', 'auto',
 ];
 
 /** A touch button's opacity at rest; it is solid (1) while held. */
@@ -27,7 +27,9 @@ export const TOUCH_REST_ALPHA = 0.7;
  * Each icon's button colour: green drives, red stops, orange boosts, amber lights, blue shows
  * the way and moves (jump, left, right), violet picks up and drops, teal resets, slate for the
  * camera and the horn; crimson hits, cyan dodges, indigo dashes, gold for a special, lime stuns;
- * orange-red launches (a plunger), purple nudges, tangerine kicks (a shot at goal).
+ * orange-red launches (a plunger), purple nudges, tangerine kicks (a shot at goal); in card and
+ * puzzle games violet takes a move back, blue gives a hint, brick red gives up and amber finishes
+ * by itself.
  */
 export const TOUCH_COLORS: Record<TouchIcon, number> = {
   gas: 0x2fae5a,
@@ -60,6 +62,10 @@ export const TOUCH_COLORS: Record<TouchIcon, number> = {
   launch: 0xf0602a,
   nudge: 0x9a4ad8,
   kick: 0xe86a1c,
+  undo: 0x7a52d8,
+  hint: 0x2a7fd4,
+  giveup: 0x9a3b32,
+  auto: 0xe08a00,
 };
 
 export function isTouchIcon(v: unknown): v is TouchIcon {
@@ -383,6 +389,44 @@ const GLYPHS: Record<TouchIcon, Glyph> = {
     rr(g, 10 * u, 30 * u, 20 * u, 7 * u, 3.5 * u);
     rr(g, 8 * u, 46.5 * u, 18 * u, 7 * u, 3.5 * u);
     rr(g, 10 * u, 63 * u, 20 * u, 7 * u, 3.5 * u);
+  },
+  // undo, take a move back: an arrow curling back to the left
+  undo: (g, u) => {
+    g.lineWidth = 11 * u;
+    g.lineCap = 'round';
+    g.beginPath();
+    g.arc(54 * u, 56 * u, 26 * u, Math.PI * 1.08, Math.PI * 0.62, false);
+    g.stroke();
+    poly(g, u, [[8, 44], [36, 22], [40, 54]]);
+  },
+  // hint: a light bulb with its screw base and a few rays
+  hint: (g, u) => {
+    g.beginPath(); g.arc(50 * u, 40 * u, 24 * u, Math.PI * 0.78, Math.PI * 2.22); g.lineTo(60 * u, 70 * u); g.lineTo(40 * u, 70 * u); g.closePath(); g.fill();
+    rr(g, 38 * u, 74 * u, 24 * u, 6 * u, 3 * u);
+    rr(g, 41 * u, 83 * u, 18 * u, 6 * u, 3 * u);
+    cut(g, () => { g.lineWidth = 4 * u; g.lineCap = 'round'; g.beginPath(); g.arc(50 * u, 40 * u, 13 * u, Math.PI * 1.1, Math.PI * 1.55); g.stroke(); });
+    line(g, u, 5, [[50, 4], [50, 10]]);
+    line(g, u, 5, [[16, 18], [20, 22]]);
+    line(g, u, 5, [[84, 18], [80, 22]]);
+    line(g, u, 5, [[8, 42], [14, 42]]);
+    line(g, u, 5, [[92, 42], [86, 42]]);
+  },
+  // give up: a white flag waving on its pole
+  giveup: (g, u) => {
+    rr(g, 22 * u, 10 * u, 8 * u, 82 * u, 4 * u);
+    g.beginPath();
+    g.moveTo(30 * u, 14 * u);
+    g.bezierCurveTo(48 * u, 6 * u, 60 * u, 22 * u, 84 * u, 14 * u);
+    g.lineTo(84 * u, 52 * u);
+    g.bezierCurveTo(60 * u, 60 * u, 48 * u, 44 * u, 30 * u, 52 * u);
+    g.closePath();
+    g.fill();
+  },
+  // auto finish, play out by itself: a fast-forward of two arrows and an end bar
+  auto: (g, u) => {
+    poly(g, u, [[10, 22], [44, 50], [10, 78]]);
+    poly(g, u, [[44, 22], [78, 50], [44, 78]]);
+    rr(g, 80 * u, 22 * u, 10 * u, 56 * u, 4 * u);
   },
 };
 

@@ -23,12 +23,12 @@
   ],
   "controls": {
     "keyboard": {
-      "en": "On the difficulty screen press 1, 2 or 3, or choose with ↑ ↓ and Space. In the field, the arrows or WASD move the cursor, Space, Enter or Z opens, X or F flags, and M or Tab switches between DIG and FLAG mode. Esc or P pauses.",
-      "tr": "Zorluk ekranında 1, 2 ya da 3'e bas veya ↑ ↓ ve Boşluk ile seç. Tarlada oklar ya da WASD imleci gezdirir, Boşluk, Enter ya da Z açar, X ya da F bayrak diker, M ya da Tab AÇ ile BAYRAK modu arasında geçiş yapar. Esc ya da P duraklatır."
+      "en": "On the difficulty screen press 1, 2 or 3, or choose with the arrows and Space. In the field, the arrows or WASD move the cursor, Space, Enter or Z opens, X or F flags, and M or Tab switches between DIG and FLAG mode. Esc or P pauses.",
+      "tr": "Zorluk ekranında 1, 2 ya da 3'e bas veya oklar ve Boşluk ile seç. Tarlada oklar ya da WASD imleci gezdirir, Boşluk, Enter ya da Z açar, X ya da F bayrak diker, M ya da Tab AÇ ile BAYRAK modu arasında geçiş yapar. Esc ya da P duraklatır."
     },
     "touch": {
-      "en": "Tap to open a square and hold it a moment to plant or lift a flag. The button under the field switches to MODE: FLAG, where taps place flags.",
-      "tr": "Kareyi açmak için dokun, bayrak dikmek ya da kaldırmak için bir an basılı tut. Tarlanın altındaki düğme MOD: BAYRAK'a geçer; bu modda dokunuşlar bayrak diker."
+      "en": "Tap to open a square and hold it a moment to plant or lift a flag. The round shovel button switches to a flag; then taps place flags.",
+      "tr": "Kareyi açmak için dokun, bayrak dikmek ya da kaldırmak için bir an basılı tut. Yuvarlak kürek düğmesi (telefonda tarlanın altında, geniş ekranda yanında) bayrağa döner; o zaman dokunuşlar bayrak diker."
     },
     "mouse": {
       "en": "Left-click opens a square and right-click flags it. The mode button works with the mouse too.",
@@ -67,8 +67,8 @@
       "tr": "Her zaman bir alan açan güvenli ilk dokunuş"
     },
     {
-      "en": "Flag by long press, right-click or the FLAG mode button",
-      "tr": "Basılı tutarak, sağ tıkla ya da BAYRAK modu düğmesiyle bayrak dikme"
+      "en": "Flag by long press, right-click or the shovel / flag button",
+      "tr": "Basılı tutarak, sağ tıkla ya da kürek / bayrak düğmesiyle bayrak dikme"
     }
   ],
   "faq": [

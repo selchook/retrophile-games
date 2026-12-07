@@ -1,5 +1,5 @@
 // Solitaire (Klondike, draw one, three passes) has three endings (games/solitaire/GDD.md): all four
-// foundations full (win(), PlayScene.ts:497), no moves left (stuck(), :524) and giving up (:551).
+// foundations full (win(), PlayScene.ts:497), no moves left (stuck(), :524) and giving up (:584).
 // The deal on the table is replaced by a late-game layout; ids are suit * 13 + rank - 1 (suits
 // 1 and 2 are red) and the layout is drawn with the game's own layout().
 

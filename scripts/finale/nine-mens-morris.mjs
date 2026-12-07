@@ -15,11 +15,7 @@ export default {
         for (const i of [0, 10, 23]) board[i] = p.mine;
         for (const i of [3, 4, 13, 16, 17, 19]) board[i] = 3 - p.mine;   // 13 -> 5 closes the 3-4-5 mill
         p.st = { board, hand: [0, 0, 0], turn: 3 - p.mine, quiet: 14 };
-        p.stones.forEach((s) => s?.destroy());
-        p.stones = [];
-        for (let i = 0; i < 24; i++) {
-          p.stones[i] = board[i] ? p.add.image(p.px(i), p.py(i), p.texOf(board[i])).setDisplaySize(66, 66).setDepth(10) : null;
-        }
+        p.view.setBoard(board);                            // the stones on their points (board.ts)
         p.updateHud();
         p.setTurn('ai');                                   // the rival to move
       });

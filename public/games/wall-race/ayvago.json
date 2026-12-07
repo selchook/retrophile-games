@@ -1,0 +1,95 @@
+{
+  "$schema": "https://ayvago.com/schemas/manifest.v1.json",
+  "id": "wallrace",
+  "title": {
+    "en": "Wall Race",
+    "tr": "Duvar Yarışı"
+  },
+  "description": {
+    "en": "A path-finding race on a wooden garden board: be first to walk your pawn to the far side, or set down a hedge wall to send your rival the long way round. A wall may never shut anyone in, so every move is a small puzzle. Play one computer, three at once, or a friend online.",
+    "tr": "Bahçedeki ahşap tahtada bir yol bulma yarışı: piyonunla karşı kenara ilk sen ulaş ya da bir çit duvarı koyup rakibinin yolunu uzat. Duvar kimsenin yolunu tamamen kapatamaz, o yüzden her hamle bir bilmece. Bir bota ya da üç bota karşı oyna, ya da bir arkadaşınla çevrimiçi yarış."
+  },
+  "category": "strategy",
+  "categories": [
+    "strategy",
+    "puzzle",
+    "casual"
+  ],
+  "tags": [
+    "multiplayer",
+    "wall",
+    "race",
+    "retro"
+  ],
+  "entry": "https://ayvago-games-nine.vercel.app/games/wall-race/",
+  "orientation": "any",
+  "input": [
+    "touch",
+    "keyboard",
+    "mouse"
+  ],
+  "players": {
+    "min": 1,
+    "max": 2
+  },
+  "scoring": {
+    "metric": "points",
+    "order": "desc",
+    "format": "number",
+    "label": {
+      "en": "Score",
+      "tr": "Puan"
+    },
+    "minDurationMs": 8000,
+    "maxPerSecond": 1000,
+    "maxScore": 2500
+  },
+  "boards": [
+    {
+      "id": "duel",
+      "title": {
+        "en": "2 Players",
+        "tr": "2 Oyuncu"
+      }
+    },
+    {
+      "id": "four",
+      "title": {
+        "en": "4 Players",
+        "tr": "4 Oyuncu"
+      }
+    }
+  ],
+  "ads": {
+    "rewarded": [],
+    "interstitial": []
+  },
+  "ageRating": "3+",
+  "sdkVersion": 2,
+  "assets": {
+    "icon": "/games/wall-race/ayvago/icon-512.png",
+    "cover": "/games/wall-race/ayvago/cover-1920x1080.jpg",
+    "screenshot": "/games/wall-race/ayvago/screenshot.jpg",
+    "card": {
+      "en": "/games/wall-race/ayvago/card-640x360.webp",
+      "tr": "/games/wall-race/ayvago/card-tr-640x360.webp"
+    },
+    "card2x": {
+      "en": "/games/wall-race/ayvago/card-1280x720.webp",
+      "tr": "/games/wall-race/ayvago/card-tr-1280x720.webp"
+    },
+    "cardPortrait": {
+      "en": "/games/wall-race/ayvago/card-portrait-360x640.webp",
+      "tr": "/games/wall-race/ayvago/card-portrait-tr-360x640.webp"
+    },
+    "cardPortrait2x": {
+      "en": "/games/wall-race/ayvago/card-portrait-720x1280.webp",
+      "tr": "/games/wall-race/ayvago/card-portrait-tr-720x1280.webp"
+    },
+    "logo": {
+      "en": "/games/wall-race/ayvago/logo-en.png",
+      "tr": "/games/wall-race/ayvago/logo-tr.png"
+    }
+  },
+  "version": "1.0.0"
+}

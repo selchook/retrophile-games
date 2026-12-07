@@ -169,7 +169,7 @@ Columns: slug · EN title / TR title · concept · suggested assets (`public/ass
 ## Batch B — arcade classics
 | slug | title | concept | assets | o |
 |---|---|---|---|---|
-| brick-breaker | Brick Breaker / Tuğla Kırıcı | Breakout with designed levels, multi-hit bricks, power-ups (wide, multiball, slow) | puzzle2 (paddles, balls, tiles) | P |
+| brick-breaker | Brick Breaker / Tuğla Kırıcı | Breakout with designed levels, multi-hit bricks, power-ups (wide, multiball, slow); a themed synthwave-cabinet menu with an attract-mode bot playing a real level behind it (1.2) | puzzle2 (paddles, balls, tiles) | P |
 | neon-pong | Neon Pong / Neon Pong | vertical Pong vs adaptive AI, first to 7, ball speeds up, spin from paddle | puzzle2 paddles/balls | P |
 | retro-snake | Retro Snake / Retro Yılan | grid snake, speed up, bonus fruit timer, walls mode | onebit / micro-roguelike or drawn | P |
 | block-drop | Block Drop / Blok Düşür | Tetris-like: 7 pieces, hold, ghost, levels, line clears | puzzle (element squares) | P |

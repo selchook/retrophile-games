@@ -1065,6 +1065,23 @@ const CARD = {
     }`,
   },
   'whack-a-mole': { pick: 3 },
+  // Memory Match's cards show a board mid-game instead of level 1's peek: the stage deals level 4
+  // through the game's own level setup, waits for play, finds four pairs through the game's own taps
+  // (green cards) and turns one more card face up. Both orientations.
+  'memory-match': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      p.level = 4; p.buildLevel();
+      for (let i = 0; i < 100 && p.phase !== 'play'; i++) await wait(100);
+      const by = {};
+      for (const c of p.cards) (by[c.animal] ??= []).push(c);
+      const pairs = Object.values(by).sort(() => Math.random() - 0.5);
+      for (const [a, b] of pairs.slice(0, 4)) { p.tap(a); await wait(200); p.tap(b); await wait(450); }
+      p.tap(pairs[5][0]);
+      await wait(900);
+    }`,
+  },
   // Secret Word's cards show a five-letter word being cracked instead of an empty board: the stage
   // moves the run to word 4 through the game's own word setup, then types three guesses that share
   // letters with the answer through the game's own keys and submit (green and amber tiles, coloured

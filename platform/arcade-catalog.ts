@@ -216,9 +216,10 @@ export const ARCADE_GAMES: SeedGame[] = [
     category: 'puzzle',
     categories: ['puzzle', 'casual'],
     tags: ['block', 'blast', 'retro'],
-    orientation: 'portrait',
+    orientation: 'any',
     input: ['touch', 'keyboard', 'mouse'],
-    version: '1.1.0',
+    version: '1.2.0',
+    portraitCards: true,
   }),
   arcadeGame({
     slug: 'block-drop',

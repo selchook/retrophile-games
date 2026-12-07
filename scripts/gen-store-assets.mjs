@@ -486,6 +486,26 @@ const CARD = {
       await new Promise((r) => setTimeout(r, 600));
     }`,
   },
+  // Block Burst's cards show a board well under way with a line about to blast instead of the empty
+  // board: the stage sets blocks through the game's own block maker, leaving one gap a tray piece
+  // fills, and lets the piece land through the game's own placement (the beam sweeps the row).
+  'block-blast': {
+    stage: `async () => {
+      const p = window.__ayvago.game.scene.getScene('Play');
+      const map = ['01.2..40', '33.21..5', '4402.130', '1.5.0...', '..33.24.', '5.10.2.1', '2.4..05.', '..1.3...'];
+      map.forEach((row, r) => [...row].forEach((ch, c) => {
+        if (ch === '.') return;
+        p.board[r][c] = Number(ch); p.tiles[r][c] = p.view.block(r, c, Number(ch), false);
+      }));
+      p.setScore(2380); p.level = 2; p.updateHud();
+      await new Promise((r) => setTimeout(r, 500));
+      // the single block of the tray (or a fresh one) into the third row's gap: the row blasts
+      p.tray.forEach((pc) => pc?.box.destroy());
+      p.tray = [p.makePiece([[0, 0]], 0), p.makePiece([[0, 0], [1, 0], [0, 1]], 1), p.makePiece([[0, 0], [1, 0], [2, 0]], 2)];
+      p.place(p.tray[0], 2, 4);
+      await new Promise((r) => setTimeout(r, 160));
+    }`,
+  },
   // Lights Out's cards show a 5 x 5 board of a later level instead of the first 3 x 3 one: the
   // stage builds level 6 through the game's own level setup and lets its bulbs pop in.
   'lights-out': {

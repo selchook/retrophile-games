@@ -1,57 +1,10 @@
 import Phaser from 'phaser';
-import { ArcadeScene, burst, shake, flash, popup, txt, t, rng } from '@core';
-import { makeBackdrop, makeBoard, makeFx, glass } from './art';
+import { ArcadeScene, shake, flash, txt, t, rng, showKeyHelp } from '@core';
+import { glass } from './art';
+import { N, TINTS, BLOCK_TILES, fitsOn, fullLinesOn, randomShape, type Shape } from './logic';
+import { BlastView, TRAY_SCALE, type Layout } from './board';
 
-/** puzzle2 square tiles (the orange set is numbered one higher). */
-export const BLOCK_TILES = [
-  'tiles_red/tilered_01.png', 'tiles_blue/tileblue_01.png', 'tiles_green/tilegreen_01.png',
-  'tiles_yellow/tileyellow_01.png', 'tiles_pink/tilepink_01.png', 'tiles_orange/tileorange_02.png',
-];
-const TINTS = [0xff4f4f, 0x3ea8ff, 0x5dd65d, 0xffd23f, 0xff79c6, 0xff9a3c];
-
-const N = 8;
-const CELL = 78;
-const LEFT = (720 - N * CELL) / 2;
-const TOP = 176;
-const TRAY_Y = 1010;
-const SLOTS = [130, 360, 590];
-const TRAY_SCALE = 0.48;
-
-type Shape = [number, number][];
-const rot = (s: Shape): Shape => s.map(([x, y]) => [-y, x] as [number, number]);
-const norm = (s: Shape): Shape => {
-  const mx = Math.min(...s.map((p) => p[0])), my = Math.min(...s.map((p) => p[1]));
-  return s.map(([x, y]) => [x - mx, y - my] as [number, number]);
-};
-const rots = (s: Shape, n = 4): Shape[] => {
-  const out: Shape[] = [norm(s)];
-  for (let i = 1; i < n; i++) out.push(norm(rot(out[i - 1])));
-  return out;
-};
-const line = (n: number): Shape => Array.from({ length: n }, (_, i) => [i, 0] as [number, number]);
-const rect = (w: number, h: number): Shape => {
-  const s: Shape = [];
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) s.push([x, y]);
-  return s;
-};
-
-/** [shape, weight early, weight late] */
-const POOL: [Shape, number, number][] = [
-  [[[0, 0]], 3, 1],
-  ...rots(line(2), 2).map((s) => [s, 3, 1] as [Shape, number, number]),
-  ...rots(line(3), 2).map((s) => [s, 3, 2] as [Shape, number, number]),
-  ...rots(line(4), 2).map((s) => [s, 2, 2] as [Shape, number, number]),
-  ...rots(line(5), 2).map((s) => [s, 0.5, 2] as [Shape, number, number]),
-  [rect(2, 2), 3, 2],
-  [rect(3, 3), 0.4, 1.6],
-  [rect(2, 3), 0.6, 1.5], [rect(3, 2), 0.6, 1.5],
-  ...rots([[0, 0], [1, 0], [0, 1]]).map((s) => [s, 2, 1.2] as [Shape, number, number]),
-  ...rots([[0, 0], [1, 0], [2, 0], [0, 1], [0, 2]]).map((s) => [s, 0.4, 1.4] as [Shape, number, number]),
-  ...rots([[0, 0], [1, 0], [2, 0], [1, 1]]).map((s) => [s, 1, 1.4] as [Shape, number, number]),
-  ...rots([[0, 0], [0, 1], [0, 2], [1, 2]]).map((s) => [s, 0.8, 1.3] as [Shape, number, number]),
-  ...rots([[0, 0], [1, 0], [1, 1], [2, 1]], 2).map((s) => [s, 0.8, 1.3] as [Shape, number, number]),
-  ...rots([[1, 0], [2, 0], [0, 1], [1, 1]], 2).map((s) => [s, 0.8, 1.3] as [Shape, number, number]),
-];
+export { BLOCK_TILES } from './logic';
 
 interface Piece { shape: Shape; color: number; w: number; h: number; box: Phaser.GameObjects.Container; slot: number }
 
@@ -72,40 +25,45 @@ export class PlayScene extends ArcadeScene {
   private shades: Phaser.GameObjects.Image[] = [];
   private comboPill!: Phaser.GameObjects.Container;
   private comboText!: Phaser.GameObjects.Text;
+  /** The board's drawing (board.ts): room, board, tray, blocks, beams; the menu's backdrop uses it too. */
+  view!: BlastView;
+  /** The layout for this run's orientation. */
+  L!: Layout;
 
   createGame(): void {
     this.board = []; this.tiles = []; this.tray = [null, null, null]; this.drag = null; this.sel = -1;
     this.combo = 0; this.sinceClear = 0; this.level = 1; this.locked = false; this.ghost = [];
 
-    makeBackdrop(this); makeFx(this);
-    this.add.image(0, 0, 'bb-bg').setOrigin(0).setDepth(-10);
+    const view = this.view = new BlastView(this);
+    const L = this.L = view.L;
+    const CELL = L.cell;
     // a few big blocks drift slowly in the background
     for (let i = 0; i < 6; i++) {
-      const b = this.add.image(rng.int(40, 680), rng.int(80, 1240), `blk${i % 6}`).setDisplaySize(90, 90).setAlpha(0.07).setAngle(rng.int(-30, 30)).setDepth(-9);
+      const b = this.add.image(rng.int(40, L.sw - 40), rng.int(80, L.sh - 40), `blk${i % 6}`).setDisplaySize(90, 90).setAlpha(0.07).setAngle(rng.int(-30, 30)).setDepth(-9);
       this.tweens.add({ targets: b, y: b.y - rng.int(60, 140), angle: b.angle + rng.int(-20, 20), duration: rng.int(8000, 14000), yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     }
-    this.add.image(LEFT - 38, TOP - 38, makeBoard(this, N, CELL)).setOrigin(0).setDepth(-1);
     for (let r = 0; r < N; r++) {
       this.board.push(new Array(N).fill(-1));
       this.tiles.push(new Array(N).fill(null));
     }
-    this.add.image(360, TRAY_Y, glass(this, 680, 250, 28)).setDepth(-1);
-    for (const x of SLOTS) this.add.image(x, TRAY_Y, glass(this, 200, 200, 22)).setDepth(-1).setAlpha(0.55);
     this.shades = [];
     for (let i = 0; i < 25; i++) this.shades.push(this.add.image(0, 0, 'bb-shade').setDisplaySize(CELL - 4, CELL - 4).setDepth(9).setVisible(false));
     // combo badge above the board
     const pillBg = this.add.image(0, 0, glass(this, 240, 54, 27));
     this.comboText = txt(this, 0, 0, '', { title: true, size: 26, color: '#ffd23f' });
-    this.comboPill = this.add.container(360, TOP - 52, [pillBg, this.comboText]).setDepth(30).setAlpha(0);
+    this.comboPill = this.add.container(L.pillX, L.pillY, [pillBg, this.comboText]).setDepth(30).setAlpha(0);
     this.hilite = this.add.graphics().setDepth(3);
     for (let i = 0; i < 25; i++) this.ghost.push(this.add.image(0, 0, 'blk0').setDisplaySize(CELL - 4, CELL - 4).setAlpha(0.4).setVisible(false).setDepth(5));
-    this.selMark = this.add.rectangle(0, TRAY_Y, 210, 210).setStrokeStyle(4, 0xffd23f).setVisible(false);
+    this.selMark = this.add.rectangle(0, 0, L.slotW + 10, L.slotH + 10).setStrokeStyle(4, 0xffd23f).setVisible(false);
     this.tweens.add({ targets: this.selMark, alpha: 0.5, duration: 400, yoyo: true, repeat: -1 });
 
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => this.onDown(p));
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => this.onMove(p));
     this.input.on('pointerup', (p: Phaser.Input.Pointer) => this.onUp(p));
     this.input.keyboard?.on('keydown', (e: KeyboardEvent) => this.onKey(e));
+
+    // desktop: the keys, once per browser (landscape: over the board's foot, the tray is on the right)
+    showKeyHelp(this, L.land ? { x: L.left + (N * CELL) / 2, maxW: N * CELL, bottom: 16 } : { bottom: 12 });
 
     this.updateHud();
     this.refill();
@@ -120,25 +78,20 @@ export class PlayScene extends ArcadeScene {
 
   // ---------- pieces ----------
   private randomShape(): Shape {
-    const k = Math.min(1, (this.level - 1) / 6);
-    const weights = POOL.map(([, a, b]) => a + (b - a) * k);
-    let x = Math.random() * weights.reduce((s, w) => s + w, 0);
-    for (let i = 0; i < POOL.length; i++) { x -= weights[i]; if (x <= 0) return POOL[i][0]; }
-    return POOL[0][0];
+    return randomShape(this.level);
   }
 
   private makePiece(shape: Shape, slot: number): Piece {
     const color = rng.int(0, BLOCK_TILES.length - 1);
     const w = Math.max(...shape.map((p) => p[0])) + 1, h = Math.max(...shape.map((p) => p[1])) + 1;
-    const box = this.add.container(0, 0).setDepth(10);
-    for (const [x, y] of shape) box.add(this.add.image(x * CELL + CELL / 2, y * CELL + CELL / 2, `blk${color}`).setDisplaySize(CELL - 4, CELL - 4));
+    const box = this.view.piece(shape, color, slot);
     const pc: Piece = { shape, color, w, h, box, slot };
     this.toTray(pc, false);
     return pc;
   }
 
   private toTray(pc: Piece, animate: boolean): void {
-    const x = SLOTS[pc.slot] - (pc.w * CELL * TRAY_SCALE) / 2, y = TRAY_Y - (pc.h * CELL * TRAY_SCALE) / 2;
+    const { x, y } = this.view.trayPos(pc.shape, pc.slot);
     if (animate) this.tweens.add({ targets: pc.box, x, y, scale: TRAY_SCALE, duration: 180, ease: 'Quad.easeOut' });
     else pc.box.setPosition(x, y).setScale(TRAY_SCALE);
   }
@@ -161,7 +114,7 @@ export class PlayScene extends ArcadeScene {
   }
 
   private fits(s: Shape, r: number, c: number): boolean {
-    return s.every(([x, y]) => r + y >= 0 && r + y < N && c + x >= 0 && c + x < N && this.board[r + y][c + x] < 0);
+    return fitsOn(this.board, s, r, c);
   }
 
   private fitsAnywhere(s: Shape): boolean {
@@ -172,8 +125,8 @@ export class PlayScene extends ArcadeScene {
   // ---------- pointer ----------
   private onDown(p: Phaser.Input.Pointer): void {
     if (this.isOver || this.locked || this.drag) return;
-    if (Math.abs(p.y - TRAY_Y) > 140) return;
-    const i = SLOTS.findIndex((x) => Math.abs(p.x - x) < 115);
+    const L = this.L;
+    const i = L.slots.findIndex((sl) => Math.abs(p.x - sl.x) < L.hitW && Math.abs(p.y - sl.y) < L.hitH);
     const pc = i >= 0 ? this.tray[i] : null;
     if (!pc) return;
     this.drag = pc;
@@ -191,6 +144,7 @@ export class PlayScene extends ArcadeScene {
 
   private follow(p: Phaser.Input.Pointer): void {
     const pc = this.drag!;
+    const { left: LEFT, top: TOP, cell: CELL } = this.L;
     pc.box.setPosition(p.x - (pc.w * CELL) / 2, p.y - pc.h * CELL - 70);
     // the lifted piece casts a soft shadow just below it
     pc.shape.forEach(([x, y], i) => this.shades[i].setVisible(true).setPosition(pc.box.x + x * CELL + CELL / 2 + 8, pc.box.y + y * CELL + CELL / 2 + 12).setAlpha(0.45));
@@ -241,18 +195,19 @@ export class PlayScene extends ArcadeScene {
     const pc = this.tray[next]!;
     this.cur = { r: Math.floor((N - pc.h) / 2), c: Math.floor((N - pc.w) / 2) };
     this.showGhost(pc, this.cur.r, this.cur.c, true);
-    this.sfxAt('pick', SLOTS[next], { volume: 0.4 });
+    this.sfxAt('pick', this.L.slots[next].x, { volume: 0.4 });
   }
 
   private setSel(i: number): void {
     this.sel = i;
     this.selMark.setVisible(i >= 0);
-    if (i >= 0) this.selMark.setX(SLOTS[i]);
+    if (i >= 0) this.selMark.setPosition(this.L.slots[i].x, this.L.slots[i].y);
   }
 
   // ---------- ghost ----------
   private showGhost(pc: Piece, r: number, c: number, always = false): void {
     this.clearGhost();
+    const { left: LEFT, top: TOP, cell: CELL } = this.L;
     const ok = this.fits(pc.shape, r, c);
     if (!ok && !always) return;
     pc.shape.forEach(([x, y], i) => {
@@ -274,15 +229,7 @@ export class PlayScene extends ArcadeScene {
   }
 
   private fullLines(extra: Shape | null, r: number, c: number): { rows: number[]; cols: number[] } {
-    const filled = (rr: number, cc: number) => this.board[rr][cc] >= 0 || (!!extra && extra.some(([x, y]) => r + y === rr && c + x === cc));
-    const rows: number[] = [], cols: number[] = [];
-    for (let i = 0; i < N; i++) {
-      let rf = true, cf = true;
-      for (let j = 0; j < N; j++) { if (!filled(i, j)) rf = false; if (!filled(j, i)) cf = false; }
-      if (rf) rows.push(i);
-      if (cf) cols.push(i);
-    }
-    return { rows, cols };
+    return fullLinesOn(this.board, extra, r, c);
   }
 
   // ---------- placing ----------
@@ -291,18 +238,13 @@ export class PlayScene extends ArcadeScene {
     this.tray[pc.slot] = null;
     this.setSel(-1);
     pc.box.destroy();
+    const { left: LEFT, top: TOP, cell: CELL } = this.L;
     for (const [x, y] of pc.shape) {
       this.board[r + y][c + x] = pc.color;
-      const img = this.add.image(LEFT + (c + x) * CELL + CELL / 2, TOP + (r + y) * CELL + CELL / 2, `blk${pc.color}`).setDepth(4);
-      img.setDisplaySize(CELL - 4, CELL - 4);
-      const s = img.scale;
-      img.setScale(s * 1.25);
-      this.tweens.add({ targets: img, scale: s, duration: 160, ease: 'Back.easeOut' });
-      this.tiles[r + y][c + x] = img;
+      this.tiles[r + y][c + x] = this.view.block(r + y, c + x, pc.color);
     }
     this.sfxAt(rng.pick(['place1', 'place2', 'place3']), LEFT + (c + pc.w / 2) * CELL, { volume: 0.6 });
-    const ring = this.add.image(LEFT + (c + pc.w / 2) * CELL, TOP + (r + pc.h / 2) * CELL, 'bb-ring').setTint(TINTS[pc.color]).setScale(0.3).setBlendMode(Phaser.BlendModes.ADD).setDepth(6);
-    this.tweens.add({ targets: ring, scale: 0.6 + Math.max(pc.w, pc.h) * 0.35, alpha: 0, duration: 340, ease: 'Cubic.easeOut', onComplete: () => ring.destroy() });
+    this.view.ring(LEFT + (c + pc.w / 2) * CELL, TOP + (r + pc.h / 2) * CELL, pc.color, Math.max(pc.w, pc.h));
     this.addScore(pc.shape.length);
 
     const { rows, cols } = this.fullLines(null, 0, 0);
@@ -339,43 +281,18 @@ export class PlayScene extends ArcadeScene {
   private banner(word: string, color: string): void {
     const tx = txt(this, 0, 0, word, { title: true, size: 40, color });
     const bg = this.add.image(0, 0, glass(this, Math.ceil((tx.width + 70) / 10) * 10, 80, 40));
-    const box = this.add.container(360, TOP + (N * CELL) / 2, [bg, tx]).setDepth(40).setScale(0.3);
+    const box = this.add.container(this.L.left + (N * this.L.cell) / 2, this.L.top + (N * this.L.cell) / 2, [bg, tx]).setDepth(40).setScale(0.3);
     this.tweens.add({ targets: box, scale: 1, duration: 260, ease: 'Back.easeOut' });
     this.tweens.add({ targets: box, alpha: 0, y: box.y - 40, delay: 700, duration: 350, onComplete: () => box.destroy() });
   }
 
   private clearLines(rows: number[], cols: number[], color: number): void {
-    const cells = new Set<string>();
-    rows.forEach((r) => { for (let c = 0; c < N; c++) cells.add(`${r},${c}`); });
-    cols.forEach((c) => { for (let r = 0; r < N; r++) cells.add(`${r},${c}`); });
-    let i = 0;
-    for (const k of cells) {
-      const [r, c] = k.split(',').map(Number);
-      const img = this.tiles[r][c];
-      const col = this.board[r][c];
-      this.board[r][c] = -1;
-      this.tiles[r][c] = null;
-      if (!img) continue;
-      const delay = (i++ % N) * 30;
-      this.tweens.add({
-        targets: img, scale: 0, angle: 90, delay, duration: 220, ease: 'Back.easeIn',
-        onStart: () => burst(this, img.x, img.y, [TINTS[col], TINTS[color], 0xffffff], 8, 260),
-        onComplete: () => img.destroy(),
-      });
-    }
-    // a beam of light sweeps along every cleared line
-    const beam = (x: number, y: number, horiz: boolean) => {
-      const b = this.add.image(x, y, 'bb-beam').setDisplaySize(N * CELL + 40, CELL * 1.3).setAngle(horiz ? 0 : 90).setTint(TINTS[color]).setBlendMode(Phaser.BlendModes.ADD).setDepth(25);
-      const core = this.add.image(x, y, 'bb-beam').setDisplaySize(N * CELL + 40, CELL * 0.4).setAngle(horiz ? 0 : 90).setBlendMode(Phaser.BlendModes.ADD).setDepth(26);
-      this.tweens.add({ targets: [b, core], alpha: 0, scaleY: 0.05, duration: 420, ease: 'Quad.easeIn', onComplete: () => { b.destroy(); core.destroy(); } });
-    };
-    rows.forEach((r) => beam(LEFT + (N * CELL) / 2, TOP + r * CELL + CELL / 2, true));
-    cols.forEach((c) => beam(LEFT + c * CELL + CELL / 2, TOP + (N * CELL) / 2, false));
+    this.view.clearLines(rows, cols, color, this.board, this.tiles);
     const n = rows.length + cols.length;
     this.sfx(n >= 3 ? 'clear3' : n === 2 ? 'clear2' : 'clear1', { volume: n >= 3 ? 0.75 : n === 2 ? 0.65 : 0.55 });
     shake(this, 0.004 + 0.003 * (rows.length + cols.length), 180);
     if (this.board.every((row) => row.every((v) => v < 0))) {
-      this.time.delayedCall(300, () => { flash(this, 0x5dff7a, 200); this.addScore(1000, 360, TOP + 300); this.sfx('wipe', { volume: 0.8, exact: true }); });
+      this.time.delayedCall(300, () => { flash(this, 0x5dff7a, 200); this.addScore(1000, this.L.left + (N * this.L.cell) / 2, this.L.top + 300); this.sfx('wipe', { volume: 0.8, exact: true }); });
     }
   }
 
@@ -394,7 +311,7 @@ export class PlayScene extends ArcadeScene {
       const img = this.tiles[r][c];
       if (img) this.tweens.add({ targets: img, alpha: 0.4, delay: (r + c) * 25, duration: 200 });
     }
-    const msg = txt(this, 360, TOP + (N * CELL) / 2, t('noFit'), { title: true, size: 34, color: '#ec3013' }).setDepth(50).setScale(0);
+    const msg = txt(this, this.L.left + (N * this.L.cell) / 2, this.L.top + (N * this.L.cell) / 2, t('noFit'), { title: true, size: 34, color: '#ec3013' }).setDepth(50).setScale(0);
     this.tweens.add({ targets: msg, scale: 1, duration: 400, ease: 'Back.easeOut' });
     this.endGame({ delay: 1400 });
   }

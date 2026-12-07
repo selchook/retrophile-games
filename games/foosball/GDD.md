@@ -48,28 +48,30 @@ rods as the screen shows them and a rod switch always moves along the table.
   to the rod in front or behind.
 - **Keyboard, TV view** (the rods run up and down the screen, your goal on the left): ↑/↓ or W/S
   slide the rods, →/D switches to the rod in front (toward the other goal on the right), ←/A to the
-  one behind. The keys are read per view in `readPad()` and `rodKey` (`PlayScene.ts:396-417`,
-  `:286-290`).
+  one behind. The keys are read per view in `readPad()` and `rodKey` (`PlayScene.ts:400-421`,
+  `:288-292`).
 - **Both views:** Space (or Z / Enter) kicks: a tap is a flick, holding winds up a stronger shot
-  (full power after 0.55 s, `sim.ts:47`). C switches the camera (`PlayScene.ts:291`). Esc or P
+  (full power after 0.55 s, `sim.ts:47`). C switches the camera (`PlayScene.ts:293`). Esc or P
   pauses (solo only). The keys for the chosen view show on the first round (`showKeyHelp`,
-  `PlayScene.ts:181`), in the pause strip and in the menu's HOW TO PLAY card: `keyHelp` is a getter
+  `PlayScene.ts:183`), in the pause strip and in the menu's HOW TO PLAY card: `keyHelp` is a getter
   that returns the rows for the current view (`main.ts:85`, `camera.ts:32-43`), and switching the
-  camera on a desktop menu redraws the menu so the card follows.
+  camera redraws those keys in place (`refreshKeyHelp` in `src/core/key-help.ts`: the menu card
+  without restarting the menu, which keeps its background match running; the first-round hint
+  in play, `PlayScene.ts:367`).
 - **Touch:** drag anywhere on the table (below the HUD) to slide: sideways behind the goal, up and
   down in the TV view; the rods follow the finger relative to where it went down
-  (`PlayScene.ts:308-319`). A quick tap on the table is a flick. The KICK button (a flying ball,
-  bottom right, `PlayScene.ts:298`) kicks while held, with a power ring around it; the SWAP button
+  (`PlayScene.ts:310-321`). A quick tap on the table is a flick. The KICK button (a flying ball,
+  bottom right, `PlayScene.ts:302`) kicks while held, with a power ring around it; the SWAP button
   above it moves the selection one rod forward (from the attack it wraps to the goalkeeper). The
-  camera button (the house camera icon, under the pause button, `PlayScene.ts:301`) switches the
-  view. A slide track shows where the men stand: along the bottom behind the goal, upright at the
-  bottom left in the TV view (`PlayScene.ts:336-346`).
+  camera button (the house camera icon, under the pause button, `PlayScene.ts:299`) switches the
+  view; it shows on every device, so a desktop player can click it as well as press C. A slide track shows where the men stand: along the bottom behind the goal, upright at the
+  bottom left in the TV view (`PlayScene.ts:338-348`).
 - **Gamepad:** the house mapping (d-pad / stick as arrows, A as Space, Start pauses), so the d-pad
   follows the view like the arrow keys.
 
 ## Camera views
 
-Two views (`camera.ts`), placed in `placeCamera()` (`PlayScene.ts:705-751`):
+Two views (`camera.ts`), placed in `placeCamera()` (`PlayScene.ts:709-763`):
 
 - **Behind the goal** (`goal`): behind your own goal, tilted down the table, steeper in portrait
   so the table runs up the tall screen. It drifts a little with the ball.
@@ -79,7 +81,12 @@ Two views (`camera.ts`), placed in `placeCamera()` (`PlayScene.ts:705-751`):
   at most 0.7 units in landscape, where the whole table shows; up to 1.6 in portrait, where the
   goal ends sit at the screen edges and the pan brings the goal at the ball's end into view). No
   roll or zoom, to keep it calm.
-- **Switching** (`switchCam()`, `PlayScene.ts:349-368`): C or the camera button; the camera glides
+- **TV near side** (`camNear`, `PlayScene.ts:740-749`): a ball on the camera's own half of the
+  table would hide under the near wall and the handles, so as the ball crosses toward the near
+  touchline the camera rises (up to 5 units in landscape, 6 in portrait), steps back a little and
+  looks further down, eased in (about 1.6/s) and out again more slowly (0.9/s) as the ball goes
+  back; on the far half it does not move.
+- **Switching** (`switchCam()`, `PlayScene.ts:351-372`): C or the camera button; the camera glides
   to the other pose in 0.7 s (`CAM_GLIDE`, `PlayScene.ts:23`), a label names the view, and the
   rods stay where they are (the screen-relative slide value flips sign with the view).
 - **Choice and defaults:** the menu offers CAMERA / KAMERA: GOAL | TV (KALE | TV) in the core's
@@ -92,7 +99,7 @@ Two views (`camera.ts`), placed in `placeCamera()` (`PlayScene.ts:705-751`):
   KICK below it; the men are smaller than behind the goal, which is why it is not the default.
 - **Online:** each player sees their own goal at the bottom (behind the goal) or on the left (TV):
   the guest's camera stands behind the other goal or on the other long side, and its input is
-  mirrored to match (`PlayScene.ts:415`). The online menu has no option slot, so online players
+  mirrored to match (`PlayScene.ts:419`). The online menu has no option slot, so online players
   use their stored choice and switch with C or the button.
 - The goal nudge (`camPush`) pushes the camera toward the goal scored in, along the table in both
   views; shakes work the same in both. The orange arrows sit on both side rails (`view3d.ts:484-493`),

@@ -224,7 +224,7 @@ Columns: slug · EN title / TR title · concept · suggested assets (`public/ass
 | slug | title | concept | assets | o |
 |---|---|---|---|---|
 | hoop-shot | Hoop Shot / Basket Atışı | flick/aim basketball into moving hoop, streak bonus, timer | sports | P |
-| penalty-kick | Penalty Kick / Penaltı Atışı | swipe/aim shot vs keeper, curve, rounds, then keeper mode | sports | P |
+| penalty-kick | Penalty Kick / Penaltı Atışı | swipe/aim shot vs keeper, curve, rounds, then keeper mode; a floodlit stadium menu theme with an endless bot shoot-out on the real pitch behind it, key caps on desktop (1.3; portrait kept: the view down the pitch and the shot timing are tuned for it) | sports | P |
 | ~~mini-golf~~ | Mini Golf / Mini Golf (off the platform 2026-11-13, moved to `wip/`) | top-down drag-to-putt, 9 holes with walls/water/bumpers, par | sports + drawn | P |
 | putt-park | Putt Park / Golf Parkı | 3D mini golf: 18 holes on two courses (meadow, castle), drag-back putting, ramps, jumps, windmill, tunnels, movers, par scoring | minigolf-kit + nature-kit (3D) | P |
 | plinko-drop | Plinko Drop / Plinko | drop balls through pegs (matter physics) into scoring slots, limited balls | puzzle2 balls | P |

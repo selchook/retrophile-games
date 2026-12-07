@@ -1,6 +1,8 @@
-import { launch, loadAudio, loadSfx, loadCharacter, playerCharacter, peerCharacter, CHARACTER_FRAME, type GameMeta } from '@core';
+import { launch, loadAudio, loadSfx, loadCharacter, playerCharacter, peerCharacter, type GameMeta } from '@core';
 import meta from './game.json';
-import { PlayScene, POSES, makeBall } from './PlayScene';
+import { PlayScene, POSES } from './PlayScene';
+import { attractShootout } from './demo';
+import { PENALTY_THEME } from './theme';
 
 launch({
   meta: meta as GameMeta,
@@ -27,38 +29,17 @@ launch({
     loadAudio(l, 'dive', 'oga/junkala-sfx/movement/jumping-and-landing/sfx-movement-jump9');
     loadSfx(l, 'step', 'sfx-impact/audio/footstep_grass_001');
   },
-  menuDecor(scene) {
-    // a small goal above the title: your character dives for a curling shot
-    const { width } = scene.scale;
-    makeBall(scene);
-    const g = scene.add.graphics();
-    const cx = width / 2, gw = 380, gh = 132, gt = 56, gb = gt + gh;
-    const glow = scene.add.ellipse(cx, gb + 6, gw + 120, 34, 0x2f9a3e, 0.35);
-    glow.setDepth(-1);
-    g.fillStyle(0x0b1324, 0.45).fillRect(cx - gw / 2, gt, gw, gh);
-    g.lineStyle(1.5, 0xffffff, 0.28);
-    for (let x = cx - gw / 2 + 19; x < cx + gw / 2; x += 19) g.lineBetween(x, gt, x, gb);
-    for (let y = gt + 19; y < gb; y += 19) g.lineBetween(cx - gw / 2, y, cx + gw / 2, y);
-    g.fillStyle(0xd9dde6).fillRoundedRect(cx - gw / 2 - 10, gt - 10, 10, gh + 12, 4).fillRoundedRect(cx + gw / 2, gt - 10, 10, gh + 12, 4)
-      .fillRoundedRect(cx - gw / 2 - 10, gt - 10, gw + 20, 10, 4);
-    g.lineStyle(3, 0xffffff, 0.7).lineBetween(cx - gw / 2 - 70, gb + 2, cx + gw / 2 + 70, gb + 2);
-    const keeper = scene.add.image(cx, gb + 2, 'me-cheer2').setOrigin(0.5, CHARACTER_FRAME.originY).setScale(0.78);
-    const ball = scene.add.image(cx - 160, gb + 40, 'pk-ball').setScale(0.5);
-    const loop = () => {
-      keeper.setTexture('me-cheer2').setPosition(cx, gb + 2).setAngle(0).setFlipX(false);
-      ball.setPosition(cx - 40, gb + 70).setScale(0.55).setAlpha(1);
-      const right = Math.random() < 0.5;
-      const tx = cx + (right ? 1 : -1) * 140, ty = gt + 30;
-      scene.tweens.add({ targets: ball, x: tx, y: ty, scale: 0.36, angle: 720, duration: 650, delay: 500, ease: 'Sine.easeOut' });
-      scene.tweens.add({
-        targets: keeper, x: cx + (right ? 70 : -70), y: gb - 26, angle: right ? 55 : -55, duration: 420, delay: 640, ease: 'Quad.easeOut',
-        onStart: () => keeper.setTexture('me-hang').setFlipX(!right),
-      });
-      scene.tweens.add({ targets: ball, alpha: 0, delay: 1500, duration: 300 });
-      scene.time.delayedCall(2200, loop);
-    };
-    loop();
-  },
+  // the live backdrop: an endless shoot-out on the real pitch behind the menu (demo.ts)
+  menuDecor: attractShootout,
+  // a cup night under the floodlights: ad-board buttons, a net border, the big screen (theme.ts)
+  menuTheme: PENALTY_THEME,
+  // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
+  keyHelp: [
+    { keys: ['Up Down Left Right', 'W A S D'], label: 'kh_aim' },
+    { keys: ['X'], label: 'kh_curl' },
+    { keys: ['Space', 'Z'], label: 'kh_shoot' },
+    { keys: ['Esc', 'P'], label: 'kh_pause' },
+  ],
   scenes: [PlayScene],
   strings: {
     tr: {
@@ -68,6 +49,7 @@ launch({
       kickN: 'PENALTI', pickDive: 'ATLAYACAĞIN YERİ SEÇ!', waitPeer: 'RAKİP BEKLENİYOR…',
       hintShoot: 'Ekranın her yerinden kaleye doğru kaydır · kaleye dokun', hintKeep: 'Atlamak için dokun ya da kaydır',
       hintShootKeys: 'Kaleye doğru sürükle · oklar nişan, X falso, Boşluk şut', hintKeepKeys: 'Atlamak için tıkla ya da okları kullan',
+      kh_aim: 'Nişan al · kaleyi koru', kh_curl: 'Falso: yok, sağ, sol', kh_shoot: 'Şut çek · atlayışı onayla',
     },
     en: {
       you: 'YOU', them: 'THEM', shoot: 'TAKE YOUR SHOT!', keep: 'SAVE IT!', goal: 'GOAL!', saved: 'SAVED!', bigSave: 'GREAT SAVE!',
@@ -76,6 +58,7 @@ launch({
       kickN: 'KICK', pickDive: 'PICK YOUR DIVE!', waitPeer: 'WAITING FOR OPPONENT…',
       hintShoot: 'Swipe toward the goal from anywhere · or tap the goal', hintKeep: 'Tap or swipe to dive',
       hintShootKeys: 'Drag toward the goal · arrows aim, X curl, Space shoots', hintKeepKeys: 'Click or use the arrows to dive',
+      kh_aim: 'Aim · move the keeper', kh_curl: 'Curl: off, right, left', kh_shoot: 'Shoot · confirm a dive',
     },
   },
 });

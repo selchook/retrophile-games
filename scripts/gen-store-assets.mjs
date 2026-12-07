@@ -584,6 +584,35 @@ const CARD = {
       await new Promise((r) => setTimeout(r, 160));
     }`,
   },
+  // Gem Match's cards show a later level going off instead of a quiet opening board: the stage
+  // loads level 4 through the game's own loader, fills the bar halfway, sets a line gem and a bomb
+  // into the group the game's own next move clears, plays that swap and holds the frame as the
+  // beam, the bomb and the bursts light up.
+  'gem-match': {
+    stage: `async () => {
+      const p = window.__ayvago.game.scene.getScene('Play');
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const until = async (f) => { for (let i = 0; i < 100 && !f(); i++) await wait(50); };
+      p.level = 3; p.setScore(3240); p.startLevel();
+      await wait(300);
+      await until(() => !p.busy);
+      await wait(900);
+      p.levelScore = 640; p.updateUi();
+      const [a, b] = p.findMove();
+      const ga = p.g[a.r][a.c], gb = p.g[b.r][b.c];
+      p.g[a.r][a.c] = gb; p.g[b.r][b.c] = ga;
+      const cells = p.findGroups()[0].cells.map((k) => k.split(',').map(Number));
+      p.g[a.r][a.c] = ga; p.g[b.r][b.c] = gb;
+      const own = (r, c) => (r === a.r && c === a.c) || (r === b.r && c === b.c);
+      const free = cells.filter(([r, c]) => !own(r, c));
+      if (free[0]) p.setSpecial(p.g[free[0][0]][free[0][1]], free[0][0] === free[free.length - 1][0] ? 'v' : 'h');
+      if (free[1]) p.setSpecial(p.g[free[1][0]][free[1][1]], 'bomb');
+      await wait(400);
+      p.trySwap(a, b);
+      await wait(330);
+      p.tweens.pauseAll();
+    }`,
+  },
   'water-sort': {
     stage: `async () => {
       const p = window.__ayvago.game.scene.getScene('Play');

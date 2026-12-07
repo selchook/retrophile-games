@@ -604,10 +604,11 @@ export const ARCADE_GAMES: SeedGame[] = [
     category: 'puzzle',
     categories: ['puzzle', 'casual'],
     tags: ['gem', 'match', 'retro'],
-    orientation: 'portrait',
+    orientation: 'any',
     input: ['touch', 'keyboard', 'mouse'],
-    version: '1.4.4',
+    version: '1.5.0',
     featured: true,
+    portraitCards: true,
   }),
   arcadeGame({
     slug: 'golden-podium',

@@ -11764,8 +11764,8 @@
       },
       "howToPlay": [
         {
-          "en": "Read the theme and the word list under the grid.",
-          "tr": "Temayı ve ızgaranın altındaki kelime listesini oku."
+          "en": "Read the theme and the word list beside or under the grid.",
+          "tr": "Temayı ve ızgaranın yanındaki ya da altındaki kelime listesini oku."
         },
         {
           "en": "Find a word and drag in a straight line from one end of it to the other. A correct word gets a coloured capsule and is struck off the list.",
@@ -11776,8 +11776,8 @@
           "tr": "Yanlış çizgi kırmızı yanıp söner; yalnızca kombonu kaybettirir."
         },
         {
-          "en": "Stuck? HINT circles the first letter of a word you still need, but takes 10 seconds off the clock.",
-          "tr": "Takıldın mı? İPUCU, bulman gereken bir kelimenin ilk harfini halkayla gösterir ama süreden 10 saniye düşer."
+          "en": "Stuck? The magnifying-glass button circles the first letter of a word you still need, but takes 10 seconds off the clock.",
+          "tr": "Takıldın mı? Büyüteç düğmesi, bulman gereken bir kelimenin ilk harfini halkayla gösterir ama süreden 10 saniye düşer."
         }
       ],
       "controls": {
@@ -11857,8 +11857,8 @@
             "tr": "Telefonda çalışıyor mu?"
           },
           "a": {
-            "en": "Yes. The game is built for a portrait screen and the whole search is done by sliding a finger across the letters.",
-            "tr": "Evet. Oyun dik ekran için tasarlandı; bütün arama, parmağını harflerin üzerinde kaydırarak yapılır."
+            "en": "Yes. On a phone the game plays upright, on a computer or tablet sideways with the word list beside the grid, and the whole search is done by sliding a finger across the letters.",
+            "tr": "Evet. Telefonda oyun dik ekranda, bilgisayarda ve tablette yatay ekranda, kelime listesi ızgaranın yanında oynanır; bütün arama, parmağını harflerin üzerinde kaydırarak yapılır."
           }
         }
       ]

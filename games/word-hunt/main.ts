@@ -1,6 +1,11 @@
-import { launch, kenney, loadAudio, type GameMeta } from '@core';
+import Phaser from 'phaser';
+import { launch, kenney, loadAudio, getLang, rng, type GameMeta } from '@core';
 import meta from './game.json';
 import { PlayScene } from './PlayScene';
+import { THEMES, ALPHABET } from './words';
+import { LEVELS, FOUND_COLORS, generate, type Cell } from './logic';
+import { GridView } from './board';
+import { HUNT_THEME } from './theme';
 
 launch({
   meta: meta as GameMeta,
@@ -9,7 +14,6 @@ launch({
   preload(scene) {
     const l = scene.load;
     l.image('tile', kenney('letter-tiles/png/blue/letter.png'));
-    for (const c of ['a', 'b', 'c', 'd']) l.image('menu-' + c, kenney(`letter-tiles/png/wood/letter_${c}.png`));
     const J = 'oga/junkala-sfx/general-sounds/';
     loadAudio(l, 'tap', J + 'simple-bleeps/sfx-sounds-blip3');
     loadAudio(l, 'tick', J + 'menu-sounds/sfx-menu-move4');
@@ -21,16 +25,80 @@ launch({
     loadAudio(l, 'timeup', J + 'negative-sounds/sfx-sounds-negative1');
     loadAudio(l, 'start', J + 'pause-sounds/sfx-sounds-pause4-in');
   },
+  // the live backdrop: a real level being solved, as a round looks in play (the grid and the word
+  // list where the Play scene puts them), in the menu's language: a selection sweeps across one
+  // hidden word after another and it is highlighted and struck off; a cleared grid makes way for
+  // the next level on a new theme. It opens with part of the list found and sits under the theme's
+  // vignette (depth -100). The menu is rebuilt on a language change, so the words follow it.
   menuDecor(scene) {
-    const { width, height } = scene.scale;
-    ['menu-a', 'menu-b', 'menu-c', 'menu-d'].forEach((k, i) => {
-      const img = scene.add.image(width / 2 + (i - 1.5) * 120, height * 0.86, k).setDisplaySize(100, 100).setAngle((i % 2 ? 1 : -1) * 6);
-      scene.tweens.add({ targets: img, y: img.y - 14, duration: 700, delay: i * 140, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    const view = new GridView(scene, undefined, -100);
+    const lang = getLang();
+    const order = rng.shuffle(THEMES.map((_, i) => i));
+    let level = 4, round = 0, colour = 0, wait = 0, step = 0;
+    let words: Array<{ cells: Cell[]; label: Phaser.GameObjects.Text; found: boolean }> = [];
+    let target: (typeof words)[number] | null = null;
+    const next = (): void => {
+      const theme = THEMES[order[round++ % order.length]];
+      const { grid, placed } = generate(LEVELS[level], theme[lang], ALPHABET[lang]);
+      const labels = view.build(grid, placed.map((p) => p.text), lang);
+      words = placed.map((p, i) => ({ cells: p.cells, label: labels[i], found: false }));
+      target = null;
+    };
+    const find = (w: (typeof words)[number]): void => {
+      w.found = true;
+      view.found(w.label, w.cells, FOUND_COLORS[colour++ % FOUND_COLORS.length], false);
+    };
+    next();
+    // open part solved: a few words already highlighted once the list has faded in
+    scene.time.delayedCall(700, () => words.slice(0, 4).forEach(find));
+    wait = 6;
+    scene.time.addEvent({
+      delay: 140, loop: true, callback: () => {
+        if (wait > 0) {
+          if (--wait === 0 && words.every((w) => w.found)) {
+            level = level >= 7 ? 3 : level + 1;
+            next();
+            wait = 8;
+          }
+          return;
+        }
+        if (!target) {
+          const open = words.filter((w) => !w.found);
+          if (!open.length) { wait = 14; return; }
+          target = open[Math.floor(Math.random() * open.length)];
+          step = 1;
+        }
+        // the selection grows a letter a tick, as a finger drags it
+        if (step <= target.cells.length) {
+          view.select(target.cells[0], target.cells[step - 1]);
+          step++;
+          return;
+        }
+        view.select(null, null);
+        find(target);
+        target = null;
+        wait = 5;
+      },
     });
   },
+  menuTheme: HUNT_THEME,
+  // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
+  keyHelp: [
+    { keys: ['Up Down Left Right', 'W A S D'], label: 'kh_move' },
+    { keys: ['Space', 'Enter'], label: 'kh_mark' },
+    { keys: ['X'], label: 'kh_cancel' },
+    { keys: ['H'], label: 'kh_hint' },
+    { keys: ['Esc'], label: 'kh_pause' },
+  ],
   scenes: [PlayScene],
   strings: {
-    tr: { hint: 'İPUCU', timeUp: 'SÜRE BİTTİ!', timeBonus: 'BONUS', allFound: 'HEPSİNİ BULDUN!' },
-    en: { hint: 'HINT', timeUp: "TIME'S UP!", timeBonus: 'BONUS', allFound: 'ALL FOUND!' },
+    tr: {
+      timeUp: 'SÜRE BİTTİ!', timeBonus: 'BONUS', allFound: 'HEPSİNİ BULDUN!',
+      kh_move: 'İmleci gezdir', kh_mark: 'İlk / son harf', kh_cancel: 'Vazgeç', kh_hint: 'İpucu (-10 sn)',
+    },
+    en: {
+      timeUp: "TIME'S UP!", timeBonus: 'BONUS', allFound: 'ALL FOUND!',
+      kh_move: 'Move the cursor', kh_mark: 'First / last letter', kh_cancel: 'Cancel', kh_hint: 'Hint (-10 s)',
+    },
   },
 });

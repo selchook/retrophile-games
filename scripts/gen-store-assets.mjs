@@ -1065,6 +1065,23 @@ const CARD = {
     }`,
   },
   'whack-a-mole': { pick: 3 },
+  // Word Hunt's cards show a bigger grid well under way instead of level 1 with nothing found: the
+  // stage builds level 5 through the game's own level setup, finds half its words through the
+  // game's own selection check and leaves a selection being dragged. Both orientations.
+  'word-hunt': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      for (let i = 0; i < 50 && p.locked; i++) await wait(100);
+      p.levelIdx = 4; p.buildLevel();
+      await wait(1400);
+      const open = p.words.filter((w) => !w.found);
+      for (const w of open.slice(0, Math.ceil(open.length / 2))) { p.trySelection(w.cells[0], w.cells[w.cells.length - 1]); await wait(120); }
+      const w = p.words.find((x) => !x.found);
+      if (w) { p.dragStart = w.cells[0]; p.dragEnd = w.cells[Math.max(1, w.cells.length - 2)]; p.drawSelection(); }
+      await wait(900);
+    }`,
+  },
   // Twin Corridor's cards show a light room mid-solve (room 17, Twin Crystals): the default run
   // stays in room 1, which has only walls and floor; the stored solution's first moves bend both
   // beams into the crystals while the twins head for the exit.

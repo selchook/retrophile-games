@@ -173,7 +173,15 @@ Kenney Mini Characters: the player's own platform character (`playerCharacter3d`
 opponent's, and three Mini Characters for the computers, on discs in their seat colour (coral,
 green, blue, gold); they walk, jump over pawns, cheer when they win and sit down when they lose.
 Hedges fly from the owner's stock and drop into the groove with a squash, a thud and a leaf burst.
-The menu shows a slowly orbiting garden board. Audio: Kenney Impact / Interface / Foley and Juhani
+The menu shows a slowly orbiting garden board under the game's menu theme (`games/wall-race/theme.ts`,
+`GARDEN_THEME`): the title in Baloo 2 (SIL OFL, covers Turkish) with a leaf-green gradient over an
+emblem of a little garden board with a hedge wall and two pawns; PLAY and the chosen buttons are
+clipped hedges, the others honey-wood planks, the switches (Easy | Normal and the PLAYERS switch in
+`menu.ts`) sit in a dark wooden groove; the how-to is a sandstone card with a moss rim, which shows
+the `keyHelp` key caps on desktops and the how-to text on touch screens; a low hedge with flowering
+bushes in the corners runs round the screen. The pause and result screens wear the same look (the
+stone card, a gold win heading, a soft brown loss heading, NEW BEST on a green ribbon); the HUD keeps
+the core's frosted chips. Audio: Kenney Impact / Interface / Foley and Juhani
 Junkala's effects (`oga/junkala-sfx`); music: the core's `select` theme on the menu and `ending`
 during play. Adaptive: landscape on desktops and tablets (chips on the left, buttons on the right),
 portrait on phones (chips on top, buttons along the bottom); the camera fits the board to the free

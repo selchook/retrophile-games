@@ -21,7 +21,7 @@ export const STRINGS = {
     bonusWin: 'Kazanma +{n}', bonusWalls: 'Kalan duvar +{n}', bonusSpeed: 'Hız +{n}', progress: '+{n}',
     you: 'SEN',
     // the keys (desktop)
-    kh_cursor: 'Seç', kh_confirm: 'Onayla', kh_mode: 'Duvar / piyon', kh_rotate: 'Duvarı döndür', kh_undo: 'Geri al', kh_path: 'En kısa yol',
+    kh_cursor: 'Seç', kh_confirm: 'Onayla', kh_mode: 'Duvar / piyon', kh_rotate: 'Döndür', kh_undo: 'Geri al', kh_path: 'En kısa yol',
   },
   en: {
     playersTitle: 'PLAYERS', players2: '2 PLAYERS', players4: '4 PLAYERS', bots1: 'against 1 bot', bots3: 'against 3 bots',

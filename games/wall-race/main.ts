@@ -4,6 +4,7 @@ import meta from './game.json';
 import { PlayScene, CPU_MODELS, DECOR_MODELS } from './PlayScene';
 import { STRINGS } from './strings';
 import { menuGarden, playersOption } from './menu';
+import { GARDEN_THEME } from './theme';
 
 launch({
   meta: meta as GameMeta,
@@ -55,6 +56,9 @@ launch({
     loadQuickChat(l);
   },
   menuDecor: menuGarden,
+  // the garden look on the menu, the pause and the result screens: Baloo 2, hedge and honey-wood
+  // buttons, a stone how-to card (the key caps on desktops), a hedge round the screen
+  menuTheme: GARDEN_THEME,
   scenes: [PlayScene],
   strings: STRINGS,
 });

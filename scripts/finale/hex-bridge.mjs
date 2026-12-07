@@ -13,14 +13,14 @@ export default {
         // late in the round: blue runs top to bottom with a two-way bridge left at row 5
         const blue = [0, 1, 2, 3, 4].map((r) => at(r, 5)).concat([6, 7, 8, 9, 10].map((r) => at(r, 4)));
         const red = [at(1, 0), at(1, 1), at(1, 2), at(1, 3), at(8, 6), at(8, 7), at(8, 8), at(8, 9), at(8, 10), at(3, 8)];
-        for (const [list, who, tex] of [[red, 1, 'hx-red'], [blue, 2, 'hx-blue']]) {
+        for (const [list, who] of [[red, 1], [blue, 2]]) {
           for (const i of list) {
             p.board[i] = who;
-            p.stones[i] = p.add.image(p.px(i), p.py(i), tex).setDisplaySize(46, 46).setDepth(10);
+            p.view.drop(i, who, undefined, false);           // the stone on its cell (board.ts)
           }
         }
         p.moveNo = red.length + blue.length; p.myStones = red.length;
-        p.lastMark.setPosition(p.px(at(10, 4)), p.py(at(10, 4))).setVisible(true);
+        p.view.lastMark.setPosition(p.px(at(10, 4)), p.py(at(10, 4))).setVisible(true);
         p.cur = at(5, 5); p.placeCursor(); p.updateHud();
       });
       await t.wait(600);

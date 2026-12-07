@@ -10,8 +10,8 @@ export default {
       await t.key('Enter');                               // READY with the dealt fleet
       await t.until((p) => p.phase === 'battle' && p.turn === 'aim', null, 15000);
       const miss = await t.play((p) => {
-        const N = 10, SMALL = { x: 52, y: 950, cell: 26 }, BIG = { x: 100, y: 250, cell: 58 };
-        const dot = (g, i, r) => p.phaseObjs.push(p.add.circle(g.x + (i % N) * g.cell + g.cell / 2, g.y + Math.floor(i / N) * g.cell + g.cell / 2, r, 0xe8f4ff).setDepth(7));
+        const N = 10, SMALL = p.SMALL, BIG = p.BIG;       // the seas of this orientation (sea.ts layout)
+        const dot = (g, i) => p.view.splash(g, i, false);
         const cells = (s) => Array.from({ length: s.len }, (_, k) => s.h ? (s.y * N + s.x + k) : ((s.y + k) * N + s.x));
         p.lives = 1; p.level = 3; p.streak = 0; p.setScore(2860); p.updateInfo();
         // my fleet: four ships sunk, the last one hit once
@@ -31,7 +31,7 @@ export default {
         const nb = (i) => [i - 1, i + 1, i - N, i + N].filter((c) => c >= 0 && c < N * N && (Math.abs((c % N) - (i % N)) + Math.abs(Math.floor(c / N) - Math.floor(i / N)) === 1));
         const misses = new Set(nb(lastCells[0]).filter((c) => !lastCells.includes(c) && !p.occ[c]));
         for (let i = 0; i < N * N; i++) if (!p.occ[i] && (i * 7) % 5 === 0) misses.add(i);
-        for (const c of misses) { p.incoming[c] = 1; g.know[c] = 1; dot(SMALL, c, 4); }
+        for (const c of misses) { p.incoming[c] = 1; g.know[c] = 1; dot(SMALL, c); }
         // my shots on the rival: two of its ships sunk, a few misses
         p.enemy.slice(0, 2).forEach((s) => {
           const cs = cells(s);
@@ -44,14 +44,14 @@ export default {
         let n = 0, target = -1;
         for (let i = 0; i < N * N; i++) {
           if (p.enemyOcc[i] || p.known[i]) continue;
-          if ((i * 3) % 7 === 0 && n < 14) { p.enemyShots[i] = 1; p.known[i] = 1; dot(BIG, i, 9); n++; }
+          if ((i * 3) % 7 === 0 && n < 14) { p.enemyShots[i] = 1; p.known[i] = 1; dot(BIG, i); n++; }
           else if (target < 0 && (i % N) > 2) target = i;
         }
         p.shots = 31; p.hits = 12;
         return target;
       });
       // a shot into open water: the rival's turn
-      await t.play((p, i) => { p.cur = i; p.cross.setPosition(100 + (i % 10) * 58 + 29, 250 + Math.floor(i / 10) * 58 + 29); }, miss);
+      await t.play((p, i) => { p.cur = i; p.cross.setPosition(p.view.cx(p.BIG, i), p.view.cy(p.BIG, i)); }, miss);
       await t.wait(800);
       for (let k = 0; k < 5 && (await t.play((p) => p.turn === 'aim')); k++) { await t.key('Enter'); await t.wait(600); }
     },

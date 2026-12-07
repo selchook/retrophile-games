@@ -1,17 +1,12 @@
 import Phaser from 'phaser';
-import { ArcadeScene, Button, burst, shake, flash, t, txt, rng, COLORS, FONT_TITLE, hudChip, HudChip, HUD_ROW_Y } from '@core';
+import {
+  ArcadeScene, SkinButton, TouchFace, burst, shake, flash, t, txt, rng, hudChip, HudChip, HUD_ROW_Y, showKeyHelp, themeCard,
+} from '@core';
+import { N, slide, canMove, type Dir } from './logic';
+import { MergeView, PALETTE, type TileObj } from './board';
+import { RED, VIOLET, winCard } from './theme';
 
-type Dir = 'up' | 'down' | 'left' | 'right';
-interface Tile { v: number; r: number; c: number; obj: Phaser.GameObjects.Container; dead?: boolean; merged?: boolean }
-
-const N = 4, CELL = 150, GAP = 12;
-const SIZE = N * CELL + (N + 1) * GAP;
-const X0 = (720 - SIZE) / 2, Y0 = 330;
-const PALETTE: Record<number, number> = {
-  2: 0x5b6ee1, 4: 0x3ea6ff, 8: 0x2fc9b3, 16: 0x5dff7a, 32: 0xb6ff3e, 64: 0xffd23f, 128: 0xffa53a,
-  256: 0xff6b3a, 512: 0xec3013, 1024: 0xff4fa3, 2048: 0x8b5cff,
-};
-const DARK_TEXT = new Set([16, 32, 64, 128]);
+type Tile = TileObj;
 const UNDOS = 3;
 
 export class PlayScene extends ArcadeScene {
@@ -24,10 +19,14 @@ export class PlayScene extends ArcadeScene {
   private overlayOpen = false;
   private maxTile = 2;
   private swipe: { x: number; y: number } | null = null;
-  private undoTxt!: Phaser.GameObjects.Text;
+  /** The board's drawing (board.ts): room, cells, tiles; the menu's backdrop uses it too. */
+  view!: MergeView;
+  private undoBtn!: TouchFace;
+  private undoChip!: HudChip;
   private maxTxt!: HudChip;
-  private layer!: Phaser.GameObjects.Container;
   private overlay?: Phaser.GameObjects.Container;
+  /** The buttons of the 2048 screen (CONTINUE, FINISH) while it is open. */
+  winButtons: SkinButton[] = [];
   private gen = 0;
 
   createGame(): void {
@@ -35,28 +34,36 @@ export class PlayScene extends ArcadeScene {
     this.grid = Array.from({ length: N }, () => new Array<Tile | null>(N).fill(null));
     this.busy = false; this.queued = null; this.undoLeft = UNDOS; this.snapshot = null;
     this.reached = false; this.overlayOpen = false; this.maxTile = 2; this.swipe = null; this.overlay = undefined;
-    this.makeTexture();
+    this.winButtons = [];
 
-    // board
-    const g = this.add.graphics();
-    g.fillStyle(0x000000, 0.4).fillRoundedRect(X0 + 6, Y0 + 10, SIZE, SIZE, 22);
-    g.fillStyle(0x2b2540, 1).fillRoundedRect(X0, Y0, SIZE, SIZE, 22);
-    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) g.fillStyle(0x3a3354, 1).fillRoundedRect(this.cx(c) - CELL / 2, this.cy(r) - CELL / 2, CELL, CELL, 14);
-    this.layer = this.add.container(0, 0);
+    const view = this.view = new MergeView(this);
+    const L = view.L;
 
-    // top: the max tile in a HUD chip, the undo button under it
-    this.maxTxt = hudChip(this, 360, HUD_ROW_Y, { align: 'center', label: t('maxTile'), text: '2', color: '#ffd23f', minWidth: 150 });
-    const ub = this.add.container(360, 200);
-    const ubg = this.add.rectangle(0, 0, 300, 120, COLORS.purple, 0.85).setStrokeStyle(4, 0x000000);
-    const uic = this.add.image(-90, 0, 'icon-return').setDisplaySize(52, 52);
-    this.undoTxt = txt(this, 30, 2, '', { title: true, size: 22, strokeThickness: 0, shadow: false });
-    ub.add([ubg, uic, this.undoTxt]).setSize(300, 120).setInteractive({ useHandCursor: true });
-    ub.on('pointerdown', () => ubg.setFillStyle(COLORS.purple, 0.5));
-    ub.on('pointerout', () => ubg.setFillStyle(COLORS.purple, 0.85));
-    ub.on('pointerup', () => { ubg.setFillStyle(COLORS.purple, 0.85); this.undo(); });
+    // the max tile and the goal in chips: portrait the max on the HUD's top row and the goal under
+    // the board; landscape both at the top of the side panel
+    this.maxTxt = hudChip(this, L.col, L.land ? L.maxY : HUD_ROW_Y, { align: 'center', label: t('maxTile'), text: '2', color: '#ffd23f', minWidth: 150 });
+    hudChip(this, L.col, L.goalY, { align: 'center', label: t('goal'), text: '2048', color: '#c9a8ff', minWidth: 150 });
+
+    // undo: a round touch face with the game's own arrow, the undos left in a chip beside it
+    const ux = L.land ? L.col : L.col - 70;
+    this.undoBtn = new TouchFace(this, ux, L.undoY, { texture: undoArrow(this), color: VIOLET, radius: L.land ? 56 : 58, depth: 20 });
+    this.undoBtn.disc.setInteractive({ useHandCursor: true });
+    this.undoBtn.disc.on('pointerdown', (_p: Phaser.Input.Pointer, _x: number, _y: number, e: Phaser.Types.Input.EventData) => {
+      e.stopPropagation();
+      this.swipe = null;
+      this.undoBtn.setHeld(true);
+    });
+    this.undoBtn.disc.on('pointerout', () => this.undoBtn.setHeld(false));
+    this.undoBtn.disc.on('pointerup', () => { this.undoBtn.setHeld(false); this.undo(); });
+    this.undoChip = L.land
+      ? hudChip(this, L.col, L.undoY + 84, { align: 'center', label: t('undo'), text: '3', color: '#ffffff', minWidth: 130 })
+      : hudChip(this, ux + 80, L.undoY, { label: t('undo'), text: '3', color: '#ffffff', minWidth: 120 });
     this.updateUndo();
-    txt(this, 360, Y0 + SIZE + 70, t('goal'), { title: true, size: 22, color: '#ff4fa3' });
-    txt(this, 360, Y0 + SIZE + 130, t('hint'), { size: 30, color: '#d8c8ff', wrap: 640 });
+    view.ladder();
+    // the how-to line: portrait always; landscape on touch screens (desktops get the key caps)
+    if (!L.land || this.sys.game.device.input.touch) txt(this, L.col, L.hintY, t('hint'), L.land ? { size: 20, color: '#d8c8ff', wrap: 320 } : { size: 30, color: '#d8c8ff', wrap: 640 });
+    // desktop: the keys, once per browser (landscape: at the foot of the side panel)
+    showKeyHelp(this, L.land ? { x: L.col, maxW: 340, bottom: 16 } : { bottom: 40 });
 
     // input
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => { this.swipe = { x: p.x, y: p.y }; });
@@ -71,37 +78,8 @@ export class PlayScene extends ArcadeScene {
     this.spawn(); this.spawn();
   }
 
-  private makeTexture(): void {
-    if (this.textures.exists('m2-tile')) return;
-    const g = this.make.graphics({}, false);
-    g.fillStyle(0xb8b8b8).fillRoundedRect(0, 6, CELL, CELL - 6, 16);
-    g.fillStyle(0xffffff).fillRoundedRect(0, 0, CELL, CELL - 10, 16);
-    g.fillStyle(0xffffff, 0.35).fillRoundedRect(10, 8, CELL - 20, 14, 7);
-    g.generateTexture('m2-tile', CELL, CELL);
-    g.destroy();
-  }
-
-  private cx(c: number): number { return X0 + GAP + c * (CELL + GAP) + CELL / 2; }
-  private cy(r: number): number { return Y0 + GAP + r * (CELL + GAP) + CELL / 2; }
-
   private makeTile(r: number, c: number, v: number): Tile {
-    const obj = this.add.container(this.cx(c), this.cy(r));
-    const bg = this.add.image(0, 0, 'm2-tile');
-    const label = this.add.text(0, -2, '', { fontFamily: FONT_TITLE, fontSize: '40px', color: '#fff' }).setOrigin(0.5);
-    obj.add([bg, label]);
-    this.layer.add(obj);
-    const tile: Tile = { v, r, c, obj };
-    this.paint(tile);
-    return tile;
-  }
-
-  private paint(tile: Tile): void {
-    const [bg, label] = tile.obj.list as [Phaser.GameObjects.Image, Phaser.GameObjects.Text];
-    bg.setTint(PALETTE[tile.v] ?? 0xf3f2f2);
-    const digits = String(tile.v).length;
-    label.setText(String(tile.v)).setFontSize([0, 54, 50, 42, 32, 26, 22][digits] ?? 20)
-      .setColor(DARK_TEXT.has(tile.v) || tile.v > 2048 ? '#201e1d' : '#ffffff')
-      .setStroke(DARK_TEXT.has(tile.v) || tile.v > 2048 ? '#ffffff' : '#000000', 4);
+    return this.view.makeTile(r, c, v);
   }
 
   private spawn(): void {
@@ -111,8 +89,7 @@ export class PlayScene extends ArcadeScene {
     const [r, c] = rng.pick(empty);
     const tile = this.makeTile(r, c, rng.chance(0.9) ? 2 : 4);
     this.grid[r][c] = tile;
-    tile.obj.setScale(0);
-    this.tweens.add({ targets: tile.obj, scale: 1, duration: 140, ease: 'Back.easeOut' });
+    this.view.spawnPop(tile);
   }
 
   private checkSwipe(p: Phaser.Input.Pointer): void {
@@ -124,21 +101,6 @@ export class PlayScene extends ArcadeScene {
   }
 
   // ---------- moves ----------
-  private lines(d: Dir): Array<Array<[number, number]>> {
-    const out: Array<Array<[number, number]>> = [];
-    for (let i = 0; i < N; i++) {
-      const line: Array<[number, number]> = [];
-      for (let j = 0; j < N; j++) {
-        if (d === 'left') line.push([i, j]);
-        else if (d === 'right') line.push([i, N - 1 - j]);
-        else if (d === 'up') line.push([j, i]);
-        else line.push([N - 1 - j, i]);
-      }
-      out.push(line);
-    }
-    return out;
-  }
-
   private values(): number[][] {
     return this.grid.map((row) => row.map((tl) => tl?.v ?? 0));
   }
@@ -147,35 +109,8 @@ export class PlayScene extends ArcadeScene {
     if (this.isOver || this.overlayOpen) return;
     if (this.busy) { this.queued = d; return; }
     const before = { vals: this.values(), score: this.score };
-    const next: (Tile | null)[][] = Array.from({ length: N }, () => new Array<Tile | null>(N).fill(null));
-    const moving: Tile[] = [];
-    let moved = false, gained = 0;
-    for (const line of this.lines(d)) {
-      let slot = 0;
-      let last: Tile | null = null;
-      for (const [r, c] of line) {
-        const tile = this.grid[r][c];
-        if (!tile) continue;
-        if (last && !last.merged && last.v === tile.v) {
-          last.merged = true;
-          last.v *= 2;
-          gained += last.v;
-          tile.dead = true;
-          tile.r = last.r; tile.c = last.c;
-          moving.push(tile);
-          moved = true;
-          continue;
-        }
-        const [nr, nc] = line[slot++];
-        if (nr !== r || nc !== c) moved = true;
-        tile.r = nr; tile.c = nc;
-        next[nr][nc] = tile;
-        moving.push(tile);
-        last = tile;
-      }
-    }
+    const { next, moving, moved, gained } = slide(this.grid, d);
     if (!moved) {
-      for (const m of moving) m.merged = false;
       this.sfx('bump', { volume: 0.35 });
       return;
     }
@@ -184,7 +119,7 @@ export class PlayScene extends ArcadeScene {
     this.busy = true;
     this.sfx(rng.pick(['slide', 'slide2']), { volume: 0.3 });
     const gen = this.gen;
-    for (const m of moving) this.tweens.add({ targets: m.obj, x: this.cx(m.c), y: this.cy(m.r), duration: 100, ease: 'Quad.easeOut' });
+    for (const m of moving) this.view.slideTo(m);
     this.time.delayedCall(110, () => {
       if (gen !== this.gen) return;
       let biggest = 0, merges = 0;
@@ -193,14 +128,12 @@ export class PlayScene extends ArcadeScene {
         if (m.merged) {
           m.merged = false;
           merges++;
-          this.paint(m);
           biggest = Math.max(biggest, m.v);
-          this.tweens.add({ targets: m.obj, scale: 1.18, duration: 80, yoyo: true });
-          burst(this, m.obj.x, m.obj.y, PALETTE[m.v] ?? 0xffffff, 10 + Math.min(30, Math.log2(m.v) * 2), 200 + Math.log2(m.v) * 15);
+          this.view.mergePop(m);
         }
       }
       if (gained) {
-        this.addScore(gained, 360, Y0 - 30);
+        this.addScore(gained, this.view.L.cx, this.view.L.y0 - 30);
         // The pop rises a step with every doubling of the biggest tile.
         this.sfx('merge', { volume: 0.5, detune: Math.min(1400, (Math.log2(biggest) - 2) * 120), exact: true });
         if (merges >= 3) this.time.delayedCall(70, () => this.sfx('combo', { volume: 0.45 }));
@@ -208,6 +141,7 @@ export class PlayScene extends ArcadeScene {
         if (biggest > this.maxTile) {
           this.maxTile = biggest;
           this.maxTxt.setText(String(biggest));
+          this.view.setLadder(biggest);
           this.tweens.add({ targets: this.maxTxt, scale: 1.2, duration: 120, yoyo: true });
           if (biggest >= 128) { this.sfx('level', { volume: 0.55 }); flash(this, PALETTE[biggest] ?? 0xffffff, 90); }
         }
@@ -215,37 +149,29 @@ export class PlayScene extends ArcadeScene {
       this.spawn();
       this.busy = false;
       if (biggest >= 2048 && !this.reached) { this.reached = true; this.showWin(); return; }
-      if (!this.canMove()) { this.noMoves(); return; }
+      if (!canMove(this.values())) { this.noMoves(); return; }
       const q = this.queued;
       this.queued = null;
       if (q) this.move(q);
     });
   }
 
-  private canMove(): boolean {
-    const v = this.values();
-    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
-      if (!v[r][c]) return true;
-      if (c < N - 1 && v[r][c] === v[r][c + 1]) return true;
-      if (r < N - 1 && v[r][c] === v[r + 1][c]) return true;
-    }
-    return false;
-  }
-
   private noMoves(): void {
+    const L = this.view.L;
     if (this.undoLeft > 0 && this.snapshot) {
-      const m = txt(this, 360, Y0 + SIZE / 2, t('stuckUndo'), { title: true, size: 26, color: '#ffd23f', wrap: 600 }).setDepth(40);
+      const m = txt(this, L.cx, L.cy, t('stuckUndo'), { title: true, size: 26, color: '#ffd23f', wrap: L.size - 60 }).setDepth(40);
       this.tweens.add({ targets: m, alpha: 0, delay: 1600, duration: 400, onComplete: () => m.destroy() });
-      this.tweens.add({ targets: this.undoTxt, scale: 1.3, duration: 200, yoyo: true, repeat: 3 });
+      this.tweens.add({ targets: [this.undoBtn.root, this.undoChip], scale: 1.25, duration: 200, yoyo: true, repeat: 3 });
       this.sfx('stuck', { volume: 0.55 });
-      this.time.delayedCall(2600, () => { if (!this.canMove() && !this.isOver) this.finishNoMoves(); });
+      this.time.delayedCall(2600, () => { if (!canMove(this.values()) && !this.isOver) this.finishNoMoves(); });
       return;
     }
     this.finishNoMoves();
   }
 
   private finishNoMoves(): void {
-    const m = txt(this, 360, Y0 + SIZE / 2, t('noMoves'), { title: true, size: 40, color: '#ec3013' }).setDepth(40).setScale(0.3);
+    const L = this.view.L;
+    const m = txt(this, L.cx, L.cy, t('noMoves'), { title: true, size: 40, color: '#ec3013' }).setDepth(40).setScale(0.3);
     this.tweens.add({ targets: m, scale: 1, duration: 300, ease: 'Back.easeOut' });
     shake(this, 0.012, 250);
     this.sfx('over', { volume: 0.65 });
@@ -265,12 +191,13 @@ export class PlayScene extends ArcadeScene {
     this.snapshot = null;
     this.updateUndo();
     this.sfx('undo', { volume: 0.5 });
-    this.layer.setAlpha(0.4);
-    this.tweens.add({ targets: this.layer, alpha: 1, duration: 200 });
+    this.view.layer.setAlpha(0.4);
+    this.tweens.add({ targets: this.view.layer, alpha: 1, duration: 200 });
   }
 
   private updateUndo(): void {
-    this.undoTxt.setText(`${t('undo')} ${this.undoLeft}`);
+    this.undoChip.setText(String(this.undoLeft)).setTextColor(this.undoLeft > 0 ? '#ffffff' : '#8a84a8');
+    this.undoBtn.setAvailable(this.undoLeft > 0);
   }
 
   // ---------- 2048 reached ----------
@@ -279,14 +206,25 @@ export class PlayScene extends ArcadeScene {
     this.sfx('win', { volume: 0.8, exact: true });
     this.time.delayedCall(450, () => this.sfx('win2', { volume: 0.6 }));
     flash(this, 0x8b5cff, 250);
-    for (let i = 0; i < 8; i++) this.time.delayedCall(i * 100, () => burst(this, rng.int(80, 640), rng.int(300, 1000), [0xffd23f, 0x8b5cff, 0xff4fa3], 30, 420));
+    const { width: W, height: H } = this.scale;
+    const L = this.view.L;
+    for (let i = 0; i < 8; i++) this.time.delayedCall(i * 100, () => burst(this, rng.int(L.x0, L.x0 + L.size), rng.int(L.y0, L.y0 + L.size), [0xffd23f, 0x8b5cff, 0xff4fa3], 30, 420));
+    // the theme's card over the board: the heading, the choice and two themed buttons
+    const card = winCard(L.land);
+    // over the board (landscape: clear of the side panel's chips)
+    const cx = L.land ? L.cx : W / 2, cy = L.land ? L.cy : H / 2 + 20;
     const o = this.add.container(0, 0).setDepth(80);
-    const dim = this.add.rectangle(0, 0, 720, 1280, 0x0e0d12, 0.75).setOrigin(0).setInteractive();
-    const h = txt(this, 360, 420, t('made2048'), { title: true, size: 44, color: '#ffd23f', wrap: 640 });
-    const s = txt(this, 360, 540, t('keepGoing'), { size: 32, wrap: 600 });
-    const cont = new Button(this, 360, 700, t('continue'), () => this.closeWin(true), { color: COLORS.purple, width: 420 });
-    const fin = new Button(this, 360, 840, t('finish'), () => this.closeWin(false), { color: COLORS.red, width: 420 });
-    o.add([dim, h, s, cont, fin]);
+    const dim = this.add.rectangle(0, 0, W, H, 0x0e0d12, 0.7).setOrigin(0).setInteractive();
+    const panel = themeCard(this, cx, cy, card.w, card.h);
+    const top = cy - card.h / 2;
+    const h = txt(this, cx, top + 80, t('made2048'), { title: true, size: 44, color: '#ffd23f', wrap: card.w - 60 });
+    const s = txt(this, cx, top + 170, t('keepGoing'), { size: 28, color: '#e8e2ff', wrap: card.w - 80 });
+    const cont = new SkinButton(this, cx, top + card.h - 200, t('continue'), () => this.closeWin(true), { width: 400, height: 96, variant: 'primary', size: 32 });
+    const fin = new SkinButton(this, cx, top + card.h - 84, t('finish'), () => this.closeWin(false), { width: 400, height: 96, color: RED, size: 32 });
+    this.winButtons = [cont, fin];
+    o.add([dim, panel, h, s, cont, fin]);
+    o.setAlpha(0);
+    this.tweens.add({ targets: o, alpha: 1, duration: 220 });
     this.overlay = o;
     this.input.keyboard?.once('keydown-ENTER', () => this.closeWin(true));
   }
@@ -296,9 +234,23 @@ export class PlayScene extends ArcadeScene {
     this.overlayOpen = false;
     this.overlay?.destroy();
     this.overlay = undefined;
+    this.winButtons = [];
     if (!keepPlaying) { this.endGame({ win: true, delay: 200 }); return; }
-    if (!this.canMove()) this.noMoves();
+    if (!canMove(this.values())) this.noMoves();
   }
 
   updateGame(): void { /* turn-based */ }
+}
+
+/** The undo button's art: a white arrow curling back to the left. */
+function undoArrow(scene: Phaser.Scene): string {
+  const key = 'm2-undo';
+  if (scene.textures.exists(key)) return key;
+  const tex = scene.textures.createCanvas(key, 96, 96)!;
+  const c = tex.getContext();
+  c.strokeStyle = '#ffffff'; c.fillStyle = '#ffffff'; c.lineWidth = 12; c.lineCap = 'round'; c.lineJoin = 'round';
+  c.beginPath(); c.moveTo(42, 28); c.lineTo(54, 28); c.arc(54, 54, 26, -Math.PI / 2, Math.PI * 0.72, false); c.stroke();
+  c.beginPath(); c.moveTo(12, 28); c.lineTo(42, 8); c.lineTo(42, 48); c.closePath(); c.fill();
+  tex.refresh();
+  return key;
 }

@@ -20,7 +20,7 @@
     "retro"
   ],
   "entry": "https://ayvago-games-nine.vercel.app/games/merge-2048/",
-  "orientation": "portrait",
+  "orientation": "any",
   "input": [
     "touch",
     "keyboard",
@@ -60,10 +60,18 @@
       "en": "/games/merge-2048/ayvago/card-1280x720.webp",
       "tr": "/games/merge-2048/ayvago/card-tr-1280x720.webp"
     },
+    "cardPortrait": {
+      "en": "/games/merge-2048/ayvago/card-portrait-360x640.webp",
+      "tr": "/games/merge-2048/ayvago/card-portrait-tr-360x640.webp"
+    },
+    "cardPortrait2x": {
+      "en": "/games/merge-2048/ayvago/card-portrait-720x1280.webp",
+      "tr": "/games/merge-2048/ayvago/card-portrait-tr-720x1280.webp"
+    },
     "logo": {
       "en": "/games/merge-2048/ayvago/logo-en.png",
       "tr": "/games/merge-2048/ayvago/logo-tr.png"
     }
   },
-  "version": "1.0.0"
+  "version": "1.1.0"
 }

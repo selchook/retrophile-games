@@ -458,6 +458,21 @@ const CARD = {
       await sleep(700);
     }`,
   },
+  // Merge 2048's cards show a board well under way instead of the first two tiles: the stage lays
+  // out a mid-game board through the game's own tile maker (a 1024 in the corner, the run of
+  // colours across it) and makes one real slide.
+  'merge-2048': {
+    stage: `async () => {
+      const p = window.__ayvago.game.scene.getScene('Play');
+      const rows = [[2, 8, 4, 0], [16, 32, 64, 4], [128, 256, 512, 16], [1024, 128, 8, 2]];
+      for (const row of p.grid) for (const tl of row) tl?.obj.destroy();
+      for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) p.grid[r][c] = rows[r][c] ? p.makeTile(r, c, rows[r][c]) : null;
+      p.maxTile = 1024; p.maxTxt.setText('1024'); p.view.setLadder(1024); p.setScore(10528);
+      await new Promise((r) => setTimeout(r, 400));
+      p.move('left');
+      await new Promise((r) => setTimeout(r, 900));
+    }`,
+  },
   // Lights Out's cards show a 5 x 5 board of a later level instead of the first 3 x 3 one: the
   // stage builds level 6 through the game's own level setup and lets its bulbs pop in.
   'lights-out': {

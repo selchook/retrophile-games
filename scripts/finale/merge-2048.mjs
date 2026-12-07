@@ -11,7 +11,7 @@ const setBoard = async (t, rows, score) => {
       p.grid[r][c] = v ? p.makeTile(r, c, v) : null;
       max = Math.max(max, v);
     }
-    p.maxTile = max; p.maxTxt.setText(String(max));
+    p.maxTile = max; p.maxTxt.setText(String(max)); p.view.setLadder(max);
     p.undoLeft = 0; p.snapshot = null; p.updateUndo();
     p.setScore(a.score);
   }, { rows, score });
@@ -40,7 +40,9 @@ export default {
       await t.key('ArrowLeft');
       await t.until((p) => p.overlayOpen, null, 10000);
       await t.wait(1200);
-      await t.tap(360, 840);
+      // FINISH: the second button of the 2048 screen, wherever the layout put it
+      const at = await t.play((p) => ({ x: p.winButtons[1].x, y: p.winButtons[1].y }));
+      await t.tap(at.x, at.y);
     },
   }, {
     id: 'continue',

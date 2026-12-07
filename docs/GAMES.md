@@ -158,7 +158,7 @@ Columns: slug · EN title / TR title · concept · suggested assets (`public/ass
 ## Batch A — space & shooters
 | slug | title | concept | assets | o |
 |---|---|---|---|---|
-| space-blaster | Space Blaster / Uzay Avcısı | vertical shooter, waves, power-ups (reference game, done) | space-shooter | P |
+| space-blaster | Space Blaster / Uzay Avcısı | vertical shooter, waves, power-ups (reference game, done); a themed shmup-cabinet menu with an attract-mode bot flying behind it (1.3) | space-shooter | P |
 | asteroid-storm | Asteroid Storm / Göktaşı Fırtınası | Asteroids: rotate/thrust/shoot, screen wrap, rocks split, UFO bonus | space-shooter (meteors, ships, ufo) | P |
 | alien-invaders | Alien Invaders / Uzaylı İstilası | Space Invaders: marching formation, bunkers that erode, mystery UFO, speeds up; a themed arcade-cabinet menu with an attract-mode bot playing behind it (1.2) | space-shooter enemies, alien-ufo | P |
 | city-defender | City Defender / Şehir Savunması | Missile Command: tap to detonate interceptors, protect 6 cities, waves | space-shooter lasers/effects + drawn cities | P |

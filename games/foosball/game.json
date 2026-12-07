@@ -7,7 +7,7 @@
   "orientation": "adaptive",
   "multiplayer": true,
   "controls": ["touch", "keyboard"],
-  "version": "1.0.1",
+  "version": "1.0.2",
   "credits": [
     "Table, players and ball: built in code for the game",
     "Sound effects: Kenney Impact and Interface Sounds (CC0) — kenney.nl; Juhani Junkala (CC0) — opengameart.org; crowd cheer, applause and the ball's roll synthesised in code"

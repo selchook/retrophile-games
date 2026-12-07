@@ -1,6 +1,9 @@
 import { launch, loadAudio, type GameMeta } from '@core';
 import meta from './game.json';
 import { PlayScene } from './PlayScene';
+import { MergeView, type TileObj } from './board';
+import { N, botMove, canMove, slide, slideValues } from './logic';
+import { MERGE_THEME } from './theme';
 
 launch({
   meta: meta as GameMeta,
@@ -22,31 +25,79 @@ launch({
     loadAudio(l, 'win2', J + 'coins/sfx-coin-cluster8');
     loadAudio(l, 'over', J + 'negative-sounds/sfx-sounds-negative2');
   },
+  // the live backdrop: the real board playing itself, as a round looks in play (the board where
+  // the Play scene puts it; no side panel, so nothing reads as menu content): a greedy corner bot slides every 0.6 s, tiles merge and new ones pop
+  // in; a locked board waits a moment and a new one starts. It opens mid-game (the bot plays its
+  // first moves on plain numbers before anything is drawn) and sits under the theme's vignette.
   menuDecor(scene) {
-    const { width, height } = scene.scale;
-    const tiles: Array<[number, number, string, number]> = [
-      [0.15, 0.08, '2', 0x5b6ee1], [0.38, 0.1, '8', 0x2fc9b3], [0.62, 0.08, '64', 0xffd23f], [0.85, 0.1, '512', 0xec3013],
-      [0.2, 0.86, '2048', 0x8b5cff], [0.5, 0.88, '16', 0x5dff7a], [0.8, 0.86, '128', 0xffa53a],
-    ];
-    tiles.forEach(([x, y, s, col], i) => {
-      const c = scene.add.container(width * x, height * y);
-      c.add(scene.add.rectangle(0, 0, 120, 120, col).setStrokeStyle(5, 0x000000));
-      c.add(scene.add.text(0, 0, s, { fontFamily: '"Press Start 2P"', fontSize: s.length > 3 ? '24px' : '34px', color: '#fff', stroke: '#000', strokeThickness: 5 }).setOrigin(0.5));
-      c.setAngle(i % 2 ? 6 : -6).setAlpha(0.85);
-      scene.tweens.add({ targets: c, y: c.y - 12, duration: 1000 + i * 130, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    const view = new MergeView(scene, -100, false);
+    let grid: (TileObj | null)[][] = [];
+    let wait = 0;
+    const values = (): number[][] => grid.map((row) => row.map((x) => x?.v ?? 0));
+    const spawnIn = (v: number[][]): [number, number] | null => {
+      const empty: Array<[number, number]> = [];
+      for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (!v[r][c]) empty.push([r, c]);
+      return empty.length ? empty[Math.floor(Math.random() * empty.length)] : null;
+    };
+    const reset = (): void => {
+      for (const row of grid) for (const x of row) x?.obj.destroy();
+      // play the opening on plain numbers: a board with 64s and 128s on it
+      let v: number[][] = [];
+      for (let tries = 0; tries < 20; tries++) {
+        v = Array.from({ length: N }, () => new Array<number>(N).fill(0));
+        for (let k = 0; k < 2; k++) { const at = spawnIn(v)!; v[at[0]][at[1]] = 2; }
+        for (let i = 0; i < 110; i++) {
+          const d = botMove(v);
+          if (!d) break;
+          v = slideValues(v, d)!.vals;
+          const at = spawnIn(v);
+          if (at) v[at[0]][at[1]] = Math.random() < 0.9 ? 2 : 4;
+        }
+        if (canMove(v)) break;
+      }
+      grid = v.map((row, r) => row.map((x, c) => (x ? view.makeTile(r, c, x) : null)));
+    };
+    reset();
+    scene.time.addEvent({
+      delay: 600, loop: true, callback: () => {
+        if (wait > 0) { if (--wait === 0) reset(); return; }
+        const d = botMove(values());
+        if (!d) { wait = 4; return; }
+        const s = slide(grid, d);
+        grid = s.next;
+        for (const m of s.moving) view.slideTo(m);
+        scene.time.delayedCall(110, () => {
+          for (const m of s.moving) {
+            if (m.dead) { m.obj.destroy(); continue; }
+            if (m.merged) { m.merged = false; view.mergePop(m, false); }
+          }
+          const at = spawnIn(values());
+          if (at) { const nt = view.makeTile(at[0], at[1], Math.random() < 0.9 ? 2 : 4); grid[at[0]][at[1]] = nt; view.spawnPop(nt); }
+            });
+      },
     });
   },
+  menuTheme: MERGE_THEME,
+  // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
+  keyHelp: [
+    { keys: ['Up Down Left Right', 'W A S D'], label: 'kh_slide' },
+    { keys: ['Z', 'Backspace'], label: 'kh_undo' },
+    { keys: ['Enter'], label: 'kh_continue' },
+    { keys: ['Esc'], label: 'kh_pause' },
+  ],
   scenes: [PlayScene],
   strings: {
     tr: {
-      maxTile: 'EN BÜYÜK', undo: 'GERİ', goal: 'HEDEF: 2048', hint: 'Kaydır ya da ok tuşlarını kullan. Aynı sayılar birleşir!',
+      maxTile: 'EN BÜYÜK', undo: 'GERİ', goal: 'HEDEF', hint: 'Kaydır ya da ok tuşlarını kullan. Aynı sayılar birleşir!',
       noMoves: 'HAMLE YOK!', stuckUndo: 'Hamle kalmadı! Geri al?', made2048: '2048 YAPTIN!', keepGoing: 'Devam edip rekoru zorla ya da bitir.',
       continue: 'DEVAM', finish: 'BİTİR',
+      kh_slide: 'Kaydır', kh_undo: 'Geri al (3 hak)', kh_continue: '2048 ekranında devam',
     },
     en: {
-      maxTile: 'MAX TILE', undo: 'UNDO', goal: 'GOAL: 2048', hint: 'Swipe or use the arrow keys. Equal numbers merge!',
+      maxTile: 'MAX TILE', undo: 'UNDO', goal: 'GOAL', hint: 'Swipe or use the arrow keys. Equal numbers merge!',
       noMoves: 'NO MOVES!', stuckUndo: 'No moves left! Undo?', made2048: 'YOU MADE 2048!', keepGoing: 'Keep going for a higher score, or finish now.',
       continue: 'CONTINUE', finish: 'FINISH',
+      kh_slide: 'Slide', kh_undo: 'Undo (3 per round)', kh_continue: 'Keep going at 2048',
     },
   },
 });

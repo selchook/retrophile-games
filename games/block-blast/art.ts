@@ -32,31 +32,33 @@ function seeded(seed: number): () => number {
   };
 }
 
-/** Night-violet backdrop with soft colour blooms and a faint grid. */
-export function makeBackdrop(scene: Phaser.Scene): void {
-  make(scene, 'bb-bg', 720, 1280, (c) => {
-    const g = c.createLinearGradient(0, 0, 0, 1280);
+/** Night-violet backdrop with soft colour blooms and a faint grid, w x h (one per orientation). */
+export function makeBackdrop(scene: Phaser.Scene, w = 720, h = 1280): string {
+  const key = `bb-bg-${w}x${h}`;
+  make(scene, key, w, h, (c) => {
+    const g = c.createLinearGradient(0, 0, 0, h);
     g.addColorStop(0, '#1b1446'); g.addColorStop(0.5, '#120e30'); g.addColorStop(1, '#0a0820');
-    c.fillStyle = g; c.fillRect(0, 0, 720, 1280);
+    c.fillStyle = g; c.fillRect(0, 0, w, h);
     const rnd = seeded(8);
     for (const col of ['#8b5cff', '#3ea8ff', '#ff79c6', '#5dd65d', '#ffd23f']) {
-      const x = rnd() * 720, y = rnd() * 1280, r = 220 + rnd() * 260;
+      const x = rnd() * w, y = rnd() * h, r = 220 + rnd() * 260;
       const b = c.createRadialGradient(x, y, 0, x, y, r);
       b.addColorStop(0, col + '33'); b.addColorStop(1, col + '00');
-      c.fillStyle = b; c.fillRect(0, 0, 720, 1280);
+      c.fillStyle = b; c.fillRect(0, 0, w, h);
     }
     c.strokeStyle = 'rgba(255,255,255,0.025)'; c.lineWidth = 1;
-    for (let x = 0; x < 720; x += 40) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, 1280); c.stroke(); }
-    for (let y = 0; y < 1280; y += 40) { c.beginPath(); c.moveTo(0, y); c.lineTo(720, y); c.stroke(); }
-    const v = c.createRadialGradient(360, 640, 320, 360, 640, 860);
+    for (let x = 0; x < w; x += 40) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, h); c.stroke(); }
+    for (let y = 0; y < h; y += 40) { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke(); }
+    const v = c.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.45, w / 2, h / 2, Math.max(w, h) * 0.67);
     v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,0.5)');
-    c.fillStyle = v; c.fillRect(0, 0, 720, 1280);
+    c.fillStyle = v; c.fillRect(0, 0, w, h);
   });
+  return key;
 }
 
 /** The board: a frosted-glass slab with recessed cells and a glowing rim. */
 export function makeBoard(scene: Phaser.Scene, n: number, cell: number): string {
-  const pad = 18, size = n * cell + pad * 2, key = 'bb-board';
+  const pad = 18, size = n * cell + pad * 2, key = `bb-board-${cell}`;
   make(scene, key, size + 40, size + 40, (c) => {
     c.translate(20, 20);
     c.save(); c.shadowColor = 'rgba(0,0,0,0.6)'; c.shadowBlur = 26; c.shadowOffsetY = 10;

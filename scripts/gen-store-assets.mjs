@@ -536,6 +536,77 @@ const CARD = {
       await sleep(700);
     }`,
   },
+  // Merge 2048's cards show a board well under way instead of the first two tiles: the stage lays
+  // out a mid-game board through the game's own tile maker (a 1024 in the corner, the run of
+  // colours across it) and makes one real slide.
+  'merge-2048': {
+    stage: `async () => {
+      const p = window.__ayvago.game.scene.getScene('Play');
+      const rows = [[2, 8, 4, 0], [16, 32, 64, 4], [128, 256, 512, 16], [1024, 128, 8, 2]];
+      for (const row of p.grid) for (const tl of row) tl?.obj.destroy();
+      for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) p.grid[r][c] = rows[r][c] ? p.makeTile(r, c, rows[r][c]) : null;
+      p.maxTile = 1024; p.maxTxt.setText('1024'); p.view.setLadder(1024); p.setScore(10528);
+      await new Promise((r) => setTimeout(r, 400));
+      p.move('left');
+      await new Promise((r) => setTimeout(r, 900));
+    }`,
+  },
+  // Hex Merge's cards show a board well under way instead of the empty honeycomb: the stage fills
+  // part of it through the game's own piece maker (the run of colours, a stone, a 6 next to a
+  // pair of 5s) and hands the player a bomb.
+  'hex-merge': {
+    stage: `async () => {
+      const p = window.__ayvago.game.scene.getScene('Play');
+      const vals = [1, 2, 3, 1, 4, 2, 5, 3, 1, 6, 2, 3, 4, 1, 2, 5];
+      p.cells.forEach((c, i) => { if (i % 2 === 0 && i < 32) p.makePiece(i, vals[(i / 2) % vals.length]); });
+      p.makePiece(31, -1);
+      p.best = 6; p.cur = 99; p.drawPiece(p.curC, p.cur); p.updateHud(); p.setScore(4210);
+      await new Promise((r) => setTimeout(r, 600));
+    }`,
+  },
+  // Block Burst's cards show a board well under way with a line about to blast instead of the empty
+  // board: the stage sets blocks through the game's own block maker, leaving one gap a tray piece
+  // fills, and lets the piece land through the game's own placement (the beam sweeps the row).
+  'block-blast': {
+    stage: `async () => {
+      const p = window.__ayvago.game.scene.getScene('Play');
+      const map = ['01.2..40', '33.21..5', '4402.130', '1.5.0...', '..33.24.', '5.10.2.1', '2.4..05.', '..1.3...'];
+      map.forEach((row, r) => [...row].forEach((ch, c) => {
+        if (ch === '.') return;
+        p.board[r][c] = Number(ch); p.tiles[r][c] = p.view.block(r, c, Number(ch), false);
+      }));
+      p.setScore(2380); p.level = 2; p.updateHud();
+      await new Promise((r) => setTimeout(r, 500));
+      // the single block of the tray (or a fresh one) into the third row's gap: the row blasts
+      p.tray.forEach((pc) => pc?.box.destroy());
+      p.tray = [p.makePiece([[0, 0]], 0), p.makePiece([[0, 0], [1, 0], [0, 1]], 1), p.makePiece([[0, 0], [1, 0], [2, 0]], 2)];
+      p.place(p.tray[0], 2, 4);
+      await new Promise((r) => setTimeout(r, 160));
+    }`,
+  },
+  'water-sort': {
+    stage: `async () => {
+      const p = window.__ayvago.game.scene.getScene('Play');
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      // a seven-colour level well under way, a glass tipping its run into the next tube
+      const until = async (f) => { for (let i = 0; i < 100 && !f(); i++) await wait(50); };
+      p.level = 9; p.mult = 3; p.setScore(4260); p.startLevel();
+      await until(() => p.running && !p.busy);
+      p.pointerUsed = true;
+      const T = p.tubes;
+      let mv = null;
+      for (let a = 0; a < T.length && !mv; a++) for (let b = 0; b < T.length && !mv; b++) {
+        if (a === b || !T[a].length || !T[b].length || T[b].length >= 4) continue;
+        if (T[b][T[b].length - 1] === T[a][T[a].length - 1]) mv = [a, b];
+      }
+      if (!mv) for (let a = 0; a < T.length && !mv; a++) if (T[a].length) mv = [a, T.findIndex((t) => !t.length)];
+      p.tap(mv[0]); await wait(250); p.tap(mv[1]);
+      await until(() => Math.abs(p.views[mv[0]].c.rotation) > 1);
+      // hold the pour mid-stream for the capture
+      await wait(180);
+      p.tweens.pauseAll();
+    }`,
+  },
   // Lights Out's cards show a 5 x 5 board of a later level instead of the first 3 x 3 one: the
   // stage builds level 6 through the game's own level setup and lets its bulbs pop in.
   'lights-out': {

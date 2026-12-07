@@ -2,7 +2,7 @@
 slug: water-sort
 title: { en: Water Sort, tr: Su Sıralama }
 engine: phaser
-orientation: portrait
+orientation: adaptive
 structure: endless
 modes: [solo]
 win: none
@@ -35,10 +35,12 @@ multiplier. The run is endless; the aim is a high score.
 
 ## Controls
 
-- **Touch / mouse:** tap a tube to lift it, tap another to pour; tap empty space to put it back. UNDO and
-  + TUBE buttons at the bottom (`games/water-sort/PlayScene.ts:78-87`).
+- **Touch / mouse:** tap a tube to lift it, tap another to pour; tap empty space to put it back. Two
+  round buttons, an undo arrow and a tube with a plus, each with a chip of how many are left: under the
+  tubes in portrait, in the side panel in landscape (`games/water-sort/PlayScene.ts:76-90`).
 - **Keyboard:** arrows / WASD move a yellow frame between tubes, Space / Enter lift and pour, Z / U /
-  Backspace undo, X / T add the extra tube (`PlayScene.ts:88-105`). Esc / P pause.
+  Backspace undo, X / T add the extra tube (`PlayScene.ts:92-108`); the keys show once at the start
+  (`PlayScene.ts:82`) and in the menu's how-to. Esc / P pause.
 - **Gamepad:** house mapping (D-pad frame, A pours, B = X adds the tube).
 
 ## Rules and mechanics
@@ -53,22 +55,22 @@ From `games/water-sort/logic.ts`:
   top or fewer than 1.5 × colours required pours; accept the first a DFS solver (60 000-node budget)
   solves. After 40 failed tries a reverse-pour scramble of the solved state is used, which is always
   solvable.
-- **Par** = `ceil(lower bound × 1.3) + 2` pours (`PlayScene.ts:118`).
-- **Clock** = `colours × max(8, 13 − 0.25 × level) + 15` s (`PlayScene.ts:119`): 53 s on level 1, about
+- **Par** = `ceil(lower bound × 1.3) + 2` pours (`PlayScene.ts:120`).
+- **Clock** = `colours × max(8, 13 − 0.25 × level) + 15` s (`PlayScene.ts:121`): 53 s on level 1, about
   110 s on level 14, 95 s from level 20. Under 10 s it ticks and shows HURRY UP!.
-- **Helps per level:** 3 undos and 1 extra empty tube; both refill every level (`PlayScene.ts:116`).
-- **Stuck** (`PlayScene.ts:357-365`): when no useful pour exists, the game prompts "No moves left! Undo or
+- **Helps per level:** 3 undos and 1 extra empty tube; both refill every level (`PlayScene.ts:118`).
+- **Stuck** (`PlayScene.ts:337-345`): when no useful pour exists, the game prompts "No moves left! Undo or
   add a tube." while a help is left; with none left the run ends.
 
 ## How a round ends
 
-Both endings go through `fail()` → `games/water-sort/PlayScene.ts:474` `endGame({ title, delay: 1100 })`,
+Both endings go through `fail()` → `games/water-sort/PlayScene.ts:463` `endGame({ title, delay: 1100 })`,
 `win` false:
 
-- **Time up:** `PlayScene.ts:505-508` — the level's clock reaches 0; title **TIME'S UP! / SÜRE BİTTİ!**.
-- **Stuck:** `PlayScene.ts:364` — no useful pour, no undos left and the extra tube used; title **STUCK! /
+- **Time up:** `PlayScene.ts:500-503` — the level's clock reaches 0; title **TIME'S UP! / SÜRE BİTTİ!**.
+- **Stuck:** `PlayScene.ts:344` — no useful pour, no undos left and the extra tube used; title **STUCK! /
   SIKIŞTIN!**.
-- **Win:** none; a solved level leads to the next (`levelClear`, `PlayScene.ts:428-467`).
+- **Win:** none; a solved level leads to the next (`levelClear`, `PlayScene.ts:415-454`).
 - **Other:** pause menu RETRY / MENU.
 - **Ads:** no `ads` option in `games/water-sort/main.ts`.
 
@@ -80,7 +82,7 @@ the start. No Easy mode; nothing carries between runs except the best score.
 
 ## Scoring and records
 
-Per cleared level (`PlayScene.ts:428-437`): `(100 + 50 × level + 5 × seconds left + 30 × max(0, par −
+Per cleared level (`PlayScene.ts:415-424`): `(100 + 50 × level + 5 × seconds left + 30 × max(0, par −
 moves)) × multiplier`. The multiplier rises by one (to ×5) after a clean clear (no undo, no extra tube)
 and drops to ×1 after a helped one. The run total is the GHA_END score and the best; higher is better.
 
@@ -90,7 +92,8 @@ Solo only.
 
 ## Content
 
-Generated levels (`logic.ts`, no Phaser, testable in node); tubes, liquid and symbols drawn in `art.ts`.
+Generated levels (`logic.ts`, no Phaser, testable in node); tubes, liquid and symbols drawn in `art.ts`;
+the room, racks, layout and the pour shared by play and the menu in `board.ts`.
 
 ## Session length
 
@@ -99,9 +102,20 @@ time or helps between levels 8 and 16: 5–15 minutes.
 
 ## Presentation
 
-2D, modern style, fixed portrait. Gradient backdrop with rising bubbles, glass tubes with a pouring
-stream, corks popping on finished tubes, bursts and shake on clears, a red flash and tilting tubes on a
-loss, a time bar chip. Sounds from `oga/junkala-sfx` and Kenney interface drops. No platform character.
+2D, modern style, adaptive (`board.ts` `layout()`): portrait 720 × 1280 has the readouts across the top
+(moves · par · multiplier, the time bar), the tubes in one or two rows in the middle and the helps at the
+bottom; landscape 1280 × 720 has the tubes on the left (one row up to seven) and a frosted glass side
+panel on the right with the readouts, the helps and the hints. Gradient backdrop with rising bubbles,
+glass tubes standing in wooden racks, a pouring stream with a splash, corks popping on finished tubes,
+bursts and shake on clears, a red flash and tilting tubes on a loss, a time bar chip. Sounds from
+`oga/junkala-sfx` and Kenney interface drops. No platform character.
+
+**Menu.** The game's own theme (`theme.ts`): Grandstander, glass vials of coloured water for buttons
+(PLAY cyan, the others pink), round flasks for knobs, a glass pipe of coloured water round the screen
+with bubbling orbs in the corners, a frosted glass card with a tube of four colours, and a tube pouring
+into another as the logo's emblem. Behind it the real bench sorts itself (`main.ts` `menuDecor`): a five
+or six colour level opens a third solved and the solver's next pour plays every second; a sorted bench
+deals a new level. The pause and result screens wear the same theme.
 
 ## Open questions and issues
 

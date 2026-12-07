@@ -4,9 +4,9 @@
   "description": { "tr": "Sayılı altıgenleri tahtaya bırak. Aynı sayıdan üç ya da daha fazlası yan yana gelince birleşip bir üst sayıya dönüşür; zincirleme birleşmelerle puanı katla. Tahta dolarsa oyun biter.", "en": "Drop numbered hexes on the board. Three or more equal numbers touching merge into the next number; chain merges multiply your score. The game ends when the board is full." },
   "howTo": { "tr": "Boş altıgene dokun: parçayı bırak. Alttaki parçaya dokun: sıradakiyle değiştir. Klavye: oklar, Boşluk bırak, X değiştir.", "en": "Tap an empty hex to drop the piece. Tap the piece below to swap it with the next one. Keyboard: arrows, Space drops, X swaps." },
   "genres": ["puzzle", "casual", "strategy"],
-  "orientation": "portrait",
+  "orientation": "adaptive",
   "controls": ["touch", "keyboard", "mouse"],
-  "version": "1.0.1",
+  "version": "1.1.0",
   "credits": ["Art and sound effects: Kenney (CC0) — kenney.nl", "Sound effects and music: Juhani Junkala (CC0) — opengameart.org"],
   "platform": { "addedAt": "2026-10-28" }
 }

@@ -11,7 +11,7 @@
 // table runs up the tall screen). The menu offers CAMERA: GOAL | TV in the core's option slot, and
 // C or the camera touch button switches during a match.
 import Phaser from 'phaser';
-import { t, storage, playSfx, isLandscape, keyHelpShown, skinImage, skinTexture, themeText, menuTheme, SKIN_PAD, txt, type KeyHelpRow, type SkinKind, type SkinState } from '@core';
+import { t, storage, playSfx, isLandscape, keyHelpShown, refreshKeyHelp, skinImage, skinTexture, themeText, menuTheme, SKIN_PAD, txt, type KeyHelpRow, type SkinKind, type SkinState } from '@core';
 
 export type CamView = 'goal' | 'tv';
 export const CAM_VIEWS: CamView[] = ['goal', 'tv'];
@@ -99,8 +99,8 @@ export function cameraMenu(scene: Phaser.Scene, x: number, y0: number): void {
     setCamView(v);
     playSfx(scene, 'ui-click');
     show(true);
-    // desktop: the how-to card lists the keys, which follow the camera; draw the menu again
-    if (keyHelpShown(scene)) scene.time.delayedCall(200, () => { if (scene.scene.isActive()) scene.scene.restart(); });
+    // desktop: the how-to card lists the keys, which follow the camera: draw them again in place
+    if (keyHelpShown(scene)) refreshKeyHelp(scene);
   };
   CAM_VIEWS.forEach((v, i) => {
     scene.add.zone(segX(i), y, SEG, H).setInteractive({ useHandCursor: true }).on('pointerup', () => choose(v));

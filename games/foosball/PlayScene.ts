@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import {
   ArcadeScene, t, net, isEasy, upper, hudChip, HUD_ROW_Y, HUD_ROW2_Y, HUD_MARGIN, hudRightEdge, TouchFace, txt,
-  showKeyHelp, quickChat, isModalOpen, type HudChip, type QuickChat,
+  showKeyHelp, refreshKeyHelp, quickChat, isModalOpen, type HudChip, type QuickChat,
 } from '@core';
 import { World3D, THREE } from '@core/three';
 import { Sim, type Pad, type Team, type SimEvent, HW, HL, KICK_MAX } from './sim';
@@ -103,6 +103,8 @@ export class PlayScene extends ArcadeScene {
   cam: CamView = 'goal';
   /** The TV camera's slow pan along the table (z), following the ball. */
   private camPan = 0;
+  /** The TV camera's rise (0 to 1) while the ball is on the near side, under the front wall and rods. */
+  private camNear = 0;
   /** A switch of view glides from the old pose: 1 → 0 over CAM_GLIDE. */
   private camGlide = 0;
   private camFromPos = new THREE.Vector3();
@@ -146,7 +148,7 @@ export class PlayScene extends ArcadeScene {
     this.finished = false;
     this.localTx = 0; this.keyV = 0; this.holdKey = false; this.holdTouch = false; this.tapT = 0; this.shiftQ = 0;
     this.dragId = -1; this.kickId = -1; this.dragMoved = false;
-    this.camShake = 0; this.camPush = 0; this.camPushDir = 0; this.camPan = 0; this.camGlide = 0;
+    this.camShake = 0; this.camPush = 0; this.camPushDir = 0; this.camPan = 0; this.camNear = 0; this.camGlide = 0;
     this.cam = camView();
     this.sndT = {};
     this.sendT = 0; this.remote = { tx: 0, hold: false }; this.remoteRelease = undefined; this.lat = 0.05; this.pingT = 0;
@@ -293,12 +295,12 @@ export class PlayScene extends ArcadeScene {
     const { width, height } = this.scale;
     const land = width > height;
     this.touchUi = !!this.sys.game.device.input.touch;
+    // the camera view, on every device (a click on desktops, as C): under the pause button
+    this.camBtn = new TouchFace(this, width - 58, land ? 168 : 178, { icon: 'camera', radius: 40, depth: 9300 });
     if (this.touchUi) {
       const kx = land ? width - 110 : width - 108, ky = land ? height - 112 : height - 130;
       this.kickBtn = new TouchFace(this, kx, ky, { icon: 'kick', radius: land ? 74 : 80, depth: 9300 });
       this.swapBtn = new TouchFace(this, land ? kx - 150 : kx - 6, land ? ky + 34 : ky - 158, { icon: 'swap', radius: 50, depth: 9300 });
-      // the camera view: under the pause button (top right)
-      this.camBtn = new TouchFace(this, width - 58, land ? 168 : 178, { icon: 'camera', radius: 40, depth: 9300 });
       // the slide track: where the thumb drags, with a knob where the men stand (laid out per view)
       this.track = { g: this.add.graphics().setDepth(9200).setScrollFactor(0), ax: 0, ay: 0, bx: 0, by: 0 };
       this.layoutTrack();
@@ -361,6 +363,8 @@ export class PlayScene extends ArcadeScene {
     this.layoutTrack();
     this.sfx('switch', { volume: 0.4 });
     this.flashLabel(t('camName_' + next));
+    // the first-play key hint, if still up: its slide and rod keys follow the view
+    refreshKeyHelp(this);
     if (this.camBtn) {
       this.camBtn.setHeld(true);
       this.time.delayedCall(140, () => this.camBtn?.setHeld(false));
@@ -733,9 +737,17 @@ export class PlayScene extends ArcadeScene {
       const want = Phaser.Math.Clamp(Phaser.Math.Clamp(b.z, -HL, HL) * panK, -panMax, panMax);
       this.camPan += (want - this.camPan) * (snap ? 1 : Math.min(1, dt * 1.1));
       const [py, px, ly, lx] = this.camTune ?? (land ? [12.5, 11, -1.2, -0.8] : [24, 17, -0.6, -0.5]);
+      // the near side: a ball rolling toward the camera's own touchline would hide under the front
+      // wall and the handles, so the camera rises and looks a little further down, eased in over
+      // the near half (none while the ball is in the far half)
+      const nearWant = Phaser.Math.Clamp((side * Phaser.Math.Clamp(b.x, -HW, HW)) / HW, 0, 1);
+      const nk = nearWant > this.camNear ? 1.6 : 0.9;
+      this.camNear += (nearWant - this.camNear) * (snap ? 1 : Math.min(1, dt * nk));
+      const ne = Phaser.Math.Easing.Sine.InOut(this.camNear);
+      const [riseY, backX, lookX] = land ? [5, 1.2, 1.6] : [6, 1.5, 1.8];
       // across the table the camera only leans a touch toward the ball (the rods' slide shows plainly)
-      pos.set(side * px + jx, py + jy, this.camPan + push * 0.35);
-      look.set(side * lx + this.camLook.x * 0.5, ly, this.camPan + push * 0.6);
+      pos.set(side * (px + ne * backX) + jx, py + ne * riseY + jy, this.camPan + push * 0.35);
+      look.set(side * (lx + ne * lookX) + this.camLook.x * 0.5, ly, this.camPan + push * 0.6);
       lift = 0.06;
     }
     if (this.camGlide > 0) {

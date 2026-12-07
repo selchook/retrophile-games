@@ -168,7 +168,39 @@ export function keyHelpBlock(scene: Phaser.Scene, maxW: number, o: KeyBlockOptio
     c.add(b.obj);
   });
   if (w > maxW) c.setScale(maxW / w);
+  // remembered, so refreshKeyHelp() can draw the same block again when the game's keys change
+  c.setName(BLOCK_NAME).setData(BLOCK_DATA, { maxW, o, base: c.scale });
   return { obj: c, w: Math.min(w, maxW), h: h * Math.min(1, maxW / w) };
+}
+
+const BLOCK_NAME = 'keyHelpBlock', BLOCK_DATA = 'keyHelpBlock';
+
+/**
+ * Draws every key block on a scene again (the menu's how-to card, a pause strip), in place: the
+ * same spot, depth, alpha and fitted scale. For a game whose `keyHelp` changes with a setting on
+ * the menu (Foosball's camera turns which keys slide and which switch rods), so the menu need not
+ * restart. The rows must keep their count (the card round them keeps its size).
+ */
+export function refreshKeyHelp(scene: Phaser.Scene): void {
+  // on the scene or inside a container (showKeyHelp's hint wraps its block in one)
+  const blocks: Phaser.GameObjects.Container[] = [];
+  const walk = (list: Phaser.GameObjects.GameObject[]) => {
+    for (const o of list) {
+      if (o.name === BLOCK_NAME) blocks.push(o as Phaser.GameObjects.Container);
+      else if (o instanceof Phaser.GameObjects.Container) walk(o.list);
+    }
+  };
+  walk(scene.children.list);
+  for (const old of blocks) {
+    const d = old.getData(BLOCK_DATA) as { maxW: number; o: KeyBlockOptions; base: number } | undefined;
+    if (!d) continue;
+    const fresh = keyHelpBlock(scene, d.maxW, d.o).obj;
+    fresh.setPosition(old.x, old.y).setDepth(old.depth).setAlpha(old.alpha).setScrollFactor(old.scrollFactorX, old.scrollFactorY);
+    fresh.setScale((fresh.scale * old.scale) / d.base);
+    const parent = old.parentContainer;
+    if (parent) parent.addAt(fresh, parent.getIndex(old));
+    old.destroy();
+  }
 }
 
 /**

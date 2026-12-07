@@ -1,0 +1,30 @@
+{
+  "id": "wall-race",
+  "title": { "tr": "Duvar Yarışı", "en": "Wall Race" },
+  "description": {
+    "tr": "Bahçedeki ahşap tahtada bir yol bulma yarışı: piyonunla karşı kenara ilk sen ulaş ya da bir çit duvarı koyup rakibinin yolunu uzat. Duvar kimsenin yolunu tamamen kapatamaz, o yüzden her hamle bir bilmece. Bir bota ya da üç bota karşı oyna, ya da bir arkadaşınla çevrimiçi yarış.",
+    "en": "A path-finding race on a wooden garden board: be first to walk your pawn to the far side, or set down a hedge wall to send your rival the long way round. A wall may never shut anyone in, so every move is a small puzzle. Play one computer, three at once, or a friend online."
+  },
+  "howTo": {
+    "tr": "Sırası gelen ya piyonunu bir kare yürütür ya da bir duvar koyar. Parlayan kareye dokun; duvar için duvar düğmesine bas, oluğa dokun, tekrar dokunup döndür ve yerleştir. Klavye: oklar seç, Enter onayla, Q duvar, R döndür, Z geri al.",
+    "en": "On your turn, either walk your pawn one square or place a wall. Tap a glowing square; for a wall, press the wall button, tap a groove, tap again to turn it and place it. Keys: arrows choose, Enter confirms, Q wall, R turn, Z undo."
+  },
+  "genres": ["strategy", "puzzle", "casual"],
+  "orientation": "adaptive",
+  "controls": ["touch", "keyboard"],
+  "multiplayer": true,
+  "version": "1.0.0",
+  "credits": [
+    "3D models: Kenney Mini Characters and Nature Kit (CC0) — kenney.nl",
+    "Sound effects: Kenney Impact, Interface and Foley Sounds (CC0) — kenney.nl; Juhani Junkala (CC0) — opengameart.org",
+    "Music: Juhani Junkala (CC0) — opengameart.org"
+  ],
+  "platform": {
+    "addedAt": "2026-12-07",
+    "scoring": { "maxScore": 2500, "minDurationMs": 8000 },
+    "boards": [
+      { "id": "duel", "title": { "en": "2 Players", "tr": "2 Oyuncu" } },
+      { "id": "four", "title": { "en": "4 Players", "tr": "4 Oyuncu" } }
+    ]
+  }
+}

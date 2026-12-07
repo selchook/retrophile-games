@@ -58,11 +58,13 @@ export function layout(): Layout {
 export class BlastView {
   readonly L = layout();
 
-  constructor(private scene: Phaser.Scene, private depth = 0) {
+  /** `panel` false leaves out the tray and its slots (the menu's backdrop shows the board only). */
+  constructor(private scene: Phaser.Scene, private depth = 0, panel = true) {
     const L = this.L;
     makeFx(scene);
     scene.add.image(0, 0, makeBackdrop(scene, L.sw, L.sh)).setOrigin(0).setDepth(depth - 10);
     scene.add.image(L.left - 38, L.top - 38, makeBoard(scene, N, L.cell)).setOrigin(0).setDepth(depth - 1);
+    if (!panel) return;
     scene.add.image(L.trayX, L.trayY, glass(scene, L.trayW, L.trayH, 28)).setDepth(depth - 1);
     for (const s of L.slots) scene.add.image(s.x, s.y, glass(scene, L.slotW, L.slotH, 22)).setDepth(depth - 1).setAlpha(0.55);
   }

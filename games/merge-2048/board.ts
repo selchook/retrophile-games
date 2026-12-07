@@ -78,10 +78,11 @@ function tileTexture(scene: Phaser.Scene, cell: number): string {
 /**
  * The room behind the board, painted once per orientation: a deep plum gradient with soft blooms
  * in the tiles' colours and a faint grid, the board's plum slab with its empty cells and a violet
- * rim, and in landscape the side panel (a dark glass card with a rainbow of tile colours on top).
+ * rim, and in landscape the side panel (a dark glass card with a rainbow of tile colours on top)
+ * unless `panel` is off (the menu's backdrop shows the board only).
  */
-function room(scene: Phaser.Scene, L: Layout): string {
-  const key = `m2-room-${L.land ? 'l' : 'p'}`;
+function room(scene: Phaser.Scene, L: Layout, panel: boolean): string {
+  const key = `m2-room-${L.land ? 'l' : 'p'}${panel ? '' : '-bare'}`;
   if (scene.textures.exists(key)) return key;
   const tex = scene.textures.createCanvas(key, L.sw, L.sh)!;
   const c = tex.getContext();
@@ -120,7 +121,7 @@ function room(scene: Phaser.Scene, L: Layout): string {
     cg.addColorStop(0, '#332c4a'); cg.addColorStop(1, '#3f3860');
     c.fillStyle = cg; c.beginPath(); c.roundRect(x, y, L.cell, L.cell, 14); c.fill();
   }
-  if (L.land) sidePanel(c, L.col - 180, L.panelTop, 360, L.panelBottom - L.panelTop);
+  if (L.land && panel) sidePanel(c, L.col - 180, L.panelTop, 360, L.panelBottom - L.panelTop);
   tex.refresh();
   return key;
 }
@@ -150,8 +151,9 @@ export class MergeView {
   private readonly tileKey: string;
   private rungs: Phaser.GameObjects.Container[] = [];
 
-  constructor(private scene: Phaser.Scene, depth = 0) {
-    scene.add.image(0, 0, room(scene, this.L)).setOrigin(0).setDepth(depth - 1);
+  /** `panel` false leaves out the landscape side panel (the menu's backdrop: the board only). */
+  constructor(private scene: Phaser.Scene, depth = 0, panel = true) {
+    scene.add.image(0, 0, room(scene, this.L, panel)).setOrigin(0).setDepth(depth - 1);
     this.tileKey = tileTexture(scene, this.L.cell);
     this.layer = scene.add.container(0, 0).setDepth(depth);
   }

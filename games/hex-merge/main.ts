@@ -1,8 +1,8 @@
 import Phaser from 'phaser';
-import { launch, loadAudio, loadSfx, kenney, hudChip, txt, t, type GameMeta } from '@core';
+import { launch, loadAudio, loadSfx, kenney, type GameMeta } from '@core';
 import meta from './game.json';
 import { PlayScene } from './PlayScene';
-import { layout, makeCells, makeHexTextures, drawPiece, groupOf, room, HEX_COLORS, MAXV } from './board';
+import { layout, makeCells, makeHexTextures, drawPiece, groupOf, room, MAXV } from './board';
 import { HEX_THEME } from './theme';
 
 const J = 'oga/junkala-sfx/';
@@ -31,8 +31,8 @@ launch({
     loadAudio(l, 'levelup', J + 'general-sounds/positive-sounds/sfx-sounds-powerup8');
     loadAudio(l, 'move', J + 'general-sounds/menu-sounds/sfx-menu-move4');
   },
-  // the live backdrop: the real honeycomb playing itself, as a round looks in play (the board and
-  // the tray where the Play scene puts them): a bot drops the piece in hand every 0.9 s where it
+  // the live backdrop: the real honeycomb playing itself, as a round looks in play (the board where
+  // the Play scene puts it; no tray or side panel, so nothing reads as menu content): a bot drops the piece in hand every 0.9 s where it
   // merges or builds towards a merge, groups of three merge up the chain, a 7 group goes supernova.
   // It opens mid-game (22 drops played on plain numbers first), clears the board and starts
   // over when only a few hexes are left, and sits under the theme's vignette (depth -100).
@@ -40,21 +40,11 @@ launch({
     const L = layout();
     makeHexTextures(scene, L);
     scene.textures.get('ob').setFilter(Phaser.Textures.FilterMode.NEAREST);
-    scene.add.image(0, 0, room(scene, L, L.land)).setOrigin(0).setDepth(-101);
+    scene.add.image(0, 0, room(scene, L, false)).setOrigin(0).setDepth(-101);
     const cells = makeCells(L);
     for (const c of cells) scene.add.image(c.x, c.y, 'hx-slot').setDepth(-100);
-    const maxChip = L.land ? hudChip(scene, L.col, L.maxY, { align: 'center', label: t('maxTile'), text: '1', color: '#ffd23f', minWidth: 140 }).setDepth(-100) : null;
-    if (L.land) txt(scene, L.nextX, L.nextLabelY, t('nextPiece'), { title: true, size: 14, color: '#aab0d0' }).setDepth(-100);
-    // the tray: landscape in the side panel; the portrait menu leaves it out (its bottom row sits there)
-    const curC = scene.add.container(L.curX, L.curY).setDepth(-99).setVisible(L.land);
-    const nextC = scene.add.container(L.nextX, L.nextY).setDepth(-99).setScale(0.62).setVisible(L.land);
     const deal = (): number => { const r = Math.random() * 96; return r < 40 ? 1 : r < 70 ? 2 : r < 88 ? 3 : 4; };
     let cur = deal(), next = deal(), busy = false;
-    const showTray = (): void => {
-      drawPiece(scene, curC, cur, L); drawPiece(scene, nextC, next, L);
-      const best = Math.max(1, ...cells.map((c) => (c.v > 0 && c.v <= MAXV ? c.v : 0)));
-      maxChip?.setText(String(best)).setTextColor('#' + (HEX_COLORS[best] ?? 0xffd23f).toString(16).padStart(6, '0'));
-    };
     const pieceAt = (i: number, v: number): void => {
       const cell = cells[i];
       cell.v = v;
@@ -118,7 +108,6 @@ launch({
         resolve(i, false, () => undefined);
         cur = next; next = deal();
       }
-      showTray();
     };
     reset();
     scene.time.addEvent({
@@ -137,9 +126,8 @@ launch({
         p.setPosition(cell.x, cell.y - 70).setScale(1.3).setAlpha(0);
         scene.tweens.add({ targets: p, y: cell.y, scale: 1, alpha: 1, duration: 170, ease: 'Quad.easeIn' });
         cur = next; next = deal();
-        showTray();
         busy = true;
-        scene.time.delayedCall(190, () => resolve(i, true, () => { busy = false; showTray(); }));
+        scene.time.delayedCall(190, () => resolve(i, true, () => { busy = false; }));
       },
     });
   },

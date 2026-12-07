@@ -124,7 +124,9 @@ values with a sparkling 2048 tile in each corner, the how-to on a plum board car
 colours along its top, and a 2 × 2 cluster of tiles (2, 16, 128, 2048) behind the logo. The pause
 and result screens and the 2048 screen wear it too. Behind the menu the real board plays itself
 (`main.ts` `menuDecor`): a greedy corner bot (`logic.ts` `botMove`) slides every 0.6 s on the
-Play scene's board, opening mid-game and starting a new board when it locks.
+Play scene's board, opening mid-game and starting a new board when it locks. The backdrop shows the
+board only (`MergeView` with `panel` off): no side panel, chips or ladder, so nothing beside the
+logo and PLAY reads as menu content.
 
 ## Open questions and issues
 

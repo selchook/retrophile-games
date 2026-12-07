@@ -1,4 +1,4 @@
-import { launch, loadAudio, hudChip, t, type GameMeta } from '@core';
+import { launch, loadAudio, type GameMeta } from '@core';
 import meta from './game.json';
 import { PlayScene } from './PlayScene';
 import { MergeView, type TileObj } from './board';
@@ -26,23 +26,14 @@ launch({
     loadAudio(l, 'over', J + 'negative-sounds/sfx-sounds-negative2');
   },
   // the live backdrop: the real board playing itself, as a round looks in play (the board where
-  // the Play scene puts it): a greedy corner bot slides every 0.6 s, tiles merge and new ones pop
+  // the Play scene puts it; no side panel, so nothing reads as menu content): a greedy corner bot slides every 0.6 s, tiles merge and new ones pop
   // in; a locked board waits a moment and a new one starts. It opens mid-game (the bot plays its
   // first moves on plain numbers before anything is drawn) and sits under the theme's vignette.
   menuDecor(scene) {
-    const view = new MergeView(scene, -100);
-    const L = view.L;
-    const maxChip = L.land ? hudChip(scene, L.col, L.maxY, { align: 'center', label: t('maxTile'), text: '2', color: '#ffd23f', minWidth: 150 }).setDepth(-100) : null;
-    if (L.land) hudChip(scene, L.col, L.goalY, { align: 'center', label: t('goal'), text: '2048', color: '#c9a8ff', minWidth: 150 }).setDepth(-100);
-    view.ladder(-100);
+    const view = new MergeView(scene, -100, false);
     let grid: (TileObj | null)[][] = [];
     let wait = 0;
     const values = (): number[][] => grid.map((row) => row.map((x) => x?.v ?? 0));
-    const showMax = (): void => {
-      const max = Math.max(2, ...values().flat());
-      maxChip?.setText(String(max));
-      view.setLadder(max);
-    };
     const spawnIn = (v: number[][]): [number, number] | null => {
       const empty: Array<[number, number]> = [];
       for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (!v[r][c]) empty.push([r, c]);
@@ -65,7 +56,6 @@ launch({
         if (canMove(v)) break;
       }
       grid = v.map((row, r) => row.map((x, c) => (x ? view.makeTile(r, c, x) : null)));
-      showMax();
     };
     reset();
     scene.time.addEvent({
@@ -83,8 +73,7 @@ launch({
           }
           const at = spawnIn(values());
           if (at) { const nt = view.makeTile(at[0], at[1], Math.random() < 0.9 ? 2 : 4); grid[at[0]][at[1]] = nt; view.spawnPop(nt); }
-          showMax();
-        });
+            });
       },
     });
   },

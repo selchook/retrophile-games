@@ -31,22 +31,22 @@ launch({
     loadAudio(l, 'refill', J + 'general-sounds/interactions/sfx-sounds-interaction10');
     loadAudio(l, 'stuck', J + 'general-sounds/negative-sounds/sfx-sounds-negative2');
   },
-  // the live backdrop: the real board playing itself, as a round looks in play (the board and the
-  // tray where the Play scene puts them): a bot lifts a tray piece every 0.8 s and sets it where it
-  // clears the most lines, else where it packs tightest; full lines blast with their beam, an empty
-  // tray deals three new pieces, a board with no room fades and starts over. It opens mid-game and
+  // the live backdrop: the real board playing itself, as a round looks in play (the board where the
+  // Play scene puts it; no tray, so nothing reads as menu content): a bot deals itself three pieces
+  // and drops one every 0.8 s where it clears the most lines, else where it packs tightest; full
+  // lines blast with their beam, a board with no room fades and starts over. It opens mid-game and
   // sits under the theme's vignette (depth -100).
   menuDecor(scene) {
-    const view = new BlastView(scene, -100);
+    const view = new BlastView(scene, -100, false);
     const L = view.L;
     const board: number[][] = Array.from({ length: N }, () => new Array<number>(N).fill(-1));
     const tiles: (Phaser.GameObjects.Image | null)[][] = Array.from({ length: N }, () => new Array<Phaser.GameObjects.Image | null>(N).fill(null));
-    let tray: Array<{ shape: Shape; color: number; box: Phaser.GameObjects.Container } | null> = [null, null, null];
+    let tray: Array<{ shape: Shape; color: number } | null> = [null, null, null];
     let busy = false;
     const deal = (): void => {
-      tray = [0, 1, 2].map((i) => {
+      tray = [0, 1, 2].map(() => {
         const shape = randomShape(3), color = Math.floor(Math.random() * BLOCK_TILES.length);
-        return { shape, color, box: view.piece(shape, color, i) };
+        return { shape, color };
       });
     };
     const settle = (shape: Shape, color: number, r: number, c: number, animate: boolean): void => {
@@ -61,7 +61,6 @@ launch({
     };
     const reset = (): void => {
       for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) { tiles[r][c]?.destroy(); tiles[r][c] = null; board[r][c] = -1; }
-      tray.forEach((t) => t?.box.destroy());
       // open mid-game: a dozen pieces already set
       for (let k = 0; k < 12; k++) {
         const shape = randomShape(3);
@@ -84,10 +83,14 @@ launch({
         const t = tray[pick.i]!;
         tray[pick.i] = null;
         busy = true;
+        // the piece drops onto its spot from just above it
+        const box = view.piece(t.shape, t.color, 0);
+        const x = L.left + pick.c * L.cell, y = L.top + pick.r * L.cell;
+        box.setPosition(x, y - 60).setScale(1).setAlpha(0);
         scene.tweens.add({
-          targets: t.box, x: L.left + pick.c * L.cell, y: L.top + pick.r * L.cell, scale: 1, duration: 280, ease: 'Cubic.easeOut',
+          targets: box, y, alpha: 1, duration: 240, ease: 'Quad.easeIn',
           onComplete: () => {
-            t.box.destroy();
+            box.destroy();
             settle(t.shape, t.color, pick.r, pick.c, true);
             const w = Math.max(...t.shape.map((q) => q[0])) + 1, h = Math.max(...t.shape.map((q) => q[1])) + 1;
             view.ring(L.left + (pick.c + w / 2) * L.cell, L.top + (pick.r + h / 2) * L.cell, t.color, Math.max(w, h));

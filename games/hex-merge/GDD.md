@@ -127,8 +127,9 @@ how-to on a dark honeycomb card with the seven piece colours along its top, and 
 (1 to 6 round a bursting 7) behind the logo; the pause and result screens wear it too. Behind the menu
 the real board plays itself (`main.ts` `menuDecor`): a bot drops the hand piece every 0.9 s where it
 merges or builds towards a merge, merges chain up and 7s go supernova as in play (no stones or bombs);
-it opens mid-game and clears the board when few hexes are left. The portrait menu leaves the tray out,
-clear of its bottom row.
+it opens mid-game and clears the board when few hexes are left. The backdrop shows the board only
+(`room` with `panel` off): no tray, MAX chip or side panel in either orientation, so nothing beside
+the logo and PLAY reads as menu content.
 
 ## Open questions and issues
 

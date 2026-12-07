@@ -70,7 +70,7 @@ Score as many points as possible before the board jams. Over many rounds: beat t
   dims, NO ROOM LEFT! appears and `endGame({ delay: 1400 })` is called at `PlayScene.ts:316` without
   `win`, so the result screen shows the default GAME OVER.
 - **Other:** quitting from the pause menu. There is no timer and no win condition: the game is
-  endless and only ends in a loss. No rewarded ads: the definition (`main.ts:8`) has no `ads`.
+  endless and only ends in a loss. No rewarded ads: the definition (`main.ts:11`) has no `ads`.
 
 ## Progression and difficulty
 
@@ -119,8 +119,10 @@ power-ups, fanfares). Does not use the platform character.
 green block), a row of little blocks in the six colours round the screen with an L piece in each
 corner, the how-to on a frosted glass card, and a little board with a full row blasting in a beam
 behind the logo; the pause and result screens wear it too. Behind the menu the real board plays itself
-(`main.ts` `menuDecor`): a bot (`logic.ts` `botPick`) sets a tray piece every 0.8 s where it clears
-the most lines, else where it packs tightest; it opens mid-game and starts over when nothing fits.
+(`main.ts` `menuDecor`): a bot (`logic.ts` `botPick`) deals itself three pieces and drops one every
+0.8 s where it clears the most lines, else where it packs tightest; it opens mid-game and starts over
+when nothing fits. The backdrop shows the board only (`BlastView` with `panel` off): no tray or slots,
+so nothing beside the logo and PLAY reads as menu content.
 
 ## Open questions and issues
 

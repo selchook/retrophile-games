@@ -157,11 +157,11 @@ function hexPath(c: CanvasRenderingContext2D, x: number, y: number, r: number, f
 /**
  * The room behind the board, painted once per orientation: a deep violet night with nebula blooms
  * in the piece colours, a faint honeycomb and a few stars, a big dark hex plate with a glowing
- * violet rim under the slots, the tray's glass box (`tray`: the portrait menu leaves it out, clear
- * of its bottom row), and in landscape the side panel.
+ * violet rim under the slots, the tray's glass box, and in landscape the side panel. `panel` false
+ * leaves out the tray and the side panel (the menu's backdrop shows the board only).
  */
-export function room(scene: Phaser.Scene, L: Layout, tray = true): string {
-  const key = `hx-room-${L.land ? 'l' : 'p'}${tray ? '' : '-bare'}`;
+export function room(scene: Phaser.Scene, L: Layout, panel = true): string {
+  const key = `hx-room-${L.land ? 'l' : 'p'}${panel ? '' : '-bare'}`;
   if (scene.textures.exists(key)) return key;
   const tex = scene.textures.createCanvas(key, L.sw, L.sh)!;
   const c = tex.getContext();
@@ -208,7 +208,7 @@ export function room(scene: Phaser.Scene, L: Layout, tray = true): string {
   c.setLineDash([4, 10]);
   hexPath(c, L.cx, L.cy, pr - 12, false); c.strokeStyle = 'rgba(62,230,255,0.3)'; c.lineWidth = 2; c.stroke();
   c.setLineDash([]);
-  if (L.land) {
+  if (L.land && panel) {
     const x = L.col - 180, y = L.panelTop, w = 360, h = L.panelBottom - L.panelTop;
     c.save();
     c.shadowColor = 'rgba(0,0,0,0.5)'; c.shadowBlur = 20; c.shadowOffsetY = 8;
@@ -221,7 +221,7 @@ export function room(scene: Phaser.Scene, L: Layout, tray = true): string {
     }
   }
   // the tray: a dark glass box with a violet rim
-  if (!tray) { tex.refresh(); return key; }
+  if (!panel) { tex.refresh(); return key; }
   const tx = L.trayX - L.trayW / 2, ty = L.trayY - L.trayH / 2;
   c.fillStyle = 'rgba(0,0,0,0.45)'; c.beginPath(); c.roundRect(tx, ty, L.trayW, L.trayH, 20); c.fill();
   c.strokeStyle = '#4a3f7a'; c.lineWidth = 4; c.beginPath(); c.roundRect(tx, ty, L.trayW, L.trayH, 20); c.stroke();

@@ -1,24 +1,15 @@
 import Phaser from 'phaser';
-import { ArcadeScene, Button, burst, shake, flash, popup, t, txt, rng, COLORS, hudChip, HudChip, HUD_ROW_Y, HUD_ROW2_Y, HUD_MARGIN } from '@core';
-import { CAP, Tubes, Move, generate, levelSpec, lowerBound, pour, unpour, pourCount, usefulMoves, solved, isDone, top } from './logic';
-import { LIQUIDS, LAYER_H, TUBE_W, TUBE_H, makeTextures, drawGlass, drawLiquid, surfaceY } from './art';
+import {
+  ArcadeScene, TouchFace, burst, shake, flash, t, txt, rng, COLORS, hudChip, HudChip, HUD_MARGIN, showKeyHelp,
+} from '@core';
+import { Tubes, Move, generate, levelSpec, lowerBound, pour, unpour, pourCount, usefulMoves, solved, isDone, top } from './logic';
+import { LIQUIDS, TUBE_W, TUBE_H, makeTextures, surfaceY } from './art';
+import { LIFT, layout, tubeSpots, makeTube, drawTube, drawRoom, Racks, pourTween, splash, type TubeView, type Layout } from './board';
 
-const W = 720;
-/** Width of the time bar in its HUD chip. */
-const BAR_W = 560;
-const LIFT = 40;
 const UNDOS = 3;
 const MAX_MULT = 5;
-
-interface TubeView {
-  c: Phaser.GameObjects.Container;
-  liquid: Phaser.GameObjects.Graphics;
-  syms: Phaser.GameObjects.Image[];
-  cork: Phaser.GameObjects.Rectangle;
-  hx: number;        // home position of the mouth
-  hy: number;
-  done: boolean;
-}
+/** Faces of the two help buttons: a violet undo, a teal extra tube. */
+const UNDO_COLOR = 0x7b4fd8, TUBE_COLOR = 0x2a9d8f;
 
 export class PlayScene extends ArcadeScene {
   private tubes: Tubes = [];
@@ -44,10 +35,16 @@ export class PlayScene extends ArcadeScene {
   private info!: HudChip;
   private timeChip!: HudChip;
   private hint!: Phaser.GameObjects.Text;
+  private multChip: HudChip | null = null;
   private bar!: Phaser.GameObjects.Graphics;
-  private undoBtn!: Button;
-  private tubeBtn!: Button;
+  private undoBtn!: TouchFace;
+  private tubeBtn!: TouchFace;
+  private undoChip!: HudChip;
+  private tubeChip!: HudChip;
+  private racks!: Racks;
   private pointerUsed = false;
+  /** The layout of this run's orientation (board.ts). */
+  L!: Layout;
 
   createGame(): void {
     makeTextures(this);
@@ -59,29 +56,34 @@ export class PlayScene extends ArcadeScene {
     const device = this.sys.game.device;
     this.pointerUsed = !device.os.desktop || device.input.touch;
 
-    // backdrop: soft gradient and rising bubbles
-    const bg = this.add.graphics().setDepth(-10);
-    bg.fillGradientStyle(0x1b1640, 0x1b1640, 0x0a0818, 0x0a0818, 1).fillRect(0, 0, W, 1280);
-    this.add.particles(0, 1300, 'ws-dot', {
-      x: { min: 0, max: W }, speedY: { min: -60, max: -20 }, speedX: { min: -8, max: 8 },
-      scale: { min: 0.2, max: 0.7 }, alpha: { start: 0.18, end: 0 }, lifespan: 16000, frequency: 450,
-      tint: [0x3ee6ff, 0xff4fa3, 0xffd23f],
-    }).setDepth(-9);
+    const L = this.L = layout();
+    // the room, its bubbles and (landscape) the side panel; the racks the tubes stand on
+    drawRoom(this, L, 0);
+    this.racks = new Racks(this, 4);
 
-    // HUD rows 2 and 3: moves, par and multiplier; the time left with its bar
-    this.info = hudChip(this, W / 2, HUD_ROW2_Y, { align: 'center', size: 24 });
-    this.bar = this.add.graphics().setData('chipWidth', BAR_W);
-    this.timeChip = hudChip(this, W / 2, HUD_ROW2_Y + (HUD_ROW2_Y - HUD_ROW_Y), { align: 'center', text: '0s', size: 24, minWidth: W - HUD_MARGIN * 2, items: [this.bar] });
+    // the readouts: moves, par and multiplier, and the time left with its bar (portrait: HUD rows
+    // 2 and 3 across the screen; landscape: stacked at the top of the side panel)
+    this.info = hudChip(this, L.col, L.infoY, { align: 'center', size: 24, minWidth: L.land ? 290 : 0 });
+    this.multChip = L.land ? hudChip(this, L.col, L.multY, { align: 'center', label: t('mult'), text: 'x1', size: 24, color: '#ffd23f', minWidth: 290 }) : null;
+    this.bar = this.add.graphics().setData('chipWidth', L.barW);
+    this.timeChip = hudChip(this, L.col, L.timeY, { align: 'center', text: '0s', size: 24, minWidth: L.land ? 290 : L.sw - HUD_MARGIN * 2, items: [this.bar] });
     this.stream = this.add.graphics().setDepth(30);
     this.cursorMark = this.add.graphics().setDepth(5);
-    this.hint = txt(this, W / 2, 1035, '', { size: 30, color: '#ffd23f', wrap: 660 }).setDepth(60).setAlpha(0);
+    this.hint = txt(this, L.hintX, L.hintY, '', { size: L.hintSize, color: '#ffd23f', wrap: L.hintWrap }).setDepth(60).setAlpha(0);
 
-    this.undoBtn = new Button(this, 200, 1150, '', () => this.undo(), { width: 290, height: 100, size: 24, color: COLORS.purple });
-    this.tubeBtn = new Button(this, 520, 1150, '', () => this.addTube(), { width: 290, height: 100, size: 24, color: 0x2a9d8f });
-    txt(this, W / 2, 1238, t('keysHint'), { size: 22, color: '#9a94b8' }).setDepth(50);
+    // the helps: round touch faces with the game's own art (a curling arrow, a tube with a plus),
+    // each with a chip under it saying how many are left
+    this.undoBtn = this.helpButton(L.undoX, undoArt(this), UNDO_COLOR, () => this.undo());
+    this.tubeBtn = this.helpButton(L.tubeX, tubeArt(this), TUBE_COLOR, () => this.addTube());
+    const chipSize = L.land ? 20 : 24;
+    this.undoChip = hudChip(this, L.undoX, L.chipY, { align: 'center', label: t('undo'), text: '3', size: chipSize, depth: 20 });
+    this.tubeChip = hudChip(this, L.tubeX, L.chipY, { align: 'center', label: t('extraTube'), text: '1', size: chipSize, depth: 20 });
+    // desktop: the keys, once per browser (landscape: under the first level's single row of tubes)
+    showKeyHelp(this, L.land ? { x: L.cx, maxW: 780, bottom: 14 } : { bottom: 12 });
 
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
-      if (p.y > 1080 || (p.x > W - 130 && p.y < 130)) return;   // buttons, pause corner
+      // the helps (portrait: under the tubes; landscape: the side panel) and the pause corner
+      if ((L.land ? p.x > L.col - 175 : p.y > L.helpY - L.faceR - 8) || (p.x > L.sw - 130 && p.y < 130)) return;
       const i = this.tubeAt(p.x, p.y);
       this.pointerUsed = true;
       if (i >= 0) this.tap(i);
@@ -139,58 +141,58 @@ export class PlayScene extends ArcadeScene {
     this.views.forEach((_, i) => this.redraw(i));
   }
 
+  /** A round help button: the face presses while held and acts on release over it. */
+  private helpButton(x: number, art: string, color: number, act: () => void): TouchFace {
+    const L = this.L;
+    const face = new TouchFace(this, x, L.helpY, { texture: art, color, radius: L.faceR, depth: 20 });
+    let held = false;
+    const hold = (v: boolean) => { held = v; face.setHeld(v); };
+    face.disc.setInteractive({ useHandCursor: true });
+    face.disc.on('pointerdown', (_p: Phaser.Input.Pointer, _x: number, _y: number, e: Phaser.Types.Input.EventData) => {
+      e.stopPropagation();
+      hold(true);
+    });
+    face.disc.on('pointerout', () => hold(false));
+    face.disc.on('pointerup', () => {
+      if (!held) return;
+      hold(false);
+      act();
+    });
+    return face;
+  }
+
   private makeView(i: number): TubeView {
-    const c = this.add.container(0, 0).setDepth(10);
-    const liquid = this.add.graphics();
-    const glass = this.add.graphics();
-    drawGlass(glass);
-    const syms: Phaser.GameObjects.Image[] = [];
-    for (let k = 0; k < CAP; k++) syms.push(this.add.image(0, surfaceY(k) - LAYER_H / 2, 'sym-0').setVisible(false));
-    const cork = this.add.rectangle(0, -10, TUBE_W - 6, 22, 0xc58b4e).setStrokeStyle(4, 0x5b3a1e).setVisible(false);
-    c.add([liquid, ...syms, glass, cork]);
-    return { c, liquid, syms, cork, hx: 0, hy: 0, done: isDone(this.tubes[i]) };
+    const v = makeTube(this, 10);
+    v.done = isDone(this.tubes[i]);
+    return v;
   }
 
   /** Places the tubes in one or two rows, centred; animates when the count changes. */
   private layout(animate: boolean): void {
-    const n = this.views.length;
-    const rows = n <= 6 ? 1 : 2;
-    this.perRow = Math.ceil(n / rows);
-    const gap = Math.min(116, 690 / this.perRow);
+    const { perRow, spots } = tubeSpots(this.views.length, this.L);
+    this.perRow = perRow;
     this.views.forEach((v, i) => {
-      const row = Math.floor(i / this.perRow);
-      const inRow = row === rows - 1 ? n - row * this.perRow : this.perRow;
-      const col = i - row * this.perRow;
-      v.hx = W / 2 + (col - (inRow - 1) / 2) * gap;
-      v.hy = rows === 1 ? 470 : 270 + row * 390;
+      v.hx = spots[i].x;
+      v.hy = spots[i].y;
       const y = v.hy - (i === this.selected ? LIFT : 0);
       if (animate) {
         this.tweens.killTweensOf(v.c);
         this.tweens.add({ targets: v.c, x: v.hx, y, rotation: 0, duration: 260, ease: 'Cubic.easeOut' });
       } else v.c.setPosition(v.hx, y).setRotation(0);
     });
+    this.racks.draw(this.views);
     this.drawCursor();
   }
 
-  private redraw(i: number, drain = 0, extra?: { colour: number; amount: number }): void {
-    const v = this.views[i], layers = this.tubes[i];
-    drawLiquid(v.liquid, layers, drain, extra);
-    const shown = Math.round(layers.length - drain);
-    for (let k = 0; k < CAP; k++) {
-      const s = v.syms[k];
-      if (k < shown) s.setTexture(`sym-${layers[k]}`).setVisible(true).setY(surfaceY(k) - LAYER_H / 2);
-      else if (extra && k - layers.length < Math.round(extra.amount) && k >= layers.length) {
-        s.setTexture(`sym-${extra.colour}`).setVisible(true).setY(surfaceY(k) - LAYER_H / 2);
-      } else s.setVisible(false);
-    }
-    v.cork.setVisible(isDone(layers));
+  private redraw(i: number): void {
+    drawTube(this.views[i], this.tubes[i]);
   }
 
   // ---------- input ----------
 
   private tubeAt(x: number, y: number): number {
     const n = this.views.length;
-    const gap = Math.min(116, 690 / this.perRow);
+    const { gap } = tubeSpots(n, this.L);
     for (let i = 0; i < n; i++) {
       const v = this.views[i];
       if (Math.abs(x - v.hx) <= Math.max(gap / 2, 45) && y >= v.hy - LIFT - 50 && y <= v.hy + TUBE_H + 20) return i;
@@ -295,42 +297,20 @@ export class PlayScene extends ArcadeScene {
     this.updateUi();
 
     const src = this.views[a], dst = this.views[b];
-    const side = dst.hx > W / 2 ? -1 : 1;          // the glass leans in from the screen centre
-    const ang = side < 0 ? 1.2 : -1.2;
-    const mouthX = dst.hx + side * 16, mouthY = dst.hy - 64;
-    src.c.setDepth(20);
-    this.tweens.killTweensOf(src.c);
     // draw the layers being poured from the old contents while the model already moved on
     const srcModel = this.tubes[a];
     this.tubes[a] = before;
     this.tubes[b] = tgtBefore;
-    this.tweens.add({
-      targets: src.c, x: mouthX, y: mouthY, rotation: ang, duration: 170, ease: 'Sine.easeOut',
-      onComplete: () => {
-        this.sfxAt(rng.pick(['pour1', 'pour2', 'pour3']), dst.hx, { volume: 0.7 });
-        const p = { v: 0 };
-        this.tweens.add({
-          targets: p, v: 1, duration: 140 + m.n * 110, ease: 'Sine.easeInOut',
-          onUpdate: () => {
-            const amt = p.v * m.n;
-            this.redraw(a, amt);
-            this.redraw(b, 0, { colour, amount: amt });
-            const surf = dst.hy + surfaceY(tgtBefore.length + amt);
-            this.stream.clear().fillStyle(LIQUIDS[colour], 1).fillRect(dst.hx - 5, mouthY + 4, 10, Math.max(0, surf - mouthY - 4));
-          },
-          onComplete: () => {
-            this.stream.clear();
-            this.tubes[a] = srcModel;
-            this.tubes[b] = tgtBefore.concat(Array(m.n).fill(colour));
-            this.redraw(a); this.redraw(b);
-            burst(this, dst.hx, dst.hy + surfaceY(this.tubes[b].length), LIQUIDS[colour], 8, 140);
-            this.tweens.add({
-              targets: src.c, x: src.hx, y: src.hy, rotation: 0, duration: 170, ease: 'Sine.easeIn',
-              onComplete: () => src.c.setDepth(10),
-            });
-            this.afterPour(b);
-          },
-        });
+    pourTween(this, this.L, src, dst, this.stream, before, tgtBefore, colour, m.n, {
+      onStream: () => this.sfxAt(rng.pick(['pour1', 'pour2', 'pour3']), dst.hx, { volume: 0.7 }),
+      onFilled: () => {
+        this.tubes[a] = srcModel;
+        this.tubes[b] = tgtBefore.concat(Array(m.n).fill(colour));
+        this.redraw(a); this.redraw(b);
+        const y = dst.hy + surfaceY(this.tubes[b].length);
+        burst(this, dst.hx, y, LIQUIDS[colour], 8, 140);
+        splash(this, dst.hx, y, colour, 31);
+        this.afterPour(b);
       },
     });
   }
@@ -382,7 +362,7 @@ export class PlayScene extends ArcadeScene {
     if (this.busy || !this.running || this.isOver) return;
     if (!this.history.length || this.undos <= 0) {
       this.sfx('error', { volume: 0.4 });
-      this.tweens.add({ targets: this.undoBtn, x: { from: 192, to: 208 }, duration: 50, yoyo: true, repeat: 2, onComplete: () => this.undoBtn.setX(200) });
+      this.nudge(this.undoBtn);
       return;
     }
     if (this.selected >= 0) this.deselect(true);
@@ -403,6 +383,7 @@ export class PlayScene extends ArcadeScene {
     if (this.busy || !this.running || this.isOver) return;
     if (this.extraUsed) {
       this.sfx('error', { volume: 0.4 });
+      this.nudge(this.tubeBtn);
       return;
     }
     if (this.selected >= 0) this.deselect(true);
@@ -420,6 +401,13 @@ export class PlayScene extends ArcadeScene {
     flash(this, 0x3ee6ff, 120, 0.2);
     this.updateUi();
     this.hideHint();
+  }
+
+  /** A short side-to-side shake of a help that is used up. */
+  private nudge(face: TouchFace): void {
+    const x = face === this.undoBtn ? this.L.undoX : this.L.tubeX;
+    this.tweens.killTweensOf(face.root);
+    this.tweens.add({ targets: face.root, x: { from: x - 8, to: x + 8 }, duration: 50, yoyo: true, repeat: 2, onComplete: () => face.root.setX(x) });
   }
 
   // ---------- results ----------
@@ -441,13 +429,14 @@ export class PlayScene extends ArcadeScene {
         if (this.tubes[this.views.indexOf(v)].length) burst(this, v.hx, v.hy + 60, [0xffd23f, 0xffffff, 0x3ee6ff, 0xff4fa3], 18, 380);
         this.tweens.add({ targets: v.c, y: v.hy - 30, duration: 160, yoyo: true, ease: 'Sine.easeOut' });
       }
-      this.addScore(gained, W / 2, 640);
+      const L = this.L;
+      this.addScore(gained, L.bannerX, L.bannerY + 40);
       const lines = [t('levelClear'), `+${gained}`];
       if (fewBonus) lines.push(t('fewMoves', { n: fewBonus }));
       if (timeBonus) lines.push(t('timeBonus', { n: timeBonus }));
       if (clean) lines.push(t('clean', { n: nextMult }));
-      const banner = txt(this, W / 2, 600, lines.join('\n'), { title: true, size: 26, color: '#5dff7a', strokeThickness: 8 }).setDepth(80).setScale(0.3);
-      const panel = this.add.rectangle(W / 2, 600, 680, banner.height + 50, 0x0a0818, 0.85).setStrokeStyle(4, 0x5dff7a).setDepth(79).setScale(0.3);
+      const banner = txt(this, L.bannerX, L.bannerY, lines.join('\n'), { title: true, size: 26, color: '#5dff7a', strokeThickness: 8 }).setDepth(80).setScale(0.3);
+      const panel = clearPanel(this, L.bannerX, L.bannerY, L.bannerW, banner.height + 50).setDepth(79).setScale(0.3);
       this.tweens.add({ targets: [banner, panel], scale: 1, duration: 260, ease: 'Back.easeOut' });
       this.tweens.add({ targets: [banner, panel], alpha: 0, delay: 1500, duration: 300, onComplete: () => { banner.destroy(); panel.destroy(); } });
     });
@@ -475,14 +464,20 @@ export class PlayScene extends ArcadeScene {
   }
 
   private updateUi(): void {
-    this.info.setText(`${t('moves')} ${this.moves}  ·  ${t('par')} ${this.par}  ·  ${t('mult')} x${this.mult}`);
-    this.undoBtn.setText(`${t('undo')} ${this.undos}`).setAlpha(this.undos > 0 ? 1 : 0.45);
-    this.tubeBtn.setText(this.extraUsed ? t('used') : t('addTube')).setAlpha(this.extraUsed ? 0.45 : 1);
+    const counts = `${t('moves')} ${this.moves}  ·  ${t('par')} ${this.par}`;
+    if (this.multChip) {
+      this.info.setText(counts);
+      this.multChip.setText(`x${this.mult}`);
+    } else this.info.setText(`${counts}  ·  ${t('mult')} x${this.mult}`);
+    this.undoBtn.setAvailable(this.undos > 0);
+    this.tubeBtn.setAvailable(!this.extraUsed);
+    this.undoChip.setText(String(this.undos)).setTextColor(this.undos > 0 ? '#ffffff' : '#8a84a8');
+    this.tubeChip.setText(this.extraUsed ? '0' : '1').setTextColor(this.extraUsed ? '#8a84a8' : '#ffffff');
     this.drawBar();
   }
 
   private drawBar(): void {
-    const g = this.bar;
+    const g = this.bar, BAR_W = this.L.barW;
     const k = Phaser.Math.Clamp(this.timeLeft / this.timeTotal, 0, 1);
     const low = this.timeLeft < 10;
     g.clear();
@@ -508,4 +503,44 @@ export class PlayScene extends ArcadeScene {
       this.fail(t('timeUp'));
     }
   }
+}
+
+/** The level-clear banner's card: dark frosted glass with a green rim. */
+function clearPanel(scene: Phaser.Scene, x: number, y: number, w: number, h: number): Phaser.GameObjects.Graphics {
+  const g = scene.add.graphics({ x, y });
+  g.fillStyle(0x0a0818, 0.88).fillRoundedRect(-w / 2, -h / 2, w, h, 24);
+  g.lineStyle(4, 0x5dff7a, 1).strokeRoundedRect(-w / 2, -h / 2, w, h, 24);
+  return g;
+}
+
+/** The undo button's art: a white arrow curling back to the left. */
+function undoArt(scene: Phaser.Scene): string {
+  const key = 'ws-undo';
+  if (scene.textures.exists(key)) return key;
+  const tex = scene.textures.createCanvas(key, 96, 96)!;
+  const c = tex.getContext();
+  c.strokeStyle = '#ffffff'; c.fillStyle = '#ffffff'; c.lineWidth = 12; c.lineCap = 'round'; c.lineJoin = 'round';
+  c.beginPath(); c.moveTo(42, 28); c.lineTo(54, 28); c.arc(54, 54, 26, -Math.PI / 2, Math.PI * 0.72, false); c.stroke();
+  c.beginPath(); c.moveTo(12, 28); c.lineTo(42, 8); c.lineTo(42, 48); c.closePath(); c.fill();
+  tex.refresh();
+  return key;
+}
+
+/** The extra-tube button's art: an empty white test tube with a plus beside it. */
+function tubeArt(scene: Phaser.Scene): string {
+  const key = 'ws-addtube';
+  if (scene.textures.exists(key)) return key;
+  const tex = scene.textures.createCanvas(key, 96, 96)!;
+  const c = tex.getContext();
+  c.strokeStyle = '#ffffff'; c.fillStyle = '#ffffff'; c.lineWidth = 8; c.lineCap = 'round'; c.lineJoin = 'round';
+  // the tube: a lip, straight sides, a round bottom
+  c.beginPath(); c.moveTo(22, 14); c.lineTo(22, 70); c.arc(36, 70, 14, Math.PI, 0, true); c.lineTo(50, 14); c.stroke();
+  c.beginPath(); c.moveTo(14, 12); c.lineTo(58, 12); c.stroke();
+  // a little water in it
+  c.beginPath(); c.moveTo(26, 56); c.lineTo(46, 56); c.lineTo(46, 70); c.arc(36, 70, 10, 0, Math.PI, false); c.closePath(); c.fill();
+  // the plus
+  c.lineWidth = 9;
+  c.beginPath(); c.moveTo(76, 26); c.lineTo(76, 54); c.moveTo(62, 40); c.lineTo(90, 40); c.stroke();
+  tex.refresh();
+  return key;
 }

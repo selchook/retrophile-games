@@ -506,6 +506,29 @@ const CARD = {
       await new Promise((r) => setTimeout(r, 160));
     }`,
   },
+  'water-sort': {
+    stage: `async () => {
+      const p = window.__ayvago.game.scene.getScene('Play');
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      // a seven-colour level well under way, a glass tipping its run into the next tube
+      const until = async (f) => { for (let i = 0; i < 100 && !f(); i++) await wait(50); };
+      p.level = 9; p.mult = 3; p.setScore(4260); p.startLevel();
+      await until(() => p.running && !p.busy);
+      p.pointerUsed = true;
+      const T = p.tubes;
+      let mv = null;
+      for (let a = 0; a < T.length && !mv; a++) for (let b = 0; b < T.length && !mv; b++) {
+        if (a === b || !T[a].length || !T[b].length || T[b].length >= 4) continue;
+        if (T[b][T[b].length - 1] === T[a][T[a].length - 1]) mv = [a, b];
+      }
+      if (!mv) for (let a = 0; a < T.length && !mv; a++) if (T[a].length) mv = [a, T.findIndex((t) => !t.length)];
+      p.tap(mv[0]); await wait(250); p.tap(mv[1]);
+      await until(() => Math.abs(p.views[mv[0]].c.rotation) > 1);
+      // hold the pour mid-stream for the capture
+      await wait(180);
+      p.tweens.pauseAll();
+    }`,
+  },
   // Lights Out's cards show a 5 x 5 board of a later level instead of the first 3 x 3 one: the
   // stage builds level 6 through the game's own level setup and lets its bulbs pop in.
   'lights-out': {

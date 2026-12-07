@@ -1,60 +1,14 @@
 import Phaser from 'phaser';
-import { ArcadeScene, burst, shake, popup, txt, t, rng, hudChip, HudChip, HUD_ROW2_Y } from '@core';
+import { ArcadeScene, TouchFace, burst, shake, popup, txt, t, rng, hudChip, HudChip, HUD_ROW2_Y, showKeyHelp } from '@core';
+import { layout, makeCells, makeHexTextures, drawPiece, groupOf, room, HEX_COLORS, MAXV, BOMB, STONE, type HexCell, type Layout } from './board';
 
-const SIZE = 60;                     // hex circumradius
-const SQ3 = Math.sqrt(3);
-const RADIUS = 3;                    // board radius in hexes (37 cells)
-const CX = 360;
-const CY = 590;
-const MAXV = 7;
-const BOMB = 99;
-const STONE = -1;
-const TRAY_Y = 1100;
-const CUR_X = 290;
-const NEXT_X = 500;
-export const HEX_COLORS: Record<number, number> = {
-  1: 0x3ee6ff, 2: 0x5dff7a, 3: 0xffd23f, 4: 0xffa53a, 5: 0xec3013, 6: 0xff4fa3, 7: 0x8b5cff, [BOMB]: 0x2a2a3a,
-};
-const AXIAL_DIRS: Array<[number, number]> = [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]];
-
-function hexPoints(r: number, cx: number, cy: number): Phaser.Math.Vector2[] {
-  const pts: Phaser.Math.Vector2[] = [];
-  for (let k = 0; k < 6; k++) {
-    const a = (Math.PI / 3) * k;
-    pts.push(new Phaser.Math.Vector2(cx + r * Math.cos(a), cy + r * Math.sin(a)));
-  }
-  return pts;
-}
-
-/** Flat-top hex textures: tintable tile, empty slot and stone. */
-export function makeHexTextures(scene: Phaser.Scene): void {
-  if (scene.textures.exists('hx-tile')) return;
-  const W = SIZE * 2, H = Math.ceil(SQ3 * SIZE) + 6;
-  const g = scene.make.graphics({ x: 0, y: 0 }, false);
-  g.fillStyle(0x000000, 0.5).fillPoints(hexPoints(SIZE - 3, SIZE, H / 2 + 4), true);
-  g.fillStyle(0x6e6e6e).fillPoints(hexPoints(SIZE - 3, SIZE, H / 2), true);
-  g.fillStyle(0xffffff).fillPoints(hexPoints(SIZE - 9, SIZE, H / 2 - 1), true);
-  g.fillStyle(0xcfcfcf).fillPoints(hexPoints(SIZE - 22, SIZE, H / 2 + 2), true);
-  g.fillStyle(0xffffff, 0.8).fillRect(SIZE - 22, H / 2 - SIZE * 0.68, 44, 5);
-  g.generateTexture('hx-tile', W, H);
-  g.clear();
-  g.fillStyle(0x000000, 0.45).fillPoints(hexPoints(SIZE - 4, SIZE, H / 2), true);
-  g.lineStyle(3, 0x4a3f7a, 1).strokePoints(hexPoints(SIZE - 6, SIZE, H / 2), true);
-  g.generateTexture('hx-slot', W, H);
-  g.clear();
-  g.fillStyle(0x000000, 0.5).fillPoints(hexPoints(SIZE - 3, SIZE, H / 2 + 4), true);
-  g.fillStyle(0x4f4a58).fillPoints(hexPoints(SIZE - 3, SIZE, H / 2), true);
-  g.fillStyle(0x6d6878).fillPoints(hexPoints(SIZE - 12, SIZE, H / 2 - 2), true);
-  g.fillStyle(0x3a3642);
-  g.fillCircle(SIZE - 18, H / 2 - 10, 7).fillCircle(SIZE + 16, H / 2 + 8, 9).fillCircle(SIZE + 4, H / 2 - 22, 4).fillCircle(SIZE - 10, H / 2 + 20, 5);
-  g.generateTexture('hx-stone', W, H);
-  g.destroy();
-}
-
-interface HexCell { q: number; r: number; x: number; y: number; v: number; piece: Phaser.GameObjects.Container | null; nb: number[] }
+export { HEX_COLORS, makeHexTextures } from './board';
 
 export class PlayScene extends ArcadeScene {
   private cells: HexCell[] = [];
+  /** The layout for this run's orientation (board.ts). */
+  private L!: Layout;
+  private swapBtn!: TouchFace;
   private cur = 1;
   private next = 1;
   private curC!: Phaser.GameObjects.Container;
@@ -74,19 +28,16 @@ export class PlayScene extends ArcadeScene {
   private over = false;
 
   createGame(): void {
-    makeHexTextures(this);
+    const L = this.L = layout();
+    makeHexTextures(this, L);
     this.lowWarned = false;
     this.textures.get('ob').setFilter(Phaser.Textures.FilterMode.NEAREST);
-    this.cells = []; this.swapUsed = false; this.locked = false; this.placed = 0; this.level = 1; this.best = 1;
+    this.swapUsed = false; this.locked = false; this.placed = 0; this.level = 1; this.best = 1;
     this.showCursor = false; this.over = false;
 
-    for (let q = -RADIUS; q <= RADIUS; q++) for (let r = -RADIUS; r <= RADIUS; r++) {
-      if (Math.abs(q + r) > RADIUS) continue;
-      this.cells.push({ q, r, x: CX + 1.5 * SIZE * q, y: CY + SQ3 * SIZE * (r + q / 2), v: 0, piece: null, nb: [] });
-    }
-    for (const c of this.cells) {
-      c.nb = AXIAL_DIRS.map(([dq, dr]) => this.cells.findIndex((o) => o.q === c.q + dq && o.r === c.r + dr)).filter((i) => i >= 0);
-    }
+    // the room, the board's plate and the tray box (board.ts), then the 37 slots
+    this.add.image(0, 0, room(this, L)).setOrigin(0).setDepth(-10);
+    this.cells = makeCells(L);
     this.cells.forEach((c, i) => {
       const s = this.add.image(c.x, c.y, 'hx-slot').setScale(0);
       this.tweens.add({ targets: s, scale: 1, duration: 300, delay: i * 14, ease: 'Back.easeOut' });
@@ -94,25 +45,29 @@ export class PlayScene extends ArcadeScene {
     this.cursor = this.cells.findIndex((c) => c.q === 0 && c.r === 0);
     this.cursorImg = this.add.image(0, 0, 'hx-slot').setTint(0xffd23f).setScale(1.08).setDepth(8).setVisible(false).setBlendMode(Phaser.BlendModes.ADD);
 
-    // the biggest tile so far, in a chip on the second HUD row
-    this.maxChip = hudChip(this, 360, HUD_ROW2_Y, { align: 'center', label: t('maxTile'), text: '1', color: '#ffd23f', minWidth: 140 });
-    // tray
-    const tray = this.add.graphics();
-    tray.fillStyle(0x000000, 0.45).fillRoundedRect(150, TRAY_Y - 80, 420, 160, 20);
-    tray.lineStyle(4, 0x4a3f7a, 1).strokeRoundedRect(150, TRAY_Y - 80, 420, 160, 20);
-    txt(this, NEXT_X, TRAY_Y - 58, t('nextPiece'), { title: true, size: 14, color: '#aab0d0' });
-    this.hintText = txt(this, 360, TRAY_Y + 118, t('swap'), { title: true, size: 16, color: '#ff4fa3' });
+    // the biggest tile so far, in a chip: portrait on the second HUD row, landscape in the side panel
+    this.maxChip = hudChip(this, L.col, L.land ? L.maxY : HUD_ROW2_Y, { align: 'center', label: t('maxTile'), text: '1', color: '#ffd23f', minWidth: 140 });
+    // tray: the piece in hand, the next one, the swap button (the house SWAP icon) and the bomb's hint
+    txt(this, L.nextX, L.nextLabelY, t('nextPiece'), { title: true, size: 14, color: '#aab0d0' });
+    this.hintText = txt(this, L.col, L.hintY, '', { title: true, size: 16, color: '#ff4fa3', wrap: L.land ? 320 : 640 });
+    this.swapBtn = new TouchFace(this, L.swapX, L.swapY, { icon: 'swap', radius: L.land ? 40 : 44, depth: 20 });
     this.cur = this.gen(); this.next = this.gen();
-    this.curC = this.add.container(CUR_X, TRAY_Y).setDepth(6);
-    this.nextC = this.add.container(NEXT_X, TRAY_Y + 10).setDepth(6).setScale(0.62);
+    this.curC = this.add.container(L.curX, L.curY).setDepth(6);
+    this.nextC = this.add.container(L.nextX, L.nextY).setDepth(6).setScale(0.62);
     this.drawPiece(this.curC, this.cur);
     this.drawPiece(this.nextC, this.next);
-    this.tweens.add({ targets: this.curC, y: TRAY_Y - 6, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    this.tweens.add({ targets: this.curC, y: L.curY - 6, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    // desktop: the keys, once per browser (landscape: at the foot of the side panel)
+    showKeyHelp(this, L.land ? { x: L.col, maxW: 360, bottom: 14 } : { bottom: 8 });
 
-    this.input.on('pointerdown', (p: Phaser.Input.Pointer) => { this.downX = p.x; this.downY = p.y; });
+    this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
+      this.downX = p.x; this.downY = p.y;
+      if (this.swapBtn.contains(p.x, p.y)) this.swapBtn.setHeld(true);
+    });
     this.input.on('pointerup', (p: Phaser.Input.Pointer) => {
+      this.swapBtn.setHeld(false);
       if (Phaser.Math.Distance.Between(p.x, p.y, this.downX, this.downY) > 30) return;
-      if (Phaser.Math.Distance.Between(p.x, p.y, CUR_X, TRAY_Y) < 70 || Phaser.Math.Distance.Between(p.x, p.y, NEXT_X, TRAY_Y) < 60) { this.swap(); return; }
+      if (this.swapBtn.contains(p.x, p.y) || Phaser.Math.Distance.Between(p.x, p.y, L.curX, L.curY) < 70 || Phaser.Math.Distance.Between(p.x, p.y, L.nextX, L.nextY) < 60) { this.swap(); return; }
       const i = this.cellAt(p.x, p.y);
       if (i < 0) return;
       this.showCursor = false; this.cursorImg.setVisible(false); this.cursor = i;
@@ -136,11 +91,7 @@ export class PlayScene extends ArcadeScene {
   }
 
   private drawPiece(c: Phaser.GameObjects.Container, v: number): void {
-    c.removeAll(true);
-    if (v === STONE) { c.add(this.add.image(0, 0, 'hx-stone')); return; }
-    c.add(this.add.image(0, 0, 'hx-tile').setTint(HEX_COLORS[v]));
-    if (v === BOMB) c.add(this.add.image(0, 0, 'ob', 477).setScale(3.6));
-    else c.add(this.add.text(0, 2, String(v), { fontFamily: '"Press Start 2P", monospace', fontSize: '34px', color: '#ffffff', stroke: '#000000', strokeThickness: 7 }).setOrigin(0.5));
+    drawPiece(this, c, v, this.L);
   }
 
   private makePiece(i: number, v: number): Phaser.GameObjects.Container {
@@ -164,7 +115,7 @@ export class PlayScene extends ArcadeScene {
   }
 
   private cellAt(px: number, py: number): number {
-    let best = -1, bd = SIZE * 0.92;
+    let best = -1, bd = this.L.size * 0.92;
     this.cells.forEach((c, i) => {
       const d = Phaser.Math.Distance.Between(px, py, c.x, c.y);
       if (d < bd) { bd = d; best = i; }
@@ -179,7 +130,7 @@ export class PlayScene extends ArcadeScene {
 
   private swap(): void {
     if (this.locked || this.over) return;
-    if (this.swapUsed) { this.sfx('nope', { volume: 0.4 }); this.tweens.add({ targets: this.hintText, x: 368, duration: 40, yoyo: true, repeat: 2 }); return; }
+    if (this.swapUsed) { this.sfx('nope', { volume: 0.4 }); this.tweens.add({ targets: this.swapBtn.root, x: this.L.swapX + 8, duration: 40, yoyo: true, repeat: 2 }); return; }
     this.swapUsed = true;
     [this.cur, this.next] = [this.next, this.cur];
     this.drawPiece(this.curC, this.cur);
@@ -212,14 +163,7 @@ export class PlayScene extends ArcadeScene {
   }
 
   private group(i: number): number[] {
-    const v = this.cells[i].v;
-    const seen = new Set([i]);
-    const q = [i];
-    while (q.length) {
-      const c = q.pop()!;
-      for (const n of this.cells[c].nb) if (!seen.has(n) && this.cells[n].v === v) { seen.add(n); q.push(n); }
-    }
-    return [...seen];
+    return groupOf(this.cells, i);
   }
 
   private resolve(i: number, chain: number): void {
@@ -252,7 +196,7 @@ export class PlayScene extends ArcadeScene {
       this.sfxAt(chain > 1 ? 'chain' : 'merge', cell.x, { volume: 0.55, detune: (nv - 2) * 120 + (chain - 1) * 100, exact: true });
       this.addScore(pts, cell.x, cell.y - 50);
       if (chain > 1) {
-        popup(this, CX, CY - 380, `${t('chain')} x${chain}`, '#ff4fa3', 26);
+        popup(this, this.msgX(), this.L.msgY, `${t('chain')} x${chain}`, '#ff4fa3', 26);
         shake(this, 0.004 * chain, 140);
       }
       if (nv > this.best) { this.best = nv; this.updateHud(); this.tweens.add({ targets: this.maxChip, scale: { from: 1.3, to: 1 }, duration: 300, ease: 'Back.easeOut' }); }
@@ -271,7 +215,7 @@ export class PlayScene extends ArcadeScene {
     shake(this, 0.025, 450);
     softFlash(this, HEX_COLORS[MAXV], 0.4);
     for (let k = 0; k < 5; k++) this.time.delayedCall(k * 90, () => burst(this, cell.x + rng.int(-80, 80), cell.y + rng.int(-80, 80), [0x8b5cff, 0xff4fa3, 0xffd23f, 0xffffff], 30, 460));
-    popup(this, CX, CY - 380, t('nova'), '#8b5cff', 30);
+    popup(this, this.msgX(), this.L.msgY, t('nova'), '#8b5cff', 30);
     this.addScore(pts, cell.x, cell.y - 40);
     this.time.delayedCall(area.size * 25 + 250, () => this.finishTurn());
   }
@@ -311,7 +255,7 @@ export class PlayScene extends ArcadeScene {
   private levelUp(): void {
     this.level++;
     this.sfx('levelup', { volume: 0.6 });
-    popup(this, CX, CY - 380, `${t('level')} ${this.level}`, '#3ee6ff', 28);
+    popup(this, this.msgX(), this.L.msgY, `${t('level')} ${this.level}`, '#3ee6ff', 28);
     if (this.level < 3) return;
     const empty = this.cells.map((c, i) => (c.v === 0 ? i : -1)).filter((i) => i >= 0);
     if (empty.length < 6) return;
@@ -323,7 +267,7 @@ export class PlayScene extends ArcadeScene {
       targets: p, y: cell.y, alpha: 1, duration: 420, ease: 'Bounce.easeOut', delay: 300,
       onComplete: () => { this.sfxAt('stone', cell.x, { volume: 0.6 }); shake(this, 0.01, 160); burst(this, cell.x, cell.y + 30, [0x6d6878, 0x3a3642], 12, 200); },
     });
-    this.time.delayedCall(300, () => popup(this, CX, CY - 330, t('stoneWarn'), '#aab0d0', 20));
+    this.time.delayedCall(300, () => popup(this, this.msgX(), this.L.msg2Y, t('stoneWarn'), '#aab0d0', 20));
   }
 
   private checkOver(): void {
@@ -335,8 +279,8 @@ export class PlayScene extends ArcadeScene {
     this.sfx('full', { volume: 0.6 });
     shake(this, 0.02, 400);
     this.cells.forEach((c, k) => this.time.delayedCall(k * 30, () => c.piece?.list.forEach((o) => (o as Phaser.GameObjects.Image).setTint?.(0x555566))));
-    const band = this.add.rectangle(360, CY, 720, 130, 0x000000, 0.8).setDepth(40);
-    const msg = txt(this, 360, CY, t('boardFull'), { title: true, size: 38, color: '#ec3013' }).setDepth(41).setScale(0);
+    const band = this.add.rectangle(this.L.cx, this.L.cy, this.L.land ? 700 : 720, 130, 0x000000, 0.8).setDepth(40);
+    const msg = txt(this, this.L.cx, this.L.cy, t('boardFull'), { title: true, size: 38, color: '#ec3013' }).setDepth(41).setScale(0);
     this.tweens.add({ targets: msg, scale: 1, duration: 400, ease: 'Back.easeOut' });
     void band;
     this.endGame({ delay: 1800, title: t('boardFull') });
@@ -379,11 +323,13 @@ export class PlayScene extends ArcadeScene {
   private updateHud(): void {
     this.hud.setLevel(this.level);
     this.maxChip?.setText(this.best).setTextColor('#' + (HEX_COLORS[this.best] ?? 0xffd23f).toString(16).padStart(6, '0'));
-    if (this.hintText) {
-      const bombNow = this.cur === BOMB;
-      this.hintText.setText(bombNow ? t('bombHint') : t('swap')).setAlpha(this.swapUsed && !bombNow ? 0.35 : 1);
-    }
+    // the bomb's hint while a bomb is in hand; the swap button dims once the swap is used
+    this.hintText?.setText(this.cur === BOMB ? t('bombHint') : '');
+    this.swapBtn?.setAvailable(!this.swapUsed);
   }
+
+  /** Where the round's messages pop: over the board (portrait) or at the top of the side panel. */
+  private msgX(): number { return this.L.land ? this.L.col : this.L.cx; }
 }
 
 /** Semi-transparent screen flash (the camera flash starts fully opaque). */

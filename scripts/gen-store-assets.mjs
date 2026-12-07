@@ -473,6 +473,19 @@ const CARD = {
       await new Promise((r) => setTimeout(r, 900));
     }`,
   },
+  // Hex Merge's cards show a board well under way instead of the empty honeycomb: the stage fills
+  // part of it through the game's own piece maker (the run of colours, a stone, a 6 next to a
+  // pair of 5s) and hands the player a bomb.
+  'hex-merge': {
+    stage: `async () => {
+      const p = window.__ayvago.game.scene.getScene('Play');
+      const vals = [1, 2, 3, 1, 4, 2, 5, 3, 1, 6, 2, 3, 4, 1, 2, 5];
+      p.cells.forEach((c, i) => { if (i % 2 === 0 && i < 32) p.makePiece(i, vals[(i / 2) % vals.length]); });
+      p.makePiece(31, -1);
+      p.best = 6; p.cur = 99; p.drawPiece(p.curC, p.cur); p.updateHud(); p.setScore(4210);
+      await new Promise((r) => setTimeout(r, 600));
+    }`,
+  },
   // Lights Out's cards show a 5 x 5 board of a later level instead of the first 3 x 3 one: the
   // stage builds level 6 through the game's own level setup and lets its bulbs pop in.
   'lights-out': {

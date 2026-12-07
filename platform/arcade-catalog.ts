@@ -1789,6 +1789,35 @@ export const ARCADE_GAMES: SeedGame[] = [
     multiplayer: true,
   }),
   arcadeGame({
+    slug: 'wall-race',
+    title: { en: 'Wall Race', tr: 'Duvar Yarışı' },
+    description: {
+      en: 'A path-finding race on a wooden garden board: be first to walk your pawn to the far side, or set down a hedge wall to send your rival the long way round. A wall may never shut anyone in, so every move is a small puzzle. Play one computer, three at once, or a friend online.',
+      tr: 'Bahçedeki ahşap tahtada bir yol bulma yarışı: piyonunla karşı kenara ilk sen ulaş ya da bir çit duvarı koyup rakibinin yolunu uzat. Duvar kimsenin yolunu tamamen kapatamaz, o yüzden her hamle bir bilmece. Bir bota ya da üç bota karşı oyna, ya da bir arkadaşınla çevrimiçi yarış.',
+    },
+    category: 'strategy',
+    categories: ['strategy', 'puzzle', 'casual'],
+    tags: ['multiplayer', 'wall', 'race', 'retro'],
+    orientation: 'any',
+    input: ['touch', 'keyboard', 'mouse'],
+    scoring: {
+      metric: 'points',
+      order: 'desc',
+      format: 'number',
+      label: { en: 'Score', tr: 'Puan' },
+      minDurationMs: 8000,
+      maxPerSecond: 1000,
+      maxScore: 2500,
+    },
+    boards: [
+      { id: 'duel', title: { en: '2 Players', tr: '2 Oyuncu' } },
+      { id: 'four', title: { en: '4 Players', tr: '4 Oyuncu' } },
+    ],
+    addedAt: '2026-12-07',
+    portraitCards: true,
+    multiplayer: true,
+  }),
+  arcadeGame({
     slug: 'water-sort',
     title: { en: 'Water Sort', tr: 'Su Sıralama' },
     description: {

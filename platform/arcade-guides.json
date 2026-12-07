@@ -11417,6 +11417,116 @@
         }
       ]
     },
+    "wall-race": {
+      "about": {
+        "en": "Wall Race is a calm strategy race on a 9×9 garden board. Your pawn starts in the middle of your own edge and wins by reaching any square of the far edge. Each turn you either walk one square or plant a hedge two squares long in the grooves between the tiles to lengthen an opponent's road. A hedge may never seal anyone in, so there is always a way through, but it can turn a short dash into a long detour.\n\nPawns that meet face to face can jump over each other, and when a hedge stands behind the other pawn you slip past it diagonally. Every hedge you keep is worth points if you win, so each turn asks the same question: run or build?\n\nPlay one computer with 10 hedges each, or three computers with 5 each, on Easy or Normal, or race a friend online on ayvago.com.",
+        "tr": "Duvar Yarışı, 9×9'luk bir bahçe tahtasında oynanan sakin bir strateji yarışıdır. Piyonun kendi kenarının ortasından yola çıkar ve karşı kenardaki herhangi bir kareye ulaşınca kazanır. Her sırada ya bir kare yürürsün ya da karelerin arasındaki oluklara iki kare uzunluğunda bir çit dikip rakibinin yolunu uzatırsın. Çit kimseyi tamamen kapatamaz, her zaman bir geçit kalır; ama kısa bir koşuyu uzun bir dolambaca çevirebilir.\n\nYüz yüze gelen piyonlar birbirinin üstünden atlayabilir; öbür piyonun arkasında çit varsa onun yanından çapraz geçersin. Kazandığında elinde kalan her çit puan getirir, bu yüzden her sıra aynı soruyu sorar: koşmalı mı, duvar mı örmeli?\n\nKolay ya da Normal zorlukta, 10'ar çitle bir bilgisayara ya da 5'er çitle üç bilgisayara karşı oyna; ayvago.com'da bir arkadaşınla çevrimiçi de yarışabilirsin."
+      },
+      "howToPlay": [
+        {
+          "en": "Choose 2 PLAYERS or 4 PLAYERS and Easy or Normal on the menu, then press PLAY. You move first, from the bottom edge.",
+          "tr": "Menüde 2 OYUNCU ya da 4 OYUNCU ile Kolay ya da Normal'i seç ve OYNA'ya bas. İlk hamle senin, alt kenardan başlarsın."
+        },
+        {
+          "en": "The squares you can reach glow: one step, a jump over a facing pawn, or a diagonal past it when a hedge or the edge is behind it.",
+          "tr": "Gidebileceğin kareler parlar: bir adım, karşındaki piyonun üstünden atlayış ya da arkasında çit veya kenar varsa yanından çapraz geçiş."
+        },
+        {
+          "en": "Or plant a hedge: it covers two squares' length of a groove, across or upright. A red ghost says why a spot is refused: it overlaps or crosses another hedge, or it would cut someone off from their goal.",
+          "tr": "Ya da bir çit dik: çit, bir oluğun iki kare uzunluğunu yatay ya da dikey kaplar. Kırmızı gölge bir yerin neden olmadığını söyler: başka bir çitin üstüne biner, onu keser ya da birinin hedef yolunu kapatır."
+        },
+        {
+          "en": "The first pawn on its far edge, marked by a strip in its colour, wins.",
+          "tr": "Kendi renginde bir şeritle işaretli karşı kenara ilk varan piyon kazanır."
+        },
+        {
+          "en": "Every new row you advance and every hedge that lengthens a rival's path scores. A win adds a bonus, points for each hedge left and a speed bonus under 30 moves.",
+          "tr": "İlerlediğin her yeni sıra ve rakibin yolunu uzatan her çit puan getirir. Kazanırsan bir ödül, kalan her çit için puan ve 30 hamlenin altında hız ödülü eklenir."
+        }
+      ],
+      "controls": {
+        "keyboard": {
+          "en": "Arrows or W A S D move the cursor or the hedge, Enter or Space confirms, Q or Tab switches pawn and hedge, R turns the hedge, Z undoes against the computer, H shows your shortest path, Esc pauses.",
+          "tr": "Oklar ya da W A S D imleci veya çiti kaydırır, Enter ya da Boşluk onaylar, Q ya da Tab piyon ile çit arasında geçer, R çiti döndürür, Z bilgisayara karşı geri alır, H en kısa yolu gösterir, Esc duraklatır."
+        },
+        "touch": {
+          "en": "Tap a glowing square to move. For a hedge, press the hedge button, tap a groove, tap it again to turn the hedge and press the drop button.",
+          "tr": "Yürümek için parlayan kareye dokun. Çit için çit düğmesine bas, bir oluğa dokun, çiti döndürmek için tekrar dokun ve bırakma düğmesine bas."
+        },
+        "mouse": {
+          "en": "Click a glowing square to move, or near a groove to pick up a hedge; it follows the pointer, a right click turns it and a left click plants it.",
+          "tr": "Yürümek için parlayan kareye, çit almak için bir oluğun yanına tıkla; çit fareyi izler, sağ tık döndürür, sol tık yerine diker."
+        }
+      },
+      "tips": [
+        {
+          "en": "Count both paths before you build: a hedge is worth it when it adds two or more steps to a rival's road and none to yours.",
+          "tr": "Duvar örmeden önce iki yolu da say: rakibin yoluna iki ya da daha fazla adım ekleyip seninkine hiç eklemeyen çit buna değer."
+        },
+        {
+          "en": "Save hedges for the end. A rival near the goal is easiest to stop then, and every unused hedge adds to your win bonus.",
+          "tr": "Çitleri sona sakla. Hedefe yaklaşan rakip en kolay o zaman durdurulur, kullanılmayan her çit de kazanma ödülünü büyütür."
+        },
+        {
+          "en": "Two hedges in an L make a corridor that sends a pawn far around.",
+          "tr": "L biçiminde iki çit, piyonu uzaktan dolaştıran bir koridor kurar."
+        },
+        {
+          "en": "Step in front of a rival only when the jump helps you more than them.",
+          "tr": "Bir rakibin önüne ancak atlayış sana ondan daha çok yarayacaksa çık."
+        }
+      ],
+      "features": [
+        {
+          "en": "A 3D garden board with hedges that drop into place",
+          "tr": "Çitlerin yerine düşerek oturduğu üç boyutlu bir bahçe tahtası"
+        },
+        {
+          "en": "Two players with 10 hedges each, or four with 5 each",
+          "tr": "10'ar çitli iki kişilik ya da 5'er çitli dört kişilik oyun"
+        },
+        {
+          "en": "Easy and Normal computer rivals",
+          "tr": "Kolay ve Normal bilgisayar rakipler"
+        },
+        {
+          "en": "Online races against a friend with quick chat",
+          "tr": "Hızlı sohbetle bir arkadaşına karşı çevrimiçi yarış"
+        }
+      ],
+      "faq": [
+        {
+          "q": {
+            "en": "Can a hedge trap a pawn for good?",
+            "tr": "Bir çit piyonu tamamen hapsedebilir mi?"
+          },
+          "a": {
+            "en": "No. The game checks every player's route first and refuses a hedge that would leave anyone without a way to their goal.",
+            "tr": "Hayır. Oyun önce her oyuncunun yolunu kontrol eder ve birini hedefine giden yoldan yoksun bırakacak çiti reddeder."
+          }
+        },
+        {
+          "q": {
+            "en": "Can I take a move back?",
+            "tr": "Bir hamleyi geri alabilir miyim?"
+          },
+          "a": {
+            "en": "Against the computer, yes: the undo button or Z takes back your last move and the replies to it, for 50 points off the win bonus each. Online there is no undo.",
+            "tr": "Bilgisayara karşı evet: geri alma düğmesi ya da Z son hamleni ve ona verilen karşılıkları geri alır; her biri kazanma ödülünden 50 puan düşer. Çevrimiçi oyunda geri alma yoktur."
+          }
+        },
+        {
+          "q": {
+            "en": "Can I play with friends?",
+            "tr": "Arkadaşlarımla oynayabilir miyim?"
+          },
+          "a": {
+            "en": "Online play on ayvago.com is for two, with 10 hedges each and a minute per turn. The four-player game is against three computers.",
+            "tr": "ayvago.com'daki çevrimiçi oyun iki kişiliktir; herkesin 10 çiti ve her sıra için bir dakikası olur. Dört kişilik oyun üç bilgisayara karşıdır."
+          }
+        }
+      ]
+    },
     "water-sort": {
       "about": {
         "en": "Water Sort is a pouring puzzle. Glass tubes hold up to four layers of coloured water, mixed up at the start, and two extra tubes stand empty. Pour from tube to tube until every tube holds four layers of a single colour; a finished tube gets a cork and is out of play.\n\nTwo rules decide every pour: water only goes onto its own colour or into an empty tube, and it carries the whole run of that colour from the top, as much as fits. Every colour also has its own white symbol, so you can sort by shape as well as colour. Level 1 has three colours, and one more joins every second level, up to ten colours in twelve tubes. Every level is solvable.\n\nEach level runs against a clock and shows a PAR, a move count to aim for. You get three undos and one extra empty tube (+ TUBE) per level, and finishing without either raises your score multiplier. The game ends when the time runs out, or when no pour is left and both helps are spent.",

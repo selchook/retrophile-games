@@ -281,6 +281,15 @@ const CARD = {
       await wait(700);
     }`,
   },
+  // Lights Out's cards show a 5 x 5 board of a later level instead of the first 3 x 3 one: the
+  // stage builds level 6 through the game's own level setup and lets its bulbs pop in.
+  'lights-out': {
+    stage: `async () => {
+      const p = window.__ayvago.game.scene.getScene('Play');
+      p.level = 6; p.buildLevel();
+      await new Promise((r) => setTimeout(r, 1200));
+    }`,
+  },
   // Turkish Draughts' cards show a game well under way: the stage plays the player's moves
   // through the game's own move path (a capture when one is due, else any legal move) against the
   // first rival until 18 plies are on the board, then leaves the player to move (green rings on
@@ -781,7 +790,6 @@ const CARD = {
     }`,
   },
   'light-cycles': { pick: 4 },
-  'lights-out': { pick: 3 },
   // mid-run with coins in the air (the runner often falls soon after, so the frame is not "live")
   'pixel-runner': { pick: 2 },
   'rope-swing': { pick: 2 },

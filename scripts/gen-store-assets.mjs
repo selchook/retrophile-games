@@ -505,6 +505,33 @@ const CARD = {
       await wait(700);
     }`,
   },
+  // Sudoku's cards show a puzzle well under way instead of the difficulty screen: the stage picks
+  // MEDIUM, enters the solution into about half the open cells through the game's own entry path,
+  // pencils candidates into a few more and selects an open cell. Both orientations.
+  sudoku: {
+    stage: `async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      for (let i = 0; i < 60 && p.phase !== 'select'; i++) await sleep(100);
+      p.pickDiff(1);
+      await sleep(800);
+      const open = [];
+      for (let i = 0; i < 81; i++) if (!p.grid[i]) open.push(i);
+      for (let i = open.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [open[i], open[j]] = [open[j], open[i]]; }
+      const half = Math.floor(open.length * 0.45);
+      for (const i of open.slice(0, half)) { p.sel = i; p.input_(p.solution[i]); await sleep(25); }
+      p.notesMode = true;
+      for (const i of open.slice(half, half + 5)) {
+        p.sel = i;
+        const d = p.solution[i];
+        for (const n of [d, (d % 9) + 1, ((d + 3) % 9) + 1]) p.input_(n);
+      }
+      p.notesMode = false;
+      p.sel = open[half + 6] ?? open[half];
+      p.refresh();
+      await sleep(1200);
+    }`,
+  },
   'color-bounce': { pick: 2 },
   // Mud Rally's cards show a race under way from the classic overview (the whole arena, the
   // trucks spread round the track): the first-race hints are dropped, the grid's countdown is

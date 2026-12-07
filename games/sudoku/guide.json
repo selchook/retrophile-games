@@ -13,8 +13,8 @@
       "tr": "Bir hücre seç, sonra tuş takımından bir rakam. Hücrenin satırı, sütunu ve kutusu gölgelenir, içindeki rakamın bütün kopyaları da parlar."
     },
     {
-      "en": "Turn NOTES on to pencil in small candidates; ERASE clears a cell's notes. A placed digit is removed from the notes in its row, column and box.",
-      "tr": "Küçük aday rakamlar yazmak için NOT'u aç; SİL bir hücrenin notlarını temizler. Yerleşen rakam, satırındaki, sütunundaki ve kutusundaki notlardan kendiliğinden silinir."
+      "en": "Tap the pencil (or press N) to pencil in small candidates; the eraser clears a cell's notes. A placed digit is removed from the notes in its row, column and box.",
+      "tr": "Küçük aday rakamlar yazmak için kaleme dokun (ya da N'ye bas); silgi bir hücrenin notlarını temizler. Yerleşen rakam, satırındaki, sütunundaki ve kutusundaki notlardan kendiliğinden silinir."
     },
     {
       "en": "Fill the grid for SOLVED! and move up to the next difficulty. Three mistakes in one puzzle end the game.",
@@ -23,12 +23,12 @@
   ],
   "controls": {
     "keyboard": {
-      "en": "Arrow keys or WASD move around the grid, 1–9 enter a digit, N or Space toggles notes, H takes a hint, Backspace, Delete, 0 or X erases notes. On the difficulty screen use ↑/↓ and Enter, or 1–4. Esc or P pauses.",
-      "tr": "Ok tuşları ya da WASD ızgarada gezdirir, 1–9 rakam girer, N ya da Boşluk notu açıp kapatır, H ipucu alır; Backspace, Delete, 0 ya da X notları siler. Zorluk ekranında ↑/↓ ve Enter ya da 1–4 kullan. Esc ya da P duraklatır."
+      "en": "Arrow keys or WASD move around the grid, 1–9 enter a digit, N or Space toggles notes, H takes a hint, Backspace, Delete, 0 or X erases notes. On the difficulty screen use the arrows and Enter, or 1–4. Esc or P pauses.",
+      "tr": "Ok tuşları ya da WASD ızgarada gezdirir, 1–9 rakam girer, N ya da Boşluk notu açıp kapatır, H ipucu alır; Backspace, Delete, 0 ya da X notları siler. Zorluk ekranında oklarla düğmeler arasında gezin, Enter ile seç ya da 1–4'e bas. Esc ya da P duraklatır."
     },
     "touch": {
-      "en": "Tap a cell, then a digit on the pad under the grid. The NOTES, ERASE and HINT keys sit above the digits.",
-      "tr": "Bir hücreye, ardından ızgaranın altındaki tuş takımından bir rakama dokun. NOT, SİL ve İPUCU tuşları rakamların üstünde."
+      "en": "Tap a cell, then a digit on the pad. Above the digits: the pencil for notes, the eraser and the bulb for a hint.",
+      "tr": "Bir hücreye, sonra tuş takımında bir rakama dokun. Rakamların üstünde: not için kalem, silgi ve ipucu için ampul."
     },
     "mouse": {
       "en": "Click cells and pad keys.",

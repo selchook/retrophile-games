@@ -1595,10 +1595,11 @@ export const ARCADE_GAMES: SeedGame[] = [
     category: 'puzzle',
     categories: ['puzzle', 'casual'],
     tags: ['sudoku', 'retro'],
-    orientation: 'portrait',
+    orientation: 'any',
     input: ['touch', 'keyboard', 'mouse'],
-    version: '1.0.1',
+    version: '1.1.0',
     addedAt: '2026-10-29',
+    portraitCards: true,
   }),
   arcadeGame({
     slug: 'sumo-push',

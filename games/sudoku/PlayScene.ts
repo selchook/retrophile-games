@@ -1,26 +1,19 @@
 import Phaser from 'phaser';
-import { ArcadeScene, Button, burst, shake, flash, popup, txt, t, COLORS, storage, hudChip, HudChip, HUD_MARGIN, HUD_ROW2_Y } from '@core';
+import { ArcadeScene, SkinButton, burst, shake, flash, popup, txt, t, storage, hudChip, HudChip, HUD_MARGIN, HUD_GAP, showKeyHelp } from '@core';
 import { generate, rowOf, colOf, boxOf, candidates, popcount } from './generator';
+import { SudokuView, SudokuPad, unitsDone, type Layout } from './board';
+import { DIFF_COLORS, DIFF_W, DIFF_H } from './theme';
 
-const CELL = 78;
-const X0 = (720 - CELL * 9) / 2;   // 9
-const Y0 = 168;
 const MAX_MISTAKES = 3;
 const HINTS = 3;
 
 interface Diff { key: string; givens: number; base: number; par: number; mult: number; color: number }
 const DIFFS: Diff[] = [
-  { key: 'easy', givens: 38, base: 300, par: 360, mult: 1, color: 0x2fa84f },
-  { key: 'medium', givens: 32, base: 600, par: 540, mult: 2, color: 0x2f7fd9 },
-  { key: 'hard', givens: 27, base: 1000, par: 780, mult: 3, color: 0xd98a1a },
-  { key: 'expert', givens: 24, base: 1600, par: 1020, mult: 4, color: COLORS.red },
+  { key: 'easy', givens: 38, base: 300, par: 360, mult: 1, color: DIFF_COLORS[0] },
+  { key: 'medium', givens: 32, base: 600, par: 540, mult: 2, color: DIFF_COLORS[1] },
+  { key: 'hard', givens: 27, base: 1000, par: 780, mult: 3, color: DIFF_COLORS[2] },
+  { key: 'expert', givens: 24, base: 1600, par: 1020, mult: 4, color: DIFF_COLORS[3] },
 ];
-
-const C = {
-  cell: 0x1b1e3a, cellAlt: 0x20244a, peer: 0x2b3266, same: 0x45509c, sel: 0x6b4fd0, line: 0x6a73c4, thick: 0xd8dcff,
-};
-
-interface PadKey { box: Phaser.GameObjects.Rectangle; label: Phaser.GameObjects.Text; sub?: Phaser.GameObjects.Text }
 
 type Phase = 'select' | 'play' | 'between';
 
@@ -41,30 +34,32 @@ export class PlayScene extends ArcadeScene {
   private puzzleTime = 0;
   private lastSec = -1;
 
-  private cellBg!: Phaser.GameObjects.Graphics;
-  private selBox!: Phaser.GameObjects.Rectangle;
-  private digits: Phaser.GameObjects.Text[] = [];
-  private noteTexts: Phaser.GameObjects.Text[] = [];
-  private pad: PadKey[] = [];
-  private notesKey!: PadKey;
-  private eraseKey!: PadKey;
-  private hintKey!: PadKey;
+  /** The grid's drawing (board.ts): frame, cells, digits, notes; the menu's backdrop uses it too. */
+  view!: SudokuView;
+  /** The tools row and the digit keys (board.ts). */
+  pad!: SudokuPad;
+  private L!: Layout;
   private timerText!: HudChip;
   private mistakeText!: HudChip;
   private infoText!: HudChip;
-  private gameLayer: Phaser.GameObjects.GameObject[] = [];
   private selectLayer: Phaser.GameObjects.GameObject[] = [];
+  private selectButtons: SkinButton[] = [];
   private selectFocus = 0;
-  private selectRing!: Phaser.GameObjects.Rectangle;
 
   createGame(): void {
     this.phase = 'select'; this.diff = 0; this.puzzleNo = 1; this.sel = 40; this.notesMode = false;
     this.mistakes = 0; this.hintsLeft = HINTS; this.hintsUsed = 0; this.puzzleTime = 0; this.lastSec = -1;
     this.grid = []; this.given = []; this.hinted = []; this.solution = []; this.notes = [];
-    this.digits = []; this.noteTexts = []; this.pad = []; this.gameLayer = []; this.selectLayer = []; this.selectFocus = 0;
+    this.selectLayer = []; this.selectButtons = []; this.selectFocus = 0;
 
-    this.buildBoard();
-    this.buildPad();
+    this.view = new SudokuView(this);
+    this.L = this.view.L;
+    this.pad = new SudokuPad(this, this.L);
+    // the clock, the puzzle number and the mistakes (portrait: the HUD's second row; landscape:
+    // atop the side column), placed by placeChips()
+    this.timerText = hudChip(this, HUD_MARGIN, this.L.chipsY, { text: '0:00', color: '#ffd23f', minWidth: 96 });
+    this.mistakeText = hudChip(this, 720 - HUD_MARGIN, this.L.chipsY, { align: 'right', color: '#ff7a7a' });
+    this.infoText = hudChip(this, 360, this.L.chipsY, { align: 'center', color: '#d4d8f0' });
     this.setGameVisible(false);
 
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => this.onPointer(p));
@@ -76,128 +71,55 @@ export class PlayScene extends ArcadeScene {
 
   // ---------------------------------------------------------------- difficulty select
 
+  /** Where difficulty i's button sits: a column in portrait, a 2 x 2 grid in landscape. */
+  private selectPos(i: number): { x: number; y: number } {
+    if (this.L.land) return { x: 640 + (i % 2 ? 1 : -1) * 250, y: 280 + Math.floor(i / 2) * 170 };
+    return { x: 360, y: 380 + i * 180 };
+  }
+
   private showSelect(): void {
     this.phase = 'select';
-    const title = txt(this, 360, 230, t('chooseDiff'), { title: true, size: 30, color: '#ffd23f' });
+    const land = this.L.land;
+    const title = txt(this, land ? 640 : 360, land ? 150 : 230, t('chooseDiff'), { title: true, size: 30, color: '#ffd23f' });
     this.selectLayer.push(title);
-    this.selectRing = this.add.rectangle(360, 0, 500, 124).setStrokeStyle(6, 0xffd23f).setDepth(5);
-    this.tweens.add({ targets: this.selectRing, alpha: 0.45, duration: 450, yoyo: true, repeat: -1 });
-    this.selectLayer.push(this.selectRing);
     DIFFS.forEach((d, i) => {
-      const y = 380 + i * 180;
-      const b = new Button(this, 360, y, t(d.key), () => this.pickDiff(i), { width: 460, height: 100, size: 30, color: d.color });
+      const { x, y } = this.selectPos(i);
+      const b = new SkinButton(this, x, y, t(d.key), () => this.pickDiff(i), { width: DIFF_W, height: DIFF_H, size: 38, color: d.color, sfx: '' });
+      const best = storage.get<number>(`sudoku-time-${i}`, 0);
+      b.setSub(`${d.givens} ${t('clues')} · ${t('bestTime')}: ${best ? this.fmt(best) : '-'}`, { size: 20 });
       b.setDepth(6).setScale(0);
       this.tweens.add({ targets: b, scale: 1, duration: 320, delay: i * 80, ease: 'Back.easeOut' });
-      const best = storage.get<number>(`sudoku-time-${i}`, 0);
-      const info = txt(this, 360, y + 74, `${d.givens} ${t('clues')} · ${t('bestTime')}: ${best ? this.fmt(best) : '-'}`, { size: 24, color: '#aab0d0' });
-      this.selectLayer.push(b, info);
+      this.selectLayer.push(b);
+      this.selectButtons.push(b);
     });
-    const note = txt(this, 360, 1110, `${t('runInfo')}\n${t('keysSelect')}`, { size: 26, color: '#f3f2f2', wrap: 640 });
+    // the keys line only where there is a keyboard (touch screens tap the buttons)
+    const keys = this.sys.game.device.input.touch ? '' : `\n${t('keysSelect')}`;
+    const note = txt(this, land ? 640 : 360, land ? 600 : 1110, `${t('runInfo')}${keys}`, { size: 26, color: '#e8eaff', wrap: land ? 900 : 640 });
     this.selectLayer.push(note);
     this.moveRing();
   }
 
+  /** The keyboard's focus: the focused difficulty wears the hover face. */
   private moveRing(): void {
-    this.selectRing.setY(380 + this.selectFocus * 180 + 3);
+    this.selectButtons.forEach((b, i) => b.setHighlight(i === this.selectFocus));
   }
 
   private pickDiff(i: number): void {
     if (this.phase !== 'select') return;
     this.diff = i;
     this.selectLayer.forEach((o) => o.destroy());
-    this.selectLayer = [];
+    this.selectLayer = []; this.selectButtons = [];
     this.sfx('start', { volume: 0.6 });
     this.setGameVisible(true);
+    // desktop: the keys, once per browser (landscape: at the foot of the side column)
+    showKeyHelp(this, this.L.land ? { x: this.L.col, maxW: 540, bottom: 14 } : {});
     this.newPuzzle();
   }
 
-  // ---------------------------------------------------------------- board
-
-  private buildBoard(): void {
-    this.cellBg = this.add.graphics().setDepth(1);
-    const lines = this.add.graphics().setDepth(3);
-    for (let k = 0; k <= 9; k++) {
-      const thick = k % 3 === 0;
-      lines.lineStyle(thick ? 5 : 2, thick ? C.thick : C.line, thick ? 1 : 0.55);
-      lines.lineBetween(X0 + k * CELL, Y0, X0 + k * CELL, Y0 + 9 * CELL);
-      lines.lineBetween(X0, Y0 + k * CELL, X0 + 9 * CELL, Y0 + k * CELL);
-    }
-    this.gameLayer.push(this.cellBg, lines);
-    this.selBox = this.add.rectangle(0, 0, CELL - 4, CELL - 4).setStrokeStyle(5, 0xffd23f).setDepth(4);
-    this.tweens.add({ targets: this.selBox, alpha: 0.55, duration: 500, yoyo: true, repeat: -1 });
-    this.gameLayer.push(this.selBox);
-    for (let i = 0; i < 81; i++) {
-      const { x, y } = this.cellPos(i);
-      const d = this.add.text(x, y + 3, '', {
-        fontFamily: '"Press Start 2P", monospace', fontSize: '38px', color: '#f3f2f2',
-      }).setOrigin(0.5).setDepth(5);
-      const n = this.add.text(x, y + 1, '', {
-        fontFamily: '"Press Start 2P", monospace', fontSize: '13px', color: '#9fb4ff', align: 'center', lineSpacing: 9,
-      }).setOrigin(0.5).setDepth(5);
-      this.digits.push(d); this.noteTexts.push(n);
-      this.gameLayer.push(d, n);
-    }
-    // second HUD row: the clock left, the puzzle number in the middle, mistakes right
-    const y = HUD_ROW2_Y;
-    this.timerText = hudChip(this, HUD_MARGIN, y, { text: '0:00', color: '#ffd23f', minWidth: 96 });
-    this.mistakeText = hudChip(this, 720 - HUD_MARGIN, y, { align: 'right', color: '#ff7a7a' });
-    this.infoText = hudChip(this, 360, y, { align: 'center', color: '#d4d8f0' });
-    this.gameLayer.push(this.timerText, this.mistakeText, this.infoText);
-  }
-
-  private buildPad(): void {
-    // tools row
-    const ty = 945;
-    this.notesKey = this.makeKey(130, ty, 220, 88, t('notes'), 0x3b4188, () => this.toggleNotes(), 20);
-    this.eraseKey = this.makeKey(360, ty, 200, 88, t('erase'), 0x3b4188, () => this.erase(), 24);
-    this.hintKey = this.makeKey(590, ty, 220, 88, '', 0x8a5a12, () => this.useHint(), 24);
-    // digits: 5 + 4
-    for (let d = 1; d <= 9; d++) {
-      const row = d <= 5 ? 0 : 1;
-      const idx = row === 0 ? d - 1 : d - 6;
-      const n = row === 0 ? 5 : 4;
-      const w = 124, gap = 10;
-      const x = 360 - ((n * w + (n - 1) * gap) / 2) + w / 2 + idx * (w + gap);
-      const y = 1062 + row * 122;
-      const k = this.makeKey(x, y, w, 110, String(d), 0x262b57, () => this.input_(d), 40, true);
-      this.pad.push(k);
-    }
-  }
-
-  private makeKey(x: number, y: number, w: number, h: number, label: string, color: number, onPress: () => void, size: number, sub = false): PadKey {
-    const shadow = this.add.rectangle(x, y + 6, w, h, 0x000000, 0.5).setDepth(6);
-    const box = this.add.rectangle(x, y, w, h, color).setStrokeStyle(4, 0x000000).setDepth(7).setInteractive({ useHandCursor: true });
-    box.setData('color', color);
-    const text = this.add.text(x, sub ? y - 8 : y + 2, label, {
-      fontFamily: '"Press Start 2P", monospace', fontSize: `${size}px`, color: '#ffffff',
-    }).setOrigin(0.5).setDepth(8);
-    const key: PadKey = { box, label: text };
-    if (sub) {
-      key.sub = this.add.text(x, y + 36, '', { fontFamily: '"Press Start 2P", monospace', fontSize: '13px', color: '#aab0d0' }).setOrigin(0.5).setDepth(8);
-      this.gameLayer.push(key.sub);
-    }
-    box.on('pointerdown', () => {
-      if (this.phase !== 'play' || this.isOver) return;
-      box.y = y + 3; text.y += 3; if (key.sub) key.sub.y += 3;
-      this.time.delayedCall(90, () => { box.y = y; text.y -= 3; if (key.sub) key.sub.y -= 3; });
-      onPress();
-    });
-    this.gameLayer.push(shadow, box, text);
-    return key;
-  }
-
   private setGameVisible(v: boolean): void {
-    for (const o of this.gameLayer) (o as unknown as Phaser.GameObjects.Components.Visible).setVisible(v);
-  }
-
-  private cellPos(i: number): { x: number; y: number } {
-    return { x: X0 + colOf(i) * CELL + CELL / 2, y: Y0 + rowOf(i) * CELL + CELL / 2 };
-  }
-
-  private cellAt(px: number, py: number): number {
-    const c = Math.floor((px - X0) / CELL), r = Math.floor((py - Y0) / CELL);
-    if (c < 0 || r < 0 || c > 8 || r > 8) return -1;
-    return r * 9 + c;
+    this.view.setVisible(v);
+    this.pad.setVisible(v);
+    for (const o of [this.timerText, this.mistakeText, this.infoText]) o.setVisible(v);
   }
 
   // ---------------------------------------------------------------- round flow
@@ -217,74 +139,47 @@ export class PlayScene extends ArcadeScene {
     this.phase = 'play';
     this.hud.setCenter(t(d.key));
     this.infoText.setText(`${t('puzzle')} ${this.puzzleNo}`);
-    this.placeInfo();
-    for (let i = 0; i < 81; i++) {
-      const tx = this.digits[i];
-      tx.setScale(0);
-      this.tweens.add({ targets: tx, scale: 1, duration: 260, delay: (rowOf(i) + colOf(i)) * 25, ease: 'Back.easeOut' });
-    }
+    this.view.popIn();
     this.refresh();
   }
 
   private refresh(): void {
     const selVal = this.sel >= 0 ? this.grid[this.sel] : 0;
-    const g = this.cellBg;
-    g.clear();
-    for (let i = 0; i < 81; i++) {
-      const { x, y } = this.cellPos(i);
-      let col = (Math.floor(rowOf(i) / 3) + Math.floor(colOf(i) / 3)) % 2 ? C.cellAlt : C.cell;
-      if (this.sel >= 0 && (rowOf(i) === rowOf(this.sel) || colOf(i) === colOf(this.sel) || boxOf(i) === boxOf(this.sel))) col = C.peer;
-      if (selVal && this.grid[i] === selVal) col = C.same;
-      if (i === this.sel) col = C.sel;
-      g.fillStyle(col).fillRect(x - CELL / 2, y - CELL / 2, CELL, CELL);
-
-      const v = this.grid[i];
-      const tx = this.digits[i];
-      tx.setText(v ? String(v) : '');
-      tx.setColor(this.given[i] ? '#f3f2f2' : this.hinted[i] ? '#ffd23f' : '#5ee8ff');
-      const m = v ? 0 : this.notes[i];
-      if (m) {
-        let s = '';
-        for (let d = 1; d <= 9; d++) {
-          s += m & (1 << d) ? String(d) : ' ';
-          if (d % 3 === 0 && d < 9) s += '\n'; else if (d % 3) s += ' ';
-        }
-        this.noteTexts[i].setText(s);
-      } else this.noteTexts[i].setText('');
-    }
-    const p = this.cellPos(this.sel);
-    this.selBox.setPosition(p.x, p.y);
-
-    // digit pad: counts left, dim finished digits, highlight the selected digit
-    for (let d = 1; d <= 9; d++) {
-      const placed = this.grid.filter((v) => v === d).length;
-      const k = this.pad[d - 1];
-      const left = 9 - placed;
-      k.sub!.setText(left > 0 ? String(left) : '');
-      k.box.setAlpha(left > 0 ? 1 : 0.35);
-      k.label.setAlpha(left > 0 ? 1 : 0.35);
-      k.box.setFillStyle(selVal === d ? 0x45509c : (k.box.getData('color') as number));
-    }
-    this.notesKey.label.setText(`${t('notes')} ${this.notesMode ? t('on') : t('off')}`);
-    this.notesKey.box.setFillStyle(this.notesMode ? 0x8b5cff : 0x3b4188);
-    this.notesKey.box.setStrokeStyle(4, this.notesMode ? 0xffd23f : 0x000000);
-    this.hintKey.label.setText(`${t('hint')} ${this.hintsLeft}`);
-    this.hintKey.box.setAlpha(this.hintsLeft > 0 ? 1 : 0.4);
+    this.view.paint({ grid: this.grid, given: this.given, hinted: this.hinted, notes: this.notes, sel: this.sel });
+    this.pad.update(this.grid, selVal, this.notesMode, this.hintsLeft);
     this.mistakeText.setText(`${t('mistakes')} ${this.mistakes}/${MAX_MISTAKES}`);
-    this.placeInfo();
+    this.placeChips();
   }
 
-  /** EN "MISTAKES 0/3" is wide: the puzzle number moves left of centre when the two would touch. */
-  private placeInfo(): void {
+  /**
+   * Portrait: the clock left, the mistakes right and the puzzle number in the middle (EN
+   * "MISTAKES 0/3" is wide: the number moves left of centre when the two would touch).
+   * Landscape: the three in a row centred atop the side column.
+   */
+  private placeChips(): void {
+    const L = this.L, y = L.chipsY;
+    if (L.land) {
+      const w = this.timerText.chipWidth + this.infoText.chipWidth + this.mistakeText.chipWidth + HUD_GAP * 2;
+      let x = L.col - w / 2;
+      for (const c of [this.timerText, this.infoText, this.mistakeText]) { c.setAnchor(x, y, 'left'); x += c.chipWidth + HUD_GAP; }
+      return;
+    }
     const x = Math.min(360, this.mistakeText.left - 10 - this.infoText.chipWidth / 2);
-    this.infoText.setAnchor(Math.max(this.timerText.right + 10 + this.infoText.chipWidth / 2, x), HUD_ROW2_Y);
+    this.infoText.setAnchor(Math.max(this.timerText.right + 10 + this.infoText.chipWidth / 2, x), y);
   }
 
   // ---------------------------------------------------------------- input
 
   private onPointer(p: Phaser.Input.Pointer): void {
     if (this.phase !== 'play' || this.isOver) return;
-    const i = this.cellAt(p.x, p.y);
+    // the tools row and the digit keys
+    const pad = this.pad;
+    if (pad.notes.contains(p.x, p.y)) { pad.tap(pad.notes); this.toggleNotes(); return; }
+    if (pad.erase.contains(p.x, p.y)) { pad.tap(pad.erase); this.erase(); return; }
+    if (pad.hint.contains(p.x, p.y)) { pad.tap(pad.hint); this.useHint(); return; }
+    const k = pad.keyAt(p.x, p.y);
+    if (k >= 0) { pad.press(k, this.grid[this.sel] ?? 0); this.input_(k + 1); return; }
+    const i = this.view.cellAt(p.x, p.y);
     if (i < 0) return;
     if (i !== this.sel) this.sfx('move', { volume: 0.35 });
     this.sel = i;
@@ -294,8 +189,8 @@ export class PlayScene extends ArcadeScene {
   private onKey(e: KeyboardEvent): void {
     if (this.isOver) return;
     if (this.phase === 'select') {
-      if (e.code === 'ArrowUp' || e.code === 'KeyW') { this.selectFocus = (this.selectFocus + 3) % 4; this.moveRing(); this.sfx('move', { volume: 0.35 }); }
-      else if (e.code === 'ArrowDown' || e.code === 'KeyS') { this.selectFocus = (this.selectFocus + 1) % 4; this.moveRing(); this.sfx('move', { volume: 0.35 }); }
+      if (['ArrowUp', 'KeyW', 'ArrowLeft', 'KeyA'].includes(e.code)) { this.selectFocus = (this.selectFocus + 3) % 4; this.moveRing(); this.sfx('move', { volume: 0.35 }); }
+      else if (['ArrowDown', 'KeyS', 'ArrowRight', 'KeyD'].includes(e.code)) { this.selectFocus = (this.selectFocus + 1) % 4; this.moveRing(); this.sfx('move', { volume: 0.35 }); }
       else if (e.code === 'Enter' || e.code === 'Space') this.pickDiff(this.selectFocus);
       else if (/^Digit[1-4]$|^Numpad[1-4]$/.test(e.code)) this.pickDiff(Number(e.code.slice(-1)) - 1);
       return;
@@ -314,10 +209,10 @@ export class PlayScene extends ArcadeScene {
       return;
     }
     const m = /^(?:Digit|Numpad)([1-9])$/.exec(e.code);
-    if (m) { this.input_(Number(m[1])); return; }
-    if (e.code === 'KeyN' || e.code === 'Space') this.toggleNotes();
-    else if (e.code === 'KeyH') this.useHint();
-    else if (e.code === 'Backspace' || e.code === 'Delete' || e.code === 'Digit0' || e.code === 'Numpad0' || e.code === 'KeyX') this.erase();
+    if (m) { this.pad.press(Number(m[1]) - 1, this.grid[this.sel]); this.input_(Number(m[1])); return; }
+    if (e.code === 'KeyN' || e.code === 'Space') { this.pad.tap(this.pad.notes); this.toggleNotes(); }
+    else if (e.code === 'KeyH') { this.pad.tap(this.pad.hint); this.useHint(); }
+    else if (e.code === 'Backspace' || e.code === 'Delete' || e.code === 'Digit0' || e.code === 'Numpad0' || e.code === 'KeyX') { this.pad.tap(this.pad.erase); this.erase(); }
   }
 
   private toggleNotes(): void {
@@ -359,58 +254,34 @@ export class PlayScene extends ArcadeScene {
     for (let k = 0; k < 81; k++) {
       if (rowOf(k) === rowOf(i) || colOf(k) === colOf(i) || boxOf(k) === boxOf(i)) this.notes[k] &= ~(1 << d);
     }
-    const { x, y } = this.cellPos(i);
+    const { x, y } = this.view.pos(i);
     this.refresh();
-    const tx = this.digits[i];
-    tx.setScale(1.7);
-    this.tweens.add({ targets: tx, scale: 1, duration: 260, ease: 'Back.easeOut' });
-    burst(this, x, y, byHint ? [0xffd23f, 0xffffff] : [0x5ee8ff, 0xffffff], 10, 180);
+    this.view.land(i, byHint);
     if (!byHint) this.addScore(5 * DIFFS[this.diff].mult, x, y - 30);
     this.sfxAt(byHint ? 'hint' : 'place', x, { volume: 0.55 });
 
     // completed units
-    const units: number[][] = [];
-    const rowCells = Array.from({ length: 9 }, (_, k) => rowOf(i) * 9 + k);
-    const colCells = Array.from({ length: 9 }, (_, k) => k * 9 + colOf(i));
-    const br = Math.floor(rowOf(i) / 3) * 3, bc = Math.floor(colOf(i) / 3) * 3;
-    const boxCells = Array.from({ length: 9 }, (_, k) => (br + Math.floor(k / 3)) * 9 + bc + (k % 3));
-    for (const u of [rowCells, colCells, boxCells]) if (u.every((k) => this.grid[k])) units.push(u);
+    const units = unitsDone(this.grid, i);
     // the units the last digit completes are paid too, before the board's own bonus
     if (units.length && !byHint) this.addScore(25 * units.length * DIFFS[this.diff].mult);
     if (this.grid.every((v) => v)) { this.solved(); return; }
     if (units.length) {
-      units.forEach((u, n) => this.wave(u, i, n * 120));
+      units.forEach((u, n) => this.view.wave(u, i, n * 120));
       this.sfx('unit', { volume: 0.5 });
     }
     // a digit fully placed
-    if (this.grid.filter((v) => v === d).length === 9) {
-      const k = this.pad[d - 1];
-      this.tweens.add({ targets: k.label, scale: 1.4, duration: 140, yoyo: true });
-    }
-  }
-
-  private wave(cells: number[], from: number, delay: number): void {
-    const o = this.cellPos(from);
-    for (const k of cells) {
-      const p = this.cellPos(k);
-      const dist = Math.hypot(p.x - o.x, p.y - o.y) / CELL;
-      const r = this.add.rectangle(p.x, p.y, CELL - 4, CELL - 4, 0xffd23f, 0).setDepth(4);
-      this.tweens.add({
-        targets: r, fillAlpha: 0.55, duration: 110, delay: delay + dist * 45, yoyo: true,
-        onComplete: () => r.destroy(),
-      });
-    }
+    if (this.grid.filter((v) => v === d).length === 9) this.pad.cheer(d);
   }
 
   private mistake(i: number, d: number): void {
     this.mistakes++;
-    const { x, y } = this.cellPos(i);
-    const ghost = this.add.text(x, y + 3, String(d), {
-      fontFamily: '"Press Start 2P", monospace', fontSize: '38px', color: '#ff4040', stroke: '#000', strokeThickness: 4,
+    const { x, y } = this.view.pos(i), k = this.view.k, cell = this.L.cell;
+    const ghost = this.add.text(x, y + 3 * k, String(d), {
+      fontFamily: '"Press Start 2P", monospace', fontSize: `${Math.round(38 * k)}px`, color: '#ff4040', stroke: '#000', strokeThickness: 4,
     }).setOrigin(0.5).setDepth(6);
     this.tweens.add({ targets: ghost, x: { from: x - 8, to: x + 8 }, duration: 50, yoyo: true, repeat: 3 });
     this.tweens.add({ targets: ghost, alpha: 0, delay: 650, duration: 300, onComplete: () => ghost.destroy() });
-    const r = this.add.rectangle(x, y, CELL - 4, CELL - 4, 0xff2020, 0.5).setDepth(4);
+    const r = this.add.rectangle(x, y, cell - 4, cell - 4, 0xff2020, 0.5).setDepth(4);
     this.tweens.add({ targets: r, alpha: 0, duration: 700, onComplete: () => r.destroy() });
     shake(this, 0.008, 160);
     flash(this, 0xff2020, 120, 0.2);
@@ -420,9 +291,9 @@ export class PlayScene extends ArcadeScene {
     if (this.mistakes >= MAX_MISTAKES) {
       this.phase = 'between';
       // reveal the solution in red so the player sees what was missing
-      for (let k = 0; k < 81; k++) if (!this.grid[k]) {
-        this.digits[k].setText(String(this.solution[k])).setColor('#ff7a7a').setAlpha(0);
-        this.tweens.add({ targets: this.digits[k], alpha: 0.8, delay: (rowOf(k) + colOf(k)) * 20, duration: 200 });
+      for (let n = 0; n < 81; n++) if (!this.grid[n]) {
+        this.view.digits[n].setText(String(this.solution[n])).setColor('#ff7a7a').setAlpha(0);
+        this.tweens.add({ targets: this.view.digits[n], alpha: 0.8, delay: (rowOf(n) + colOf(n)) * 20, duration: 200 });
       }
       this.sfx('fail', { volume: 0.6 });
       shake(this, 0.015, 300);
@@ -432,7 +303,7 @@ export class PlayScene extends ArcadeScene {
 
   private useHint(): void {
     if (this.phase !== 'play') return;
-    if (this.hintsLeft <= 0) { this.sfx('nope', { volume: 0.4 }); this.tweens.add({ targets: this.hintKey.label, scale: 1.2, duration: 80, yoyo: true }); return; }
+    if (this.hintsLeft <= 0) { this.sfx('nope', { volume: 0.4 }); this.tweens.add({ targets: this.pad.badge, scale: 1.3, duration: 80, yoyo: true }); return; }
     let i = this.sel;
     if (this.grid[i]) {
       // the empty cell with the fewest candidates
@@ -447,6 +318,7 @@ export class PlayScene extends ArcadeScene {
     this.hintsLeft--; this.hintsUsed++;
     this.sel = i;
     flash(this, 0xffd23f, 100, 0.15);
+    burst(this, this.pad.hint.x, this.pad.hint.y, [0xffd23f, 0xffffff], 6, 120);
     this.place(i, this.solution[i], true);
   }
 
@@ -462,22 +334,20 @@ export class PlayScene extends ArcadeScene {
     const prev = storage.get<number>(bestKey, 0);
     if (!prev || secs < prev) storage.set(bestKey, secs);
 
-    for (let k = 0; k < 81; k++) {
-      const tx = this.digits[k];
-      this.tweens.add({ targets: tx, scale: 1.35, duration: 140, yoyo: true, delay: (rowOf(k) + colOf(k)) * 30 });
-    }
-    this.wave(Array.from({ length: 81 }, (_, k) => k), this.sel, 0);
+    this.view.bounce();
+    this.view.wave(Array.from({ length: 81 }, (_, k) => k), this.sel, 0);
     this.sfx('solved', { volume: 0.7, exact: true });
+    const L = this.L, cx = L.x0 + 4.5 * L.cell, cy = L.y0 + 4.5 * L.cell;
     this.time.delayedCall(350, () => {
-      burst(this, 360, Y0 + 4.5 * CELL, [0xffd23f, 0x5ee8ff, 0xff4fa3, 0x5dff7a], 60, 520);
+      burst(this, cx, cy, [0xffd23f, 0x5ee8ff, 0xff4fa3, 0x5dff7a], 60, 520);
       shake(this, 0.006, 200);
     });
     this.addScore(gain);
-    const banner = txt(this, 360, Y0 + 4.5 * CELL - 40, t('solved'), { title: true, size: 44, color: '#5dff7a', strokeThickness: 10 }).setDepth(50).setScale(0);
-    const detail = txt(this, 360, Y0 + 4.5 * CELL + 40, `${t('time')} ${this.fmt(secs)}  +${gain}`, { title: true, size: 22, color: '#ffd23f' }).setDepth(50).setAlpha(0);
+    const banner = txt(this, cx, cy - 40, t('solved'), { title: true, size: 44, color: '#5dff7a', strokeThickness: 10 }).setDepth(50).setScale(0);
+    const detail = txt(this, cx, cy + 40, `${t('time')} ${this.fmt(secs)}  +${gain}`, { title: true, size: 22, color: '#ffd23f' }).setDepth(50).setAlpha(0);
     this.tweens.add({ targets: banner, scale: 1, duration: 420, ease: 'Back.easeOut' });
     this.tweens.add({ targets: detail, alpha: 1, delay: 300, duration: 300 });
-    popup(this, 360, Y0 + 4.5 * CELL + 100, `+${gain}`, '#5dff7a', 30);
+    popup(this, cx, cy + 100, `+${gain}`, '#5dff7a', 30);
 
     const last = this.diff >= DIFFS.length - 1;
     this.time.delayedCall(2400, () => {
@@ -502,6 +372,6 @@ export class PlayScene extends ArcadeScene {
     if (this.phase !== 'play') return;
     this.puzzleTime += delta / 1000;
     const s = Math.floor(this.puzzleTime);
-    if (s !== this.lastSec) { this.lastSec = s; this.timerText.setText(this.fmt(s)); }
+    if (s !== this.lastSec) { this.lastSec = s; this.timerText.setText(this.fmt(s)); if (this.L.land) this.placeChips(); }
   }
 }

@@ -1,0 +1,16 @@
+{
+  "id": "foosball",
+  "title": { "tr": "Langırt", "en": "Foosball" },
+  "description": { "tr": "Üç boyutlu, neşeli bir langırt masası! Kaleci, defans, orta saha ve forvet çubuklarını kaydır, çubuğu döndürüp vur: ne kadar geri çekersen şut o kadar sert. Her golünde güçlenen rakibe karşı 5 golü ilk atan kazanır; çevrimiçi bir arkadaşınla da oynayabilirsin.", "en": "A cheerful 3D foosball table! Slide your keeper, defence, midfield and attack rods and spin them to kick: wind up longer for a harder shot. First to 5 goals wins against a CPU that grows stronger with every goal you score, and you can play a friend online too." },
+  "howTo": { "tr": "Dokunmatik: sürükleyerek çubukları kaydır, masaya dokunarak vur, top düğmesini basılı tutup bırakarak sert şut çek. Klavye: ←/→ kaydır, Boşluk vur (basılı tut: sert şut), ↑/↓ çubuk değiştir.", "en": "Touch: drag to slide your rods, tap the table to kick, hold and release the ball button for a power shot. Keys: ←/→ slide, Space kick (hold for power), ↑/↓ switch rod." },
+  "genres": ["sports", "arcade", "casual"],
+  "orientation": "adaptive",
+  "multiplayer": true,
+  "controls": ["touch", "keyboard"],
+  "version": "1.0.0",
+  "credits": [
+    "Table, players and ball: built in code for the game",
+    "Sound effects: Kenney Impact and Interface Sounds (CC0) — kenney.nl; Juhani Junkala (CC0) — opengameart.org; crowd cheer, applause and the ball's roll synthesised in code"
+  ],
+  "platform": { "addedAt": "2026-12-07", "scoring": { "maxScore": 3000, "minDurationMs": 30000 } }
+}

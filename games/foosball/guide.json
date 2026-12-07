@@ -1,0 +1,106 @@
+{
+  "about": {
+    "en": "Foosball puts a bright toy table in front of you in 3D. You stand behind your own goal and work the red team: a goalkeeper, two defenders, five midfielders and three strikers on four chrome rods. Slide a rod to line a man up with the ball, then spin it to kick: a tap is a quick flick, and holding winds the men back for a harder shot. The first to 5 goals wins.\n\nThe game picks the rods best placed for the ball, and you can switch at any time. The ball rolls, bounces off the walls and corners and clacks off the men like on a real table, and gets a gentle nudge if it stops out of reach.\n\nThe computer starts gently and gets better with every goal you score, up to level 5. You can also play a friend online, each of you seeing your own goal at the bottom.",
+    "tr": "Langırt, renkli bir oyuncak masayı üç boyutlu olarak önüne getirir. Kendi kalenin arkasında durup kırmızı takımı yönetirsin: dört krom çubukta bir kaleci, iki defans, beş orta saha ve üç forvet. Bir çubuğu kaydırıp oyuncuyu topun hizasına getir, sonra çubuğu döndürerek vur: kısa dokunuş hafif bir vuruştur, basılı tutmak ise oyuncuları geri çekip şutu sertleştirir. 5 golü ilk atan kazanır.\n\nOyun topa en uygun çubukları senin için seçer; istediğin an başka çubuğa geçebilirsin. Top, gerçek bir masadaki gibi yuvarlanır, kenarlardan ve köşelerden seker, oyunculara çarpıp tıkırdar; ulaşılamayan bir yerde durursa masa onu hafifçe sarsar.\n\nBilgisayar yumuşak başlar ve attığın her golle 5. seviyeye kadar güçlenir. Bir arkadaşınla çevrimiçi de oynayabilirsin; ikiniz de kendi kalenizi altta görürsünüz."
+  },
+  "howToPlay": [
+    {
+      "en": "The ball drops onto the centre spot and rolls toward the side that conceded the last goal (yours at the start).",
+      "tr": "Top orta noktaya düşer ve son golü yiyen tarafa doğru yuvarlanır (maçın başında seninkine)."
+    },
+    {
+      "en": "The two rods you steer glow, with orange arrows on the rails. Slide them so a man stands in line with the ball.",
+      "tr": "Yönettiğin iki çubuk parlar ve kenarlarda turuncu oklarla işaretlenir. Onları kaydırıp bir oyuncuyu topun hizasına getir."
+    },
+    {
+      "en": "Kick when the ball reaches the men's feet; hold to wind up a hard shot. Where the ball meets the foot and the rod's slide set the angle.",
+      "tr": "Top oyuncunun ayağına gelince vur; sert şut için basılı tut. Topun ayağa nereden değdiği ve çubuğun kayışı açıyı belirler."
+    },
+    {
+      "en": "Keep a keeper or defender in the ball's path to block shots at your goal.",
+      "tr": "Kalene gelen şutları durdurmak için kaleci ya da defansı topun yolunda tut."
+    },
+    {
+      "en": "The first to 5 goals wins; the chip beside the score shows the computer's level.",
+      "tr": "5 golü ilk atan kazanır; skorun yanındaki kutu bilgisayarın seviyesini gösterir."
+    }
+  ],
+  "controls": {
+    "keyboard": {
+      "en": "Left and Right arrows or A and D slide the rods. Space kicks: tap for a flick, hold for a power shot. Up and Down arrows or W and S switch to the rod in front or behind. Esc or P pauses.",
+      "tr": "Sol ve sağ ok tuşları ya da A ve D çubukları kaydırır. Boşluk tuşu vurur: kısa bas hafif vuruş, basılı tut sert şut. Yukarı ve aşağı ok tuşları ya da W ve S öndeki ya da arkadaki çubuğa geçer. Esc ya da P duraklatır."
+    },
+    "touch": {
+      "en": "Drag anywhere on the table to slide the rods, and tap the table for a quick kick. Hold the ball button at the bottom right and let go for a power shot; the arrows button above it switches to the next rod.",
+      "tr": "Çubukları kaydırmak için masada herhangi bir yerde parmağını sürükle, hızlı bir vuruş için masaya dokun. Sert şut için sağ alttaki top düğmesini basılı tutup bırak; üstündeki ok düğmesi bir sonraki çubuğa geçer."
+    }
+  },
+  "tips": [
+    {
+      "en": "A slow ball in front of your men is the best chance for a power shot: wind up fully for a POWER SHOT bonus of up to 50.",
+      "tr": "Oyuncularının önünde yavaş giden top, sert şut için en iyi fırsattır: sonuna kadar gerdir, 50 puana kadar SERT ŞUT bonusu kazan."
+    },
+    {
+      "en": "Slide the rod as you kick to bend the shot toward a corner. The computer's keeper guards the middle best.",
+      "tr": "Şutu bir köşeye yöneltmek için vururken çubuğu kaydır. Bilgisayarın kalecisi en iyi ortayı korur."
+    },
+    {
+      "en": "Do not chase every ball. Keep your keeper and defenders in line with it: stopping a fast shot is a SAVE worth 15.",
+      "tr": "Her topun peşinden koşma. Kaleci ve defansını topun hizasında tut: hızlı bir şutu durdurmak 15 puanlık KURTARIŞ sayılır."
+    },
+    {
+      "en": "Scoring straight from your keeper or defence is a LONG SHOT worth 50 extra.",
+      "tr": "Doğrudan kalecinden ya da defansından attığın gol, 50 puan fazla getiren UZAKTAN GOL sayılır."
+    }
+  ],
+  "features": [
+    {
+      "en": "A full 3D foosball table with 22 toy figures",
+      "tr": "22 oyuncak figürlü, tam üç boyutlu bir langırt masası"
+    },
+    {
+      "en": "Real ball physics: spin-driven kicks, walls, corners and blocks",
+      "tr": "Gerçekçi top fiziği: dönüşle güç kazanan vuruşlar, kenarlar, köşeler ve bloklar"
+    },
+    {
+      "en": "A computer opponent that climbs five levels as you score",
+      "tr": "Sen gol attıkça beş seviye yükselen bir bilgisayar rakip"
+    },
+    {
+      "en": "Online matches against a friend, and Easy and Normal against the computer",
+      "tr": "Bir arkadaşa karşı çevrimiçi maçlar; bilgisayara karşı Kolay ve Normal"
+    }
+  ],
+  "faq": [
+    {
+      "q": {
+        "en": "How are points scored?",
+        "tr": "Puan nasıl hesaplanıyor?"
+      },
+      "a": {
+        "en": "Each goal you score is worth 100 plus 25 per computer level above 1, plus up to 50 for a hard shot or 50 for a long shot. Saves add 15 each, up to 10 per match. Winning adds 500 and another 100 for each goal the computer fell short of 5.",
+        "tr": "Attığın her gol 100 puan ve bilgisayarın 1'in üzerindeki her seviyesi için 25 puan eder; sert şut 50 puana kadar, uzaktan gol 50 puan ekler. Her kurtarış 15 puandır, maç başına en fazla 10 kez. Maçı kazanmak 500 puan ve bilgisayarın 5'e ulaşamadığı her gol için 100 puan daha getirir."
+      }
+    },
+    {
+      "q": {
+        "en": "What is the difference between Easy and Normal?",
+        "tr": "Kolay ile Normal arasındaki fark nedir?"
+      },
+      "a": {
+        "en": "On Easy the computer reacts later, lines up less precisely, slides more slowly and stops improving halfway up its levels. Easy matches are practice and do not count for your best score.",
+        "tr": "Kolay seviyede bilgisayar daha geç tepki verir, daha az isabetli hizalanır, daha yavaş kayar ve seviyelerinin yarısında gelişmeyi bırakır. Kolay maçlar antrenman sayılır ve en iyi skoruna eklenmez."
+      }
+    },
+    {
+      "q": {
+        "en": "How do I play with a friend?",
+        "tr": "Bir arkadaşımla nasıl oynarım?"
+      },
+      "a": {
+        "en": "Create a room on Ayvago and send your friend the invite link. You each see your own goal at the bottom, and quick chat lets you cheer each other on.",
+        "tr": "Ayvago'da bir oda oluştur ve davet bağlantısını arkadaşına gönder. İkiniz de kendi kalenizi altta görürsünüz; hızlı mesajlarla birbirinizi tebrik edebilirsiniz."
+      }
+    }
+  ]
+}

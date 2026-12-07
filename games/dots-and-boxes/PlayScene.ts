@@ -1,12 +1,7 @@
 import Phaser from 'phaser';
-import { ArcadeScene, TurnClock, burst, shake, flash, popup, txt, t, rng, net, isEasy, HudChip, hudChip, HUD_ROW_Y, HUD_ROW2_Y, HUD_GAP } from '@core';
+import { ArcadeScene, TurnClock, burst, shake, flash, popup, txt, t, rng, net, isEasy, showKeyHelp, HudChip, hudChip, HUD_ROW_Y, HUD_ROW2_Y, HUD_GAP } from '@core';
 import { B, LINES, BOXES, LEVELS, EASY_LEVELS, choose, completes, isH, hLine, vLine, type Level } from './ai';
-
-const CELL = 120;
-const BX = (720 - B * CELL) / 2;   // first dot x
-const BY = 330;                    // first dot y
-const ME = 0x3ee6ff, THEM = 0xff4fa3;
-const ME_S = '#3ee6ff', THEM_S = '#ff4fa3';
+import { BoardView, ScorePanel, ME, THEM, ME_S, THEM_S } from './board';
 
 type State = 'player' | 'ai' | 'busy';
 /** Online move message: line + move number (guards against stale messages after a rematch). */
@@ -15,19 +10,16 @@ interface LineMsg { l: number; n: number }
 export class PlayScene extends ArcadeScene {
   private lines = new Uint8Array(LINES);
   private owner: number[] = [];          // per box: 0 none, 1 me, 2 them
-  private lineGfx: Array<Phaser.GameObjects.Rectangle | null> = [];
-  private boxGfx: Phaser.GameObjects.GameObject[] = [];
+  /** The board's drawing (board.ts): frame, dots, lines, boxes; the menu's backdrop uses it too. */
+  board!: BoardView;
   private state: State = 'busy';
   private hover = -1;
-  private hoverBar!: Phaser.GameObjects.Rectangle;
   private keyCur = { r: 0, c: 0, h: true };
   private status!: TurnChip;
   private rivalChip!: HudChip;
   private streakChip!: HudChip;
   private banner!: Phaser.GameObjects.Text;
-  private myCount!: Phaser.GameObjects.Text;
-  private theirCount!: Phaser.GameObjects.Text;
-  private dots: Phaser.GameObjects.Arc[] = [];
+  private panel!: ScorePanel;
   private level = 0;
   private levels = LEVELS;
   private lives = 3;
@@ -40,11 +32,8 @@ export class PlayScene extends ArcadeScene {
   private clock!: TurnClock;          // online: 30 s a move (src/core/turn-clock.ts)
 
   createGame(): void {
-    const { width } = this.scale;
     this.lines = new Uint8Array(LINES);
     this.owner = new Array(BOXES).fill(0);
-    this.lineGfx = new Array(LINES).fill(null);
-    this.boxGfx = []; this.dots = [];
     this.state = 'busy'; this.hover = -1; this.keyCur = { r: 0, c: 0, h: true };
     this.level = 0; this.lives = 3; this.streak = 0; this.round = 0; this.chain = 0;
     this.levels = isEasy() ? EASY_LEVELS : LEVELS;
@@ -53,54 +42,31 @@ export class PlayScene extends ArcadeScene {
     this.useHud = !this.online;
     this.cameras.main.setBackgroundColor('#0f1029');
 
-    // backdrop: faint grid + empty line slots
-    const S = B * CELL;
-    const g = this.add.graphics();
-    g.fillStyle(0x000000, 0.35).fillRoundedRect(BX - 40, BY - 40, S + 80, S + 80, 22);
-    g.lineStyle(3, 0x2b2f6a).strokeRoundedRect(BX - 40, BY - 40, S + 80, S + 80, 22);
-    g.lineStyle(4, 0x23264f, 1);
-    for (let l = 0; l < LINES; l++) {
-      const [x1, y1, x2, y2] = this.ends(l);
-      for (let k = 0; k < 5; k++) {
-        const a = 0.18 + k * 0.15, b2 = a + 0.08;
-        g.lineBetween(x1 + (x2 - x1) * a, y1 + (y2 - y1) * a, x1 + (x2 - x1) * b2, y1 + (y2 - y1) * b2);
-      }
-    }
-    this.hoverBar = this.add.rectangle(0, 0, 1, 1, 0xffffff, 0.35).setDepth(8).setVisible(false);
-    this.makeMarks();
-    this.tweens.add({ targets: this.hoverBar, alpha: 0.15, duration: 420, yoyo: true, repeat: -1 });
-    for (let r = 0; r <= B; r++) for (let c = 0; c <= B; c++) {
-      this.add.image(BX + c * CELL, BY + r * CELL, 'glow').setDisplaySize(52, 52).setTint(0x8f9bff).setAlpha(0.35).setBlendMode('ADD').setDepth(9);
-      this.dots.push(this.add.circle(BX + c * CELL, BY + r * CELL, 10, 0xf3f2f2).setStrokeStyle(3, 0x9aa4ff).setDepth(12));
-    }
+    const board = this.board = new BoardView(this);
+    const L = board.L;
 
-    // HUD: whose turn in a highlighted chip over the board; the rival and the streak (online: the
-    // opponent's name, on the top row as there is no core HUD) in chips
-    this.status = new TurnChip(this, width / 2, 206, { align: 'center', size: 26, height: 52, minWidth: 200, depth: 30 }).setText('');
-    this.rivalChip = hudChip(this, width / 2, this.online ? HUD_ROW_Y : HUD_ROW2_Y, { align: 'center', color: '#9aa4ff' });
-    this.streakChip = hudChip(this, width / 2, HUD_ROW2_Y, { align: 'center', color: '#ffd23f' }).setVisible(!this.online);
-    // online: the move clock on the second row (where the streak sits offline)
-    this.clock = new TurnClock(this, { x: width / 2, y: HUD_ROW2_Y, tick: 'move', onTimeout: () => this.autoLine() });
-    this.banner = txt(this, width / 2, BY + S / 2, '', { title: true, size: 50, strokeThickness: 10 }).setDepth(40).setVisible(false);
+    // HUD: whose turn in a highlighted chip over the board (landscape: atop the side column); the
+    // rival and the streak in chips (portrait: the HUD's second row; landscape: the side column;
+    // online: the opponent's name on the top row, as there is no core HUD)
+    this.status = new TurnChip(this, L.col, L.statusY, { align: 'center', size: 26, height: 52, minWidth: 200, depth: 30 }).setText('');
+    const chipsY = L.land ? L.chipsY : HUD_ROW2_Y;
+    this.rivalChip = hudChip(this, L.col, this.online ? (L.land ? L.chipsY : HUD_ROW_Y) : chipsY, { align: 'center', color: '#9aa4ff' });
+    this.streakChip = hudChip(this, L.col, chipsY, { align: 'center', color: '#ffd23f' }).setVisible(!this.online);
+    // online: the move clock (portrait: on the second row, where the streak sits offline;
+    // landscape: under the rival in the side column)
+    this.clock = new TurnClock(this, { x: L.col, y: L.land ? L.chipsY + 64 : HUD_ROW2_Y, tick: 'move', onTimeout: () => this.autoLine() });
+    this.banner = txt(this, L.bx + L.size / 2, L.by + L.size / 2, '', { title: true, size: 50, strokeThickness: 10 }).setDepth(40).setVisible(false);
 
-    // score panel
-    const py = BY + S + 120;
-    this.add.rectangle(width / 2, py, S + 40, 120, 0x000000, 0.4).setStrokeStyle(3, 0x2b2f6a);
-    this.add.rectangle(BX + 30, py, 44, 44, ME, 0.6).setStrokeStyle(4, ME);
-    const peer = clip(net.peerName || t('opponent'), 10);
-    txt(this, BX + 70, py - 22, t('you'), { title: true, size: 16, color: ME_S }).setOrigin(0, 0.5);
-    this.myCount = txt(this, BX + 70, py + 18, '0', { title: true, size: 32 }).setOrigin(0, 0.5);
-    this.add.rectangle(BX + S - 30, py, 44, 44, THEM, 0.6).setStrokeStyle(4, THEM);
-    txt(this, BX + S - 70, py - 22, this.online ? peer : t('cpu'), { title: true, size: 16, color: THEM_S }).setOrigin(1, 0.5);
-    this.theirCount = txt(this, BX + S - 70, py + 18, '0', { title: true, size: 32 }).setOrigin(1, 0.5);
-    txt(this, width / 2, py, '/ 25', { title: true, size: 18, color: '#5a5f9a' });
-    const touch = this.sys.game.device.input.touch;
-    txt(this, width / 2, py + 110, touch ? t('touchHint') : t('keysHint'), { size: 24, color: '#8890c8', wrap: 660 });
+    // score card, and on touch screens how to draw a line (desktops get the key caps, below)
+    this.panel = new ScorePanel(this, L, this.online ? clip(net.peerName || t('opponent'), 10) : t('cpu'));
+    if (this.sys.game.device.input.touch) txt(this, L.col, L.hintY, t('touchHint'), { size: 24, color: '#8890c8', wrap: L.hintW });
+    // desktop: the keys, once per browser (landscape: at the foot of the side column)
+    showKeyHelp(this, L.land ? { x: L.col, maxW: 440, bottom: 24 } : {});
 
     // pointer: nearest line under the finger / mouse
-    this.input.on('pointermove', (p: Phaser.Input.Pointer) => this.setHover(this.lineAt(p.x, p.y)));
+    this.input.on('pointermove', (p: Phaser.Input.Pointer) => this.setHover(this.board.lineAt(p.x, p.y)));
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
-      const l = this.lineAt(p.x, p.y);
+      const l = this.board.lineAt(p.x, p.y);
       if (l < 0) return;
       this.setHover(l);
       this.playerLine(l);
@@ -138,48 +104,10 @@ export class PlayScene extends ArcadeScene {
     this.startRound();
   }
 
-  /** Owner marks: a ring for you, a cross for the other side (generated once). */
-  private makeMarks(): void {
-    if (this.textures.exists('mark-me')) return;
-    const g = this.make.graphics({ x: 0, y: 0 }, false);
-    g.lineStyle(12, 0xffffff).strokeCircle(32, 32, 24);
-    g.generateTexture('mark-me', 64, 64);
-    g.clear();
-    g.lineStyle(12, 0xffffff).lineBetween(10, 10, 54, 54).lineBetween(54, 10, 10, 54);
-    g.generateTexture('mark-them', 64, 64);
-    g.destroy();
-  }
-
-  /** Line end points in world coordinates. */
-  private ends(l: number): [number, number, number, number] {
-    if (isH(l)) {
-      const r = Math.floor(l / B), c = l % B;
-      return [BX + c * CELL, BY + r * CELL, BX + (c + 1) * CELL, BY + r * CELL];
-    }
-    const k = l - 30, r = Math.floor(k / (B + 1)), c = k % (B + 1);
-    return [BX + c * CELL, BY + r * CELL, BX + c * CELL, BY + (r + 1) * CELL];
-  }
-
-  private lineAt(x: number, y: number): number {
-    let best = -1, bd = CELL * 0.48;
-    for (let l = 0; l < LINES; l++) {
-      const [x1, y1, x2, y2] = this.ends(l);
-      // distance to the segment, with the dots themselves a little less attractive
-      const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
-      const along = isH(l) ? Math.abs(x - mx) : Math.abs(y - my);
-      const across = isH(l) ? Math.abs(y - my) : Math.abs(x - mx);
-      if (along > CELL / 2) continue;
-      const d = across + along * 0.3;
-      if (d < bd) { bd = d; best = l; }
-    }
-    return best;
-  }
-
   private setHover(l: number): void {
     this.hover = l;
-    if (l < 0 || this.lines[l] || this.state !== 'player') { this.hoverBar.setVisible(false); return; }
-    const [x1, y1, x2, y2] = this.ends(l);
-    this.hoverBar.setPosition((x1 + x2) / 2, (y1 + y2) / 2).setScale(isH(l) ? CELL - 20 : 14, isH(l) ? 14 : CELL - 20).setVisible(true);
+    if (l < 0 || this.lines[l] || this.state !== 'player') { this.board.hover(-1); return; }
+    this.board.hover(l);
     if (isH(l)) { this.keyCur = { r: Math.floor(l / B), c: l % B, h: true }; }
     else { const k = l - 30; this.keyCur = { r: Math.floor(k / (B + 1)), c: k % (B + 1), h: false }; }
   }
@@ -198,17 +126,17 @@ export class PlayScene extends ArcadeScene {
   private count(who: number): number { return this.owner.filter((o) => o === who).length; }
 
   private updateHud(): void {
-    this.myCount.setText(String(this.count(1)));
-    this.theirCount.setText(String(this.count(2)));
+    this.panel.set(this.count(1), this.count(2));
     if (this.online) { this.rivalChip.setText(t('vs', { name: net.peerName || t('opponent') })); return; }
     this.hud.setLives(this.lives);
     this.hud.setLevel(this.level + 1);
     // the Easy ladder has its own names, matched to how strong its rivals really are
     this.rivalChip.setText(t('rival', { name: t((this.levels === EASY_LEVELS ? 'e' : 'd') + this.level) }));
     this.streakChip.setText(t('streak', { n: this.streak }));
-    const w = this.rivalChip.chipWidth + HUD_GAP + this.streakChip.chipWidth, x0 = this.scale.width / 2 - w / 2;
-    this.rivalChip.setAnchor(x0, HUD_ROW2_Y, 'left');
-    this.streakChip.setAnchor(x0 + this.rivalChip.chipWidth + HUD_GAP, HUD_ROW2_Y, 'left');
+    const L = this.board.L, y = L.land ? L.chipsY : HUD_ROW2_Y;
+    const w = this.rivalChip.chipWidth + HUD_GAP + this.streakChip.chipWidth, x0 = L.col - w / 2;
+    this.rivalChip.setAnchor(x0, y, 'left');
+    this.streakChip.setAnchor(x0 + this.rivalChip.chipWidth + HUD_GAP, y, 'left');
   }
 
   private startRound(): void {
@@ -230,7 +158,7 @@ export class PlayScene extends ArcadeScene {
       this.clock.start(true);
       return;
     }
-    this.hoverBar.setVisible(false);
+    this.board.hover(-1);
     this.status.setText(this.online ? t('theirTurn') : t('aiTurn')).setColor(THEM_S);
     this.status.setIcon('mark-them', undefined, 26).icon?.setTint(THEM);
     this.clock.start(false);
@@ -275,21 +203,9 @@ export class PlayScene extends ArcadeScene {
     this.moveNo++;
     this.state = 'busy';
     this.clock.hold();
-    this.hoverBar.setVisible(false);
-    const [x1, y1, x2, y2] = this.ends(l);
-    const color = who === 1 ? ME : THEM;
-    const h = isH(l);
-    const bar = this.add.rectangle((x1 + x2) / 2, (y1 + y2) / 2, h ? CELL : 12, h ? 12 : CELL, color).setDepth(10);
-    const glow = this.add.rectangle(bar.x, bar.y, h ? CELL : 30, h ? 30 : CELL, color, 0.25).setDepth(9).setBlendMode('ADD');
-    this.lineGfx[l] = bar;
-    if (h) { bar.scaleX = 0; glow.scaleX = 0; } else { bar.scaleY = 0; glow.scaleY = 0; }
-    this.tweens.add({ targets: [bar, glow], scaleX: 1, scaleY: 1, duration: 140, ease: 'Quad.easeOut' });
+    this.board.hover(-1);
+    const bar = this.board.line(l, who);
     this.sfxAt('line', bar.x, { volume: 0.5 });
-    // light the two dots
-    for (const [dx, dy] of [[x1, y1], [x2, y2]]) {
-      const d = this.dots.find((o) => o.x === dx && o.y === dy);
-      if (d) this.tweens.add({ targets: d, scale: 1.5, duration: 90, yoyo: true });
-    }
     this.time.delayedCall(170, () => {
       if (this.isOver) return;
       if (done.length) {
@@ -307,14 +223,8 @@ export class PlayScene extends ArcadeScene {
 
   private claim(b: number, who: number, k: number): void {
     this.owner[b] = who;
-    const r = Math.floor(b / B), c = b % B;
-    const x = BX + c * CELL + CELL / 2, y = BY + r * CELL + CELL / 2;
     const color = who === 1 ? ME : THEM;
-    const fill = this.add.rectangle(x, y, CELL - 22, CELL - 22, color, 0.45).setStrokeStyle(4, color).setDepth(5).setScale(0);
-    const mark = this.add.image(x, y, who === 1 ? 'mark-me' : 'mark-them').setDisplaySize(54, 54).setDepth(6).setScale(0).setAlpha(0.9);
-    this.boxGfx.push(fill, mark);
-    this.tweens.add({ targets: fill, scale: 1, duration: 260, ease: 'Back.easeOut', delay: k * 80 });
-    this.tweens.add({ targets: mark, scale: 54 / mark.width, angle: 360, duration: 380, ease: 'Back.easeOut', delay: k * 80 + 60 });
+    const [x, y] = this.board.claim(b, who, k);
     burst(this, x, y, [color, 0xffffff], 14, 220);
     // a chain of boxes climbs in pitch
     this.sfxAt('box', x, { volume: 0.55, rate: 1 + Math.min(this.chain + k, 10) * 0.06 });
@@ -335,15 +245,15 @@ export class PlayScene extends ArcadeScene {
     this.state = 'busy';
     this.clock.hold();
     this.status.setText('');
-    this.hoverBar.setVisible(false);
+    this.board.hover(-1);
     const me = this.count(1), them = this.count(2);
-    const cx = this.scale.width / 2;
+    const { bx, by, size } = this.board.L, cx = bx + size / 2;
     // 25 boxes: one side always has more, so a round never ends level
     const win = me > them;
     if (win) {
       this.showBanner(t('roundWin'), '#5dff7a'); flash(this, 0x5dff7a, 150);
       this.time.delayedCall(300, () => this.sfx('win'));
-      for (let k = 0; k < 6; k++) this.time.delayedCall(k * 120, () => burst(this, rng.int(BX, BX + B * CELL), rng.int(BY, BY + B * CELL), [ME, 0xffd23f, 0xffffff], 20, 300));
+      for (let k = 0; k < 6; k++) this.time.delayedCall(k * 120, () => burst(this, rng.int(bx, bx + size), rng.int(by, by + size), [ME, 0xffd23f, 0xffffff], 20, 300));
     } else {
       this.showBanner(t('roundLose'), '#ec3013'); flash(this, 0xec3013, 200); shake(this, 0.02, 350);
       this.time.delayedCall(300, () => this.sfx('lose'));
@@ -356,7 +266,7 @@ export class PlayScene extends ArcadeScene {
     }
     if (win) {
       this.streak++;
-      this.addScore(100 * (this.level + 1) + (me - them) * 10 + this.streak * 25, cx, BY - 30);
+      this.addScore(100 * (this.level + 1) + (me - them) * 10 + this.streak * 25, cx, by - 30);
       // beating the last rival of the ladder (Master, or Apprentice on Easy) wins the run
       if (this.level >= this.levels.length - 1) {
         this.updateHud();
@@ -374,11 +284,8 @@ export class PlayScene extends ArcadeScene {
     if (this.isOver) return;
     this.tweens.add({ targets: this.banner, alpha: 0, duration: 250, onComplete: () => this.banner.setVisible(false) });
     this.sfx('clear', { volume: 0.5 });
-    const objs = [...this.boxGfx, ...this.lineGfx.filter((o): o is Phaser.GameObjects.Rectangle => !!o)];
-    // the glow rectangles have no handle; collect every depth-9 rectangle as well
-    this.children.list.forEach((o) => { if (o instanceof Phaser.GameObjects.Rectangle && o.depth === 9) objs.push(o); });
-    objs.forEach((o) => this.tweens.add({ targets: o, alpha: 0, scale: 0.2, duration: 300, delay: rng.int(0, 250), onComplete: () => o.destroy() }));
-    this.lines.fill(0); this.owner.fill(0); this.lineGfx.fill(null); this.boxGfx = [];
+    this.board.clear();
+    this.lines.fill(0); this.owner.fill(0);
     this.chain = 0;
     this.time.delayedCall(700, () => { if (!this.isOver) this.startRound(); });
   }

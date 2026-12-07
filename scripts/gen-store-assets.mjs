@@ -573,6 +573,22 @@ const CARD = {
       await sleep(1400);
     }`,
   },
+  // Slide Puzzle's cards show a 4 x 4 tray under way instead of the size screen: the stage starts a
+  // run at 3 x 3, builds the 4 x 4 through the game's own loader (as after a solve) and pushes a few
+  // tiles through its own slide.
+  'slide-puzzle': {
+    stage: `async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      for (let i = 0; i < 60 && p.phase !== 'select'; i++) await sleep(100);
+      p.pick(0);
+      await sleep(300);
+      p.phase = 'between'; p.n = 4; p.puzzle = 2; p.setScore(640); p.buildPuzzle();
+      await sleep(900);
+      for (const d of ['left', 'up', 'right', 'down', 'left', 'up']) { p.push(d); await sleep(160); }
+      await sleep(900);
+    }`,
+  },
   'color-bounce': { pick: 2 },
   // Mud Rally's cards show a race under way from the classic overview (the whole arena, the
   // trucks spread round the track): the first-race hints are dropped, the grid's countdown is

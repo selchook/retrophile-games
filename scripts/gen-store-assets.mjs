@@ -1065,6 +1065,30 @@ const CARD = {
     }`,
   },
   'whack-a-mole': { pick: 3 },
+  // Letter Loop's cards show a six-letter wheel mid-level instead of level 1's four letters: the
+  // stage makes level 7 through the game's own level maker, finds three of its words through the
+  // game's own find and leaves the next word half swiped on the wheel. Both orientations.
+  'letter-loop': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      for (let i = 0; i < 50 && p.locked; i++) await wait(100);
+      p.level = 6; p.nextLevel();
+      await wait(1200);
+      p.words.slice(0, 3).forEach((gw) => p.foundWord(gw));
+      await wait(1400);
+      const w = p.words.find((x) => !x.found);
+      if (w) {
+        const free = [...p.view.letters];
+        for (const ch of w.p.word.slice(0, Math.max(2, w.p.word.length - 1))) {
+          const i = free.findIndex((l) => l.ch === ch);
+          if (i >= 0) p.add_(free.splice(i, 1)[0]);
+        }
+        p.drawLine();
+      }
+      await wait(600);
+    }`,
+  },
   // Word Hunt's cards show a bigger grid well under way instead of level 1 with nothing found: the
   // stage builds level 5 through the game's own level setup, finds half its words through the
   // game's own selection check and leaves a selection being dragged. Both orientations.

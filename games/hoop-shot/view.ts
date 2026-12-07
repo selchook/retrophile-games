@@ -344,32 +344,26 @@ export function drawHoop(
 
 export interface BallLook { phase: number; roll: number; money: boolean }
 
-/** A basketball with seams that turn with its backspin (phase) and roll (in-plane angle). */
-export function drawBall(g: Phaser.GameObjects.Graphics, x: number, y: number, r: number, look: BallLook, alpha = 1): void {
-  const base = look.money ? 0xf2c230 : 0xe0702a;
-  const dark = look.money ? 0xa9761a : 0x8a3c12;
-  const seam = look.money ? 0x9b2020 : 0x2a1408;
-  g.fillStyle(dark, alpha).fillCircle(x, y, r);
-  g.fillStyle(base, alpha).fillCircle(x - r * 0.06, y - r * 0.06, r * 0.93);
-  g.fillStyle(0xffffff, 0.22 * alpha).fillCircle(x - r * 0.32, y - r * 0.36, r * 0.42);
-  if (r < 3) return;
-  const lw = Math.max(1, r * 0.09);
-  g.lineStyle(lw, seam, 0.9 * alpha);
-  const cr = Math.cos(look.roll), sr = Math.sin(look.roll);
-  const rot = (px: number, py: number) => new Phaser.Math.Vector2(x + px * cr - py * sr, y + px * sr + py * cr);
-  // the seam through the spin axis never moves; two rings around the axis turn with the spin
-  g.strokePoints([rot(0, -r * 0.92), rot(0, r * 0.92)], false);
-  for (const ph of [look.phase, look.phase + Math.PI / 2]) {
-    const pts: Phaser.Math.Vector2[] = [];
-    const c = Math.cos(ph), s = Math.sin(ph);
-    for (let i = 0; i <= 18; i++) {
-      const t = (i / 18) * Math.PI;
-      // great circle through the x axis tilted by ph; keep the half that faces the camera
-      const px = Math.cos(t) * r * 0.92, py = Math.sin(t) * c * r * 0.92 * (s >= 0 ? 1 : -1);
-      pts.push(rot(px, py));
-    }
-    g.strokePoints(pts, false);
-  }
+/** The ball's spin sheets (the owner's ball model, tools/build-ball-sprite.mjs). */
+export const BALL_KEY = 'hs-ball';
+export const BALL_GOLD_KEY = 'hs-ball-gold';
+export const BALL_FRAMES = 32;
+export const BALL_FRAME_PX = 160;
+
+/**
+ * Shows the ball sprite at (x, y) with radius r. The sheet's frames turn the ball about the
+ * sprite's own x axis, the face towards the camera moving down as the frames go on; `roll` turns
+ * the sprite so that axis lies along the spin axis as the camera sees it, and `phase` (radians
+ * turned about it) picks the frame. A shot's backspin so shows its face rolling back down
+ * towards the shooter. The money ball is the gold sheet.
+ */
+export function placeBall(img: Phaser.GameObjects.Image, x: number, y: number, r: number, look: BallLook, alpha = 1): void {
+  const turn = look.phase / (Math.PI * 2);
+  const frame = ((Math.floor(turn * BALL_FRAMES) % BALL_FRAMES) + BALL_FRAMES) % BALL_FRAMES;
+  const key = look.money ? BALL_GOLD_KEY : BALL_KEY;
+  if (img.texture.key !== key) img.setTexture(key, frame);
+  else img.setFrame(frame);
+  img.setPosition(x, y).setDisplaySize(r * 2, r * 2).setRotation(look.roll).setAlpha(alpha).setVisible(true);
 }
 
 /** The floor shadow of a ball at world position p. */

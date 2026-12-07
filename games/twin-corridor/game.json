@@ -1,0 +1,23 @@
+{
+  "id": "twin-corridor",
+  "title": { "tr": "İkiz Koridor", "en": "Twin Corridor" },
+  "description": {
+    "tr": "İki kardeşle yumuşak ışıklı odalardan oluşan bir koridorda ilerle. Plakalara bas, sandıkları it, kolları çek, aynaları çevirip ışığı kristale yolla. Acele yok, ceza yok: her hata bir adım geri alınır. Tek başına iki kardeşi sırayla yönet ya da bir arkadaşınla çevrimiçi birlikte oyna.",
+    "en": "Guide two twins through a softly lit corridor of puzzle rooms. Hold plates, push crates, pull levers and turn mirrors to send light into crystals. No rush and no penalties: every mistake is one undo away. Play both twins solo or team up with a friend online."
+  },
+  "howTo": {
+    "tr": "Dokunmatik: sol yarıda sürükleyerek yürü, sağdaki düğmelerle kullan, kardeş değiştir; geri al düğmesine dokun ya da odayı baştan kurmak için basılı tut. Klavye: oklar/WASD yürü, Boşluk/E kullan, Q/Tab değiştir, Z geri al, R baştan kur.",
+    "en": "Touch: drag on the left half to walk; the buttons on the right use and swap twins; tap undo, or hold it to reset the room. Keys: arrows/WASD walk, Space/E use, Q/Tab swap, Z undo, R reset."
+  },
+  "genres": ["puzzle", "casual"],
+  "orientation": "adaptive",
+  "controls": ["touch", "keyboard"],
+  "multiplayer": true,
+  "version": "1.0.0",
+  "credits": [
+    "3D models: Kenney Mini Characters, Platformer Kit and Nature Kit (CC0) — kenney.nl",
+    "Sound effects: Kenney Interface Sounds and Impact Sounds (CC0) — kenney.nl; Juhani Junkala (CC0) — opengameart.org",
+    "Music: Juhani Junkala (CC0) — opengameart.org"
+  ],
+  "platform": { "addedAt": "2026-12-07" }
+}

@@ -10,9 +10,9 @@ game's rules updates its GDD in the same change. Regenerate this index with `nod
 
 ## Summary
 
-- **111 games.** 54 endless, 16 levels, 17 campaign, 17 match, 4 puzzle-set, 3 timed.
-- **53 can be won** (the result screen says so at least sometimes); 58 only end in a loss or a score.
-- **3 open questions and issues** across 3 games, listed in each GDD's last section.
+- **112 games.** 54 endless, 16 levels, 17 campaign, 17 match, 5 puzzle-set, 3 timed.
+- **54 can be won** (the result screen says so at least sometimes); 58 only end in a loss or a score.
+- **5 open questions and issues** across 4 games, listed in each GDD's last section.
 
 ## Games
 
@@ -122,6 +122,7 @@ game's rules updates its GDD in the same change. Regenerate this index with `nod
 | [Traffic Racer](../../games/traffic-racer/GDD.md) | endless | solo | none | The car loses its last life in a crash with a vehicle (3 lives, 4 on Easy) or the fuel tank runs dry. | 2–5 min (levels of 15–35 s; most runs end at level 5–9) | 0 |
 | [Trap Trail](../../games/trap-trail/GDD.md) | campaign | solo | Clear stage 20 (Keep Summit). END RUN on the trail map banks the run's score with win = false. | Clearing stage 20, pressing END RUN on the trail map, or losing all hearts in a stage (one rewarded continue). | 5–15 min per run (stages of 1–2 min plus shop and map; the whole trail is about 40 min) | 0 |
 | [Turkish Draughts](../../games/turkish-draughts/GDD.md) | match | vs-ai, online-2p | Solo has none (a ladder of rounds until two are lost); online, leave the opponent without a legal move. | Solo, the second lost round; online, one game won, lost or drawn (50 plies without progress, a threefold repetition or dama against dama), the opponent leaving or timing out. | Solo 12–25 min (3–6 min per round, usually 3–5 rounds); online one 4–8 min game | 0 |
+| [Twin Corridor](../../games/twin-corridor/GDD.md) | puzzle-set | solo, online-2p | Both twins reach the exit of room 22, the last room of the corridor. | Room 22 is solved (win), the solo player banks the run with END RUN, or the online partner leaves (win online). | 25–40 min for the whole corridor (22 rooms, par 12–48 steps each, about 1–2 min a room); a sitting is often a few rooms, the run is saved | 2 |
 | [UFO Abduction](../../games/ufo-abduction/GDD.md) | endless | solo | none | The saucer takes its third hit from a missile or a plane. | 2–5 min (levels of 30–60 s, most runs end on levels 4–6) | 0 |
 | [Ultimate Tic-Tac-Toe](../../games/ultimate-tictactoe/GDD.md) | endless | vs-ai, online-2p | Solo has none (rounds repeat until 3 lives are lost); online, three small boards in a line. | Solo, the third lost round; online, one round (win, loss or draw), the opponent leaving or timing out. | 6–15 min solo (a round is 40–60 moves, 1.5–3 min; three lost rounds end it); 2–4 min online | 0 |
 | [Water Sort](../../games/water-sort/GDD.md) | endless | solo | none | A level's clock runs out, or no useful pour is left after both helps (undos and the extra tube) are spent. | 5–15 min (53 s for level 1 up to about 110 s a level; most runs end between levels 8 and 16) | 0 |

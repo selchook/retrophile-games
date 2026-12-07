@@ -705,7 +705,7 @@ export const ARCADE_GAMES: SeedGame[] = [
     tags: ['hoop', 'shot', 'retro'],
     orientation: 'portrait',
     input: ['touch', 'keyboard', 'mouse'],
-    version: '1.2.3',
+    version: '1.2.4',
   }),
   arcadeGame({
     slug: 'jetpack-rush',
@@ -1740,6 +1740,22 @@ export const ARCADE_GAMES: SeedGame[] = [
     input: ['touch', 'keyboard', 'mouse'],
     version: '1.1.3',
     addedAt: '2026-10-29',
+    multiplayer: true,
+  }),
+  arcadeGame({
+    slug: 'twin-corridor',
+    title: { en: 'Twin Corridor', tr: 'İkiz Koridor' },
+    description: {
+      en: 'Guide two twins through a softly lit corridor of puzzle rooms. Hold plates, push crates, pull levers and turn mirrors to send light into crystals. No rush and no penalties: every mistake is one undo away. Play both twins solo or team up with a friend online.',
+      tr: 'İki kardeşle yumuşak ışıklı odalardan oluşan bir koridorda ilerle. Plakalara bas, sandıkları it, kolları çek, aynaları çevirip ışığı kristale yolla. Acele yok, ceza yok: her hata bir adım geri alınır. Tek başına iki kardeşi sırayla yönet ya da bir arkadaşınla çevrimiçi birlikte oyna.',
+    },
+    category: 'puzzle',
+    categories: ['puzzle', 'casual'],
+    tags: ['multiplayer', 'twin', 'corridor', 'retro'],
+    orientation: 'any',
+    input: ['touch', 'keyboard', 'mouse'],
+    addedAt: '2026-12-07',
+    portraitCards: true,
     multiplayer: true,
   }),
   arcadeGame({

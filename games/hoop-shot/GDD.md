@@ -38,9 +38,9 @@ the shot clock runs out. The run is endless; the aim over runs is a higher score
 ## Controls
 
 - **Touch / mouse:** hold anywhere (except the pause corner, x > 600 and y < 130) to charge, slide
-  sideways to aim (0.014° per px, ±6°), lift to shoot (`games/hoop-shot/PlayScene.ts:188-200`).
+  sideways to aim (0.014° per px, ±6°), lift to shoot (`games/hoop-shot/PlayScene.ts:194-206`).
 - **Keyboard:** hold Space, ↑, W or Z to charge, release to shoot; ← → or A / D aim at 4°/s
-  (`PlayScene.ts:180-187,402-404`). Esc / P pause.
+  (`PlayScene.ts:186-193,409-411`). Esc / P pause.
 - **Gamepad:** house mapping (A = Space charges, D-pad aims).
 
 ## Rules and mechanics
@@ -53,9 +53,9 @@ the shot clock runs out. The run is endless; the aim over runs is a higher score
   shorter one catches the front rim, a longer one still drops or banks in), so `MAKE_CENTRE` = 0.45 %
   (`sim.ts:162`) puts a meter of 0.7 in the middle of that window: it scores from about −0.75 % to
   +0.75 % around a perfect release. The meter is a triangle wave 0 → 1 → 0; the green band is
-  ±`0.034 × 0.12 / spread` around 0.7 (`PlayScene.ts:481-483`), ±0.41 % of the speed, so all of it
+  ±`0.034 × 0.12 / spread` around 0.7 (`PlayScene.ts:490-492`), ±0.41 % of the speed, so all of it
   scores with the aim on. A 3D ball sim handles rim, backboard, net and floor bounces.
-- **Round rules** (`PlayScene.ts:42-57`), round n, k = n − 1. Rounds 1–3 tighten fast; from round 4
+- **Round rules** (`PlayScene.ts:43-58`), round n, k = n − 1. Rounds 1–3 tighten fast; from round 4
   the clock, target and meter move one notch a round until round 9, then hold:
   - clock `k ≤ 2 ? 62 − 6k : max(46, 50 − (k − 2))` s: 62, 56, 50, 49, 48, 47, then 46 from round 7
   - target `k ≤ 2 ? 9 + 3k : min(21, 15 + (k − 2))`: 9, 12, 15, 16, 17, 18, 19, 20, then 21 from round 9
@@ -64,19 +64,19 @@ the shot clock runs out. The run is endless; the aim over runs is a higher score
     0.76, 0.74, then 0.72 from round 8
   - spread `min(0.17, 0.12 + 0.025k)`: 0.12, 0.145, then 0.17 from round 3 (the green band narrows
     with it); aim sway `min(1.25, 0.35 + 0.45k)`°: 0.35, 0.8, then 1.25 from round 3.
-- **Aiming help** (`PlayScene.ts:685-696`): the full arc for the first two spots of round 1, a short stub
+- **Aiming help** (`PlayScene.ts:694-705`): the full arc for the first two spots of round 1, a short stub
   for the rest of round 1 and the first spot of round 2, nothing after. A rim marker turns green when
   the aim is within 0.6°.
 - **Miss calls:** AIR BALL!, RIM OUT! (power right, aim off), SHORT! / LONG!.
 - **Buzzer:** at 0 s the ball in hand is dropped and the round ends once the balls in the air land
-  (`PlayScene.ts:348-354,469`).
+  (`PlayScene.ts:355-361,478`).
 
 ## How a round ends
 
-- **Loss:** `games/hoop-shot/PlayScene.ts:329` — `endGame({ title: timeLeft <= 0 ? t('timeUp') : t('out'),
+- **Loss:** `games/hoop-shot/PlayScene.ts:336` — `endGame({ title: timeLeft <= 0 ? t('timeUp') : t('out'),
   delay: 1500 })` when a round ends with points below the target. Title **TIME'S UP! / SÜRE BİTTİ!**
   if the clock ran out, otherwise **KNOCKED OUT! / ELENDİN!**; `win` false.
-- **Win:** none. Passing a round (`PlayScene.ts:317-324`) shows YOU ADVANCE! and starts the next round;
+- **Win:** none. Passing a round (`PlayScene.ts:324-331`) shows YOU ADVANCE! and starts the next round;
   the run is endless and only ends in a loss.
 - **Other:** pause menu RETRY / MENU.
 - **Ads:** no `ads` option in `games/hoop-shot/main.ts`; no continue, no double.
@@ -105,9 +105,9 @@ points, so rounds 5+ could not be passed. Nothing carries over between runs; no 
 
 ## Scoring and records
 
-Per make (`PlayScene.ts:508-554`): 100 (200 money ball), +50 for a swish (no rim, no board), and from the
+Per make (`PlayScene.ts:517-563`): 100 (200 money ball), +50 for a swish (no rim, no board), and from the
 third make in a row +25 × (streak − 2), capped at +150. A perfect rack (5/5) adds 250. A passed round
-adds 20 per second left (`PlayScene.ts:318`). The run total is the GHA_END score and the best; higher
+adds 20 per second left (`PlayScene.ts:325`). The run total is the GHA_END score and the best; higher
 is better. Target points (the 9–26 count) only decide passing, not the score.
 
 ## Modes
@@ -126,7 +126,12 @@ shooter can keep going, since the rounds stop getting harder at round 9.
 
 ## Presentation
 
-2D with a hand-rolled 3D projection, modern style, fixed portrait. Arena lights, beams and varnish
+2D with a hand-rolled 3D projection, modern style, fixed portrait. The ball is the project owner's
+basketball model, rendered by `tools/build-ball-sprite.mjs` into a 32-frame spin sheet (and a gold sheet
+for the money ball) under the fixed highlight and rim shadow of `hs-shade`; in flight the sprite turns its
+axis onto the spin axis the camera sees and steps through the sheet as fast as the ball spins, so a
+shot's 13 rad/s backspin shows its face rolling back down towards the shooter (`view.ts:360-368`,
+`PlayScene.ts:424-431`). Arena lights, beams and varnish
 reflections, crowd camera flashes, a fiery trail on a hot streak, net stretch and sway, rim glow,
 swish rings, bursts, screen flashes and shake; LED shot clock in a HUD chip with rack dots. Kenney
 impact sounds and `oga/junkala-sfx`. No platform character.

@@ -22,9 +22,10 @@
     "touch",
     "keyboard"
   ],
-  "version": "1.2.3",
+  "version": "1.2.4",
   "credits": [
-    "Art: drawn in code; audio: Kenney (CC0) — kenney.nl",
+    "Art: drawn in code; the basketball is the project owner's own model",
+    "Audio: Kenney (CC0) — kenney.nl",
     "Sound effects: Juhani Junkala (CC0) — opengameart.org"
   ]
 }

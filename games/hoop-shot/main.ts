@@ -1,7 +1,8 @@
-import { launch, loadAudio, loadSfx, type GameMeta } from '@core';
+import { asset, launch, loadAudio, loadSfx, type GameMeta } from '@core';
 import meta from './game.json';
 import { PlayScene } from './PlayScene';
-import { Cam, Arena, camFor, drawHoop, drawBall, type NetState } from './view';
+import { Cam, Arena, camFor, drawHoop, placeBall, BALL_KEY, BALL_GOLD_KEY, BALL_FRAME_PX, type NetState } from './view';
+import { makeHoopTextures } from './fx';
 import { SPOTS, RIM_Y, BALL_R, v3, lerp3 } from './sim';
 
 launch({
@@ -10,6 +11,10 @@ launch({
   physics: 'none',
   preload(scene) {
     const l = scene.load;
+    // the ball's spin sheets, rendered from the owner's ball model (tools/build-ball-sprite.mjs)
+    const sheet = { frameWidth: BALL_FRAME_PX, frameHeight: BALL_FRAME_PX };
+    l.spritesheet(BALL_KEY, asset('owner/basketball/ball-spin.webp'), sheet);
+    l.spritesheet(BALL_GOLD_KEY, asset('owner/basketball/ball-spin-gold.webp'), sheet);
     const J = 'oga/junkala-sfx/';
     loadAudio(l, 'throw', J + 'movement/jumping-and-landing/sfx-movement-jump16');
     loadSfx(l, 'rim', 'sfx-impact/audio/impactmetal_light_001');
@@ -37,7 +42,8 @@ launch({
     new Arena().draw(bg, cam);
     scene.add.renderTexture(0, 0, scene.scale.width, scene.scale.height).setOrigin(0).draw(bg);
     bg.destroy();
-    const gb = scene.add.graphics(), gk = scene.add.graphics(), gball = scene.add.graphics(), gf = scene.add.graphics();
+    makeHoopTextures(scene);
+    const gb = scene.add.graphics(), gk = scene.add.graphics(), ball = scene.add.image(0, 0, BALL_KEY, 0), shade = scene.add.image(0, 0, 'hs-shade'), gf = scene.add.graphics();
     scene.add.rectangle(0, 0, scene.scale.width, scene.scale.height, 0x000000, 0.4).setOrigin(0);
     const ns: NetState = { stretch: 0, sway: 0, swayZ: 0, bulge: null, t: 0 };
     const from = v3(0, 2.2, 7.1), top = v3(0, 5.6, 3.4), to = v3(0, RIM_Y - 0.5, 0);
@@ -50,8 +56,11 @@ launch({
         ns.stretch = k > 0.8 ? 1 - Math.abs(k - 0.9) * 5 : Math.max(0, ns.stretch - 0.03);
         drawHoop(gb, gk, gf, cam, ns, 0);
         const pr = cam.project(p);
-        gball.clear();
-        if (pr) drawBall(gball, pr.x, pr.y, BALL_R * pr.s, { phase: k * 18, roll: 0, money: false }, k > 0.97 ? 0 : 1);
+        // backspin: the face rolls down as the ball flies away from the camera
+        const a = pr && k <= 0.97 ? 1 : 0;
+        if (pr) placeBall(ball, pr.x, pr.y, BALL_R * pr.s, { phase: k * 18, roll: 0, money: false }, a);
+        shade.setVisible(!!pr).setAlpha(a);
+        if (pr) shade.setPosition(pr.x, pr.y).setDisplaySize(BALL_R * pr.s * 2.02, BALL_R * pr.s * 2.02);
       },
     });
   },

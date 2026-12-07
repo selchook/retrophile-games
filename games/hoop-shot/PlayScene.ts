@@ -1,9 +1,9 @@
 import Phaser from 'phaser';
 import { ArcadeScene, burst, shake, flash, popup, t, txt, rng, hudChip, HudChip, HUD_MARGIN, HUD_ROW2_Y } from '@core';
 import {
-  type V3, type Ball, v3, add, mul, norm, len, dot, launch, stepBall, preview, SPOTS, BALL_R, RIM_Y, RIM_R,
+  type V3, type Ball, v3, add, mul, norm, dot, launch, stepBall, preview, SPOTS, BALL_R, RIM_Y, RIM_R,
 } from './sim';
-import { Cam, Arena, camFor, camBetween, drawHoop, drawBall, drawShadow, type NetState, type BallLook } from './view';
+import { Cam, Arena, camFor, camBetween, drawHoop, placeBall, drawShadow, BALL_KEY, type NetState, type BallLook } from './view';
 import { makeHoopTextures, glass } from './fx';
 
 /** Width of the rack dots in the HUD (five spots of five balls). */
@@ -28,6 +28,7 @@ type Phase = 'intro' | 'shoot' | 'move' | 'wait' | 'between';
 interface Flying {
   b: Ball;
   g: Phaser.GameObjects.Graphics;
+  img: Phaser.GameObjects.Image;
   shade: Phaser.GameObjects.Image;
   trail: { x: number; y: number; r: number }[];
   fire: boolean;
@@ -117,6 +118,9 @@ export class PlayScene extends ArcadeScene {
   private fire!: Phaser.GameObjects.Particles.ParticleEmitter;
   private flashT = 0;
   private shadePool: Phaser.GameObjects.Image[] = [];
+  private ballPool: Phaser.GameObjects.Image[] = [];
+  private heldBall!: Phaser.GameObjects.Image;
+  private rackBalls: Phaser.GameObjects.Image[] = [];
 
   createGame(): void {
     this.flying = []; this.pool = [];
@@ -129,7 +133,7 @@ export class PlayScene extends ArcadeScene {
     this.touchUi = this.sys.game.device.input.touch;
 
     makeHoopTextures(this);
-    this.beams = []; this.lamps = []; this.sheens = []; this.shadePool = []; this.flashT = 0;
+    this.beams = []; this.lamps = []; this.sheens = []; this.shadePool = []; this.ballPool = []; this.flashT = 0;
     this.arena = new Arena();
     // the arena is baked into a texture and only redrawn when the camera moves
     this.bg = this.make.graphics({}, false);
@@ -150,10 +154,12 @@ export class PlayScene extends ArcadeScene {
       tint: [0xffe27a, 0xff9a2a, 0xff4a1a], blendMode: Phaser.BlendModes.ADD, frequency: 14, emitting: false,
     }).setDepth(79);
     this.gHeld = this.add.graphics().setDepth(80);
+    this.heldBall = this.add.image(0, 0, BALL_KEY, 0).setDepth(80.25).setVisible(false);
     this.heldShade = this.add.image(0, 0, 'hs-shade').setDepth(80.5).setVisible(false);
     this.gHint = this.add.graphics().setDepth(78);
     this.gMeter = this.add.graphics().setDepth(90);
     this.gRack = this.add.graphics().setDepth(90);
+    this.rackBalls = Array.from({ length: RACK }, () => this.add.image(0, 0, BALL_KEY, 0).setDepth(90.5).setVisible(false));
 
     // scoreboard on the second HUD row, in chips: the shot clock (glowing LED digits) and the five
     // racks (made / missed / to come) on the left, points against the target on the right; the
@@ -280,13 +286,14 @@ export class PlayScene extends ArcadeScene {
     const b = launch(from, { power: this.power, ideal: IDEAL, spread: this.rules.spread, aimDeg: this.aim + this.drift(), angleDeg: ANGLE, spin: SPIN }, money);
     const g = this.pool.pop() ?? this.add.graphics();
     g.setVisible(true).setAlpha(1);
+    const img = this.ballPool.pop() ?? this.add.image(0, 0, BALL_KEY, 0);
     const shade = this.shadePool.pop() ?? this.add.image(0, 0, 'hs-shade');
     shade.setVisible(true).setAlpha(1);
-    this.flying.push({ b, g, shade, trail: [], fire: this.streak >= 3, look: { phase: 0, roll: 0, money }, spot: this.spot, idx: this.ball, resolved: false, fade: 1, label: false });
+    this.flying.push({ b, g, img, shade, trail: [], fire: this.streak >= 3, look: { phase: 0, roll: 0, money }, spot: this.spot, idx: this.ball, resolved: false, fade: 1, label: false });
     this.shotsTaken++;
     this.holding = false;
     this.gHeld.clear();
-    this.heldShade.setVisible(false);
+    this.heldShade.setVisible(false); this.heldBall.setVisible(false);
     this.sfx('throw', { volume: 0.5, rate: 1.05 });
     const s = this.cam.project(from);
     if (s) burst(this, s.x, s.y, [0xffffff, 0xffd23f], 6, 120);
@@ -414,33 +421,35 @@ export class PlayScene extends ArcadeScene {
       const ev = stepBall(f.b, dt);
       this.ballEvents(f, ev);
       if (f.b.made && f.b.p.y < RIM_Y + 0.1 && f.b.p.y > RIM_Y - 0.6 && Math.hypot(f.b.p.x, f.b.p.z) < RIM_R + 0.1) bulge = f.b.p;
-      // seams: backspin about the spin axis as the camera sees it
-      const w = f.b.w, wl = len(w);
+      // the spin as the camera sees it: the sprite turns its axis onto the spin axis in the
+      // picture and turns about it as fast as the ball does (a shot's backspin rolls its face down)
+      const w = f.b.w;
+      const ax = dot(w, this.cam.right), ay = dot(w, this.cam.up), wl = Math.hypot(ax, ay);
       if (wl > 0.01) {
-        const ax = dot(w, this.cam.right), ay = dot(w, this.cam.up);
         f.look.roll = Math.atan2(-ay, ax);
-        f.look.phase += wl * dt * (dot(w, this.cam.right) >= 0 ? 1 : -1);
+        f.look.phase += wl * dt;
       }
       if (!f.resolved && (f.b.floor >= 1 || f.b.t > 4) && !f.b.made) this.onMiss(f);
       if (f.b.made && f.b.floor >= 2 || f.b.t > 5 || (f.resolved && f.b.floor >= 3)) f.fade -= dt * 3;
     }
     this.net.bulge = bulge ? { p: bulge } : null;
     for (const f of this.flying) {
-      if (f.fade <= 0) { f.g.clear().setVisible(false); this.pool.push(f.g); f.shade.setVisible(false); this.shadePool.push(f.shade); }
+      if (f.fade <= 0) { f.g.clear().setVisible(false); this.pool.push(f.g); f.img.setVisible(false); this.ballPool.push(f.img); f.shade.setVisible(false); this.shadePool.push(f.shade); }
     }
     this.flying = this.flying.filter((f) => f.fade > 0);
     for (const f of this.flying) {
       const pr = this.cam.project(f.b.p);
       f.g.clear();
-      if (!pr) continue;
+      if (!pr) { f.img.setVisible(false); f.shade.setVisible(false); continue; }
       drawShadow(this.shadows, this.cam, f.b.p, BALL_R);
       f.g.setDepth(this.depthOf(pr.z));
       const r = BALL_R * pr.s, a = Math.max(0, Math.min(1, f.fade));
       // a fading trail behind a ball in the air
       if (!f.b.made && f.b.floor === 0) { f.trail.push({ x: pr.x, y: pr.y, r }); if (f.trail.length > 7) f.trail.shift(); } else if (f.trail.length) f.trail.shift();
       f.trail.forEach((p, i) => f.g.fillStyle(f.fire ? 0xff8a2a : 0xffe2c0, (0.22 * (i + 1)) / f.trail.length * a).fillCircle(p.x, p.y, p.r * (0.45 + 0.5 * (i / f.trail.length))));
-      drawBall(f.g, pr.x, pr.y, r, f.look, a);
-      f.shade.setPosition(pr.x, pr.y).setDisplaySize(r * 2.02, r * 2.02).setDepth(f.g.depth + 0.01).setAlpha(a);
+      placeBall(f.img, pr.x, pr.y, r, f.look, a);
+      f.img.setDepth(f.g.depth + 0.005);
+      f.shade.setVisible(true).setPosition(pr.x, pr.y).setDisplaySize(r * 2.02, r * 2.02).setDepth(f.g.depth + 0.01).setAlpha(a);
       if (f.look.money && !f.b.made && f.b.t < 2 && rng.chance(0.4)) burst(this, pr.x, pr.y, [0xffd23f, 0xffffff], 1, 40);
     }
     // a ball shot on a hot streak burns
@@ -608,7 +617,7 @@ export class PlayScene extends ArcadeScene {
   private drawHeld(): void {
     const g = this.gHeld;
     g.clear();
-    if (!this.holding) { this.heldShade.setVisible(false); return; }
+    if (!this.holding) { this.heldShade.setVisible(false); this.heldBall.setVisible(false); return; }
     const hp = this.holdPos();
     const pr = this.cam.project(hp);
     if (!pr) return;
@@ -620,7 +629,7 @@ export class PlayScene extends ArcadeScene {
       x = Phaser.Math.Linear(rx, x, e); y = Phaser.Math.Linear(ry, y, e) - Math.sin(Math.PI * e) * 60; r = Phaser.Math.Linear(24, r, e);
     }
     const money = this.ball === RACK - 1;
-    drawBall(g, x, y, r, { phase: 0.7, roll: -0.25, money });
+    placeBall(this.heldBall, x, y, r, { phase: 0.7, roll: -0.25, money });
     this.heldShade.setVisible(true).setPosition(x, y).setDisplaySize(r * 2.02, r * 2.02);
     if (this.streak >= 3 && this.pickT >= 1) {
       const a = 0.35 + Math.sin(this.elapsed * 10) * 0.2;
@@ -717,9 +726,9 @@ export class PlayScene extends ArcadeScene {
     r.lineStyle(4, 0x6c7180, 1).lineBetween(206, 1222, 200, 1240).lineBetween(514, 1222, 520, 1240);
     for (let i = 0; i < RACK; i++) {
       const left = i >= this.ball || this.phase === 'intro';
-      if (!left || (i === this.ball && this.holding)) continue;
+      if (!left || (i === this.ball && this.holding)) { this.rackBalls[i].setVisible(false); continue; }
       const [x, y] = this.rackSlot(i);
-      drawBall(r, x, y, 24, { phase: 0.7, roll: 0.2 * i, money: i === RACK - 1 });
+      placeBall(this.rackBalls[i], x, y, 24, { phase: 0.7, roll: 0.2 * i, money: i === RACK - 1 });
     }
     this.hintText.setText(this.shotsTaken < 6 ? (this.touchUi ? t('hintTouch') : t('hintKeys')) : '');
   }

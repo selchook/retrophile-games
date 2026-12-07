@@ -11091,6 +11091,120 @@
         }
       ]
     },
+    "twin-corridor": {
+      "about": {
+        "en": "Twin Corridor is a calm 3D puzzle game about two twins who cross a corridor of 22 small rooms together. Each room is a little knot of pressure plates and doors, crates to push, coloured gates switched by a lever, and beams of light you bend with mirrors until a crystal wakes up. One twin alone can never get through: one holds a door while the other walks past, one pulls the lever while the other waits in the gateway.\n\nThere are no lives, no timer and no way to lose. Every step can be undone and every room can be reset, so you can try ideas freely. Each room has a par, the fewest steps that solve it, and finishing at or under it earns three stars. Play both twins yourself and swap between them, or invite a friend online and take one twin each. Progress is saved after every room, so you can walk the corridor over several sittings.",
+        "tr": "İkiz Koridor, iki kardeşin 22 küçük odadan oluşan bir koridoru birlikte geçtiği sakin bir 3D bulmaca oyunu. Her oda ayrı bir düğüm: basınç plakaları ve kapılar, itilecek sandıklar, bir kolla değişen renkli kapılar ve aynalarla bükülüp bir kristali uyandıran ışık hüzmeleri. Kardeşlerden biri tek başına asla geçemez; biri kapıyı tutarken öteki geçer, biri kolu çekerken öteki kapının içinde bekler.\n\nCan yok, süre yok, kaybetmek de yok. Her adımı geri alabilir, her odayı baştan kurabilirsin; fikirlerini gönül rahatlığıyla dene. Her odanın bir hedefi var: odayı çözen en az adım sayısı. Hedefte ya da altında bitirirsen üç yıldız alırsın. İki kardeşi de kendin yönetip aralarında geçiş yapabilir ya da bir arkadaşını çevrimiçi çağırıp birer kardeşi alabilirsiniz. İlerlemen her odadan sonra kaydedilir, koridoru birkaç oturumda yürüyebilirsin."
+      },
+      "howToPlay": [
+        {
+          "en": "Press PLAY. If you stopped mid-corridor, choose CONTINUE to return to your saved room or NEW RUN to start again.",
+          "tr": "OYNA'ya bas. Koridorun ortasında bıraktıysan kayıtlı odana dönmek için DEVAM ET'i, yeniden başlamak için BAŞTAN BAŞLA'yı seç."
+        },
+        {
+          "en": "Move the active twin one tile at a time. Walk into a crate to push it; you can never pull one, so think before you push it against a wall.",
+          "tr": "Seçili kardeşi her seferinde bir kare yürüt. Sandığı itmek için üstüne yürü; sandık hiç çekilemez, duvara dayamadan önce iyi düşün."
+        },
+        {
+          "en": "Plates hold their doors open while a twin or a crate stands on them. A lever swaps the rose and teal gates. Face a mirror and use it to turn the light; when every crystal glows, the lilac glass doors open.",
+          "tr": "Plakalar, üstünde bir kardeş ya da sandık durdukça kapılarını açık tutar. Kol, pembe ve turkuaz kapıları değiştirir. Aynaya dönüp kullanınca ışık yön değiştirir; bütün kristaller parlayınca leylak rengi cam kapılar açılır."
+        },
+        {
+          "en": "Bring both twins onto the two glowing exit tiles. The room is scored, the twins walk through the arch and the next room begins.",
+          "tr": "İki kardeşi de parlayan iki çıkış karesine getir. Oda puanlanır, kardeşler kemerin altından geçer ve sıradaki oda başlar."
+        },
+        {
+          "en": "Solve room 22 to finish the corridor. Playing alone, END RUN (pressed twice) ends the run early with your points.",
+          "tr": "Koridoru bitirmek için 22. odayı çöz. Tek başına oynarken BİTİR düğmesine iki kez basarak yolculuğu o ana kadarki puanınla erken bitirebilirsin."
+        }
+      ],
+      "controls": {
+        "keyboard": {
+          "en": "Arrow keys or WASD walk and push, Space or E uses the lever or mirror you face, Q or Tab swaps twins, Z undoes a step, R resets the room, Esc pauses.",
+          "tr": "Ok tuşları ya da WASD yürür ve iter, Boşluk ya da E baktığın kolu veya aynayı kullanır, Q ya da Tab kardeş değiştirir, Z bir adımı geri alır, R odayı baştan kurar, Esc duraklatır."
+        },
+        "touch": {
+          "en": "Drag on the left half of the screen to step. On the right, the hand button uses a lever or mirror, the two-arrow button swaps twins and the round arrow undoes a step; hold it to reset the room.",
+          "tr": "Adım atmak için ekranın sol yarısında sürükle. Sağdaki el düğmesi kolu ya da aynayı kullanır, iki oklu düğme kardeş değiştirir, yuvarlak ok bir adımı geri alır; basılı tutarsan oda baştan kurulur."
+        }
+      },
+      "tips": [
+        {
+          "en": "Undo is free and gives the step back, so a wrong push never costs you a star.",
+          "tr": "Geri almak bedava: adımı da geri verir, yanlış bir itiş yıldızlarına hiçbir şeye mal olmaz."
+        },
+        {
+          "en": "A crate can stand in for a twin on a plate, which frees both twins to move on.",
+          "tr": "Bir sandık plakada kardeşin yerini tutabilir; böylece iki kardeş de yoluna devam eder."
+        },
+        {
+          "en": "A gate or door never closes on someone standing in it. Park a twin in a gateway before pulling the lever.",
+          "tr": "Kapı, içinde duran birinin üstüne asla kapanmaz. Kolu çekmeden önce bir kardeşi kapı aralığına yerleştir."
+        },
+        {
+          "en": "Crates and closed doors stop the light. Trace the beam from the emitter before turning mirrors.",
+          "tr": "Sandıklar ve kapalı kapılar ışığı durdurur. Aynaları çevirmeden önce hüzmeyi kaynaktan itibaren izle."
+        }
+      ],
+      "features": [
+        {
+          "en": "22 handcrafted rooms with a gentle learning curve",
+          "tr": "Yumuşak bir öğrenme eğrisiyle 22 elde tasarlanmış oda"
+        },
+        {
+          "en": "Plates, crates, colour gates, mirrors and crystals",
+          "tr": "Plakalar, sandıklar, renkli kapılar, aynalar ve kristaller"
+        },
+        {
+          "en": "Online co-op: one twin each",
+          "tr": "Çevrimiçi ortak oyun: herkese bir kardeş"
+        },
+        {
+          "en": "Unlimited undo and reset, no lives and no timer",
+          "tr": "Sınırsız geri alma ve baştan kurma, can yok, süre yok"
+        },
+        {
+          "en": "Your platform character as one of the twins",
+          "tr": "Platformdaki karakterin kardeşlerden biri olarak"
+        },
+        {
+          "en": "Progress saved after every room",
+          "tr": "İlerleme her odadan sonra kaydedilir"
+        }
+      ],
+      "faq": [
+        {
+          "q": {
+            "en": "Can I play with a friend?",
+            "tr": "Bir arkadaşımla oynayabilir miyim?"
+          },
+          "a": {
+            "en": "Yes. Start an online room and each of you controls one twin; both screens always show the same room. If your partner leaves, your run ends with the points you earned together. Every room can also be solved alone.",
+            "tr": "Evet. Çevrimiçi bir oda açın, ikiniz de birer kardeşi yönetin; iki ekranda da hep aynı oda görünür. Ortağın ayrılırsa yolculuk birlikte kazandığınız puanla biter. Her oda tek başına da çözülebilir."
+          }
+        },
+        {
+          "q": {
+            "en": "How are points scored?",
+            "tr": "Puan nasıl kazanılır?"
+          },
+          "a": {
+            "en": "Every solved room gives 100 points. Finishing within one and a half times its par adds 50 and two stars; at or under par adds 50 more and three stars. The best possible run is 4400 points.",
+            "tr": "Çözülen her oda 100 puan verir. Hedefin bir buçuk katı içinde bitirirsen 50 puan ve iki yıldız eklenir; hedefte ya da altında bitirirsen 50 puan daha ve üç yıldız gelir. En iyi yolculuk 4400 puandır."
+          }
+        },
+        {
+          "q": {
+            "en": "Can I get stuck in a room?",
+            "tr": "Bir odada takılıp kalabilir miyim?"
+          },
+          "a": {
+            "en": "Never for good. Undo takes back any step and reset puts the room back as it started, without losing the points from earlier rooms.",
+            "tr": "Kalıcı olarak asla. Geri alma her adımı geri getirir, baştan kurma ise odayı başladığı hâle döndürür; önceki odaların puanı da kaybolmaz."
+          }
+        }
+      ]
+    },
     "ufo-abduction": {
       "about": {
         "en": "UFO Abduction puts you at the controls of a flying saucer over a farm at night. Animals wander back and forth across the moonlit field, and your tractor beam lifts them up into the ship. Each level sets a quota: seven animals on level 1 and two more on every level after that.\n\nThe beam has a price. While it is on, the saucer flies at about half speed and an energy bar drains; let it run dry and the beam is OVERHEATED until the bar refills to 30%. Heavier animals rise more slowly, and if the beam slips off an animal, or you are hit, it drops back to the ground and walks on.\n\nThe farmers fight back. Missiles launch from the ground after a red warning sign flashes, and turn toward you while they are still below the saucer. From level 2, planes cross the sky after a yellow arrow flashes at the screen edge. The saucer survives two hits; the third brings it down. Each completed level clears the missiles from the sky and, if you are damaged, repairs one hit.",

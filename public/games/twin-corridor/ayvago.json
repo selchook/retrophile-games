@@ -1,0 +1,78 @@
+{
+  "$schema": "https://ayvago.com/schemas/manifest.v1.json",
+  "id": "twincorridor",
+  "title": {
+    "en": "Twin Corridor",
+    "tr": "İkiz Koridor"
+  },
+  "description": {
+    "en": "Guide two twins through a softly lit corridor of puzzle rooms. Hold plates, push crates, pull levers and turn mirrors to send light into crystals. No rush and no penalties: every mistake is one undo away. Play both twins solo or team up with a friend online.",
+    "tr": "İki kardeşle yumuşak ışıklı odalardan oluşan bir koridorda ilerle. Plakalara bas, sandıkları it, kolları çek, aynaları çevirip ışığı kristale yolla. Acele yok, ceza yok: her hata bir adım geri alınır. Tek başına iki kardeşi sırayla yönet ya da bir arkadaşınla çevrimiçi birlikte oyna."
+  },
+  "category": "puzzle",
+  "categories": [
+    "puzzle",
+    "casual"
+  ],
+  "tags": [
+    "multiplayer",
+    "twin",
+    "corridor",
+    "retro"
+  ],
+  "entry": "https://ayvago-games-nine.vercel.app/games/twin-corridor/",
+  "orientation": "any",
+  "input": [
+    "touch",
+    "keyboard",
+    "mouse"
+  ],
+  "players": {
+    "min": 1,
+    "max": 2
+  },
+  "scoring": {
+    "metric": "points",
+    "order": "desc",
+    "format": "number",
+    "label": {
+      "en": "Score",
+      "tr": "Puan"
+    },
+    "minDurationMs": 3000,
+    "maxPerSecond": 1000,
+    "maxScore": 10000000
+  },
+  "ads": {
+    "rewarded": [],
+    "interstitial": []
+  },
+  "ageRating": "3+",
+  "sdkVersion": 2,
+  "assets": {
+    "icon": "/games/twin-corridor/ayvago/icon-512.png",
+    "cover": "/games/twin-corridor/ayvago/cover-1920x1080.jpg",
+    "screenshot": "/games/twin-corridor/ayvago/screenshot.jpg",
+    "card": {
+      "en": "/games/twin-corridor/ayvago/card-640x360.webp",
+      "tr": "/games/twin-corridor/ayvago/card-tr-640x360.webp"
+    },
+    "card2x": {
+      "en": "/games/twin-corridor/ayvago/card-1280x720.webp",
+      "tr": "/games/twin-corridor/ayvago/card-tr-1280x720.webp"
+    },
+    "cardPortrait": {
+      "en": "/games/twin-corridor/ayvago/card-portrait-360x640.webp",
+      "tr": "/games/twin-corridor/ayvago/card-portrait-tr-360x640.webp"
+    },
+    "cardPortrait2x": {
+      "en": "/games/twin-corridor/ayvago/card-portrait-720x1280.webp",
+      "tr": "/games/twin-corridor/ayvago/card-portrait-tr-720x1280.webp"
+    },
+    "logo": {
+      "en": "/games/twin-corridor/ayvago/logo-en.png",
+      "tr": "/games/twin-corridor/ayvago/logo-tr.png"
+    }
+  },
+  "version": "1.0.0"
+}

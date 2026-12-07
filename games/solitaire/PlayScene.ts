@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { ArcadeScene, Button, COLORS, burst, shake, flash, popup, txt, t, rng, hudChip, HudChip, showKeyHelp } from '@core';
+import { ArcadeScene, TouchFace, type TouchIcon, burst, shake, flash, popup, txt, t, rng, hudChip, HudChip, showKeyHelp } from '@core';
 import { CW, CH, PAD, BACK, GLOW, SEL, faceKey } from './art';
 import { Table, deal, STOCK, WASTE, F0, T0, MAX_PASSES, suitOf, rankOf, isRed, isFound, type Card, type Geometry } from './table';
 
@@ -35,10 +35,11 @@ export class PlayScene extends ArcadeScene {
   private stockSlot!: Phaser.GameObjects.Image;
   private stockText!: HudChip;
   private passText!: HudChip;
-  private hintBtn!: Button;
-  private autoBtn!: Button;
-  private autoGlow!: Phaser.GameObjects.Graphics;
-  private giveBtn!: Button;
+  private hintBtn!: TouchFace;
+  private autoBtn!: TouchFace;
+  private autoGlow!: Phaser.GameObjects.Arc;
+  private giveBtn!: TouchFace;
+  private giveTip?: Phaser.GameObjects.Text;
   private flyers: Flyer[] = [];
   private trail?: Phaser.GameObjects.RenderTexture;
   private lastSec = -1;
@@ -70,17 +71,16 @@ export class PlayScene extends ArcadeScene {
       .setDepth(3400).setVisible(false);
     this.tweens.add({ targets: this.selRing, alpha: 0.45, duration: 420, yoyo: true, repeat: -1 });
 
-    // the buttons (portrait: the tray at the bottom; landscape: undo on the left, hint and give up
-    // on the right)
-    const bw = G.btnW, bh = G.btnH;
-    new Button(this, G.undo[0], G.undo[1], t('undo'), () => this.undo(), { width: bw, height: bh, size: 22, color: COLORS.purple });
-    this.hintBtn = new Button(this, G.hint[0], G.hint[1], t('hint'), () => this.hint(), { width: bw, height: bh, size: 22, color: 0x2a7fd4 });
-    this.autoGlow = this.add.graphics().setDepth(-1).setVisible(false);
-    this.autoGlow.fillStyle(0xffd23f, 0.35).fillRoundedRect(G.hint[0] - 124, G.hint[1] - bh / 2 - 8, 248, bh + 16, 34);
-    this.tweens.add({ targets: this.autoGlow, alpha: 0.25, duration: 480, yoyo: true, repeat: -1 });
-    this.autoBtn = new Button(this, G.hint[0], G.hint[1], t('auto'), () => this.autoFinish(), { width: 228, height: bh, size: 20, color: 0xe08a00 });
+    // the buttons, round faces with house icons (portrait: the tray at the bottom; landscape: undo
+    // on the left, hint over give up on the right)
+    const r = G.btnR;
+    this.iconButton(G.undo, r, 'undo', () => this.undo());
+    this.hintBtn = this.iconButton(G.hint, r, 'hint', () => this.hint());
+    this.autoGlow = this.add.circle(G.hint[0], G.hint[1], r + 14, 0xffd23f, 0.4).setDepth(29).setVisible(false);
+    this.tweens.add({ targets: this.autoGlow, alpha: 0.15, scale: 1.08, duration: 480, yoyo: true, repeat: -1 });
+    this.autoBtn = this.iconButton(G.hint, r, 'auto', () => this.autoFinish());
     this.autoBtn.setVisible(false);
-    this.giveBtn = new Button(this, G.give[0], G.give[1], t('giveUp'), () => this.giveUp(), { width: bw, height: bh, size: 22, color: 0x8a3a3a });
+    this.giveBtn = this.iconButton(G.give, r, 'giveup', () => this.giveUp());
 
     // the deal: seven columns, their top cards up, the rest in the stock
     ({ piles: this.piles, up: this.up } = deal(rng.shuffle(Array.from({ length: 52 }, (_, i) => i))));
@@ -424,8 +424,8 @@ export class PlayScene extends ArcadeScene {
     const ready = !this.autoRun && !this.finished && this.canAutoFinish();
     if (ready && !this.autoReady) {
       this.sfx('ready', { volume: 0.5 });
-      this.autoBtn.setScale(0.6);
-      this.tweens.add({ targets: this.autoBtn, scale: 1, duration: 300, ease: 'Back.easeOut' });
+      this.autoBtn.root.setScale(0.6);
+      this.tweens.add({ targets: this.autoBtn.root, scale: 1, duration: 300, ease: 'Back.easeOut' });
     }
     this.autoReady = ready;
     this.autoBtn.setVisible(ready);
@@ -524,18 +524,51 @@ export class PlayScene extends ArcadeScene {
     this.endGame({ title: t('noMoves'), delay: 1900 });
   }
 
+  /**
+   * A round touch face with a house icon (src/core/touch-button.ts): held while pressed, it acts on
+   * release over the button. Depth 30: over the chips, under the cards in hand.
+   */
+  private iconButton(at: [number, number], r: number, icon: TouchIcon, onClick: () => void): TouchFace {
+    const b = new TouchFace(this, at[0], at[1], { icon, radius: r, depth: 30 });
+    let pressed = false;
+    b.disc.setInteractive({ useHandCursor: true });
+    b.disc.on('pointerdown', () => { pressed = true; b.setHeld(true); });
+    b.disc.on('pointerout', () => { pressed = false; b.setHeld(false); });
+    b.disc.on('pointerup', () => { b.setHeld(false); if (pressed) onClick(); pressed = false; });
+    return b;
+  }
+
+  /**
+   * The armed give-up button asks once more: a SURE? tag beside it (landscape: to its left;
+   * portrait: over it) and a red ring that breathes until the second tap or the timeout.
+   */
+  private showGiveTip(on: boolean): void {
+    this.giveTip?.destroy(); this.giveTip = undefined;
+    const b = this.giveBtn;
+    this.tweens.killTweensOf(b.root);
+    b.root.setScale(1);
+    b.disc.setStrokeStyle(Math.max(3, b.radius * 0.07), 0xffffff, 0.9);
+    if (!on) return;
+    const G = this.G;
+    const [x, y] = G.land ? [b.x - b.radius - 16, b.y] : [b.x, b.y - b.radius - 44];
+    this.giveTip = txt(this, x, y, t('sure'), { size: 26, color: '#ffd2c8', strokeThickness: 6 })
+      .setOrigin(G.land ? 1 : 0.5, 0.5).setDepth(3450);
+    b.disc.setStrokeStyle(Math.max(5, b.radius * 0.12), 0xff6b5b, 1);
+    this.tweens.add({ targets: b.root, scale: 1.1, duration: 260, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+  }
+
   /** First tap arms the button, the second within a few seconds ends the round. */
   private giveUp(): void {
     if (this.blocked()) return;
     if (!this.giveArmed) {
       this.giveArmed = true;
-      this.giveBtn.setText(t('sure'));
+      this.showGiveTip(true);
       this.sfx('hint', { volume: 0.35 });
-      this.giveTimer = this.time.delayedCall(3000, () => { this.giveArmed = false; this.giveBtn.setText(t('giveUp')); });
+      this.giveTimer = this.time.delayedCall(3000, () => { this.giveArmed = false; this.showGiveTip(false); });
       return;
     }
     this.giveTimer?.remove();
-    this.giveBtn.setText(t('giveUp'));
+    this.showGiveTip(false);
     this.finished = true; this.busy = true;
     this.sel.on = false; this.updateSel(); this.clearHint();
     this.sfx('stuck', { volume: 0.5 });
@@ -563,7 +596,7 @@ export class PlayScene extends ArcadeScene {
       } else {
         this.sfx('error', { volume: 0.35 });
         popup(this, this.G.hint[0], this.G.hint[1] - 90, t('noUseful'), '#ffd23f', 24);
-        this.tweens.add({ targets: this.giveBtn, scale: 1.1, duration: 140, yoyo: true, repeat: 2 });
+        this.tweens.add({ targets: this.giveBtn.root, scale: 1.1, duration: 140, yoyo: true, repeat: 2 });
       }
       return;
     }

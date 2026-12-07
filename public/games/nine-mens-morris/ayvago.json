@@ -22,7 +22,7 @@
     "retro"
   ],
   "entry": "https://ayvago-games-nine.vercel.app/games/nine-mens-morris/",
-  "orientation": "portrait",
+  "orientation": "any",
   "input": [
     "touch",
     "keyboard",
@@ -62,10 +62,18 @@
       "en": "/games/nine-mens-morris/ayvago/card-1280x720.webp",
       "tr": "/games/nine-mens-morris/ayvago/card-tr-1280x720.webp"
     },
+    "cardPortrait": {
+      "en": "/games/nine-mens-morris/ayvago/card-portrait-360x640.webp",
+      "tr": "/games/nine-mens-morris/ayvago/card-portrait-tr-360x640.webp"
+    },
+    "cardPortrait2x": {
+      "en": "/games/nine-mens-morris/ayvago/card-portrait-720x1280.webp",
+      "tr": "/games/nine-mens-morris/ayvago/card-portrait-tr-720x1280.webp"
+    },
     "logo": {
       "en": "/games/nine-mens-morris/ayvago/logo-en.png",
       "tr": "/games/nine-mens-morris/ayvago/logo-tr.png"
     }
   },
-  "version": "1.1.2"
+  "version": "1.2.0"
 }

@@ -1,17 +1,12 @@
 import Phaser from 'phaser';
-import { ArcadeScene, PEER_GRACE, burst, shake, flash, popup, txt, t, rng, net, isEasy, HudChip, hudChip, hudText, HUD_ROW_Y, HUD_ROW2_Y, HUD_GAP } from '@core';
+import { ArcadeScene, PEER_GRACE, burst, shake, flash, popup, txt, t, rng, net, isEasy, showKeyHelp, HudChip, hudChip, hudText, HUD_ROW_Y, HUD_ROW2_Y, HUD_GAP } from '@core';
 import {
-  POS, MILLS, DRAW_PLIES, LEVELS, EASY_LEVELS, State, Move, newState, clone, count, apply, result, moves,
-  targets, closesMill, removable, flying, millsAt, choose, type Level,
+  POS, DRAW_PLIES, LEVELS, EASY_LEVELS, State, Move, newState, clone, count, apply, result, moves,
+  targets, closesMill, removable, flying, choose, type Level,
 } from './rules';
 import { think, nextToken } from './ai-client';
+import { BoardView, texOf, type Layout } from './board';
 
-const U = 100;                      // grid unit
-const BX = 60, BY = 340;            // grid origin (point [0, 0])
-const STONE = 66;
-const HAND_STONE = 40;
-const ME_Y = 1035, OPP_Y = 250;
-const TURN_Y = 186;                 // the turn chip, between the HUD rows and the rival's hand
 /** Online: seconds per move before the player's own game plays a random legal move for them. */
 const MOVE_TIME = 30;
 const CLOCK_W = 200;                // the online move clock's bar
@@ -21,28 +16,11 @@ type Turn = 'player' | 'ai' | 'busy';
 type Step = 'pick' | 'dest' | 'take';
 interface MoveMsg { f: number; t: number; x: number; n: number }
 
-export function makeMorrisTextures(scene: Phaser.Scene): void {
-  const stone = (key: string, light: string, mid: string, dark: string, ring: string) => {
-    if (scene.textures.exists(key)) return;
-    const s = 80, tex = scene.textures.createCanvas(key, s, s)!, ctx = tex.getContext();
-    ctx.fillStyle = 'rgba(0,0,0,0.4)';
-    ctx.beginPath(); ctx.arc(42, 45, 34, 0, Math.PI * 2); ctx.fill();
-    const gr = ctx.createRadialGradient(28, 26, 4, 40, 40, 38);
-    gr.addColorStop(0, light); gr.addColorStop(0.45, mid); gr.addColorStop(1, dark);
-    ctx.fillStyle = gr;
-    ctx.beginPath(); ctx.arc(40, 40, 35, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = ring; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.arc(40, 40, 22, 0, Math.PI * 2); ctx.stroke();
-    tex.refresh();
-  };
-  stone('mm-1', '#fff8e8', '#efe2c4', '#9c8a66', 'rgba(140,110,60,0.6)');
-  stone('mm-2', '#8a6a5a', '#3a2620', '#120806', 'rgba(255,200,150,0.35)');
-}
-
 export class PlayScene extends ArcadeScene {
   private st: State = newState();
-  private stones: Array<Phaser.GameObjects.Image | null> = [];
-  private hands: Phaser.GameObjects.Image[][] = [[], [], []];
+  /** The board's drawing (board.ts): table, board, hands, stones; the menu's backdrop uses it too. */
+  view!: BoardView;
+  private L!: Layout;
   private turn: Turn = 'busy';
   private step: Step = 'pick';
   private sel = -1;
@@ -56,8 +34,6 @@ export class PlayScene extends ArcadeScene {
   private streakChip!: HudChip;
   private prompt!: Phaser.GameObjects.Text;
   private banner!: Phaser.GameObjects.Text;
-  private nameMe!: Phaser.GameObjects.Text;
-  private nameOpp!: Phaser.GameObjects.Text;
   private level = 0;
   private levels = LEVELS;
   private lives = 3;
@@ -81,10 +57,7 @@ export class PlayScene extends ArcadeScene {
   private clockOn = false;
 
   createGame(): void {
-    const { width } = this.scale;
     this.st = newState();
-    this.stones = new Array(24).fill(null);
-    this.hands = [[], [], []];
     this.turn = 'busy'; this.step = 'pick'; this.sel = -1; this.pending = null; this.cur = 0;
     this.level = 0; this.lives = 3; this.streak = 0; this.round = 0; this.captures = 0; this.myMoves = 0;
     this.levels = isEasy() ? EASY_LEVELS : LEVELS;
@@ -92,37 +65,40 @@ export class PlayScene extends ArcadeScene {
     this.moveLeft = MOVE_TIME; this.lastTick = 0; this.clockOn = false;
     this.useHud = !this.online;
     this.cameras.main.setBackgroundColor('#1a1410');
-    makeMorrisTextures(this);
-    this.drawBoard();
+    const view = this.view = new BoardView(this);
+    const L = this.L = view.L;
 
     this.dots = this.add.graphics().setDepth(8);
-    this.selRing = this.add.circle(0, 0, STONE / 2 + 8).setStrokeStyle(5, 0x5dff7a).setDepth(12).setVisible(false);
-    this.cursor = this.add.circle(0, 0, STONE / 2 + 12).setStrokeStyle(4, 0xffd23f).setDepth(13).setVisible(false);
+    this.selRing = this.add.circle(0, 0, L.stone / 2 + 8 * L.k).setStrokeStyle(5, 0x5dff7a).setDepth(12).setVisible(false);
+    this.cursor = this.add.circle(0, 0, L.stone / 2 + 12 * L.k).setStrokeStyle(4, 0xffd23f).setDepth(13).setVisible(false);
     this.tweens.add({ targets: this.cursor, scale: 1.12, duration: 420, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
 
-    // HUD: the rival and the streak (online: the opponent's name, on the top row as there is no
-    // core HUD) in chips on the second row; whose turn in a highlighted chip under them
-    this.status = new TurnChip(this, width / 2, TURN_Y, { align: 'center', size: 24, height: 48, minWidth: 200, depth: 30 }).setText('');
-    this.rivalChip = hudChip(this, width / 2, this.online ? HUD_ROW_Y : HUD_ROW2_Y, { align: 'center', color: '#e0c49a' });
-    this.streakChip = hudChip(this, width / 2, HUD_ROW2_Y, { align: 'center', color: '#ffd23f' }).setVisible(!this.online);
-    // online: the move clock takes the streak's place on the second row
+    // HUD: whose turn in a highlighted chip (portrait: between the HUD rows and the rival's hand;
+    // landscape: atop the side column); the rival and the streak in chips (portrait: the HUD's
+    // second row; landscape: the side column; online: the opponent's name on the top row in
+    // portrait, as there is no core HUD)
+    this.status = new TurnChip(this, L.col, L.statusY, { align: 'center', size: 24, height: 48, minWidth: 200, depth: 30 }).setText('');
+    const chipsY = L.land ? L.chipsY : HUD_ROW2_Y;
+    this.rivalChip = hudChip(this, L.col, this.online && !L.land ? HUD_ROW_Y : chipsY, { align: 'center', color: '#e0c49a' });
+    this.streakChip = hudChip(this, L.col, chipsY, { align: 'center', color: '#ffd23f' }).setVisible(!this.online);
+    // online: the move clock takes the streak's place (landscape: under the rival)
     this.clockBar = this.add.graphics().setData('chipWidth', CLOCK_W);
     this.clockText = hudText(this, '', 22, '#ffd23f');
-    this.clockChip = hudChip(this, width / 2, HUD_ROW2_Y, { align: 'center', items: [this.clockBar, this.clockText] }).setVisible(false);
-    this.banner = txt(this, width / 2, TURN_Y, '', { title: true, size: 46, strokeThickness: 10 }).setDepth(40).setVisible(false);
-    this.prompt = txt(this, width / 2, 1110, '', { size: 30, color: '#ffe9b8', wrap: 660 }).setDepth(30);
-    this.nameOpp = txt(this, 40, OPP_Y, '', { title: true, size: 18 }).setOrigin(0, 0.5);
-    this.nameMe = txt(this, 40, ME_Y, '', { title: true, size: 18 }).setOrigin(0, 0.5);
-    const touch = this.sys.game.device.input.touch;
-    txt(this, width / 2, 1200, touch ? t('touchHint') : t('keysHint'), { size: 24, color: '#b89a72', wrap: 660 });
+    this.clockChip = hudChip(this, L.col, L.land ? chipsY + 58 : HUD_ROW2_Y, { align: 'center', items: [this.clockBar, this.clockText] }).setVisible(false);
+    this.banner = txt(this, L.bannerX, L.bannerY, '', { title: true, size: 46, strokeThickness: 10 }).setDepth(40).setVisible(false);
+    this.prompt = txt(this, L.col, L.promptY, '', { size: L.land ? 26 : 30, color: '#ffe9b8', wrap: L.promptW }).setDepth(30);
+    // on touch screens how to play a stone; desktops get the key caps once, at the foot of the
+    // screen (landscape: of the side column)
+    if (this.sys.game.device.input.touch) txt(this, L.col, L.hintY, t('touchHint'), { size: 24, color: '#b89a72', wrap: L.promptW });
+    showKeyHelp(this, L.land ? { x: L.col, maxW: 520, bottom: 18 } : {});
 
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
       if (p.wasTouch) return;
-      const i = this.pointAt(p.x, p.y);
+      const i = this.view.pointAt(p.x, p.y);
       if (i >= 0 && i !== this.cur) { this.cur = i; this.placeCursor(); }
     });
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
-      const i = this.pointAt(p.x, p.y);
+      const i = this.view.pointAt(p.x, p.y);
       if (i < 0) return;
       this.cur = i; this.placeCursor();
       this.act(i);
@@ -146,35 +122,10 @@ export class PlayScene extends ArcadeScene {
     this.startRound();
   }
 
-  // ---------------------------------------------------------------- drawing / geometry
-  private px(i: number): number { return BX + POS[i][0] * U; }
-  private py(i: number): number { return BY + POS[i][1] * U; }
-
-  private drawBoard(): void {
-    const g = this.add.graphics().setDepth(0);
-    const W = 6 * U, pad = 50;
-    g.fillStyle(0x000000, 0.45).fillRoundedRect(BX - pad + 8, BY - pad + 10, W + pad * 2, W + pad * 2, 22);
-    g.fillStyle(0xc8924e).fillRoundedRect(BX - pad, BY - pad, W + pad * 2, W + pad * 2, 22);
-    for (let k = 0; k < 12; k++) {
-      g.fillStyle(k % 2 ? 0xbe8846 : 0xd09a56, 0.6).fillRect(BX - pad + 8, BY - pad + 12 + k * ((W + pad * 2 - 24) / 12), W + pad * 2 - 16, 26);
-    }
-    g.lineStyle(5, 0x7a4c1e).strokeRoundedRect(BX - pad, BY - pad, W + pad * 2, W + pad * 2, 22);
-    g.lineStyle(7, 0x4a2c10, 1);
-    for (const m of MILLS) g.lineBetween(this.px(m[0]), this.py(m[0]), this.px(m[2]), this.py(m[2]));
-    for (let i = 0; i < 24; i++) {
-      g.fillStyle(0x4a2c10).fillCircle(this.px(i), this.py(i), 13);
-      g.fillStyle(0xe8c48a).fillCircle(this.px(i), this.py(i), 6);
-    }
-  }
-
-  private pointAt(x: number, y: number): number {
-    let best = -1, bd = 58;
-    for (let i = 0; i < 24; i++) {
-      const d = Math.hypot(this.px(i) - x, this.py(i) - y);
-      if (d < bd) { bd = d; best = i; }
-    }
-    return best;
-  }
+  // ---------------------------------------------------------------- geometry
+  px(i: number): number { return this.view.px(i); }
+  py(i: number): number { return this.view.py(i); }
+  texOf(p: number): string { return texOf(p); }
 
   /** Keyboard: jump to the nearest point in the pressed direction. */
   private moveCursor(dx: number, dy: number): void {
@@ -198,34 +149,22 @@ export class PlayScene extends ArcadeScene {
     this.cursor.setPosition(this.px(this.cur), this.py(this.cur)).setVisible(this.turn === 'player');
   }
 
-  private texOf(p: number): string { return p === 1 ? 'mm-1' : 'mm-2'; }
-
-  private layoutHands(): void {
-    for (const p of [1, 2] as const) {
-      const row = this.hands[p];
-      const y = p === this.mine ? ME_Y : OPP_Y;
-      while (row.length > this.st.hand[p]) row.pop()!.destroy();
-      while (row.length < this.st.hand[p]) row.push(this.add.image(0, y, this.texOf(p)).setDisplaySize(HAND_STONE, HAND_STONE).setDepth(5));
-      row.forEach((s, k) => s.setPosition(680 - k * 44, y));
-    }
-  }
-
   // ---------------------------------------------------------------- flow
   private updateHud(): void {
     const peer = clip(net.peerName || t('opponent'), 10);
     const opp = 3 - this.mine;
     const onB = (p: number) => count(this.st, p);
-    this.nameMe.setText(`${t('you')} · ${onB(this.mine)}`);
-    this.nameOpp.setText(`${this.online ? peer : t('cpu')} · ${onB(opp)}`);
-    this.layoutHands();
+    this.view.setNames(`${t('you')} · ${onB(this.mine)}`, `${this.online ? peer : t('cpu')} · ${onB(opp)}`);
+    this.view.layoutHands(this.st.hand);
     if (this.online) { this.rivalChip.setText(t('vs', { name: net.peerName || t('opponent') })); return; }
     this.hud.setLives(this.lives);
     this.hud.setLevel(this.level + 1);
     this.rivalChip.setText(t('rival', { name: t('d' + this.level) }));
     this.streakChip.setText(t('streak', { n: this.streak }));
-    const w = this.rivalChip.chipWidth + HUD_GAP + this.streakChip.chipWidth, x0 = this.scale.width / 2 - w / 2;
-    this.rivalChip.setAnchor(x0, HUD_ROW2_Y, 'left');
-    this.streakChip.setAnchor(x0 + this.rivalChip.chipWidth + HUD_GAP, HUD_ROW2_Y, 'left');
+    const L = this.L, y = L.land ? L.chipsY : HUD_ROW2_Y;
+    const w = this.rivalChip.chipWidth + HUD_GAP + this.streakChip.chipWidth, x0 = L.col - w / 2;
+    this.rivalChip.setAnchor(x0, y, 'left');
+    this.streakChip.setAnchor(x0 + this.rivalChip.chipWidth + HUD_GAP, y, 'left');
   }
 
   private startRound(): void {
@@ -234,15 +173,10 @@ export class PlayScene extends ArcadeScene {
     this.st = newState();
     // the round's starter plays the light stones, which move first
     this.mine = this.online ? (net.myTurnFirst ? 1 : 2) : (this.round % 2 === 1 ? 1 : 2);
-    this.hands.forEach((row) => row.forEach((s) => s.destroy()));
-    this.hands = [[], [], []];
+    this.view.mine = this.mine;
+    this.view.dealHands(this.st.hand);
     this.cur = 0;
     this.updateHud();
-    for (const p of [1, 2]) this.hands[p].forEach((s, k) => {
-      const y = s.y;
-      s.setY(y + (p === this.mine ? 80 : -80)).setAlpha(0);
-      this.tweens.add({ targets: s, y, alpha: 1, duration: 300, delay: k * 40, ease: 'Back.easeOut' });
-    });
     this.time.delayedCall(500, () => this.setTurn(this.mine === 1 ? 'player' : 'ai'));
   }
 
@@ -285,8 +219,8 @@ export class PlayScene extends ArcadeScene {
     else { key = flying(this.st, p) ? 'pFlyPick' : 'pPick'; }
     this.prompt.setText(t(key));
     for (const i of show) {
-      if (this.step === 'take') this.dots.lineStyle(5, 0xec3013, 0.9).strokeCircle(this.px(i), this.py(i), STONE / 2 + 6);
-      else this.dots.fillStyle(0x5dff7a, 0.75).fillCircle(this.px(i), this.py(i), 14);
+      if (this.step === 'take') this.dots.lineStyle(5, 0xec3013, 0.9).strokeCircle(this.px(i), this.py(i), this.L.stone / 2 + 6 * this.L.k);
+      else this.dots.fillStyle(0x5dff7a, 0.75).fillCircle(this.px(i), this.py(i), 14 * this.L.k);
     }
   }
 
@@ -328,7 +262,8 @@ export class PlayScene extends ArcadeScene {
       if (!targets(this.st, p, i).length) { this.nope(i); return; }
       this.sel = i; this.step = 'dest';
       this.selRing.setPosition(this.px(i), this.py(i)).setVisible(true);
-      this.tweens.add({ targets: this.stones[i], scale: (this.stones[i]?.scale ?? 1) * 1.12, duration: 90, yoyo: true });
+      const st = this.view.stones[i];
+      if (st) this.tweens.add({ targets: st, scale: st.scale * 1.12, duration: 90, yoyo: true });
       this.sfx('pick', { volume: 0.5 });
       this.refreshPrompt();
       return;
@@ -359,18 +294,8 @@ export class PlayScene extends ArcadeScene {
 
   /** Moves the stone on screen before the capture is chosen (the state changes on commit). */
   private previewStep(f: number, to: number): void {
-    const x = this.px(to), y = this.py(to);
-    if (f < 0) {
-      const src = this.hands[this.mine].pop();
-      const st = this.add.image(src?.x ?? x, src?.y ?? y, this.texOf(this.mine)).setDisplaySize(STONE, STONE).setDepth(10);
-      src?.destroy();
-      this.stones[to] = st;
-      this.tweens.add({ targets: st, x, y, duration: 220, ease: 'Quad.easeOut' });
-    } else {
-      const st = this.stones[f]!;
-      this.stones[f] = null; this.stones[to] = st;
-      this.tweens.add({ targets: st, x, y, duration: 220, ease: 'Quad.easeOut' });
-    }
+    const x = this.px(to);
+    this.view.step(this.mine, f, to, 220);
     this.sfxAt('place', x, { volume: 0.7 });
     this.glowMills(to, this.boardAfterPending());
   }
@@ -428,17 +353,7 @@ export class PlayScene extends ArcadeScene {
     const x = this.px(m.t), y = this.py(m.t);
     let delay = 0;
     if (!previewed) {
-      if (m.f < 0) {
-        const src = this.hands[who].pop();
-        const st = this.add.image(src?.x ?? x, src?.y ?? y, this.texOf(who)).setDisplaySize(HAND_STONE, HAND_STONE).setDepth(10);
-        src?.destroy();
-        this.stones[m.t] = st;
-        this.tweens.add({ targets: st, x, y, displayWidth: STONE, displayHeight: STONE, duration: 260, ease: 'Quad.easeOut' });
-      } else {
-        const st = this.stones[m.f]!;
-        this.stones[m.f] = null; this.stones[m.t] = st;
-        this.tweens.add({ targets: st, x, y, duration: 260, ease: 'Quad.easeOut' });
-      }
+      this.view.step(who, m.f, m.t);
       this.time.delayedCall(250, () => {
         this.sfxAt(rng.chance(0.5) ? 'place' : 'place2', x, { volume: 0.7 });
         burst(this, x, y, who === 1 ? [0xfff2d8, 0xe0c090] : [0x5a3a2a, 0x2a1810], 6, 110);
@@ -455,22 +370,15 @@ export class PlayScene extends ArcadeScene {
   }
 
   private glowMills(at: number, board: Int8Array): void {
-    for (const m of millsAt(board, at)) {
-      const g = this.add.graphics().setDepth(9);
-      g.lineStyle(16, 0xffd23f, 0.75).lineBetween(this.px(m[0]), this.py(m[0]), this.px(m[2]), this.py(m[2]));
-      this.tweens.add({ targets: g, alpha: 0, delay: 600, duration: 500, onComplete: () => g.destroy() });
-      for (const k of m) burst(this, this.px(k), this.py(k), [0xffd23f, 0xffffff], 8, 160);
-    }
+    for (const k of this.view.glowMills(at, board)) burst(this, this.px(k), this.py(k), [0xffd23f, 0xffffff], 8, 160);
   }
 
   private capture(i: number, by: number): void {
-    const st = this.stones[i];
-    this.stones[i] = null;
     const x = this.px(i), y = this.py(i);
     burst(this, x, y, by === this.mine ? [0xec3013, 0xffd23f, 0xffffff] : [0xec3013, 0x777777], 24, 300);
     shake(this, 0.012, 220);
     this.sfxAt('capture', x, { volume: 0.7 });
-    if (st) this.tweens.add({ targets: st, scale: st.scale * 1.5, alpha: 0, angle: 90, duration: 300, onComplete: () => st.destroy() });
+    this.view.take(i);
     if (by === this.mine) {
       this.captures++;
       if (!this.online) this.addScore(10 * (this.level + 1), x, y - 40);
@@ -485,9 +393,10 @@ export class PlayScene extends ArcadeScene {
     // three stones left: flying starts
     const next = this.st.turn;
     if (this.st.hand[next] === 0 && count(this.st, next) === 3 && this.st.hand[3 - next] + count(this.st, 3 - next) > 3) {
-      popup(this, 360, next === this.mine ? ME_Y - 60 : OPP_Y + 60, t('flyNow'), '#3ee6ff', 30);
+      const L = this.L, row = next === this.mine ? L.me : L.opp;
+      popup(this, L.col, L.land ? row.y : next === this.mine ? row.y - 60 : row.y + 60, t('flyNow'), '#3ee6ff', 30);
     }
-    if (this.st.quiet === DRAW_PLIES - 10) popup(this, 360, 1110, t('drawSoon'), '#3ee6ff', 26);
+    if (this.st.quiet === DRAW_PLIES - 10) popup(this, this.L.col, this.L.promptY, t('drawSoon'), '#3ee6ff', 26);
     this.setTurn(next === this.mine ? 'player' : 'ai');
   }
 
@@ -505,14 +414,12 @@ export class PlayScene extends ArcadeScene {
     const loser = 3 - winner;
     if (winner) {
       // the loser's stones tumble
-      this.stones.forEach((s, i) => {
-        if (s && this.st.board[i] === loser) this.tweens.add({ targets: s, angle: rng.int(-40, 40), y: s.y + 12, alpha: 0.5, duration: 400, delay: rng.int(0, 300) });
-      });
+      this.view.tumble(this.st.board, loser);
       shake(this, 0.015, 300);
     }
     const reason = winner ? (count(this.st, loser) + this.st.hand[loser] < 3 ? t('rTwo') : t('rBlocked')) : t('rQuiet');
-    popup(this, 360, 1110, reason, '#ffe9b8', 28);
-    const cx = this.scale.width / 2;
+    popup(this, this.L.col, this.L.promptY, reason, '#ffe9b8', 28);
+    const cx = this.L.cx, BY = this.L.by;
     if (this.online) {
       if (!winner) { this.showBanner(t('roundDraw'), '#3ee6ff'); this.setScore(25); this.sfx('draw'); }
       else if (win) {
@@ -549,11 +456,7 @@ export class PlayScene extends ArcadeScene {
     this.sfx('clear', { volume: 0.6 });
     for (const o of this.extras) o.destroy();
     this.extras = [];
-    this.stones.forEach((s) => {
-      if (!s) return;
-      this.tweens.add({ targets: s, scale: 0, alpha: 0, duration: 260, delay: rng.int(0, 300), onComplete: () => s.destroy() });
-    });
-    this.stones.fill(null);
+    this.view.clear();
     this.time.delayedCall(700, () => { if (!this.isOver) this.startRound(); });
   }
 

@@ -272,6 +272,33 @@ const CARD = {
       await wait(250);
     }`,
   },
+  // Hex's cards show a round well under way: the stage plays the player's stones through the
+  // game's own move path (a free cell next to the stones already down, near the middle) against the
+  // first rival until both colours spread over the board, then leaves the player to move. Both
+  // orientations (the layout is the game's).
+  'hex-bridge': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      const N = 11, NB = [[0, -1], [1, -1], [1, 0], [0, 1], [-1, 1], [-1, 0]];
+      for (let placed = 0, i = 0; placed < 9 && i < 400; i++) {
+        if (p.turn === 'player') {
+          const free = [];
+          for (let k = 0; k < N * N; k++) {
+            if (p.board[k]) continue;
+            const r = Math.floor(k / N), c = k % N;
+            const near = NB.some(([dr, dc]) => r + dr >= 0 && r + dr < N && c + dc >= 0 && c + dc < N && p.board[(r + dr) * N + c + dc]);
+            if ((near || placed === 0) && Math.abs(r - 5) <= 4 && Math.abs(c - 5) <= 4) free.push(k);
+          }
+          p.cur = free[Math.floor(Math.random() * free.length)];
+          p.placeCursor(); p.playerMove(); placed++;
+        }
+        await wait(120);
+      }
+      for (let i = 0; i < 40 && p.turn !== 'player'; i++) await wait(100);
+      p.cur = 60; p.placeCursor();
+    }`,
+  },
   // Dots and Boxes' cards show a round well under way: the stage plays the player's lines through
   // the game's own move path (take a box when one is open, else a line that gives none away, and
   // hand one over when well ahead) against a careless rival until boxes of both colours are on the

@@ -11,13 +11,13 @@ export type TouchIcon =
   | 'recover' | 'camera' | 'jump' | 'fire' | 'horn'
   | 'attack' | 'dodge' | 'dash' | 'slide' | 'special' | 'bomb' | 'swap' | 'use'
   | 'ally' | 'left' | 'right' | 'breathe' | 'stroke' | 'manual' | 'stun' | 'drop'
-  | 'launch' | 'nudge';
+  | 'launch' | 'nudge' | 'kick';
 
 export const TOUCH_ICONS: readonly TouchIcon[] = [
   'gas', 'brake', 'boost', 'lights', 'map', 'collect', 'recover', 'camera', 'jump', 'fire', 'horn',
   'attack', 'dodge', 'dash', 'slide', 'special', 'bomb', 'swap', 'use',
   'ally', 'left', 'right', 'breathe', 'stroke', 'manual', 'stun', 'drop',
-  'launch', 'nudge',
+  'launch', 'nudge', 'kick',
 ];
 
 /** A touch button's opacity at rest; it is solid (1) while held. */
@@ -27,7 +27,7 @@ export const TOUCH_REST_ALPHA = 0.7;
  * Each icon's button colour: green drives, red stops, orange boosts, amber lights, blue shows
  * the way and moves (jump, left, right), violet picks up and drops, teal resets, slate for the
  * camera and the horn; crimson hits, cyan dodges, indigo dashes, gold for a special, lime stuns;
- * orange-red launches (a plunger), purple nudges.
+ * orange-red launches (a plunger), purple nudges, tangerine kicks (a shot at goal).
  */
 export const TOUCH_COLORS: Record<TouchIcon, number> = {
   gas: 0x2fae5a,
@@ -59,6 +59,7 @@ export const TOUCH_COLORS: Record<TouchIcon, number> = {
   drop: 0xa06cd8,
   launch: 0xf0602a,
   nudge: 0x9a4ad8,
+  kick: 0xe86a1c,
 };
 
 export function isTouchIcon(v: unknown): v is TouchIcon {
@@ -358,6 +359,30 @@ const GLYPHS: Record<TouchIcon, Glyph> = {
     g.strokeStyle = '#ffffff';
     line(g, u, 6, [[18, 28], [10, 38], [18, 48], [10, 58], [18, 68]]);
     line(g, u, 6, [[82, 32], [90, 42], [82, 52], [90, 62], [82, 72]]);
+  },
+  // kick, shoot at goal: a ball flying off with speed lines behind it
+  kick: (g, u) => {
+    g.beginPath(); g.arc(62 * u, 50 * u, 28 * u, 0, Math.PI * 2); g.fill();
+    const pent = (cx: number, cy: number, r: number, rot: number) => {
+      g.beginPath();
+      for (let i = 0; i < 5; i++) {
+        const a = rot + (i * Math.PI * 2) / 5;
+        if (i) g.lineTo((cx + Math.cos(a) * r) * u, (cy + Math.sin(a) * r) * u);
+        else g.moveTo((cx + Math.cos(a) * r) * u, (cy + Math.sin(a) * r) * u);
+      }
+      g.closePath();
+      g.fill();
+    };
+    cut(g, () => {
+      pent(62, 50, 9.5, -Math.PI / 2);
+      for (let i = 0; i < 5; i++) {
+        const a = -Math.PI / 2 + (i * Math.PI * 2) / 5;
+        pent(62 + Math.cos(a) * 25, 50 + Math.sin(a) * 25, 8, a + Math.PI / 5);
+      }
+    });
+    rr(g, 10 * u, 30 * u, 20 * u, 7 * u, 3.5 * u);
+    rr(g, 8 * u, 46.5 * u, 18 * u, 7 * u, 3.5 * u);
+    rr(g, 10 * u, 63 * u, 20 * u, 7 * u, 3.5 * u);
   },
 };
 

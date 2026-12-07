@@ -125,6 +125,12 @@ platformer-kit block is about 1.27 wide). Regenerate them with `node tools/index
 | junkala-sfx | 512 retro effects: coins, positive/negative, impacts, jumps, lasers, explosions, menu sounds, alarms… | `oga-junkala-sfx.txt` |
 | junkala-music | 9 chiptune loops, played by the core (`src/core/music.ts`); games only choose | `oga-junkala-music.txt` |
 
+## Owner-made art (`public/assets/owner`)
+
+| file | what | made by |
+|---|---|---|
+| `basketball/ball-spin.webp`, `basketball/ball-spin-gold.webp` | 1280 × 640 sprite sheets: 32 frames of 160 × 160, 8 × 4, a basketball turning one full turn about the horizontal axis (frame k: k/32 of a turn, its top towards the camera), flat light; the gold one for a money ball. Hoop Shot's ball | `tools/build-ball-sprite.mjs` from the owner's ball model (LICENSES.md) |
+
 ## characters
 
 The five player characters players choose on ayvago.com (`src/core/characters.ts`): `adventurer`

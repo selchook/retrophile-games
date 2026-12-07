@@ -157,7 +157,7 @@ export const ARCADE_GAMES: SeedGame[] = [
     tags: ['asteroid', 'storm', 'retro'],
     orientation: 'portrait',
     input: ['touch', 'keyboard', 'mouse'],
-    version: '1.2.2',
+    version: '1.3.0',
   }),
   arcadeGame({
     slug: 'astro-crew',

@@ -1065,6 +1065,30 @@ const CARD = {
     }`,
   },
   'whack-a-mole': { pick: 3 },
+  // Secret Word's cards show a five-letter word being cracked instead of an empty board: the stage
+  // moves the run to word 4 through the game's own word setup, then types three guesses that share
+  // letters with the answer through the game's own keys and submit (green and amber tiles, coloured
+  // keys) and starts a fourth. Both orientations.
+  'secret-word': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      for (let i = 0; i < 50 && p.busy; i++) await wait(100);
+      p.wordNum = 3; p.nextWord();
+      await wait(1800);
+      const ans = [...p.answer];
+      const near = (w) => [...new Set(w)].filter((c) => ans.includes(c)).length + [...w].filter((c, i) => ans[i] === c).length;
+      const list = (p.dict.answers.get(p.len) || []).filter((w) => w !== p.answer).sort((a, b) => near(b) - near(a)).slice(0, 12);
+      for (let g = 0; g < 4 && list.length; g++) {
+        const w = [...list.splice(Math.floor(Math.random() * list.length), 1)[0]];
+        if (g === 3) { w.slice(0, 2).forEach((ch) => p.typeLetter(ch)); break; }
+        w.forEach((ch) => p.typeLetter(ch));
+        p.submit();
+        for (let i = 0; i < 40 && p.busy; i++) await wait(100);
+      }
+      await wait(500);
+    }`,
+  },
   // Letter Loop's cards show a six-letter wheel mid-level instead of level 1's four letters: the
   // stage makes level 7 through the game's own level maker, finds three of its words through the
   // game's own find and leaves the next word half swiped on the wheel. Both orientations.

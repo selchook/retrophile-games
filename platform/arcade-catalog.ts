@@ -1362,9 +1362,11 @@ export const ARCADE_GAMES: SeedGame[] = [
     category: 'word',
     categories: ['word', 'puzzle', 'casual'],
     tags: ['secret', 'word', 'retro'],
-    orientation: 'portrait',
+    orientation: 'any',
     input: ['touch', 'keyboard', 'mouse'],
+    version: '1.1.0',
     addedAt: '2026-11-08',
+    portraitCards: true,
   }),
   arcadeGame({
     slug: 'shooting-gallery',

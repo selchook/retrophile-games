@@ -25,13 +25,14 @@ launch({
     loadAudio(l, 'timeup', J + 'negative-sounds/sfx-sounds-negative1');
     loadAudio(l, 'start', J + 'pause-sounds/sfx-sounds-pause4-in');
   },
-  // the live backdrop: a real level being solved, as a round looks in play (the grid and the word
-  // list where the Play scene puts them), in the menu's language: a selection sweeps across one
-  // hidden word after another and it is highlighted and struck off; a cleared grid makes way for
-  // the next level on a new theme. It opens with part of the list found and sits under the theme's
-  // vignette (depth -100). The menu is rebuilt on a language change, so the words follow it.
+  // the live backdrop: a real level being solved, the grid where the Play scene puts it (the word
+  // list is left out: its words would read as menu text beside the logo and the buttons), in the
+  // menu's language: a selection sweeps across one hidden word after another and it is
+  // highlighted; a cleared grid makes way for the next level on a new theme. It opens with part of
+  // the words found and sits under the theme's vignette (depth -100). The menu is rebuilt on a
+  // language change, so the words follow it.
   menuDecor(scene) {
-    const view = new GridView(scene, undefined, -100);
+    const view = new GridView(scene, undefined, -100, false);
     const lang = getLang();
     const order = rng.shuffle(THEMES.map((_, i) => i));
     let level = 4, round = 0, colour = 0, wait = 0, step = 0;

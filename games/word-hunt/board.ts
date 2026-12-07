@@ -55,8 +55,8 @@ export const FACE = '"Grandstander", "Nunito", sans-serif';
  * letters scattered over it like a puzzle page, a soft cyan haze behind the grid, the grid's dark
  * panel with a cyan rim and the word list's panel with a pink highlighter stroke along its top.
  */
-function room(scene: Phaser.Scene, L: Layout): string {
-  const key = `wh-room-${L.land ? 'l' : 'p'}`;
+function room(scene: Phaser.Scene, L: Layout, list = true): string {
+  const key = `wh-room-${L.land ? 'l' : 'p'}${list ? '' : '-nolist'}`;
   if (scene.textures.exists(key)) return key;
   const SW = L.land ? 1280 : 720, SH = L.land ? 720 : 1280;
   const tex = scene.textures.createCanvas(key, SW, SH)!;
@@ -93,12 +93,14 @@ function room(scene: Phaser.Scene, L: Layout): string {
   if (L.land) panel(gx, gy, gs, gs, 22, 'rgba(62,230,255,0.55)', 'rgba(4,10,26,0.62)');
   else panel(20, gy, SW - 40, gs, 22, 'rgba(62,230,255,0.55)', 'rgba(4,10,26,0.62)');
   const li = L.list;
-  panel(li.x, li.y - 6, li.w, li.h, 18, 'rgba(255,79,163,0.35)', 'rgba(4,10,26,0.5)');
-  // a highlighter stroke along the list's top edge
-  c.save();
-  c.globalAlpha = 0.85; c.strokeStyle = '#ff4fa3'; c.lineCap = 'round'; c.lineWidth = 6;
-  c.beginPath(); c.moveTo(li.x + li.w * 0.3, li.y - 4); c.lineTo(li.x + li.w * 0.7, li.y - 4); c.stroke();
-  c.restore();
+  if (list) {
+    panel(li.x, li.y - 6, li.w, li.h, 18, 'rgba(255,79,163,0.35)', 'rgba(4,10,26,0.5)');
+    // a highlighter stroke along the list's top edge
+    c.save();
+    c.globalAlpha = 0.85; c.strokeStyle = '#ff4fa3'; c.lineCap = 'round'; c.lineWidth = 6;
+    c.beginPath(); c.moveTo(li.x + li.w * 0.3, li.y - 4); c.lineTo(li.x + li.w * 0.7, li.y - 4); c.stroke();
+    c.restore();
+  }
   tex.refresh();
   return key;
 }
@@ -119,10 +121,14 @@ export class GridView {
   readonly cursorBox: Phaser.GameObjects.Rectangle;
   readonly hintRing: Phaser.GameObjects.Arc;
 
-  /** `base` lifts every depth (the menu draws the puzzle under its vignette, at -100). */
-  constructor(private scene: Phaser.Scene, L = layout(), private base = 0) {
+  /**
+   * `base` lifts every depth (the menu draws the puzzle under its vignette, at -100); `list: false`
+   * leaves the word list and its panel out (the menu: its words would read as menu text beside the
+   * logo and the buttons).
+   */
+  constructor(private scene: Phaser.Scene, L = layout(), private base = 0, private list = true) {
     this.L = L;
-    scene.add.image(0, 0, room(scene, L)).setOrigin(0).setDepth(base - 1);
+    scene.add.image(0, 0, room(scene, L, list)).setOrigin(0).setDepth(base - 1);
     this.selG = scene.add.graphics().setDepth(base + 3);
     this.cursorBox = scene.add.rectangle(0, 0, 10, 10).setStrokeStyle(5, 0xff4fa3).setDepth(base + 5).setVisible(false);
     this.hintRing = scene.add.circle(0, 0, 10).setStrokeStyle(6, 0x5dff7a).setDepth(base + 5).setVisible(false);
@@ -170,8 +176,8 @@ export class GridView {
     order.forEach(({ w, i }, k) => {
       const col = k % cols, row = Math.floor(k / cols);
       const x = li.x + 10 + colW * col + colW / 2, y = li.y + 32 + row * rowH;
-      const label = txt(this.scene, x, y, w, { size: w.length > 9 ? 26 : 30, color: '#f3f2f2' }).setAlpha(0).setDepth(this.base + 4);
-      this.scene.tweens.add({ targets: label, alpha: 1, duration: 300, delay: 300 + k * 40 });
+      const label = txt(this.scene, x, y, w, { size: w.length > 9 ? 26 : 30, color: '#f3f2f2' }).setAlpha(0).setDepth(this.base + 4).setVisible(this.list);
+      if (this.list) this.scene.tweens.add({ targets: label, alpha: 1, duration: 300, delay: 300 + k * 40 });
       this.labels[i] = label;
     });
     return this.labels;
@@ -270,7 +276,7 @@ export class GridView {
       }
     });
     label.setColor('#' + color.toString(16).padStart(6, '0'));
-    const strike = this.scene.add.rectangle(label.x - label.width / 2, label.y + 2, 0, 4, 0xffffff).setOrigin(0, 0.5).setDepth(this.base + 4);
+    const strike = this.scene.add.rectangle(label.x - label.width / 2, label.y + 2, 0, 4, 0xffffff).setOrigin(0, 0.5).setDepth(this.base + 4).setVisible(this.list);
     this.strikes.push(strike);
     this.scene.tweens.add({ targets: strike, width: label.width, duration: 250 });
     this.scene.tweens.add({ targets: label, scale: 1.25, duration: 150, yoyo: true });

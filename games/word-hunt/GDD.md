@@ -36,7 +36,7 @@ One round: clear all ten levels. Many rounds: a higher best score (fast finds, c
 ## Controls
 
 - **Touch / mouse:** press on a letter, drag, release; the drag snaps to the nearest of 8 directions
-  (`snapEnd`, `board.ts:204`). The hint button (a round touch face with a magnifying glass and the
+  (`snapEnd`, `board.ts:210`). The hint button (a round touch face with a magnifying glass and the
   hints left on a yellow badge; under the grid in portrait, under the word list in landscape) uses a
   hint.
 - **Keyboard:** arrows / WASD move a cursor (clamped at the edges); Space, Enter or Z marks the first
@@ -142,8 +142,9 @@ tiles round the screen (every fifth one pink) with a magnifying glass in each co
 pause and result screens on a ruled puzzle-book page with a folded corner (titles: red for TIME'S UP,
 green for ALL FOUND). Behind it a real level plays itself (`menuDecor`, `main.ts`): a 11×11 to 12×12
 grid in the menu's language, a selection sweeping across one hidden word after another, each
-highlighted and struck off, a cleared grid followed by the next level on a new theme; it opens with
-four words found and sits under the theme's vignette. A language change rebuilds the menu, so the
+highlighted, a cleared grid followed by the next level on a new theme; it opens with four words
+found and sits under the theme's vignette. The word list and its panel are left out of the menu
+(`GridView` with `list: false`, `board.ts`), so no words sit beside the logo and the buttons. A language change rebuilds the menu, so the
 words follow it.
 
 ## Open questions and issues

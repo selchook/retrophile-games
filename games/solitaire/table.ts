@@ -37,12 +37,11 @@ export interface Geometry {
   /** The stock-count and deck-pass chips. */
   stockChip: [number, number];
   passChip: [number, number];
-  /** The buttons (the auto-finish button takes the hint's place) and their size. */
+  /** The round icon buttons (the auto-finish button takes the hint's place) and their radius. */
   undo: [number, number];
   hint: [number, number];
   give: [number, number];
-  btnW: number;
-  btnH: number;
+  btnR: number;
   /** The felt's button tray (portrait; landscape: none, H). */
   trayY: number;
   /** The middle of the play area (banners, the give-up sweep). */
@@ -59,19 +58,19 @@ export function geometry(): Geometry {
       found: [[1061, 200], [1169, 200], [1061, 350], [1169, 350]],
       tabX: (c) => 620 + (c - 3) * 102, tabY: 172, tabBottom: 706,
       stockChip: [150, 450], passChip: [150, 500],
-      undo: [150, 616], hint: [1115, 520], give: [1115, 616], btnW: 212, btnH: 80,
+      undo: [150, 618], hint: [1115, 508], give: [1115, 628], btnR: 50,
       trayY: 720, cx: 620, cy: 400,
     };
   }
   const colX = (c: number): number => 54 + c * 102;
-  const TOP_Y = 206, BTN_Y = 1210;
+  const TOP_Y = 206, BTN_Y = 1206;
   return {
     land: false, W: 720, H: 1280,
     stock: [colX(0), TOP_Y], waste: [colX(1), TOP_Y],
     found: [0, 1, 2, 3].map((s) => [colX(3 + s), TOP_Y] as [number, number]),
     tabX: colX, tabY: 368, tabBottom: 1114,
     stockChip: [colX(2), TOP_Y - 30], passChip: [colX(2), TOP_Y + 30],
-    undo: [128, BTN_Y], hint: [360, BTN_Y], give: [592, BTN_Y], btnW: 212, btnH: 88,
+    undo: [150, BTN_Y], hint: [360, BTN_Y], give: [570, BTN_Y], btnR: 56,
     trayY: 1140, cx: 360, cy: 600,
   };
 }

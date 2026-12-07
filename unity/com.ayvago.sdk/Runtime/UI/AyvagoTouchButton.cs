@@ -39,6 +39,10 @@ namespace Ayvago
         Launch,
         Nudge,
         Kick,
+        Undo,
+        Hint,
+        Giveup,
+        Auto,
     }
 
     /// <summary>
@@ -75,7 +79,8 @@ namespace Ayvago
         /// The button colour for an icon: green drives, red stops, orange boosts, amber lights, blue
         /// shows the way and moves (jump, left, right), violet picks up and drops, teal resets, slate
         /// for the camera and the horn; crimson hits, cyan dodges, indigo dashes, gold for a special,
-        /// lime stuns, orange-red launches, purple nudges.
+        /// lime stuns, orange-red launches, purple nudges; for card and board games violet undoes, blue
+        /// hints, brick gives up and amber finishes by itself.
         /// </summary>
         public static Color Color(AyvagoTouchIcon icon)
         {
@@ -109,6 +114,10 @@ namespace Ayvago
                 case AyvagoTouchIcon.Launch: return AyvagoUI.Hex("#f0602a");
                 case AyvagoTouchIcon.Nudge: return AyvagoUI.Hex("#9a4ad8");
                 case AyvagoTouchIcon.Kick: return AyvagoUI.Hex("#e86a1c");
+                case AyvagoTouchIcon.Undo: return AyvagoUI.Hex("#7a52d8");
+                case AyvagoTouchIcon.Hint: return AyvagoUI.Hex("#2a7fd4");
+                case AyvagoTouchIcon.Giveup: return AyvagoUI.Hex("#9a3b32");
+                case AyvagoTouchIcon.Auto: return AyvagoUI.Hex("#e08a00");
                 default: return AyvagoUI.Hex("#4a5a78");
             }
         }

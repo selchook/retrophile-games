@@ -13,12 +13,12 @@
       "tr": "Kartlara dokunarak ya da sürükleyerek sütunları renkleri değişerek aşağı, yığınları türüne göre yukarı diz."
     },
     {
-      "en": "Stuck? HINT shows a useful move and UNDO takes back the last one. Once every card is face up, AUTO FINISH plays the rest.",
-      "tr": "Takıldın mı? İPUCU yararlı bir hamle gösterir, GERİ AL son hamleyi geri alır. Bütün kartlar açılınca OTOMATİK BİTİR gerisini oynar."
+      "en": "Stuck? The bulb button (hint, H) shows a useful move and the curved arrow (undo, X) takes back the last one. Once every card is face up, the fast-forward button (auto finish, A) plays the rest.",
+      "tr": "Takıldın mı? Ampul düğmesi (ipucu, H) yararlı bir hamle gösterir, kıvrık ok (geri al, X) son hamleyi geri alır. Bütün kartlar açılınca ileri sar düğmesi (otomatik bitir, A) gerisini oynar."
     },
     {
-      "en": "The deal ends when all four foundations are full, when NO MOVES LEFT appears, or when you press GIVE UP twice.",
-      "tr": "El, dört yığın da dolunca, HAMLE KALMADI yazınca ya da PES ET'e iki kez basınca biter."
+      "en": "The deal ends when all four foundations are full, when NO MOVES LEFT appears, or when you press the flag button (give up, N) twice.",
+      "tr": "El, dört yığın da dolunca, HAMLE KALMADI yazınca ya da bayrak düğmesine (pes et, N) iki kez basınca biter."
     }
   ],
   "controls": {

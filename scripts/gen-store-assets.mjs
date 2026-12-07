@@ -249,6 +249,29 @@ const CARD = {
     pick: 1,
   },
   'color-bounce': { pick: 2 },
+  // Nine Men's Morris' cards show a game well under way: the stage sets both sides' stones on the
+  // board (a few still in hand) and plays the player's stone that closes a mill through the game's
+  // own input path, so the frames show the gold mill, the MILL! chip and the rival's stones ringed
+  // for the taking. Both orientations (the layout is the game's).
+  'nine-mens-morris': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      for (let i = 0; i < 100 && p.turn !== 'player'; i++) await wait(100);
+      const me = p.mine, op = 3 - me, board = new Int8Array(24), hand = [0, 0, 0];
+      for (const i of [0, 3, 4, 13, 19, 22]) board[i] = me;
+      for (const i of [1, 7, 9, 16, 17, 20, 11]) board[i] = op;
+      hand[me] = 3; hand[op] = 2;
+      p.st = { board, hand, turn: me, quiet: 0 };
+      p.view.setBoard(board);
+      p.updateHud();
+      p.setTurn('player');
+      await wait(500);
+      p.cur = 5; p.act(5);                                   // 3-4-5: a mill
+      p.cur = 16; p.placeCursor();                           // the cursor on a stone to take
+      await wait(250);
+    }`,
+  },
   // Dots and Boxes' cards show a round well under way: the stage plays the player's lines through
   // the game's own move path (take a box when one is open, else a line that gives none away, and
   // hand one over when well ahead) against a careless rival until boxes of both colours are on the

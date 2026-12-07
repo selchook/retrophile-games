@@ -260,5 +260,5 @@ export const TAVLA_THEME: MenuTheme = {
   },
   skin: inlayPainter,
   frame: { border: INLAY, notes: feltCard, vignette: 0.55, dim: 0.3 },
-  overlays: { lose: '#b23a28', win: '#2a7a4e', titles: ['youWin', 'youLose', 'peerLeft'] },
+  overlays: { lose: '#ff9f80', win: '#f1d48a', titles: ['youWin', 'youLose', 'peerLeft'] },
 };

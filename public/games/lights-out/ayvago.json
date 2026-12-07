@@ -20,7 +20,7 @@
     "retro"
   ],
   "entry": "https://ayvago-games-nine.vercel.app/games/lights-out/",
-  "orientation": "portrait",
+  "orientation": "any",
   "input": [
     "touch",
     "keyboard",
@@ -60,10 +60,18 @@
       "en": "/games/lights-out/ayvago/card-1280x720.webp",
       "tr": "/games/lights-out/ayvago/card-tr-1280x720.webp"
     },
+    "cardPortrait": {
+      "en": "/games/lights-out/ayvago/card-portrait-360x640.webp",
+      "tr": "/games/lights-out/ayvago/card-portrait-tr-360x640.webp"
+    },
+    "cardPortrait2x": {
+      "en": "/games/lights-out/ayvago/card-portrait-720x1280.webp",
+      "tr": "/games/lights-out/ayvago/card-portrait-tr-720x1280.webp"
+    },
     "logo": {
       "en": "/games/lights-out/ayvago/logo-en.png",
       "tr": "/games/lights-out/ayvago/logo-tr.png"
     }
   },
-  "version": "1.0.1"
+  "version": "1.1.0"
 }

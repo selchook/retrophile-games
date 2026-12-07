@@ -9,21 +9,21 @@
     "en": "Classic backgammon: roll the dice, race your checkers around the board into your home and bear them off first. Hit blots, build points, win a gammon! In a match to 5 the AI plays sharper after every game you win. Play a friend online too."
   },
   "howTo": {
-    "tr": "Yeşil halkalı taşa, sonra parlayan hedefe dokun; bitince TAMAM'a bas. Klavyede oklar seçer, Boşluk oynar, X geri alır, C sohbet açar.",
-    "en": "Tap a checker with a green ring, then a glowing target; press DONE when finished. Keys: arrows pick, Space plays, X undoes, C opens chat."
+    "tr": "Yeşil halkalı taşa, sonra parlayan hedefe dokun; bitince onay işaretine (TAMAM) bas. Klavyede oklar seçer, Boşluk oynar, X geri alır, C sohbet açar.",
+    "en": "Tap a checker with a green ring, then a glowing target; press the check mark (DONE) when finished. Keys: arrows pick, Space plays, X undoes, C opens chat."
   },
   "genres": [
     "strategy",
     "casual"
   ],
-  "orientation": "landscape",
+  "orientation": "adaptive",
   "controls": [
     "touch",
     "keyboard",
     "mouse"
   ],
   "multiplayer": 2,
-  "version": "1.4.3",
+  "version": "1.5.0",
   "credits": [
     "Art & audio: Kenney (CC0) — kenney.nl",
     "Sound effects: Juhani Junkala (CC0) — opengameart.org"

@@ -1,31 +1,22 @@
 import Phaser from 'phaser';
-import { ArcadeScene, Button, COLORS, burst, shake, flash, popup, txt, t, rng, hudChip, HudChip } from '@core';
-import { CW, CH, PAD, BACK, SHADOW, GLOW, SEL, faceKey, makeArt, makeFelt } from './art';
+import { ArcadeScene, Button, COLORS, burst, shake, flash, popup, txt, t, rng, hudChip, HudChip, showKeyHelp } from '@core';
+import { CW, CH, PAD, BACK, GLOW, SEL, faceKey } from './art';
+import { Table, deal, STOCK, WASTE, F0, T0, MAX_PASSES, suitOf, rankOf, isRed, isFound, type Card, type Geometry } from './table';
 
-const W = 720, H = 1280;
-const colX = (c: number): number => 54 + c * 102;
-const TOP_Y = 206, TAB_Y = 368, TAB_BOTTOM = 1114, TRAY_Y = 1140, BTN_Y = 1210;
-const DOWN_OFF = 22, UP_OFF = 46;
-const MAX_PASSES = 3;
-const STOCK = 0, WASTE = 1, F0 = 2, T0 = 6;      // pile indices: 0 stock, 1 waste, 2-5 foundations (by suit), 6-12 tableau
-const SH_Y = 4;                                  // resting shadow offset under a card
 const RING = PAD + 13;                           // nine-slice corner of the glow rings
-
-const suitOf = (id: number): number => Math.floor(id / 13);
-const rankOf = (id: number): number => (id % 13) + 1;
-const isRed = (id: number): boolean => suitOf(id) === 1 || suitOf(id) === 2;
-const isFound = (p: number): boolean => p >= F0 && p < T0;
 
 /** An undo step; `pen` is the hint penalty paid so far, which undo never refunds. */
 interface Snap { piles: number[][]; up: boolean[]; score: number; passes: number; moves: number; pen: number }
 interface Move { from: number; index: number; to: number }
-interface Card { box: Phaser.GameObjects.Container; face: Phaser.GameObjects.Image; shadow: Phaser.GameObjects.Image; shown: boolean }
 interface Flyer { id: number; x: number; y: number; vx: number; vy: number }
 
 export class PlayScene extends ArcadeScene {
   private piles: number[][] = [];
   private up: boolean[] = [];
   private cards: Card[] = [];
+  /** The table's drawing (table.ts): felt, slots, cards and their layout; the menu's backdrop uses it too. */
+  table!: Table;
+  private G!: Geometry;
   private history: Snap[] = [];
   private passes = 1;
   private moves = 0;
@@ -63,49 +54,42 @@ export class PlayScene extends ArcadeScene {
     this.drag = null; this.sel = { src: 0, depth: 0, on: false };
     this.glows = []; this.flyers = []; this.trail = undefined; this.lastSec = -1;
 
-    makeArt(this);
-    this.add.image(0, 0, makeFelt(this, W, H, TRAY_Y)).setOrigin(0).setDepth(-10);
+    // the felt, the empty slots and the deck (table.ts)
+    const table = this.table = new Table(this, () => ({ piles: this.piles, up: this.up, passes: this.passes }));
+    const G = this.G = table.G;
+    this.cards = table.cards;
+    this.stockSlot = table.stockSlot;
 
-    // empty slots: the stock (recycle mark), the waste, a faint suit on each foundation, a K outline on each column
-    this.stockSlot = this.add.image(colX(0), TOP_Y, 'sol-slot-re').setDepth(5);
-    this.add.image(colX(1), TOP_Y, 'sol-slot').setDepth(5);
-    for (let s = 0; s < 4; s++) this.add.image(colX(3 + s), TOP_Y, `sol-slot-f${s}`).setDepth(5);
-    for (let c = 0; c < 7; c++) this.add.image(colX(c), TAB_Y, 'sol-slot-k').setDepth(5);
-
-    // stock counter (a card back and the cards left) and the deck pass, in two chips in the free
-    // spot between the waste and the foundations; under the cards in hand (depth 20)
-    this.stockText = hudChip(this, colX(2), TOP_Y - 30, { align: 'center', icon: BACK, iconSize: 26, text: '', size: 24, color: '#f4fff6', depth: 20 });
-    this.passText = hudChip(this, colX(2), TOP_Y + 30, { align: 'center', text: '', size: 16, color: '#ffe9a8', depth: 20 });
+    // stock counter (a card back and the cards left) and the deck pass, in two chips (portrait: in
+    // the free spot between the waste and the foundations; landscape: under the waste); under the
+    // cards in hand (depth 20)
+    this.stockText = hudChip(this, G.stockChip[0], G.stockChip[1], { align: 'center', icon: BACK, iconSize: 26, text: '', size: 24, color: '#f4fff6', depth: 20 });
+    this.passText = hudChip(this, G.passChip[0], G.passChip[1], { align: 'center', text: '', size: 16, color: '#ffe9a8', depth: 20 });
 
     this.selRing = this.add.nineslice(0, 0, SEL, undefined, CW + PAD * 2, CH + PAD * 2, RING, RING, RING, RING)
       .setDepth(3400).setVisible(false);
     this.tweens.add({ targets: this.selRing, alpha: 0.45, duration: 420, yoyo: true, repeat: -1 });
 
-    // bottom tray
-    new Button(this, 128, BTN_Y, t('undo'), () => this.undo(), { width: 212, height: 88, size: 22, color: COLORS.purple });
-    this.hintBtn = new Button(this, 360, BTN_Y, t('hint'), () => this.hint(), { width: 212, height: 88, size: 22, color: 0x2a7fd4 });
+    // the buttons (portrait: the tray at the bottom; landscape: undo on the left, hint and give up
+    // on the right)
+    const bw = G.btnW, bh = G.btnH;
+    new Button(this, G.undo[0], G.undo[1], t('undo'), () => this.undo(), { width: bw, height: bh, size: 22, color: COLORS.purple });
+    this.hintBtn = new Button(this, G.hint[0], G.hint[1], t('hint'), () => this.hint(), { width: bw, height: bh, size: 22, color: 0x2a7fd4 });
     this.autoGlow = this.add.graphics().setDepth(-1).setVisible(false);
-    this.autoGlow.fillStyle(0xffd23f, 0.35).fillRoundedRect(360 - 124, BTN_Y - 52, 248, 104, 34);
+    this.autoGlow.fillStyle(0xffd23f, 0.35).fillRoundedRect(G.hint[0] - 124, G.hint[1] - bh / 2 - 8, 248, bh + 16, 34);
     this.tweens.add({ targets: this.autoGlow, alpha: 0.25, duration: 480, yoyo: true, repeat: -1 });
-    this.autoBtn = new Button(this, 360, BTN_Y, t('auto'), () => this.autoFinish(), { width: 228, height: 88, size: 20, color: 0xe08a00 });
+    this.autoBtn = new Button(this, G.hint[0], G.hint[1], t('auto'), () => this.autoFinish(), { width: 228, height: bh, size: 20, color: 0xe08a00 });
     this.autoBtn.setVisible(false);
-    this.giveBtn = new Button(this, 592, BTN_Y, t('giveUp'), () => this.giveUp(), { width: 212, height: 88, size: 22, color: 0x8a3a3a });
+    this.giveBtn = new Button(this, G.give[0], G.give[1], t('giveUp'), () => this.giveUp(), { width: bw, height: bh, size: 22, color: 0x8a3a3a });
 
-    // the deck: every card is a container with its soft shadow and its face
-    for (let id = 0; id < 52; id++) {
-      const shadow = this.add.image(0, SH_Y, SHADOW).setAlpha(0.42);
-      const face = this.add.image(0, 0, BACK);
-      const box = this.add.container(colX(0), TOP_Y, [shadow, face]).setDepth(100 + id);
-      this.cards.push({ box, face, shadow, shown: false });
-    }
-    const deck = rng.shuffle(Array.from({ length: 52 }, (_, i) => i));
-    for (let c = 0; c < 7; c++) for (let k = 0; k <= c; k++) this.piles[T0 + c].push(deck.pop()!);
-    for (let c = 0; c < 7; c++) this.up[this.piles[T0 + c][c]] = true;
-    this.piles[STOCK] = deck;
+    // the deal: seven columns, their top cards up, the rest in the stock
+    ({ piles: this.piles, up: this.up } = deal(rng.shuffle(Array.from({ length: 52 }, (_, i) => i))));
     this.sfx('shuffle', { volume: 0.6 });
     this.layout({ deal: true });
     for (let k = 0; k < 4; k++) this.time.delayedCall(150 + k * 220, () => this.sfx('flip1', { volume: 0.3 }));
     this.time.delayedCall(1100, () => { this.busy = false; });
+    // desktop: the keys, once per browser (landscape: over the columns' foot)
+    showKeyHelp(this, G.land ? { x: G.cx, maxW: 600, bottom: 18 } : { bottom: 120 });
 
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => this.onDown(p));
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => this.onMove(p));
@@ -131,86 +115,19 @@ export class PlayScene extends ArcadeScene {
     this.refreshInfo();
   }
 
-  // ---------- layout ----------
-  private tabOffsets(c: number): number[] {
-    const pile = this.piles[T0 + c];
-    let downs = 0, ups = 0;
-    pile.forEach((id, i) => { if (i < pile.length - 1) { if (this.up[id]) ups++; else downs++; } });
-    const room = TAB_BOTTOM - CH / 2 - TAB_Y;
-    let d = DOWN_OFF, u = UP_OFF;
-    if (downs * d + ups * u > room) {
-      // squeeze the hidden cards first, then the face-up ones
-      d = downs ? Math.max(10, Math.min(DOWN_OFF, (room - ups * u) / downs)) : d;
-      if (downs * d + ups * u > room) u = (room - downs * d) / Math.max(1, ups);
-    }
-    return pile.map((id) => (this.up[id] ? u : d));
-  }
-
+  // ---------- layout (table.ts) ----------
   private posOf(pile: number, index: number): [number, number] {
-    if (pile === STOCK || pile === WASTE) {
-      const k = Math.floor(Math.max(0, index) / 6);
-      return [colX(pile) - k, TOP_Y - k];
-    }
-    if (isFound(pile)) {
-      const k = Math.floor(Math.max(0, index) / 4);
-      return [colX(3 + pile - F0) - k, TOP_Y - k];
-    }
-    const offs = this.tabOffsets(pile - T0);
-    let y = TAB_Y;
-    for (let i = 0; i < index; i++) y += offs[i];
-    return [colX(pile - T0), y];
+    return this.table.posOf(pile, index);
   }
 
   /** Where the next card of a pile would go (the slot itself when it is empty). */
   private landing(pile: number): [number, number] {
-    const p = this.piles[pile];
-    return p.length ? this.posOf(pile, p.length - 1) : this.posOf(pile, 0);
-  }
-
-  private baseDepth(pile: number): number {
-    return pile === STOCK ? 100 : pile === WASTE ? 200 : isFound(pile) ? 300 : 500;
+    return this.table.landing(pile);
   }
 
   private layout(o: { deal?: boolean; dur?: number } = {}): void {
-    let n = 0;
-    this.piles.forEach((pile, pi) => pile.forEach((id, i) => {
-      const card = this.cards[id];
-      const b = card.box;
-      const faceUp = pi !== STOCK && this.up[id];
-      const [x, y] = this.posOf(pi, i);
-      const depth = this.baseDepth(pi) + i;
-      // squared piles (stock, waste, foundations) would stack 24 shadows into a black halo
-      card.shadow.setVisible(pi >= T0 || i === 0 || i === pile.length - 1);
-      this.tweens.killTweensOf(b);
-      this.tweens.killTweensOf(card.shadow);
-      const dur = o.deal ? 320 : o.dur ?? 210;
-      const delay = o.deal ? n * 28 : 0;
-      if (Math.abs(b.x - x) > 0.5 || Math.abs(b.y - y) > 0.5) {
-        n++;
-        // a moving card flies over everything and keeps its pile order
-        b.setDepth(1500 + depth);
-        this.tweens.add({ targets: b, x, y, duration: dur, delay, ease: 'Cubic.easeOut', onComplete: () => b.setDepth(depth) });
-      } else b.setDepth(depth);
-      if (card.shown !== faceUp) this.flip(card, id, faceUp, o.deal ? delay + dur * 0.7 : 0);
-      else if (b.scaleX !== 1 || b.scaleY !== 1) this.tweens.add({ targets: b, scaleX: 1, scaleY: 1, duration: 170, ease: 'Back.easeOut' });
-      if (card.shadow.x !== 0 || card.shadow.y !== SH_Y) this.tweens.add({ targets: card.shadow, x: 0, y: SH_Y, alpha: 0.42, duration: 170 });
-    }));
-    const noStock = !this.piles[STOCK].length;
-    this.stockSlot.setTexture(noStock && this.passes >= MAX_PASSES ? 'sol-slot-x' : 'sol-slot-re');
+    this.table.layout(o);
     this.updateSel();
-  }
-
-  /** Turns a card over: it narrows to an edge, swaps its face and widens again. */
-  private flip(card: Card, id: number, up: boolean, delay: number): void {
-    const b = card.box;
-    this.tweens.add({
-      targets: b, scaleX: 0, scaleY: 1.07, duration: 95, delay, ease: 'Quad.easeIn',
-      onComplete: () => {
-        card.shown = up;
-        card.face.setTexture(up ? faceKey(suitOf(id), rankOf(id)) : BACK);
-        this.tweens.add({ targets: b, scaleX: 1, scaleY: 1, duration: 115, ease: 'Quad.easeOut' });
-      },
-    });
   }
 
   private refreshInfo(): void {
@@ -419,7 +336,8 @@ export class PlayScene extends ArcadeScene {
     this.clearHint();
     if (this.drawStock()) { this.afterAction(); return; }
     this.sfx('error', { volume: 0.3 });
-    this.tweens.add({ targets: this.stockSlot, x: colX(0) + 6, duration: 45, yoyo: true, repeat: 2, onComplete: () => this.stockSlot.setX(colX(0)) });
+    const sx = this.G.stock[0];
+    this.tweens.add({ targets: this.stockSlot, x: sx + 6, duration: 45, yoyo: true, repeat: 2, onComplete: () => this.stockSlot.setX(sx) });
   }
 
   /** Turns the top stock card onto the waste, or recycles the waste. False when neither is possible. */
@@ -430,14 +348,14 @@ export class PlayScene extends ArcadeScene {
       const id = st.pop()!;
       this.up[id] = true;
       w.push(id);
-      this.sfxAt(rng.pick(['flip1', 'flip2']), colX(0), { volume: 0.6 });
+      this.sfxAt(rng.pick(['flip1', 'flip2']), this.G.stock[0], { volume: 0.6 });
     } else if (w.length && this.passes < MAX_PASSES) {
       this.snapshot();
       this.piles[STOCK] = w.reverse().map((id) => { this.up[id] = false; return id; });
       this.piles[WASTE] = [];
       this.passes++;
-      this.addScore(-50, colX(0), TOP_Y - 70);
-      this.sfxAt('recycle', colX(0), { volume: 0.6 });
+      this.addScore(-50, this.G.stock[0], this.G.stock[1] - 70);
+      this.sfxAt('recycle', this.G.stock[0], { volume: 0.6 });
     } else return false;
     this.moves++;
     this.layout({ dur: this.autoRun ? 150 : 230 });
@@ -553,14 +471,15 @@ export class PlayScene extends ArcadeScene {
     flash(this, 0xffd23f, 220, 0.3);
     this.sfx('fan', { volume: 0.6 });
     this.time.delayedCall(300, () => this.sfx('win', { volume: 0.7, exact: true }));
-    const title = txt(this, 360, 560, t('solved'), { title: true, size: 58, color: '#ffe27a', strokeThickness: 10 }).setDepth(4000).setScale(0);
+    const G = this.G;
+    const title = txt(this, G.cx, G.cy - 40, t('solved'), { title: true, size: 58, color: '#ffe27a', strokeThickness: 10 }).setDepth(4000).setScale(0);
     this.tweens.add({ targets: title, scale: 1, duration: 520, ease: 'Back.easeOut' });
-    const sub = txt(this, 360, 640, t('timeBonus', { n: bonus, t: `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}` }), {
+    const sub = txt(this, G.cx, G.cy + 40, t('timeBonus', { n: bonus, t: `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}` }), {
       size: 30, color: '#ffffff', strokeThickness: 6,
     }).setDepth(4000).setAlpha(0);
-    this.tweens.add({ targets: sub, alpha: 1, y: 630, delay: 350, duration: 400 });
+    this.tweens.add({ targets: sub, alpha: 1, y: G.cy + 30, delay: 350, duration: 400 });
     // the classic cascade: cards jump off the foundations, bounce on the table and leave trails
-    this.trail = this.add.renderTexture(0, 0, W, H).setOrigin(0).setDepth(3800);
+    this.trail = this.add.renderTexture(0, 0, G.W, G.H).setOrigin(0).setDepth(3800);
     const order: number[] = [];
     for (let r = 13; r >= 1; r--) for (let s = 0; s < 4; s++) order.push(this.piles[F0 + s][r - 1]);
     order.forEach((id, k) => this.time.delayedCall(450 + k * 75, () => {
@@ -573,7 +492,7 @@ export class PlayScene extends ArcadeScene {
       if (k % 4 === 0) this.sfxAt(rng.pick(['place1', 'place2', 'place3']), card.box.x, { volume: 0.25 });
     }));
     for (let k = 0; k < 9; k++) {
-      this.time.delayedCall(200 + k * 260, () => burst(this, rng.int(80, 640), rng.int(260, 900), [0xffd23f, 0xec3013, 0xffffff, 0x3ee6ff, 0x5dff7a], 26, 380));
+      this.time.delayedCall(200 + k * 260, () => burst(this, rng.int(G.cx - 280, G.cx + 280), rng.int(G.cy - 340 * (G.H / 1280), G.cy + 300 * (G.H / 1280)), [0xffd23f, 0xec3013, 0xffffff, 0x3ee6ff, 0x5dff7a], 26, 380));
     }
     this.endGame({ win: true, title: t('solved'), delay: 5200 });
   }
@@ -581,7 +500,7 @@ export class PlayScene extends ArcadeScene {
   private stepFlyers(delta: number): void {
     if (!this.flyers.length || !this.trail) return;
     const dt = Math.min(delta, 50) / 1000;
-    const floor = H - CH / 2;
+    const floor = this.G.H - CH / 2;
     this.flyers = this.flyers.filter((f) => {
       f.vy += 1900 * dt;
       f.x += f.vx * dt;
@@ -590,7 +509,7 @@ export class PlayScene extends ArcadeScene {
       const card = this.cards[f.id];
       card.box.setPosition(f.x, f.y);
       this.trail!.stamp(faceKey(suitOf(f.id), rankOf(f.id)), undefined, f.x, f.y);
-      const gone = f.x < -CW || f.x > W + CW;
+      const gone = f.x < -CW || f.x > this.G.W + CW;
       if (gone) card.box.setVisible(false);
       return !gone;
     });
@@ -600,7 +519,7 @@ export class PlayScene extends ArcadeScene {
     this.finished = true;
     this.sfx('stuck', { volume: 0.6 });
     shake(this, 0.008, 300);
-    const msg = txt(this, 360, 640, t('noMoves'), { title: true, size: 44, color: '#ff6b6b', strokeThickness: 10 }).setDepth(4000).setScale(0.5);
+    const msg = txt(this, this.G.cx, this.G.cy + 40 * (this.G.land ? 0 : 1), t('noMoves'), { title: true, size: 44, color: '#ff6b6b', strokeThickness: 10 }).setDepth(4000).setScale(0.5);
     this.tweens.add({ targets: msg, scale: 1, duration: 300, ease: 'Back.easeOut' });
     this.endGame({ title: t('noMoves'), delay: 1900 });
   }
@@ -625,7 +544,7 @@ export class PlayScene extends ArcadeScene {
     this.cards.forEach((c, i) => {
       this.tweens.killTweensOf(c.box);
       this.tweens.add({
-        targets: c.box, x: 360 + rng.int(-6, 6), y: 600 + rng.int(-6, 6), angle: rng.int(-25, 25), scaleX: 1, scaleY: 1,
+        targets: c.box, x: this.G.cx + rng.int(-6, 6), y: this.G.cy + rng.int(-6, 6), angle: rng.int(-25, 25), scaleX: 1, scaleY: 1,
         delay: i * 9, duration: 380, ease: 'Cubic.easeIn', onStart: () => c.box.setDepth(3000 + i),
       });
     });
@@ -639,11 +558,11 @@ export class PlayScene extends ArcadeScene {
     const m = this.usefulMoves()[0] ?? (this.canDraw() ? undefined : this.progressMove() ?? undefined);
     if (!m) {
       if (this.canDraw()) {
-        this.sfxAt('hint', colX(0), { volume: 0.45 });
-        this.glowAt(colX(0), TOP_Y, CH);
+        this.sfxAt('hint', this.G.stock[0], { volume: 0.45 });
+        this.glowAt(this.G.stock[0], this.G.stock[1], CH);
       } else {
         this.sfx('error', { volume: 0.35 });
-        popup(this, 360, BTN_Y - 90, t('noUseful'), '#ffd23f', 24);
+        popup(this, this.G.hint[0], this.G.hint[1] - 90, t('noUseful'), '#ffd23f', 24);
         this.tweens.add({ targets: this.giveBtn, scale: 1.1, duration: 140, yoyo: true, repeat: 2 });
       }
       return;
@@ -682,7 +601,7 @@ export class PlayScene extends ArcadeScene {
   // ---------- pointer ----------
   private hit(x: number, y: number): { pile: number; index: number } | null {
     const inside = (cx: number, cy: number, h = CH) => Math.abs(x - cx) <= CW / 2 + 4 && y >= cy - CH / 2 - 4 && y <= cy - CH / 2 + h + 4;
-    if (inside(colX(0), TOP_Y)) return { pile: STOCK, index: this.piles[STOCK].length - 1 };
+    if (inside(this.G.stock[0], this.G.stock[1])) return { pile: STOCK, index: this.piles[STOCK].length - 1 };
     for (let pi = WASTE; pi < T0; pi++) {
       const p = this.piles[pi];
       if (p.length && inside(...this.posOf(pi, p.length - 1))) return { pile: pi, index: p.length - 1 };
@@ -747,11 +666,11 @@ export class PlayScene extends ArcadeScene {
     const consider = (to: number, a: number) => {
       if (a > area && this.legal({ from: d.pile, index: d.index, to })) { best = to; area = a; }
     };
-    for (let s = 0; s < 4; s++) consider(F0 + suitOf(id), overlap(colX(3 + s), TOP_Y - CH / 2, TOP_Y + CH / 2));
+    for (let s = 0; s < 4; s++) { const [fx, fy] = this.G.found[s]; consider(F0 + suitOf(id), overlap(fx, fy - CH / 2, fy + CH / 2)); }
     for (let c = 0; c < 7; c++) {
       if (T0 + c === d.pile) continue;
       const [x, y] = this.landing(T0 + c);
-      consider(T0 + c, overlap(x, y - CH / 2, Math.max(y + CH / 2, TAB_BOTTOM)));
+      consider(T0 + c, overlap(x, y - CH / 2, Math.max(y + CH / 2, this.G.tabBottom)));
     }
     return best;
   }

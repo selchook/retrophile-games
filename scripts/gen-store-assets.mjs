@@ -437,6 +437,74 @@ const CARD = {
       await wait(700);
     }`,
   },
+  // Backgammon's cards show a game well under way instead of the opening position: once the
+  // player's dice are down, the stage sets a middle-game position (both sides with built points
+  // and a blot), lets the game work out the legal moves from it and picks up a checker, so the
+  // green and cyan targets glow.
+  backgammon: {
+    stage: `async () => {
+      const p = window.__ayvago.game.scene.getScene('Play');
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      for (let i = 0; i < 80 && p.state !== 'move'; i++) await sleep(200);
+      const a = new Array(26).fill(0), b = new Array(26).fill(0);
+      a[24] = 1; a[13] = 4; a[8] = 2; a[6] = 4; a[5] = 2; a[4] = 2;
+      b[13] = 3; b[8] = 3; b[6] = 4; b[4] = 2; b[3] = 2; b[22] = 1;
+      p.pos = { p: p.mine === 0 ? [a, b] : [b, a] };
+      p.history = [];
+      p.sync(0);
+      p.startPick();
+      await sleep(300);
+      if (p.state === 'move') p.act();
+      await sleep(700);
+    }`,
+  },
+  // Lights Out's cards show a 5 x 5 board of a later level instead of the first 3 x 3 one: the
+  // stage builds level 6 through the game's own level setup and lets its bulbs pop in.
+  'lights-out': {
+    stage: `async () => {
+      const p = window.__ayvago.game.scene.getScene('Play');
+      p.level = 6; p.buildLevel();
+      await new Promise((r) => setTimeout(r, 1200));
+    }`,
+  },
+  // Solitaire's cards show a deal well under way instead of the opening layout: the stage plays the
+  // game's own best useful move (the hint's choice) or draws, through its own move path, until
+  // cards are on the foundations and columns have opened, then lets the last cards land.
+  solitaire: {
+    stage: `async () => {
+      const p = window.__ayvago.game.scene.getScene('Play');
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      for (let i = 0; i < 90 && !p.isOver && !p.finished; i++) {
+        while (p.busy) await sleep(40);
+        const m = p.usefulMoves()[0];
+        if (m) p.doMove(m); else if (p.canDraw()) p.clickStock(); else break;
+        await sleep(90);
+        const home = p.piles.slice(2, 6).reduce((n, a) => n + a.length, 0);
+        if (home >= 9 && i > 40) break;
+      }
+      await sleep(900);
+    }`,
+  },
+  // Turkish Draughts' cards show a game well under way: the stage plays the player's moves
+  // through the game's own move path (a capture when one is due, else any legal move) against the
+  // first rival until 18 plies are on the board, then leaves the player to move (green rings on
+  // the movable pieces). Both orientations (the layout is the game's).
+  'turkish-draughts': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      for (let i = 0; i < 400; i++) {
+        if (p.moveNo >= 18 && p.state === 'player') break;
+        if (p.state === 'player' && p.legal.length) {
+          const caps = p.legal.filter((m) => m.caps.length);
+          const pool = caps.length ? caps : p.legal;
+          p.commit(pool[Math.floor(Math.random() * pool.length)]);
+        }
+        await wait(120);
+      }
+      await wait(700);
+    }`,
+  },
   'color-bounce': { pick: 2 },
   // Mud Rally's cards show a race under way from the classic overview (the whole arena, the
   // trucks spread round the track): the first-race hints are dropped, the grid's countdown is
@@ -917,7 +985,6 @@ const CARD = {
     }`,
   },
   'light-cycles': { pick: 4 },
-  'lights-out': { pick: 3 },
   // mid-run with coins in the air (the runner often falls soon after, so the frame is not "live")
   'pixel-runner': { pick: 2 },
   'rope-swing': { pick: 2 },

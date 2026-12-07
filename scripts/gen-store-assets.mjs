@@ -357,6 +357,54 @@ const CARD = {
       await wait(500);
     }`,
   },
+  // Ultimate Tic-Tac-Toe's cards show a game well under way: the stage plays the player's X through
+  // the game's own move path (a move that wins a small board when there is one, else a random legal
+  // one that gives the rival no small board) until about two dozen marks stand and small boards of
+  // both sides are closed, then leaves the player to move with the glowing boards lit. Both
+  // orientations (the layout is the game's).
+  'ultimate-tictactoe': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      const L3 = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
+      const legal = (s) => {
+        const out = [];
+        for (let m = 0; m < 81; m++) {
+          const b = Math.floor(m / 9);
+          if (s.cells[m] || s.macro[b] || (s.next >= 0 && s.next !== b)) continue;
+          out.push(m);
+        }
+        return out;
+      };
+      // would playing m complete a small board line for side w?
+      const wins = (s, m, w) => {
+        const b = Math.floor(m / 9), c = m % 9;
+        return L3.some((l) => l.includes(c) && l.every((k) => k === c || s.cells[b * 9 + k] === w));
+      };
+      // the rival sent to board c could win it at once
+      const gives = (s, m) => {
+        const c = m % 9;
+        if (s.macro[c]) return false;
+        for (let k = 0; k < 9; k++) if (!s.cells[c * 9 + k] && k !== (Math.floor(m / 9) === c ? m % 9 : -1) && wins(s, c * 9 + k, 3 - p.mine)) return true;
+        return false;
+      };
+      for (let i = 0; i < 400; i++) {
+        const s = p.st, n = s.cells.filter((v) => v).length;
+        const closed = [...s.macro];
+        if (n >= 24 && closed.includes(1) && closed.includes(2) && p.turn === 'player') break;
+        if (p.isOver || n > 44) break;
+        if (p.turn === 'player' && !s.winner) {
+          const all = legal(s);
+          const big = all.filter((m) => wins(s, m, p.mine));
+          const safe = all.filter((m) => !gives(s, m));
+          const pool = big.length ? big : safe.length ? safe : all;
+          if (pool.length) { p.cur = pool[Math.floor(Math.random() * pool.length)]; p.placeCursor(); p.playerMove(); }
+        }
+        await wait(150);
+      }
+      await wait(600);
+    }`,
+  },
   // Dots and Boxes' cards show a round well under way: the stage plays the player's lines through
   // the game's own move path (take a box when one is open, else a line that gives none away, and
   // hand one over when well ahead) against a careless rival until boxes of both colours are on the

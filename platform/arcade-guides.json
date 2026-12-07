@@ -132,8 +132,8 @@
           "tr": "← → ya da A / D gemiyi kaydırır; Boşluk, Z ya da Enter ateş eder. Esc ya da P duraklatır."
         },
         "touch": {
-          "en": "Put a thumb anywhere on the left half for a floating stick (the further you push, the faster the ship moves) and hold the A button on the right to fire.",
-          "tr": "Sol yarıda herhangi bir yere dokununca yüzen bir çubuk çıkar; ne kadar itersen gemi o kadar hızlı gider. Ateş etmek için sağdaki A düğmesini basılı tut."
+          "en": "Put a thumb anywhere on the left half for a floating stick (the further you push, the faster the ship moves) and hold the red fire button (a crosshair) on the right to fire.",
+          "tr": "Sol yarıda herhangi bir yere dokununca yüzen bir çubuk çıkar; ne kadar itersen gemi o kadar hızlı gider. Ateş etmek için sağdaki kırmızı ateş düğmesini (nişangâh) basılı tut."
         }
       },
       "tips": [

@@ -128,7 +128,7 @@ export const ARCADE_GAMES: SeedGame[] = [
     tags: ['alien', 'invaders', 'retro'],
     orientation: 'portrait',
     input: ['touch', 'keyboard', 'mouse'],
-    version: '1.1.2',
+    version: '1.2.0',
   }),
   arcadeGame({
     slug: 'archery',

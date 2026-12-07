@@ -1,5 +1,5 @@
 // Ultimate Tic-Tac-Toe, solo: the run ends when the third round is lost (finish() -> endGame at
-// games/ultimate-tictactoe/PlayScene.ts:441); solo has no win. On the last life a late position is
+// games/ultimate-tictactoe/PlayScene.ts:381); solo has no win. On the last life a late position is
 // set up: O holds the two top-left big boards and two in a row on the top-right one; the player (X)
 // must play the last cell of the middle-right board, which sends the CPU to the top-right board,
 // where its own search completes the big line.
@@ -27,7 +27,7 @@ export default {
         for (const [b, byWho] of Object.entries(marks)) for (const [who, cells] of Object.entries(byWho)) for (const c of cells) {
           const m = Number(b) * 9 + c;
           st.cells[m] = Number(who);
-          p.marks[m] = p.add.image(p.cx(m), p.cy(m), Number(who) === X ? 'ut-x' : 'ut-o').setDisplaySize(54, 54).setDepth(10);
+          p.view.put(m, Number(who));
         }
         [[0, O], [1, O], [4, X], [8, X]].forEach(([b, how]) => { st.macro[b] = how; p.closeBoard(b, how); });
         st.next = 5; st.turn = X; st.winner = 0;

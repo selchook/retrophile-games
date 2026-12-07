@@ -249,6 +249,162 @@ const CARD = {
     pick: 1,
   },
   'color-bounce': { pick: 2 },
+  // Connect Four's cards show a game well under way: the stage drops the player's chips through
+  // the game's own move path (a column that does not end the game) against a rival that plays at
+  // random, until about sixteen chips of both colours stand on the board, then leaves the player
+  // to move with the chip hovering. Both orientations (the layout is the game's).
+  'connect-four': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      const COLS = 7, ROWS = 6;
+      const at = (c, r) => (c < 0 || c >= COLS || r < 0 || r >= ROWS ? -1 : p.cells[c * ROWS + r]);
+      const four = (c, r, w) => [[1, 0], [0, 1], [1, 1], [1, -1]].some(([dc, dr]) => {
+        let n = 1;
+        for (const s of [1, -1]) for (let k = 1; k < 4 && at(c + dc * k * s, r + dr * k * s) === w; k++) n++;
+        return n >= 4;
+      });
+      const height = (c) => { let h = 0; while (h < ROWS && p.cells[c * ROWS + h]) h++; return h; };
+      // a rival that plays at random for the card, so the board fills with both colours
+      p.ai = () => ({ depth: 1, random: 1 });
+      for (let i = 0; i < 300; i++) {
+        const n = p.cells.filter((v) => v).length;
+        if (n >= 16 && p.state === 'player') break;
+        if (p.isOver || n > 30) break;
+        if (p.state === 'player') {
+          const ok = [...Array(COLS).keys()].filter((c) => height(c) < ROWS && !four(c, height(c), 1) && !(height(c) + 1 < ROWS && four(c, height(c) + 1, 2)));
+          if (ok.length) { p.hoverCol = ok[Math.floor(Math.random() * ok.length)]; p.placeHover(); p.playerDrop(); }
+        }
+        await wait(120);
+      }
+      p.hoverCol = 3; p.placeHover();
+      await wait(500);
+    }`,
+  },
+  // Reversi's cards show a game well under way: the stage plays the player's discs through the
+  // game's own move path (a legal square, the corners left alone) against a rival that plays at
+  // random, until some thirty discs of both colours cover the board, then leaves the player to
+  // move with the hints showing. Both orientations (the layout is the game's).
+  reversi: {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      const DIRS = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]];
+      const legal = (i, me) => {
+        if (p.board[i]) return false;
+        const x = i % 8, y = Math.floor(i / 8);
+        return DIRS.some(([dx, dy]) => {
+          let k = 1, n = 0;
+          for (;; k++) {
+            const cx = x + dx * k, cy = y + dy * k;
+            if (cx < 0 || cx > 7 || cy < 0 || cy > 7) return false;
+            const v = p.board[cy * 8 + cx];
+            if (v === 3 - me) n++; else return v === me && n > 0;
+          }
+        });
+      };
+      // a rival that plays at random for the card, so both colours spread over the board
+      p.ai = () => ({ depth: 1, random: 1 });
+      for (let i = 0; i < 300; i++) {
+        const n = p.board.filter((v) => v).length;
+        if (n >= 30 && p.state === 'player') break;
+        if (p.isOver || n > 48) break;
+        if (p.state === 'player') {
+          const all = [...Array(64).keys()].filter((m) => legal(m, p.mine));
+          const calm = all.filter((m) => ![0, 7, 56, 63].includes(m));
+          const pool = calm.length ? calm : all;
+          if (pool.length) { p.cur = pool[Math.floor(Math.random() * pool.length)]; p.placeCursor(); p.playerMove(p.cur); }
+        }
+        await wait(150);
+      }
+      await wait(600);
+    }`,
+  },
+  // Five in a Row's cards show a game well under way: the stage places the player's stones through
+  // the game's own move path (blocking any four the rival could make, else a point next to the
+  // stones already down that makes no four of its own) against a careless rival, until about twenty stones stand in the middle of the board, then
+  // leaves the player to aim. Both orientations (the layout is the game's).
+  gomoku: {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      const N = 15;
+      const at = (x, y) => (x < 0 || y < 0 || x >= N || y >= N ? -1 : p.board[y * N + x]);
+      const five = (i, w) => [[1, 0], [0, 1], [1, 1], [1, -1]].some(([dx, dy]) => {
+        const x = i % N, y = Math.floor(i / N);
+        let n = 1;
+        for (const s of [1, -1]) for (let k = 1; k < 5 && at(x + dx * k * s, y + dy * k * s) === w; k++) n++;
+        return n >= 4;            // a four or more through i
+      });
+      // a careless rival for the card, so the stones spread and no one wins
+      p.ai = () => ({ noise: 3, defW: 0.6, blunder: 0.5, look: false, vcf: 0 });
+      for (let i = 0; i < 300; i++) {
+        const n = p.board.filter((v) => v).length;
+        if (n >= 20 && p.state === 'player') break;
+        if (p.isOver || n > 40) break;
+        if (p.state === 'player') {
+          const free = [...Array(N * N).keys()].filter((k) => !p.board[k]);
+          // block any line of four the rival could make, else a calm point next to the stones
+          const block = free.filter((k) => five(k, 3 - p.mine));
+          const near = free.filter((k) => !five(k, p.mine) && (n === 0
+            ? k === 112
+            : [-1, 0, 1].some((dy) => [-1, 0, 1].some((dx) => at((k % N) + dx, Math.floor(k / N) + dy) > 0))));
+          const pool = block.length ? block : near;
+          if (pool.length) { p.cur = pool[Math.floor(Math.random() * pool.length)]; p.placeCursor(); p.playerMove(); }
+        }
+        await wait(150);
+      }
+      await wait(500);
+    }`,
+  },
+  // Ultimate Tic-Tac-Toe's cards show a game well under way: the stage plays the player's X through
+  // the game's own move path (a move that wins a small board when there is one, else a random legal
+  // one that gives the rival no small board) until about two dozen marks stand and small boards of
+  // both sides are closed, then leaves the player to move with the glowing boards lit. Both
+  // orientations (the layout is the game's).
+  'ultimate-tictactoe': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      const L3 = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
+      const legal = (s) => {
+        const out = [];
+        for (let m = 0; m < 81; m++) {
+          const b = Math.floor(m / 9);
+          if (s.cells[m] || s.macro[b] || (s.next >= 0 && s.next !== b)) continue;
+          out.push(m);
+        }
+        return out;
+      };
+      // would playing m complete a small board line for side w?
+      const wins = (s, m, w) => {
+        const b = Math.floor(m / 9), c = m % 9;
+        return L3.some((l) => l.includes(c) && l.every((k) => k === c || s.cells[b * 9 + k] === w));
+      };
+      // the rival sent to board c could win it at once
+      const gives = (s, m) => {
+        const c = m % 9;
+        if (s.macro[c]) return false;
+        for (let k = 0; k < 9; k++) if (!s.cells[c * 9 + k] && k !== (Math.floor(m / 9) === c ? m % 9 : -1) && wins(s, c * 9 + k, 3 - p.mine)) return true;
+        return false;
+      };
+      for (let i = 0; i < 400; i++) {
+        const s = p.st, n = s.cells.filter((v) => v).length;
+        const closed = [...s.macro];
+        if (n >= 24 && closed.includes(1) && closed.includes(2) && p.turn === 'player') break;
+        if (p.isOver || n > 44) break;
+        if (p.turn === 'player' && !s.winner) {
+          const all = legal(s);
+          const big = all.filter((m) => wins(s, m, p.mine));
+          const safe = all.filter((m) => !gives(s, m));
+          const pool = big.length ? big : safe.length ? safe : all;
+          if (pool.length) { p.cur = pool[Math.floor(Math.random() * pool.length)]; p.placeCursor(); p.playerMove(); }
+        }
+        await wait(150);
+      }
+      await wait(600);
+    }`,
+  },
   // Dots and Boxes' cards show a round well under way: the stage plays the player's lines through
   // the game's own move path (take a box when one is open, else a line that gives none away, and
   // hand one over when well ahead) against a careless rival until boxes of both colours are on the

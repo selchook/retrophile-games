@@ -10,10 +10,10 @@
     "en": "Tap a square on a glowing board, or pick one with the arrows and press Space. Win three small boards in a row."
   },
   "genres": ["strategy", "puzzle", "casual"],
-  "orientation": "portrait",
+  "orientation": "adaptive",
   "controls": ["touch", "keyboard", "mouse"],
   "multiplayer": true,
-  "version": "1.1.2",
+  "version": "1.2.0",
   "credits": ["Audio: Kenney (CC0) — kenney.nl", "Sound effects: Juhani Junkala (CC0) — opengameart.org"],
   "platform": { "addedAt": "2026-11-04" }
 }

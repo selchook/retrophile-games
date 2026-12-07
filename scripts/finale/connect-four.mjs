@@ -10,12 +10,10 @@ export default {
       await t.until((p) => p.state === 'player', null, 15000);
       await t.play((p) => {
         const ROWS = 6;
+        // the chips go in through the board view (board.ts), in the layout this run was given
         const put = (c, r, who) => {
-          const idx = c * ROWS + r;
-          p.cells[idx] = who;
-          const chip = p.add.image(p.cellX(c), p.cellY(r), who === 1 ? 'chip-p' : 'chip-ai').setDisplaySize(84, 84).setDepth(10);
-          if (who === 2) chip.setTint(0xffd23f);
-          p.chips[idx] = chip;
+          p.cells[c * ROWS + r] = who;
+          p.board.put(c, r, who);
         };
         for (const [c, r] of [[1, 0], [3, 0], [4, 0], [3, 1]]) put(c, r, 1);
         for (const [c, r] of [[2, 0], [2, 1], [2, 2], [4, 1]]) put(c, r, 2);

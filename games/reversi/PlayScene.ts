@@ -1,11 +1,7 @@
 import Phaser from 'phaser';
-import { ArcadeScene, TurnClock, burst, shake, flash, txt, t, rng, net, isEasy, HudChip, hudChip, HUD_ROW_Y, HUD_ROW2_Y, HUD_GAP } from '@core';
+import { ArcadeScene, TurnClock, burst, shake, flash, txt, t, rng, net, isEasy, showKeyHelp, HudChip, hudChip, HUD_ROW_Y, HUD_ROW2_Y, HUD_GAP } from '@core';
 import { Brain, N, flips, legalMoves, count } from './ai';
-
-const CELL = 82;
-const BX = (720 - N * CELL) / 2;
-const BY = 290;
-const DISC = 70;
+import { BoardView, CountPanel } from './board';
 // [search depth, random-move chance] per level
 const LEVELS: Array<[number, number]> = [[1, 0.4], [2, 0.15], [3, 0], [4, 0], [5, 0], [7, 0]];
 // Easy (practice): a short ladder that never searches deeper than 2 and often plays at random
@@ -17,17 +13,15 @@ interface MoveMsg { i: number; n: number }
 
 export class PlayScene extends ArcadeScene {
   private board: number[] = [];
-  private discs: Array<Phaser.GameObjects.Image | null> = [];
-  private hints: Phaser.GameObjects.Arc[] = [];
-  private cursor!: Phaser.GameObjects.Rectangle;
+  /** The board's drawing (board.ts): room, felt, discs, hints, cursor; the menu's backdrop uses it too. */
+  view!: BoardView;
+  private panel!: CountPanel;
   private cur = 19;
   private state: State = 'busy';
   private status!: TurnChip;
   private rivalChip!: HudChip;
   private streakChip!: HudChip;
   private banner!: Phaser.GameObjects.Text;
-  private countB!: Phaser.GameObjects.Text;
-  private countW!: Phaser.GameObjects.Text;
   private level = 0;
   private levels = LEVELS;
   private lives = 2;
@@ -38,17 +32,12 @@ export class PlayScene extends ArcadeScene {
   // so the CPU opens even rounds with black.
   private online = false;
   private mine = 1;
-  private nameB!: Phaser.GameObjects.Text;
-  private nameW!: Phaser.GameObjects.Text;
   private moveNo = 0;
   private inbox: MoveMsg[] = [];
   private clock!: TurnClock;          // online: 30 s a move (src/core/turn-clock.ts)
 
   createGame(): void {
-    const { width } = this.scale;
     this.board = new Array(64).fill(0);
-    this.discs = new Array(64).fill(null);
-    this.hints = [];
     this.state = 'busy'; this.cur = 19;
     this.level = 0; this.lives = 2; this.streak = 0; this.round = 0;
     this.levels = isEasy() ? EASY_LEVELS : LEVELS;
@@ -58,50 +47,33 @@ export class PlayScene extends ArcadeScene {
     this.useHud = !this.online;
     this.cameras.main.setBackgroundColor('#0d2418');
 
-    // wooden frame + felt + grid
-    const g = this.add.graphics();
-    const S = N * CELL;
-    g.fillStyle(0x000000, 0.4).fillRoundedRect(BX - 22, BY - 14, S + 44, S + 44, 18);
-    g.fillStyle(0x7a4a22).fillRoundedRect(BX - 22, BY - 22, S + 44, S + 44, 18);
-    g.lineStyle(4, 0x4a2a10).strokeRoundedRect(BX - 22, BY - 22, S + 44, S + 44, 18);
-    g.fillStyle(0x1f8a4c).fillRect(BX, BY, S, S);
-    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) if ((i + j) % 2) g.fillStyle(0x1c8046).fillRect(BX + i * CELL, BY + j * CELL, CELL, CELL);
-    g.lineStyle(3, 0x0f5a2e);
-    for (let i = 0; i <= N; i++) {
-      g.lineBetween(BX + i * CELL, BY, BX + i * CELL, BY + S);
-      g.lineBetween(BX, BY + i * CELL, BX + S, BY + i * CELL);
-    }
-    g.fillStyle(0x0f5a2e);
-    for (const [cx, cy] of [[2, 2], [6, 2], [2, 6], [6, 6]]) g.fillCircle(BX + cx * CELL, BY + cy * CELL, 6);
+    // the club room, the walnut frame, the felt and its grid (board.ts)
+    const view = this.view = new BoardView(this);
+    const L = view.L, S = N * L.cell;
 
-    this.cursor = this.add.rectangle(0, 0, CELL - 6, CELL - 6).setStrokeStyle(5, 0xffd23f).setDepth(15);
-    this.tweens.add({ targets: this.cursor, alpha: 0.4, duration: 450, yoyo: true, repeat: -1 });
-
-    // HUD: whose turn in a highlighted chip over the board; the rival and the streak (online: the
-    // opponent's name, on the top row as there is no core HUD) in chips
-    this.status = new TurnChip(this, width / 2, 196, { align: 'center', size: 26, height: 52, minWidth: 200, depth: 30 }).setText('');
-    this.rivalChip = hudChip(this, width / 2, this.online ? HUD_ROW_Y : HUD_ROW2_Y, { align: 'center', color: '#3ee6ff' });
-    this.streakChip = hudChip(this, width / 2, HUD_ROW2_Y, { align: 'center', color: '#ffd23f' }).setVisible(!this.online);
-    // online: the move clock on the second row (where the streak sits offline)
-    this.clock = new TurnClock(this, { x: width / 2, y: HUD_ROW2_Y, tick: 'move', onTimeout: () => this.autoMove() });
-    this.banner = txt(this, width / 2, BY + S / 2, '', { title: true, size: 50, strokeThickness: 10 }).setDepth(40).setVisible(false);
+    // HUD: whose turn in a highlighted chip over the board (landscape: atop the side column); the
+    // rival and the streak in chips (portrait: the HUD's second row; landscape: the side column;
+    // online: the opponent's name, on the top row as there is no core HUD)
+    this.status = new TurnChip(this, L.col, L.statusY, { align: 'center', size: 26, height: 52, minWidth: 200, depth: 30 }).setText('');
+    const chipsY = L.land ? L.chipsY : HUD_ROW2_Y;
+    this.rivalChip = hudChip(this, L.col, this.online ? (L.land ? L.chipsY : HUD_ROW_Y) : chipsY, { align: 'center', color: '#3ee6ff' });
+    this.streakChip = hudChip(this, L.col, chipsY, { align: 'center', color: '#ffd23f' }).setVisible(!this.online);
+    // online: the move clock (portrait: on the second row, where the streak sits offline;
+    // landscape: under the rival in the side column)
+    this.clock = new TurnClock(this, { x: L.col, y: L.land ? L.chipsY + 64 : HUD_ROW2_Y, tick: 'move', onTimeout: () => this.autoMove() });
+    this.banner = txt(this, L.bx + S / 2, L.by + S / 2, '', { title: true, size: 50, strokeThickness: 10 }).setDepth(40).setVisible(false);
 
     // disc counters
-    const py = BY + S + 100;
-    this.add.rectangle(width / 2, py, S, 110, 0x000000, 0.35).setStrokeStyle(3, 0x2f6a46);
-    this.add.image(BX + 60, py, 'disc-b').setDisplaySize(64, 64);
-    this.nameB = txt(this, BX + 110, py - 20, '', { title: true, size: 16, color: '#aaaaaa' }).setOrigin(0, 0.5);
-    this.countB = txt(this, BX + 110, py + 18, '2', { title: true, size: 30 }).setOrigin(0, 0.5);
-    this.add.image(BX + S - 60, py, 'disc-w').setDisplaySize(64, 64);
-    this.nameW = txt(this, BX + S - 110, py - 20, '', { title: true, size: 16, color: '#aaaaaa' }).setOrigin(1, 0.5);
+    this.panel = new CountPanel(this, L);
     this.setNames();
-    this.countW = txt(this, BX + S - 110, py + 18, '2', { title: true, size: 30 }).setOrigin(1, 0.5);
-    txt(this, width / 2, py + 105, t('keysHint'), { size: 24, color: '#7fae90' });
+    // on touch screens how to move; desktops get the key caps, once per browser
+    if (this.sys.game.device.input.touch) txt(this, L.col, L.hintY, t('touchHint'), { size: 24, color: '#7fae90', wrap: L.hintW });
+    showKeyHelp(this, L.land ? { x: L.col, maxW: 440, bottom: 24 } : {});
 
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
-      const c = Math.floor((p.x - BX) / CELL), r = Math.floor((p.y - BY) / CELL);
-      if (c < 0 || c >= N || r < 0 || r >= N) return;
-      this.cur = r * N + c; this.placeCursor();
+      const i = this.view.squareAt(p.x, p.y);
+      if (i < 0) return;
+      this.cur = i; this.placeCursor();
       this.playerMove(this.cur);
     });
     const kb = this.input.keyboard;
@@ -140,18 +112,20 @@ export class PlayScene extends ArcadeScene {
     }
   }
 
-  private cx(i: number): number { return BX + (i % N) * CELL + CELL / 2; }
-  private cy(i: number): number { return BY + Math.floor(i / N) * CELL + CELL / 2; }
+  private cx(i: number): number { return this.view.cx(i); }
+  private cy(i: number): number { return this.view.cy(i); }
+
+  /** The discs on the board, by square (the view's). */
+  get discs(): Array<Phaser.GameObjects.Image | null> { return this.view.discs; }
 
   /** The names over the disc counters: who plays black and who white this round. */
   private setNames(): void {
     const rival = this.online ? clip(net.peerName || t('opponent'), 10) : t('cpu');
-    this.nameB.setText(this.mine === 1 ? t('you') : rival);
-    this.nameW.setText(this.mine === 2 ? t('you') : rival);
+    this.panel.setNames(this.mine === 1 ? t('you') : rival, this.mine === 2 ? t('you') : rival);
   }
 
   private placeCursor(): void {
-    this.cursor.setPosition(this.cx(this.cur), this.cy(this.cur));
+    this.view.setCursor(this.cur);
   }
 
   private updateHud(): void {
@@ -161,29 +135,24 @@ export class PlayScene extends ArcadeScene {
       this.hud.setLevel(this.level + 1);
       this.rivalChip.setText(t('rival', { name: t('d' + this.level) }));
       this.streakChip.setText(t('streak', { n: this.streak }));
-      const w = this.rivalChip.chipWidth + HUD_GAP + this.streakChip.chipWidth, x0 = this.scale.width / 2 - w / 2;
-      this.rivalChip.setAnchor(x0, HUD_ROW2_Y, 'left');
-      this.streakChip.setAnchor(x0 + this.rivalChip.chipWidth + HUD_GAP, HUD_ROW2_Y, 'left');
+      // side by side, centred (portrait: the HUD's second row; landscape: the side column)
+      const L = this.view.L, y = L.land ? L.chipsY : HUD_ROW2_Y;
+      const w = this.rivalChip.chipWidth + HUD_GAP + this.streakChip.chipWidth, x0 = L.col - w / 2;
+      this.rivalChip.setAnchor(x0, y, 'left');
+      this.streakChip.setAnchor(x0 + this.rivalChip.chipWidth + HUD_GAP, y, 'left');
     }
-    this.countB.setText(String(count(this.board, 1)));
-    this.countW.setText(String(count(this.board, 2)));
+    this.panel.set(count(this.board, 1), count(this.board, 2));
   }
 
   private putDisc(i: number, p: number, animate: boolean): void {
     this.board[i] = p;
-    const d = this.add.image(this.cx(i), this.cy(i), p === 1 ? 'disc-b' : 'disc-w').setDisplaySize(DISC, DISC).setDepth(10);
-    this.discs[i] = d;
-    if (animate) {
-      const s = d.scale;
-      d.setScale(s * 1.6).setAlpha(0);
-      this.tweens.add({ targets: d, scale: s, alpha: 1, duration: 200, ease: 'Quad.easeIn' });
-    }
+    this.view.put(i, p, animate);
   }
 
   private startRound(): void {
     this.round++;
-    this.discs.forEach((d) => d?.destroy());
-    this.board.fill(0); this.discs.fill(null);
+    this.view.clear(false);
+    this.board.fill(0);
     this.putDisc(27, 2, true); this.putDisc(28, 1, true); this.putDisc(35, 1, true); this.putDisc(36, 2, true);
     // black always moves first. Online: black is the round's starter; solo: the player takes black
     // and starts odd rounds, the CPU takes black and starts even ones
@@ -193,14 +162,7 @@ export class PlayScene extends ArcadeScene {
   }
 
   private showHints(on: boolean): void {
-    this.hints.forEach((h) => h.destroy());
-    this.hints = [];
-    if (!on) return;
-    for (const m of legalMoves(this.board, this.mine)) {
-      const h = this.add.circle(this.cx(m), this.cy(m), 11, 0x000000, 0.35).setDepth(5);
-      this.tweens.add({ targets: h, scale: 1.3, duration: 500, yoyo: true, repeat: -1 });
-      this.hints.push(h);
-    }
+    this.view.showHints(on ? legalMoves(this.board, this.mine) : []);
   }
 
   /** Sets up a turn for p, handling passes and the end of the round. */
@@ -223,7 +185,7 @@ export class PlayScene extends ArcadeScene {
       this.status.setIcon(p === 1 ? 'disc-b' : 'disc-w', undefined, 32);
       if (this.online && this.moveNo > 0) this.sfx('turn', { volume: 0.45 });
       this.showHints(true);
-      this.cursor.setVisible(true);
+      this.view.cursor.setVisible(true);
       if (!moves.includes(this.cur)) { this.cur = moves[0]; }
       this.placeCursor();
     } else {
@@ -231,7 +193,7 @@ export class PlayScene extends ArcadeScene {
       this.status.setText(this.online ? t('netTheirs') : t('aiTurn')).setColor(this.online ? '#8fb8a0' : '#ffd23f');
       this.status.setIcon(p === 1 ? 'disc-b' : 'disc-w', undefined, 32);
       this.showHints(false);
-      this.cursor.setVisible(false);
+      this.view.cursor.setVisible(false);
       if (this.online) this.takeRemote();
       else this.time.delayedCall(rng.int(400, 700), () => this.aiMove());
     }
@@ -247,12 +209,12 @@ export class PlayScene extends ArcadeScene {
       this.cur = moves.reduce((best, m) => (dist(m) < dist(best) ? m : best), moves[0]);
       this.placeCursor();
       this.sfx('move', { volume: 0.4 });
-      this.tweens.add({ targets: this.cursor, scale: { from: 1.3, to: 1 }, duration: 160, ease: 'Back.easeOut' });
+      this.tweens.add({ targets: this.view.cursor, scale: { from: 1.3, to: 1 }, duration: 160, ease: 'Back.easeOut' });
       return;
     }
     if (!f.length) {
       this.sfx('error', { volume: 0.5 });
-      this.tweens.add({ targets: this.cursor, angle: 8, duration: 50, yoyo: true, repeat: 2 });
+      this.tweens.add({ targets: this.view.cursor, angle: 8, duration: 50, yoyo: true, repeat: 2 });
       return;
     }
     if (this.online) net.send('move', { i, n: this.moveNo } satisfies MoveMsg);
@@ -290,26 +252,17 @@ export class PlayScene extends ArcadeScene {
     this.moveNo++;
     if (this.online && p === this.mine) this.status.setText(t('netTheirs')).setColor('#8fb8a0').setIcon(p === 1 ? 'disc-w' : 'disc-b', undefined, 32);
     this.showHints(false);
-    this.cursor.setVisible(false);
+    this.view.cursor.setVisible(false);
     this.putDisc(i, p, true);
     this.sfx(rng.chance(0.5) ? 'place' : 'place2', { volume: 0.7 });
     let maxDelay = 0;
     for (const j of f) {
       this.board[j] = p;
-      const d = this.discs[j]!;
       const dist = Math.max(Math.abs((j % N) - (i % N)), Math.abs(Math.floor(j / N) - Math.floor(i / N)));
-      const delay = 120 + dist * 90, sx = d.scaleX;
+      const delay = 120 + dist * 90;
       maxDelay = Math.max(maxDelay, delay);
-      this.tweens.add({
-        targets: d, scaleX: 0, duration: 110, delay, ease: 'Quad.easeIn',
-        onComplete: () => {
-          d.setTexture(p === 1 ? 'disc-b' : 'disc-w');
-          this.tweens.add({ targets: d, scaleX: sx, duration: 110, ease: 'Quad.easeOut' });
-          // flips climb in pitch as the wave spreads out from the new disc
-          this.sfx('flip', { volume: 0.25, rate: 1 + Math.min(dist, 7) * 0.05, x: d.x });
-          burst(this, d.x, d.y, p === 1 ? [0x333333, 0xffffff] : [0xffffff, 0xcccccc], 5, 120);
-        },
-      });
+      // flips climb in pitch as the wave spreads out from the new disc
+      this.view.flip(j, p, delay, (d) => this.sfx('flip', { volume: 0.25, rate: 1 + Math.min(dist, 7) * 0.05, x: d.x }));
     }
     if (f.length >= 5) {
       shake(this, 0.006, 160);
@@ -334,19 +287,19 @@ export class PlayScene extends ArcadeScene {
     this.state = 'busy';
     this.clock.hold();
     this.showHints(false);
-    this.cursor.setVisible(false);
+    this.view.cursor.setVisible(false);
     this.status.setText('');
     if (this.online) return this.finishOnline();
     // b: my discs, w: the CPU's (my colour changes from round to round)
     const b = count(this.board, this.mine), w = count(this.board, 3 - this.mine);
-    const cx = this.scale.width / 2;
+    const { bx: BX, by: BY, cell } = this.view.L, cx = BX + N * cell / 2;
     if (b > w) {
       this.streak++;
       this.addScore(150 * (this.level + 1) + (b - w) * 10 + this.streak * 50, cx, BY - 10);
       this.level = Math.min(this.level + 1, this.levels.length - 1);
       this.showBanner(t('roundWin'), '#5dff7a');
       this.sfx('win'); flash(this, 0x5dff7a, 150);
-      for (let k = 0; k < 6; k++) this.time.delayedCall(k * 120, () => burst(this, rng.int(BX, BX + N * CELL), rng.int(BY, BY + N * CELL), [0xffd23f, 0xffffff, 0x5dff7a], 20, 300));
+      for (let k = 0; k < 6; k++) this.time.delayedCall(k * 120, () => burst(this, rng.int(BX, BX + N * cell), rng.int(BY, BY + N * cell), [0xffd23f, 0xffffff, 0x5dff7a], 20, 300));
     } else if (w > b) {
       this.lives--; this.streak = 0;
       this.showBanner(t('roundLose'), '#ec3013');
@@ -362,10 +315,7 @@ export class PlayScene extends ArcadeScene {
       if (this.isOver) return;
       this.hideBanner();
       this.sfx('clear', { volume: 0.6 });
-      this.discs.forEach((d) => {
-        if (!d) return;
-        this.tweens.add({ targets: d, scale: 0, angle: 180, duration: 300, delay: rng.int(0, 250) });
-      });
+      this.view.clear();
       this.time.delayedCall(650, () => { if (!this.isOver) this.startRound(); });
     });
   }
@@ -374,12 +324,13 @@ export class PlayScene extends ArcadeScene {
   private finishOnline(): void {
     const me = count(this.board, this.mine), them = count(this.board, 3 - this.mine);
     const win = me > them;
+    const { bx: BX, by: BY, cell } = this.view.L;
     this.setScore(me);
     this.updateHud();
     if (win) {
       this.showBanner(t('roundWin'), '#5dff7a');
       this.sfx('win'); flash(this, 0x5dff7a, 150);
-      for (let k = 0; k < 6; k++) this.time.delayedCall(k * 120, () => burst(this, rng.int(BX, BX + N * CELL), rng.int(BY, BY + N * CELL), [0xffd23f, 0xffffff, 0x5dff7a], 20, 300));
+      for (let k = 0; k < 6; k++) this.time.delayedCall(k * 120, () => burst(this, rng.int(BX, BX + N * cell), rng.int(BY, BY + N * cell), [0xffd23f, 0xffffff, 0x5dff7a], 20, 300));
     } else if (them > me) {
       this.showBanner(t('roundLose'), '#ec3013');
       this.sfx('lose'); flash(this, 0xec3013, 200); shake(this, 0.02, 350);

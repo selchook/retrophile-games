@@ -12,10 +12,11 @@ export default {
         // a late run: rival level 4, two rounds lost already
         p.level = 4; p.lives = 1; p.round = 7; p.setScore(1840); p.updateHud();
         // the board: white (the computer) has an open four on row 6 the player has not blocked
+        // the stones go in through the board view (board.ts), in the layout this run was given
         const put = (c, r, who) => {
           const i = r * N + c;
           p.board[i] = who;
-          p.stones[i] = p.add.image(p.px(i), p.py(i), who === 1 ? 'gm-b' : 'gm-w').setDisplaySize(40, 40).setDepth(10);
+          p.view.put(i, who);
         };
         const ai = 3 - p.mine;
         for (const [c, r] of [[4, 6], [5, 6], [6, 6], [7, 6], [6, 8], [9, 9]]) put(c, r, ai);

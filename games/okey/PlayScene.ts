@@ -194,8 +194,10 @@ export class PlayScene extends ArcadeScene {
   private refTimer: Phaser.Time.TimerEvent | null = null;
   /** An act of mine is on its way to the referee. */
   private refBusy = false;
-  /** The referee's revision after my last accepted move: no new move until the state shows it. */
+  /** The referee's revision after my last accepted move: no new move until the screen shows it. */
   private refAwaitRev = 0;
+  /** The revision of the referee's view the screen last settled on. */
+  private refShownRev = 0;
   /** My throw shown before the referee confirmed it: its place in the log and its rack slot. */
   private refOpt: { n: number; id: number; slot: number } | null = null;
   /** Where I dropped a tile I drew; the draw lands it there once the referee answers. */
@@ -285,6 +287,7 @@ export class PlayScene extends ArcadeScene {
     this.refTimer = null;
     this.refBusy = false;
     this.refAwaitRev = 0;
+    this.refShownRev = 0;
     this.refOpt = null;
     this.refDrop = null;
     this.refApartSince = 0;
@@ -1699,6 +1702,7 @@ export class PlayScene extends ArcadeScene {
       return;
     }
     this.refOpt = null;
+    this.refShownRev = st.viewRev;
     this.refSettle(v, rack);
   }
 
@@ -1899,8 +1903,9 @@ export class PlayScene extends ArcadeScene {
   /** My move: a throw shows at once, a draw or a finish when the referee's state comes. */
   private refMove(a: Act): void {
     if (this.refBusy || a.s !== this.me || !this.refLive) return;
-    // an accepted move whose state has not arrived yet: a second tap would only be refused
-    if ((net.refereeState?.viewRev ?? 0) < this.refAwaitRev) return;
+    // an accepted move the screen does not show yet (its state has not arrived, or the view came
+    // and my rack is still on its way): a second tap would only be refused
+    if (this.refShownRev < this.refAwaitRev) return;
     const move: Record<string, unknown> = a.a === 'draw' || a.a === 'take' ? { a: a.a } : { a: a.a, id: a.id };
     if (a.a === 'discard' && a.id !== undefined) {
       const n = this.log.length;

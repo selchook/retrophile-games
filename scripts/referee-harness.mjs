@@ -5,8 +5,9 @@
 // (tools/okey-referee/table.ts), bundled by esbuild into the host page. The page answers every
 // GHA_REFEREE_ACT with GHA_REFEREE_RESULT after --latency ms (default 120; a `start` after 4 s
 // at least, like a cold function) and sends
-// GHA_REFEREE_STATE to every page after each change, the view first and the rack a moment later
-// (the platform's two database listeners); it also claims overdue turns like the table page.
+// GHA_REFEREE_STATE to every page after each change, the view first and the rack --rack-lag ms later
+// (default 30; the platform's two database listeners, which on ayvago.com can be a few hundred ms
+// apart); it also claims overdue turns like the table page.
 //
 // Checks, in order:
 //   1. both pages wait ("Dealing the tiles…") until the host's game sends `start`; the guest's
@@ -24,7 +25,9 @@
 //  10. the host's REMATCH deals a second match (`start` after `done`) and both pages draw it;
 //   9. after every settle each page shows the referee's table: its rack, the discards, counts;
 //      no old relay messages (act / next / hello / sync); no page errors.
-// Usage: node scripts/referee-harness.mjs [--dev] [--shots] [--latency 120] [--hands 2] [--lang tr|en]
+//      Every refusal is one the bench asks for (`not-host`, `not-your-turn`, `not-in-rack`) or a
+//      late timeout claim (`too-early`): a move sent twice (`wrong-phase`) fails it.
+// Usage: node scripts/referee-harness.mjs [--dev] [--shots] [--latency 120] [--rack-lag 30] [--hands 2] [--lang tr|en]
 import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
@@ -45,6 +48,7 @@ const dev = args.includes('--dev');
 const shots = args.includes('--shots');
 const latency = Number(opt('--latency', 120));
 const hands = Number(opt('--hands', 2));
+const rackLag = Number(opt('--rack-lag', 30));
 const lang = opt('--lang', 'tr');
 const slug = 'okey';
 if (!existsSync(dev ? join(root, 'games', slug, 'index.html') : join(root, 'dist', 'games', slug, 'index.html'))) {
@@ -100,7 +104,7 @@ const page = `<!doctype html><html><head><meta charset="utf-8"></head><body styl
       setTimeout(() => {
         shown[i] = { ...shown[i], rack: table.rack(i), rackRev: rev };
         if (started[i]) send(i, stateOf(i));
-      }, 30 + i * 15);
+      }, ${rackLag} + i * 15);
     }
   };
   window.act = (seat, m) => {
@@ -473,6 +477,8 @@ if (slotBreaks.length) errors.push('rack arrangement broken: ' + slotBreaks.slic
 const actList = await tab.evaluate(() => acts).catch(() => []);
 step.acts = actList.length;
 step.refusals = [...new Set(actList.filter((a) => !a.ok).map((a) => a.reason))];
+const unexpected = step.refusals.filter((r) => !['not-host', 'not-your-turn', 'not-in-rack', 'too-early'].includes(r));
+if (unexpected.length) errors.push('unexpected refusals: ' + unexpected.join(', '));
 await browser.close();
 host.close();
 try { process.kill(-server.pid); } catch { server.kill(); }

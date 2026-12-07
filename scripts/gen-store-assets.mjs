@@ -550,6 +550,29 @@ const CARD = {
       await sleep(900);
     }`,
   },
+  // Mine Sweeper's cards show a MEDIUM field well under way instead of the difficulty screen: the
+  // stage picks MEDIUM, makes the (safe) first reveal, opens about half the safe squares through the
+  // game's own flood fill and flags a few mines through its own toggle.
+  'mine-sweeper': {
+    stage: `async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      for (let i = 0; i < 60 && p.phase !== 'select'; i++) await sleep(100);
+      p.pickDiff(1);
+      await sleep(900);
+      p.reveal(p.cursor);
+      await sleep(500);
+      const near = (i) => [-9, -8, -7, -1, 1, 7, 8, 9].some((d) => p.open[i + d]);
+      for (let k = 0; k < 40 && p.open.filter(Boolean).length < p.open.length * 0.45; k++) {
+        const edge = p.mines.map((m, i) => (!m && !p.open[i] && near(i) ? i : -1)).filter((i) => i >= 0);
+        if (!edge.length) break;
+        p.flood([edge[Math.floor(Math.random() * edge.length)]]);
+      }
+      let n = 0;
+      p.mines.forEach((m, i) => { if (m && n < 4 && near(i)) { p.toggleFlag(i); n++; } });
+      await sleep(1400);
+    }`,
+  },
   'color-bounce': { pick: 2 },
   // Mud Rally's cards show a race under way from the classic overview (the whole arena, the
   // trucks spread round the track): the first-race hints are dropped, the grid's countdown is

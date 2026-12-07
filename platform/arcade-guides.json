@@ -6321,7 +6321,7 @@
         },
         {
           "en": "Switch to MARK to put an X on squares you know are empty; tap a mark again to remove it.",
-          "tr": "Boş olduğunu bildiğin karelere X koymak için İŞARET moduna geç; işareti kaldırmak için yeniden dokun."
+          "tr": "Boş olduğunu bildiğin karelere X koymak için çarpı düğmesiyle İŞARET moduna geç; işareti kaldırmak için yeniden dokun."
         },
         {
           "en": "When a row or column is complete, its clue greys out and its remaining squares are crossed for you.",
@@ -6334,12 +6334,12 @@
           "tr": "Oklar ya da WASD imleci gezdirir. Boşluk, Enter ya da Z boyar (İŞARET modunda işaretler); basılı tutup ilerlersen aynısını çizgi boyunca yaparsın. X işaret koyar ya da kaldırır, M ya da Tab BOYA ile İŞARET arasında geçiş yapar. Esc ya da P duraklatır."
         },
         "touch": {
-          "en": "Tap or drag on the grid. The FILL and MARK buttons under it switch modes.",
-          "tr": "Izgaraya dokun ya da üzerinde sürükle. Altındaki BOYA ve İŞARET düğmeleri modu değiştirir."
+          "en": "Tap or drag on the grid; the square and cross buttons switch modes.",
+          "tr": "Izgaraya dokun ya da üzerinde sürükle; kare ve çarpı düğmeleri modu değiştirir."
         },
         "mouse": {
-          "en": "Click or drag across the squares, and click FILL or MARK to change mode.",
-          "tr": "Karelere tıkla ya da üzerlerinde sürükle; modu değiştirmek için BOYA ya da İŞARET'e tıkla."
+          "en": "Click or drag across the squares, and click a mode button to switch.",
+          "tr": "Karelere tıkla ya da üzerlerinde sürükle; modu değiştirmek için kare ya da çarpı düğmesine tıkla."
         }
       },
       "tips": [

@@ -532,6 +532,24 @@ const CARD = {
       await sleep(1200);
     }`,
   },
+  // Pixel Logic's cards show an 8 x 8 picture well under way instead of the first 5 x 5 one: the
+  // stage builds puzzle 6 (the fish) through the game's own loader, paints about half its squares
+  // through its own fill (finished lines cross themselves out) and crosses a few empty ones.
+  nonogram: {
+    stage: `async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      for (let i = 0; i < 60 && p.locked; i++) await sleep(100);
+      p.idx = 5; p.buildPuzzle();
+      await sleep(700);
+      const cells = [];
+      for (let r = 0; r < p.n; r++) for (let c = 0; c < p.n; c++) if (p.sol[r][c]) cells.push([r, c]);
+      for (const [r, c] of cells.slice(0, Math.floor(cells.length * 0.55))) { p.apply(r, c, 'fill'); await sleep(15); }
+      for (let r = 4; r < p.n; r++) for (let c = 0; c < p.n; c++) if (!p.sol[r][c] && (r + c) % 3 === 0) p.apply(r, c, 'mark');
+      p.cursor = [4, 3]; p.drawCursor();
+      await sleep(900);
+    }`,
+  },
   'color-bounce': { pick: 2 },
   // Mud Rally's cards show a race under way from the classic overview (the whole arena, the
   // trucks spread round the track): the first-race hints are dropped, the grid's countdown is

@@ -19,7 +19,7 @@
     "retro"
   ],
   "entry": "https://ayvago-games-nine.vercel.app/games/nonogram/",
-  "orientation": "portrait",
+  "orientation": "any",
   "input": [
     "touch",
     "keyboard",
@@ -59,10 +59,18 @@
       "en": "/games/nonogram/ayvago/card-1280x720.webp",
       "tr": "/games/nonogram/ayvago/card-tr-1280x720.webp"
     },
+    "cardPortrait": {
+      "en": "/games/nonogram/ayvago/card-portrait-360x640.webp",
+      "tr": "/games/nonogram/ayvago/card-portrait-tr-360x640.webp"
+    },
+    "cardPortrait2x": {
+      "en": "/games/nonogram/ayvago/card-portrait-720x1280.webp",
+      "tr": "/games/nonogram/ayvago/card-portrait-tr-720x1280.webp"
+    },
     "logo": {
       "en": "/games/nonogram/ayvago/logo-en.png",
       "tr": "/games/nonogram/ayvago/logo-tr.png"
     }
   },
-  "version": "1.0.1"
+  "version": "1.1.0"
 }

@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { launch, kenney, loadAudio, rng, type GameMeta } from '@core';
+import { launch, kenney, loadAudio, rng, t, isLandscape, type GameMeta } from '@core';
 import meta from './game.json';
 import { PlayScene } from './PlayScene';
 import { N, randomFleet, occupancy, resolve, newGunner, aim, learn, type Ship, type ShotResult } from './fleet';
@@ -83,6 +83,11 @@ launch({
       atMine = new Int8Array(N * N); atTheirs = new Int8Array(N * N);
       gunA = newGunner(2, 0.1); gunB = newGunner(2, 0.1);
       view.battleBoards();
+      // portrait: the enemy fleet list would sit beside the menu's bottom row (the logo), so it stays hidden
+      if (!isLandscape()) {
+        view.fleetList.forEach((c) => c.setVisible(false));
+        view.objs.forEach((o) => { if (o instanceof Phaser.GameObjects.Text && o.text === t('enemyFleet')) o.setVisible(false); });
+      }
       ships = mine.map((s) => view.shipImage(L.small, s, 3));
       side = rng.int(0, 1);
       cross.setPosition(view.midX, view.midY);

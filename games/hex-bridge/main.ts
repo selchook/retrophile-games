@@ -1,4 +1,4 @@
-import { launch, loadAudio, loadSfx, t, type GameMeta } from '@core';
+import { launch, loadAudio, loadSfx, t, isLandscape, type GameMeta } from '@core';
 import meta from './game.json';
 import { PlayScene } from './PlayScene';
 import { BoardView, Legend } from './board';
@@ -29,7 +29,8 @@ launch({
   // when a chain is complete. It sits under the theme's vignette (depth -100).
   menuDecor(scene) {
     const view = new BoardView(scene, undefined, -100);
-    new Legend(scene, view.L, -100).setNames(t('you'), t('cpu'));
+    // the legend: beside the board in landscape; in portrait it would sit under the menu's bottom row
+    if (isLandscape()) new Legend(scene, view.L, -100).setNames(t('you'), t('cpu'));
     const board = new Int8Array(CELLS);
     const lvl = { depth: 1, width: [10], noise: 0.35 };
     let moves = 0, wait = 0;

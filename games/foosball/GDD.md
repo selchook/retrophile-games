@@ -105,7 +105,7 @@ rewarded ads (`main.ts` has no `ads`), so no continue and no double.
 ## Progression and difficulty
 
 Within a match the CPU climbs from level 1 to 5, one level per goal you score and one per two it
-scores. The menu offers Easy and Normal (`difficulty: true`, `main.ts:53`); Easy runs are practice
+scores. The menu offers Easy and Normal (`difficulty: true`, `main.ts:54`); Easy runs are practice
 and do not count for the best. Nothing else is saved between matches.
 
 ## Scoring and records
@@ -154,6 +154,11 @@ confetti while the crowd cheers and claps (synthesised in `sounds.ts`), and the 
 rolls. Kick, wall and post sounds come from Kenney's impact sounds; whistle, goal, fanfare and lose
 come from Juhani Junkala's effects. Music is the house `stage1` track. It does not use the platform
 character (the figures are toy pegs).
+
+Behind the menu two CPU teams play a friendly match while the camera circles the table
+(`main.ts:14`). That backdrop is drawn cheaply, at 70% resolution with no shadows and no
+reflections, so the menu stays quick to answer on slow devices. The cabinet's fixed boxes are merged
+into a few meshes per material (`view3d.ts:339-414`), and the goal lamps' glows are hidden while dark.
 
 ## Open questions and issues
 

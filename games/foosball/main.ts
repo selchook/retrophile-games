@@ -7,15 +7,16 @@ import { STRINGS } from './strings';
 import { makeSounds } from './sounds';
 import { Sim } from './sim';
 import { FoosAI, type AiSkill } from './ai';
-import { TableView, lightRoom, roomEnvironment } from './view3d';
+import { TableView, lightRoom } from './view3d';
 import { FOOS_THEME } from './theme';
 
 /** Behind the menu: two CPU teams play a friendly match while the camera circles the table. */
 function menuTable(scene: Phaser.Scene): void {
   makeSounds(scene.game);
-  const world = new World3D(scene, { fov: 38, near: 0.5, far: 140, background: 0xf6dfbb, fog: { color: 0xf6dfbb, near: 40, far: 95 } });
+  // A backdrop under the menu panels, so it is drawn cheaply: 70% resolution, no shadows and no
+  // reflections. A heavy menu delays the tap on PLAY on slow devices.
+  const world = new World3D(scene, { fov: 38, near: 0.5, far: 140, quality: 0.7, shadows: false, background: 0xf6dfbb, fog: { color: 0xf6dfbb, near: 40, far: 95 } });
   lightRoom(world);
-  roomEnvironment(world);
   const sim = new Sim();
   const view = new TableView(world, sim);
   const ai = [new FoosAI(0), new FoosAI(1)];

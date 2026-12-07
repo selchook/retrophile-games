@@ -336,12 +336,19 @@ export class TableView {
     const inside = new THREE.MeshStandardMaterial({ color: 0x241c16, roughness: 0.9 });
     const net = new THREE.MeshStandardMaterial({ map: netTexture(), roughness: 0.9 });
     net.map!.repeat.set(3, 1);
-    const box = (w: number, h: number, d: number, mat: THREE.Material, x: number, y: number, z: number, shadow = true): THREE.Mesh => {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
-      m.position.set(x, y, z);
-      m.castShadow = shadow; m.receiveShadow = true;
-      this.root.add(m);
-      return m;
+    // The cabinet never moves: its boxes are gathered per material and shadow setting and
+    // merged into a handful of meshes (about 40 draw calls fewer in each pass).
+    const buckets = new Map<string, { mat: THREE.Material; cast: boolean; receive: boolean; parts: THREE.BufferGeometry[] }>();
+    const addStatic = (geo: THREE.BufferGeometry, mat: THREE.Material, cast: boolean, receive = true): void => {
+      const key = `${mat.uuid}:${cast}:${receive}`;
+      let b = buckets.get(key);
+      if (!b) { b = { mat, cast, receive, parts: [] }; buckets.set(key, b); }
+      b.parts.push(geo);
+    };
+    const box = (w: number, h: number, d: number, mat: THREE.Material, x: number, y: number, z: number, shadow = true, receive = true): void => {
+      const g = new THREE.BoxGeometry(w, h, d);
+      g.translate(x, y, z);
+      addStatic(g, mat, shadow, receive);
     };
 
     // felt
@@ -372,8 +379,7 @@ export class TableView {
       box(GOAL_HW * 2 + 0.2, 0.06, GOAL_DEPTH, inside, 0, -0.03, zb, false);
       for (const sx of [-1, 1]) box(0.1, MOUTH_H + 0.1, GOAL_DEPTH, inside, sx * (GOAL_HW + 0.05), MOUTH_H / 2, zb, false);
       box(GOAL_HW * 2 + 0.2, 0.1, GOAL_DEPTH, woodMat, 0, MOUTH_H + 0.05, zb);
-      const back = box(GOAL_HW * 2 + 0.2, MOUTH_H + 0.12, 0.06, net, 0, MOUTH_H / 2, s * (HL + GOAL_DEPTH + 0.03), false);
-      back.receiveShadow = false;
+      box(GOAL_HW * 2 + 0.2, MOUTH_H + 0.12, 0.06, net, 0, MOUTH_H / 2, s * (HL + GOAL_DEPTH + 0.03), false, false);
       // posts: a cream frame round the mouth
       for (const sx of [-1, 1]) box(0.08, MOUTH_H, 0.08, trim, sx * GOAL_HW, MOUTH_H / 2, s * (HL + 0.02), false);
       box(GOAL_HW * 2 + 0.08, 0.08, 0.08, trim, 0, MOUTH_H, s * (HL + 0.02), false);
@@ -387,17 +393,24 @@ export class TableView {
         const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffd27a, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
         glow.position.set(lx, WALL_H + 0.3, lz);
         glow.scale.set(2.4, 2.4, 1);
+        glow.visible = false;
         this.root.add(glow);
         this.lamps.push({ mat: lampMat, glow, t: 0, color: 0xffd27a, end: s });
       }
     }
     // corner ramps: a wedge across each corner, the rest hidden in the walls
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-      const ramp = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.14, 1.1), darkWood);
-      ramp.position.set(sx * HW, 0.05, sz * HL);
-      ramp.rotation.y = Math.PI / 4;
-      ramp.receiveShadow = true;
-      this.root.add(ramp);
+      const ramp = new THREE.BoxGeometry(1.1, 0.14, 1.1);
+      ramp.rotateY(Math.PI / 4);
+      ramp.translate(sx * HW, 0.05, sz * HL);
+      addStatic(ramp, darkWood, false);
+    }
+    for (const b of buckets.values()) {
+      const merged = mergeGeometries(b.parts, false)!;
+      for (const p of b.parts) p.dispose();
+      const m = new THREE.Mesh(merged, b.mat);
+      m.castShadow = b.cast; m.receiveShadow = b.receive;
+      this.root.add(m);
     }
     // the rug and floor
     const rug = new THREE.Mesh(new THREE.CircleGeometry(13, 48), new THREE.MeshStandardMaterial({ map: rugTexture(), roughness: 1 }));
@@ -618,8 +631,9 @@ export class TableView {
         l.mat.emissiveIntensity = 0.6 + blink * 1.6;
         const sm = l.glow.material as THREE.SpriteMaterial;
         sm.opacity = Math.min(1, l.t) * (0.55 + blink * 0.45);
+        l.glow.visible = true;
         l.glow.scale.setScalar(2.6 + blink * 1.2);
-        if (l.t <= 0) { l.mat.emissive.setHex(0xffd27a); l.mat.emissiveIntensity = 0.2; sm.opacity = 0; }
+        if (l.t <= 0) { l.mat.emissive.setHex(0xffd27a); l.mat.emissiveIntensity = 0.2; sm.opacity = 0; l.glow.visible = false; }
       }
     }
     this.confetti.update(dt);
@@ -630,7 +644,7 @@ export class TableView {
 export function lightRoom(world: World3D): void {
   world.addLights({ sky: 0xfff4e0, ground: 0x9a6a4a, ambient: 1.5, intensity: 2.1, dir: [-0.45, 1, 0.3], extent: 10 });
   if (world.sun) {
-    world.sun.shadow.mapSize.set(1536, 1536);
+    world.sun.shadow.mapSize.set(1024, 1024);
     world.sun.shadow.camera.far = 140;
   }
 }

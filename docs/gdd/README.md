@@ -10,9 +10,9 @@ game's rules updates its GDD in the same change. Regenerate this index with `nod
 
 ## Summary
 
-- **112 games.** 54 endless, 16 levels, 17 campaign, 17 match, 5 puzzle-set, 3 timed.
-- **54 can be won** (the result screen says so at least sometimes); 58 only end in a loss or a score.
-- **5 open questions and issues** across 4 games, listed in each GDD's last section.
+- **113 games.** 54 endless, 16 levels, 17 campaign, 18 match, 5 puzzle-set, 3 timed.
+- **55 can be won** (the result screen says so at least sometimes); 58 only end in a loss or a score.
+- **7 open questions and issues** across 5 games, listed in each GDD's last section.
 
 ## Games
 
@@ -125,6 +125,7 @@ game's rules updates its GDD in the same change. Regenerate this index with `nod
 | [Twin Corridor](../../games/twin-corridor/GDD.md) | puzzle-set | solo, online-2p | Both twins reach the exit of room 22, the last room of the corridor. | Room 22 is solved (win), the solo player banks the run with END RUN, or the online partner leaves (win online). | 25–40 min for the whole corridor (22 rooms, par 12–48 steps each, about 1–2 min a room); a sitting is often a few rooms, the run is saved | 2 |
 | [UFO Abduction](../../games/ufo-abduction/GDD.md) | endless | solo | none | The saucer takes its third hit from a missile or a plane. | 2–5 min (levels of 30–60 s, most runs end on levels 4–6) | 0 |
 | [Ultimate Tic-Tac-Toe](../../games/ultimate-tictactoe/GDD.md) | endless | vs-ai, online-2p | Solo has none (rounds repeat until 3 lives are lost); online, three small boards in a line. | Solo, the third lost round; online, one round (win, loss or draw), the opponent leaving or timing out. | 6–15 min solo (a round is 40–60 moves, 1.5–3 min; three lost rounds end it); 2–4 min online | 0 |
+| [Wall Race](../../games/wall-race/GDD.md) | match | vs-ai, online-2p | Your pawn reaches any square of the far edge before every other pawn reaches its own. | A pawn reaches its goal edge (yours a win, anyone else's a loss), the 400-move limit (a draw), or online the opponent leaving or timing out. | 3–6 min solo against the computer (2 players: 25–45 turns of 3–6 s), 6–10 min with 4 players | 2 |
 | [Water Sort](../../games/water-sort/GDD.md) | endless | solo | none | A level's clock runs out, or no useful pour is left after both helps (undos and the extra tube) are spent. | 5–15 min (53 s for level 1 up to about 110 s a level; most runs end between levels 8 and 16) | 0 |
 | [Whack-a-Mole](../../games/whack-a-mole/GDD.md) | endless | solo | none | A 30 s round ends below its hit target (TIME'S UP), or the player hits a third bomb (GAME OVER). | 2–5 min (4–8 rounds of 30 s plus about 3 s of banners each) | 0 |
 | [Word Hunt](../../games/word-hunt/GDD.md) | levels | solo | Find every word on all 10 levels (ALL FOUND!). | A level's clock reaches zero (TIME'S UP!), or the tenth level is cleared (ALL FOUND!). | 5–20 min (each level has a 150–190 s clock; a full clear is about 15–20 min) | 0 |

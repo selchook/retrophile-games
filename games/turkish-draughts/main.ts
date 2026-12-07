@@ -1,6 +1,9 @@
-import { launch, kenney, loadAudio, loadSfx, type GameMeta } from '@core';
+import { launch, kenney, loadAudio, loadSfx, t, type GameMeta } from '@core';
 import meta from './game.json';
 import { PlayScene } from './PlayScene';
+import { BoardView, CountTray } from './board';
+import { W, BL, DrawWatch, initial, choose, apply, count, isProgress } from './rules';
+import { DAMA_THEME } from './theme';
 
 launch({
   meta: meta as GameMeta,
@@ -26,14 +29,62 @@ launch({
     loadAudio(l, 'draw', J + 'neutral-sounds/sfx-sound-neutral6');
     loadSfx(l, 'clear', 'sfx-casino/audio/chipscollide3');
   },
+  // the live backdrop: two rivals play a real game on the real board, as a round looks in play
+  // (the board and the piece tray where the Play scene puts them), a new game once one is over.
+  // It opens mid-game and sits under the theme's vignette (depth -100).
   menuDecor(scene) {
-    const { width, height } = scene.scale;
-    const s = 54, x0 = width / 2 - s * 2, y0 = height * 0.87 - s;
-    for (let r = 0; r < 2; r++) for (let c = 0; c < 4; c++) {
-      scene.add.rectangle(x0 + c * s + s / 2, y0 + r * s + s / 2, s, s, (r + c) % 2 ? 0xc98e4f : 0xe7c08a);
-      scene.add.image(x0 + c * s + s / 2, y0 + r * s + s / 2, r ? 'pc-w' : 'pc-b').setDisplaySize(46, 46);
-    }
+    const view = new BoardView(scene, undefined, -100);
+    const tray = new CountTray(scene, view.L, t('cpu'), -100);
+    let board = initial(), side = W, plies = 0, wait = 0, busy = false;
+    const draws = new DrawWatch();
+    const left = (s: number): number => { const n = count(board, s); return n.men + n.kings; };
+    /** One move by the side to play (depth 2, a few random moves); false when the game is over. */
+    const move = (animate: boolean): boolean => {
+      if (plies > 140 || draws.verdict(board, side)) return false;
+      const m = choose(board, side, animate ? [2, 0.15] : [1, 0.5]);
+      if (!m) return false;
+      const progress = isProgress(board, m);
+      const mover = side;
+      if (!animate) {
+        apply(board, m);
+      } else {
+        busy = true;
+        const promote = apply(board, m);
+        view.animate(m, mover, () => undefined, (sprite) => {
+          if (promote) view.crown(sprite, mover === W ? 'pc-w' : 'pc-b');
+          tray.set(left(W), left(BL));
+          busy = false;
+        });
+      }
+      draws.record(progress, board, -side);
+      side = -side; plies++;
+      return true;
+    };
+    const reset = (opening: number): void => {
+      board = initial(); side = W; plies = 0;
+      draws.reset(board, W);
+      // open mid-game: a dozen quick moves each, so the first frame already looks like a round in play
+      for (let i = 0; i < opening; i++) if (!move(false)) { board = initial(); side = W; plies = 0; draws.reset(board, W); }
+      view.reset(board, opening === 0);
+      tray.set(left(W), left(BL));
+    };
+    reset(22);
+    scene.time.addEvent({
+      delay: 1100, loop: true, callback: () => {
+        if (busy) return;
+        if (wait > 0) { if (--wait === 0) reset(0); return; }
+        if (!move(true)) wait = 3;
+      },
+    });
   },
+  menuTheme: DAMA_THEME,
+  // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
+  keyHelp: [
+    { keys: ['Up Down Left Right', 'W A S D'], label: 'kh_square' },
+    { keys: ['Space', 'Enter'], label: 'kh_play' },
+    { keys: ['X', 'Backspace'], label: 'kh_drop' },
+    { keys: ['Esc'], label: 'kh_pause' },
+  ],
   scenes: [PlayScene],
   strings: {
     tr: {
@@ -41,7 +92,7 @@ launch({
       roundWin: 'KAZANDIN!', roundLose: 'KAYBETTİN', roundDraw: 'BERABERE',
       why_fifty: '50 HAMLEDİR İLERLEME YOK', why_repeat: 'AYNI KONUM 3. KEZ', why_damas: 'DAMAYA KARŞI DAMA',
       rival: 'Rakip: {name}', lv: 'Seviye {n}', streak: 'Seri: {n}',
-      keysHint: 'Oklar: taş / hamle seç · Boşluk: seç / oyna · X: bırak', touchHint: 'Taşa dokun, sonra gideceği kareye dokun',
+      kh_square: 'Kare seç', kh_play: 'Taşı seç / oyna', kh_drop: 'Taşı bırak', touchHint: 'Taşa dokun, sonra gideceği kareye dokun',
       d0: 'Acemi', d1: 'Heveskâr', d2: 'Mahalle Ustası', d3: 'Zorlu', d4: 'Uzman', d5: 'Dama Ustası',
     },
     en: {
@@ -49,7 +100,7 @@ launch({
       roundWin: 'YOU WIN!', roundLose: 'YOU LOSE', roundDraw: 'DRAW',
       why_fifty: 'NO PROGRESS IN 50 MOVES', why_repeat: 'SAME POSITION 3 TIMES', why_damas: 'DAMA AGAINST DAMA',
       rival: 'Rival: {name}', lv: 'Level {n}', streak: 'Streak: {n}',
-      keysHint: 'Arrows: pick piece / move · Space: select / play · X: drop', touchHint: 'Tap a piece, then tap where it goes',
+      kh_square: 'Pick a square', kh_play: 'Select / play', kh_drop: 'Drop the piece', touchHint: 'Tap a piece, then tap where it goes',
       d0: 'Rookie', d1: 'Amateur', d2: 'Local Hero', d3: 'Tough', d4: 'Expert', d5: 'Dama Master',
     },
   },

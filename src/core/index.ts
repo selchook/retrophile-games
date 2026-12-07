@@ -47,7 +47,7 @@ export type { QuickChat, QuickChatOptions, QuickPhrase, SeatAnchor } from './qui
 export { openPlayerCard, closePlayerCard, isPlayerCardOpen, avatar, portraitKey, characterName, lifetimeStats, lifetimeRows, recordMatch } from './playercard';
 export type { PlayerCardInfo, StatRow, LifetimeStats } from './playercard';
 export { isModalOpen, pushModal } from './modal';
-export { showKeyHelp, keyHelpDue, keyHelpShown } from './key-help';
+export { showKeyHelp, keyHelpDue, keyHelpShown, refreshKeyHelp } from './key-help';
 export type { KeyHelpRow, KeyHelpHint, KeyHintOptions } from './key-help';
 export {
   menuTheme, SkinButton, skinIconButton, skinImage, skinTexture, themeText, renderLogo, plankPainter, shadeColor, SKIN_PAD,

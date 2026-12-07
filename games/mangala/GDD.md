@@ -2,7 +2,7 @@
 slug: mangala
 title: { en: Mangala, tr: Mangala }
 engine: phaser
-orientation: portrait
+orientation: adaptive
 structure: match
 modes: [vs-ai, online-2p]
 win: Solo has no win (the run ends after two lost games); online, more stones in your store than the opponent's when a side runs empty.
@@ -36,10 +36,14 @@ compared → next game with the start swapped.
 ## Controls
 
 - **Touch / mouse:** tap or click one of your six pits on the bottom row; tapping a rival pit shows
-  "Not your pit" (`games/mangala/PlayScene.ts:120-127, 292-305`).
+  "Not your pit" (`games/mangala/PlayScene.ts:80-87, 250-264`).
 - **Keyboard:** ← → or A / D cycle between your pits that hold stones; Space / Enter / Z / ↑ / W sow
-  the selected pit (`PlayScene.ts:129-140`). Esc or P pauses solo games.
-- A hint line and a one-line rules reminder sit under the board.
+  the selected pit (`PlayScene.ts:88-100`). Esc or P pauses solo games.
+- **Key help:** the menu's HOW TO PLAY box and the pause strip show the keys (`keyHelp`,
+  `games/mangala/main.ts:78`); on desktop the key caps also show once when the first game starts
+  (`showKeyHelp`, `PlayScene.ts:78`).
+- Touch screens get a hint line ("tap one of your pits"); a short rules reminder sits under it
+  (`PlayScene.ts:74-77`).
 
 ## Rules and mechanics
 
@@ -58,17 +62,17 @@ All rules are pure functions in `games/mangala/rules.ts`.
 - **Game end:** after any move, if either side's six pits are empty (the mover's side is checked
   first), the game is over and the side that ran out takes every stone left on the other side
   (`rules.ts:101-113`). More stones in store wins; 24–24 is a draw. If a side ever has no legal move
-  on its turn, the game also ends (`PlayScene.ts:252`).
+  on its turn, the game also ends (`PlayScene.ts:210`).
 - **Colours / first move:** solo, the player opens odd games and the CPU even ones
-  (`PlayScene.ts:243`); online, `net.starter` moves first and each player sees their own pits at the
+  (`PlayScene.ts:200-201`); online, `net.starter` moves first and each player sees their own pits at the
   bottom.
-- **Online move clock** (`TurnClock`, `src/core/turn-clock.ts`; set up at `PlayScene.ts:110`): each
+- **Online move clock** (`TurnClock`, `src/core/turn-clock.ts`; set up at `PlayScene.ts:66`): each
   move has 30 s, shown on both screens as a bar and seconds in a chip on the second HUD row (it ticks
   in the last 5 s of the player's own move). It starts when a turn begins (`nextTurn`,
-  `PlayScene.ts:261`, `:267`), including the extra turn after the last stone lands in the store, and
-  holds while the stones are sown and captured (`move`, `PlayScene.ts:331`) and once the game is
-  decided (`finish`, `PlayScene.ts:488`). When it runs out on the mover's own screen, their game sows
-  a random pit that holds stones and sends it like any move (`autoMove`, `PlayScene.ts:308`). The
+  `PlayScene.ts:219`, `:225`), including the extra turn after the last stone lands in the store, and
+  holds while the stones are sown and captured (`move`, `PlayScene.ts:289`) and once the game is
+  decided (`finish`, `PlayScene.ts:330`). When it runs out on the mover's own screen, their game sows
+  a random pit that holds stones and sends it like any move (`autoMove`, `PlayScene.ts:266`). The
   waiting screen lets the clock run on; 10 s after it ran out with no move (the other game is not
   running, e.g. a frozen background tab) the waiting player wins (see How a round ends).
 - **AI** (`rules.ts:119-180`): alpha-beta minimax over store difference × 10 plus stones on side, with a
@@ -79,14 +83,14 @@ All rules are pure functions in `games/mangala/rules.ts`.
 
 ## How a round ends
 
-- **Solo, game won / drawn / lost:** `finish()` compares the stores (`games/mangala/PlayScene.ts:485-525`).
+- **Solo, game won / drawn / lost:** `finish()` compares the stores (`games/mangala/PlayScene.ts:327-367`).
   A win scores and promotes the rival (capped at the last level); a draw scores 50; a loss costs a
   life. The next game starts about 3 s later.
 - **Solo, run over (loss):** lives reach 0 → `this.endGame({ delay: 2400 })`
-  (`games/mangala/PlayScene.ts:517`). Default title "GAME OVER" / "OYUN BİTTİ", `win` false. This is
+  (`games/mangala/PlayScene.ts:359`). Default title "GAME OVER" / "OYUN BİTTİ", `win` false. This is
   the only way a solo run ends, so a solo run never reports a win.
 - **Online, one game:** `this.endGame({ win, draw, title: draw ? t('draw') : win ? t('youWin') :
-  t('youLose'), delay: 2400 })` (`games/mangala/PlayScene.ts:507`). `win: true` when the player's store
+  t('youLose'), delay: 2400 })` (`games/mangala/PlayScene.ts:349`). `win: true` when the player's store
   holds more; titles "YOU WIN!", "YOU LOSE", "DRAW". The host can offer a rematch.
 - **Online, opponent leaves:** the core ends with `win: true` and "Your opponent left"
   (`src/core/ArcadeScene.ts:95`).
@@ -104,15 +108,15 @@ All rules are pure functions in `games/mangala/rules.ts`.
 
 Each solo win moves the rival up one level (six in Normal, three in Easy); the HUD shows the rival's
 name, level, lives and streak. Easy / Normal on the menu (`difficulty: true`) swaps the ladder
-(`PlayScene.ts:73`). Nothing persists between runs except the best score.
+(`PlayScene.ts:43`). Nothing persists between runs except the best score.
 
 ## Scoring and records
 
 - Every stone that reaches the player's store, by sowing, capture or the final sweep, scores 5
-  (`gain`, `PlayScene.ts:350-356`).
+  (`gain`, `PlayScene.ts:310-317`).
 - Solo won game: `100 × (level + 1) + 10 × (my store − theirs) + 25 × streak`; draw: 50
-  (`PlayScene.ts:512-515`).
-- Online win: `200 + 10 × margin` on top of the stone points (`PlayScene.ts:505`); the platform keeps
+  (`PlayScene.ts:352-357`).
+- Online win: `200 + 10 × margin` on top of the stone points (`PlayScene.ts:347`); the platform keeps
   online match scores off the leaderboard.
 - The run's total is the score sent in GHA_END; higher is better; Easy runs do not set the best.
 
@@ -120,14 +124,15 @@ name, level, lives and streak. Easy / Normal on the menu (`difficulty: true`) sw
 
 - **Solo vs AI**, Easy / Normal.
 - **Online 2-player** (`"multiplayer": true`): one game per match, moves sent as `{ p, n }` with a move
-  counter, illegal or stale messages ignored (`PlayScene.ts:142-148, 283-290`). No pause online; each
+  counter, illegal or stale messages ignored (`PlayScene.ts:102-107, 241-248`). No pause online; each
   move has a 30 s clock. A player who leaves, or whose game stops answering 10 s past the clock, hands
   the other a win.
 
 ## Content
 
 One board and starting position; the AI ladder is the only tuning table. Stones (six colours) and the
-wooden board are drawn in code (`games/mangala/art.ts`).
+wooden board are drawn in code (`games/mangala/board.ts`: the canvas painters, the layouts and
+`BoardView`, which the Play scene and the menu backdrop share).
 
 ## Session length
 
@@ -137,8 +142,27 @@ game is 3–5 minutes.
 
 ## Presentation
 
-2D, modern style: a carved wooden board on dark brown, coloured stones dropped one at a time,
+2D, modern style: a carved wooden board on dark brown, coloured glass marbles dropped one at a time,
 popups for GO AGAIN, EVEN, EMPTY PIT and SIDE CLEARED, flashes, bursts and shake on win or loss.
+
+- **Orientation:** adaptive (`game.json`). Portrait 720 × 1280 (phones): the rival's name plate and
+  the turn chip above the board, the player's plate, the hint and the rules under it, the rival and
+  streak chips on the second HUD row. Landscape 1280 × 720 (desktops, tablets): the board on the
+  left at 1.1 × scale and a side column on the right with both plates, the turn chip, the rival and
+  streak chips (the online move clock under them) and the rules (`layout()`,
+  `games/mangala/board.ts:52-65`).
+- **Name plates:** a dark rounded plate per side with a rim and two marbles in the side's colour;
+  the side to move is lit, the other dimmed (`namePlate`, `board.ts:238`).
+- **Menu theme** (`MANGALA_THEME`, `games/mangala/theme.ts:226`): Turkish tile work in the board's
+  walnut. Shrikhand titles; glazed turquoise and cobalt tiles with a cream line, dots and corner
+  stars for buttons, tracks and chips; a walnut notes card with a cobalt tile band and star
+  medallions; a tile-band frame border with medallion corners; the logo's emblem is a carved
+  mangala board full of marbles under an eight-pointed star (`mangalaEmblem`, `theme.ts:172`).
+  The pause and result overlays use the same walnut card and border.
+- **Menu backdrop** (`menuDecor`, `games/mangala/main.ts:33`): the real board at depth −100 with
+  both name plates, two depth-3 AIs (20% slips) playing each other through the same `BoardView`
+  sowing as the Play scene. It opens 6–10 moves into a game, sows a move about every 0.9 s, and
+  when a game ends it sweeps the stones away and deals a new one.
 Sounds: Kenney `sfx-casino` chip sounds and `sfx-impact` glass for the store, `oga/junkala-sfx`
 coins, power-ups, fanfare and negative sounds. No platform character.
 

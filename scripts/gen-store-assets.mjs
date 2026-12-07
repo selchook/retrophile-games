@@ -249,6 +249,84 @@ const CARD = {
     pick: 1,
   },
   'color-bounce': { pick: 2 },
+  // Nine Men's Morris' cards show a game well under way: the stage sets both sides' stones on the
+  // board (a few still in hand) and plays the player's stone that closes a mill through the game's
+  // own input path, so the frames show the gold mill, the MILL! chip and the rival's stones ringed
+  // for the taking. Both orientations (the layout is the game's).
+  'nine-mens-morris': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      for (let i = 0; i < 100 && p.turn !== 'player'; i++) await wait(100);
+      const me = p.mine, op = 3 - me, board = new Int8Array(24), hand = [0, 0, 0];
+      for (const i of [0, 3, 4, 13, 19, 22]) board[i] = me;
+      for (const i of [1, 7, 9, 16, 17, 20, 11]) board[i] = op;
+      hand[me] = 3; hand[op] = 2;
+      p.st = { board, hand, turn: me, quiet: 0 };
+      p.view.setBoard(board);
+      p.updateHud();
+      p.setTurn('player');
+      await wait(500);
+      p.cur = 5; p.act(5);                                   // 3-4-5: a mill
+      p.cur = 16; p.placeCursor();                           // the cursor on a stone to take
+      await wait(250);
+    }`,
+  },
+  // Hex's cards show a round well under way: the stage plays the player's stones through the
+  // game's own move path (a free cell next to the stones already down, near the middle) against the
+  // first rival until both colours spread over the board, then leaves the player to move. Both
+  // orientations (the layout is the game's).
+  'hex-bridge': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      const N = 11, NB = [[0, -1], [1, -1], [1, 0], [0, 1], [-1, 1], [-1, 0]];
+      for (let placed = 0, i = 0; placed < 9 && i < 400; i++) {
+        if (p.turn === 'player') {
+          const free = [];
+          for (let k = 0; k < N * N; k++) {
+            if (p.board[k]) continue;
+            const r = Math.floor(k / N), c = k % N;
+            const near = NB.some(([dr, dc]) => r + dr >= 0 && r + dr < N && c + dc >= 0 && c + dc < N && p.board[(r + dr) * N + c + dc]);
+            if ((near || placed === 0) && Math.abs(r - 5) <= 4 && Math.abs(c - 5) <= 4) free.push(k);
+          }
+          p.cur = free[Math.floor(Math.random() * free.length)];
+          p.placeCursor(); p.playerMove(); placed++;
+        }
+        await wait(120);
+      }
+      for (let i = 0; i < 40 && p.turn !== 'player'; i++) await wait(100);
+      p.cur = 60; p.placeCursor();
+    }`,
+  },
+  // Sea Battle's cards show a battle well under way: the stage deploys the dealt fleet and fires
+  // through the game's own shot path (a miss, a ship sunk, more misses, hits burning on the
+  // carrier), each miss handing the rival a shot at the player's fleet, then leaves the sight on
+  // the target sea for the player's next shot. Both orientations (the layout is the game's).
+  'sea-battle': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      const N = 10;
+      const cells = (s) => Array.from({ length: s.len }, (_, k) => s.h ? (s.y * N + s.x + k) : ((s.y + k) * N + s.x));
+      p.confirmPlacement();
+      for (let i = 0; i < 60 && !(p.phase === 'battle' && p.turn === 'aim'); i++) await wait(100);
+      const by = (len) => p.enemy.find((s) => s.len === len);
+      const water = [];
+      for (let i = 0; i < N * N; i++) if (!p.enemyOcc[i] && (i % N) > 1 && (i % N) < 8 && ((i * 7) % 11) < 4) water.push(i);
+      const plan = [water[0], ...cells(by(2)), water[1], ...cells(by(3)), water[2], water[3], ...cells(by(5)).slice(1, 3), water[4]];
+      for (const i of plan) {
+        for (let k = 0; k < 80 && p.turn !== 'aim'; k++) await wait(100);
+        if (p.phase !== 'battle') break;
+        p.cur = i; p.cross.setPosition(p.view.cx(p.BIG, i), p.view.cy(p.BIG, i));
+        p.fire(i);
+        await wait(250);
+      }
+      for (let k = 0; k < 80 && p.turn !== 'aim'; k++) await wait(100);
+      const c = water[6] ?? 44;
+      p.cur = c; p.cross.setPosition(p.view.cx(p.BIG, c), p.view.cy(p.BIG, c));
+    }`,
+  },
   // Connect Four's cards show a game well under way: the stage drops the player's chips through
   // the game's own move path (a column that does not end the game) against a rival that plays at
   // random, until about sixteen chips of both colours stand on the board, then leaves the player

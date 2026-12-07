@@ -281,6 +281,45 @@ const CARD = {
       await wait(500);
     }`,
   },
+  // Reversi's cards show a game well under way: the stage plays the player's discs through the
+  // game's own move path (a legal square, the corners left alone) against a rival that plays at
+  // random, until some thirty discs of both colours cover the board, then leaves the player to
+  // move with the hints showing. Both orientations (the layout is the game's).
+  reversi: {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      const DIRS = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]];
+      const legal = (i, me) => {
+        if (p.board[i]) return false;
+        const x = i % 8, y = Math.floor(i / 8);
+        return DIRS.some(([dx, dy]) => {
+          let k = 1, n = 0;
+          for (;; k++) {
+            const cx = x + dx * k, cy = y + dy * k;
+            if (cx < 0 || cx > 7 || cy < 0 || cy > 7) return false;
+            const v = p.board[cy * 8 + cx];
+            if (v === 3 - me) n++; else return v === me && n > 0;
+          }
+        });
+      };
+      // a rival that plays at random for the card, so both colours spread over the board
+      p.ai = () => ({ depth: 1, random: 1 });
+      for (let i = 0; i < 300; i++) {
+        const n = p.board.filter((v) => v).length;
+        if (n >= 30 && p.state === 'player') break;
+        if (p.isOver || n > 48) break;
+        if (p.state === 'player') {
+          const all = [...Array(64).keys()].filter((m) => legal(m, p.mine));
+          const calm = all.filter((m) => ![0, 7, 56, 63].includes(m));
+          const pool = calm.length ? calm : all;
+          if (pool.length) { p.cur = pool[Math.floor(Math.random() * pool.length)]; p.placeCursor(); p.playerMove(p.cur); }
+        }
+        await wait(150);
+      }
+      await wait(600);
+    }`,
+  },
   // Dots and Boxes' cards show a round well under way: the stage plays the player's lines through
   // the game's own move path (take a box when one is open, else a line that gives none away, and
   // hand one over when well ahead) against a careless rival until boxes of both colours are on the

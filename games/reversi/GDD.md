@@ -2,7 +2,7 @@
 slug: reversi
 title: { en: Reversi, tr: Reversi }
 engine: phaser
-orientation: portrait
+orientation: adaptive
 structure: match
 modes: [vs-ai, online-2p]
 win: Online only, end a game with more discs than the opponent; solo runs have no win.
@@ -39,9 +39,13 @@ before two lost rounds end the run, for a high score. Online: end the game with 
 
 - **Touch / mouse:** tap a square. Solo, a tap on an illegal square buzzes and wiggles the cursor.
   Online, it jumps the cursor to the nearest legal square and a second tap plays it
-  (`PlayScene.ts:243-251`).
+  (`PlayScene.ts:202-214`). Touch screens show "Tap a dotted square to place a disc" under the
+  count card.
 - **Keyboard:** arrows or WASD move a cursor (wrapping at the edges), Space, Enter or Z plays it
-  (`PlayScene.ts:113-117`). Esc or P pauses a solo game (online games have no pause).
+  (`PlayScene.ts:85-89`). Esc or P pauses a solo game (online games have no pause).
+- **Key help (desktop):** `keyHelp` in `games/reversi/main.ts` lists the keys as key caps in the menu's
+  HOW TO PLAY card and the pause strip; `showKeyHelp` shows them once along the bottom of the first
+  round (`PlayScene.ts:71`; landscape: under the side column).
 
 ## Rules and mechanics
 
@@ -49,8 +53,8 @@ before two lost rounds end the run, for a high score. Online: end the game with 
   one disc in any of the eight directions, a side with no move passes, the game ends when neither can
   move, most discs wins (`ai.ts` holds the rules).
 - **Solo colours:** the player takes black and opens odd rounds; in even rounds the computer takes
-  black and opens (`PlayScene.ts:190`).
-- **Computer rivals** (`PlayScene.ts:10-12`): Normal ladder of six, as [search depth, chance of a
+  black and opens (`PlayScene.ts:159`).
+- **Computer rivals** (`PlayScene.ts:6-8`): Normal ladder of six, as [search depth, chance of a
   random move]: Rookie [1, 40 %], Easy [2, 15 %], Medium 3, Hard 4, Expert 5, Legend 7. Easy ladder of
   three: [1, 65 %], [1, 50 %], [2, 40 %]. The AI (`ai.ts`) is an alpha-beta search with iterative
   deepening and a hard 80 ms budget per move, evaluated by a positional weight table plus mobility, and
@@ -59,24 +63,24 @@ before two lost rounds end the run, for a high score. Online: end the game with 
   2 lives and resets the streak; a draw changes nothing but pays 50.
 - **Online:** one game. The round's starter plays black (`net.myTurnFirst`); both screens apply the
   same moves (numbered, so stale messages after a rematch are dropped).
-- **Online move clock** (`TurnClock`, `src/core/turn-clock.ts`; set up at `PlayScene.ts:86`): each
+- **Online move clock** (`TurnClock`, `src/core/turn-clock.ts`; set up at `PlayScene.ts:63`): each
   move has 30 s, shown on both screens as a bar and seconds in a chip on the second HUD row (it ticks
   in the last 5 s of the player's own move). It restarts at every turn (`nextTurn`,
-  `PlayScene.ts:219`), so a player who moves again after the other's pass gets a fresh 30 s; it holds
-  during a pass (`PlayScene.ts:213`), while the discs flip (`play`, `PlayScene.ts:289`) and once the
-  game is decided (`finishRound`, `PlayScene.ts:335`). When it runs out on the mover's own screen,
+  `PlayScene.ts:181`), so a player who moves again after the other's pass gets a fresh 30 s; it holds
+  during a pass (`PlayScene.ts:175`), while the discs flip (`play`, `PlayScene.ts:251`) and once the
+  game is decided (`finishRound`, `PlayScene.ts:288`). When it runs out on the mover's own screen,
   their game plays a random legal square for them and sends it like any move (`autoMove`,
-  `PlayScene.ts:264`). The waiting screen lets the clock run on; 10 s after it ran out with no move
+  `PlayScene.ts:226`). The waiting screen lets the clock run on; 10 s after it ran out with no move
   (the other game is not running, e.g. a frozen background tab) the waiting player wins (see How a
   round ends).
 
 ## How a round ends
 
 - **Solo loss (run over):** the second lost round: `endGame({ delay: 1800 })` at
-  `games/reversi/PlayScene.ts:360`. No `win`, no title: the result screen shows "GAME OVER". Won and
+  `games/reversi/PlayScene.ts:313`. No `win`, no title: the result screen shows "GAME OVER". Won and
   drawn rounds never end the run, so a solo run always ends in a loss and `win` is never true.
 - **Online:** when neither side can move, `endGame({ win, title, draw, delay: 2000 })` at
-  `games/reversi/PlayScene.ts:390`: `win: true` with YOU WIN! when the player has more discs, YOU LOSE
+  `games/reversi/PlayScene.ts:341`: `win: true` with YOU WIN! when the player has more discs, YOU LOSE
   when fewer, DRAW when equal (`draw: true`).
 - **Online, opponent leaves:** the core ends the game with `win: true` and the "opponent left" title
   (`src/core/ArcadeScene.ts:95`).
@@ -100,10 +104,10 @@ saved between runs.
 
 ## Scoring and records
 
-- Solo, each player move: 2 × discs flipped (`PlayScene.ts:260`).
-- Solo, won round: `150 × (level + 1) + 10 × disc margin + 50 × streak` (`PlayScene.ts:345`), where
+- Solo, each player move: 2 × discs flipped (`PlayScene.ts:222`).
+- Solo, won round: `150 × (level + 1) + 10 × disc margin + 50 × streak` (`PlayScene.ts:298`), where
   `level + 1` is the beaten rival's number (1–6). Draw: 50.
-- Online: the score is set to the player's final disc count (`PlayScene.ts:377`).
+- Online: the score is set to the player's final disc count (`PlayScene.ts:328`).
 - The total goes to GHA_END and the best (solo Normal only for the best); higher is better.
 
 ## Modes
@@ -125,9 +129,32 @@ animations: 2–4 minutes. An average solo player wins 1–4 rounds before losin
 
 ## Presentation
 
-2D, modern style. A drawn wooden frame and green felt board, Kenney chips, a flip animation that
-ripples outward with rising pitch, a shake on flips of five or more, confetti bursts on a win. Kenney
-casino chip sounds and Junkala blips and fanfares. No platform character.
+2D, modern style, **adaptive** (`"orientation": "adaptive"`): landscape 1280×720 on desktops and
+tablets, portrait 720×1280 on phones (`?orient=portrait|landscape` forces one). The layouts are in
+`layout()` (`games/reversi/board.ts:34`):
+- **Portrait:** the HUD on top (score, level, lives; the rival and streak chips on the second row),
+  the turn chip, the board (82 px squares) and the disc-count card under it.
+- **Landscape:** the board (70 px squares) on the left; a side column on the right with the turn chip,
+  the count card (black over white) and the rival and streak chips (online: the opponent and the
+  move clock).
+
+The board's drawing lives in `board.ts` (`BoardView`, `CountPanel`), shared by the Play scene and the
+menu's backdrop: a dark green club room with faint diamonds under a warm lamp, a walnut frame with
+grain and brass corner caps, green felt with fibres, the grid and its four star points, Kenney chips
+as discs, a flip animation that ripples outward with rising pitch, a shake on flips of five or more,
+confetti bursts on a win.
+
+**Menu** (`games/reversi/theme.ts`, `menuTheme` in `main.ts`): Cinzel; an ivory logo with a brass rim
+and a black extrusion over the four opening discs on felt (one turning over); lacquered disc buttons
+(PLAY emerald, the rest black) with a brass inlay, standing on a disc's white-over-black edge, a brass
+glow on hover and a brass rim on the chosen switch segment; the switch in a walnut slot lined with
+felt; a walnut rail with brass studs round the screen with a pair of discs in each corner; the how-to
+on a felt card in a walnut frame with brass corner brackets. Behind it, a live game (`menuDecor`): two
+computer rivals (depth 3, 15 % loose moves) play on the real board in the Play scene's layout,
+opening mid-game (22 moves in), flipping in waves, and a finished board spins away for a new game.
+The pause and result screens wear the same theme.
+
+Sounds: Kenney casino chip sounds and Junkala blips and fanfares. No platform character.
 
 ## Open questions and issues
 

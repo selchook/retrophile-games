@@ -1,0 +1,78 @@
+{
+  "$schema": "https://ayvago.com/schemas/manifest.v1.json",
+  "id": "foosball",
+  "title": {
+    "en": "Foosball",
+    "tr": "Langırt"
+  },
+  "description": {
+    "en": "A cheerful 3D foosball table! Slide your keeper, defence, midfield and attack rods and spin them to kick: wind up longer for a harder shot. First to 5 goals wins against a CPU that grows stronger with every goal you score, and you can play a friend online too.",
+    "tr": "Üç boyutlu, neşeli bir langırt masası! Kaleci, defans, orta saha ve forvet çubuklarını kaydır, çubuğu döndürüp vur: ne kadar geri çekersen şut o kadar sert. Her golünde güçlenen rakibe karşı 5 golü ilk atan kazanır; çevrimiçi bir arkadaşınla da oynayabilirsin."
+  },
+  "category": "sports",
+  "categories": [
+    "sports",
+    "arcade",
+    "casual"
+  ],
+  "tags": [
+    "multiplayer",
+    "foosball",
+    "retro"
+  ],
+  "entry": "https://ayvago-games-nine.vercel.app/games/foosball/",
+  "orientation": "any",
+  "input": [
+    "touch",
+    "keyboard",
+    "mouse"
+  ],
+  "players": {
+    "min": 1,
+    "max": 2
+  },
+  "scoring": {
+    "metric": "points",
+    "order": "desc",
+    "format": "number",
+    "label": {
+      "en": "Score",
+      "tr": "Puan"
+    },
+    "minDurationMs": 30000,
+    "maxPerSecond": 1000,
+    "maxScore": 3000
+  },
+  "ads": {
+    "rewarded": [],
+    "interstitial": []
+  },
+  "ageRating": "3+",
+  "sdkVersion": 2,
+  "assets": {
+    "icon": "/games/foosball/ayvago/icon-512.png",
+    "cover": "/games/foosball/ayvago/cover-1920x1080.jpg",
+    "screenshot": "/games/foosball/ayvago/screenshot.jpg",
+    "card": {
+      "en": "/games/foosball/ayvago/card-640x360.webp",
+      "tr": "/games/foosball/ayvago/card-tr-640x360.webp"
+    },
+    "card2x": {
+      "en": "/games/foosball/ayvago/card-1280x720.webp",
+      "tr": "/games/foosball/ayvago/card-tr-1280x720.webp"
+    },
+    "cardPortrait": {
+      "en": "/games/foosball/ayvago/card-portrait-360x640.webp",
+      "tr": "/games/foosball/ayvago/card-portrait-tr-360x640.webp"
+    },
+    "cardPortrait2x": {
+      "en": "/games/foosball/ayvago/card-portrait-720x1280.webp",
+      "tr": "/games/foosball/ayvago/card-portrait-tr-720x1280.webp"
+    },
+    "logo": {
+      "en": "/games/foosball/ayvago/logo-en.png",
+      "tr": "/games/foosball/ayvago/logo-tr.png"
+    }
+  },
+  "version": "1.0.0"
+}

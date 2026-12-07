@@ -38,6 +38,7 @@ namespace Ayvago
         Drop,
         Launch,
         Nudge,
+        Kick,
     }
 
     /// <summary>
@@ -107,6 +108,7 @@ namespace Ayvago
                 case AyvagoTouchIcon.Drop: return AyvagoUI.Hex("#a06cd8");
                 case AyvagoTouchIcon.Launch: return AyvagoUI.Hex("#f0602a");
                 case AyvagoTouchIcon.Nudge: return AyvagoUI.Hex("#9a4ad8");
+                case AyvagoTouchIcon.Kick: return AyvagoUI.Hex("#e86a1c");
                 default: return AyvagoUI.Hex("#4a5a78");
             }
         }

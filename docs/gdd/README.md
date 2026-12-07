@@ -10,9 +10,9 @@ game's rules updates its GDD in the same change. Regenerate this index with `nod
 
 ## Summary
 
-- **111 games.** 54 endless, 16 levels, 17 campaign, 16 match, 5 puzzle-set, 3 timed.
-- **53 can be won** (the result screen says so at least sometimes); 58 only end in a loss or a score.
-- **4 open questions and issues** across 3 games, listed in each GDD's last section.
+- **112 games.** 54 endless, 16 levels, 17 campaign, 17 match, 5 puzzle-set, 3 timed.
+- **54 can be won** (the result screen says so at least sometimes); 58 only end in a loss or a score.
+- **5 open questions and issues** across 4 games, listed in each GDD's last section.
 
 ## Games
 
@@ -47,6 +47,7 @@ game's rules updates its GDD in the same change. Regenerate this index with `nod
 | [Dots and Boxes](../../games/dots-and-boxes/GDD.md) | campaign | vs-ai, online-2p | Solo, beating the last rival of the ladder (Master; Apprentice on Easy); online, taking more of the 25 boxes. | Solo, the last rival beaten or the third lost round; online, the one round of 25 boxes ends, or the opponent leaves or times out. | 6–12 min solo (2 min a round, three lives); about 2 min online | 0 |
 | [Dungeon Rescue](../../games/dungeon-rescue/GDD.md) | campaign | solo | Clear all 20 levels in one run, the last being level 20 (The Jailer Chief). Clearing level 20 without the rest of the campaign in that run, or END RUN on the map, banks the run's score with win = false. | The hearts run out in a level, the player presses END RUN on the map, or level 20 is cleared. | 10–20 min a sitting (a level takes 1–3 min against a par of 50–150 s; the full campaign is about an hour) | 0 |
 | [Fish Frenzy](../../games/fish-frenzy/GDD.md) | endless | solo | none | The player is bitten by a bigger fish, a puffed pufferfish or a shark for the third time. | 3–6 min (about 14 meals per level, roughly 40 s a level, three lives for the whole run) | 0 |
+| [Foosball](../../games/foosball/GDD.md) | match | vs-ai, online-2p | Score 5 goals before the opponent does. | Either side reaches 5 goals (online also when the opponent leaves). | 3–5 min (5 to 9 goals, each a 15–35 s rally plus about 3.5 s of goal show and serve) | 1 |
 | [Fruit Slash](../../games/fruit-slash/GDD.md) | endless | solo | none | The blade touches a bomb, or three ordinary fruits fall uncut. | 1–2 min (waves every 2.5–3 s; most runs end between waves 10 and 30) | 0 |
 | [Gem Match](../../games/gem-match/GDD.md) | levels | solo | Reach the target score on all 10 levels within each level's moves. | Level 10's target is reached (win) or a level's moves run out below its target (loss). | 8–15 min for all ten levels (18–25 moves each, a few seconds per move with cascades) | 0 |
 | [Golden Podium](../../games/golden-podium/GDD.md) | match | vs-ai | Finish the five-event cup with the most points of the four athletes (CHAMPION!). | The podium ceremony after the fifth event, always; there is no way to fail out early. | 4–6 min (five events of 10–60 s each, plus cards, result boards and the ceremony) | 0 |

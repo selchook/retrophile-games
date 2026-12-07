@@ -551,6 +551,31 @@ export const ARCADE_GAMES: SeedGame[] = [
     addedAt: '2026-10-28',
   }),
   arcadeGame({
+    slug: 'foosball',
+    title: { en: 'Foosball', tr: 'Langırt' },
+    description: {
+      en: 'A cheerful 3D foosball table! Slide your keeper, defence, midfield and attack rods and spin them to kick: wind up longer for a harder shot. First to 5 goals wins against a CPU that grows stronger with every goal you score, and you can play a friend online too.',
+      tr: 'Üç boyutlu, neşeli bir langırt masası! Kaleci, defans, orta saha ve forvet çubuklarını kaydır, çubuğu döndürüp vur: ne kadar geri çekersen şut o kadar sert. Her golünde güçlenen rakibe karşı 5 golü ilk atan kazanır; çevrimiçi bir arkadaşınla da oynayabilirsin.',
+    },
+    category: 'sports',
+    categories: ['sports', 'arcade', 'casual'],
+    tags: ['multiplayer', 'foosball', 'retro'],
+    orientation: 'any',
+    input: ['touch', 'keyboard', 'mouse'],
+    scoring: {
+      metric: 'points',
+      order: 'desc',
+      format: 'number',
+      label: { en: 'Score', tr: 'Puan' },
+      minDurationMs: 30000,
+      maxPerSecond: 1000,
+      maxScore: 3000,
+    },
+    addedAt: '2026-12-07',
+    portraitCards: true,
+    multiplayer: true,
+  }),
+  arcadeGame({
     slug: 'fruit-slash',
     title: { en: 'Fruit Slash', tr: 'Meyve Kes' },
     description: {

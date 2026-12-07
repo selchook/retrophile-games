@@ -793,6 +793,19 @@ const CARD = {
   },
   'space-blaster': { pick: 2 },
   'whack-a-mole': { pick: 3 },
+  // Twin Corridor's cards show a light room mid-solve (room 17, Twin Crystals): the default run
+  // stays in room 1, which has only walls and floor; the stored solution's first moves bend both
+  // beams into the crystals while the twins head for the exit.
+  'twin-corridor': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      p.startRoom(16, 2400);
+      await wait(2500);
+      for (const tok of p.solution().slice(0, 18)) { p.playToken(tok); await wait(200); }
+      await wait(2500);
+    }`,
+  },
 };
 // Steps of the scripted play (see the capture loop) after which a card candidate is taken.
 const CAPTURES = [7, 11, 15, 19, 23];

@@ -281,6 +281,26 @@ const CARD = {
       await wait(700);
     }`,
   },
+  // Turkish Draughts' cards show a game well under way: the stage plays the player's moves
+  // through the game's own move path (a capture when one is due, else any legal move) against the
+  // first rival until 18 plies are on the board, then leaves the player to move (green rings on
+  // the movable pieces). Both orientations (the layout is the game's).
+  'turkish-draughts': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      for (let i = 0; i < 400; i++) {
+        if (p.moveNo >= 18 && p.state === 'player') break;
+        if (p.state === 'player' && p.legal.length) {
+          const caps = p.legal.filter((m) => m.caps.length);
+          const pool = caps.length ? caps : p.legal;
+          p.commit(pool[Math.floor(Math.random() * pool.length)]);
+        }
+        await wait(120);
+      }
+      await wait(700);
+    }`,
+  },
   'color-bounce': { pick: 2 },
   // Mud Rally's cards show a race under way from the classic overview (the whole arena, the
   // trucks spread round the track): the first-race hints are dropped, the grid's countdown is

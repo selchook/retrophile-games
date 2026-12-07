@@ -5,6 +5,7 @@
 // the logo. Every piece is painted once on a canvas (the core caches it under the Ayvago intro);
 // nothing here runs in play.
 import { shadeColor, type MenuTheme, type SkinPainter, type BorderStyle } from '@core';
+import { CAM_PIECES } from './camera';
 import { GRANDSTANDER } from '@core/fonts/grandstander';
 
 export const RED = 0xe8483c, BLUE = 0x2f86e0, FELT = 0x2f9a4c, WOOD = 0xc98b4e, DARK_WOOD = 0x6b3f1e, YELLOW = 0xffd23f;
@@ -296,5 +297,7 @@ export const FOOS_THEME: MenuTheme = {
   },
   skin: tablePainter,
   frame: { border: ROD_BORDER, notes: scoreCard, vignette: 0.4, dim: 0.22 },
+  // the menu's slim CAMERA switch in landscape (camera.ts)
+  pieces: CAM_PIECES,
   overlays: { lose: '#c0392b', titles: ['loseMatch'] },
 };

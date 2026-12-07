@@ -320,6 +320,43 @@ const CARD = {
       await wait(600);
     }`,
   },
+  // Five in a Row's cards show a game well under way: the stage places the player's stones through
+  // the game's own move path (blocking any four the rival could make, else a point next to the
+  // stones already down that makes no four of its own) against a careless rival, until about twenty stones stand in the middle of the board, then
+  // leaves the player to aim. Both orientations (the layout is the game's).
+  gomoku: {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      const N = 15;
+      const at = (x, y) => (x < 0 || y < 0 || x >= N || y >= N ? -1 : p.board[y * N + x]);
+      const five = (i, w) => [[1, 0], [0, 1], [1, 1], [1, -1]].some(([dx, dy]) => {
+        const x = i % N, y = Math.floor(i / N);
+        let n = 1;
+        for (const s of [1, -1]) for (let k = 1; k < 5 && at(x + dx * k * s, y + dy * k * s) === w; k++) n++;
+        return n >= 4;            // a four or more through i
+      });
+      // a careless rival for the card, so the stones spread and no one wins
+      p.ai = () => ({ noise: 3, defW: 0.6, blunder: 0.5, look: false, vcf: 0 });
+      for (let i = 0; i < 300; i++) {
+        const n = p.board.filter((v) => v).length;
+        if (n >= 20 && p.state === 'player') break;
+        if (p.isOver || n > 40) break;
+        if (p.state === 'player') {
+          const free = [...Array(N * N).keys()].filter((k) => !p.board[k]);
+          // block any line of four the rival could make, else a calm point next to the stones
+          const block = free.filter((k) => five(k, 3 - p.mine));
+          const near = free.filter((k) => !five(k, p.mine) && (n === 0
+            ? k === 112
+            : [-1, 0, 1].some((dy) => [-1, 0, 1].some((dx) => at((k % N) + dx, Math.floor(k / N) + dy) > 0))));
+          const pool = block.length ? block : near;
+          if (pool.length) { p.cur = pool[Math.floor(Math.random() * pool.length)]; p.placeCursor(); p.playerMove(); }
+        }
+        await wait(150);
+      }
+      await wait(500);
+    }`,
+  },
   // Dots and Boxes' cards show a round well under way: the stage plays the player's lines through
   // the game's own move path (take a box when one is open, else a line that gives none away, and
   // hand one over when well ahead) against a careless rival until boxes of both colours are on the

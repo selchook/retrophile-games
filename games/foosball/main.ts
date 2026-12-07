@@ -9,6 +9,7 @@ import { Sim } from './sim';
 import { FoosAI, type AiSkill } from './ai';
 import { TableView, lightRoom } from './view3d';
 import { FOOS_THEME } from './theme';
+import { cameraOption, keyRows } from './camera';
 
 /** Behind the menu: two CPU teams play a friendly match while the camera circles the table. */
 function menuTable(scene: Phaser.Scene): void {
@@ -77,13 +78,11 @@ launch({
   menuDecor: menuTable,
   // varnished table wood, green felt, a ball and a toy player behind the logo (theme.ts)
   menuTheme: FOOS_THEME,
-  // desktop: the keys on the first match and along the bottom of the pause (src/core/key-help.ts)
-  keyHelp: [
-    { keys: ['A D', 'Left Right'], label: 'kh_slide' },
-    { keys: ['Space'], label: 'kh_kick' },
-    { keys: ['W S', 'Up Down'], label: 'kh_rod' },
-    { keys: ['Esc'], label: 'kh_pause' },
-  ],
+  // the camera: behind your goal or the TV view from the long side (camera.ts), in the menu's option slot
+  menuOption: cameraOption,
+  // desktop: the keys on the first match and along the bottom of the pause (src/core/key-help.ts).
+  // A getter: the slide and rod keys follow the chosen camera (camera.ts keyRows).
+  get keyHelp() { return keyRows(); },
   scenes: [PlayScene],
   strings: STRINGS,
 });

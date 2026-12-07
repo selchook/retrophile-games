@@ -825,6 +825,22 @@ const CARD = {
     }`,
   },
   'space-blaster': { pick: 2 },
+  // Wall Race's cards show a game in full swing: the default run opens on a bare board (the pawns
+  // still dropping in), so the stage sets a mid-game position with six hedges from both players
+  // (the game's own stage() hook), shows the player's shortest path and a green hedge ghost.
+  'wall-race': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      for (let i = 0; i < 600 && p.phase !== 'human'; i++) await wait(100);
+      p.stage({ sides: [0, 2], pos: [49, 22], walls: [7, 7], turn: 0, ply: 12, winner: -1,
+        placed: [100, 116, 166, 118, 199, 179], trail: [[], []] }, [0, 1, 0, 1, 0, 1]);
+      for (let i = 0; i < 300 && p.phase !== 'human'; i++) await wait(100);
+      p.togglePath();
+      p.enterWall({ x: 5, y: 3, o: 0 });
+      await wait(1500);
+    }`,
+  },
   'whack-a-mole': { pick: 3 },
   // Twin Corridor's cards show a light room mid-solve (room 17, Twin Crystals): the default run
   // stays in room 1, which has only walls and floor; the stored solution's first moves bend both

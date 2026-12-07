@@ -299,6 +299,34 @@ const CARD = {
       p.cur = 60; p.placeCursor();
     }`,
   },
+  // Sea Battle's cards show a battle well under way: the stage deploys the dealt fleet and fires
+  // through the game's own shot path (a miss, a ship sunk, more misses, hits burning on the
+  // carrier), each miss handing the rival a shot at the player's fleet, then leaves the sight on
+  // the target sea for the player's next shot. Both orientations (the layout is the game's).
+  'sea-battle': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      const N = 10;
+      const cells = (s) => Array.from({ length: s.len }, (_, k) => s.h ? (s.y * N + s.x + k) : ((s.y + k) * N + s.x));
+      p.confirmPlacement();
+      for (let i = 0; i < 60 && !(p.phase === 'battle' && p.turn === 'aim'); i++) await wait(100);
+      const by = (len) => p.enemy.find((s) => s.len === len);
+      const water = [];
+      for (let i = 0; i < N * N; i++) if (!p.enemyOcc[i] && (i % N) > 1 && (i % N) < 8 && ((i * 7) % 11) < 4) water.push(i);
+      const plan = [water[0], ...cells(by(2)), water[1], ...cells(by(3)), water[2], water[3], ...cells(by(5)).slice(1, 3), water[4]];
+      for (const i of plan) {
+        for (let k = 0; k < 80 && p.turn !== 'aim'; k++) await wait(100);
+        if (p.phase !== 'battle') break;
+        p.cur = i; p.cross.setPosition(p.view.cx(p.BIG, i), p.view.cy(p.BIG, i));
+        p.fire(i);
+        await wait(250);
+      }
+      for (let k = 0; k < 80 && p.turn !== 'aim'; k++) await wait(100);
+      const c = water[6] ?? 44;
+      p.cur = c; p.cross.setPosition(p.view.cx(p.BIG, c), p.view.cy(p.BIG, c));
+    }`,
+  },
   // Dots and Boxes' cards show a round well under way: the stage plays the player's lines through
   // the game's own move path (take a box when one is open, else a line that gives none away, and
   // hand one over when well ahead) against a careless rival until boxes of both colours are on the

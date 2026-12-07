@@ -259,7 +259,7 @@ Every game here has a full solo mode against an AI and an online mode for two pl
 |---|---|---|---|---|
 | gomoku | Five in a Row / Beşli Taş | Gomoku on a 15x15 board: five in a row wins; threat-based AI that ramps up; online: alternate stones, the starter plays black | boardgame / drawn | P |
 | dots-and-boxes | Dots and Boxes / Kutu Kapmaca | 5x5 boxes: draw a line, closing a box scores and gives another move; AI avoids third sides and plays chains; online: same rules, both sides apply moves; a themed neon menu with a live AI-vs-AI game behind it (1.2) | drawn | A |
-| sea-battle | Sea Battle / Amiral Battı | 10x10 fleets, drag/rotate or auto placement, a hit shoots again; hunt-and-target AI; online: both place secretly, shots go out and the owner answers hit / miss / sunk | drawn + particles | P |
+| sea-battle | Sea Battle / Amiral Battı | 10x10 fleets, drag/rotate or auto placement, a hit shoots again; hunt-and-target AI; online: both place secretly, shots go out and the owner answers hit / miss / sunk; adaptive (a side column in landscape), a themed chart-room menu (Saira Stencil One, riveted steel buttons, plotting-chart card, rope border) with a live gunnery duel behind it, key caps (1.2) | drawn + particles | A |
 | turkish-draughts | Turkish Draughts / Dama | Türk daması on 8x8: pieces move forward and sideways, captures are compulsory and the longest capture must be taken, kings fly; AI with depth levels; online: alternate moves | boardgame pieces / drawn | P |
 | light-cycles | Light Cycles / Işık Motorları | Tron duel on a grid: steer with arrows or swipes, trails stay, crash loses, best of 5, speed ramps; AI rivals; online: the host simulates, the guest sends turns | drawn neon | P |
 

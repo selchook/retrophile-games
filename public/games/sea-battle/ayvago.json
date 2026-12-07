@@ -22,7 +22,7 @@
     "retro"
   ],
   "entry": "https://ayvago-games-nine.vercel.app/games/sea-battle/",
-  "orientation": "portrait",
+  "orientation": "any",
   "input": [
     "touch",
     "keyboard",
@@ -62,10 +62,18 @@
       "en": "/games/sea-battle/ayvago/card-1280x720.webp",
       "tr": "/games/sea-battle/ayvago/card-tr-1280x720.webp"
     },
+    "cardPortrait": {
+      "en": "/games/sea-battle/ayvago/card-portrait-360x640.webp",
+      "tr": "/games/sea-battle/ayvago/card-portrait-tr-360x640.webp"
+    },
+    "cardPortrait2x": {
+      "en": "/games/sea-battle/ayvago/card-portrait-720x1280.webp",
+      "tr": "/games/sea-battle/ayvago/card-portrait-tr-720x1280.webp"
+    },
     "logo": {
       "en": "/games/sea-battle/ayvago/logo-en.png",
       "tr": "/games/sea-battle/ayvago/logo-tr.png"
     }
   },
-  "version": "1.1.1"
+  "version": "1.2.0"
 }

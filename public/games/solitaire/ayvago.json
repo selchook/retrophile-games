@@ -20,7 +20,7 @@
     "retro"
   ],
   "entry": "https://ayvago-games-nine.vercel.app/games/solitaire/",
-  "orientation": "portrait",
+  "orientation": "any",
   "input": [
     "touch",
     "keyboard",
@@ -60,10 +60,18 @@
       "en": "/games/solitaire/ayvago/card-1280x720.webp",
       "tr": "/games/solitaire/ayvago/card-tr-1280x720.webp"
     },
+    "cardPortrait": {
+      "en": "/games/solitaire/ayvago/card-portrait-360x640.webp",
+      "tr": "/games/solitaire/ayvago/card-portrait-tr-360x640.webp"
+    },
+    "cardPortrait2x": {
+      "en": "/games/solitaire/ayvago/card-portrait-720x1280.webp",
+      "tr": "/games/solitaire/ayvago/card-portrait-tr-720x1280.webp"
+    },
     "logo": {
       "en": "/games/solitaire/ayvago/logo-en.png",
       "tr": "/games/solitaire/ayvago/logo-tr.png"
     }
   },
-  "version": "1.1.1"
+  "version": "1.2.0"
 }

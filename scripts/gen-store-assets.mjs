@@ -290,6 +290,24 @@ const CARD = {
       await new Promise((r) => setTimeout(r, 1200));
     }`,
   },
+  // Solitaire's cards show a deal well under way instead of the opening layout: the stage plays the
+  // game's own best useful move (the hint's choice) or draws, through its own move path, until
+  // cards are on the foundations and columns have opened, then lets the last cards land.
+  solitaire: {
+    stage: `async () => {
+      const p = window.__ayvago.game.scene.getScene('Play');
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      for (let i = 0; i < 90 && !p.isOver && !p.finished; i++) {
+        while (p.busy) await sleep(40);
+        const m = p.usefulMoves()[0];
+        if (m) p.doMove(m); else if (p.canDraw()) p.clickStock(); else break;
+        await sleep(90);
+        const home = p.piles.slice(2, 6).reduce((n, a) => n + a.length, 0);
+        if (home >= 9 && i > 40) break;
+      }
+      await sleep(900);
+    }`,
+  },
   // Turkish Draughts' cards show a game well under way: the stage plays the player's moves
   // through the game's own move path (a capture when one is due, else any legal move) against the
   // first rival until 18 plies are on the board, then leaves the player to move (green rings on

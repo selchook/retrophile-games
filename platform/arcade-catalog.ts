@@ -1505,9 +1505,10 @@ export const ARCADE_GAMES: SeedGame[] = [
     category: 'card',
     categories: ['card', 'puzzle', 'casual'],
     tags: ['solitaire', 'retro'],
-    orientation: 'portrait',
+    orientation: 'any',
     input: ['touch', 'keyboard', 'mouse'],
-    version: '1.1.1',
+    version: '1.2.0',
+    portraitCards: true,
   }),
   arcadeGame({
     slug: 'space-blaster',

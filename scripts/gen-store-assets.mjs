@@ -281,6 +281,27 @@ const CARD = {
       await wait(700);
     }`,
   },
+  // Backgammon's cards show a game well under way instead of the opening position: once the
+  // player's dice are down, the stage sets a middle-game position (both sides with built points
+  // and a blot), lets the game work out the legal moves from it and picks up a checker, so the
+  // green and cyan targets glow.
+  backgammon: {
+    stage: `async () => {
+      const p = window.__ayvago.game.scene.getScene('Play');
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      for (let i = 0; i < 80 && p.state !== 'move'; i++) await sleep(200);
+      const a = new Array(26).fill(0), b = new Array(26).fill(0);
+      a[24] = 1; a[13] = 4; a[8] = 2; a[6] = 4; a[5] = 2; a[4] = 2;
+      b[13] = 3; b[8] = 3; b[6] = 4; b[4] = 2; b[3] = 2; b[22] = 1;
+      p.pos = { p: p.mine === 0 ? [a, b] : [b, a] };
+      p.history = [];
+      p.sync(0);
+      p.startPick();
+      await sleep(300);
+      if (p.state === 'move') p.act();
+      await sleep(700);
+    }`,
+  },
   // Lights Out's cards show a 5 x 5 board of a later level instead of the first 3 x 3 one: the
   // stage builds level 6 through the game's own level setup and lets its bulbs pop in.
   'lights-out': {

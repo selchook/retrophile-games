@@ -1,4 +1,4 @@
-// Backgammon: a match to 5 points (games/backgammon/PlayScene.ts gameWon -> endGame at :999).
+// Backgammon: a match to 5 points (games/backgammon/PlayScene.ts gameWon -> endGame at :1056).
 // Each case sets a 4-point match lead and a bear-off race one checker from the end, then the last
 // checker is borne off by real play: the player's own key presses (win) or the CPU's own turn (lose).
 

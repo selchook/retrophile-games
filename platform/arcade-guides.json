@@ -660,8 +660,8 @@
           "tr": "← → ya da A / D taş veya hedef seçer; Boşluk, Enter ya da ↑ taşı alır, bırakır ve hamleyi onaylar; ↓ seçimi bırakır, X ya da Backspace geri alır, C hızlı sohbeti açar. Tek kişilik maçta Esc ya da P duraklatır."
         },
         "touch": {
-          "en": "Tap the checker, then where it goes; tapping the selected checker again sends it to its first target. UNDO and DONE sit on the right-hand panel.",
-          "tr": "Önce taşa, sonra gideceği yere dokun; seçili taşa yeniden dokunursan ilk hedefine gider. GERİ AL ve TAMAM sağdaki panelde."
+          "en": "Tap the checker, then where it goes; tapping the selected checker again sends it to its first target. UNDO (an arrow back) and DONE (a check mark) are the round buttons on the right-hand panel, or under the board on a phone.",
+          "tr": "Önce taşa, sonra gideceği yere dokun; seçili taşa yeniden dokunursan ilk hedefine gider. GERİ AL (geri ok) ve TAMAM (onay işareti) sağdaki paneldeki yuvarlak düğmeler; telefonda tahtanın altındalar."
         },
         "mouse": {
           "en": "Click a checker and then its target, and use the panel buttons to undo or finish the turn.",

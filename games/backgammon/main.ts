@@ -1,6 +1,8 @@
-import { launch, kenney, loadAudio, loadSfx, loadCharacter, loadQuickChat, rng, CHARACTER_IDS, type GameMeta } from '@core';
+import { launch, kenney, loadAudio, loadSfx, loadCharacter, loadQuickChat, CHARACTER_IDS, type GameMeta } from '@core';
 import meta from './game.json';
-import { PlayScene, drawBoard, pointX, checkerSize, G } from './PlayScene';
+import { PlayScene } from './PlayScene';
+import { DemoTable } from './board';
+import { TAVLA_THEME } from './theme';
 
 launch({
   meta: meta as GameMeta,
@@ -33,22 +35,21 @@ launch({
     for (const id of CHARACTER_IDS) loadCharacter(l, { id, prefix: `ch-${id}`, poses: ['front'] });
     loadQuickChat(l);
   },
+  // the live backdrop: two computer players on the real board (board.ts DemoTable), opening on a
+  // game under way; the dice roll and every turn plays checker by checker with the game's own AI,
+  // and a finished game starts over. It sits in a layer under the theme's vignette (depth -100).
   menuDecor(scene) {
-    const { width, height } = scene.scale;
-    // the board in the opening position, dimmed behind the menu
-    drawBoard(scene, false);
-    const start: Array<[number, number, string]> = [[24, 2, 'bg-w'], [13, 5, 'bg-w'], [8, 3, 'bg-w'], [6, 5, 'bg-w'], [1, 2, 'bg-b'], [12, 5, 'bg-b'], [17, 3, 'bg-b'], [19, 5, 'bg-b']];
-    for (const [v, n, key] of start) for (let k = 0; k < n; k++) {
-      const top = v >= 13, y = top ? G.IY0 + 32 + k * 52 : G.IY1 - 32 - k * 52;
-      checkerSize(scene.add.image(pointX(v), y, key));
-    }
-    scene.add.rectangle(0, 0, width, height, 0x0e0d12, 0.72).setOrigin(0);
-    // two dice tumbling beside the footer
-    const y = height * 0.9;
-    const d1 = scene.add.image(width * 0.3, y, `die-white-${rng.int(1, 6)}`).setDisplaySize(66, 66).setAngle(-12);
-    const d2 = scene.add.image(width * 0.7, y, `die-red-${rng.int(1, 6)}`).setDisplaySize(66, 66).setAngle(10);
-    scene.tweens.add({ targets: [d1, d2], angle: '+=360', duration: 2600, repeat: -1, ease: 'Cubic.easeInOut', repeatDelay: 900 });
+    new DemoTable(scene, scene.add.layer().setDepth(-100));
   },
+  menuTheme: TAVLA_THEME,
+  // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
+  keyHelp: [
+    { keys: ['Left Right', 'A D'], label: 'kh_pick' },
+    { keys: ['Space', 'Enter'], label: 'kh_play' },
+    { keys: ['Down'], label: 'kh_back' },
+    { keys: ['X', 'U'], label: 'kh_undo' },
+    { keys: ['Esc'], label: 'kh_pause' },
+  ],
   scenes: [PlayScene],
   strings: {
     tr: {
@@ -58,6 +59,7 @@ launch({
       d0: 'Acemi', d1: 'Heveskâr', d2: 'Kahveci', d3: 'Usta', d4: 'Tavla Üstadı',
       openRoll: 'İLK ZAR', openTie: 'BERABERE, TEKRAR!', youStart: 'SEN BAŞLIYORSUN!', theyStart: 'RAKİP BAŞLIYOR',
       gameNo: '{n}. OYUN', pipsLabel: 'PİP', cpuName: 'Bilgisayar',
+      kh_pick: 'Taş veya hedef seç', kh_play: 'Al · koy · onayla', kh_back: 'Taşı bırak', kh_undo: 'Geri al',
       stPoints: 'Maç puanı', stGames: 'Kazanılan oyun', stGammons: 'Mars', stHits: 'Kırma', stPips: 'Pip', stOff: 'Toplanan taş',
     },
     en: {
@@ -67,6 +69,7 @@ launch({
       d0: 'Rookie', d1: 'Amateur', d2: 'Café Regular', d3: 'Pro', d4: 'Grandmaster',
       openRoll: 'OPENING ROLL', openTie: 'A TIE, ROLL AGAIN!', youStart: 'YOU GO FIRST!', theyStart: 'CPU GOES FIRST',
       gameNo: 'GAME {n}', pipsLabel: 'PIPS', cpuName: 'Computer',
+      kh_pick: 'Pick a checker or target', kh_play: 'Pick up · place · confirm', kh_back: 'Put it back', kh_undo: 'Undo',
       stPoints: 'Match points', stGames: 'Games won', stGammons: 'Gammons', stHits: 'Hits', stPips: 'Pips', stOff: 'Borne off',
     },
   },

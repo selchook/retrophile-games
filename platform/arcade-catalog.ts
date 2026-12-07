@@ -199,10 +199,11 @@ export const ARCADE_GAMES: SeedGame[] = [
     category: 'strategy',
     categories: ['strategy', 'casual'],
     tags: ['multiplayer', 'backgammon', 'retro'],
-    orientation: 'landscape',
+    orientation: 'any',
     input: ['touch', 'keyboard', 'mouse'],
-    version: '1.4.3',
+    version: '1.5.0',
     addedAt: '2026-10-30',
+    portraitCards: true,
     multiplayer: 2,
   }),
   arcadeGame({

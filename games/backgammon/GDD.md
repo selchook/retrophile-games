@@ -2,7 +2,7 @@
 slug: backgammon
 title: { en: Backgammon, tr: Tavla }
 engine: phaser
-orientation: landscape
+orientation: adaptive
 structure: match
 modes: [vs-ai, online-2p]
 win: Reach 5 match points first (a game is 1 point, a gammon / mars 2).
@@ -39,13 +39,18 @@ opponent bears off any (a gammon, "mars", worth 2). Over many matches: a higher 
 ## Controls
 
 - **Touch / mouse:** tap a checker, then its target; tapping the selected checker again sends it to its
-  first target. UNDO and DONE sit on the right-hand panel; a chat button top-left; tapping a player
-  card opens their stats (`games/backgammon/PlayScene.ts:187`–`198`).
-- **Keyboard** (`PlayScene.ts:199`–`206`): ← → or A / D cycle checkers or targets; Space, Enter, ↑, W
+  first target (`games/backgammon/PlayScene.ts:160`). UNDO and DONE are round touch faces with the
+  game's own icons (an arrow back, a check mark), dimmed while they cannot be used: on the right-hand
+  panel in landscape, under the board in portrait (`panelButton`, `PlayScene.ts:281-288`); a chat button
+  top-left; tapping a name in the pill or a pip count opens that player's card
+  (`PlayScene.ts:145`, `:236`, `:262`).
+- **Keyboard** (`PlayScene.ts:161-169`): ← → or A / D cycle checkers or targets; Space, Enter, ↑, W
   or Z pick up, put down and confirm; ↓ or S deselect; X, Backspace or U undo; Tab or I opens the
-  player card; C opens quick chat. Esc or P pauses solo; online has no pause.
+  player card; C opens quick chat. Esc or P pauses solo; online has no pause. The main keys are listed
+  in `keyHelp` (`main.ts`: the menu's HOW TO PLAY box and the pause strip) and shown once on desktop
+  when play first starts (`showKeyHelp`).
 - A turn with no legal move shows NO MOVES and passes after 1.3 s; a turn that bears off the last
-  checker confirms itself (`PlayScene.ts:693`–`703`).
+  checker confirms itself (`PlayScene.ts:694-705`).
 
 ## Rules and mechanics
 
@@ -63,7 +68,7 @@ All rules are pure functions in `games/backgammon/rules.ts`:
   triple backgammon and no doubling cube (`result`, `rules.ts:152`).
 - **First game:** solo, an opening roll of one die each decides who starts (ties roll again); the
   starter then rolls fresh. Online, the core's round starter (`net.starter`) begins with no opening
-  roll. After each game, its winner opens the next (`PlayScene.ts:1057`–`1063`).
+  roll. After each game, its winner opens the next (`PlayScene.ts:1059-1065`).
 - **The computer** (`chooseTurn`, `rules.ts`): enumerates every distinct end position of its turn,
   takes a winning one if there is one, otherwise the best heuristic value (pip race and checkers off;
   with contact: made points weighted toward the home board, primes, enemy checkers on the bar, own bar
@@ -72,20 +77,21 @@ All rules are pure functions in `games/backgammon/rules.ts`:
   (`LEVELS`, `rules.ts`). It climbs one step after every game the player wins and never drops. **Easy**
   stops at Amateur (`EASY_TOP = 1`) and adds 8 noise; Easy matches are not ranked.
 - **Online:** the mover rolls and sends the dice, then sends the whole turn as steps; the receiver
-  checks it with `playTurn` and ignores an invalid turn (`PlayScene.ts:628`). Quick chat with house
+  checks it with `playTurn` and ignores an invalid turn (`PlayScene.ts:630`). Quick chat with house
   phrases both ways; solo, the computer "says" a few lines (hello, hits, slow play after 25 s).
-- **Online turn clock** (`TurnClock`, `src/core/turn-clock.ts`; set up at `PlayScene.ts:190`): each
+- **Online turn clock** (`TurnClock`, `src/core/turn-clock.ts`; set up at `PlayScene.ts:152`): each
   turn (the roll plus every checker move, doubles' four included, until DONE) has 60 s, or the
   table's seconds per turn at a platform table (`net.table.turnSeconds`, protocol 2.7). It shows on
-  both screens as a bar and seconds in a chip in the top-right corner beside the scoreboard pill
+  both screens as a bar and seconds in a chip in the top-right corner (beside the scoreboard pill in
+  landscape, above it in portrait)
   (it ticks in the last 5 s of the player's own turn). It starts when a turn begins on both screens
-  (`beginTurn`, `PlayScene.ts:553`); the waiting screen starts it again when the mover's dice arrive
-  (`PlayScene.ts:616`), so it never counts ahead of the mover's own clock. It runs on through the
+  (`beginTurn`, `PlayScene.ts:543`); the waiting screen starts it again when the mover's dice arrive
+  (`PlayScene.ts:618`), so it never counts ahead of the mover's own clock. It runs on through the
   player's own checker moves and undo, and holds once the turn is sent or arrives, and when a game
-  is decided (`PlayScene.ts:639`, `978`, `989`, `1013`). A turn with no legal move passes by itself
+  is decided (`PlayScene.ts:641`, `980`, `991`, `1015`). A turn with no legal move passes by itself
   after 1.3 s as before. When it runs out on the mover's own screen, their game plays the rest of
   the turn with random legal steps (all the dice that can be used, the larger die when only one
-  can) and confirms it, which sends it like any turn (`autoTurn`, `PlayScene.ts:923`); if a checker
+  can) and confirms it, which sends it like any turn (`autoTurn`, `PlayScene.ts:925`); if a checker
   is still landing it tries again 0.3 s later, never past that turn. The waiting screen lets the
   clock run on; 10 s after it ran out with no turn (the other game is not running, e.g. a frozen
   background tab) the waiting player wins (see How a round ends).
@@ -94,11 +100,11 @@ All rules are pure functions in `games/backgammon/rules.ts`:
 
 - **Win / loss:** when either side reaches 5 match points, `gameWon` calls
   `this.endGame({ win: matchWin, title: matchWin ? t('youWin') : t('youLose'), delay: 3200 })` at
-  `games/backgammon/PlayScene.ts:1054` ("YOU WIN!" with `win: true`, or "YOU LOSE"). The same line
+  `games/backgammon/PlayScene.ts:1056` ("YOU WIN!" with `win: true`, or "YOU LOSE"). The same line
   serves solo and online. Reachable by winning 3–5 games.
 - **Online, opponent left:** at a two-seat platform table, `onSeatLeave` ends the match as a win for
   the one who stayed: `this.endGame({ win: true, title: t('peerLeft'), delay: 300 })` at
-  `PlayScene.ts:249`; in an old-style room the core does the same at `src/core/ArcadeScene.ts:95`.
+  `PlayScene.ts:211`; in an old-style room the core does the same at `src/core/ArcadeScene.ts:95`.
 - **Online, opponent timed out:** no turn comes `PEER_GRACE` (10 s) after the opponent's turn clock
   ran out: the waiting screen's `TurnClock` calls the core's `claimTimeout()`
   (`src/core/ArcadeScene.ts:221`), which sends `__timeout` and ends the match with `win: true` and
@@ -118,9 +124,9 @@ All rules are pure functions in `games/backgammon/rules.ts`:
 ## Scoring and records
 
 - During play: +10 per hit and +2 per checker borne off by the player; UNDO takes them back
-  (`stepPoints`, `PlayScene.ts:1083`).
+  (`stepPoints`, `PlayScene.ts:1085`).
 - Per game won: +100 × points (+50 more for a gammon: 250).
-- Match won: +300 + 50 × (my points − theirs) (`PlayScene.ts:1047`).
+- Match won: +300 + 50 × (my points − theirs) (`PlayScene.ts:1049`).
 - A lost match keeps the points earned on the way. The total goes to GHA_END; higher is better.
 
 ## Modes
@@ -132,7 +138,8 @@ All rules are pure functions in `games/backgammon/rules.ts`:
 
 ## Content
 
-One board and rule set; five rival levels. Board, checkers and dice are painted in code (`art.ts`).
+One board and rule set; five rival levels. Board, checkers and dice are painted in code (`art.ts`); the board's
+geometry in both shapes and the checker slots are in `board.ts`.
 
 ## Session length
 
@@ -142,12 +149,27 @@ about 15–30 minutes.
 
 ## Presentation
 
-2D, modern style, fixed landscape (1280×720). A wooden board, checkers and dice painted in code; Kenney
-game-icons for UNDO and DONE; player cards with the platform characters' front poses (the player's own
-character, the peer's or a random one for the computer) and per-side stats (match points, games, gammons,
-hits, pips, borne off). Juice: dice tumbles, sliding checkers, hit bursts and shakes, banners for
-games and the match, confetti bursts, pulsing match dots. Sounds: Kenney `sfx-casino` (dice, chips) and
-`sfx-impact` (wood), `oga/junkala-sfx` (menu, blips, power-up, fanfare, negative).
+2D, modern style. **Adaptive** (`game.json`, since 1.5): landscape 1280×720 on desktops and tablets
+(the board on the left, a panel on the right with the match, both pip counts, the score, UNDO and
+DONE; the scoreboard pill across the top) and portrait 720×1280 on phones (the same board with all 24
+points across the width, 48 px points and 42 px checkers; the pill on a row of its own under the chat
+and pause buttons; a walnut plaque under the board with my pips, the match and score, the opponent's
+pips, and UNDO and DONE under it in the thumb's reach). Both geometries are in `board.ts` (`LAND`,
+`PORT`, `setGeometry`), and the Play scene and the menu draw through them. A wooden board, checkers and
+dice painted in code; Kenney game-icons on the UNDO and DONE touch faces; player cards with the
+platform characters' front poses (the player's own character, the peer's or a random one for the
+computer) and per-side stats (match points, games, gammons, hits, pips, borne off). Juice: dice
+tumbles, sliding checkers, hit bursts and shakes, banners for games and the match, confetti bursts,
+pulsing match dots. Sounds: Kenney `sfx-casino` (dice, chips) and `sfx-impact` (wood), `oga/junkala-sfx`
+(menu, blips, power-up, fanfare, negative).
+
+**Menu (1.5).** Its own theme (`theme.ts`, `TAVLA_THEME`): a mother-of-pearl tavla box, Berkshire Swash
+in brass over şeşbeş (a six and a five) rolled in front of an ivory and an ebony checker, walnut
+buttons with a pearl inlay (PLAY in the red of the points), checker knobs, a walnut band of pearl
+lozenges round the screen with a pearl eight-pointed star at each corner, and the how-to on the board's
+green felt in a walnut frame. Behind it two computer players play the real board (`DemoTable`,
+`board.ts`): it opens on a game under way, rolls the dice, plays every turn checker by checker with the
+game's own AI, and starts over when a game ends.
 
 ## Open questions and issues
 

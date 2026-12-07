@@ -158,7 +158,7 @@ function rankText(c: Ctx, rank: number, x: number, y: number, size: number): voi
   (c as Ctx & { letterSpacing?: string }).letterSpacing = '0px';
 }
 
-function drawFace(c: Ctx, suit: number, rank: number): void {
+export function drawFace(c: Ctx, suit: number, rank: number): void {
   cardBase(c);
   const col = suitColor(suit);
   c.fillStyle = col;
@@ -205,7 +205,7 @@ function drawFace(c: Ctx, suit: number, rank: number): void {
   }
 }
 
-function drawBack(c: Ctx): void {
+export function drawBack(c: Ctx): void {
   rr(c, 0.5, 0.5, CW - 1, CH - 1, R);
   c.fillStyle = '#fbf7ee';
   c.fill();
@@ -324,9 +324,13 @@ export function makeArt(scene: Phaser.Scene): void {
   stockSlot('sol-slot-x', false);
 }
 
-/** The felt table: a lit green gradient, fine noise, a vignette and a dark tray for the buttons. */
-export function makeFelt(scene: Phaser.Scene, w: number, h: number, trayY: number): string {
-  return make(scene, FELT, w, h, (c) => {
+/**
+ * The felt table: a lit green gradient, fine noise, a vignette and a dark tray for the buttons
+ * (portrait; `trayY` at or past the bottom: none). `rosette` is the centre of the faint rosette
+ * (default: the middle, two thirds of the way down to the tray). One texture per size.
+ */
+export function makeFelt(scene: Phaser.Scene, w: number, h: number, trayY: number, rosette?: [number, number]): string {
+  return make(scene, `${FELT}-${w}x${h}`, w, h, (c) => {
     const g = c.createRadialGradient(w / 2, h * 0.42, 40, w / 2, h * 0.45, h * 0.75);
     g.addColorStop(0, '#2b8f5a');
     g.addColorStop(0.45, '#1a6d42');
@@ -353,7 +357,7 @@ export function makeFelt(scene: Phaser.Scene, w: number, h: number, trayY: numbe
     c.fillStyle = v;
     c.fillRect(0, 0, w, h);
     // a faint rosette in the middle of the table: two rings and the four suits
-    const ox = w / 2, oy = trayY * 0.69;
+    const [ox, oy] = rosette ?? [w / 2, trayY * 0.69];
     c.strokeStyle = 'rgba(255,240,200,0.07)';
     c.lineWidth = 3;
     c.beginPath(); c.ellipse(ox, oy, 200, 168, 0, 0, Math.PI * 2); c.stroke();
@@ -372,9 +376,10 @@ export function makeFelt(scene: Phaser.Scene, w: number, h: number, trayY: numbe
     c.setLineDash([10, 7]);
     c.strokeStyle = 'rgba(255,230,170,0.16)';
     c.lineWidth = 2;
-    rr(c, 8, 8, w - 16, trayY - 18, 26);
+    rr(c, 8, 8, w - 16, Math.min(trayY, h) - 18, 26);
     c.stroke();
     c.setLineDash([]);
+    if (trayY >= h) return;
     // the button tray at the bottom
     const t = c.createLinearGradient(0, trayY, 0, h);
     t.addColorStop(0, 'rgba(4,24,14,0.55)');

@@ -119,10 +119,11 @@ function hinge(c: Ctx, x: number, y: number): void {
   }
 }
 
-/** The whole board (frame, felt, points, bar, trays and point numbers) as one 1280x720 texture. */
+/** The whole board (frame, felt, points, bar, trays and point numbers) as one screen-sized texture (1280x720 or 720x1280). */
 export function makeBoard(scene: Phaser.Scene, G: BoardGeometry, pointX: (v: number) => number, numbers: boolean): string {
-  const key = numbers ? 'tv-board' : 'tv-board-plain';
-  return make(scene, key, 1280, 720, (c) => {
+  const { width, height } = scene.scale;
+  const key = `${numbers ? 'tv-board' : 'tv-board-plain'}-${width}x${height}`;
+  return make(scene, key, width, height, (c) => {
     const x0 = G.FX0, y0 = G.FY0, w = G.TRAY1 + 18 - G.FX0, h = G.FY1 - G.FY0;
     // drop shadow
     c.save();

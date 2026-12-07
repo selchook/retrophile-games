@@ -2,60 +2,37 @@ import Phaser from 'phaser';
 import {
   ArcadeScene, TurnClock, burst, shake, flash, popup, txt, t, rng, net, currentGame,
   quickChat, isModalOpen, openPlayerCard, isPlayerCardOpen, portraitKey, lifetimeRows, recordMatch,
-  playerCharacter, peerCharacter, otherCharacters, isCharacterId, isEasy, hudChip,
+  playerCharacter, peerCharacter, otherCharacters, isCharacterId, isEasy, hudChip, showKeyHelp, isLandscape, TouchFace,
   type QuickChat, type CharacterId,
 } from '@core';
 import {
   BAR, OFF, LEVELS, EASY_TOP, EASY_NOISE, initial, apply, legalSteps, rollDice, diceList, removeDie, playTurn, result, chooseTurn, pips, other,
   type Pos, type Side, type Step,
 } from './rules';
-import { makeArt, makeBoard, CK_FILL, DIE_FILL } from './art';
+import { G, pointX, isTop, drawBoard, checkerSize, dieSize, slotAt } from './board';
 
-// Board geometry (1280 x 720). Points are drawn in the local player's own numbering: 1..6 bottom
-// right (home), 7..12 bottom left, 13..18 top left, 19..24 top right; the local player moves
-// counter-clockwise towards the bottom right and bears off into the tray on the right. Online,
-// the guest sees the board turned around, so both players move the same way on their screen.
-export const G = {
-  FX0: 30, FX1: 1050, FY0: 96, FY1: 704,
-  IX0: 48, IX1: 1032, IY0: 114, IY1: 686,
-  BAR0: 510, BAR1: 570, BARX: 540,
-  TRAY0: 1058, TRAY1: 1132, TRAYX: 1095,
-  PW: 77, TRI: 250, CK: 64, MIDY: 400,
-};
+// The board's geometry, its drawing and the checker slots are in board.ts (shared with the menu's
+// live backdrop). Online, the guest sees the board turned around, so both players move the same
+// way on their screen.
+export { G, pointX, drawBoard, checkerSize };
 const MATCH = 5;
-/** Display sizes: the textures carry a soft shadow around the piece. */
-const CKD = G.CK / CK_FILL;
-const DIED = 58 / DIE_FILL;
 const GOLD = 0xffd23f;
 const GREEN = 0x5dff7a;
 const CYAN = 0x3ee6ff;
 const THEM = 0x7fd8ff;
-/** The scoreboard pill at the top (Tito's Tank style): names, match dots, game and turn. */
-const HUD = { x: 640, y: 36, w: 860, h: 58 };
-/** Each side's half of the pill (name and dots) and the room left for the middle label. */
-const SIDE_W = 336;
-const MID_W = 176;
+/**
+ * The scoreboard pill (Tito's Tank style): names, match dots, game and turn. Landscape: across the
+ * top between the chat button and the pause button; portrait: a row of its own under them. `side`
+ * is each side's half (name and dots), `mid` the room left for the middle label.
+ */
+const HUD = { x: 640, y: 36, w: 860, h: 58, side: 336, mid: 176, name: 150, dot0: 232, dotGap: 22, dotR: 7 };
+function hudLayout(): void {
+  Object.assign(HUD, isLandscape()
+    ? { x: 640, y: 36, w: 860, h: 58, side: 336, mid: 176, name: 150, dot0: 232, dotGap: 22, dotR: 7 }
+    : { x: 360, y: 132, w: 700, h: 58, side: 262, mid: 160, name: 96, dot0: 172, dotGap: 18, dotR: 6 });
+}
 /** Solo: after this long on a turn the CPU may ask the player to hurry. */
 const SLOW_MS = 25000;
-
-export function pointX(v: number): number {
-  if (v <= 6) return G.IX1 - (v - 0.5) * G.PW;
-  if (v <= 12) return G.BAR0 - (v - 6.5) * G.PW;
-  if (v <= 18) return G.IX0 + (v - 12.5) * G.PW;
-  return G.BAR1 + (v - 18.5) * G.PW;
-}
-const isTop = (v: number) => v >= 13;
-
-/** The painted board (walnut box, felt, inlaid points, bar with hinges, trays, numbers). */
-export function drawBoard(scene: Phaser.Scene, numbers = true): void {
-  makeArt(scene);
-  scene.add.image(0, 0, makeBoard(scene, G, pointX, numbers)).setOrigin(0).setDepth(0);
-}
-
-/** Size a checker sprite (its texture has room for a shadow). */
-export function checkerSize(img: Phaser.GameObjects.Image): Phaser.GameObjects.Image {
-  return img.setDisplaySize(CKD, CKD);
-}
 
 type State = 'wait' | 'move' | 'done' | 'ai' | 'remote' | 'busy';
 type Wire = [number, number, number];
@@ -87,8 +64,8 @@ export class PlayScene extends ArcadeScene {
   private dotsThem: Phaser.GameObjects.Arc[] = [];
   private status!: Phaser.GameObjects.Text;
   private diceImgs: Phaser.GameObjects.Image[] = [];
-  private undoBtn!: Phaser.GameObjects.Container;
-  private doneBtn!: Phaser.GameObjects.Container;
+  private undoBtn!: TouchFace;
+  private doneBtn!: TouchFace;
   private ptsMe!: Phaser.GameObjects.Text;
   private ptsThem!: Phaser.GameObjects.Text;
   private pipMe!: Phaser.GameObjects.Text;
@@ -114,6 +91,8 @@ export class PlayScene extends ArcadeScene {
   private looks: [CharacterId, CharacterId] = ['adventurer', 'explorer'];
   private turnAt = 0;
   private slowSaid = false;
+  /** Where the turn glow sits behind my pips and the opponent's. */
+  private glowPos: [[number, number], [number, number]] = [[0, 0], [0, 0]];
   private clock!: TurnClock;          // online: 60 s a turn, or the table's seconds (src/core/turn-clock.ts)
 
   createGame(): void {
@@ -129,6 +108,7 @@ export class PlayScene extends ArcadeScene {
     this.turnNo = 0; this.inbox = []; this.remoteRoll = null; this.rolling = false;
     this.cameras.main.setBackgroundColor('#160d07');
     drawBoard(this);
+    hudLayout();
     this.hl = this.add.graphics().setDepth(5);
     this.hlTop = this.add.graphics().setDepth(12);
     this.tweens.add({ targets: [this.hl], alpha: { from: 1, to: 0.55 }, duration: 650, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
@@ -147,6 +127,7 @@ export class PlayScene extends ArcadeScene {
     // the scoreboard pill, a HUD chip: my name and dots left, the opponent right, game and turn in
     // the middle; the side to play is lit on top of it
     hudChip(this, HUD.x, HUD.y, { align: 'center', height: HUD.h, minWidth: HUD.w, depth: 29 });
+    const land = isLandscape();
     this.hudG = this.add.graphics().setDepth(30);
     const L = HUD.x - HUD.w / 2, R = HUD.x + HUD.w / 2;
     this.add.image(L + 34, HUD.y, this.tex(this.mine)).setDisplaySize(34, 34).setDepth(31);
@@ -154,46 +135,27 @@ export class PlayScene extends ArcadeScene {
     this.add.image(R - 34, HUD.y, this.tex(other(this.mine))).setDisplaySize(34, 34).setDepth(31);
     this.nameThem = txt(this, R - 60, HUD.y, '', { title: true, size: 26, color: '#7fd8ff' }).setOrigin(1, 0.5).setDepth(31);
     for (let i = 0; i < MATCH; i++) {
-      this.dotsMe.push(this.add.circle(L + 232 + i * 22, HUD.y, 7, 0xffffff, 0.18).setDepth(31));
-      this.dotsThem.push(this.add.circle(R - 232 - i * 22, HUD.y, 7, 0xffffff, 0.18).setDepth(31));
+      this.dotsMe.push(this.add.circle(L + HUD.dot0 + i * HUD.dotGap, HUD.y, HUD.dotR, 0xffffff, 0.18).setDepth(31));
+      this.dotsThem.push(this.add.circle(R - HUD.dot0 - i * HUD.dotGap, HUD.y, HUD.dotR, 0xffffff, 0.18).setDepth(31));
     }
     this.gameText = txt(this, HUD.x, HUD.y - 13, '', { size: 16, color: '#b9c2dc', strokeThickness: 0 }).setDepth(31);
     this.status = txt(this, HUD.x, HUD.y + 11, '', { title: true, size: 20, color: '#ffd23f' }).setDepth(31);
-    for (const [x, side] of [[L + SIDE_W / 2, this.mine], [R - SIDE_W / 2, other(this.mine)]] as const) {
-      const z = this.add.zone(x, HUD.y, SIDE_W, HUD.h).setInteractive({ useHandCursor: true }).setDepth(32);
+    for (const [x, side] of [[L + HUD.side / 2, this.mine], [R - HUD.side / 2, other(this.mine)]] as const) {
+      const z = this.add.zone(x, HUD.y, HUD.side, HUD.h).setInteractive({ useHandCursor: true }).setDepth(32);
       z.on('pointerup', () => this.openCard(side));
     }
 
-    // right panel: the race (pips), the score, undo and done
-    const px = 1210;
-    const plaque = this.add.graphics();
-    plaque.fillStyle(0x000000, 0.45).fillRoundedRect(px - 62, 124, 124, 300, 16);
-    plaque.fillStyle(0x3a1e0b, 1).fillRoundedRect(px - 64, 120, 124, 300, 16);
-    plaque.lineStyle(2, 0xf0c98f, 0.35).strokeRoundedRect(px - 63, 121, 122, 298, 15);
-    this.rowGlow = this.add.image(px, 210, 'tv-glow').setDisplaySize(170, 110).setTint(GOLD).setAlpha(0);
-    this.tweens.add({ targets: this.rowGlow, scale: { from: this.rowGlow.scale * 0.92, to: this.rowGlow.scale * 1.05 }, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    txt(this, px, 146, t('matchTo', { n: MATCH }), { title: true, size: 13, color: '#f0c98f', wrap: 150 });
-    this.add.image(px - 36, 186, this.tex(this.mine)).setDisplaySize(30, 30);
-    txt(this, px + 14, 186, t('pipsLabel'), { size: 18, color: '#d9b48a' }).setOrigin(0.5);
-    this.ptsMe = txt(this, px, 224, '', { title: true, size: 30, color: '#ffd23f' });
-    this.add.image(px - 36, 276, this.tex(other(this.mine))).setDisplaySize(30, 30);
-    txt(this, px + 14, 276, t('pipsLabel'), { size: 18, color: '#d9b48a' }).setOrigin(0.5);
-    this.ptsThem = txt(this, px, 314, '', { title: true, size: 30, color: '#7fd8ff' });
-    this.pipMe = txt(this, px, 364, t('score'), { size: 17, color: '#d9b48a' });
-    this.scoreText = txt(this, px, 392, '0', { title: true, size: 22, color: '#ffffff' });
-    this.pipThem = this.pipMe;
-    for (const [y, side] of [[230, this.mine], [300, other(this.mine)]] as const) {
-      const z = this.add.zone(px, y, 124, 90).setInteractive({ useHandCursor: true });
-      z.on('pointerup', () => this.openCard(side));
-    }
+    // the panel: the race (pips), the score, undo and done (landscape: a column right of the board;
+    // portrait: a plaque under the board and the two buttons under it)
+    if (land) this.sidePanel(); else this.bottomPanel();
     // online: the turn clock in the top right corner, beside the pill (the pause button's place offline)
     this.clock = new TurnClock(this, {
-      x: 1176, y: HUD.y, barWidth: 96, seconds: net.table ? undefined : 60, tick: 'move', depth: 31,
+      x: land ? 1176 : 616, y: land ? HUD.y : 48, barWidth: 96, seconds: net.table ? undefined : 60, tick: 'move', depth: 31,
       onTimeout: () => this.autoTurn(this.turnNo),
     });
-    this.undoBtn = this.panelButton(px, 480, 'bg-undo', t('undo'), () => this.undo());
-    this.doneBtn = this.panelButton(px, 610, 'bg-ok', t('done'), () => this.confirm());
     this.setButtons();
+    // desktop: the keys, once per browser (under the board in portrait)
+    showKeyHelp(this, land ? { x: (G.FX0 + G.TRAY1 + 18) / 2, maxW: 900, bottom: 6 } : { bottom: 24 });
 
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => { if (!isModalOpen(this)) this.tapAt(p.x, p.y); });
     const kb = this.input.keyboard;
@@ -249,60 +211,99 @@ export class PlayScene extends ArcadeScene {
     if (!this.isOver) this.endGame({ win: true, title: t('peerLeft'), delay: 300 });
   }
 
-  private tex(side: Side): string { return side === 0 ? 'bg-w' : 'bg-b'; }
-
-  private panelButton(x: number, y: number, icon: string, label: string, onClick: () => void): Phaser.GameObjects.Container {
-    const c = this.add.container(x, y).setDepth(40);
-    const face = this.add.graphics();
-    const img = this.add.image(0, -14, icon).setDisplaySize(48, 48);
-    const lab = txt(this, 0, 30, label, { title: true, size: 15, color: '#ffffff', strokeThickness: 0, shadow: false });
-    c.add([face, img, lab]);
-    c.setSize(124, 110).setInteractive({ useHandCursor: true });
-    c.on('pointerdown', () => this.tweens.add({ targets: c, scale: 0.94, duration: 70 }));
-    const up = () => this.tweens.add({ targets: c, scale: 1, duration: 160, ease: 'Back.easeOut' });
-    c.on('pointerout', up);
-    c.on('pointerup', () => { up(); if (c.getData('on')) onClick(); });
-    c.setData('face', face);
-    return c;
+  /** Landscape: the panel right of the board (match, pips, score) with undo and done under it. */
+  private sidePanel(): void {
+    const px = 1210;
+    const plaque = this.add.graphics();
+    plaque.fillStyle(0x000000, 0.45).fillRoundedRect(px - 62, 124, 124, 300, 16);
+    plaque.fillStyle(0x3a1e0b, 1).fillRoundedRect(px - 64, 120, 124, 300, 16);
+    plaque.lineStyle(2, 0xf0c98f, 0.35).strokeRoundedRect(px - 63, 121, 122, 298, 15);
+    this.glowPos = [[px, 206], [px, 296]];
+    this.rowGlow = this.add.image(px, 210, 'tv-glow').setDisplaySize(170, 110).setTint(GOLD).setAlpha(0);
+    this.tweens.add({ targets: this.rowGlow, scale: { from: this.rowGlow.scale * 0.92, to: this.rowGlow.scale * 1.05 }, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    txt(this, px, 146, t('matchTo', { n: MATCH }), { title: true, size: 13, color: '#f0c98f', wrap: 150 });
+    this.add.image(px - 36, 186, this.tex(this.mine)).setDisplaySize(30, 30);
+    txt(this, px + 14, 186, t('pipsLabel'), { size: 18, color: '#d9b48a' }).setOrigin(0.5);
+    this.ptsMe = txt(this, px, 224, '', { title: true, size: 30, color: '#ffd23f' });
+    this.add.image(px - 36, 276, this.tex(other(this.mine))).setDisplaySize(30, 30);
+    txt(this, px + 14, 276, t('pipsLabel'), { size: 18, color: '#d9b48a' }).setOrigin(0.5);
+    this.ptsThem = txt(this, px, 314, '', { title: true, size: 30, color: '#7fd8ff' });
+    this.pipMe = txt(this, px, 364, t('score'), { size: 17, color: '#d9b48a' });
+    this.scoreText = txt(this, px, 392, '0', { title: true, size: 22, color: '#ffffff' });
+    this.pipThem = this.pipMe;
+    for (const [y, side] of [[230, this.mine], [300, other(this.mine)]] as const) {
+      const z = this.add.zone(px, y, 124, 90).setInteractive({ useHandCursor: true });
+      z.on('pointerup', () => this.openCard(side));
+    }
+    this.undoBtn = this.panelButton(px, 490, 54, 'bg-undo', 0x8a5428, () => this.undo());
+    this.doneBtn = this.panelButton(px, 620, 54, 'bg-ok', 0x2f9a48, () => this.confirm());
   }
 
-  private paintButton(b: Phaser.GameObjects.Container, color: number): void {
-    const g = b.getData('face') as Phaser.GameObjects.Graphics;
-    const lighter = Phaser.Display.Color.IntegerToColor(color).lighten(18).color;
-    g.clear();
-    g.fillStyle(0x000000, 0.45).fillRoundedRect(-62, -50, 124, 106, 18);
-    g.fillStyle(color, 1).fillRoundedRect(-62, -54, 124, 104, 18);
-    g.fillStyle(lighter, 0.45).fillRoundedRect(-56, -50, 112, 40, { tl: 14, tr: 14, bl: 6, br: 6 });
-    g.lineStyle(2, 0xffffff, 0.25).strokeRoundedRect(-62, -54, 124, 104, 18);
+  /**
+   * Portrait: a walnut plaque under the board with my pips (left), the match and score (middle) and
+   * the opponent's pips (right), and undo and done under it, within the thumb's reach.
+   */
+  private bottomPanel(): void {
+    const y0 = G.FY1 + 22, h = 132, x0 = 30, w = 660, mid = x0 + w / 2;
+    const plaque = this.add.graphics();
+    plaque.fillStyle(0x000000, 0.45).fillRoundedRect(x0 + 2, y0 + 4, w, h, 18);
+    plaque.fillStyle(0x3a1e0b, 1).fillRoundedRect(x0, y0, w, h, 18);
+    plaque.lineStyle(2, 0xf0c98f, 0.35).strokeRoundedRect(x0 + 1, y0 + 1, w - 2, h - 2, 17);
+    plaque.lineStyle(1.5, 0xf0c98f, 0.25).lineBetween(x0 + 210, y0 + 18, x0 + 210, y0 + h - 18).lineBetween(x0 + w - 210, y0 + 18, x0 + w - 210, y0 + h - 18);
+    const cy = y0 + h / 2;
+    const meX = x0 + 105, themX = x0 + w - 105;
+    this.glowPos = [[meX, cy], [themX, cy]];
+    this.rowGlow = this.add.image(meX, cy, 'tv-glow').setDisplaySize(220, 130).setTint(GOLD).setAlpha(0);
+    this.tweens.add({ targets: this.rowGlow, scale: { from: this.rowGlow.scale * 0.92, to: this.rowGlow.scale * 1.05 }, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    for (const [x, side] of [[meX, this.mine], [themX, other(this.mine)]] as const) {
+      this.add.image(x - 32, y0 + 36, this.tex(side)).setDisplaySize(32, 32);
+      txt(this, x + 16, y0 + 36, t('pipsLabel'), { size: 20, color: '#d9b48a' }).setOrigin(0.5);
+      const z = this.add.zone(x, cy, 200, h).setInteractive({ useHandCursor: true });
+      z.on('pointerup', () => this.openCard(side));
+    }
+    this.ptsMe = txt(this, meX, y0 + 88, '', { title: true, size: 36, color: '#ffd23f' });
+    this.ptsThem = txt(this, themX, y0 + 88, '', { title: true, size: 36, color: '#7fd8ff' });
+    txt(this, mid, y0 + 28, t('matchTo', { n: MATCH }), { title: true, size: 15, color: '#f0c98f', wrap: 220 });
+    this.pipMe = txt(this, mid, y0 + 62, t('score'), { size: 18, color: '#d9b48a' });
+    this.scoreText = txt(this, mid, y0 + 96, '0', { title: true, size: 28, color: '#ffffff' });
+    this.pipThem = this.pipMe;
+    const by = y0 + h + 100;
+    this.undoBtn = this.panelButton(mid - 150, by, 66, 'bg-undo', 0x8a5428, () => this.undo());
+    this.doneBtn = this.panelButton(mid + 150, by, 66, 'bg-ok', 0x2f9a48, () => this.confirm());
+  }
+
+  private tex(side: Side): string { return side === 0 ? 'bg-w' : 'bg-b'; }
+
+  /**
+   * UNDO and DONE: round touch faces (src/core/touch-button.ts) with the game's own icons, dimmed
+   * while they cannot be used; held while pressed, they act on release.
+   */
+  private panelButton(x: number, y: number, r: number, icon: string, color: number, onClick: () => void): TouchFace {
+    const b = new TouchFace(this, x, y, { texture: icon, color, radius: r, depth: 40 });
+    b.disc.setInteractive({ useHandCursor: true });
+    b.disc.on('pointerdown', () => b.setHeld(true));
+    b.disc.on('pointerout', () => b.setHeld(false));
+    b.disc.on('pointerup', () => { b.setHeld(false); if (b.root.getData('on')) onClick(); });
+    return b;
   }
 
   private setButtons(): void {
     const mineNow = this.turn === this.mine && (this.state === 'move' || this.state === 'done');
     const undo = mineNow && this.history.length > 0;
     const done = mineNow && this.state === 'done';
-    for (const [b, on, col] of [[this.undoBtn, undo, 0x8a5428], [this.doneBtn, done, 0x2f9a48]] as const) {
-      b.setData('on', on);
-      b.setAlpha(on ? 1 : 0.4);
-      this.paintButton(b, on ? col : 0x4a3020);
+    for (const [b, on] of [[this.undoBtn, undo], [this.doneBtn, done]] as const) {
+      b.root.setData('on', on);
+      b.setAvailable(on);
     }
-    this.tweens.killTweensOf(this.doneBtn);
-    this.doneBtn.setScale(1);
-    if (done) this.tweens.add({ targets: this.doneBtn, scale: 1.08, duration: 380, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    // DONE breathes while the turn waits to be confirmed
+    this.tweens.killTweensOf(this.doneBtn.root);
+    this.doneBtn.root.setScale(1);
+    if (done) this.tweens.add({ targets: this.doneBtn.root, scale: 1.1, duration: 380, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
   }
 
   // ---------------------------------------------------------------- layout
   private slot(side: Side, loc: number, k: number, n: number): { x: number; y: number } {
-    const me = side === this.mine;
-    if (loc === BAR) {
-      const sp = n <= 1 ? 0 : Math.min(40, 200 / (n - 1));
-      return { x: G.BARX, y: me ? G.MIDY + 56 + k * sp : G.MIDY - 56 - k * sp };
-    }
-    if (loc === OFF) return { x: G.TRAYX, y: me ? G.IY1 - 10 - k * 17 : G.IY0 + 10 + k * 17 };
-    const v = me ? loc : 25 - loc;
-    // stacks stay inside their half of the board: five checkers already close up a little
-    const sp = n <= 1 ? 0 : Math.min(G.CK, (G.MIDY - G.IY0 - 14 - G.CK) / (n - 1));
-    const y = isTop(v) ? G.IY0 + G.CK / 2 + k * sp : G.IY1 - G.CK / 2 - k * sp;
-    return { x: pointX(v), y };
+    return slotAt(this.mine, side, loc, k, n);
   }
 
   private makeChecker(side: Side): Phaser.GameObjects.Image {
@@ -331,7 +332,7 @@ export class PlayScene extends ArcadeScene {
           s.setDepth(far ? 60 : 10 + k * 0.1);
           if (ms <= 0) {
             s.setPosition(p.x, p.y);
-            if (off) s.setTexture(`bg-slab-${side ? 'b' : 'w'}`).setDisplaySize(58, 14);
+            if (off) s.setTexture(`bg-slab-${side ? 'b' : 'w'}`).setDisplaySize(G.SLABW, G.SLABH);
             return;
           }
           // the checker is lifted off the board: it grows a little on the way and lands
@@ -352,7 +353,7 @@ export class PlayScene extends ArcadeScene {
             onComplete: () => {
               s.setDepth(10 + k * 0.1);
               s.setPosition(p.x, p.y);
-              if (off) s.setTexture(`bg-slab-${side ? 'b' : 'w'}`).setDisplaySize(58, 14);
+              if (off) s.setTexture(`bg-slab-${side ? 'b' : 'w'}`).setDisplaySize(G.SLABW, G.SLABH);
               else s.setScale(base);
             },
           });
@@ -380,7 +381,7 @@ export class PlayScene extends ArcadeScene {
     this.ptsThem.setText(String(pips(this.pos, other(this.mine))));
     this.scoreText.setText(String(this.score));
     this.nameThem.setText(this.opponentName(14));
-    fit(this.nameThem, 150);
+    fit(this.nameThem, HUD.name);
     const fill = (dots: Phaser.GameObjects.Arc[], n: number, col: number) =>
       dots.forEach((d, i) => d.setFillStyle(i < n ? col : 0xffffff, i < n ? 1 : 0.18));
     fill(this.dotsMe, this.match[this.mine], GOLD);
@@ -392,7 +393,7 @@ export class PlayScene extends ArcadeScene {
   /** The turn label in the middle of the pill, shrunk to fit. */
   private setStatus(s: string, color: string): void {
     this.status.setText(s).setColor(color);
-    fit(this.status, MID_W);
+    fit(this.status, HUD.mid);
   }
 
   private opponentName(max = 14): string {
@@ -407,9 +408,9 @@ export class PlayScene extends ArcadeScene {
     g.clear();
     if (this.turnAt <= 0 || this.isOver) return;
     const mineTurn = this.turn === this.mine;
-    const x = mineTurn ? L + 4 : HUD.x + HUD.w / 2 - 4 - SIDE_W;
-    g.fillStyle(mineTurn ? GOLD : THEM, 0.2).fillRoundedRect(x, HUD.y - HUD.h / 2 + 4, SIDE_W, HUD.h - 8, (HUD.h - 8) / 2);
-    g.lineStyle(2, mineTurn ? GOLD : THEM, 0.9).strokeRoundedRect(x, HUD.y - HUD.h / 2 + 4, SIDE_W, HUD.h - 8, (HUD.h - 8) / 2);
+    const x = mineTurn ? L + 4 : HUD.x + HUD.w / 2 - 4 - HUD.side;
+    g.fillStyle(mineTurn ? GOLD : THEM, 0.2).fillRoundedRect(x, HUD.y - HUD.h / 2 + 4, HUD.side, HUD.h - 8, (HUD.h - 8) / 2);
+    g.lineStyle(2, mineTurn ? GOLD : THEM, 0.9).strokeRoundedRect(x, HUD.y - HUD.h / 2 + 4, HUD.side, HUD.h - 8, (HUD.h - 8) / 2);
   }
 
   /** A player's card: who they are, this match, and (for me) my record. */
@@ -444,11 +445,11 @@ export class PlayScene extends ArcadeScene {
     const me = side === this.mine;
     const cx = me ? (G.BAR1 + G.IX1) / 2 : (G.IX0 + G.BAR0) / 2;
     const col = side === 0 ? 'white' : 'red';
-    const gap = vals.length === 4 ? 66 : 80;
+    const gap = (vals.length === 4 ? 66 : 80) * G.S;
     this.sfx('roll', { volume: 0.7 });
     vals.forEach((v, i) => {
       const x = cx + (i - (vals.length - 1) / 2) * gap;
-      const d = this.add.image(x + (me ? 160 : -160), G.MIDY + rng.int(-40, 40), `die-${col}-${rng.int(1, 6)}`).setDisplaySize(DIED, DIED).setDepth(50);
+      const d = this.add.image(x + (me ? 160 : -160) * G.S, G.MIDY + rng.int(-40, 40) * G.S, `die-${col}-${rng.int(1, 6)}`).setDisplaySize(dieSize(), dieSize()).setDepth(50);
       this.diceImgs.push(d);
       const size = d.scale;
       let n = 0;
@@ -513,7 +514,7 @@ export class PlayScene extends ArcadeScene {
       const me = side === this.mine;
       const x = me ? (G.BAR1 + G.IX1) / 2 : (G.IX0 + G.BAR0) / 2;
       const col = side === 0 ? 'white' : 'red';
-      const d = this.add.image(x + (me ? 160 : -160), G.MIDY, `die-${col}-${rng.int(1, 6)}`).setDisplaySize(DIED, DIED).setDepth(50);
+      const d = this.add.image(x + (me ? 160 : -160) * G.S, G.MIDY, `die-${col}-${rng.int(1, 6)}`).setDisplaySize(dieSize(), dieSize()).setDepth(50);
       const size = d.scale;
       this.diceImgs.push(d);
       let n = 0;
@@ -543,7 +544,8 @@ export class PlayScene extends ArcadeScene {
     if (this.isOver) return;
     this.turn = side;
     // a warm glow behind whoever is to play
-    this.rowGlow.setY(side === this.mine ? 206 : 296).setTint(side === this.mine ? GOLD : THEM);
+    const at = this.glowPos[side === this.mine ? 0 : 1];
+    this.rowGlow.setPosition(at[0], at[1]).setTint(side === this.mine ? GOLD : THEM);
     this.turnAt = this.time.now;
     this.tweens.add({ targets: this.rowGlow, alpha: 0.35, duration: 250 });
     this.history = [];
@@ -813,7 +815,7 @@ export class PlayScene extends ArcadeScene {
         this.lightPoint(to, col, 0.3);
         // a ghost of the checker where it would land
         const m = this.pos.p[this.mine][to];
-        const q = to === OFF ? { x: G.TRAYX, y: G.IY1 - 10 - this.pos.p[this.mine][OFF] * 17 } : this.slot(this.mine, to, m, m + 1);
+        const q = to === OFF ? { x: G.TRAYX, y: G.IY1 - 10 - this.pos.p[this.mine][OFF] * G.SLAB } : this.slot(this.mine, to, m, m + 1);
         if (to !== OFF) {
           const ghost = checkerSize(this.add.image(q.x, q.y, this.tex(this.mine))).setAlpha(0.42).setDepth(11);
           this.hlImgs.push(ghost);

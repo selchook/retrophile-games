@@ -8,6 +8,7 @@ import { Sim, type Pad, type Team, type SimEvent, HW, HL, KICK_MAX } from './sim
 import { FoosAI, type AiSkill } from './ai';
 import { TableView, TEAM_COLORS, TEAM_CSS, lightRoom, roomEnvironment } from './view3d';
 import { makeSounds } from './sounds';
+import { camView, setCamView, type CamView } from './camera';
 
 // ---------------------------------------------------------------- rules and tuning
 export const WIN_GOALS = 5;
@@ -19,6 +20,7 @@ const FINISH_T = 2.1;            // the last goal plays out before the result sc
 const KEY_SPEED = 8.5;           // keyboard slide speed (table units/s)
 const KEY_ACCEL = 40;
 const TAP_HOLD = 0.07;           // a tap holds the kick this long (a flick)
+const CAM_GLIDE = 0.7;           // seconds a camera switch takes to glide to the other view
 /**
  * Normal and Easy (practice). The CPU's skill runs 0 (level 1) to `ramp` (level 5): Easy tops
  * out at 0.45, reads the ball 35% later, lines up with 50% more error and slides at 85% speed.
@@ -59,7 +61,7 @@ export class PlayScene extends ArcadeScene {
   private saves = 0;
   private saveCool = 0;
   private finished = false;
-  // input (my own screen's frame: + is right on my screen)
+  // input (my own screen's frame: + is right on my screen behind the goal, up on my screen in the TV view)
   private localTx = 0;
   private keyV = 0;
   private holdKey = false;
@@ -68,6 +70,7 @@ export class PlayScene extends ArcadeScene {
   private shiftQ = 0;
   private dragId = -1;
   private dragX0 = 0;
+  private dragY0 = 0;
   private dragTx0 = 0;
   private dragAt = 0;
   private dragMoved = false;
@@ -76,8 +79,10 @@ export class PlayScene extends ArcadeScene {
   private touchUi = false;
   private kickBtn: TouchFace | null = null;
   private swapBtn: TouchFace | null = null;
+  private camBtn: TouchFace | null = null;
   private chargeG!: Phaser.GameObjects.Graphics;
-  private track: { g: Phaser.GameObjects.Graphics; x0: number; x1: number; y: number } | null = null;
+  /** The touch slide track from a (the rods at one end, localTx -HW) to b (the other end). */
+  private track: { g: Phaser.GameObjects.Graphics; ax: number; ay: number; bx: number; by: number } | null = null;
   // HUD
   private board!: HudChip;
   private nameMe!: Phaser.GameObjects.Text;
@@ -94,7 +99,21 @@ export class PlayScene extends ArcadeScene {
   private camPush = 0;
   private camPushDir = 0;
   private camLook = new THREE.Vector3();
-  /** Test hook: [height, distance, look height, look z] instead of the orientation's framing. */
+  /** The camera view (camera.ts): behind my goal or the TV camera on the long side. */
+  cam: CamView = 'goal';
+  /** The TV camera's slow pan along the table (z), following the ball. */
+  private camPan = 0;
+  /** A switch of view glides from the old pose: 1 → 0 over CAM_GLIDE. */
+  private camGlide = 0;
+  private camFromPos = new THREE.Vector3();
+  private camFromLook = new THREE.Vector3();
+  private camLookAt = new THREE.Vector3();
+  private camPos = new THREE.Vector3();
+  private camAim = new THREE.Vector3();
+  /**
+   * Test hook: the framing instead of the orientation's. Behind the goal [height, distance, look
+   * height, look z]; TV [height, distance from the middle (x), look height, look x].
+   */
   camTune: number[] | null = null;
   private rollSnd: Phaser.Sound.BaseSound | null = null;
   private sndT: Record<string, number> = {};
@@ -127,11 +146,12 @@ export class PlayScene extends ArcadeScene {
     this.finished = false;
     this.localTx = 0; this.keyV = 0; this.holdKey = false; this.holdTouch = false; this.tapT = 0; this.shiftQ = 0;
     this.dragId = -1; this.kickId = -1; this.dragMoved = false;
-    this.camShake = 0; this.camPush = 0; this.camPushDir = 0;
+    this.camShake = 0; this.camPush = 0; this.camPushDir = 0; this.camPan = 0; this.camGlide = 0;
+    this.cam = camView();
     this.sndT = {};
     this.sendT = 0; this.remote = { tx: 0, hold: false }; this.remoteRelease = undefined; this.lat = 0.05; this.pingT = 0;
     this.corr = { x: 0, z: 0 }; this.localKickAt = -1e9; this.chat = null;
-    this.kickBtn = null; this.swapBtn = null; this.track = null; this.levelChip = null;
+    this.kickBtn = null; this.swapBtn = null; this.camBtn = null; this.track = null; this.levelChip = null;
 
     // the world
     this.world = new World3D(this, { fov: 40, near: 0.5, far: 140, background: 0xf6dfbb, fog: { color: 0xf6dfbb, near: 40, far: 95 } });
@@ -261,10 +281,14 @@ export class PlayScene extends ArcadeScene {
     const kb = this.input.keyboard!;
     this.keys = kb.addKeys('LEFT,RIGHT,UP,DOWN,A,D,W,S,SPACE,Z,ENTER') as Record<string, Phaser.Input.Keyboard.Key>;
     const shift = (d: number) => { if (!isModalOpen(this)) this.shiftQ += d; };
-    kb.on('keydown-UP', () => shift(1));
-    kb.on('keydown-W', () => shift(1));
-    kb.on('keydown-DOWN', () => shift(-1));
-    kb.on('keydown-S', () => shift(-1));
+    // switching rods: ↑/↓ behind the goal (the table runs up the screen), ←/→ in the TV view
+    // (the table runs across it); + is the rod in front, toward the other goal
+    const rodKey = (tv: boolean, d: number) => () => { if ((this.cam === 'tv') === tv) shift(d); };
+    for (const k of ['UP', 'W']) kb.on(`keydown-${k}`, rodKey(false, 1));
+    for (const k of ['DOWN', 'S']) kb.on(`keydown-${k}`, rodKey(false, -1));
+    for (const k of ['RIGHT', 'D']) kb.on(`keydown-${k}`, rodKey(true, 1));
+    for (const k of ['LEFT', 'A']) kb.on(`keydown-${k}`, rodKey(true, -1));
+    kb.on('keydown-C', () => { if (!isModalOpen(this) && !this.isOver) this.switchCam(); });
 
     const { width, height } = this.scale;
     const land = width > height;
@@ -273,18 +297,24 @@ export class PlayScene extends ArcadeScene {
       const kx = land ? width - 110 : width - 108, ky = land ? height - 112 : height - 130;
       this.kickBtn = new TouchFace(this, kx, ky, { icon: 'kick', radius: land ? 74 : 80, depth: 9300 });
       this.swapBtn = new TouchFace(this, land ? kx - 150 : kx - 6, land ? ky + 34 : ky - 158, { icon: 'swap', radius: 50, depth: 9300 });
-      // the slide track: where the thumb drags, with a knob where the men stand
-      const g = this.add.graphics().setDepth(9200).setScrollFactor(0);
-      const x0 = land ? 70 : 60, x1 = land ? 560 : 470, y = land ? height - 70 : height - 92;
-      this.track = { g, x0, x1, y };
+      // the camera view: under the pause button (top right)
+      this.camBtn = new TouchFace(this, width - 58, land ? 168 : 178, { icon: 'camera', radius: 40, depth: 9300 });
+      // the slide track: where the thumb drags, with a knob where the men stand (laid out per view)
+      this.track = { g: this.add.graphics().setDepth(9200).setScrollFactor(0), ax: 0, ay: 0, bx: 0, by: 0 };
+      this.layoutTrack();
     }
     this.input.addPointer(2);
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => this.pointerDown(p));
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
       if (p.id === this.dragId && p.isDown) {
-        const k = (HW * 2) / (this.scale.width * (this.scale.width > this.scale.height ? 0.42 : 0.62));
-        this.localTx = Phaser.Math.Clamp(this.dragTx0 + (p.x - this.dragX0) * k, -HW, HW);
-        if (Math.abs(p.x - this.dragX0) > 16) this.dragMoved = true;
+        const { width: w, height: h } = this.scale;
+        const lnd = w > h;
+        // behind the goal the rods run across the screen: a sideways drag; in the TV view up and down
+        const tv = this.cam === 'tv';
+        const d = tv ? this.dragY0 - p.y : p.x - this.dragX0;
+        const k = tv ? (HW * 2) / (h * (lnd ? 0.6 : 0.42)) : (HW * 2) / (w * (lnd ? 0.42 : 0.62));
+        this.localTx = Phaser.Math.Clamp(this.dragTx0 + d * k, -HW, HW);
+        if (Math.abs(d) > 16) this.dragMoved = true;
       }
     });
     const up = (p: Phaser.Input.Pointer) => {
@@ -299,6 +329,44 @@ export class PlayScene extends ArcadeScene {
     this.input.on('pointerupoutside', up);
   }
 
+  /**
+   * The slide track: along the bottom behind the goal (a sideways slide, left to right); in the
+   * TV view upright at the bottom left (an up-and-down slide, bottom to top).
+   */
+  private layoutTrack(): void {
+    if (!this.track) return;
+    const { width, height } = this.scale;
+    const land = width > height;
+    const at = (ax: number, ay: number, bx: number, by: number) => Object.assign(this.track!, { ax, ay, bx, by });
+    if (this.cam === 'tv') {
+      if (land) at(62, height - 90, 62, height - 380);
+      else at(66, height - 100, 66, height - 430);
+    } else if (land) at(70, height - 70, 560, height - 70);
+    else at(60, height - 92, 470, height - 92);
+  }
+
+  /** C or the camera button: the other view, gliding there; the rods stay where they are. */
+  switchCam(): void {
+    const next: CamView = this.cam === 'tv' ? 'goal' : 'tv';
+    this.cam = next;
+    setCamView(next);
+    // localTx is in screen terms, and the TV view turns the table a quarter: the same rod
+    // position reads the other way round (see readPad)
+    this.localTx = -this.localTx;
+    this.keyV = 0;
+    this.dragId = -1;
+    this.camFromPos.copy(this.world.camera.position);
+    this.camFromLook.copy(this.camLookAt);
+    this.camGlide = 1;
+    this.layoutTrack();
+    this.sfx('switch', { volume: 0.4 });
+    this.flashLabel(t('camName_' + next));
+    if (this.camBtn) {
+      this.camBtn.setHeld(true);
+      this.time.delayedCall(140, () => this.camBtn?.setHeld(false));
+    }
+  }
+
   private pointerDown(p: Phaser.Input.Pointer): void {
     if (isModalOpen(this) || this.isOver) return;
     const { width } = this.scale;
@@ -306,6 +374,10 @@ export class PlayScene extends ArcadeScene {
     if (this.chat && Math.hypot(p.x - this.chat.button.x, p.y - this.chat.button.y) < 50) return;
     if (this.kickBtn?.contains(p.x, p.y)) {
       this.kickId = p.id; this.holdTouch = true; this.kickBtn.setHeld(true);
+      return;
+    }
+    if (this.camBtn?.contains(p.x, p.y)) {
+      this.switchCam();
       return;
     }
     if (this.swapBtn?.contains(p.x, p.y)) {
@@ -316,7 +388,7 @@ export class PlayScene extends ArcadeScene {
     }
     if (p.y < HUD_ROW_Y + 60) return;
     if (this.dragId < 0) {
-      this.dragId = p.id; this.dragX0 = p.x; this.dragTx0 = this.localTx; this.dragAt = this.time.now; this.dragMoved = false;
+      this.dragId = p.id; this.dragX0 = p.x; this.dragY0 = p.y; this.dragTx0 = this.localTx; this.dragAt = this.time.now; this.dragMoved = false;
     }
   }
 
@@ -324,7 +396,10 @@ export class PlayScene extends ArcadeScene {
   private readPad(dt: number): Pad {
     const k = this.keys;
     const modal = isModalOpen(this);
-    const dir = modal ? 0 : (k.RIGHT.isDown || k.D.isDown ? 1 : 0) - (k.LEFT.isDown || k.A.isDown ? 1 : 0);
+    // behind the goal ←/→ slide (+ right); in the TV view ↑/↓ (+ up)
+    const pos = this.cam === 'tv' ? k.UP.isDown || k.W.isDown : k.RIGHT.isDown || k.D.isDown;
+    const neg = this.cam === 'tv' ? k.DOWN.isDown || k.S.isDown : k.LEFT.isDown || k.A.isDown;
+    const dir = modal ? 0 : (pos ? 1 : 0) - (neg ? 1 : 0);
     if (dir) {
       this.keyV = Phaser.Math.Clamp(this.keyV + dir * KEY_ACCEL * dt, -KEY_SPEED, KEY_SPEED);
       if (Math.sign(this.keyV) !== dir) this.keyV = dir * 2;
@@ -335,7 +410,9 @@ export class PlayScene extends ArcadeScene {
     const hold = this.holdKey || this.holdTouch || this.tapT > 0;
     const shift = this.shiftQ;
     this.shiftQ = 0;
-    const sign = this.me === 0 ? 1 : -1;
+    // to table x: behind goal 0 screen right is +x (the guest looks the other way); the TV camera
+    // stands on the +x side for team 0, so up on the screen is -x (the guest's on the -x side)
+    const sign = (this.me === 0 ? 1 : -1) * (this.cam === 'tv' ? -1 : 1);
     return { tx: this.localTx * sign, hold, shift: shift ? Math.sign(shift) : 0 };
   }
 
@@ -356,15 +433,24 @@ export class PlayScene extends ArcadeScene {
       g.fillStyle(0xffd23f, 1).fillRoundedRect(x, y, Math.max(12, w * c.charge), 12, 6);
     }
     if (this.track) {
-      const { g: tg, x0, x1, y } = this.track;
+      const { g: tg, ax, ay, bx, by } = this.track;
       tg.clear();
-      tg.fillStyle(0x1a1208, 0.35).fillRoundedRect(x0 - 24, y - 22, x1 - x0 + 48, 44, 22);
-      tg.lineStyle(2, 0xffffff, 0.45).strokeRoundedRect(x0 - 24, y - 22, x1 - x0 + 48, 44, 22);
-      for (let i = 0; i <= 6; i++) tg.fillStyle(0xffffff, 0.35).fillCircle(x0 + ((x1 - x0) * i) / 6, y, 3);
-      const kx = x0 + ((this.localTx + HW) / (HW * 2)) * (x1 - x0);
-      tg.fillStyle(TEAM_COLORS[this.me], 1).fillCircle(kx, y, 17);
-      tg.lineStyle(3, 0xffffff, 0.95).strokeCircle(kx, y, 17);
-      tg.fillStyle(0xffffff, 0.9).fillTriangle(kx - 30, y, kx - 22, y - 7, kx - 22, y + 7).fillTriangle(kx + 30, y, kx + 22, y - 7, kx + 22, y + 7);
+      const l = Math.min(ax, bx) - 24, tp = Math.min(ay, by) - 22;
+      const w = Math.abs(bx - ax) + 48, h = Math.abs(by - ay) + 44;
+      tg.fillStyle(0x1a1208, 0.35).fillRoundedRect(l, tp, w, h, 22);
+      tg.lineStyle(2, 0xffffff, 0.45).strokeRoundedRect(l, tp, w, h, 22);
+      for (let i = 0; i <= 6; i++) tg.fillStyle(0xffffff, 0.35).fillCircle(ax + ((bx - ax) * i) / 6, ay + ((by - ay) * i) / 6, 3);
+      const f = (this.localTx + HW) / (HW * 2);
+      const kx = ax + (bx - ax) * f, ky = ay + (by - ay) * f;
+      tg.fillStyle(TEAM_COLORS[this.me], 1).fillCircle(kx, ky, 17);
+      tg.lineStyle(3, 0xffffff, 0.95).strokeCircle(kx, ky, 17);
+      // the two ways the knob goes
+      const ux = (bx - ax) / Math.hypot(bx - ax, by - ay), uy = (by - ay) / Math.hypot(bx - ax, by - ay);
+      tg.fillStyle(0xffffff, 0.9);
+      for (const s of [-1, 1]) {
+        const tx = kx + ux * 30 * s, ty = ky + uy * 30 * s, bxx = kx + ux * 22 * s, byy = ky + uy * 22 * s;
+        tg.fillTriangle(tx, ty, bxx - uy * 7, byy + ux * 7, bxx + uy * 7, byy - ux * 7);
+      }
     }
   }
 
@@ -545,9 +631,14 @@ export class PlayScene extends ArcadeScene {
   private showRod(manual: boolean): void {
     const p = this.sim.teams[this.me].primary;
     if (manual) this.sfx('switch', { volume: 0.4 });
+    this.flashLabel(t('rod_' + p));
+  }
+
+  /** A short label over the bottom of the table (the rod switched to, the camera view). */
+  private flashLabel(text: string): void {
     const r = this.rodT;
     this.tweens.killTweensOf(r);
-    r.setText(t('rod_' + p)).setAlpha(1).setScale(0.7);
+    r.setText(text).setAlpha(1).setScale(0.7);
     this.tweens.add({ targets: r, scale: 1, duration: 200, ease: 'Back.easeOut' });
     this.tweens.add({ targets: r, alpha: 0, delay: 650, duration: 300 });
   }
@@ -604,10 +695,17 @@ export class PlayScene extends ArcadeScene {
   }
 
   // ================================================================ camera
-  /** Behind my own goal, tilted down the table: steeper in portrait so the table runs up the screen. */
+  /**
+   * Behind the goal: behind my own goal, tilted down the table, steeper in portrait so the table
+   * runs up the screen. TV: on the long side of the table (my handles' side, so my goal is on the
+   * left), raised and angled down like a broadcast camera, panning calmly along the table with the
+   * ball (landscape shows the whole table and pans a little; portrait frames the half around the
+   * ball). A switch glides from one pose to the other.
+   */
   private placeCamera(dt: number, snap = false): void {
     const { width, height } = this.scale;
     const land = width > height;
+    const tv = this.cam === 'tv';
     const side = this.me === 0 ? 1 : -1;
     const cam = this.world.camera;
     const b = this.sim.ball;
@@ -619,13 +717,37 @@ export class PlayScene extends ArcadeScene {
     this.camPush = Math.max(0, this.camPush - dt * 1.6);
     const sh = this.camShake * this.camShake * 2.2;
     const push = Math.sin(this.camPush * Math.PI) * 0.7 * this.camPushDir;
-    const [py, pz, ly, lz] = this.camTune ?? (land ? [13, 14.5, -1.6, -0.6] : [21, 11.5, -0.5, -0.9]);
-    cam.position.set(this.camLook.x * 3 + (Math.random() - 0.5) * sh, py + (Math.random() - 0.5) * sh, side * pz + this.camLook.z + push * 0.6);
-    cam.lookAt(this.camLook.x, ly, side * lz + this.camLook.z + push);
-    if (!land) {
+    const jx = (Math.random() - 0.5) * sh, jy = (Math.random() - 0.5) * sh;
+    const pos = this.camPos, look = this.camAim;
+    let lift: number;
+    if (!tv) {
+      const [py, pz, ly, lz] = this.camTune ?? (land ? [13, 14.5, -1.6, -0.6] : [21, 11.5, -0.5, -0.9]);
+      pos.set(this.camLook.x * 3 + jx, py + jy, side * pz + this.camLook.z + push * 0.6);
+      look.set(this.camLook.x, ly, side * lz + this.camLook.z + push);
       // portrait: the table a little high, leaving room for the thumbs at the bottom
-      cam.setViewOffset(1000, 1000 / cam.aspect, 0, 1000 / cam.aspect * 0.045, 1000, 1000 / cam.aspect);
+      lift = 0.045;
+    } else {
+      // the pan: slow and eased (no sudden swings); a little in landscape, where the whole table shows,
+      // more in portrait, where the goal at the far end of the ball's half comes into view
+      const [panK, panMax] = land ? [0.1, 0.7] : [0.3, 1.6];
+      const want = Phaser.Math.Clamp(Phaser.Math.Clamp(b.z, -HL, HL) * panK, -panMax, panMax);
+      this.camPan += (want - this.camPan) * (snap ? 1 : Math.min(1, dt * 1.1));
+      const [py, px, ly, lx] = this.camTune ?? (land ? [12.5, 11, -1.2, -0.8] : [24, 17, -0.6, -0.5]);
+      // across the table the camera only leans a touch toward the ball (the rods' slide shows plainly)
+      pos.set(side * px + jx, py + jy, this.camPan + push * 0.35);
+      look.set(side * lx + this.camLook.x * 0.5, ly, this.camPan + push * 0.6);
+      lift = 0.06;
     }
+    if (this.camGlide > 0) {
+      this.camGlide = snap ? 0 : Math.max(0, this.camGlide - dt / CAM_GLIDE);
+      const e = Phaser.Math.Easing.Sine.InOut(1 - this.camGlide);
+      pos.lerpVectors(this.camFromPos, pos, e);
+      look.lerpVectors(this.camFromLook, look, e);
+    }
+    cam.position.copy(pos);
+    cam.lookAt(look);
+    this.camLookAt.copy(look);
+    if (!land) cam.setViewOffset(1000, 1000 / cam.aspect, 0, 1000 / cam.aspect * lift, 1000, 1000 / cam.aspect);
   }
 
   // ================================================================ online two-player

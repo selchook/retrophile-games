@@ -249,6 +249,39 @@ const CARD = {
     pick: 1,
   },
   'color-bounce': { pick: 2 },
+  // Dots and Boxes' cards show a round well under way: the stage plays the player's lines through
+  // the game's own move path (take a box when one is open, else a line that gives none away, and
+  // hand one over when well ahead) against a careless rival until boxes of both colours are on the
+  // board, then leaves the player to move. Both orientations (the layout is the game's).
+  'dots-and-boxes': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      const box = (b) => { const r = Math.floor(b / 5), c = b % 5; return [r * 5 + c, (r + 1) * 5 + c, 30 + r * 6 + c, 31 + r * 6 + c]; };
+      const sides = (b) => box(b).filter((l) => p.lines[l]).length;
+      const boxesOf = (l) => [...Array(25).keys()].filter((b) => box(b).includes(l));
+      // a careless rival for the card, so both colours end up on the board
+      p.ai = () => ({ take: 1, safe: 0.3, minGive: false, control: false, exact: 0 });
+      for (let i = 0; i < 600; i++) {
+        const mine = p.owner.filter((o) => o === 1).length, theirs = p.owner.filter((o) => o === 2).length;
+        if (mine >= 6 && theirs >= 4 && p.state === 'player') break;
+        if (p.lines.filter((v) => v).length > 50) break;
+        if (p.state === 'player') {
+          const free = [...Array(60).keys()].filter((l) => !p.lines[l]);
+          const take = free.filter((l) => boxesOf(l).some((b) => sides(b) === 3));
+          const safe = free.filter((l) => boxesOf(l).every((b) => sides(b) < 2));
+          const gift = free.filter((l) => !take.includes(l) && boxesOf(l).some((b) => sides(b) === 2));
+          // keep the score close: well ahead, hand the rival a box
+          const pool = mine - theirs > 2 && gift.length ? gift : take.length ? take : safe.length ? safe : free;
+          p.setHover(pool[Math.floor(Math.random() * pool.length)]);
+          p.playerLine(p.hover);
+        }
+        await wait(90);
+      }
+      await wait(700);
+    }`,
+  },
+  'color-bounce': { pick: 2 },
   // Mud Rally's cards show a race under way from the classic overview (the whole arena, the
   // trucks spread round the track): the first-race hints are dropped, the grid's countdown is
   // skipped and the player's truck drives on the rivals' autopilot. Both orientations.

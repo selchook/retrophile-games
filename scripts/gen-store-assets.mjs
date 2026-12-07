@@ -249,6 +249,84 @@ const CARD = {
     pick: 1,
   },
   'color-bounce': { pick: 2 },
+  // Nine Men's Morris' cards show a game well under way: the stage sets both sides' stones on the
+  // board (a few still in hand) and plays the player's stone that closes a mill through the game's
+  // own input path, so the frames show the gold mill, the MILL! chip and the rival's stones ringed
+  // for the taking. Both orientations (the layout is the game's).
+  'nine-mens-morris': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      for (let i = 0; i < 100 && p.turn !== 'player'; i++) await wait(100);
+      const me = p.mine, op = 3 - me, board = new Int8Array(24), hand = [0, 0, 0];
+      for (const i of [0, 3, 4, 13, 19, 22]) board[i] = me;
+      for (const i of [1, 7, 9, 16, 17, 20, 11]) board[i] = op;
+      hand[me] = 3; hand[op] = 2;
+      p.st = { board, hand, turn: me, quiet: 0 };
+      p.view.setBoard(board);
+      p.updateHud();
+      p.setTurn('player');
+      await wait(500);
+      p.cur = 5; p.act(5);                                   // 3-4-5: a mill
+      p.cur = 16; p.placeCursor();                           // the cursor on a stone to take
+      await wait(250);
+    }`,
+  },
+  // Hex's cards show a round well under way: the stage plays the player's stones through the
+  // game's own move path (a free cell next to the stones already down, near the middle) against the
+  // first rival until both colours spread over the board, then leaves the player to move. Both
+  // orientations (the layout is the game's).
+  'hex-bridge': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      const N = 11, NB = [[0, -1], [1, -1], [1, 0], [0, 1], [-1, 1], [-1, 0]];
+      for (let placed = 0, i = 0; placed < 9 && i < 400; i++) {
+        if (p.turn === 'player') {
+          const free = [];
+          for (let k = 0; k < N * N; k++) {
+            if (p.board[k]) continue;
+            const r = Math.floor(k / N), c = k % N;
+            const near = NB.some(([dr, dc]) => r + dr >= 0 && r + dr < N && c + dc >= 0 && c + dc < N && p.board[(r + dr) * N + c + dc]);
+            if ((near || placed === 0) && Math.abs(r - 5) <= 4 && Math.abs(c - 5) <= 4) free.push(k);
+          }
+          p.cur = free[Math.floor(Math.random() * free.length)];
+          p.placeCursor(); p.playerMove(); placed++;
+        }
+        await wait(120);
+      }
+      for (let i = 0; i < 40 && p.turn !== 'player'; i++) await wait(100);
+      p.cur = 60; p.placeCursor();
+    }`,
+  },
+  // Sea Battle's cards show a battle well under way: the stage deploys the dealt fleet and fires
+  // through the game's own shot path (a miss, a ship sunk, more misses, hits burning on the
+  // carrier), each miss handing the rival a shot at the player's fleet, then leaves the sight on
+  // the target sea for the player's next shot. Both orientations (the layout is the game's).
+  'sea-battle': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      const N = 10;
+      const cells = (s) => Array.from({ length: s.len }, (_, k) => s.h ? (s.y * N + s.x + k) : ((s.y + k) * N + s.x));
+      p.confirmPlacement();
+      for (let i = 0; i < 60 && !(p.phase === 'battle' && p.turn === 'aim'); i++) await wait(100);
+      const by = (len) => p.enemy.find((s) => s.len === len);
+      const water = [];
+      for (let i = 0; i < N * N; i++) if (!p.enemyOcc[i] && (i % N) > 1 && (i % N) < 8 && ((i * 7) % 11) < 4) water.push(i);
+      const plan = [water[0], ...cells(by(2)), water[1], ...cells(by(3)), water[2], water[3], ...cells(by(5)).slice(1, 3), water[4]];
+      for (const i of plan) {
+        for (let k = 0; k < 80 && p.turn !== 'aim'; k++) await wait(100);
+        if (p.phase !== 'battle') break;
+        p.cur = i; p.cross.setPosition(p.view.cx(p.BIG, i), p.view.cy(p.BIG, i));
+        p.fire(i);
+        await wait(250);
+      }
+      for (let k = 0; k < 80 && p.turn !== 'aim'; k++) await wait(100);
+      const c = water[6] ?? 44;
+      p.cur = c; p.cross.setPosition(p.view.cx(p.BIG, c), p.view.cy(p.BIG, c));
+    }`,
+  },
   // Connect Four's cards show a game well under way: the stage drops the player's chips through
   // the game's own move path (a column that does not end the game) against a rival that plays at
   // random, until about sixteen chips of both colours stand on the board, then leaves the player
@@ -1149,6 +1227,88 @@ const CARD = {
     }`,
   },
   'whack-a-mole': { pick: 3 },
+  // Memory Match's cards show a board mid-game instead of level 1's peek: the stage deals level 4
+  // through the game's own level setup, waits for play, finds four pairs through the game's own taps
+  // (green cards) and turns one more card face up. Both orientations.
+  'memory-match': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      p.level = 4; p.buildLevel();
+      for (let i = 0; i < 100 && p.phase !== 'play'; i++) await wait(100);
+      const by = {};
+      for (const c of p.cards) (by[c.animal] ??= []).push(c);
+      const pairs = Object.values(by).sort(() => Math.random() - 0.5);
+      for (const [a, b] of pairs.slice(0, 4)) { p.tap(a); await wait(200); p.tap(b); await wait(450); }
+      p.tap(pairs[5][0]);
+      await wait(900);
+    }`,
+  },
+  // Secret Word's cards show a five-letter word being cracked instead of an empty board: the stage
+  // moves the run to word 4 through the game's own word setup, then types three guesses that share
+  // letters with the answer through the game's own keys and submit (green and amber tiles, coloured
+  // keys) and starts a fourth. Both orientations.
+  'secret-word': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      for (let i = 0; i < 50 && p.busy; i++) await wait(100);
+      p.wordNum = 3; p.nextWord();
+      await wait(1800);
+      const ans = [...p.answer];
+      const near = (w) => [...new Set(w)].filter((c) => ans.includes(c)).length + [...w].filter((c, i) => ans[i] === c).length;
+      const list = (p.dict.answers.get(p.len) || []).filter((w) => w !== p.answer).sort((a, b) => near(b) - near(a)).slice(0, 12);
+      for (let g = 0; g < 4 && list.length; g++) {
+        const w = [...list.splice(Math.floor(Math.random() * list.length), 1)[0]];
+        if (g === 3) { w.slice(0, 2).forEach((ch) => p.typeLetter(ch)); break; }
+        w.forEach((ch) => p.typeLetter(ch));
+        p.submit();
+        for (let i = 0; i < 40 && p.busy; i++) await wait(100);
+      }
+      await wait(500);
+    }`,
+  },
+  // Letter Loop's cards show a six-letter wheel mid-level instead of level 1's four letters: the
+  // stage makes level 7 through the game's own level maker, finds three of its words through the
+  // game's own find and leaves the next word half swiped on the wheel. Both orientations.
+  'letter-loop': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      for (let i = 0; i < 50 && p.locked; i++) await wait(100);
+      p.level = 6; p.nextLevel();
+      await wait(1200);
+      p.words.slice(0, 3).forEach((gw) => p.foundWord(gw));
+      await wait(1400);
+      const w = p.words.find((x) => !x.found);
+      if (w) {
+        const free = [...p.view.letters];
+        for (const ch of w.p.word.slice(0, Math.max(2, w.p.word.length - 1))) {
+          const i = free.findIndex((l) => l.ch === ch);
+          if (i >= 0) p.add_(free.splice(i, 1)[0]);
+        }
+        p.drawLine();
+      }
+      await wait(600);
+    }`,
+  },
+  // Word Hunt's cards show a bigger grid well under way instead of level 1 with nothing found: the
+  // stage builds level 5 through the game's own level setup, finds half its words through the
+  // game's own selection check and leaves a selection being dragged. Both orientations.
+  'word-hunt': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      for (let i = 0; i < 50 && p.locked; i++) await wait(100);
+      p.levelIdx = 4; p.buildLevel();
+      await wait(1400);
+      const open = p.words.filter((w) => !w.found);
+      for (const w of open.slice(0, Math.ceil(open.length / 2))) { p.trySelection(w.cells[0], w.cells[w.cells.length - 1]); await wait(120); }
+      const w = p.words.find((x) => !x.found);
+      if (w) { p.dragStart = w.cells[0]; p.dragEnd = w.cells[Math.max(1, w.cells.length - 2)]; p.drawSelection(); }
+      await wait(900);
+    }`,
+  },
   // Twin Corridor's cards show a light room mid-solve (room 17, Twin Crystals): the default run
   // stays in room 1, which has only walls and floor; the stored solution's first moves bend both
   // beams into the crystals while the twins head for the exit.

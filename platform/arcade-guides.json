@@ -3637,21 +3637,21 @@
     },
     "hex-bridge": {
       "about": {
-        "en": "Hex is a connection game on a diamond-shaped board of 11 × 11 hexagons. Red owns the top and bottom edges and moves first; blue owns the left and right edges. Players take turns filling one empty hexagon with a stone, and the first to link their own two edges with an unbroken chain wins. A full board always contains such a chain for one side, so a game of Hex can never end in a draw.\n\nMoving first is a real advantage, so the swap rule evens it out. After red's opening stone, blue may press SWAP instead of playing: the red stone is mirrored across the board's long diagonal and becomes blue, and red moves again. A strong opening is therefore one red would hate to see taken.\n\nSolo, you play a run of rounds against a computer rival with 3 lives, alternating red and blue. The rival climbs from Rookie through Apprentice, Adept, Tough and Expert to Grandmaster each time you beat it. Online, you play a friend on ayvago.com.",
-        "tr": "Hex Köprüsü, 11 × 11 altıgenden oluşan baklava biçimli bir tahtada oynanan bir bağlantı oyunu. Kırmızının kenarları üst ve alttır, ilk hamleyi kırmızı yapar; mavinin kenarları sol ve sağdır. Oyuncular sırayla boş bir altıgene taş koyar; kendi iki kenarını kesintisiz bir zincirle ilk birleştiren kazanır. Dolmuş bir tahtada mutlaka bir tarafın zinciri vardır, bu yüzden Hex'te beraberlik olmaz.\n\nİlk hamle büyük bir avantaj olduğu için değiştirme kuralı dengeyi kurar. Kırmızının ilk taşından sonra mavi taş koymak yerine DEĞİŞTİR'e basabilir: kırmızı taş tahtanın uzun köşegenine göre yansıyıp maviye döner ve sıra yeniden kırmızıya geçer. Yani iyi bir açılış, kırmızının rakibe kaptırmak istemeyeceği bir taştır.\n\nTek başına oynarken 3 canla bilgisayara karşı art arda eller oynarsın, kırmızı ve mavi sırayla değişir. Onu her yendiğinde rakip Acemi'den Çırak, Usta, Zorlu ve Uzman'a, sonunda Büyükusta'ya yükselir. Çevrimiçi modda ayvago.com'da bir arkadaşınla oynarsın."
+        "en": "Hex is a connection game on a diamond-shaped board of 11 × 11 hexagons. Red owns the top and bottom edges and moves first; blue owns the left and right edges. Players take turns filling one empty hexagon with a stone, and the first to link their own two edges with an unbroken chain wins. A full board always contains such a chain for one side, so a game of Hex can never end in a draw.\n\nMoving first is a real advantage, so the swap rule evens it out. After red's opening stone, blue may press the swap button instead of playing: the red stone is mirrored across the board's long diagonal and becomes blue, and red moves again. A strong opening is therefore one red would hate to see taken.\n\nSolo, you play a run of rounds against a computer rival with 3 lives, alternating red and blue. The rival climbs from Rookie through Apprentice, Adept, Tough and Expert to Grandmaster each time you beat it. Online, you play a friend on ayvago.com.",
+        "tr": "Hex Köprüsü, 11 × 11 altıgenden oluşan baklava biçimli bir tahtada oynanan bir bağlantı oyunu. Kırmızının kenarları üst ve alttır, ilk hamleyi kırmızı yapar; mavinin kenarları sol ve sağdır. Oyuncular sırayla boş bir altıgene taş koyar; kendi iki kenarını kesintisiz bir zincirle ilk birleştiren kazanır. Dolmuş bir tahtada mutlaka bir tarafın zinciri vardır, bu yüzden Hex'te beraberlik olmaz.\n\nİlk hamle büyük bir avantaj olduğu için değiştirme kuralı dengeyi kurar. Kırmızının ilk taşından sonra mavi taş koymak yerine değiştirme düğmesine basabilir: kırmızı taş tahtanın uzun köşegenine göre yansıyıp maviye döner ve sıra yeniden kırmızıya geçer. Yani iyi bir açılış, kırmızının rakibe kaptırmak istemeyeceği bir taştır.\n\nTek başına oynarken 3 canla bilgisayara karşı art arda eller oynarsın, kırmızı ve mavi sırayla değişir. Onu her yendiğinde rakip Acemi'den Çırak, Usta, Zorlu ve Uzman'a, sonunda Büyükusta'ya yükselir. Çevrimiçi modda ayvago.com'da bir arkadaşınla oynarsın."
       },
       "howToPlay": [
         {
-          "en": "Check your colour and goal under the board: red joins top to bottom, blue left to right.",
-          "tr": "Tahtanın altında rengine ve hedefine bak: kırmızı üstten alta, mavi soldan sağa bağlanır."
+          "en": "Check your colour and goal in the legend beside or under the board: red joins top to bottom, blue left to right.",
+          "tr": "Tahtanın yanındaki ya da altındaki açıklamada rengine ve hedefine bak: kırmızı üstten alta, mavi soldan sağa bağlanır."
         },
         {
           "en": "On your turn, aim at an empty hexagon and place a stone there. Stones never move once placed.",
           "tr": "Sıra sendeyken boş bir altıgene nişan alıp taşını koy. Konan taş bir daha yerinden oynamaz."
         },
         {
-          "en": "If you are blue and PLAY OR SWAP appears after red's first stone, decide whether to take that stone over with SWAP.",
-          "tr": "Maviysen ve kırmızının ilk taşından sonra OYNA YA DA DEĞİŞTİR yazıyorsa, DEĞİŞTİR ile o taşı alıp almayacağına karar ver."
+          "en": "If you are blue and PLAY OR SWAP appears after red's first stone, decide whether to take that stone over with the swap button (two arrows pointing opposite ways).",
+          "tr": "Maviysen ve kırmızının ilk taşından sonra OYNA YA DA DEĞİŞTİR yazıyorsa, değiştirme düğmesiyle (zıt yönlü iki ok) o taşı alıp almayacağına karar ver."
         },
         {
           "en": "Complete a chain between your two edges to win the round. Lose a round and you lose one of your 3 lives.",
@@ -3664,12 +3664,12 @@
           "tr": "Ok tuşları ya da WASD imleci gezdirir; Boşluk, Enter ya da Z taş koyar, değiştirme hakkın varken X değiştirir. Tek kişilik oyunda Esc ya da P duraklatır."
         },
         "touch": {
-          "en": "The hexagons are small on a phone, so the first tap only aims. Tap the same hexagon again to place the stone, or tap the SWAP button.",
-          "tr": "Telefonda altıgenler küçük olduğu için ilk dokunuş yalnızca nişan alır. Taşı koymak için aynı altıgene yeniden dokun ya da DEĞİŞTİR düğmesine bas."
+          "en": "The hexagons are small on a phone, so the first tap only aims. Tap the same hexagon again to place the stone, or tap the swap button.",
+          "tr": "Telefonda altıgenler küçük olduğu için ilk dokunuş yalnızca nişan alır. Taşı koymak için aynı altıgene yeniden dokun ya da değiştirme düğmesine dokun."
         },
         "mouse": {
-          "en": "Hover to aim and click once to place; click SWAP to take red's opening stone.",
-          "tr": "Fareyle nişan al, taşı koymak için bir kez tıkla; kırmızının açılış taşını almak için DEĞİŞTİR'e tıkla."
+          "en": "Hover to aim and click once to place; click the swap button to take red's opening stone.",
+          "tr": "Fareyle nişan al, taşı koymak için bir kez tıkla; kırmızının açılış taşını almak için değiştirme düğmesine tıkla."
         }
       },
       "tips": [
@@ -8228,8 +8228,8 @@
           "tr": "FİLONU YERLEŞTİR: gemiler rastgele dizilmiş gelir. İstediğin yere sürükle, çevir ya da yeni bir dizilim için OTOMATİK'e bas."
         },
         {
-          "en": "Press READY. The enemy sea fills the screen and your own fleet shrinks to a small map below it.",
-          "tr": "HAZIR'a bas. Düşman denizi ekranı kaplar, kendi filon altta küçük bir haritaya iner."
+          "en": "Press READY. The enemy sea takes the big grid; your own fleet becomes a small map.",
+          "tr": "HAZIR'a bas. Düşman denizi büyük ızgaraya geçer, kendi filon küçük bir haritaya iner."
         },
         {
           "en": "On FIRE!, pick a square of the enemy sea. A splash is a miss; an explosion is a hit and gives you another shot.",
@@ -8342,8 +8342,8 @@
           "tr": "Süre çubuğu bitmeden kelimeyi altı tahminde bul."
         },
         {
-          "en": "When you are stuck, spend a joker: REVEAL fixes one correct letter in its place, DROP 5 greys out five letters that are not in the word.",
-          "tr": "Takılınca bir joker harca: HARF AÇ doğru bir harfi yerine sabitler, 5 HARF AT kelimede olmayan beş harfi griye çevirir."
+          "en": "When you are stuck, spend a joker: the eye (REVEAL) fixes one correct letter in its place, the eraser (DROP 5) greys out five letters that are not in the word.",
+          "tr": "Takılınca bir joker harca: göz (HARF AÇ) doğru bir harfi yerine sabitler, silgi (5 HARF AT) kelimede olmayan beş harfi griye çevirir."
         }
       ],
       "controls": {
@@ -9394,12 +9394,12 @@
           "tr": "Kartlara dokunarak ya da sürükleyerek sütunları renkleri değişerek aşağı, yığınları türüne göre yukarı diz."
         },
         {
-          "en": "Stuck? HINT shows a useful move and UNDO takes back the last one. Once every card is face up, AUTO FINISH plays the rest.",
-          "tr": "Takıldın mı? İPUCU yararlı bir hamle gösterir, GERİ AL son hamleyi geri alır. Bütün kartlar açılınca OTOMATİK BİTİR gerisini oynar."
+          "en": "Stuck? The bulb button (hint, H) shows a useful move and the curved arrow (undo, X) takes back the last one. Once every card is face up, the fast-forward button (auto finish, A) plays the rest.",
+          "tr": "Takıldın mı? Ampul düğmesi (ipucu, H) yararlı bir hamle gösterir, kıvrık ok (geri al, X) son hamleyi geri alır. Bütün kartlar açılınca ileri sar düğmesi (otomatik bitir, A) gerisini oynar."
         },
         {
-          "en": "The deal ends when all four foundations are full, when NO MOVES LEFT appears, or when you press GIVE UP twice.",
-          "tr": "El, dört yığın da dolunca, HAMLE KALMADI yazınca ya da PES ET'e iki kez basınca biter."
+          "en": "The deal ends when all four foundations are full, when NO MOVES LEFT appears, or when you press the flag button (give up, N) twice.",
+          "tr": "El, dört yığın da dolunca, HAMLE KALMADI yazınca ya da bayrak düğmesine (pes et, N) iki kez basınca biter."
         }
       ],
       "controls": {
@@ -11764,8 +11764,8 @@
       },
       "howToPlay": [
         {
-          "en": "Read the theme and the word list under the grid.",
-          "tr": "Temayı ve ızgaranın altındaki kelime listesini oku."
+          "en": "Read the theme and the word list beside or under the grid.",
+          "tr": "Temayı ve ızgaranın yanındaki ya da altındaki kelime listesini oku."
         },
         {
           "en": "Find a word and drag in a straight line from one end of it to the other. A correct word gets a coloured capsule and is struck off the list.",
@@ -11776,8 +11776,8 @@
           "tr": "Yanlış çizgi kırmızı yanıp söner; yalnızca kombonu kaybettirir."
         },
         {
-          "en": "Stuck? HINT circles the first letter of a word you still need, but takes 10 seconds off the clock.",
-          "tr": "Takıldın mı? İPUCU, bulman gereken bir kelimenin ilk harfini halkayla gösterir ama süreden 10 saniye düşer."
+          "en": "Stuck? The magnifying-glass button circles the first letter of a word you still need, but takes 10 seconds off the clock.",
+          "tr": "Takıldın mı? Büyüteç düğmesi, bulman gereken bir kelimenin ilk harfini halkayla gösterir ama süreden 10 saniye düşer."
         }
       ],
       "controls": {
@@ -11857,8 +11857,8 @@
             "tr": "Telefonda çalışıyor mu?"
           },
           "a": {
-            "en": "Yes. The game is built for a portrait screen and the whole search is done by sliding a finger across the letters.",
-            "tr": "Evet. Oyun dik ekran için tasarlandı; bütün arama, parmağını harflerin üzerinde kaydırarak yapılır."
+            "en": "Yes. On a phone the game plays upright, on a computer or tablet sideways with the word list beside the grid, and the whole search is done by sliding a finger across the letters.",
+            "tr": "Evet. Telefonda oyun dik ekranda, bilgisayarda ve tablette yatay ekranda, kelime listesi ızgaranın yanında oynanır; bütün arama, parmağını harflerin üzerinde kaydırarak yapılır."
           }
         }
       ]

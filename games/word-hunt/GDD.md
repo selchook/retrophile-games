@@ -2,7 +2,7 @@
 slug: word-hunt
 title: { en: Word Hunt, tr: Kelime Avı }
 engine: phaser
-orientation: portrait
+orientation: adaptive
 structure: levels
 modes: [solo]
 win: Find every word on all 10 levels (ALL FOUND!).
@@ -36,14 +36,18 @@ One round: clear all ten levels. Many rounds: a higher best score (fast finds, c
 ## Controls
 
 - **Touch / mouse:** press on a letter, drag, release; the drag snaps to the nearest of 8 directions
-  (`snapEnd`, `PlayScene.ts:264`). The HINT button at the bottom uses a hint.
+  (`snapEnd`, `board.ts:210`). The hint button (a round touch face with a magnifying glass and the
+  hints left on a yellow badge; under the grid in portrait, under the word list in landscape) uses a
+  hint.
 - **Keyboard:** arrows / WASD move a cursor (clamped at the edges); Space, Enter or Z marks the first
-  letter and again the last; X or Backspace cancels; H uses a hint (`PlayScene.ts:335`). Esc / P pause.
-- A word may be selected forwards or backwards (`PlayScene.ts:387`).
+  letter and again the last; X or Backspace cancels; H uses a hint (`PlayScene.ts:174`). Esc / P pause.
+  The keys are shown as key caps (`keyHelp`, `main.ts`) in the menu's HOW TO PLAY card, on the pause
+  strip and once over the first round on desktop (`showKeyHelp`).
+- A word may be selected forwards or backwards (`PlayScene.ts:222`).
 
 ## Rules and mechanics
 
-- **Levels** (`LEVELS`, `PlayScene.ts:10`):
+- **Levels** (`LEVELS`, `logic.ts:10`):
 
 | Level | Grid | Words | Directions | Clock |
 |---|---|---|---|---|
@@ -58,25 +62,25 @@ One round: clear all ten levels. Many rounds: a higher best score (fast finds, c
 | 9 | 12×12 | 11 | 8 | 160 s |
 | 10 | 12×12 | 12 | 8 | 160 s |
 
-- **Generation** (`PlayScene.ts:202`): words are picked from the theme's list in the current
+- **Generation** (`generate`, `logic.ts:36`): words are picked from the theme's list in the current
   language, longest placed first; overlaps are allowed where letters agree; no chosen word contains
   another (or its reverse). The rest is filled with random letters of the language's alphabet
   (`ALPHABET`, `words.ts:75`, with Ç Ğ I İ Ö Ş Ü for Turkish). Up to 40 attempts, then the level falls
   back to two fewer words.
 - **Clock:** each level has its own; time left is not carried over. The last 10 s tick in rising
   pitch.
-- **Hints:** 3 at the start, +1 after levels 2, 4, 6 and 8 (`PlayScene.ts:463`). A hint circles the
+- **Hints:** 3 at the start, +1 after levels 2, 4, 6 and 8 (`PlayScene.ts:277`). A hint circles the
   first letter of a random unfound word for about 3.8 s and costs 10 s of the clock (never below 1 s)
-  (`PlayScene.ts:485`).
+  (`PlayScene.ts:291`).
 - **Combo:** a word found within 8 s of the previous one raises the combo; the multiplier caps at ×4.
   A wrong selection resets it.
 
 ## How a round ends
 
-- **Win:** level 10's last word found. `games/word-hunt/PlayScene.ts:469`,
+- **Win:** level 10's last word found. `games/word-hunt/PlayScene.ts:283`,
   `endGame({ win: true, title: t('allFound'), delay: 200 })`: "ALL FOUND!" / "HEPSİNİ BULDUN!".
   Reachable: it needs all ten levels cleared, each within its clock.
-- **Loss:** a level's clock reaches zero. `games/word-hunt/PlayScene.ts:536`,
+- **Loss:** a level's clock reaches zero. `games/word-hunt/PlayScene.ts:347`,
   `endGame({ title: t('timeUp'), delay: 1400 })`, no `win`: "TIME'S UP!" / "SÜRE BİTTİ!". The missed
   words are shown in red capsules first.
 - **Other:** quitting from the pause menu.
@@ -91,11 +95,11 @@ starts at level 1.
 ## Scoring and records
 
 - Each word: `(20 + 10 × letters) × (1 + 0.25 × (level − 1)) × min(combo, 4)`, rounded
-  (`PlayScene.ts:414`).
-- Level clear: `5 × seconds left + 150 × level` (`PlayScene.ts:446`).
+  (`PlayScene.ts:243`).
+- Level clear: `5 × seconds left + 150 × level` (`PlayScene.ts:259`).
 - The total (higher is better) goes to GHA_END and the best. The HUD shows score, level, the clock in
-  the right chip, and the theme with a time bar on the second row (the theme is replaced by the
-  letters under the selection while dragging).
+  the right chip, and a chip with the theme and a time bar (portrait: the second row; landscape: the
+  top of the side column; the theme is replaced by the letters under the selection while dragging).
 
 ## Modes
 
@@ -114,10 +118,34 @@ level 5–7 is 6–12 minutes; a full clear about 15–20 minutes.
 
 ## Presentation
 
-2D, modern style, portrait 720×1280. Kenney `letter-tiles` blue tiles for the grid (wood tiles on the
-menu), coloured selection capsules, letter pops and bursts on a find, strike-through in the list,
-white flash and confetti on a level clear, red reveal and shake on time up. Sounds from
-`oga/junkala-sfx`. No platform character.
+2D, modern style, adaptive (`game.json`): landscape 1280×720 on desktops and tablets, portrait
+720×1280 on phones (`?orient=portrait|landscape` forces one). The layouts are in `layout()`
+(`board.ts:34`):
+
+- **Portrait:** the HUD row, the theme and time chip on the second row, the grid (664 px square)
+  under it, the word list in three columns under the grid and the hint button at the foot.
+- **Landscape:** the HUD row across the top, the grid (576 px square) on the left, a side column on
+  the right with the theme and time chip, the word list in two columns and the hint button.
+
+The puzzle's drawing lives in `board.ts` (`GridView`), shared by the Play scene and the menu's live
+backdrop: a painted study room (a deep navy wall with faint scattered letters, a cyan haze behind
+the grid, the grid's dark panel with a cyan rim and the list's panel with a pink highlighter stroke),
+Kenney `letter-tiles` blue tiles for the grid, coloured highlighter capsules, letter pops and bursts
+on a find, strike-through in the list, white flash and confetti on a level clear, red reveal and
+shake on time up. Sounds from `oga/junkala-sfx`. No platform character.
+
+**Menu** (`theme.ts`, `HUNT_THEME`): a puzzle page under a desk lamp. Grandstander; a white and
+tile-blue logo with a pink highlighter rim over an emblem of a 3×3 letter grid with highlighter
+capsules and a magnifying glass; buttons painted as letter tiles (PLAY a pink highlighter tile, the
+rest tile blue, a yellow highlighter glow on hover); the switch in a sunk navy slot; a row of little
+tiles round the screen (every fifth one pink) with a magnifying glass in each corner; the how-to,
+pause and result screens on a ruled puzzle-book page with a folded corner (titles: red for TIME'S UP,
+green for ALL FOUND). Behind it a real level plays itself (`menuDecor`, `main.ts`): a 11×11 to 12×12
+grid in the menu's language, a selection sweeping across one hidden word after another, each
+highlighted, a cleared grid followed by the next level on a new theme; it opens with four words
+found and sits under the theme's vignette. The word list and its panel are left out of the menu
+(`GridView` with `list: false`, `board.ts`), so no words sit beside the logo and the buttons. A language change rebuilds the menu, so the
+words follow it.
 
 ## Open questions and issues
 

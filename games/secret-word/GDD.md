@@ -2,7 +2,7 @@
 slug: secret-word
 title: { en: Secret Word, tr: Gizli Kelime }
 engine: phaser
-orientation: portrait
+orientation: adaptive
 structure: endless
 modes: [solo]
 win: none
@@ -36,38 +36,41 @@ word; missed: the answer is shown and a life is lost.
 
 - **Touch / mouse:** an on-screen keyboard in the player's language (Turkish Q layout with every
   Turkish letter, or English QWERTY; `games/secret-word/logic.ts:24-27`), with Enter and Backspace
-  keys, and two joker buttons above it.
+  keys, and the two jokers above it as round touch faces with their own art (an eye for REVEAL, an
+  eraser for DROP 5; their keys 1 and 2 on small badges) and the joker stars between them.
 - **Keyboard:** type letters, Backspace deletes, Enter guesses, 1 uses REVEAL, 2 uses DROP 5
-  (`games/secret-word/PlayScene.ts:314-327`). Esc pauses (P is a letter, so `pauseOnP` is off). In
+  (`games/secret-word/PlayScene.ts:219-233`). Esc pauses (P is a letter, so `pauseOnP` is off). The
+  keys are shown as key caps (`keyHelp`, `main.ts`) in the menu's HOW TO PLAY card, on the pause strip
+  and once over the first round on desktop (`showKeyHelp`). In
   Turkish, a plain C G I O S U may stand for Ç Ğ İ Ö Ş Ü; the game picks the matching word
   (`resolveGuess`, `logic.ts:197-219`).
 
 ## Rules and mechanics
 
-- **Language:** chosen once per run from the UI language (`getLang()`, `PlayScene.ts:104`); each
+- **Language:** chosen once per run from the UI language (`getLang()`, `PlayScene.ts:66`); each
   language has its own alphabet and word list (`src/words/tr.ts`, `src/words/en.ts`, shared with
   Letter Loop).
 - **Guesses:** 6 per word (`TRIES`). A guess must fill every slot and be an accepted word; a short or
-  unknown word is refused without using a try (`PlayScene.ts:369-383`).
+  unknown word is refused without using a try (`PlayScene.ts:272-287`).
 - **Marking:** two-pass Wordle marking: exact matches first, then other letters left to right while
   copies remain, so a repeated letter lights up only as often as the answer has it (`evaluate`,
   `logic.ts:32-49`).
 - **Word length:** 4 for words 1–3, 5 for words 4–9, 6 from word 10, capped by the language's
   longest list with at least 150 answers (`lengthFor`, `logic.ts:54-57, 187`).
 - **Clock:** `max(60, 120 − 4 × streak)` seconds per word (`timeFor`, `logic.ts:60-62`). It pauses while
-  tiles flip; the bar pulses under 15 s and ticks in the last 10 (`PlayScene.ts:680-696`).
+  tiles flip; the bar pulses under 15 s and ticks in the last 10 (`PlayScene.ts:546-562`).
 - **Answers:** a random unused everyday word (`COMMON`, minus a skip list of inflected forms) of the
   right length; repeats only when the list is exhausted (`pickAnswer`, `logic.ts:222-229`).
 - **Jokers:** start with 1, earn 1 every 3 solved words, hold at most 3 (`logic.ts:11-16`).
   REVEAL fixes one not-yet-green letter in place for the rest of the word; DROP 5 greys out up to five
-  unused letters not in the answer (`PlayScene.ts:547-603`).
+  unused letters not in the answer (`PlayScene.ts:423-477`).
 - **Lives:** 3 (`LIVES`). A miss (sixth wrong guess or time up) shows the answer, costs a life and
-  resets the streak to 0 (`PlayScene.ts:466-511`).
+  resets the streak to 0 (`PlayScene.ts:349-393`).
 
 ## How a round ends
 
 - **Loss:** the third miss, by running out of guesses ("OUT OF TRIES!") or time ("TIME'S UP!") →
-  `this.endGame({ delay: 2600 })` (`games/secret-word/PlayScene.ts:502`). The result screen shows the
+  `this.endGame({ delay: 2600 })` (`games/secret-word/PlayScene.ts:385`). The result screen shows the
   default "GAME OVER" / "OYUN BİTTİ"; the missed-word panel with the answer stays visible behind it.
   `win` false.
 - **Other:** quitting from the pause menu.
@@ -104,10 +107,32 @@ lives and words getting longer, a typical run is 10–25 words: about 10–25 mi
 
 ## Presentation
 
-2D, modern style on a blue backdrop: cream tiles that flip to green, amber or grey with rising flip
-sounds, a bouncing wave and bursts on a solve, a multiplier banner with praise ("Great!", "Superb!",
-"Amazing!"), a rose answer panel and shake on a miss. All sounds are `oga/junkala-sfx`. No platform
-character.
+2D, modern style, adaptive (`game.json`): landscape 1280×720 on desktops and tablets, portrait
+720×1280 on phones (`?orient=portrait|landscape` forces one). The layouts are in `layout()`
+(`board.ts:50`):
+
+- **Portrait:** the HUD row (score, word number, lives), the clock chip and the multiplier chip on
+  the second row, the board, the jokers, then the keyboard across the foot.
+- **Landscape:** the HUD row across the top, the board on the left, and a side column on the right
+  with the clock and multiplier chips, the jokers and the keyboard; toasts, banners and the
+  answer panel sit over the board.
+
+The board and keyboard are drawn by `board.ts` (`WordBoard`), shared by the Play scene and the
+menu's live backdrop, on the calm teal-to-violet backdrop with drifting letters (`art.ts`): cream
+tiles that flip to green, amber or grey with rising flip sounds, a bouncing wave and bursts on a
+solve, a multiplier banner with praise ("Great!", "Superb!", "Amazing!"), a rose answer panel and
+shake on a miss. All sounds are `oga/junkala-sfx`. No platform character.
+
+**Menu** (`theme.ts`, `SECRET_THEME`): a codebreaker's dossier at night. Saira Stencil One; a cream
+logo with a green rim over a gold padlock on a guess row of marked tiles; buttons painted as the
+game's blocks (PLAY green, the rest the keyboard's slate blue, an amber glow on hover); a guess row
+of little marked tiles round the screen with a padlock in each corner; the how-to, pause and result
+screens on a manila dossier page with a folder tab, a paper clip and a red padlock stamp. Behind it
+a real word is cracked (`menuDecor`, `main.ts`) in the menu's language: a guess is typed letter by
+letter, its tiles flip to their marks, the keys take the colours (landscape; the portrait menu
+leaves the keyboard out, where it would sit behind the bottom row), every next guess fits all the
+marks so far, and a green row makes way for the next word. It opens with two guesses on the board
+and sits under the theme's vignette. A language change rebuilds the menu, so the words follow it.
 
 ## Open questions and issues
 

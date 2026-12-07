@@ -17,8 +17,8 @@
       "tr": "Süre çubuğu bitmeden kelimeyi altı tahminde bul."
     },
     {
-      "en": "When you are stuck, spend a joker: REVEAL fixes one correct letter in its place, DROP 5 greys out five letters that are not in the word.",
-      "tr": "Takılınca bir joker harca: HARF AÇ doğru bir harfi yerine sabitler, 5 HARF AT kelimede olmayan beş harfi griye çevirir."
+      "en": "When you are stuck, spend a joker: the eye (REVEAL) fixes one correct letter in its place, the eraser (DROP 5) greys out five letters that are not in the word.",
+      "tr": "Takılınca bir joker harca: göz (HARF AÇ) doğru bir harfi yerine sabitler, silgi (5 HARF AT) kelimede olmayan beş harfi griye çevirir."
     }
   ],
   "controls": {

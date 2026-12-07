@@ -2,7 +2,7 @@
 slug: backgammon
 title: { en: Backgammon, tr: Tavla }
 engine: phaser
-orientation: adaptive
+orientation: landscape
 structure: match
 modes: [vs-ai, online-2p]
 win: Reach 5 match points first (a game is 1 point, a gammon / mars 2).
@@ -149,12 +149,14 @@ about 15–30 minutes.
 
 ## Presentation
 
-2D, modern style. **Adaptive** (`game.json`, since 1.5): landscape 1280×720 on desktops and tablets
-(the board on the left, a panel on the right with the match, both pip counts, the score, UNDO and
-DONE; the scoreboard pill across the top) and portrait 720×1280 on phones (the same board with all 24
+2D, modern style. **Landscape** 1280×720 on every device (`game.json`, since 1.5.1, owner request:
+board games play landscape and full screen on phones too, the platform turns the phone or asks the
+player to): the board on the left, a panel on the right with the match, both pip counts, the score,
+UNDO and DONE; the scoreboard pill across the top. 1.5 was adaptive, and its portrait layout stays in
+the code unused (`PORT` in `board.ts`; `isLandscape()` is always true now): 720×1280 with all 24
 points across the width, 48 px points and 42 px checkers; the pill on a row of its own under the chat
 and pause buttons; a walnut plaque under the board with my pips, the match and score, the opponent's
-pips, and UNDO and DONE under it in the thumb's reach). Both geometries are in `board.ts` (`LAND`,
+pips, and UNDO and DONE under it in the thumb's reach. Both geometries are in `board.ts` (`LAND`,
 `PORT`, `setGeometry`), and the Play scene and the menu draw through them. A wooden board, checkers and
 dice painted in code; Kenney game-icons on the UNDO and DONE touch faces; player cards with the
 platform characters' front poses (the player's own character, the peer's or a random one for the

@@ -9,8 +9,8 @@
       "tr": "FİLONU YERLEŞTİR: gemiler rastgele dizilmiş gelir. İstediğin yere sürükle, çevir ya da yeni bir dizilim için OTOMATİK'e bas."
     },
     {
-      "en": "Press READY. The enemy sea fills the screen and your own fleet shrinks to a small map below it.",
-      "tr": "HAZIR'a bas. Düşman denizi ekranı kaplar, kendi filon altta küçük bir haritaya iner."
+      "en": "Press READY. The enemy sea takes the big grid; your own fleet becomes a small map.",
+      "tr": "HAZIR'a bas. Düşman denizi büyük ızgaraya geçer, kendi filon küçük bir haritaya iner."
     },
     {
       "en": "On FIRE!, pick a square of the enemy sea. A splash is a miss; an explosion is a hit and gives you another shot.",

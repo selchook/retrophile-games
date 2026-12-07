@@ -1,20 +1,10 @@
 import Phaser from 'phaser';
-import { ArcadeScene, PEER_GRACE, burst, shake, popup, txt, t, rng, net, hudChip, hudText, HudChip, HUD_ROW_Y, HUD_ROW2_Y } from '@core';
+import { ArcadeScene, PEER_GRACE, burst, shake, popup, txt, t, rng, net, hudChip, hudText, HudChip, HUD_ROW_Y, showKeyHelp, themeCard } from '@core';
+import { ANIMALS, CardTable, gridFor, type Card, type Layout } from './board';
+import { FACE } from './theme';
 
-export const ANIMALS = [
-  'bear', 'buffalo', 'chick', 'chicken', 'cow', 'crocodile', 'dog', 'duck', 'elephant', 'frog',
-  'giraffe', 'goat', 'gorilla', 'hippo', 'horse', 'monkey', 'moose', 'narwhal', 'owl', 'panda',
-  'parrot', 'penguin', 'pig', 'rabbit', 'rhino', 'sloth', 'snake', 'walrus', 'whale', 'zebra',
-] as const;
+export { ANIMALS };
 
-const GRIDS: Array<[number, number]> = [[3, 4], [4, 4], [4, 5], [4, 6], [5, 6], [6, 6]];
-const AREA_TOP = 170;
-const AREA_BOTTOM = 1170;
-const BAR_W = 380;   // the clock bar in its HUD chip
-const TW = 120;
-const TH = 156;
-/** Online match board: 4×6 = 12 pairs, the same deck on both screens (seeded). */
-const ONLINE_GRID: [number, number] = [4, 6];
 /** Online: seconds the player on turn has for each card flip before their game flips a random card. */
 const TURN_TIME = 15;
 
@@ -29,44 +19,6 @@ function seededShuffle<T>(arr: T[], rand: () => number): T[] {
   return arr;
 }
 
-/** Card back / face textures, drawn once. */
-export function makeCardTextures(scene: Phaser.Scene): void {
-  if (scene.textures.exists('mm-back')) return;
-  const g = scene.make.graphics({ x: 0, y: 0 }, false);
-  // back: brand red with a retro diamond pattern
-  g.fillStyle(0x000000, 0.5).fillRoundedRect(2, 6, TW - 4, TH - 6, 14);
-  g.fillStyle(0xffffff).fillRoundedRect(0, 0, TW - 4, TH - 6, 14);
-  g.fillStyle(0xec3013).fillRoundedRect(6, 6, TW - 16, TH - 18, 10);
-  g.fillStyle(0xb3261e);
-  for (let y = 14; y < TH - 18; y += 22) for (let x = 14 + ((y / 22) % 2) * 11; x < TW - 14; x += 22) {
-    g.fillTriangle(x, y - 7, x + 7, y, x - 7, y);
-    g.fillTriangle(x - 7, y, x + 7, y, x, y + 7);
-  }
-  g.fillStyle(0xffd23f).fillCircle(TW / 2 - 2, TH / 2 - 3, 20);
-  g.fillStyle(0xec3013).fillCircle(TW / 2 - 2, TH / 2 - 3, 12);
-  g.fillStyle(0xffffff).fillCircle(TW / 2 - 2, TH / 2 - 3, 5);
-  g.generateTexture('mm-back', TW, TH);
-  g.clear();
-  // face: paper card
-  g.fillStyle(0x000000, 0.5).fillRoundedRect(2, 6, TW - 4, TH - 6, 14);
-  g.fillStyle(0xffffff).fillRoundedRect(0, 0, TW - 4, TH - 6, 14);
-  g.fillStyle(0xf3f2f2).fillRoundedRect(6, 6, TW - 16, TH - 18, 10);
-  g.fillStyle(0xdfe6f2).fillRoundedRect(6, TH / 2, TW - 16, TH / 2 - 12, 10);
-  g.generateTexture('mm-face', TW, TH);
-  g.destroy();
-}
-
-interface Card {
-  c: Phaser.GameObjects.Container;
-  back: Phaser.GameObjects.Image;
-  face: Phaser.GameObjects.Image;
-  pic: Phaser.GameObjects.Image;
-  animal: string;
-  up: boolean;
-  done: boolean;
-  busy: boolean;
-}
-
 type Phase = 'preview' | 'play' | 'between' | 'over';
 
 export class PlayScene extends ArcadeScene {
@@ -77,6 +29,9 @@ export class PlayScene extends ArcadeScene {
   private rows = 4;
   private cw = 100;
   private ch = 130;
+  /** The cards on the table (board.ts), shared with the menu's backdrop. */
+  private table!: CardTable;
+  private L!: Layout;
   private open: Card[] = [];
   private pendingBack: Card[] = [];
   private backTimer?: Phaser.Time.TimerEvent;
@@ -105,7 +60,8 @@ export class PlayScene extends ArcadeScene {
   private gen = 0;
 
   createGame(): void {
-    makeCardTextures(this);
+    this.table = new CardTable(this);
+    const L = this.L = this.table.L;
     this.level = 1; this.cards = []; this.open = []; this.pendingBack = []; this.backTimer = undefined;
     this.moves = 0; this.matched = 0; this.combo = 0; this.cursor = 0; this.showCursor = false; this.banner = [];
     this.lastTick = 0;
@@ -113,48 +69,50 @@ export class PlayScene extends ArcadeScene {
     this.turn = this.online ? net.starter : 0; this.pairsBy = [0, 0]; this.flipNo = 0; this.turnLeft = TURN_TIME;
     this.useHud = !this.online;
 
-    // the clock: a bar and the seconds left in a chip on the second HUD row
-    this.bar = this.add.graphics().setData('chipWidth', BAR_W);
+    // the clock: a bar and the seconds left in a chip (portrait: on the second HUD row; landscape:
+    // in the left column under the score)
+    this.bar = this.add.graphics().setData('chipWidth', L.barW);
     this.timeText = hudText(this, '', 24, '#ffd23f');
-    this.timeChip = hudChip(this, 360, HUD_ROW2_Y, { align: 'center', items: [this.bar, this.timeText] });
-    // pairs and moves in a chip under the cards (online: the pair count on the second HUD row)
-    this.infoChip = hudChip(this, 360, 1215, { align: 'center', text: '', size: 22, color: '#3ee6ff' }).setVisible(false);
+    this.timeChip = hudChip(this, L.clock.x, L.clock.y, { align: L.clock.align, items: [this.bar, this.timeText] });
+    // pairs and moves in a chip (portrait: under the cards; landscape: in the right column under
+    // the pause button; online portrait: the pair count on the second HUD row)
+    this.infoChip = hudChip(this, L.info.x, L.info.y, { align: L.info.align, text: '', size: 22, color: '#3ee6ff' }).setVisible(false);
     this.cursorBox = this.add.rectangle(0, 0, 10, 10).setStrokeStyle(6, 0xffd23f).setDepth(20).setVisible(false);
     this.tweens.add({ targets: this.cursorBox, alpha: 0.4, duration: 400, yoyo: true, repeat: -1 });
 
-    this.turnChip = hudChip(this, 360, HUD_ROW_Y, { align: 'center', text: '', color: '#ffd23f' }).setVisible(false);
+    this.turnChip = hudChip(this, L.cx, HUD_ROW_Y, { align: 'center', text: '', color: '#ffd23f' }).setVisible(false);
     if (this.online) {
-      // online: the top row shows whose turn it is, the second the pair count, and the clock chip
-      // moves under the board as the turn clock (TURN_TIME per flip)
-      this.timeChip.setAnchor(360, 1215).setVisible(false);
-      this.infoChip.setAnchor(360, HUD_ROW2_Y);
+      // online: the top row shows whose turn it is and the clock chip is the turn clock (TURN_TIME
+      // per flip); in portrait the pair count moves to the second row and the clock under the
+      // board, in landscape both keep their side columns
+      this.timeChip.setVisible(false);
+      if (!L.land) {
+        this.timeChip.setAnchor(L.info.x, L.info.y);
+        this.infoChip.setAnchor(L.clock.x, L.clock.y);
+      }
       net.onScene(this, 'flip', (d: FlipMsg) => this.remoteFlip(d));
     }
 
     this.input.keyboard?.on('keydown', (e: KeyboardEvent) => this.onKey(e));
     this.buildLevel();
+    // desktop: the keys, once per browser (landscape: at the foot of the left column)
+    showKeyHelp(this, L.land ? { x: 170, maxW: 290, bottom: 24 } : { bottom: 110 });
   }
 
   private buildLevel(): void {
-    this.cards.forEach((c) => c.c.destroy());
     this.banner.forEach((o) => o.destroy());
     this.banner = [];
     this.cards = []; this.open = []; this.pendingBack = []; this.backTimer?.remove(); this.backTimer = undefined;
     this.moves = 0; this.matched = 0; this.combo = 0;
     const gen = ++this.gen;
-    const [cols, rows] = this.online ? ONLINE_GRID : GRIDS[Math.min(this.level - 1, GRIDS.length - 1)];
+    // the level's board (landscape: on its side, the same pairs)
+    const [cols, rows] = gridFor(this.level, this.online, this.L.land);
     this.cols = cols; this.rows = rows;
     const pairs = (cols * rows) / 2;
     const perPair = Math.max(2.6, 5.5 - 0.35 * (this.level - 1));
     this.timeMax = Math.round(15 + pairs * perPair);
     this.timeLeft = this.timeMax;
     this.lastTick = 0;
-
-    const cellW = 680 / cols, cellH = (AREA_BOTTOM - AREA_TOP) / rows;
-    this.cw = Math.min(cellW - 12, (cellH - 12) * 0.77);
-    this.ch = this.cw / 0.77;
-    const x0 = 360 - (cellW * cols) / 2 + cellW / 2;
-    const y0 = (AREA_TOP + AREA_BOTTOM) / 2 - (cellH * rows) / 2 + cellH / 2;
 
     let deck: string[];
     if (this.online) {
@@ -165,21 +123,10 @@ export class PlayScene extends ArcadeScene {
       const animals = rng.shuffle([...ANIMALS]).slice(0, pairs);
       deck = rng.shuffle([...animals, ...animals]);
     }
-    deck.forEach((a, i) => {
-      const x = x0 + (i % cols) * cellW, y = y0 + Math.floor(i / cols) * cellH;
-      const c = this.add.container(360, 1400).setDepth(5);
-      const back = this.add.image(0, 0, 'mm-back').setDisplaySize(this.cw, this.ch);
-      const face = this.add.image(0, 0, 'mm-face').setDisplaySize(this.cw, this.ch).setVisible(false);
-      const pic = this.add.image(0, -this.ch * 0.02, 'an-' + a).setVisible(false);
-      pic.setScale(Math.min((this.cw * 0.8) / pic.width, (this.ch * 0.72) / pic.height));
-      c.add([back, face, pic]);
-      c.setSize(this.cw, this.ch).setInteractive({ useHandCursor: true });
-      const card: Card = { c, back, face, pic, animal: a, up: false, done: false, busy: false };
-      c.on('pointerdown', () => { this.showCursor = false; this.cursorBox.setVisible(false); this.cursor = i; this.tap(card); });
-      c.setData('home', { x, y });
-      this.cards.push(card);
-      this.tweens.add({ targets: c, x, y, angle: { from: rng.int(-40, 40), to: 0 }, duration: 380, delay: i * 25, ease: 'Cubic.easeOut' });
+    this.cards = this.table.deal(deck, cols, rows, true, (card, i) => {
+      this.showCursor = false; this.cursorBox.setVisible(false); this.cursor = i; this.tap(card);
     });
+    this.cw = this.table.cw; this.ch = this.table.ch;
     this.sfx('shuffle', { volume: 0.6 });
     this.cursor = 0;
     this.updateHud();
@@ -201,7 +148,7 @@ export class PlayScene extends ArcadeScene {
     this.phase = 'preview';
     const dealT = deck.length * 25 + 400;
     const peek = 1300 + pairs * 70 - Math.min(600, (this.level - 1) * 80);
-    const msg = txt(this, 360, 1215, t('memorize'), { title: true, size: 28, color: '#ffd23f' }).setDepth(30);
+    const msg = txt(this, this.L.msg.x, this.L.msg.y, t('memorize'), { title: true, size: 28, color: '#ffd23f' }).setDepth(30);
     this.setInfo('');
     this.tweens.add({ targets: msg, scale: { from: 1.15, to: 0.95 }, duration: 300, yoyo: true, repeat: -1 });
     this.time.delayedCall(dealT, () => {
@@ -225,20 +172,7 @@ export class PlayScene extends ArcadeScene {
   private flip(card: Card, up: boolean, sound = true): void {
     if (!card.c.scene) return;   // a card of a board that was dealt away
     if (card.up === up && !card.busy) return;
-    card.up = up;
-    card.busy = true;
-    this.tweens.killTweensOf(card.c);
-    const home = card.c.getData('home') as { x: number; y: number };
-    card.c.setPosition(home.x, home.y);
-    this.tweens.add({
-      targets: card.c, scaleX: 0, scaleY: 1.06, duration: 90, ease: 'Sine.easeIn',
-      onComplete: () => {
-        card.back.setVisible(!card.up);
-        card.face.setVisible(card.up);
-        card.pic.setVisible(card.up);
-        this.tweens.add({ targets: card.c, scaleX: 1, scaleY: 1, duration: 110, ease: 'Back.easeOut', onComplete: () => { card.busy = false; } });
-      },
-    });
+    this.table.flip(card, up);
     if (sound) this.sfx(up ? 'flip' : 'flipback', { volume: 0.5, detune: rng.int(-120, 120) });
   }
 
@@ -298,12 +232,10 @@ export class PlayScene extends ArcadeScene {
       // a streak of pairs climbs in pitch; the opponent's pairs get a quieter, neutral tone
       if (mine) this.sfx('match', { volume: 0.55, detune: Math.min(600, (this.combo - 1) * 100) });
       else this.sfx('theirMatch', { volume: 0.45 });
-      for (const c of [a, b]) {
-        this.tweens.add({ targets: c.c, scale: 1.18, duration: 140, yoyo: true, ease: 'Quad.easeOut', onComplete: () => c.face.setTint(0xc8ffd0) });
-        burst(this, c.c.x, c.c.y, [0x5dff7a, 0xffd23f, 0xffffff], 18, 260);
-      }
+      this.table.pair(a, b);
+      for (const c of [a, b]) burst(this, c.c.x, c.c.y, [0x5dff7a, 0xffd23f, 0xffffff], 18, 260);
       if (mine) this.addScore(pts, (a.c.x + b.c.x) / 2, (a.c.y + b.c.y) / 2);
-      if (this.combo >= 3) popup(this, 360, 150, `${t('combo')} x${this.combo}`, '#ff4fa3', 26);
+      if (this.combo >= 3) popup(this, this.L.combo.x, this.L.combo.y, `${t('combo')} x${this.combo}`, '#ff4fa3', 26);
       if (finished) this.time.delayedCall(250, () => (this.online ? this.onlineEnd() : this.levelClear()));
     });
   }
@@ -314,11 +246,7 @@ export class PlayScene extends ArcadeScene {
     this.time.delayedCall(220, () => {
       if (!this.pendingBack.includes(a)) return;
       this.sfx('miss', { volume: 0.3 });
-      for (const c of [a, b]) {
-        c.face.setTint(0xffc8c8);
-        const home = c.c.getData('home') as { x: number; y: number };
-        this.tweens.add({ targets: c.c, x: home.x + 8, duration: 50, yoyo: true, repeat: 2 });
-      }
+      this.table.miss(a, b);
     });
     this.backTimer = this.time.delayedCall(900, () => this.flipBackNow());
   }
@@ -355,14 +283,16 @@ export class PlayScene extends ArcadeScene {
     this.sfx(win ? 'clear' : me < them ? 'lose' : 'draw', { volume: 0.6 });
     softFlash(this, win ? 0x5dff7a : me < them ? 0xec3013 : 0xffd23f);
     if (!win) shake(this, 0.01, 250);
-    this.cards.forEach((c, k) => this.tweens.add({ targets: c.c, angle: 360, duration: 500, delay: k * 18, ease: 'Cubic.easeOut' }));
-    const panel = this.add.rectangle(360, 640, 600, 300, 0x0b1424, 0.92).setStrokeStyle(6, 0xffd23f).setDepth(40).setScale(0);
+    this.table.spin();
+    // the tally on the theme's picture card, over the board
+    const { x: px } = this.L.panel, py = this.L.panel.y - 10;
+    const panel = themeCard(this, px, py, 600, 300).setDepth(40).setScale(0);
     this.tweens.add({ targets: panel, scale: 1, duration: 300, ease: 'Back.easeOut' });
-    const head = txt(this, 360, 560, title, { title: true, size: 36, color: win ? '#5dff7a' : me < them ? '#ec3013' : '#ffd23f' }).setDepth(41);
-    const lines = txt(this, 360, 680, `${t('you')}: ${me} ${t('pairs')}
-${clip(net.peerName || t('opponent'), 12)}: ${them} ${t('pairs')}`, { size: 34 }).setDepth(41);
+    const head = cardText(this, px, py - 80, title, 40, win ? WIN_INK : me < them ? LOSE_INK : DRAW_INK, true).setDepth(41);
+    const lines = cardText(this, px, py + 40, `${t('you')}: ${me} ${t('pairs')}
+${clip(net.peerName || t('opponent'), 12)}: ${them} ${t('pairs')}`, 34).setDepth(41);
     this.banner.push(panel, head, lines);
-    if (win) burst(this, 360, 560, [0xffd23f, 0x5dff7a, 0xffffff], 40, 380);
+    if (win) burst(this, px, py - 80, [0xffd23f, 0x5dff7a, 0xffffff], 40, 380);
     this.endGame({ win, title, draw: me === them, delay: 2200 });
   }
 
@@ -375,21 +305,23 @@ ${clip(net.peerName || t('opponent'), 12)}: ${them} ${t('pairs')}`, { size: 34 }
     const starBonus = stars * 100 * this.level;
     this.sfx('clear', { volume: 0.6 });
     softFlash(this, 0x5dff7a);
-    this.cards.forEach((c, k) => this.tweens.add({ targets: c.c, angle: 360, duration: 500, delay: k * 18, ease: 'Cubic.easeOut' }));
+    this.table.spin();
 
-    const panel = this.add.rectangle(360, 650, 600, 480, 0x0b1424, 0.92).setStrokeStyle(6, 0xffd23f).setDepth(40).setScale(0);
+    // the clear card: the theme's picture card over the board, its lines offset from the centre
+    const { x: px, y: py } = this.L.panel;
+    const panel = themeCard(this, px, py, 600, 480).setDepth(40).setScale(0);
     this.tweens.add({ targets: panel, scale: 1, duration: 300, ease: 'Back.easeOut' });
-    const title = txt(this, 360, 500, t('levelClear'), { title: true, size: 34, color: '#5dff7a' }).setDepth(41);
-    const lines = txt(this, 360, 740, `${t('moves')}: ${this.moves}\n${t('timeBonus')}: +${timeBonus}\n${t('starBonus')}: +${starBonus}`, { size: 30 }).setDepth(41);
+    const title = cardText(this, px, py - 150, t('levelClear'), 40, WIN_INK, true).setDepth(41);
+    const lines = cardText(this, px, py + 90, `${t('moves')}: ${this.moves}\n${t('timeBonus')}: +${timeBonus}\n${t('starBonus')}: +${starBonus}`, 30).setDepth(41);
     // the next board deals 3 s after the clear: say so at the foot of the card
-    const next = txt(this, 360, 850, t('nextLevel'), { size: 24, color: '#9fb3d1' }).setDepth(41).setAlpha(0);
+    const next = cardText(this, px, py + 200, t('nextLevel'), 24, '#5a6b88').setDepth(41).setAlpha(0);
     this.tweens.add({ targets: next, alpha: 1, delay: 900, duration: 300 });
     this.tweens.add({ targets: next, alpha: 0.5, delay: 1200, duration: 500, yoyo: true, repeat: -1 });
     this.banner.push(panel, title, lines, next);
     for (let s = 0; s < 3; s++) {
       const on = s < stars;
-      const st = this.add.image(360 + (s - 1) * 120, 610, 'icon-star').setDisplaySize(96, 96).setDepth(41)
-        .setTint(on ? 0xffd23f : 0x333344).setScale(0);
+      const st = this.add.image(px + (s - 1) * 120, py - 40, 'icon-star').setDisplaySize(96, 96).setDepth(41)
+        .setTint(on ? 0xffc21a : 0xc3cad8).setScale(0);
       this.banner.push(st);
       this.time.delayedCall(350 + s * 260, () => {
         this.tweens.add({ targets: st, scale: 96 / st.width, duration: 280, ease: 'Back.easeOut' });
@@ -397,11 +329,11 @@ ${clip(net.peerName || t('opponent'), 12)}: ${them} ${t('pairs')}`, { size: 34 }
           this.sfx('star', { volume: 0.5, detune: s * 200, exact: true });
           burst(this, st.x, st.y, [0xffd23f, 0xffffff], 16, 260);
           // a three-star board earns a GREAT! cheer over the stars
-          if (s === 2) popup(this, 360, 600, t('great'), '#ffd23f', 30);
+          if (s === 2) popup(this, px, py - 50, t('great'), '#ffd23f', 30);
         }
       });
     }
-    this.time.delayedCall(1200, () => this.addScore(timeBonus + starBonus, 360, 820));
+    this.time.delayedCall(1200, () => this.addScore(timeBonus + starBonus, px, py + 170));
     this.time.delayedCall(3000, () => {
       if (this.isOver) return;
       this.level++;
@@ -418,8 +350,9 @@ ${clip(net.peerName || t('opponent'), 12)}: ${them} ${t('pairs')}`, { size: 34 }
     this.cards.forEach((c, k) => {
       if (!c.done) this.time.delayedCall(k * 20, () => { this.flip(c, true, false); c.face.setTint(0xffc8c8); });
     });
-    const band = this.add.rectangle(360, 640, 720, 140, 0x000000, 0.8).setDepth(40);
-    const msg = txt(this, 360, 640, t('timeUp'), { title: true, size: 40, color: '#ec3013' }).setDepth(41).setScale(0);
+    const { width } = this.scale, by = this.L.panel.y - 10;
+    const band = this.add.rectangle(width / 2, by, width, 140, 0x000000, 0.8).setDepth(40);
+    const msg = txt(this, width / 2, by, t('timeUp'), { title: true, size: 40, color: '#ec3013' }).setDepth(41).setScale(0);
     this.tweens.add({ targets: msg, scale: 1, duration: 400, ease: 'Back.easeOut' });
     this.banner.push(band, msg);
     this.endGame({ delay: 2000, title: t('timeUp') });
@@ -447,7 +380,7 @@ ${clip(net.peerName || t('opponent'), 12)}: ${them} ${t('pairs')}`, { size: 34 }
   private moveCursor(): void {
     const card = this.cards[this.cursor];
     if (!card) return;
-    const home = card.c.getData('home') as { x: number; y: number };
+    const home = this.table.home(card);
     this.cursorBox.setSize(this.cw + 10, this.ch + 10).setOrigin(0.5).setPosition(home.x, home.y).setVisible(this.showCursor);
   }
 
@@ -493,8 +426,9 @@ ${clip(net.peerName || t('opponent'), 12)}: ${them} ${t('pairs')}`, { size: 34 }
   private drawClock(f: number, secsLeft: number, redAt: number): void {
     f = Phaser.Math.Clamp(f, 0, 1);
     const h = 16;
-    this.bar.clear().fillStyle(0x000000, 0.3).fillRoundedRect(-BAR_W / 2, -h / 2, BAR_W, h, h / 2);
-    if (f > 0) this.bar.fillStyle(f > 0.5 ? 0x5dff7a : f > 0.2 ? 0xffd23f : 0xec3013, 1).fillRoundedRect(-BAR_W / 2, -h / 2, Math.max(h, BAR_W * f), h, h / 2);
+    const w = this.L.barW;
+    this.bar.clear().fillStyle(0x000000, 0.3).fillRoundedRect(-w / 2, -h / 2, w, h, h / 2);
+    if (f > 0) this.bar.fillStyle(f > 0.5 ? 0x5dff7a : f > 0.2 ? 0xffd23f : 0xec3013, 1).fillRoundedRect(-w / 2, -h / 2, Math.max(h, w * f), h, h / 2);
     const secs = `${Math.ceil(secsLeft)}s`;
     if (secs !== this.timeText.text) { this.timeText.setText(secs); this.timeChip.layout(); }
     this.timeText.setColor(secsLeft <= redAt ? '#ec3013' : '#ffd23f');
@@ -508,7 +442,8 @@ ${clip(net.peerName || t('opponent'), 12)}: ${them} ${t('pairs')}`, { size: 34 }
     }
     this.hud.setLevel(this.level);
     this.drawClock(this.timeLeft / this.timeMax, this.timeLeft, 10);
-    if (this.phase === 'play') this.setInfo(`${t('pairs')} ${this.matched}/${this.cards.length / 2}   ${t('moves')} ${this.moves}`);
+    // the last pair's move counts too (the board is clearing: 'between')
+    if (this.phase === 'play' || this.phase === 'between') this.setInfo(`${t('pairs')} ${this.matched}/${this.cards.length / 2}   ${t('moves')} ${this.moves}`);
   }
 
   /** Pairs and moves (online: the pair count of both players) in their chip; hidden when empty. */
@@ -522,6 +457,16 @@ function softFlash(scene: Phaser.Scene, color: number, alpha = 0.35, ms = 220): 
   const { width, height } = scene.scale;
   const r = scene.add.rectangle(0, 0, width, height, color, alpha).setOrigin(0).setDepth(7000);
   scene.tweens.add({ targets: r, alpha: 0, duration: ms, onComplete: () => r.destroy() });
+}
+
+/** Ink on the paper picture card: a win's green, a loss's red, a draw's amber. */
+const WIN_INK = '#1e8a4a', LOSE_INK = '#d0281a', DRAW_INK = '#b06f00';
+
+/** Text on the paper card: dark ink, no outline; headings in the theme's face. */
+function cardText(scene: Phaser.Scene, x: number, y: number, s: string, size: number, color = '#24304a', head = false): Phaser.GameObjects.Text {
+  const o = txt(scene, x, y, s, { size, color, strokeThickness: 0, shadow: false, title: head });
+  if (head) o.setFontFamily(FACE);
+  return o;
 }
 
 function clip(s: string, n: number): string {

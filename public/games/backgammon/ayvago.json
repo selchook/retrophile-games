@@ -20,7 +20,7 @@
     "retro"
   ],
   "entry": "https://ayvago-games-nine.vercel.app/games/backgammon/",
-  "orientation": "any",
+  "orientation": "landscape",
   "input": [
     "touch",
     "keyboard",
@@ -60,18 +60,10 @@
       "en": "/games/backgammon/ayvago/card-1280x720.webp",
       "tr": "/games/backgammon/ayvago/card-tr-1280x720.webp"
     },
-    "cardPortrait": {
-      "en": "/games/backgammon/ayvago/card-portrait-360x640.webp",
-      "tr": "/games/backgammon/ayvago/card-portrait-tr-360x640.webp"
-    },
-    "cardPortrait2x": {
-      "en": "/games/backgammon/ayvago/card-portrait-720x1280.webp",
-      "tr": "/games/backgammon/ayvago/card-portrait-tr-720x1280.webp"
-    },
     "logo": {
       "en": "/games/backgammon/ayvago/logo-en.png",
       "tr": "/games/backgammon/ayvago/logo-tr.png"
     }
   },
-  "version": "1.5.0"
+  "version": "1.5.1"
 }

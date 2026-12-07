@@ -1,11 +1,8 @@
 import Phaser from 'phaser';
-import { ArcadeScene, TurnClock, PEER_GRACE, Button, burst, shake, flash, popup, txt, t, rng, net, isEasy, HudChip, hudChip, HUD_ROW_Y, HUD_ROW2_Y, HUD_GAP } from '@core';
-import { N, FLEET, LEVEL_TOP, EASY_TOP, EASY_WILD, cellsOf, fits, randomFleet, occupancy, resolve, newGunner, aim, learn, type Ship, type ShotResult, type Gunner } from './fleet';
+import { ArcadeScene, TurnClock, PEER_GRACE, Button, burst, shake, flash, popup, txt, t, rng, net, isEasy, showKeyHelp, HudChip, hudChip, HUD_ROW_Y, HUD_ROW2_Y, HUD_GAP } from '@core';
+import { N, FLEET, LEVEL_TOP, EASY_TOP, EASY_WILD, fits, randomFleet, occupancy, resolve, newGunner, aim, learn, type Ship, type ShotResult, type Gunner } from './fleet';
+import { SeaView, type Grid, type Layout } from './sea';
 
-interface Grid { x: number; y: number; cell: number }
-const BIG: Grid = { x: 100, y: 250, cell: 58 };     // placement sea, then the target sea
-const SMALL: Grid = { x: 52, y: 950, cell: 26 };    // your own fleet during the battle
-const ROWS = 'ABCDEFGHIJ';
 const PLACE_SECONDS = 75;
 
 type Phase = 'place' | 'battle' | 'done';
@@ -26,8 +23,12 @@ export class PlayScene extends ArcadeScene {
   private enemyLeft: number[] = [];
   private gunner!: Gunner;
   private shipImgs: Phaser.GameObjects.Image[] = [];
-  private phaseObjs: Phaser.GameObjects.GameObject[] = [];
-  private fires: Phaser.GameObjects.Particles.ParticleEmitter[] = [];
+  /** The seas, ships, marks and fleet list (sea.ts, shared with the menu backdrop). */
+  view!: SeaView;
+  L!: Layout;
+  /** The placement sea, then the target sea; your own fleet during the battle. */
+  BIG!: Grid;
+  SMALL!: Grid;
   private sel = 0;
   private drag: { idx: number; ox: number; oy: number; sx: number; sy: number; moved: boolean } | null = null;
   private cur = 44;
@@ -36,7 +37,6 @@ export class PlayScene extends ArcadeScene {
   private rivalChip!: HudChip;
   private streakChip!: HudChip;
   private banner!: Phaser.GameObjects.Text;
-  private fleetList: Phaser.GameObjects.Container[] = [];
   private level = 0;
   private easy = false;
   private lives = 2;
@@ -59,10 +59,9 @@ export class PlayScene extends ArcadeScene {
   private answerWait = 0;             // online: ms since my shot went out without its answer
 
   createGame(): void {
-    const { width } = this.scale;
     this.phase = 'place'; this.turn = 'busy';
     this.ships = []; this.enemy = []; this.enemyLeft = [];
-    this.shipImgs = []; this.phaseObjs = []; this.fires = []; this.fleetList = [];
+    this.shipImgs = [];
     this.sel = 0; this.drag = null; this.cur = 44;
     this.level = 0; this.lives = 2; this.streak = 0; this.round = 0;
     this.easy = isEasy();
@@ -72,18 +71,21 @@ export class PlayScene extends ArcadeScene {
     this.placeWaited = 0; this.answerWait = 0;
     this.useHud = !this.online;
     this.cameras.main.setBackgroundColor('#06172e');
-    this.makeTextures();
+    const view = this.view = new SeaView(this);
+    const L = this.L = view.L;
+    this.BIG = L.big; this.SMALL = L.small;
 
-    // HUD: the rival and the streak (online: the opponent's name on the top row, as there is no
-    // core HUD, and the deployment clock under it) in chips; whose turn in a highlighted chip
-    // over the sea
-    this.status = new TurnChip(this, width / 2, 178, { align: 'center', size: 24, height: 46, minWidth: 200, depth: 30 }).setText('');
-    this.rivalChip = hudChip(this, width / 2, this.online ? HUD_ROW_Y : HUD_ROW2_Y, { align: 'center', color: '#8fc8ff' });
-    this.streakChip = hudChip(this, width / 2, HUD_ROW2_Y, { align: 'center', color: '#ffd23f' });
-    // online: the shot clock in the deployment clock's place once the battle starts
-    this.clock = new TurnClock(this, { x: width / 2, y: HUD_ROW2_Y, seconds: 30, tick: 'tick', onTimeout: () => this.autoFire() });
-    this.banner = txt(this, width / 2, BIG.y + BIG.cell * 5, '', { title: true, size: 46, strokeThickness: 10 }).setDepth(60).setVisible(false);
-    this.cross = this.add.image(0, 0, 'cross').setDisplaySize(BIG.cell, BIG.cell).setDepth(40).setVisible(false);
+    // HUD: the rival and the streak (portrait online: the opponent's name on the top row, as there
+    // is no core HUD, and the deployment clock under it; landscape: side by side in the column) in
+    // chips; whose turn in a highlighted chip over the sea (landscape: at the top of the column)
+    this.status = new TurnChip(this, L.col, L.statusY, { align: 'center', size: 24, height: 46, minWidth: 200, depth: 30 }).setText('');
+    this.rivalChip = hudChip(this, L.col, this.online && !L.land ? HUD_ROW_Y : L.chipsY, { align: 'center', color: '#8fc8ff' });
+    this.streakChip = hudChip(this, L.col, L.chipsY, { align: 'center', color: '#ffd23f' });
+    // online: the shot clock in the deployment clock's place once the battle starts (landscape:
+    // under the fleet list)
+    this.clock = new TurnClock(this, { x: L.col, y: L.clockY, seconds: 30, tick: 'tick', onTimeout: () => this.autoFire() });
+    this.banner = txt(this, view.midX, view.midY, '', { title: true, size: 46, strokeThickness: 10 }).setDepth(60).setVisible(false);
+    this.cross = this.add.image(0, 0, 'cross').setDisplaySize(L.big.cell, L.big.cell).setDepth(40).setVisible(false);
     this.tweens.add({ targets: this.cross, angle: 90, duration: 2400, repeat: -1 });
 
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => this.onDown(p));
@@ -104,7 +106,7 @@ export class PlayScene extends ArcadeScene {
     if (this.online) {
       net.onScene(this, 'rdy', () => {
         this.theirReady = true;
-        if (this.phase === 'place' && !this.myReady) { popup(this, 360, BIG.y + BIG.cell * 5, t('rivalReady'), '#5dff7a', 30); this.sfx('tick', { volume: 0.4 }); }
+        if (this.phase === 'place' && !this.myReady) { popup(this, this.view.midX, this.view.midY, t('rivalReady'), '#5dff7a', 30); this.sfx('tick', { volume: 0.4 }); }
         this.tryBattle();
       });
       // the rival's deployment clock started: count their 75 s from here, never from before
@@ -117,120 +119,17 @@ export class PlayScene extends ArcadeScene {
     this.startPlacement();
   }
 
-  // ------------------------------------------------------------------ textures
+  // ------------------------------------------------------------------ sea drawing (sea.ts)
 
-  private makeTextures(): void {
-    for (const len of [2, 3, 4, 5]) {
-      const key = `ship${len}`;
-      if (this.textures.exists(key)) continue;
-      const w = len * 64, h = 64;
-      const tex = this.textures.createCanvas(key, w, h)!, ctx = tex.getContext();
-      const hull = () => {
-        ctx.beginPath();
-        ctx.moveTo(10, 14); ctx.lineTo(w - 30, 12);
-        ctx.quadraticCurveTo(w - 4, 22, w - 2, 32);
-        ctx.quadraticCurveTo(w - 4, 42, w - 30, 52);
-        ctx.lineTo(10, 50); ctx.quadraticCurveTo(2, 32, 10, 14);
-        ctx.closePath();
-      };
-      ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.save(); ctx.translate(3, 4); hull(); ctx.fill(); ctx.restore();
-      const gr = ctx.createLinearGradient(0, 12, 0, 52);
-      gr.addColorStop(0, '#c4ccd8'); gr.addColorStop(0.5, '#8d98a8'); gr.addColorStop(1, '#5a6474');
-      ctx.fillStyle = gr; hull(); ctx.fill();
-      ctx.strokeStyle = '#2c3440'; ctx.lineWidth = 3; hull(); ctx.stroke();
-      ctx.fillStyle = '#6a7484'; ctx.fillRect(16, 26, w - 56, 12);
-      if (len === 5) {
-        // carrier: flat deck with a runway and an island
-        ctx.fillStyle = '#4c5563'; ctx.fillRect(14, 18, w - 50, 28);
-        ctx.strokeStyle = '#f3f2f2'; ctx.setLineDash([10, 8]); ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(20, 32); ctx.lineTo(w - 44, 32); ctx.stroke(); ctx.setLineDash([]);
-        ctx.fillStyle = '#9aa4b4'; ctx.fillRect(w * 0.55, 12, 26, 10);
-      } else {
-        ctx.fillStyle = '#a8b2c0'; ctx.fillRect(w * 0.42, 20, 34, 24);
-        ctx.fillStyle = '#3a4250'; ctx.fillRect(w * 0.42 + 6, 25, 22, 6);
-        for (let k = 0; k < len - 1; k++) {
-          const tx = 26 + k * ((w - 70) / Math.max(1, len - 1));
-          if (Math.abs(tx - (w * 0.42 + 17)) < 30) continue;
-          ctx.fillStyle = '#4a5260'; ctx.beginPath(); ctx.arc(tx, 32, 8, 0, Math.PI * 2); ctx.fill();
-          ctx.fillRect(tx, 30, 16, 4);
-        }
-      }
-      tex.refresh();
-    }
-    if (!this.textures.exists('xmark')) {
-      const g = this.make.graphics({ x: 0, y: 0 }, false);
-      g.lineStyle(9, 0x000000, 0.6).lineBetween(8, 8, 40, 40).lineBetween(40, 8, 8, 40);
-      g.lineStyle(5, 0xff4a2a).lineBetween(8, 8, 40, 40).lineBetween(40, 8, 8, 40);
-      g.generateTexture('xmark', 48, 48);
-      g.destroy();
-    }
-    if (!this.textures.exists('cross')) {
-      const g = this.make.graphics({ x: 0, y: 0 }, false);
-      g.lineStyle(5, 0xff4a2a).strokeCircle(32, 32, 22);
-      g.lineBetween(32, 2, 32, 18).lineBetween(32, 46, 32, 62).lineBetween(2, 32, 18, 32).lineBetween(46, 32, 62, 32);
-      g.fillStyle(0xff4a2a).fillCircle(32, 32, 3);
-      g.generateTexture('cross', 64, 64);
-      g.destroy();
-    }
-  }
-
-  // ------------------------------------------------------------------ sea drawing
-
-  private cx(g: Grid, i: number): number { return g.x + (i % N) * g.cell + g.cell / 2; }
-  private cy(g: Grid, i: number): number { return g.y + Math.floor(i / N) * g.cell + g.cell / 2; }
-  private cellAt(g: Grid, x: number, y: number): number {
-    const c = Math.floor((x - g.x) / g.cell), r = Math.floor((y - g.y) / g.cell);
-    return c >= 0 && r >= 0 && c < N && r < N ? r * N + c : -1;
-  }
-
-  private drawSea(g: Grid, labels: boolean, tint = 0x0d3a6e): void {
-    const S = g.cell * N;
-    const gfx = this.add.graphics().setDepth(1);
-    gfx.fillStyle(0x000000, 0.4).fillRoundedRect(g.x - 8, g.y - 4, S + 16, S + 16, 10);
-    gfx.fillStyle(tint).fillRoundedRect(g.x - 6, g.y - 6, S + 12, S + 12, 10);
-    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
-      gfx.fillStyle((r + c) % 2 ? 0x0f4a8a : 0x11528f, 1).fillRect(g.x + c * g.cell, g.y + r * g.cell, g.cell, g.cell);
-    }
-    gfx.lineStyle(1, 0x5fa8ff, 0.35);
-    for (let k = 0; k <= N; k++) {
-      gfx.lineBetween(g.x + k * g.cell, g.y, g.x + k * g.cell, g.y + S);
-      gfx.lineBetween(g.x, g.y + k * g.cell, g.x + S, g.y + k * g.cell);
-    }
-    gfx.lineStyle(3, 0x5fa8ff, 0.8).strokeRect(g.x, g.y, S, S);
-    this.phaseObjs.push(gfx);
-    if (labels) {
-      for (let k = 0; k < N; k++) {
-        this.phaseObjs.push(txt(this, g.x + k * g.cell + g.cell / 2, g.y - 20, String(k + 1), { size: 22, color: '#8fc8ff' }).setDepth(2));
-        this.phaseObjs.push(txt(this, g.x - 22, g.y + k * g.cell + g.cell / 2, ROWS[k], { size: 22, color: '#8fc8ff' }).setDepth(2));
-      }
-    }
-    // a few glints drifting over the water
-    for (let k = 0; k < 5; k++) {
-      const gl = this.add.rectangle(g.x + rng.int(10, S - 40), g.y + rng.int(10, S - 10), rng.int(14, 30), 3, 0xbfe3ff, 0.25).setDepth(2);
-      this.tweens.add({ targets: gl, x: gl.x + 30, alpha: 0, duration: rng.int(1800, 2600), yoyo: true, repeat: -1, delay: rng.int(0, 1500) });
-      this.phaseObjs.push(gl);
-    }
-  }
-
-  private shipImage(g: Grid, s: { len: number; x: number; y: number; h: boolean }, depth = 5): Phaser.GameObjects.Image {
-    const img = this.add.image(0, 0, `ship${s.len}`).setDepth(depth);
-    this.placeShipImage(img, g, s);
-    return img;
-  }
-
-  private placeShipImage(img: Phaser.GameObjects.Image, g: Grid, s: { len: number; x: number; y: number; h: boolean }): void {
-    const w = s.len * g.cell, h = g.cell;
-    img.setDisplaySize(w - 4, h - 6);
-    img.setAngle(s.h ? 0 : 90);
-    img.setPosition(g.x + s.x * g.cell + (s.h ? w : h) / 2, g.y + s.y * g.cell + (s.h ? h : w) / 2);
-  }
+  private cx(g: Grid, i: number): number { return this.view.cx(g, i); }
+  private cy(g: Grid, i: number): number { return this.view.cy(g, i); }
+  private cellAt(g: Grid, x: number, y: number): number { return this.view.cellAt(g, x, y); }
+  private shipImage(g: Grid, s: { len: number; x: number; y: number; h: boolean }, depth = 5): Phaser.GameObjects.Image { return this.view.shipImage(g, s, depth); }
+  private placeShipImage(img: Phaser.GameObjects.Image, g: Grid, s: { len: number; x: number; y: number; h: boolean }): void { this.view.placeShipImage(img, g, s); }
 
   private clearPhase(): void {
-    this.phaseObjs.forEach((o) => o.destroy());
-    this.shipImgs.forEach((o) => o.destroy());
-    this.fires.forEach((f) => f.destroy());
-    this.fleetList.forEach((c) => c.destroy());
-    this.phaseObjs = []; this.shipImgs = []; this.fires = []; this.fleetList = [];
+    this.view.clear(this.shipImgs);
+    this.shipImgs = [];
   }
 
   // ------------------------------------------------------------------ placement
@@ -245,23 +144,26 @@ export class PlayScene extends ArcadeScene {
     this.clearPhase();
     this.cross.setVisible(false);
     this.ships.forEach((s) => { s.hits = 0; });
-    this.drawSea(BIG, true);
-    this.shipImgs = this.ships.map((s) => this.shipImage(BIG, s));
+    this.view.drawSea(this.BIG, true);
+    this.shipImgs = this.ships.map((s) => this.shipImage(this.BIG, s));
     this.shipImgs.forEach((img, k) => {
       const y = img.y;
       img.setAlpha(0).setY(y - 30);
       this.tweens.add({ targets: img, alpha: 1, y, duration: 300, delay: k * 70, ease: 'Back.easeOut' });
     });
     this.sel = 0;
-    const by = BIG.y + BIG.cell * N + 100;
-    const b1 = new Button(this, 135, by, t('rotate'), () => this.rotateSel(), { width: 210, height: 88, size: 20, color: 0x2a6fd6 });
-    const b2 = new Button(this, 360, by, t('auto'), () => this.autoPlace(), { width: 210, height: 88, size: 20, color: 0x2a6fd6 });
-    const b3 = new Button(this, 585, by, t('ready'), () => this.confirmPlacement(), { width: 210, height: 88, size: 22, color: 0x2fa84f });
+    // ROTATE, AUTO, READY in a row under the sea (landscape: in the side column)
+    const L = this.L, by = L.btnY, bw = L.btnW, step = bw + L.btnGap;
+    const b1 = new Button(this, L.col - step, by, t('rotate'), () => this.rotateSel(), { width: bw, height: 88, size: 20, color: 0x2a6fd6 });
+    const b2 = new Button(this, L.col, by, t('auto'), () => this.autoPlace(), { width: bw, height: 88, size: 20, color: 0x2a6fd6 });
+    const b3 = new Button(this, L.col + step, by, t('ready'), () => this.confirmPlacement(), { width: bw, height: 88, size: 22, color: 0x2fa84f });
     b1.setDepth(20); b2.setDepth(20); b3.setDepth(20);
     b3.setName('readyBtn');
-    this.phaseObjs.push(b1, b2, b3);
+    this.view.objs.push(b1, b2, b3);
     const touch = this.sys.game.device.input.touch;
-    this.phaseObjs.push(txt(this, 360, by + 110, touch ? t('placeTouch') : t('placeKeys'), { size: 24, color: '#8fc8ff', wrap: 660 }).setDepth(20));
+    this.view.objs.push(txt(this, L.col, L.hintY, touch ? t('placeTouch') : t('placeKeys'), { size: L.land ? 22 : 24, color: '#8fc8ff', wrap: L.hintW }).setDepth(20));
+    // desktop: the key caps along the bottom, the first time a run starts on this browser
+    if (this.round === 1) showKeyHelp(this, L.land ? { x: L.col, maxW: 540, bottom: 18 } : { bottom: 36 });
     this.status.setText(t('placeTitle')).setColor('#ffd23f');
     this.updateInfo();
     this.highlightSel();
@@ -278,10 +180,13 @@ export class PlayScene extends ArcadeScene {
       this.hud.setLevel(this.level + 1);
       this.rivalChip.setText(t('rival', { name: t('d' + this.level) }));
       this.streakChip.setText(t('streak', { n: this.streak }));
-      const w = this.rivalChip.chipWidth + HUD_GAP + this.streakChip.chipWidth, x0 = this.scale.width / 2 - w / 2;
-      this.rivalChip.setAnchor(x0, HUD_ROW2_Y, 'left');
-      this.streakChip.setAnchor(x0 + this.rivalChip.chipWidth + HUD_GAP, HUD_ROW2_Y, 'left');
     }
+    // side by side round the column's centre (portrait online: one under the other, as before)
+    if (this.online && !this.L.land) return;
+    const both = this.streakChip.visible;
+    const w = this.rivalChip.chipWidth + (both ? HUD_GAP + this.streakChip.chipWidth : 0), x0 = this.L.col - w / 2;
+    this.rivalChip.setAnchor(x0, this.L.chipsY, 'left');
+    this.streakChip.setAnchor(x0 + this.rivalChip.chipWidth + HUD_GAP, this.L.chipsY, 'left');
   }
 
   private tickPlaceTimer(): void {
@@ -319,7 +224,7 @@ export class PlayScene extends ArcadeScene {
     if (h) x = Math.min(x, N - s.len); else y = Math.min(y, N - s.len);
     if (!fits(this.ships, this.sel, x, y, h)) { this.sfx('error', { volume: 0.5 }); this.wiggle(this.sel); return; }
     Object.assign(s, { x, y, h });
-    this.placeShipImage(this.shipImgs[this.sel], BIG, s);
+    this.placeShipImage(this.shipImgs[this.sel], this.BIG, s);
     this.sfx('rotate', { volume: 0.5 });
   }
 
@@ -333,7 +238,7 @@ export class PlayScene extends ArcadeScene {
     this.ships = randomFleet();
     this.ships.forEach((s, k) => {
       const img = this.shipImgs[k];
-      this.placeShipImage(img, BIG, s);
+      this.placeShipImage(img, this.BIG, s);
       const sx = img.scaleX, sy = img.scaleY;
       img.setScale(sx * 0.2, sy * 0.2);
       this.tweens.add({ targets: img, scaleX: sx, scaleY: sy, duration: 220, delay: k * 50, ease: 'Back.easeOut' });
@@ -351,7 +256,7 @@ export class PlayScene extends ArcadeScene {
         continue;
       }
       s.x = x; s.y = y;
-      this.placeShipImage(this.shipImgs[this.sel], BIG, s);
+      this.placeShipImage(this.shipImgs[this.sel], this.BIG, s);
       this.sfx('move', { volume: 0.3 });
       return;
     }
@@ -396,24 +301,12 @@ export class PlayScene extends ArcadeScene {
     this.status.setText('');
     this.clearPhase();
     this.enemyLeft = [...FLEET];
-    this.drawSea(BIG, true, 0x0a2f5c);
-    this.drawSea(SMALL, false);
-    this.phaseObjs.push(txt(this, SMALL.x + SMALL.cell * 5, SMALL.y - 26, t('yourFleet'), { title: true, size: 16, color: '#8fc8ff' }).setDepth(3));
-    this.shipImgs = this.ships.map((s) => this.shipImage(SMALL, s, 3));
-    // enemy fleet board
-    const lx = 360, ly = SMALL.y - 26;
-    this.phaseObjs.push(txt(this, lx + 160, ly, t('enemyFleet'), { title: true, size: 16, color: '#ff9a8a' }).setDepth(3));
-    FLEET.forEach((len, k) => {
-      const c = this.add.container(lx + 6, ly + 50 + k * 48).setDepth(3);
-      const img = this.add.image(0, 0, `ship${len}`).setOrigin(0, 0.5).setDisplaySize(len * 36, 32);
-      const name = txt(this, len * 36 + 12, 0, t('ship' + k), { size: 20, color: '#c8d8ec' }).setOrigin(0, 0.5);
-      c.add([img, name]);
-      c.setData('len', len);
-      this.fleetList.push(c);
-    });
-    this.cross.setPosition(this.cx(BIG, this.cur), this.cy(BIG, this.cur));
+    // the target sea, your fleet's small sea and the enemy fleet list (sea.ts)
+    this.view.battleBoards();
+    this.shipImgs = this.ships.map((s) => this.shipImage(this.SMALL, s, 3));
+    this.cross.setPosition(this.cx(this.BIG, this.cur), this.cy(this.BIG, this.cur));
     this.sfx('horn', { volume: 0.6 });
-    const go = txt(this, 360, BIG.y + BIG.cell * 5, t('battle'), { title: true, size: 44, color: '#ffd23f', strokeThickness: 10 }).setDepth(60).setScale(0.3);
+    const go = txt(this, this.view.midX, this.view.midY, t('battle'), { title: true, size: 44, color: '#ffd23f', strokeThickness: 10 }).setDepth(60).setScale(0.3);
     this.tweens.add({ targets: go, scale: 1, duration: 350, ease: 'Back.easeOut', hold: 600, yoyo: true, onComplete: () => go.destroy() });
     this.updateInfo();
     this.time.delayedCall(900, () => this.setTurn(meFirst ? 'aim' : 'theirs', false));
@@ -445,10 +338,10 @@ export class PlayScene extends ArcadeScene {
     this.answerWait = 0;
     this.cross.setVisible(false);
     this.shots++;
-    const x = this.cx(BIG, i), y = this.cy(BIG, i);
+    const x = this.cx(this.BIG, i), y = this.cy(this.BIG, i);
     this.known[i] = 1;   // pending: no double shots
     const landAt = this.time.now + 420;
-    this.shell(SMALL.x + SMALL.cell * 5, SMALL.y, x, y, 420);
+    this.view.shell(this.SMALL.x + this.SMALL.cell * 5, this.SMALL.y, x, y, 420);
     this.sfx('fire', { volume: 0.55 });
     if (this.online) {
       net.send('shot', { i, k: this.shotNo } satisfies ShotMsg);
@@ -457,23 +350,6 @@ export class PlayScene extends ArcadeScene {
     }
     const res = resolve(this.enemy, this.enemyOcc, this.enemyShots, i);
     this.time.delayedCall(420, () => this.applyMyShot(i, res));
-  }
-
-  /** A shell arcing from (x1, y1) to (x2, y2). */
-  private shell(x1: number, y1: number, x2: number, y2: number, ms: number): void {
-    const b = this.add.circle(x1, y1, 8, 0xffe08a).setDepth(50);
-    const glow = this.add.image(x1, y1, 'glow').setDisplaySize(40, 40).setTint(0xffa040).setBlendMode('ADD').setDepth(49);
-    const peak = Math.min(y1, y2) - 140;
-    this.tweens.addCounter({
-      from: 0, to: 1, duration: ms,
-      onUpdate: (tw) => {
-        const k = tw.getValue() ?? 0;
-        const x = x1 + (x2 - x1) * k, y = (1 - k) * (1 - k) * y1 + 2 * (1 - k) * k * peak + k * k * y2;
-        b.setPosition(x, y).setScale(1 + Math.sin(k * Math.PI) * 0.8);
-        glow.setPosition(x, y);
-      },
-      onComplete: () => { b.destroy(); glow.destroy(); },
-    });
   }
 
   private takeResults(): void {
@@ -491,18 +367,18 @@ export class PlayScene extends ArcadeScene {
   private applyMyShot(i: number, res: ShotResult): void {
     if (this.isOver) return;
     this.shotNo++;
-    const x = this.cx(BIG, i), y = this.cy(BIG, i);
+    const x = this.cx(this.BIG, i), y = this.cy(this.BIG, i);
     if (res.r === 0) {
       this.known[i] = 1;
       this.combo = 0;
-      this.splash(BIG, i);
+      this.splash(this.BIG, i);
       this.sfxAt('miss', x, { volume: 0.55 });
       this.setTurn('theirs', false);
       return;
     }
     this.hits++; this.combo++;
     this.known[i] = 2;
-    this.explode(BIG, i, true);
+    this.explode(this.BIG, i, true);
     if (!this.online) this.addScore(10 * Math.min(this.combo, 5), x, y - 30);
     if (res.r === 2 && res.cells) {
       for (const c of res.cells) this.known[c] = 3;
@@ -517,70 +393,34 @@ export class PlayScene extends ArcadeScene {
   }
 
   private markFleetList(len: number): void {
-    const c = this.fleetList.find((o) => o.getData('len') === len && !o.getData('sunk'));
-    if (!c) return;
-    c.setData('sunk', true);
-    c.setAlpha(0.45);
-    const x = this.add.image(len * 18, 0, 'xmark').setDisplaySize(40, 40);
-    c.add(x);
-    this.tweens.add({ targets: c, scale: { from: 1.2, to: 1 }, duration: 300 });
+    this.view.markFleetList(len);
   }
 
   private sinkReveal(cells: number[]): void {
-    const xs = cells.map((c) => c % N), ys = cells.map((c) => Math.floor(c / N));
-    const s = { len: cells.length, x: Math.min(...xs), y: Math.min(...ys), h: new Set(ys).size === 1 };
-    const img = this.shipImage(BIG, s, 6).setTint(0x8a4a40).setAlpha(0);
-    this.phaseObjs.push(img);
-    this.tweens.add({ targets: img, alpha: 0.9, duration: 400 });
+    this.view.sinkShip(cells);
     cells.forEach((c, k) => this.time.delayedCall(k * 90, () => {
-      burst(this, this.cx(BIG, c), this.cy(BIG, c), [0xff7a2a, 0xffd23f, 0x444444], 16, 260);
-      this.smoke(BIG, c);
+      burst(this, this.cx(this.BIG, c), this.cy(this.BIG, c), [0xff7a2a, 0xffd23f, 0x444444], 16, 260);
+      this.view.smoke(this.BIG, c);
     }));
     shake(this, 0.014, 320);
     flash(this, 0xffa040, 140);
     this.sfx('sink', { volume: 0.7 });
-    popup(this, 360, BIG.y - 40 + BIG.cell * 5, t('sunk'), '#ffd23f', 40);
+    popup(this, this.view.midX, this.view.midY - 40, t('sunk'), '#ffd23f', 40);
   }
 
   private splash(g: Grid, i: number): void {
-    const x = this.cx(g, i), y = this.cy(g, i);
-    const big = g === BIG;
-    const dot = this.add.circle(x, y, big ? 9 : 4, 0xe8f4ff).setDepth(7).setScale(0);
-    this.tweens.add({ targets: dot, scale: 1, duration: 200, ease: 'Back.easeOut' });
-    this.phaseObjs.push(dot);
-    for (let k = 0; k < 2; k++) {
-      const ring = this.add.circle(x, y, big ? 10 : 5).setStrokeStyle(3, 0xbfe3ff, 0.9).setDepth(7);
-      this.tweens.add({ targets: ring, scale: big ? 3 : 2.4, alpha: 0, duration: 600, delay: k * 160, onComplete: () => ring.destroy() });
-    }
-    burst(this, x, y, [0xbfe3ff, 0xffffff], big ? 10 : 5, big ? 140 : 70);
+    this.view.splash(g, i);
+    const big = g === this.BIG;
+    burst(this, this.cx(g, i), this.cy(g, i), [0xbfe3ff, 0xffffff], big ? 10 : 5, big ? 140 : 70);
   }
 
   private explode(g: Grid, i: number, fire: boolean): void {
     const x = this.cx(g, i), y = this.cy(g, i);
-    const big = g === BIG;
-    const peg = this.add.circle(x, y, big ? 13 : 7, 0xec3013).setStrokeStyle(3, 0x5a0a00).setDepth(8).setScale(0);
-    this.tweens.add({ targets: peg, scale: 1, duration: 200, ease: 'Back.easeOut' });
-    this.phaseObjs.push(peg);
-    const boom = this.add.image(x, y, 'glow').setDisplaySize(big ? 120 : 60, big ? 120 : 60).setTint(0xffa040).setBlendMode('ADD').setDepth(9);
-    this.tweens.add({ targets: boom, alpha: 0, scale: boom.scale * 1.6, duration: 380, onComplete: () => boom.destroy() });
+    const big = g === this.BIG;
+    this.view.explode(g, i, fire);
     burst(this, x, y, [0xff7a2a, 0xffd23f, 0xffffff], big ? 18 : 10, big ? 280 : 160);
     shake(this, big ? 0.008 : 0.012, 160);
     this.sfxAt('hit', x, { volume: 0.65 });
-    if (fire) {
-      const em = this.add.particles(x, y, 'fire', {
-        lifespan: 520, speedY: { min: -60, max: -20 }, speedX: { min: -10, max: 10 }, scale: { start: big ? 0.07 : 0.035, end: 0 },
-        alpha: { start: 0.85, end: 0 }, tint: [0xff7a2a, 0xffd23f], frequency: 110, blendMode: 'ADD',
-      }).setDepth(9);
-      this.fires.push(em);
-    }
-  }
-
-  private smoke(g: Grid, i: number): void {
-    const em = this.add.particles(this.cx(g, i), this.cy(g, i), 'smoke', {
-      lifespan: 1300, speedY: { min: -40, max: -18 }, speedX: { min: -8, max: 8 }, scale: { start: 0.05, end: 0.12 },
-      alpha: { start: 0.35, end: 0 }, tint: 0x333333, frequency: 380,
-    }).setDepth(9);
-    this.fires.push(em);
   }
 
   // ---- incoming shots (CPU or opponent)
@@ -615,26 +455,26 @@ export class PlayScene extends ArcadeScene {
     this.clock.hold();
     const res = resolve(this.ships, this.occ, this.incoming, i);
     report(res);
-    const x = this.cx(SMALL, i), y = this.cy(SMALL, i);
-    this.shell(360, 60, x, y, 380);
+    const x = this.cx(this.SMALL, i), y = this.cy(this.SMALL, i);
+    this.view.shell(this.L.inX, this.L.inY, x, y, 380);
     this.sfx('incoming', { volume: 0.4 });
     this.time.delayedCall(380, () => {
       if (this.isOver) return;
       this.shotNo++;
       if (res.r === 0) {
-        this.splash(SMALL, i);
+        this.splash(this.SMALL, i);
         this.sfxAt('miss', x, { volume: 0.45 });
         this.time.delayedCall(300, () => this.setTurn('aim', false));
         return;
       }
-      this.explode(SMALL, i, false);
+      this.explode(this.SMALL, i, false);
       flash(this, 0xec3013, 90, 0.25);
       if (res.r === 2) {
         const k = this.occ[i] - 1;
         this.shipImgs[k]?.setTint(0x8a4a40);
         shake(this, 0.02, 300);
         this.sfx('sink', { volume: 0.6 });
-        popup(this, SMALL.x + SMALL.cell * 5, SMALL.y + SMALL.cell * 5, t('lostShip'), '#ff7a7a', 26);
+        popup(this, this.SMALL.x + this.SMALL.cell * 5, this.SMALL.y + this.SMALL.cell * 5, t('lostShip'), '#ff7a7a', 26);
       }
       if (res.all) { this.time.delayedCall(700, () => this.finish(false)); return; }
       this.time.delayedCall(250, () => this.setTurn('theirs', true));
@@ -646,7 +486,7 @@ export class PlayScene extends ArcadeScene {
   private onDown(p: Phaser.Input.Pointer): void {
     if (this.isOver) return;
     if (this.phase === 'place' && !this.myReady) {
-      const i = this.cellAt(BIG, p.x, p.y);
+      const i = this.cellAt(this.BIG, p.x, p.y);
       if (i < 0) return;
       const k = occupancy(this.ships)[i] - 1;
       if (k >= 0) {
@@ -659,35 +499,35 @@ export class PlayScene extends ArcadeScene {
       // tap on open water: move the selected ship there
       const s = this.ships[this.sel];
       const x = Math.min(i % N, s.h ? N - s.len : N - 1), y = Math.min(Math.floor(i / N), s.h ? N - 1 : N - s.len);
-      if (fits(this.ships, this.sel, x, y, s.h)) { s.x = x; s.y = y; this.placeShipImage(this.shipImgs[this.sel], BIG, s); this.sfx('move', { volume: 0.4 }); }
+      if (fits(this.ships, this.sel, x, y, s.h)) { s.x = x; s.y = y; this.placeShipImage(this.shipImgs[this.sel], this.BIG, s); this.sfx('move', { volume: 0.4 }); }
       else this.sfx('error', { volume: 0.4 });
       return;
     }
     if (this.phase === 'battle') {
-      const i = this.cellAt(BIG, p.x, p.y);
+      const i = this.cellAt(this.BIG, p.x, p.y);
       if (i < 0) return;
       this.cur = i;
-      this.cross.setPosition(this.cx(BIG, i), this.cy(BIG, i));
+      this.cross.setPosition(this.cx(this.BIG, i), this.cy(this.BIG, i));
       this.fire(i);
     }
   }
 
   private onMove(p: Phaser.Input.Pointer): void {
     if (this.phase === 'battle' && this.turn === 'aim' && !p.wasTouch) {
-      const i = this.cellAt(BIG, p.x, p.y);
-      if (i >= 0 && i !== this.cur) { this.cur = i; this.cross.setPosition(this.cx(BIG, i), this.cy(BIG, i)); }
+      const i = this.cellAt(this.BIG, p.x, p.y);
+      if (i >= 0 && i !== this.cur) { this.cur = i; this.cross.setPosition(this.cx(this.BIG, i), this.cy(this.BIG, i)); }
       return;
     }
     const d = this.drag;
     if (!d || !p.isDown || this.phase !== 'place') return;
     const s = this.ships[d.idx];
-    const c = Math.floor((p.x - BIG.x) / BIG.cell) - d.ox, r = Math.floor((p.y - BIG.y) / BIG.cell) - d.oy;
+    const c = Math.floor((p.x - this.BIG.x) / this.BIG.cell) - d.ox, r = Math.floor((p.y - this.BIG.y) / this.BIG.cell) - d.oy;
     const x = Phaser.Math.Clamp(c, 0, s.h ? N - s.len : N - 1), y = Phaser.Math.Clamp(r, 0, s.h ? N - 1 : N - s.len);
     if (x === s.x && y === s.y) return;
     d.moved = true;
     const ok = fits(this.ships, d.idx, x, y, s.h);
     s.x = x; s.y = y;
-    this.placeShipImage(this.shipImgs[d.idx], BIG, s);
+    this.placeShipImage(this.shipImgs[d.idx], this.BIG, s);
     this.shipImgs[d.idx].setTint(ok ? 0xfff2a0 : 0xff6a5a);
   }
 
@@ -700,7 +540,7 @@ export class PlayScene extends ArcadeScene {
     if (!d.moved && s.x === d.sx && s.y === d.sy) { this.rotateSel(); this.highlightSel(); return; }
     if (!fits(this.ships, d.idx, s.x, s.y, s.h)) {
       s.x = d.sx; s.y = d.sy;
-      this.placeShipImage(this.shipImgs[d.idx], BIG, s);
+      this.placeShipImage(this.shipImgs[d.idx], this.BIG, s);
       this.sfx('error', { volume: 0.5 });
       this.wiggle(d.idx);
     } else if (s.x !== d.sx || s.y !== d.sy) this.sfx('drop', { volume: 0.5 });
@@ -712,7 +552,7 @@ export class PlayScene extends ArcadeScene {
     if (this.phase === 'battle') {
       const x = Phaser.Math.Wrap((this.cur % N) + dx, 0, N), y = Phaser.Math.Wrap(Math.floor(this.cur / N) + dy, 0, N);
       this.cur = y * N + x;
-      this.cross.setPosition(this.cx(BIG, this.cur), this.cy(BIG, this.cur));
+      this.cross.setPosition(this.cx(this.BIG, this.cur), this.cy(this.BIG, this.cur));
       if (this.turn === 'aim') this.sfx('move', { volume: 0.25 });
     }
   }
@@ -723,7 +563,7 @@ export class PlayScene extends ArcadeScene {
     const open = [...Array(N * N).keys()].filter((i) => !this.known[i]);
     if (!open.length) return;
     this.cur = rng.pick(open);
-    this.cross.setPosition(this.cx(BIG, this.cur), this.cy(BIG, this.cur));
+    this.cross.setPosition(this.cx(this.BIG, this.cur), this.cy(this.BIG, this.cur));
     this.fire(this.cur);
   }
 
@@ -744,16 +584,16 @@ export class PlayScene extends ArcadeScene {
     const acc = this.shots ? Math.round((this.hits / this.shots) * 100) : 0;
     this.banner.setText(win ? t('victory') : t('defeat')).setColor(win ? '#5dff7a' : '#ec3013').setVisible(true).setAlpha(1).setScale(0.3);
     this.tweens.add({ targets: this.banner, scale: 1, duration: 400, ease: 'Back.easeOut' });
-    popup(this, 360, BIG.y + BIG.cell * 5 + 70, t('accuracy', { n: acc }), '#8fc8ff', 30);
+    popup(this, this.view.midX, this.view.midY + 70, t('accuracy', { n: acc }), '#8fc8ff', 30);
     if (win) {
       this.sfx('win'); flash(this, 0x5dff7a, 150);
-      for (let k = 0; k < 6; k++) this.time.delayedCall(k * 130, () => burst(this, rng.int(120, 600), rng.int(280, 800), [0xffd23f, 0xffffff, 0x5dff7a], 22, 320));
+      for (let k = 0; k < 6; k++) this.time.delayedCall(k * 130, () => burst(this, rng.int(this.BIG.x + 20, this.BIG.x + this.BIG.cell * N - 20), rng.int(this.BIG.y + 30, this.BIG.y + this.BIG.cell * N - 30), [0xffd23f, 0xffffff, 0x5dff7a], 22, 320));
     } else { this.sfx('lose'); flash(this, 0xec3013, 200); shake(this, 0.02, 400); }
     // the defender's whole fleet comes up when the CPU wins
     if (!win && !this.online) this.enemy.forEach((s) => {
       if (s.hits >= s.len) return;
-      const img = this.shipImage(BIG, s, 6).setAlpha(0);
-      this.phaseObjs.push(img);
+      const img = this.shipImage(this.BIG, s, 6).setAlpha(0);
+      this.view.objs.push(img);
       this.tweens.add({ targets: img, alpha: 0.75, duration: 500 });
     });
     if (this.online) {
@@ -763,7 +603,7 @@ export class PlayScene extends ArcadeScene {
     }
     if (win) {
       this.streak++;
-      this.addScore(300 * (this.level + 1) + acc * 5 + this.streak * 50, 360, BIG.y + 40);
+      this.addScore(300 * (this.level + 1) + acc * 5 + this.streak * 50, this.view.midX, this.BIG.y + 40);
       this.level = Math.min(this.level + 1, this.easy ? EASY_TOP : LEVEL_TOP);
     } else { this.lives--; this.streak = 0; }
     this.updateInfo();

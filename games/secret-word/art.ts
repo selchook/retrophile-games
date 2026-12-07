@@ -1,5 +1,5 @@
-// Secret Word art: painted tiles and keys drawn on canvas, the calm backdrop with floating
-// letters, and the menu decor. No image files are needed.
+// Secret Word art: painted tiles and keys drawn on canvas and the calm backdrop with floating
+// letters. No image files are needed.
 import Phaser from 'phaser';
 import { txt, getLang } from '@core';
 import { ALPHABET } from './logic';
@@ -177,18 +177,18 @@ export function makeTextures(scene: Phaser.Scene): void {
   });
 }
 
-/** The calm gradient with slow floating letters (depth -10 and below). */
-export function backdrop(scene: Phaser.Scene, count = 16): void {
+/** The calm gradient with slow floating letters (depth base - 20 and base - 15). */
+export function backdrop(scene: Phaser.Scene, count = 16, base = 0): void {
   makeTextures(scene);
   const { width: W, height: H } = scene.scale;
-  scene.add.image(0, 0, 'sw-bg').setOrigin(0).setDisplaySize(W, H).setDepth(-20);
+  scene.add.image(0, 0, 'sw-bg').setOrigin(0).setDisplaySize(W, H).setDepth(base - 20);
   const abc = [...ALPHABET[getLang()]];
   for (let i = 0; i < count; i++) {
     const size = 50 + Math.random() * 90;
     const ch = abc[Math.floor(Math.random() * abc.length)];
     const l = txt(scene, Math.random() * W, Math.random() * H, ch, {
       title: true, size: Math.round(size), color: '#ffffff', strokeThickness: 0, shadow: false,
-    }).setDepth(-15).setAlpha(0.035 + Math.random() * 0.05).setAngle(-20 + Math.random() * 40);
+    }).setDepth(base - 15).setAlpha(0.035 + Math.random() * 0.05).setAngle(-20 + Math.random() * 40);
     const drift = () => {
       const dur = 16000 + Math.random() * 14000;
       scene.tweens.add({
@@ -202,43 +202,4 @@ export function backdrop(scene: Phaser.Scene, count = 16): void {
     };
     drift();
   }
-}
-
-/** Menu decor: the backdrop and a row of tiles that flip to spell a word, then flip back. */
-export function menuDecor(scene: Phaser.Scene): void {
-  backdrop(scene, 12);
-  const { width: W, height: H } = scene.scale;
-  const word = [...(getLang() === 'tr' ? 'GİZLİ' : 'SECRET')];
-  const size = 78, gap = 12;
-  const x0 = W / 2 - ((word.length - 1) * (size + gap)) / 2;
-  const y = H * 0.872;
-  // marks the tiles show on the first pass, before they all turn green
-  const pattern = getLang() === 'tr' ? [1, 0, 2, 1, 0] : [0, 1, 2, 0, 1, 2];
-  const tiles = word.map((ch, i) => {
-    const img = scene.add.image(0, 0, 'sw-tile').setDisplaySize(size, size * 136 / 128).setTint(CREAM);
-    const label = txt(scene, 0, -4, ch, { title: true, size: 46, color: INK, strokeThickness: 0, shadow: false });
-    const c = scene.add.container(x0 + i * (size + gap), y, [img, label]);
-    return { c, img, label };
-  });
-  let pass = 0;
-  const flipAll = () => {
-    // pass 0: mixed marks, 1: all green, 2: back to blank
-    const cycle = pass % 3;
-    const final = cycle === 1;
-    tiles.forEach((tl, i) => {
-      scene.tweens.add({
-        targets: tl.c, scaleY: 0, duration: 140, delay: i * 160, ease: 'Quad.easeIn',
-        onComplete: () => {
-          const m = cycle === 2 ? -1 : final ? 2 : pattern[i];
-          tl.img.setTint(markColor(m));
-          tl.label.setColor(m < 0 ? INK : '#ffffff');
-          scene.tweens.add({ targets: tl.c, scaleY: 1, duration: 160, ease: 'Quad.easeOut' });
-          if (final && m === 2) scene.tweens.add({ targets: tl.c, y: y - 22, duration: 150, delay: 120 + i * 30, yoyo: true, ease: 'Sine.easeOut' });
-        },
-      });
-    });
-    pass++;
-    scene.time.delayedCall(word.length * 160 + 1500, flipAll);
-  };
-  scene.time.delayedCall(500, flipAll);
 }

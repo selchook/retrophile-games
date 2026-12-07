@@ -1,7 +1,7 @@
 {
   "about": {
-    "en": "Slide Puzzle is the sliding-number puzzle in three sizes: 3×3 with tiles 1 to 8, 4×4 with 1 to 15 and 5×5 with 1 to 24. The tiles start scrambled around a single gap. Slide them into the gap until they read in order from 1 in the top-left corner, row by row, with the gap left in the bottom-right corner.\n\nEach tile is coloured by the row it belongs in, so a finished board runs like a rainbow from top to bottom, and a tile sitting in its own place shines brighter than the others. Every scramble is made by sliding tiles away from the solved board, so every puzzle can be solved.\n\nA run starts at the size you choose and moves up one size after each solve: from 3×3 you play three puzzles, from 5×5 just one. There is no time limit, but the move counter and the timer decide your score, and your fewest moves and best time are kept for each size.",
-    "tr": "Kaydırmalı Bulmaca, üç boyda oynanan sayı kaydırma bulmacası: 1'den 8'e karolarla 3×3, 1'den 15'e 4×4 ve 1'den 24'e 5×5. Karolar tek bir boşluğun etrafında karışık başlar. Onları boşluğa kaydırarak sol üst köşedeki 1'den başlayıp satır satır sıraya diz; boşluk sağ alt köşede kalsın.\n\nHer karo ait olduğu satırın rengini taşır; bitmiş bir tahta yukarıdan aşağı gökkuşağı gibi görünür ve kendi yerinde duran karo ötekilerden daha parlak olur. Her karışık tahta, çözülmüş hâlden karolar kaydırılarak hazırlanır; bu yüzden her bulmaca çözülebilir.\n\nOyun seçtiğin boyutta başlar ve her çözümden sonra bir üst boyuta geçer: 3×3'ten başlarsan üç, 5×5'ten başlarsan tek bir bulmaca oynarsın. Süre sınırı yok, ama skoru hamle sayacı ve süre belirler; her boyuttaki en az hamlen ve en iyi süren saklanır."
+    "en": "Slide Puzzle is the sliding-number puzzle in three sizes: 3×3 with tiles 1 to 8, 4×4 with 1 to 15 and 5×5 with 1 to 24. The tiles start scrambled around a single gap. Slide them into the gap until they read in order from 1 in the top-left corner, row by row, with the gap left in the bottom-right corner.\n\nEach tile is coloured by the row it belongs in, so a finished board runs like a rainbow from top to bottom, and a tile sitting in its own place shines brighter than the others.\n\nA run starts at the size you choose and moves up one size after each solve: from 3×3 you play three puzzles, from 5×5 just one. There is no time limit, but the move counter and the timer decide your score, and your fewest moves and best time are kept for each size.",
+    "tr": "Kaydırmalı Bulmaca, üç boyda oynanan sayı kaydırma bulmacası: 1'den 8'e karolarla 3×3, 1'den 15'e 4×4 ve 1'den 24'e 5×5. Karolar tek bir boşluğun etrafında karışık başlar. Onları boşluğa kaydırarak sol üst köşedeki 1'den başlayıp satır satır sıraya diz; boşluk sağ alt köşede kalsın.\n\nHer karo ait olduğu satırın rengini taşır; bitmiş bir tahta yukarıdan aşağı gökkuşağı gibi görünür ve kendi yerinde duran karo ötekilerden daha parlak olur.\n\nOyun seçtiğin boyutta başlar ve her çözümden sonra bir üst boyuta geçer: 3×3'ten başlarsan üç, 5×5'ten başlarsan tek bir bulmaca oynarsın. Süre sınırı yok, ama skoru hamle sayacı ve süre belirler; her boyuttaki en az hamlen ve en iyi süren saklanır."
   },
   "howToPlay": [
     {
@@ -17,14 +17,14 @@
       "tr": "Karoları satır satır 1, 2, 3 … diye sırala. Yerine oturmuş karolar daha parlak görünür."
     },
     {
-      "en": "When the order is complete, the last number drops into the corner and SOLVED! shows your moves and time. The next, bigger size follows until 5×5 is done. To stop early and keep your points, press END RUN under the board twice.",
-      "tr": "Sıra tamamlanınca son sayı köşeye düşer ve ÇÖZÜLDÜ! hamleni ve süreni gösterir. Ardından bir büyük boyut gelir, 5×5 bitene kadar. Erken bırakıp puanlarını korumak için tahtanın altındaki OYUNU BİTİR düğmesine iki kez bas."
+      "en": "When the order is complete, the last number drops into the corner and SOLVED! shows your moves and time. The next, bigger size follows until 5×5 is done. To stop early and keep your points, press END RUN twice.",
+      "tr": "Sıra tamamlanınca son sayı köşeye düşer ve ÇÖZÜLDÜ! hamleni ve süreni gösterir. Ardından bir büyük boyut gelir, 5×5 bitene kadar. Erken bırakıp puanlarını korumak için OYUNU BİTİR düğmesine iki kez bas."
     }
   ],
   "controls": {
     "keyboard": {
-      "en": "Arrow keys or WASD push the tile next to the gap in that direction. On the size screen press 1, 2 or 3, or use ↑/↓ and Space or Enter. During a run, E, Enter or Space pressed twice ends it and keeps the points. Esc or P pauses.",
-      "tr": "Ok tuşları ya da WASD, boşluğun yanındaki karoyu o yöne iter. Boyut ekranında 1, 2 ya da 3'e bas, ya da ↑/↓ ile Boşluk veya Enter kullan. Oyun sürerken E, Enter ya da Boşluk'a iki kez basmak oyunu bitirir ve puanları korur. Esc ya da P duraklatır."
+      "en": "Arrow keys or WASD push the tile beside the gap. On the size screen press 1, 2 or 3, or the arrows and Space or Enter. E, Enter or Space twice ends a run and keeps the points. Esc or P pauses.",
+      "tr": "Ok tuşları ya da WASD, boşluğun yanındaki karoyu o yöne iter. Boyut ekranında 1, 2 ya da 3'e bas, ya da oklar ile Boşluk veya Enter kullan. Oyun sürerken E, Enter ya da Boşluk'a iki kez basmak oyunu bitirir ve puanları korur. Esc ya da P duraklatır."
     },
     "touch": {
       "en": "Tap any tile in line with the gap to slide the whole line, or swipe on the board to push one tile.",
@@ -84,7 +84,7 @@
         "tr": "Her bulmaca çözülebilir mi?"
       },
       "a": {
-        "en": "Yes. Half of all random arrangements of a sliding puzzle can't be solved, so the game never deals one: it scrambles by making 90 to 520 random slides from the solved board.",
+        "en": "Yes. Half of all random arrangements can't be solved, so the game scrambles by making 90 to 520 random slides from the solved board.",
         "tr": "Evet. Kaydırmalı bulmacada rastgele dizilişlerin yarısı çözülemez, bu yüzden oyun hiçbir zaman öyle bir tahta vermez: çözülmüş tahtadan 90 ile 520 arası rastgele kaydırma yaparak karıştırır."
       }
     },

@@ -9,20 +9,20 @@
     "en": "Crack the row and column clues, fill the right squares and reveal a hidden pixel picture. 12 puzzles from 5x5 to 10x10, beat the clock!"
   },
   "howTo": {
-    "tr": "Sayılar her satırdaki dolu kare gruplarını gösterir. Dokun ya da sürükleyerek boya, İŞARET modunda X koy. Klavye: oklar, Boşluk boya, X işaretle, M mod değiştir.",
-    "en": "Numbers give the runs of filled squares in each line. Tap or drag to fill, use MARK mode to place X. Keys: arrows, Space fills, X marks, M switches mode."
+    "tr": "Sayılar her satırdaki dolu kare gruplarını gösterir. Dokun ya da sürükleyerek boya; çarpı düğmesiyle işaret moduna geçip X koy. Klavye: oklar, Boşluk boya, X işaretle, M mod değiştir.",
+    "en": "Numbers give the runs of filled squares in each line. Tap or drag to fill; the cross button switches to mark mode to place X. Keys: arrows, Space fills, X marks, M switches mode."
   },
   "genres": [
     "puzzle",
     "casual"
   ],
-  "orientation": "portrait",
+  "orientation": "adaptive",
   "controls": [
     "touch",
     "keyboard",
     "mouse"
   ],
-  "version": "1.0.1",
+  "version": "1.1.0",
   "credits": [
     "Audio: Kenney (CC0) — kenney.nl"
   ],

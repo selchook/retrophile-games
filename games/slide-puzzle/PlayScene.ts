@@ -1,33 +1,13 @@
 import Phaser from 'phaser';
-import { ArcadeScene, Button, burst, shake, popup, txt, t, rng, storage, COLORS, hudChip, HudChip } from '@core';
+import { ArcadeScene, SkinButton, shake, popup, txt, t, rng, storage, hudChip, HudChip, showKeyHelp } from '@core';
+import { SlideView, type Tile } from './board';
+import { SIZE_COLORS, SIZE_SIZES, END_COLOR } from './theme';
 
-const BOARD = 640;
-const CY = 660;
-const TEX = 128;
 const SIZES = [3, 4, 5];
 const BASE: Record<number, number> = { 3: 500, 4: 1500, 5: 3000 };
 const PAR_MOVES: Record<number, number> = { 3: 40, 4: 120, 5: 260 };
 const PAR_TIME: Record<number, number> = { 3: 60, 4: 180, 5: 420 };
 
-export function makeTileTexture(scene: Phaser.Scene): void {
-  if (scene.textures.exists('sp-tile')) return;
-  const g = scene.make.graphics({ x: 0, y: 0 }, false);
-  g.fillStyle(0x000000, 0.55).fillRoundedRect(2, 8, TEX - 4, TEX - 8, 16);
-  g.fillStyle(0xffffff).fillRoundedRect(0, 0, TEX - 4, TEX - 10, 16);
-  g.fillStyle(0xd8d8d8).fillRoundedRect(8, 8, TEX - 20, TEX - 26, 12);
-  g.fillStyle(0xffffff, 0.9).fillRect(14, 12, TEX - 32, 6);
-  g.generateTexture('sp-tile', TEX, TEX);
-  g.destroy();
-}
-
-/** Rainbow colour of a tile by its solved position, so rows are easy to read. */
-export function tileColor(index: number, n: number): number {
-  const r = Math.floor(index / n), c = index % n;
-  const hue = ((r / n) * 0.75 + (c / n) * 0.12) % 1;
-  return Phaser.Display.Color.HSVToRGB(hue, 0.62, 0.95).color;
-}
-
-interface Tile { c: Phaser.GameObjects.Container; img: Phaser.GameObjects.Image; value: number }
 type Phase = 'select' | 'play' | 'between';
 
 export class PlayScene extends ArcadeScene {
@@ -36,32 +16,28 @@ export class PlayScene extends ArcadeScene {
   private startSize = 3;
   private puzzle = 1;
   private grid: number[] = [];          // grid[pos] = value (0 = gap)
-  private tiles = new Map<number, Tile>();
-  private cell = 100;
-  private x0 = 0;
-  private y0 = 0;
+  private view!: SlideView;
   private moves = 0;
   private puzzleTime = 0;
   private selectLayer: Phaser.GameObjects.GameObject[] = [];
   private selectFocus = 0;
-  private selectRing!: Phaser.GameObjects.Rectangle;
-  private frame!: Phaser.GameObjects.Graphics;
+  private selectButtons: SkinButton[] = [];
   private infoText!: HudChip;
   private downX = 0;
   private downY = 0;
   private downPos = -1;
   /** END RUN: banks the points of the puzzles solved so far (shown once a run has some). */
-  private endBtn: Button | null = null;
+  private endBtn: SkinButton | null = null;
   private endArmed = false;
   private endArmTimer?: Phaser.Time.TimerEvent;
 
   createGame(): void {
-    makeTileTexture(this);
-    this.phase = 'select'; this.n = 3; this.startSize = 3; this.puzzle = 1; this.grid = []; this.tiles = new Map();
-    this.moves = 0; this.puzzleTime = 0; this.selectLayer = []; this.selectFocus = 0; this.downPos = -1;
+    this.phase = 'select'; this.n = 3; this.startSize = 3; this.puzzle = 1; this.grid = [];
+    this.moves = 0; this.puzzleTime = 0; this.selectLayer = []; this.selectButtons = []; this.selectFocus = 0; this.downPos = -1;
     this.endBtn = null; this.endArmed = false; this.endArmTimer = undefined;
-    this.frame = this.add.graphics();
-    this.infoText = hudChip(this, 360, 1060, { align: 'center', size: 16, color: '#aab0d0' }).setVisible(false);
+    this.view = new SlideView(this);
+    const L = this.view.L;
+    this.infoText = hudChip(this, L.col, L.infoY, { align: 'center', size: 16, color: '#c8d4f0' }).setVisible(false);
 
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
       if (this.phase !== 'play') return;
@@ -76,53 +52,60 @@ export class PlayScene extends ArcadeScene {
 
   // ---------- size select ----------
 
+  /** Size i's button: a column in portrait, a row of three in landscape. */
+  private selectPos(i: number): { x: number; y: number } {
+    return this.view.L.land ? { x: 640 + (i - 1) * 400, y: 320 } : { x: 360, y: 420 + i * 210 };
+  }
+
   private showSelect(): void {
     this.phase = 'select';
+    const land = this.view.L.land;
     this.hud.setRight('');
     this.infoText.setVisible(false);
-    this.selectLayer.push(txt(this, 360, 250, t('chooseSize'), { title: true, size: 34, color: '#ffd23f' }));
-    this.selectRing = this.add.rectangle(360, 0, 500, 160).setStrokeStyle(6, 0xffd23f);
-    this.selectLayer.push(this.selectRing);
+    this.selectLayer.push(txt(this, land ? 640 : 360, land ? 180 : 250, t('chooseSize'), { title: true, size: 34, color: '#ffd23f' }));
+    const size = SIZE_SIZES[land ? 1 : 0];
     SIZES.forEach((n, i) => {
-      const y = 420 + i * 210;
-      const b = new Button(this, 360, y, `${n}×${n}`, () => this.pick(i), { width: 440, height: 100, size: 36, color: [0x2fa84f, 0xd98a1a, COLORS.red][i] });
+      const { x, y } = this.selectPos(i);
+      const b = new SkinButton(this, x, y, `${n}×${n}`, () => this.pick(i), { width: size.w, height: size.h, size: 36, color: SIZE_COLORS[i], sfx: '' });
+      b.setSub(`${n * n - 1} ${t('tiles')}`, { size: 20 });
       const bm = storage.get<number>(`sp-moves-${n}`, 0), bt = storage.get<number>(`sp-time-${n}`, 0);
-      const info = txt(this, 360, y + 82, `${t('bestMoves')}: ${bm || t('none')} · ${t('bestTime')}: ${bt ? this.fmt(bt) : t('none')}`, { size: 24, color: '#aab0d0' });
+      const moves = `${t('bestMoves')}: ${bm || t('none')}`, time = `${t('bestTime')}: ${bt ? this.fmt(bt) : t('none')}`;
+      const info = txt(this, x, y + (land ? 96 : 82), land ? `${moves}\n${time}` : `${moves} · ${time}`, { size: 22, color: '#c8d4f0' });
       b.setScale(0);
       this.tweens.add({ targets: b, scale: 1, duration: 300, delay: i * 80, ease: 'Back.easeOut' });
       this.selectLayer.push(b, info);
+      this.selectButtons.push(b);
     });
-    this.selectLayer.push(txt(this, 360, 1060, `${t('runInfo')}\n${t('keysHint')}`, { size: 26 }));
+    // the keys line only where there is a keyboard (touch screens tap the buttons)
+    const keys = this.sys.game.device.input.touch ? '' : `\n${t('keysHint')}`;
+    this.selectLayer.push(txt(this, land ? 640 : 360, land ? 560 : 1060, `${t('runInfo')}${keys}`, { size: 26 }));
     this.selectFocus = 0;
-    this.selectRing.setY(420 + 24);
+    this.moveSelectRing();
+  }
+
+  /** The keyboard's focus: the focused size wears the hover face. */
+  private moveSelectRing(): void {
+    this.selectButtons.forEach((b, i) => b.setHighlight(i === this.selectFocus));
   }
 
   private pick(i: number): void {
     if (this.phase !== 'select') return;
     this.selectLayer.forEach((o) => o.destroy());
-    this.selectLayer = [];
+    this.selectLayer = []; this.selectButtons = [];
     this.startSize = SIZES[i];
     this.n = SIZES[i];
     this.puzzle = 1;
     this.sfx('pick', { volume: 0.6 });
+    // desktop: the keys, once per browser (landscape: at the foot of the side column)
+    const L = this.view.L;
+    showKeyHelp(this, L.land ? { x: L.col, maxW: 480, bottom: 16 } : {});
     this.buildPuzzle();
   }
 
   // ---------- puzzle ----------
 
   private buildPuzzle(): void {
-    this.tiles.forEach((tl) => tl.c.destroy());
-    this.tiles.clear();
     const n = this.n;
-    this.cell = BOARD / n;
-    this.x0 = 360 - BOARD / 2;
-    this.y0 = CY - BOARD / 2;
-    this.frame.clear();
-    this.frame.fillStyle(0x000000, 0.55).fillRoundedRect(this.x0 - 18, this.y0 - 18, BOARD + 36, BOARD + 36, 20);
-    this.frame.lineStyle(6, 0x3ee6ff, 0.9).strokeRoundedRect(this.x0 - 18, this.y0 - 18, BOARD + 36, BOARD + 36, 20);
-    this.frame.fillStyle(0xffffff, 0.04);
-    for (let p = 0; p < n * n; p++) this.frame.fillRoundedRect(this.x0 + (p % n) * this.cell + 4, this.y0 + Math.floor(p / n) * this.cell + 4, this.cell - 8, this.cell - 8, 10);
-
     // solvable shuffle: a long random walk of the gap from the solved state
     this.grid = [...Array(n * n).keys()].map((i) => (i + 1) % (n * n));
     let gap = n * n - 1, prev = -1;
@@ -133,19 +116,7 @@ export class PlayScene extends ArcadeScene {
       this.grid[gap] = this.grid[q]; this.grid[q] = 0;
       prev = gap; gap = q;
     }
-    this.grid.forEach((v, pos) => {
-      if (!v) return;
-      const { x, y } = this.posXY(pos);
-      const c = this.add.container(x, y).setDepth(5);
-      const img = this.add.image(0, 0, 'sp-tile').setDisplaySize(this.cell - 6, this.cell - 6).setTint(tileColor(v - 1, n));
-      const label = this.add.text(0, 2, String(v), {
-        fontFamily: '"Press Start 2P", monospace', fontSize: `${Math.round(this.cell * 0.32)}px`, color: '#ffffff', stroke: '#000000', strokeThickness: 7,
-      }).setOrigin(0.5);
-      c.add([img, label]);
-      c.setScale(0);
-      this.tweens.add({ targets: c, scale: 1, duration: 260, delay: pos * 18, ease: 'Back.easeOut' });
-      this.tiles.set(v, { c, img, value: v });
-    });
+    this.view.build(n, this.grid);
     this.sfx('shuffle', { volume: 0.5 });
     this.moves = 0;
     this.puzzleTime = 0;
@@ -154,7 +125,8 @@ export class PlayScene extends ArcadeScene {
     this.updateHud();
     // after a solve the run has points to keep: END RUN banks them instead of leaving through pause
     if (this.score > 0) {
-      this.endBtn = new Button(this, 360, 1160, t('endRun'), () => this.endRun(), { width: 400, height: 72, size: 18, color: 0x5a6378 });
+      const L = this.view.L;
+      this.endBtn = new SkinButton(this, L.col, L.endY, t('endRun'), () => this.endRun(), { width: 400, height: 76, size: 20, color: END_COLOR });
       this.endBtn.setScale(0);
       this.tweens.add({ targets: this.endBtn, scale: 1, duration: 260, delay: 400, ease: 'Back.easeOut' });
     }
@@ -166,6 +138,7 @@ export class PlayScene extends ArcadeScene {
     if (!this.endArmed) {
       this.endArmed = true;
       this.endBtn.setText(t('endConfirm'));
+      this.endBtn.setHighlight(true);
       this.tweens.add({ targets: this.endBtn, scale: { from: 1.12, to: 1 }, duration: 220, ease: 'Back.easeOut' });
       this.sfx('move', { volume: 0.5 });
       this.endArmTimer?.remove();
@@ -183,6 +156,7 @@ export class PlayScene extends ArcadeScene {
     this.endArmed = false;
     this.endArmTimer?.remove(); this.endArmTimer = undefined;
     this.endBtn?.setText(t('endRun'));
+    this.endBtn?.setHighlight(false);
   }
 
   private adjacent(pos: number): number[] {
@@ -194,14 +168,17 @@ export class PlayScene extends ArcadeScene {
     return out;
   }
 
+  /** The tiles on the tray (the finale recipe sets their positions). */
+  private get tiles(): Map<number, Tile> {
+    return this.view.tiles;
+  }
+
   private posXY(pos: number): { x: number; y: number } {
-    return { x: this.x0 + (pos % this.n) * this.cell + this.cell / 2, y: this.y0 + Math.floor(pos / this.n) * this.cell + this.cell / 2 };
+    return this.view.posXY(pos);
   }
 
   private posAt(px: number, py: number): number {
-    const c = Math.floor((px - this.x0) / this.cell), r = Math.floor((py - this.y0) / this.cell);
-    if (c < 0 || r < 0 || c >= this.n || r >= this.n) return -1;
-    return r * this.n + c;
+    return this.view.posAt(px, py);
   }
 
   private isSolved(): boolean {
@@ -228,9 +205,10 @@ export class PlayScene extends ArcadeScene {
     if (this.phase === 'select') {
       const pickKey = ['Digit1', 'Digit2', 'Digit3'].indexOf(e.code);
       if (pickKey >= 0) { this.pick(pickKey); return; }
-      if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'ArrowDown' || e.code === 'KeyS') {
-        this.selectFocus = (this.selectFocus + (e.code === 'ArrowUp' || e.code === 'KeyW' ? 2 : 1)) % 3;
-        this.selectRing.setY(420 + this.selectFocus * 210 + 24);
+      const back = ['ArrowUp', 'KeyW', 'ArrowLeft', 'KeyA'], fwd = ['ArrowDown', 'KeyS', 'ArrowRight', 'KeyD'];
+      if (back.includes(e.code) || fwd.includes(e.code)) {
+        this.selectFocus = (this.selectFocus + (back.includes(e.code) ? 2 : 1)) % 3;
+        this.moveSelectRing();
         this.sfx('move', { volume: 0.4 });
       } else if (e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyZ') this.pick(this.selectFocus);
       return;
@@ -274,11 +252,7 @@ export class PlayScene extends ArcadeScene {
     for (const q of chain) {
       const v = this.grid[q];
       this.grid[gap] = v; this.grid[q] = 0;
-      const tl = this.tiles.get(v)!;
-      const { x, y } = this.posXY(gap);
-      this.tweens.killTweensOf(tl.c);
-      tl.c.setScale(1);
-      this.tweens.add({ targets: tl.c, x, y, duration: 110, ease: 'Cubic.easeOut' });
+      this.view.slideTo(v, gap);
       gap = q;
       this.moves++;
     }
@@ -295,19 +269,7 @@ export class PlayScene extends ArcadeScene {
   }
 
   private refreshCorrect(): void {
-    let gained = false;
-    this.grid.forEach((v, pos) => {
-      if (!v) return;
-      const tl = this.tiles.get(v)!;
-      const ok = v === pos + 1;
-      if (ok && !tl.c.getData('ok') && this.moves > 0) {
-        const { x, y } = this.posXY(pos);
-        this.time.delayedCall(110, () => burst(this, x, y, [tileColor(v - 1, this.n), 0xffffff], 6, 120));
-        gained = true;
-      }
-      tl.c.setData('ok', ok);
-      tl.img.setAlpha(ok ? 1 : 0.72);
-    });
+    const gained = this.view.markCorrect(this.grid, this.moves > 0);
     if (gained && !this.isSolved()) this.time.delayedCall(110, () => this.sfx('correct', { volume: 0.3 }));
   }
 
@@ -325,33 +287,20 @@ export class PlayScene extends ArcadeScene {
     const pts = Math.round(BASE[n] * eff + Math.max(0, PAR_TIME[n] - secs) * 5 * (n - 2));
 
     // drop in the missing last tile and celebrate
-    const last = n * n;
-    const { x, y } = this.posXY(last - 1);
-    const c = this.add.container(x, y - 200).setDepth(6).setAlpha(0);
-    c.add(this.add.image(0, 0, 'sp-tile').setDisplaySize(this.cell - 6, this.cell - 6).setTint(tileColor(last - 1, n)));
-    c.add(this.add.text(0, 2, String(last), { fontFamily: '"Press Start 2P", monospace', fontSize: `${Math.round(this.cell * 0.32)}px`, color: '#fff', stroke: '#000', strokeThickness: 7 }).setOrigin(0.5));
-    this.tiles.set(last, { c, img: c.list[0] as Phaser.GameObjects.Image, value: last });
-    this.tweens.add({ targets: c, y, alpha: 1, duration: 380, delay: 150, ease: 'Bounce.easeOut', onComplete: () => { this.sfx('place', { volume: 0.6 }); shake(this, 0.008, 120); } });
+    this.view.celebrate(() => { this.sfx('place', { volume: 0.6 }); shake(this, 0.008, 120); });
     this.time.delayedCall(600, () => {
       this.sfx('solved', { volume: 0.7, exact: true });
       softFlash(this, 0x5dff7a);
-      let k = 0;
-      this.tiles.forEach((tl) => {
-        const d = k++ * 25;
-        this.tweens.add({ targets: tl.c, scale: 1.12, duration: 140, yoyo: true, delay: d });
-        this.time.delayedCall(d, () => burst(this, tl.c.x, tl.c.y, [0xffd23f, 0xffffff, 0x3ee6ff], 4, 160));
-      });
-      this.addScore(pts, 360, CY);
+      const L = this.view.L;
+      this.addScore(pts, L.cx, L.cy);
       const done = n === 5;
-      const msg = txt(this, 360, CY - 40, done ? t('allSolved') : t('solved'), { title: true, size: 40, color: '#5dff7a' }).setDepth(30).setScale(0);
-      const band = this.add.rectangle(360, CY, 720, 220, 0x000000, 0.75).setDepth(29);
-      this.tweens.add({ targets: msg, scale: 1, duration: 360, ease: 'Back.easeOut' });
-      const sub = txt(this, 360, CY + 40, `${t('moves')}: ${moves} · ${t('time')}: ${this.fmt(secs)}${record ? '  ' + t('record') : ''}${done ? '' : '\n' + t('nextSize', { n: `${n + 1}×${n + 1}` })}`,
-        { size: 28, color: record ? '#ff4fa3' : '#ffd23f' }).setDepth(30);
-      if (record) { popup(this, 360, CY - 140, t('record'), '#ff4fa3', 26); this.time.delayedCall(450, () => this.sfx('record', { volume: 0.5, exact: true })); }
+      const parts = this.view.banner(done ? t('allSolved') : t('solved'),
+        `${t('moves')}: ${moves} · ${t('time')}: ${this.fmt(secs)}${record ? '  ' + t('record') : ''}${done ? '' : '\n' + t('nextSize', { n: `${n + 1}×${n + 1}` })}`,
+        record ? '#ff4fa3' : '#ffd23f');
+      if (record) { popup(this, L.cx, L.cy - 140, t('record'), '#ff4fa3', 26); this.time.delayedCall(450, () => this.sfx('record', { volume: 0.5, exact: true })); }
       if (done) { this.endGame({ win: true, delay: 2600, title: t('allSolved') }); return; }
       this.time.delayedCall(2800, () => {
-        msg.destroy(); sub.destroy(); band.destroy();
+        parts.forEach((o) => o.destroy());
         if (this.isOver) return;
         this.n++;
         this.puzzle++;

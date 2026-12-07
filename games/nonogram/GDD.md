@@ -2,7 +2,7 @@
 slug: nonogram
 title: { en: Pixel Logic, tr: Piksel Mantık }
 engine: phaser
-orientation: portrait
+orientation: adaptive
 structure: puzzle-set
 modes: [solo]
 win: Solve all 12 nonograms before the shared clock runs out.
@@ -34,42 +34,47 @@ Read a row or column clue → fill the squares that must be filled, mark the one
 ## Controls
 
 - **Touch / mouse:** tap or drag on the grid. A drag locks to the row or column it starts along and
-  fills every cell it passes (`PlayScene.ts:260-281`). The FILL and MARK buttons under the grid
-  switch modes. In FILL mode a tap on a non-empty square does nothing; in MARK mode a tap toggles an
-  X (`PlayScene.ts:238-258`).
+  fills every cell it passes (`PlayScene.ts:168-189`). Two round house touch faces (`TouchFace`)
+  with the game's own art switch modes: a painted square for FILL and a cross for MARK; the chosen
+  one is solid in its colour inside a gold ring (`PlayScene.ts:84-99`; under the grid in portrait,
+  in the side column in landscape). In FILL mode a tap on a non-empty square does nothing; in MARK
+  mode a tap toggles an X (`PlayScene.ts:146-166`).
 - **Keyboard:** arrows / WASD move a cursor (the first arrow press only shows it); Space, Enter or
   Z fills (or marks / unmarks in MARK mode), and held while moving repeats that action along the
-  line; X toggles a mark; M or Tab switches FILL / MARK (`PlayScene.ts:283-312`). Esc or P pauses.
+  line; X toggles a mark; M or Tab switches FILL / MARK (`PlayScene.ts:191-220`). Esc or P pauses.
+  The keys are listed in `keyHelp` (`main.ts:123-129`: the menu's HOW TO PLAY box and the pause
+  strip) and shown once on desktop when play first starts (`showKeyHelp`, `PlayScene.ts:68`).
 - **Gamepad:** house mapping (D-pad moves, A fills, Start pauses).
 
 ## Rules and mechanics
 
 - **Clues:** each row and column clue lists its runs of filled squares in order; an empty line shows
-  0 and is crossed out from the start (`PlayScene.ts:17-26`, `:209-212`).
+  0 and is crossed out from the start (`clueOf`, `board.ts:54-64`; `PlayScene.ts:122-125`).
 - **Filling:** a correct square turns cyan (+5). A wrong square becomes a red X, counts as a mistake
-  and costs 10 s of clock (`PENALTY`), and cancels the current drag (`PlayScene.ts:333-375`). Filled
+  and costs 10 s of clock (`PENALTY`), and cancels the current drag (`PlayScene.ts:235-275`). Filled
   or mistaken squares can never be changed; there is no undo.
 - **Marking:** an X on an empty square, no penalty and no check; a marked square cannot be filled
   until unmarked.
 - **Finished lines:** when every solution square of a row or column is filled, its clue greys, its
-  remaining squares are marked automatically and it scores +20 (`PlayScene.ts:392-420`).
+  remaining squares are marked automatically and it scores +20 (`PlayScene.ts:281-299`).
 - **Solving:** when every solution square is filled the puzzle is solved: the picture is revealed
   in its palette colours with its name ("HEART!"), the info chip shows "SOLVED!" or "PERFECT! +300",
-  and after 2.4 s the next puzzle is built (`PlayScene.ts:422-471`). Wrong squares never block a
+  and after 2.4 s the next puzzle is built (`PlayScene.ts:301-327`; the reveal is `reveal`,
+  `board.ts:233`). In landscape the name shows in the side column. Wrong squares never block a
   solve.
 - **Clock:** one countdown for the whole run, starting at 60 s, with 90 / 150 / 240 s added when a
-  5×5 / 8×8 / 10×10 puzzle appears (`PlayScene.ts:11-12`, `:219`). It is stopped while a puzzle is
+  5×5 / 8×8 / 10×10 puzzle appears (`PlayScene.ts:9-10`, `:129`). It is stopped while a puzzle is
   being built or revealed. A beep sounds every second of the last 10.
 
 ## How a round ends
 
 - **Win:** solving the 12th puzzle adds 5 points per whole second left and calls
   `this.endGame({ win: true, title: t('allDone'), delay: 200 })` —
-  `games/nonogram/PlayScene.ts:465`. The result screen shows "ALL SOLVED!" / "HEPSİ ÇÖZÜLDÜ!".
+  `games/nonogram/PlayScene.ts:321`. The result screen shows "ALL SOLVED!" / "HEPSİ ÇÖZÜLDÜ!".
   Reachable: a run has 1,980 s of clock if no mistakes are made (60 + 4×90 + 4×150 + 4×240), and
   every puzzle is line-solvable without guessing (checked with a line solver).
 - **Loss:** the clock reaching 0 shows the missing squares in purple and calls
-  `this.endGame({ title: t('timeUp'), delay: 1300 })` — `games/nonogram/PlayScene.ts:501`
+  `this.endGame({ title: t('timeUp'), delay: 1300 })` — `games/nonogram/PlayScene.ts:357`
   ("TIME'S UP!" / "SÜRE BİTTİ!", no win).
 - **Other:** RETRY or MENU from the pause overlay (the clock stops while paused).
 - **Ads:** no `ads` field in `main.ts`: no rewarded continue and no double-score offer.
@@ -90,7 +95,7 @@ progress between runs (every run starts again at puzzle 1).
 A perfect run scores 18,425 points before the time bonus (computed from `puzzles.ts`). The score
 sent to GHA_END and kept as best is the running total, also on a timed-out run. Higher is better.
 HUD: the score chip, "PUZZLE n/12 · NxN" in the centre chip, the clock in the right chip, and a
-"Mistakes: n" chip under the grid.
+"Mistakes: n" chip under the grid (landscape: atop the side column).
 
 ## Modes
 
@@ -111,12 +116,32 @@ somewhere in the 8×8 or 10×10 sets.
 
 ## Presentation
 
-2D, modern style (genres `puzzle`, `casual`), fixed portrait. Code-drawn grid and clue panels with
-yellow lines every five cells, a row/column highlight band, a pulsing magenta cursor for keyboard
-play, pop-in tweens, line pulses, a full-colour reveal with a particle burst. Sounds from
-`oga/junkala-sfx` (blips for fill and mark rising in pitch through a drag, an error sound, coins for
-lines and a perfect solve, a fanfare per picture, countdown beeps, a time-up sound). Core music.
-No platform character.
+2D, modern style (genres `puzzle`, `casual`). Code-drawn grid and clue panels with gold lines every
+five cells and a cyan edge, a row/column highlight band, a pulsing magenta cursor for keyboard
+play, pop-in tweens, line pulses, a full-colour reveal with a particle burst, over a plum room ruled
+like the grid. The puzzle is drawn by `board.ts` (`NonogramView`), shared by the Play scene and the
+menu's backdrop.
+
+- **Adaptive** (`game.json`): portrait 720×1280 on phones (the clues and grid under the HUD, the
+  mistakes chip and the two mode buttons under them) and landscape 1280×720 on desktops and tablets
+  (the clues and grid fitted on the left, a side column with the mistakes chip, the mode buttons
+  and the solved picture's name); `layout()` in `board.ts:39-51` holds both, and `build` fits each
+  puzzle into its box (`board.ts:116`).
+- **Menu theme** (`theme.ts`, `menuTheme` at `main.ts:121`): "a mosaic workshop at night": the
+  title in Bungee, cyan with a gold rim, over a solved 5 × 5 heart with its clues (the emblem);
+  buttons as grid tiles cut into faint pixels with a staircase of painted pixels in a corner (PLAY
+  teal, the rest violet; hover wears the gold five-line); a strip of grid cells, painted and
+  crossed, round the screen with a pixel gem in each corner; the how-to on a plum card ruled like
+  the grid. The pause and result screens wear it.
+- **Live backdrop** (`menuDecor`, `main.ts:35-120`): the twelve pictures solving themselves on the
+  real grid: the bands pick the line with the fewest squares left, paint it square by square,
+  sometimes cross an empty square first in MARK mode, finished lines grey their clue, and a solved
+  grid bursts into its picture with its name before the next one is built. It opens on the 8 × 8
+  cat part solved. The puzzle only, in both orientations: the FILL / MARK buttons beside PLAY would
+  read as menu buttons.
+- Sounds from `oga/junkala-sfx` (blips for fill and mark rising in pitch through a drag, an error
+  sound, coins for lines and a perfect solve, a fanfare per picture, countdown beeps, a time-up
+  sound). Core music. No platform character.
 
 ## Open questions and issues
 

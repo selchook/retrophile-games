@@ -1,14 +1,11 @@
 import Phaser from 'phaser';
-import { ArcadeScene, Button, burst, shake, popup, txt, t, rng, storage, COLORS, hudChip, HudChip, HUD_MARGIN, HUD_ROW2_Y } from '@core';
+import { ArcadeScene, SkinButton, TouchFace, burst, shake, popup, txt, t, rng, storage, hudChip, HudChip, HUD_MARGIN, HUD_ROW2_Y, showKeyHelp } from '@core';
+import { MineView, OB } from './board';
+import { DIFF_COLORS, DIFF_SIZES } from './theme';
 
-/** Frames in the onebit colored_transparent_packed sheet (16 px tiles, 48 per row). */
-export const OB = { bomb: 477, flag: 401, heart: 519, hourglass: 615, spark: 564 };
+export { OB };
 
-const CELL = 80;
-const TOP = 150;          // board area top
-const BOTTOM = 1110;      // board area bottom
 const PENALTY = 15;       // seconds lost per mine hit
-const NUM_COLORS = ['', '#3ee6ff', '#5dff7a', '#ff5a5a', '#c38bff', '#ffa53a', '#2fe0c8', '#ffffff', '#aab0d0'];
 
 interface Diff { cols: number; rows: number; mines: number; time: number; mult: number; grow: number }
 const DIFFS: Diff[] = [
@@ -41,59 +38,31 @@ function migrateBestTimes(): void {
   });
 }
 
-/** Procedural tile textures (raised cover, opened floor, exploded floor). */
-export function makeMineTextures(scene: Phaser.Scene): void {
-  if (scene.textures.exists('ms-cover')) return;
-  const g = scene.make.graphics({ x: 0, y: 0 }, false);
-  const S = CELL;
-  g.fillStyle(0x1b1e3d).fillRect(0, 0, S, S);
-  g.fillStyle(0x6a73c4).fillRect(2, 2, S - 4, S - 4);
-  g.fillStyle(0x3b4188).fillRect(8, 8, S - 10, S - 10);
-  g.fillStyle(0x4c54a6).fillRect(8, 8, S - 16, S - 16);
-  g.fillStyle(0x8c95e8).fillRect(8, 8, 10, 4);
-  g.generateTexture('ms-cover', S, S);
-  g.clear();
-  g.fillStyle(0x0b0c1a).fillRect(0, 0, S, S);
-  g.fillStyle(0x1a1c33).fillRect(2, 2, S - 4, S - 4);
-  g.generateTexture('ms-open', S, S);
-  g.clear();
-  g.fillStyle(0x2a0505).fillRect(0, 0, S, S);
-  g.fillStyle(0xb3261e).fillRect(2, 2, S - 4, S - 4);
-  g.fillStyle(0xec3013).fillRect(10, 10, S - 20, S - 20);
-  g.generateTexture('ms-boom', S, S);
-  g.destroy();
-}
-
 type Phase = 'select' | 'play' | 'between' | 'over';
 
 export class PlayScene extends ArcadeScene {
   private phase: Phase = 'select';
   private diff = 0;
   private level = 1;
+  /** The field as the rules see it (columns x rows of DIFFS); the view may lay it on its side. */
   private cols = 8;
   private rows = 10;
   private mineCount = 10;
-  private x0 = 0;
-  private y0 = 0;
+  private view!: MineView;
   private mines: boolean[] = [];
   private adj: number[] = [];
   private open: boolean[] = [];
   private flags: boolean[] = [];
   private blown: boolean[] = [];
-  private covers: Phaser.GameObjects.Image[] = [];
-  private icons: (Phaser.GameObjects.Image | null)[] = [];
-  private nums: (Phaser.GameObjects.Text | null)[] = [];
-  private boardLayer!: Phaser.GameObjects.Container;
   private selectLayer: Phaser.GameObjects.GameObject[] = [];
+  private selectButtons: SkinButton[] = [];
   private selectFocus = 0;
-  private selectRing!: Phaser.GameObjects.Rectangle;
   private seeded = false;
   private timeLeft = 0;
   private boardTime = 0;
   private flagMode = false;
-  private modeBtn!: Button;
+  private modeBtn!: TouchFace;
   private cursor = 0;
-  private cursorBox!: Phaser.GameObjects.Rectangle;
   private showCursor = false;
   private downCell = -1;
   private downX = 0;
@@ -107,27 +76,28 @@ export class PlayScene extends ArcadeScene {
   private stun = 0;
 
   createGame(): void {
-    makeMineTextures(this);
-    this.textures.get('ob').setFilter(Phaser.Textures.FilterMode.NEAREST);
     this.phase = 'select'; this.diff = 0; this.level = 1; this.seeded = false; this.flagMode = false;
     this.cursor = 0; this.showCursor = false; this.downCell = -1; this.longPressed = false; this.pressTimer = undefined;
-    this.covers = []; this.icons = []; this.nums = []; this.selectLayer = []; this.lastTick = 0; this.stun = 0;
+    this.selectLayer = []; this.selectButtons = []; this.selectFocus = 0; this.lastTick = 0; this.stun = 0;
     this.timeLeft = 0; this.boardTime = 0;
+    this.mines = []; this.adj = []; this.open = []; this.flags = []; this.blown = [];
     this.input.mouse?.disableContextMenu();
     migrateBestTimes();
 
-    this.boardLayer = this.add.container(0, 0).setDepth(2);
-    this.cursorBox = this.add.rectangle(0, 0, CELL - 4, CELL - 4).setStrokeStyle(6, 0xffd23f).setDepth(8).setVisible(false);
-    this.tweens.add({ targets: this.cursorBox, alpha: 0.4, duration: 400, yoyo: true, repeat: -1 });
+    this.view = new MineView(this);
+    const L = this.view.L;
 
-    // second HUD row: the clock on the left, the mines left on the right
-    this.timerChip = hudChip(this, HUD_MARGIN, HUD_ROW2_Y, { icon: 'ob', iconFrame: OB.hourglass, iconSize: 32, text: '0:00', color: '#ffd23f', minWidth: 150 });
+    // the clock and the mines left: the HUD's second row in portrait, the side column in landscape
+    const cy = L.land ? L.chipsY : HUD_ROW2_Y;
+    this.timerChip = hudChip(this, L.land ? L.col - 8 : HUD_MARGIN, cy, { align: L.land ? 'right' : 'left', icon: 'ob', iconFrame: OB.hourglass, iconSize: 32, text: '0:00', color: '#ffd23f', minWidth: 150 });
     this.timerChip.icon?.setTint(0xffd23f);
-    this.mineChip = hudChip(this, 720 - HUD_MARGIN, HUD_ROW2_Y, { align: 'right', icon: 'ob', iconFrame: OB.bomb, iconSize: 32, text: '0', color: '#ff5a5a', minWidth: 110 });
-    this.infoText = txt(this, 360, 1144, '', { size: 24, color: '#aab0d0' }).setDepth(9);
+    this.mineChip = hudChip(this, L.land ? L.col + 8 : 720 - HUD_MARGIN, cy, { align: L.land ? 'left' : 'right', icon: 'ob', iconFrame: OB.bomb, iconSize: 32, text: '0', color: '#ff5a5a', minWidth: 110 });
+    this.infoText = txt(this, L.infoX, L.infoY, '', { size: 24, color: '#c8ccff', wrap: L.infoW }).setDepth(9);
 
-    this.modeBtn = new Button(this, 360, 1205, t('modeDig'), () => this.toggleMode(), { width: 420, height: 84, size: 24, color: 0x3b4188 });
-    this.modeBtn.setDepth(9).setVisible(false);
+    // DIG / FLAG: one button whose art is the mode in use (a shovel on indigo, a flag on red)
+    this.modeBtn = new TouchFace(this, L.modeX, L.modeY, { texture: 'ms-dig', color: 0x4c54a6, radius: L.modeR, depth: 20 });
+    this.modeBtn.disc.setInteractive({ useHandCursor: true }).on('pointerdown', () => this.toggleMode());
+    this.modeBtn.setVisible(false);
 
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => this.onDown(p));
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
@@ -143,43 +113,55 @@ export class PlayScene extends ArcadeScene {
 
   // ---------- difficulty select ----------
 
+  /** Difficulty i's button: a column in portrait, a row of three in landscape. */
+  private selectPos(i: number): { x: number; y: number } {
+    return this.view.L.land ? { x: 640 + (i - 1) * 400, y: 330 } : { x: 360, y: 430 + i * 210 };
+  }
+
   private showSelect(): void {
     this.phase = 'select';
+    const land = this.view.L.land;
     this.timerChip.setVisible(false); this.mineChip.setVisible(false);
-    const title = txt(this, 360, 260, t('chooseDiff'), { title: true, size: 32, color: '#ffd23f' }).setDepth(20);
+    const title = txt(this, land ? 640 : 360, land ? 190 : 260, t('chooseDiff'), { title: true, size: 32, color: '#ffd23f' }).setDepth(20);
     this.selectLayer.push(title);
-    this.selectRing = this.add.rectangle(360, 0, 500, 150).setStrokeStyle(6, 0xffd23f).setDepth(19);
-    this.selectLayer.push(this.selectRing);
+    const size = DIFF_SIZES[land ? 1 : 0];
     DIFFS.forEach((d, i) => {
-      const y = 430 + i * 210;
-      const b = new Button(this, 360, y, t(DIFF_KEYS[i]), () => this.pickDiff(i), {
-        width: 440, height: 96, size: 30, color: [0x2fa84f, 0xd98a1a, COLORS.red][i],
-      });
-      b.setDepth(20);
-      const best = storage.get<number>(bestKey(d.cols, d.rows, d.mines), 0);
-      const info = txt(this, 360, y + 78, `${d.cols}×${d.rows} · ${d.mines} ${t('mines')} · ${t('bestTime')}: ${best ? this.fmt(best) : t('none')}`, { size: 24, color: '#aab0d0' }).setDepth(20);
-      b.setScale(0);
+      const { x, y } = this.selectPos(i);
+      const b = new SkinButton(this, x, y, t(DIFF_KEYS[i]), () => this.pickDiff(i), { width: size.w, height: size.h, size: 32, color: DIFF_COLORS[i], sfx: '' });
+      // the field as it will appear: on its side in landscape
+      const [w, h] = land ? [d.rows, d.cols] : [d.cols, d.rows];
+      b.setSub(`${w}×${h} · ${d.mines} ${t('mines')}`, { size: 20 });
+      b.setDepth(20).setScale(0);
       this.tweens.add({ targets: b, scale: 1, duration: 320, delay: i * 90, ease: 'Back.easeOut' });
+      const best = storage.get<number>(bestKey(d.cols, d.rows, d.mines), 0);
+      const info = txt(this, x, y + 76, `${t('bestTime')}: ${best ? this.fmt(best) : t('none')}`, { size: 22, color: '#c8ccff' }).setDepth(20);
       this.selectLayer.push(b, info);
+      this.selectButtons.push(b);
     });
-    const hint = txt(this, 360, 1060, `${t('firstSafe')}\n${t('keysHint')}`, { size: 26, color: '#f3f2f2' }).setDepth(20);
+    // the keys line only where there is a keyboard (touch screens tap the buttons)
+    const keys = this.sys.game.device.input.touch ? '' : `\n${t('keysHint')}`;
+    const hint = txt(this, land ? 640 : 360, land ? 540 : 1060, `${t('firstSafe')}${keys}`, { size: 26, color: '#f3f2f2' }).setDepth(20);
     this.selectLayer.push(hint);
     this.selectFocus = 0;
     this.moveSelectRing();
   }
 
+  /** The keyboard's focus: the focused difficulty wears the hover face. */
   private moveSelectRing(): void {
-    this.selectRing.setY(430 + this.selectFocus * 210 + 22);
+    this.selectButtons.forEach((b, i) => b.setHighlight(i === this.selectFocus));
   }
 
   private pickDiff(i: number): void {
     if (this.phase !== 'select') return;
     this.diff = i;
     this.selectLayer.forEach((o) => o.destroy());
-    this.selectLayer = [];
+    this.selectLayer = []; this.selectButtons = [];
     this.timerChip.setVisible(true); this.mineChip.setVisible(true);
     this.modeBtn.setVisible(true);
     this.sfx('pick', { volume: 0.6 });
+    // desktop: the keys, once per browser (landscape: at the foot of the side column)
+    const L = this.view.L;
+    showKeyHelp(this, L.land ? { x: L.col, maxW: 380, bottom: 16 } : {});
     this.buildBoard();
   }
 
@@ -187,7 +169,6 @@ export class PlayScene extends ArcadeScene {
 
   private buildBoard(): void {
     const d = DIFFS[this.diff];
-    this.boardLayer.removeAll(true);
     this.cols = d.cols; this.rows = d.rows;
     const n = this.cols * this.rows;
     this.mineCount = Math.min(Math.floor(n * 0.3), d.mines + (this.level - 1) * d.grow);
@@ -200,36 +181,17 @@ export class PlayScene extends ArcadeScene {
     this.open = new Array(n).fill(false);
     this.flags = new Array(n).fill(false);
     this.blown = new Array(n).fill(false);
-    this.covers = []; this.icons = new Array(n).fill(null); this.nums = new Array(n).fill(null);
-    this.x0 = 360 - (this.cols * CELL) / 2;
-    this.y0 = Math.round((TOP + BOTTOM) / 2 - (this.rows * CELL) / 2);
-    const frame = this.add.graphics();
-    frame.fillStyle(0x000000, 0.5).fillRect(this.x0 - 14, this.y0 - 14, this.cols * CELL + 28, this.rows * CELL + 28);
-    frame.lineStyle(6, 0x6a73c4, 1).strokeRect(this.x0 - 14, this.y0 - 14, this.cols * CELL + 28, this.rows * CELL + 28);
-    this.boardLayer.add(frame);
-    for (let i = 0; i < n; i++) {
-      const { x, y } = this.cellPos(i);
-      const img = this.add.image(x, y, 'ms-cover');
-      img.setScale(0);
-      this.tweens.add({ targets: img, scale: 1, duration: 260, delay: (i % this.cols + Math.floor(i / this.cols)) * 22, ease: 'Back.easeOut' });
-      this.boardLayer.add(img);
-      this.covers.push(img);
-    }
-    this.cursor = Math.floor(this.rows / 2) * this.cols + Math.floor(this.cols / 2);
+    this.view.build(this.cols, this.rows);
+    this.cursor = this.view.at(Math.floor(this.view.rows / 2), Math.floor(this.view.cols / 2));
     this.moveCursor();
     this.phase = 'play';
     this.infoText.setText(t('firstSafe'));
     this.updateHud();
   }
 
+  /** Square i's centre on screen (the finale recipe taps through it). */
   private cellPos(i: number): { x: number; y: number } {
-    return { x: this.x0 + (i % this.cols) * CELL + CELL / 2, y: this.y0 + Math.floor(i / this.cols) * CELL + CELL / 2 };
-  }
-
-  private cellAt(px: number, py: number): number {
-    const c = Math.floor((px - this.x0) / CELL), r = Math.floor((py - this.y0) / CELL);
-    if (c < 0 || r < 0 || c >= this.cols || r >= this.rows) return -1;
-    return r * this.cols + c;
+    return this.view.pos(i);
   }
 
   private neighbors(i: number): number[] {
@@ -257,11 +219,11 @@ export class PlayScene extends ArcadeScene {
 
   private onDown(p: Phaser.Input.Pointer): void {
     if (this.phase !== 'play') return;
-    const i = this.cellAt(p.x, p.y);
+    const i = this.view.cellAt(p.x, p.y);
     if (i < 0) return;
     if (p.rightButtonDown()) { this.toggleFlag(i); return; }
     this.downCell = i; this.downX = p.x; this.downY = p.y; this.longPressed = false;
-    this.covers[i].setTint(0xc8ccff);
+    this.view.covers[i].setTint(0xc8ccff);
     this.pressTimer?.remove();
     this.pressTimer = this.time.delayedCall(380, () => {
       if (this.downCell !== i || this.phase !== 'play') return;
@@ -271,7 +233,7 @@ export class PlayScene extends ArcadeScene {
   }
 
   private cancelPress(): void {
-    if (this.downCell >= 0) this.covers[this.downCell]?.clearTint();
+    if (this.downCell >= 0) this.view.covers[this.downCell]?.clearTint();
     this.downCell = -1;
     this.pressTimer?.remove();
   }
@@ -281,7 +243,7 @@ export class PlayScene extends ArcadeScene {
     const long = this.longPressed;
     this.cancelPress();
     if (this.phase !== 'play' || i < 0 || long || p.rightButtonReleased()) return;
-    if (this.cellAt(p.x, p.y) !== i) return;
+    if (this.view.cellAt(p.x, p.y) !== i) return;
     this.showCursor = false; this.cursor = i; this.moveCursor();
     if (this.flagMode && !this.open[i]) this.toggleFlag(i);
     else this.reveal(i);
@@ -289,21 +251,26 @@ export class PlayScene extends ArcadeScene {
 
   private onKey(e: KeyboardEvent): void {
     if (this.phase === 'select') {
+      const land = this.view.L.land;
+      const back = land ? ['ArrowLeft', 'KeyA', 'ArrowUp', 'KeyW'] : ['ArrowUp', 'KeyW', 'ArrowLeft', 'KeyA'];
+      const fwd = land ? ['ArrowRight', 'KeyD', 'ArrowDown', 'KeyS'] : ['ArrowDown', 'KeyS', 'ArrowRight', 'KeyD'];
       if (e.code === 'Digit1' || e.code === 'Numpad1') this.pickDiff(0);
       else if (e.code === 'Digit2' || e.code === 'Numpad2') this.pickDiff(1);
       else if (e.code === 'Digit3' || e.code === 'Numpad3') this.pickDiff(2);
-      else if (e.code === 'ArrowUp' || e.code === 'KeyW') { this.selectFocus = (this.selectFocus + 2) % 3; this.moveSelectRing(); this.sfx('move', { volume: 0.45 }); }
-      else if (e.code === 'ArrowDown' || e.code === 'KeyS') { this.selectFocus = (this.selectFocus + 1) % 3; this.moveSelectRing(); this.sfx('move', { volume: 0.45 }); }
+      else if (back.includes(e.code)) { this.selectFocus = (this.selectFocus + 2) % 3; this.moveSelectRing(); this.sfx('move', { volume: 0.45 }); }
+      else if (fwd.includes(e.code)) { this.selectFocus = (this.selectFocus + 1) % 3; this.moveSelectRing(); this.sfx('move', { volume: 0.45 }); }
       else if (e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyZ') this.pickDiff(this.selectFocus);
       return;
     }
     if (this.phase !== 'play') return;
-    let r = Math.floor(this.cursor / this.cols), c = this.cursor % this.cols;
+    // the cursor moves the way the arrow points on screen (landscape lays the field on its side)
+    const V = this.view;
+    let [r, c] = V.rc(this.cursor);
     switch (e.code) {
-      case 'ArrowLeft': case 'KeyA': c = (c + this.cols - 1) % this.cols; break;
-      case 'ArrowRight': case 'KeyD': c = (c + 1) % this.cols; break;
-      case 'ArrowUp': case 'KeyW': r = (r + this.rows - 1) % this.rows; break;
-      case 'ArrowDown': case 'KeyS': r = (r + 1) % this.rows; break;
+      case 'ArrowLeft': case 'KeyA': c = (c + V.cols - 1) % V.cols; break;
+      case 'ArrowRight': case 'KeyD': c = (c + 1) % V.cols; break;
+      case 'ArrowUp': case 'KeyW': r = (r + V.rows - 1) % V.rows; break;
+      case 'ArrowDown': case 'KeyS': r = (r + 1) % V.rows; break;
       case 'Space': case 'KeyZ': case 'Enter':
         this.showCursor = true; this.moveCursor(); this.reveal(this.cursor); return;
       case 'KeyX': case 'KeyF':
@@ -312,23 +279,23 @@ export class PlayScene extends ArcadeScene {
         e.preventDefault(); this.toggleMode(); return;
       default: return;
     }
-    this.cursor = r * this.cols + c;
+    this.cursor = V.at(r, c);
     this.showCursor = true;
     this.moveCursor();
     this.sfx('move', { volume: 0.3 });
   }
 
   private moveCursor(): void {
-    const { x, y } = this.cellPos(this.cursor);
-    this.cursorBox.setPosition(x, y).setVisible(this.showCursor && this.phase === 'play');
+    this.view.cursor(this.cursor, this.showCursor && this.phase === 'play');
   }
 
   private toggleMode(): void {
     if (this.phase !== 'play') return;
     this.flagMode = !this.flagMode;
-    this.modeBtn.setText(t(this.flagMode ? 'modeFlag' : 'modeDig'));
+    this.modeBtn.setTexture(this.flagMode ? 'ms-flag' : 'ms-dig').setColor(this.flagMode ? 0xb3261e : 0x4c54a6).setHeld(this.flagMode);
     this.sfx('mode', { volume: 0.5 });
-    this.tweens.add({ targets: this.modeBtn, scale: { from: 1.12, to: 1 }, duration: 220, ease: 'Back.easeOut' });
+    this.tweens.add({ targets: this.modeBtn.root, scale: { from: 1.15, to: this.flagMode ? 0.94 : 1 }, duration: 220, ease: 'Back.easeOut' });
+    burst(this, this.modeBtn.x, this.modeBtn.y, this.flagMode ? [0xec3013, 0xffffff] : [0x8c95e8, 0xffffff], 8, 110);
   }
 
   // ---------- actions ----------
@@ -336,20 +303,10 @@ export class PlayScene extends ArcadeScene {
   private toggleFlag(i: number): void {
     if (this.phase !== 'play' || this.open[i]) return;
     this.flags[i] = !this.flags[i];
-    const { x, y } = this.cellPos(i);
-    if (this.flags[i]) {
-      const f = this.add.image(x, y - 30, 'ob', OB.flag).setScale(3.4).setAlpha(0);
-      this.boardLayer.add(f);
-      this.icons[i] = f;
-      this.tweens.add({ targets: f, y, alpha: 1, duration: 200, ease: 'Bounce.easeOut' });
-      this.sfxAt('flag', x, { volume: 0.5 });
-      burst(this, x, y, [0xec3013, 0xffffff], 6, 120);
-    } else {
-      const f = this.icons[i];
-      this.icons[i] = null;
-      if (f) this.tweens.add({ targets: f, scale: 0, duration: 150, onComplete: () => f.destroy() });
-      this.sfxAt('unflag', x, { volume: 0.4 });
-    }
+    const { x } = this.cellPos(i);
+    this.view.flag(i, this.flags[i]);
+    if (this.flags[i]) this.sfxAt('flag', x, { volume: 0.5 });
+    else this.sfxAt('unflag', x, { volume: 0.4 });
     this.updateHud();
   }
 
@@ -370,7 +327,7 @@ export class PlayScene extends ArcadeScene {
     if (marked !== this.adj[i]) {
       this.sfx('nope', { volume: 0.3 });
       // The number appears a moment after its cell opens (flood animation), so it can still be null.
-      const num = this.nums[i];
+      const num = this.view.nums[i];
       if (num) this.tweens.add({ targets: num, scale: { from: 1.3, to: 1 }, duration: 200 });
       return;
     }
@@ -398,21 +355,7 @@ export class PlayScene extends ArcadeScene {
     for (const [j, k] of dist) {
       this.open[j] = true;
       gained += 5 * d.mult;
-      const cover = this.covers[j];
-      const { x, y } = this.cellPos(j);
-      this.time.delayedCall(k * 35, () => {
-        cover.setTexture('ms-open').clearTint().setScale(0.6);
-        this.tweens.add({ targets: cover, scale: 1, duration: 160, ease: 'Back.easeOut' });
-        if (this.adj[j] > 0) {
-          const tx = this.add.text(x, y + 2, String(this.adj[j]), {
-            fontFamily: '"Press Start 2P", monospace', fontSize: '32px', color: NUM_COLORS[this.adj[j]], stroke: '#000', strokeThickness: 5,
-          }).setOrigin(0.5).setScale(0);
-          this.boardLayer.add(tx);
-          this.nums[j] = tx;
-          this.tweens.add({ targets: tx, scale: 1, duration: 200, ease: 'Back.easeOut' });
-        }
-        if (dist.size > 6 && k % 3 === 0) burst(this, x, y, [0x6a73c4, 0x3ee6ff], 3, 90);
-      });
+      this.view.openSquare(j, this.adj[j], k * 35, dist.size > 6 && k % 3 === 0);
     }
     const at = this.cellPos(start[0]).x;
     if (dist.size > 1) this.sfxAt('flood', at, { volume: 0.4 + Math.min(0.3, dist.size / 80) });
@@ -429,18 +372,14 @@ export class PlayScene extends ArcadeScene {
     const { x, y } = this.cellPos(i);
     this.open[i] = true;
     this.blown[i] = true;
-    this.covers[i].setTexture('ms-boom').clearTint();
-    const b = this.add.image(x, y, 'ob', OB.bomb).setScale(0);
-    this.boardLayer.add(b);
-    this.icons[i] = b;
-    this.tweens.add({ targets: b, scale: 3.4, duration: 300, ease: 'Back.easeOut' });
-    burst(this, x, y, [0xec3013, 0xffd23f, 0xffa53a, 0xffffff], 40, 420);
+    this.view.boom(i);
     shake(this, 0.022, 320);
     softFlash(this, 0xec3013);
     this.sfxAt('boom', x, { volume: 0.8 });
     this.time.delayedCall(180, () => this.sfx('penalty', { volume: 0.5 }));
     this.timeLeft = Math.max(0, this.timeLeft - PENALTY);
-    popup(this, Phaser.Math.Clamp(x, 140, 580), Math.max(200, y - 40), t('penalty'), '#ff5a5a', 30);
+    const b = this.view.box;
+    popup(this, Phaser.Math.Clamp(x, b.x - b.w / 2 + 100, b.x + b.w / 2 - 100), Math.max(200, y - 40), t('penalty'), '#ff5a5a', 30);
     this.tweens.add({ targets: this.timerChip, scale: { from: 1.3, to: 1 }, duration: 400, ease: 'Back.easeOut' });
     this.timerChip.setTextColor('#ff5a5a');
     this.addScore(-25 * DIFFS[this.diff].mult);
@@ -457,7 +396,7 @@ export class PlayScene extends ArcadeScene {
 
   private boardClear(): void {
     this.phase = 'between';
-    this.cursorBox.setVisible(false);
+    this.moveCursor();
     const d = DIFFS[this.diff];
     const t0 = this.boardTime;
     const key = bestKey(this.cols, this.rows, this.mineCount);
@@ -467,27 +406,21 @@ export class PlayScene extends ArcadeScene {
     // flag the remaining mines
     this.mines.forEach((m, i) => {
       if (!m || this.flags[i] || this.blown[i]) return;
-      const { x, y } = this.cellPos(i);
-      const f = this.add.image(x, y, 'ob', OB.flag).setScale(0);
-      this.boardLayer.add(f);
-      this.tweens.add({ targets: f, scale: 3.4, duration: 250, delay: rng.int(0, 300), ease: 'Back.easeOut' });
+      this.view.flagRest(i, rng.int(0, 300));
     });
     const bonus = 250 * d.mult * this.level + Math.floor(this.timeLeft) * 2 * d.mult;
     this.time.delayedCall(350, () => {
       this.sfx('clear', { volume: 0.75, exact: true });
       if (newBest) this.time.delayedCall(450, () => this.sfx('best', { volume: 0.6 }));
       softFlash(this, 0x5dff7a);
-      this.addScore(bonus, 360, 600);
-      for (let k = 0; k < 6; k++) this.time.delayedCall(k * 120, () => burst(this, rng.int(120, 600), rng.int(300, 900), [0xffd23f, 0x5dff7a, 0x3ee6ff, 0xff4fa3], 24, 380));
-      const band = this.add.rectangle(360, 590, 720, 190, 0x000000, 0.75).setDepth(29).setScale(1, 0);
-      this.tweens.add({ targets: band, scaleY: 1, duration: 200 });
-      const msg = txt(this, 360, 560, t('cleared'), { title: true, size: 40, color: '#5dff7a' }).setDepth(30).setScale(0);
-      this.tweens.add({ targets: msg, scale: 1, duration: 380, ease: 'Back.easeOut' });
+      const b = this.view.box;
+      this.addScore(bonus, b.x, b.y + 10);
+      for (let k = 0; k < 6; k++) this.time.delayedCall(k * 120, () => burst(this, rng.int(b.x - b.w / 2 + 40, b.x + b.w / 2 - 40), rng.int(b.y - b.h / 2 + 60, b.y + b.h / 2 - 60), [0xffd23f, 0x5dff7a, 0x3ee6ff, 0xff4fa3], 24, 380));
       // this field layout's record: a new one, or the one still standing
       const second = newBest ? t('newBestTime') : `${t('bestTime')}: ${this.fmt(prev)}`;
-      const sub = txt(this, 360, 640, `${t('time')}: ${this.fmt(t0)}\n${second}`, { title: true, size: 22, color: newBest ? '#ff4fa3' : '#ffd23f' }).setDepth(30);
+      const parts = this.view.banner(t('cleared'), '#5dff7a', { text: `${t('time')}: ${this.fmt(t0)}\n${second}`, color: newBest ? '#ff4fa3' : '#ffd23f' });
       this.time.delayedCall(2200, () => {
-        msg.destroy(); sub.destroy(); band.destroy();
+        parts.forEach((o) => o.destroy());
         if (this.isOver) return;
         this.level++;
         this.buildBoard();
@@ -498,21 +431,15 @@ export class PlayScene extends ArcadeScene {
   private timeUp(): void {
     if (this.phase === 'over') return;
     this.phase = 'over';
-    this.cursorBox.setVisible(false);
+    this.moveCursor();
     this.sfx('bigboom', { volume: 0.8 });
     shake(this, 0.03, 500);
     const list = this.mines.map((m, i) => (m && !this.blown[i] ? i : -1)).filter((i) => i >= 0);
     list.forEach((i, k) => this.time.delayedCall(80 + k * 45, () => {
-      const { x, y } = this.cellPos(i);
-      this.covers[i].setTexture(this.flags[i] ? 'ms-open' : 'ms-boom');
-      this.icons[i]?.destroy();
-      const b = this.add.image(x, y, 'ob', OB.bomb).setScale(3.4);
-      this.boardLayer.add(b);
-      if (!this.flags[i]) { burst(this, x, y, [0xec3013, 0xffd23f], 8, 200); this.sfxAt('pop', x, { volume: 0.35 }); }
+      this.view.showMine(i, this.flags[i]);
+      if (!this.flags[i]) this.sfxAt('pop', this.cellPos(i).x, { volume: 0.35 });
     }));
-    this.add.rectangle(360, 600, 720, 140, 0x000000, 0.75).setDepth(29);
-    const msg = txt(this, 360, 600, t('timeUp'), { title: true, size: 40, color: '#ec3013' }).setDepth(30).setScale(0);
-    this.tweens.add({ targets: msg, scale: 1, duration: 400, ease: 'Back.easeOut' });
+    this.view.banner(t('timeUp'), '#ec3013');
     this.endGame({ delay: 1600 + list.length * 45, title: t('timeUp') });
   }
 

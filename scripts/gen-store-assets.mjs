@@ -583,6 +583,90 @@ const CARD = {
       await wait(700);
     }`,
   },
+  // Sudoku's cards show a puzzle well under way instead of the difficulty screen: the stage picks
+  // MEDIUM, enters the solution into about half the open cells through the game's own entry path,
+  // pencils candidates into a few more and selects an open cell. Both orientations.
+  sudoku: {
+    stage: `async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      for (let i = 0; i < 60 && p.phase !== 'select'; i++) await sleep(100);
+      p.pickDiff(1);
+      await sleep(800);
+      const open = [];
+      for (let i = 0; i < 81; i++) if (!p.grid[i]) open.push(i);
+      for (let i = open.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [open[i], open[j]] = [open[j], open[i]]; }
+      const half = Math.floor(open.length * 0.45);
+      for (const i of open.slice(0, half)) { p.sel = i; p.input_(p.solution[i]); await sleep(25); }
+      p.notesMode = true;
+      for (const i of open.slice(half, half + 5)) {
+        p.sel = i;
+        const d = p.solution[i];
+        for (const n of [d, (d % 9) + 1, ((d + 3) % 9) + 1]) p.input_(n);
+      }
+      p.notesMode = false;
+      p.sel = open[half + 6] ?? open[half];
+      p.refresh();
+      await sleep(1200);
+    }`,
+  },
+  // Pixel Logic's cards show an 8 x 8 picture well under way instead of the first 5 x 5 one: the
+  // stage builds puzzle 6 (the fish) through the game's own loader, paints about half its squares
+  // through its own fill (finished lines cross themselves out) and crosses a few empty ones.
+  nonogram: {
+    stage: `async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      for (let i = 0; i < 60 && p.locked; i++) await sleep(100);
+      p.idx = 5; p.buildPuzzle();
+      await sleep(700);
+      const cells = [];
+      for (let r = 0; r < p.n; r++) for (let c = 0; c < p.n; c++) if (p.sol[r][c]) cells.push([r, c]);
+      for (const [r, c] of cells.slice(0, Math.floor(cells.length * 0.55))) { p.apply(r, c, 'fill'); await sleep(15); }
+      for (let r = 4; r < p.n; r++) for (let c = 0; c < p.n; c++) if (!p.sol[r][c] && (r + c) % 3 === 0) p.apply(r, c, 'mark');
+      p.cursor = [4, 3]; p.drawCursor();
+      await sleep(900);
+    }`,
+  },
+  // Mine Sweeper's cards show a MEDIUM field well under way instead of the difficulty screen: the
+  // stage picks MEDIUM, makes the (safe) first reveal, opens about half the safe squares through the
+  // game's own flood fill and flags a few mines through its own toggle.
+  'mine-sweeper': {
+    stage: `async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      for (let i = 0; i < 60 && p.phase !== 'select'; i++) await sleep(100);
+      p.pickDiff(1);
+      await sleep(900);
+      p.reveal(p.cursor);
+      await sleep(500);
+      const near = (i) => [-9, -8, -7, -1, 1, 7, 8, 9].some((d) => p.open[i + d]);
+      for (let k = 0; k < 40 && p.open.filter(Boolean).length < p.open.length * 0.45; k++) {
+        const edge = p.mines.map((m, i) => (!m && !p.open[i] && near(i) ? i : -1)).filter((i) => i >= 0);
+        if (!edge.length) break;
+        p.flood([edge[Math.floor(Math.random() * edge.length)]]);
+      }
+      let n = 0;
+      p.mines.forEach((m, i) => { if (m && n < 4 && near(i)) { p.toggleFlag(i); n++; } });
+      await sleep(1400);
+    }`,
+  },
+  // Slide Puzzle's cards show a 4 x 4 tray under way instead of the size screen: the stage starts a
+  // run at 3 x 3, builds the 4 x 4 through the game's own loader (as after a solve) and pushes a few
+  // tiles through its own slide.
+  'slide-puzzle': {
+    stage: `async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      for (let i = 0; i < 60 && p.phase !== 'select'; i++) await sleep(100);
+      p.pick(0);
+      await sleep(300);
+      p.phase = 'between'; p.n = 4; p.puzzle = 2; p.setScore(640); p.buildPuzzle();
+      await sleep(900);
+      for (const d of ['left', 'up', 'right', 'down', 'left', 'up']) { p.push(d); await sleep(160); }
+      await sleep(900);
+    }`,
+  },
   'color-bounce': { pick: 2 },
   // Mud Rally's cards show a race under way from the classic overview (the whole arena, the
   // trucks spread round the track): the first-race hints are dropped, the grid's countdown is

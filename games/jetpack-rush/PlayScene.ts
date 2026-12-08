@@ -1,14 +1,9 @@
 import Phaser from 'phaser';
-import { ArcadeScene, Controls, burst, shake, flash, popup, txt, t, rng } from '@core';
-import { W, H, CEIL, FLOOR, HERO_SCALE, HERO_ORIGIN_Y, makeLabTextures } from './art';
-
-const HERO_X = 270;
-const GRAVITY = 2100;
-const THRUST = 4300;
-const MAX_UP = -620;
-const MAX_DOWN = 900;
-const PX_PER_M = 40;
-const COIN_GAP = 46;
+import { ArcadeScene, Controls, burst, shake, flash, popup, txt, t, rng, showKeyHelp } from '@core';
+import {
+  W, H, CEIL, FLOOR, HERO_SCALE, HERO_ORIGIN_Y, HERO_X, GRAVITY, THRUST, MAX_UP, MAX_DOWN, PX_PER_M, COIN_GAP, PATTERNS,
+  makeLabTextures, addCorridor, beamKinks, drawBeam, segDist,
+} from './art';
 
 interface Zap {
   x: number; y: number; len: number; ang: number; spin: number;
@@ -19,16 +14,6 @@ interface Coin { img: Phaser.GameObjects.Image }
 interface Missile { img: Phaser.GameObjects.Image; trail: Phaser.GameObjects.Particles.ParticleEmitter; vx: number }
 interface Warning { icon: Phaser.GameObjects.Image; y: number; t: number; lock: number; count: number }
 interface Pickup { img: Phaser.GameObjects.Image; t: number; y0: number }
-
-const PATTERNS: string[][] = [
-  ['oooooooooooo'],
-  ['oooooooooo', 'oooooooooo'],
-  ['oooooooooooo', 'oooooooooooo', 'oooooooooooo'],
-  ['...oo...', '.oooooo.', 'oooooooo', '.oooooo.', '...oo...'],
-  ['.oo..oo.', 'oooooooo', 'oooooooo', '.oooooo.', '..oooo..', '...oo...'],
-  ['o.......o', '.o.....o.', '..o...o..', '...o.o...', '....o....'],
-  ['oooooooooooooo', '..............', 'oooooooooooooo'],
-];
 
 export class PlayScene extends ArcadeScene {
   private controls!: Controls;
@@ -71,9 +56,10 @@ export class PlayScene extends ArcadeScene {
     this.pointerHeld = false; this.grounded = true; this.runT = 0; this.flicker = 0; this.shield = false; this.invuln = 0;
     this.dying = false; this.dieT = 0; this.milestone = 500; this.thrusting = false;
 
-    this.wall = this.add.tileSprite(0, 0, W, H, 'lab-wall').setOrigin(0).setDepth(0);
-    this.ceil = this.add.tileSprite(0, CEIL - 84, W, 84, 'lab-floor').setOrigin(0).setDepth(2).setFlipY(true);
-    this.floor = this.add.tileSprite(0, FLOOR, W, 84, 'lab-floor').setOrigin(0).setDepth(2);
+    const corridor = addCorridor(this);
+    this.wall = corridor.wall.setDepth(0);
+    this.ceil = corridor.ceil.setDepth(2);
+    this.floor = corridor.floor.setDepth(2);
     this.zapG = this.add.graphics().setDepth(12);
 
     this.flame = this.add.particles(0, 0, 'dot', {
@@ -106,6 +92,8 @@ export class PlayScene extends ArcadeScene {
 
     const hint = txt(this, W / 2, H * 0.38, t('startHint'), { size: 34, color: '#ffffff', wrap: 900 }).setDepth(80);
     this.tweens.add({ targets: hint, alpha: 0, delay: 3000, duration: 600, onComplete: () => hint.destroy() });
+    // desktop: the keys as key caps along the bottom, the first time (main.ts keyHelp)
+    showKeyHelp(this);
     this.updateHud();
   }
 
@@ -386,11 +374,8 @@ export class PlayScene extends ArcadeScene {
         this.zaps.splice(this.zaps.indexOf(z), 1);
         continue;
       }
-      if (jitter || !z.offs.length) {
-        const steps = Math.max(4, Math.round(z.len / 28));
-        z.offs = Array.from({ length: steps + 1 }, (_, i) => (i === 0 || i === steps ? 0 : rng.int(-9, 9)));
-      }
-      this.drawBeam(z);
+      if (jitter || !z.offs.length) z.offs = beamKinks(z.len, rng.int);
+      drawBeam(this.zapG, z.a.x, z.a.y, z.b.x, z.b.y, z.len, z.offs);
       // collision: hero circle vs beam segment
       if (!this.dying && segDist(HERO_X, this.hy, z.a.x, z.a.y, z.b.x, z.b.y) < 34) this.hit('zap', HERO_X, this.hy);
     }
@@ -467,29 +452,4 @@ export class PlayScene extends ArcadeScene {
       this.updateHud();
     }
   }
-
-  private drawBeam(z: Zap): void {
-    const g = this.zapG;
-    const ax = z.a.x, ay = z.a.y, bx = z.b.x, by = z.b.y;
-    const nx = -(by - ay) / z.len, ny = (bx - ax) / z.len;
-    const steps = z.offs.length - 1;
-    g.lineStyle(24, 0xffe14d, 0.16).lineBetween(ax, ay, bx, by);
-    for (const [w, col, a] of [[9, 0xffe14d, 0.6], [3, 0xffffff, 1]] as Array<[number, number, number]>) {
-      g.lineStyle(w, col, a).beginPath();
-      for (let i = 0; i <= steps; i++) {
-        const f = i / steps, o = z.offs[i];
-        const x = ax + (bx - ax) * f + nx * o, y = ay + (by - ay) * f + ny * o;
-        if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
-      }
-      g.strokePath();
-    }
-  }
-}
-
-function segDist(px: number, py: number, x1: number, y1: number, x2: number, y2: number): number {
-  const dx = x2 - x1, dy = y2 - y1;
-  const l2 = dx * dx + dy * dy;
-  let k = l2 ? ((px - x1) * dx + (py - y1) * dy) / l2 : 0;
-  k = Math.max(0, Math.min(1, k));
-  return Math.hypot(px - (x1 + k * dx), py - (y1 + k * dy));
 }

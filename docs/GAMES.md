@@ -291,7 +291,7 @@ Every game here has a full solo mode against an AI and an online mode for two pl
 | slug | title | concept | assets | o |
 |---|---|---|---|---|
 | sudoku | Sudoku / Sudoku | generated unique-solution puzzles in 4 difficulties, notes mode, 3 mistakes, hints, timer; a themed puzzle-book menu with a puzzle solving itself behind it (1.1) | drawn | A |
-| fruit-slash | Fruit Slash / Meyve Kes | swipe through tossed fruit, avoid bombs, multi-slice combos, 3 misses ends the run | drawn + particles | P |
+| fruit-slash | Fruit Slash / Meyve Kes | swipe through tossed fruit, avoid bombs, multi-slice combos, 3 misses ends the run; a chopping-station menu theme (watermelon PLAY, board-plank buttons, blade-edge frame, maple cutting-board how-to) with a bot slicing the real tossed fruit behind it, key caps on desktop (1.1; portrait kept: the toss arcs and wave pacing are tuned for the tall frame) | drawn + particles | P |
 | jetpack-rush | Jetpack Rush / Jetpack Koşusu | hold to fly, zappers, warned missiles, coins, distance and speed ramp | pixel-platformer / space-shooter | L |
 | bomb-maze | Bomb Maze / Bomba Labirenti | Bomberman-like grid levels vs AI bots, breakable crates, power-ups (range, bombs, speed) | micro-roguelike / drawn | P |
 | archery | Archery / Okçuluk | drag to draw and aim with wind, moving targets at growing distances, rounds | shooting-gallery / sports | L |

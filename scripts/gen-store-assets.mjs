@@ -1194,7 +1194,30 @@ const CARD = {
       await sleep(600);
     }`,
   },
-  'fruit-slash': { pick: 3 },
+  // Fruit Slash's cards show a fruit frenzy being sliced instead of the empty board under the opening
+  // hint: the stage waits for the hint to fade, throws wave 12 (a frenzy) through the game's own
+  // launchWave() and keeps slicing the fruit near the top of their arcs through its own slice(), the
+  // blade's trail drawn across each cut; misses are switched off for the capture so the run goes on.
+  'fruit-slash': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      await wait(3900);
+      p.miss = () => {};
+      for (const it of [...p.items]) p.removeItem(it);
+      p.setScore(2480);
+      p.wave = 11; p.launchWave();
+      setInterval(() => {
+        if (p.dead || !p.scene.isActive()) return;
+        const f = p.items.filter((it) => it.kind && it.vy > -420 && it.img.y < 900 && it.img.y > 200);
+        if (!f.length) return;
+        const it = f[0], ang = -0.5 + Math.random(), now = p.time.now;
+        p.trail = [-1, -0.5, 0, 0.5, 1].map((k, i) => ({ x: it.img.x + Math.cos(ang) * 130 * k, y: it.img.y + Math.sin(ang) * 130 * k, t: now - 90 + i * 22 }));
+        p.slice(it, ang);
+      }, 360);
+      await wait(1000);
+    }`,
+  },
   // Golden Podium's cards (adaptive: the same stage in both runs) show the 100 m in full flight:
   // the event card is closed as READY does, and after the gun the player's LEFT / RIGHT are
   // tapped in rhythm, so the field races down the track under the crowd (not the card, which

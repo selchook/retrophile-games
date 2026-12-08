@@ -1,80 +1,12 @@
 import Phaser from 'phaser';
-import { ArcadeScene, Controls, burst, shake, flash, popup, t, txt, rng, hudChip, HudChip, HUD_ROW2_Y, HUD_MARGIN } from '@core';
+import { ArcadeScene, Controls, burst, shake, flash, popup, t, txt, rng, hudChip, HudChip, HUD_ROW2_Y, HUD_MARGIN, showKeyHelp } from '@core';
+import {
+  W, GROUND, TOP, BOTTOM, drawFarm, ensurePlaneAnim, makeTrail, makeAnimal, drawBeam, stepAnimal, stepMissile,
+  type Animal, type Missile, type Plane,
+} from './field';
 
 /** Width of the beam's energy bar in its HUD chip. */
 const BAR_W = 220;
-
-/** Animal kinds: key, points, weight (heavier = slower lift), level they appear from. */
-export const ANIMALS = [
-  { k: 'chick', pts: 10, w: 0.8, lv: 1 },
-  { k: 'pig', pts: 25, w: 1.1, lv: 1 },
-  { k: 'cow', pts: 40, w: 1.4, lv: 1 },
-  { k: 'chicken', pts: 15, w: 0.9, lv: 1 },
-  { k: 'rabbit', pts: 20, w: 0.95, lv: 2 },
-  { k: 'duck', pts: 15, w: 0.9, lv: 2 },
-  { k: 'goat', pts: 30, w: 1.25, lv: 3 },
-  { k: 'horse', pts: 45, w: 1.5, lv: 3 },
-  { k: 'elephant', pts: 90, w: 2.1, lv: 4 },
-];
-
-const W = 720, H = 1280;
-const GROUND = 1150;
-const TOP = 190, BOTTOM = 700;
-
-/** Generated textures shared by the menu and the play scene. */
-export function makeTextures(scene: Phaser.Scene): void {
-  if (scene.textures.exists('sky')) return;
-  const g = scene.make.graphics({ x: 0, y: 0 }, false);
-  // night sky with a soft horizon glow
-  g.fillGradientStyle(0x0b0920, 0x0b0920, 0x2a1f5c, 0x2a1f5c, 1).fillRect(0, 0, W, H);
-  g.fillGradientStyle(0x2a1f5c, 0x2a1f5c, 0x51407e, 0x51407e, 1).fillRect(0, 900, W, 380);
-  for (let i = 0; i < 90; i++) {
-    g.fillStyle(0xffffff, rng.pick([0.3, 0.5, 0.8])).fillRect(rng.int(0, W), rng.int(0, 880), rng.pick([2, 2, 3, 4]), rng.pick([2, 2, 3, 4]));
-  }
-  g.fillStyle(0xfff6c8, 0.15).fillCircle(570, 330, 92);
-  g.fillStyle(0xfff6c8, 1).fillCircle(570, 330, 62);
-  g.fillStyle(0xe8dca0, 1).fillCircle(548, 314, 12).fillCircle(590, 350, 9).fillCircle(582, 300, 6);
-  // far hills + barn silhouette
-  g.fillStyle(0x1d3a3a, 1);
-  g.fillEllipse(140, 1120, 520, 260).fillEllipse(560, 1130, 600, 230);
-  g.fillStyle(0x15292b, 1);
-  g.fillRect(470, 990, 120, 100).fillTriangle(458, 992, 602, 992, 530, 930);
-  g.fillStyle(0xffd27a, 0.9).fillRect(518, 1030, 24, 30);
-  g.fillStyle(0x15292b, 1).fillRect(610, 960, 26, 130).fillEllipse(623, 960, 26, 20);
-  g.generateTexture('sky', W, H);
-  g.clear();
-  // missile 16x48
-  g.fillStyle(0x555b66).fillTriangle(0, 46, 6, 34, 6, 46).fillTriangle(16, 46, 10, 34, 10, 46);
-  g.fillStyle(0xd9dde4).fillRect(4, 12, 8, 34);
-  g.fillStyle(0xec3013).fillTriangle(4, 12, 12, 12, 8, 0);
-  g.fillStyle(0xec3013).fillRect(4, 26, 8, 4);
-  g.generateTexture('missile', 16, 48);
-  g.clear();
-  // ground warning marker
-  g.fillStyle(0xec3013).fillTriangle(0, 40, 48, 40, 24, 0);
-  g.fillStyle(0xffffff).fillRect(21, 12, 6, 16).fillRect(21, 31, 6, 5);
-  g.generateTexture('warn', 48, 42);
-  g.clear();
-  // side arrow (points right)
-  g.fillStyle(0xffd23f).fillTriangle(0, 0, 44, 26, 0, 52);
-  g.fillStyle(0xec3013).fillRect(8, 20, 14, 12);
-  g.generateTexture('arrow', 44, 52);
-  g.destroy();
-}
-
-type Mode = 'walk' | 'lift' | 'fall' | 'gone';
-interface Animal {
-  img: Phaser.GameObjects.Image;
-  kind: (typeof ANIMALS)[number];
-  mode: Mode;
-  vx: number;
-  vy: number;
-  hop: number;
-  baseY: number;
-  golden: boolean;
-}
-interface Missile { img: Phaser.GameObjects.Image; vx: number; vy: number; life: number; }
-interface Plane { img: Phaser.GameObjects.Sprite; vx: number; }
 
 export class PlayScene extends ArcadeScene {
   private controls!: Controls;
@@ -105,34 +37,28 @@ export class PlayScene extends ArcadeScene {
   private dead = false;
 
   createGame(): void {
-    makeTextures(this);
     this.animals = []; this.missiles = []; this.planes = [];
     this.vx = 0; this.vy = 0; this.hp = 3; this.level = 1; this.caught = 0; this.quota = this.quotaFor(1);
     this.energy = 100; this.overheated = false; this.beaming = false; this.invuln = 0;
     this.combo = 0; this.lastCatch = -10; this.missileCd = 3.5; this.planeCd = 9; this.spawnCd = 0;
     this.beamPhase = 0; this.dead = false;
 
-    this.add.image(0, 0, 'sky').setOrigin(0);
-    this.add.tileSprite(0, GROUND, W, H - GROUND, 'grass').setOrigin(0).setTileScale(0.8);
+    // the farm at night (field.ts, shared with the menu's attract-mode demo)
+    drawFarm(this, 0);
     this.beamG = this.add.graphics().setDepth(5);
     this.barG = this.add.graphics().setData('chipWidth', BAR_W);
     this.ufo = this.add.image(W / 2, 470, 'ufo0').setDepth(20);
-    this.trail = this.add.particles(0, 0, 'puff', {
-      lifespan: 600, speed: { min: 5, max: 30 }, scale: { start: 0.9, end: 0.2 }, alpha: { start: 0.7, end: 0 },
-      tint: [0xcccccc, 0xffaa55], emitting: false,
-    }).setDepth(8);
+    this.trail = makeTrail(this, 8);
+    ensurePlaneAnim(this);
 
-    if (!this.anims.exists('plane-fly')) {
-      this.anims.create({ key: 'plane-fly', frames: [{ key: 'plane1' }, { key: 'plane2' }, { key: 'plane3' }, { key: 'plane2' }], frameRate: 20, repeat: -1 });
-    }
-
-    this.controls = new Controls(this, { joystick: true, buttons: ['A'] });
+    this.controls = new Controls(this, { joystick: true, buttons: ['A'], buttonIcons: { A: 'collect' } });
     // second HUD row: animals caught (the level is the HUD's flag) and the beam's energy
     this.infoText = hudChip(this, HUD_MARGIN, HUD_ROW2_Y, { label: t('caught'), text: '0/0', color: '#7dffb0', minWidth: 210 });
     hudChip(this, W - HUD_MARGIN, HUD_ROW2_Y, { align: 'right', label: t('energy'), items: [this.barG] });
     for (let i = 0; i < 4; i++) this.spawnAnimal(rng.int(80, W - 80));
     this.updateHud();
     this.banner(t('levelUp', { n: 1 }), t('goal', { n: this.quota }));
+    showKeyHelp(this);
   }
 
   private quotaFor(lv: number): number {
@@ -154,20 +80,7 @@ export class PlayScene extends ArcadeScene {
   }
 
   private spawnAnimal(x?: number): void {
-    const pool = ANIMALS.filter((a) => a.lv <= this.level);
-    const kind = rng.pick(pool);
-    const fromLeft = rng.chance(0.5);
-    const img = this.add.image(x ?? (fromLeft ? -60 : W + 60), 0, 'an-' + kind.k).setDepth(10);
-    img.setScale(0.36 + kind.w * 0.12);
-    const golden = this.level >= 2 && rng.chance(0.08);
-    if (golden) img.setTint(0xffe066);
-    const baseY = GROUND + 8 - img.displayHeight / 2;
-    img.y = baseY;
-    const speed = rng.int(45, 85) + this.level * 7;
-    const vx = x !== undefined ? rng.pick([-1, 1]) * speed : (fromLeft ? speed : -speed);
-    this.animals.push({ img, kind, mode: 'walk', vx, vy: 0, hop: rng.int(0, 100) / 10, baseY, golden });
-    img.setScale(0);
-    this.tweens.add({ targets: img, scale: 0.36 + kind.w * 0.12, duration: 250, ease: 'Back.easeOut' });
+    this.animals.push(makeAnimal(this, this.level, 10, x));
   }
 
   private hurt(): void {
@@ -312,22 +225,7 @@ export class PlayScene extends ArcadeScene {
     this.beamPhase = (this.beamPhase + dt * 2.2) % 1;
     const g = this.beamG;
     g.clear();
-    const top = uy + 26;
-    const halfAt = (y: number) => 26 + (y - top) * 0.11;
-    if (this.beaming) {
-      const pts = [
-        new Phaser.Geom.Point(ux - 26, top), new Phaser.Geom.Point(ux + 26, top),
-        new Phaser.Geom.Point(ux + halfAt(GROUND), GROUND + 10), new Phaser.Geom.Point(ux - halfAt(GROUND), GROUND + 10),
-      ];
-      g.fillStyle(0x7dffb0, 0.22).fillPoints(pts, true);
-      g.lineStyle(3, 0xb8ffd6, 0.5).strokePoints(pts, true);
-      for (let i = 0; i < 6; i++) {
-        const f = (i / 6 + 1 - this.beamPhase) % 1;
-        const y = top + (GROUND - top) * f;
-        g.lineStyle(4, 0xe6fff0, 0.35 * (1 - f) + 0.1).lineBetween(ux - halfAt(y), y, ux + halfAt(y), y);
-      }
-      g.fillStyle(0x7dffb0, 0.3).fillEllipse(ux, GROUND + 6, halfAt(GROUND) * 2.2, 26);
-    }
+    if (this.beaming) drawBeam(g, ux, uy, this.beamPhase);
 
     // --- energy bar
     const bg = this.barG;
@@ -345,37 +243,13 @@ export class PlayScene extends ArcadeScene {
     if (alive < target && this.spawnCd <= 0) { this.spawnAnimal(); this.spawnCd = rng.int(6, 14) / 10; }
     for (const a of this.animals) {
       if (a.mode === 'gone') continue;
-      const img = a.img;
-      const inBeam = this.beaming && Math.abs(img.x - ux) < halfAt(img.y) + 10 && img.y > top;
-      if (inBeam && a.mode !== 'lift') { a.mode = 'lift'; a.vy = 0; }
-      if (!inBeam && a.mode === 'lift') { a.mode = 'fall'; a.vy = 0; }
-      if (a.mode === 'walk') {
-        a.hop += dt * 9;
-        img.x += a.vx * dt;
-        img.y = a.baseY - Math.abs(Math.sin(a.hop)) * 10;
-        img.setAngle(Math.sin(a.hop) * 6);
-        if (rng.chance(dt * 0.12)) a.vx = -a.vx;
-        if (img.x < -110 || img.x > W + 110) { a.mode = 'gone'; img.destroy(); }
-      } else if (a.mode === 'lift') {
-        const lift = 470 / a.kind.w;
-        img.y -= lift * dt;
-        img.x += (ux - img.x) * Math.min(1, dt * 4);
-        img.setAngle(Math.sin(this.elapsed * 10 + a.hop) * 18);
-        if (img.y <= uy + 40) this.abduct(a);
-      } else if (a.mode === 'fall') {
-        a.vy += 1600 * dt;
-        img.y += a.vy * dt;
-        img.angle += 200 * dt;
-        if (img.y >= a.baseY) {
-          img.y = a.baseY;
-          img.setAngle(0);
-          if (a.vy > 700) {
-            this.sfxAt('bonk', img.x, { volume: 0.5 });
-            burst(this, img.x, GROUND, [0x8b5a2b, 0x6fbf3f], 10, 160);
-            this.tweens.add({ targets: img, scaleY: img.scaleY * 0.7, duration: 80, yoyo: true });
-          }
-          a.mode = 'walk'; a.vy = 0;
-        }
+      const ev = stepAnimal(a, dt, ux, uy, this.beaming, this.elapsed);
+      if (ev === 'abduct') this.abduct(a);
+      else if (ev === 'bonk') {
+        const img = a.img;
+        this.sfxAt('bonk', img.x, { volume: 0.5 });
+        burst(this, img.x, GROUND, [0x8b5a2b, 0x6fbf3f], 10, 160);
+        this.tweens.add({ targets: img, scaleY: img.scaleY * 0.7, duration: 80, yoyo: true });
       }
     }
     this.animals = this.animals.filter((a) => a.mode !== 'gone' || a.img.active);
@@ -394,17 +268,7 @@ export class PlayScene extends ArcadeScene {
     }
     const turn = 0.9 + this.level * 0.18;
     for (const m of this.missiles) {
-      m.life -= dt;
-      const speed = Math.hypot(m.vx, m.vy);
-      let ang = Math.atan2(m.vy, m.vx);
-      if (m.img.y > uy + 40) {
-        const want = Math.atan2(uy - m.img.y, ux - m.img.x);
-        const diff = Phaser.Math.Angle.Wrap(want - ang);
-        ang += Phaser.Math.Clamp(diff, -turn * dt, turn * dt);
-      }
-      m.vx = Math.cos(ang) * speed; m.vy = Math.sin(ang) * speed;
-      m.img.x += m.vx * dt; m.img.y += m.vy * dt;
-      m.img.setRotation(ang + Math.PI / 2);
+      const ang = stepMissile(m, dt, ux, uy, turn);
       this.trail.emitParticleAt(m.img.x - Math.cos(ang) * 30, m.img.y - Math.sin(ang) * 30, 1);
       if (Phaser.Math.Distance.Between(m.img.x, m.img.y, ux, uy) < 52) {
         m.life = -1;

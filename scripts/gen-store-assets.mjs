@@ -1281,6 +1281,24 @@ const CARD = {
     }`,
   },
   'space-blaster': { pick: 2 },
+  // UFO Abduction: the default run left the saucer at the top with the beam off, so the stage
+  // brings it down over an animal in the middle of the field and holds the beam (the Space key of
+  // the game's own controls) while the frames are taken, the hazards held back so the saucer is not
+  // knocked out of it: the beam and the animals lifting in it.
+  'ufo-abduction': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      await wait(2300);
+      const a = p.animals.filter((a) => a.mode === 'walk' && a.img.x > 160 && a.img.x < 560).sort((x, y) => y.kind.pts - x.kind.pts)[0] ?? p.animals[0];
+      p.ufo.setPosition(a.img.x, 600); p.vx = 0; p.vy = 0;
+      a.vx *= 0.3;
+      p.missileCd = 99; p.planeCd = 99;
+      p.controls.keys.space.isDown = true;
+      setTimeout(() => { p.controls.keys.space.isDown = false; }, 6000);
+    }`,
+    pick: 1,
+  },
   // City Defender: the random clicks of the default run blew up empty sky (no trails, score 0), so
   // the stage sends a wave-6 salvo down and, while the frames are taken, keeps a few more warheads
   // coming and fires an interceptor ahead of the lowest one every 0.4 s: the frames show the red

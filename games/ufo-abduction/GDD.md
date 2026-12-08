@@ -35,40 +35,43 @@ a higher score, driven by heavy animals, golden animals and quick combos.
 
 ## Controls
 
-- **Touch:** a floating joystick on the left half flies the saucer; hold the A button on the right to
-  beam (core `Controls` with `joystick: true, buttons: ['A']`, `PlayScene.ts:129`).
-- **Keyboard:** arrows or WASD fly; hold Space, Z or Enter to beam. Esc or P pauses.
+- **Touch:** a floating joystick on the left half flies the saucer; hold the beam button on the right
+  to beam (core `Controls` with `joystick: true, buttons: ['A']` and the house `collect` icon, an
+  arrow into a tray, `PlayScene.ts:54`).
+- **Keyboard:** arrows or WASD fly; hold Space, Z or Enter to beam. Esc or P pauses. On desktop the
+  keys are drawn as key caps (`keyHelp` in `main.ts`) on the menu's how-to card and the pause strip,
+  and along the bottom of the first round (`showKeyHelp`, `PlayScene.ts:61`).
 - Gamepad: the stick and A through the core mapping.
 
 ## Rules and mechanics
 
 - **Saucer:** moves in a band between y 190 and 700 on a 720×1280 board, 470 px/s, 250 px/s while
-  beaming (`PlayScene.ts:301`). Three hit points, shown as lives; the sprite shows damage.
-- **Beam and energy:** beaming drains `15 + level` energy per second (`PlayScene.ts:292`); otherwise
-  it recharges 22 per second (`:298`). At 0 the beam is OVERHEATED and locked until the bar is back
-  to 30 (`:287`). The beam is a cone from the saucer to the ground.
-- **Animals:** nine kinds with points and weight (`PlayScene.ts:8-18`): chick 10, chicken 15, pig 25,
+  beaming (`PlayScene.ts:214`). Three hit points, shown as lives; the sprite shows damage.
+- **Beam and energy:** beaming drains `15 + level` energy per second (`PlayScene.ts:205`); otherwise
+  it recharges 22 per second (`:211`). At 0 the beam is OVERHEATED and locked until the bar is back
+  to 30 (`:200`). The beam is a cone from the saucer to the ground.
+- **Animals:** nine kinds with points and weight (`field.ts:11-21`): chick 10, chicken 15, pig 25,
   cow 40 from level 1; rabbit 20 and duck 15 from level 2; goat 30 and horse 45 from level 3; elephant
   90 from level 4. They walk at `45–85 + 7 × level` px/s, turn at random and leave the field at the
-  edges. Up to `min(4 + level, 9)` are on the field at once (`:342`).
+  edges. Up to `min(4 + level, 9)` are on the field at once (`PlayScene.ts:240`).
 - **Lifting:** an animal in the beam rises at `470 / weight` px/s and is pulled toward the centre
-  (`:360`); it is abducted when it reaches the saucer. If the beam slips off, or the saucer is hit,
+  (`field.ts:150-181`); it is abducted when it reaches the saucer. If the beam slips off, or the saucer is hit,
   it falls back and walks on.
-- **Golden animals:** from level 2, 8 % of spawns (`:162`); triple points and a full energy refill.
-- **Combo:** each abduction within 2.5 s of the last raises the multiplier by one, up to ×5 (`:207`).
+- **Golden animals:** from level 2, 8 % of spawns (`field.ts:112`); triple points and a full energy refill.
+- **Combo:** each abduction within 2.5 s of the last raises the multiplier by one, up to ×5 (`PlayScene.ts:120`).
 - **Missiles:** a red warning sign flashes on the ground within ±260 px of the saucer, then a missile
-  launches 0.95 s later at `330 + 22 × level` px/s (`:253`). It homes in (turn rate `0.9 + 0.18 × level`
-  rad/s) only while it is below the saucer, and fizzles after 5 s. Interval
-  `max(0.9, 3.4 − 0.32 × level)` s ±30 % (`:389`); from level 4 a 30 % chance of a second missile.
+  launches 0.95 s later at `330 + 22 × level` px/s (`PlayScene.ts:166`). It homes in (turn rate `0.9 + 0.18 × level`
+  rad/s) only while it is below the saucer (`field.ts:185-197`), and fizzles after 5 s. Interval
+  `max(0.9, 3.4 − 0.32 × level)` s ±30 % (`PlayScene.ts:263`); from level 4 a 30 % chance of a second missile.
 - **Planes:** from level 2, after a yellow arrow flashes at the edge, a plane crosses at the saucer's
-  height ±110 px at `520 + 35 × level` px/s (`:273`); interval `max(2.2, 8 − 0.7 × level)` s ±25 % (`:393`).
-- **Hits:** a missile or plane hit costs one hit point and gives 1.8 s of invulnerability (`:176`).
-- **Level up:** at the quota `5 + 2 × level` (7, 9, 11 ...) (`:138-139`): +100 × level, all missiles are
-  cleared, the next missile waits 2.5 s, and one hit point is repaired (REPAIRED +1) if damaged (`:237`).
+  height ±110 px at `520 + 35 × level` px/s (`PlayScene.ts:186`); interval `max(2.2, 8 − 0.7 × level)` s ±25 % (`:267`).
+- **Hits:** a missile or plane hit costs one hit point and gives 1.8 s of invulnerability (`PlayScene.ts:89`).
+- **Level up:** at the quota `5 + 2 × level` (7, 9, 11 ...) (`PlayScene.ts:64-66`): +100 × level, all missiles are
+  cleared, the next missile waits 2.5 s, and one hit point is repaired (REPAIRED +1) if damaged (`PlayScene.ts:137-155`).
 
 ## How a round ends
 
-- **Loss:** the saucer's third hit: `endGame({ delay: 1200 })` at `games/ufo-abduction/PlayScene.ts:193`.
+- **Loss:** the saucer's third hit: `endGame({ delay: 1200 })` at `games/ufo-abduction/PlayScene.ts:106`.
   No `win` and no title, so the result screen shows the core "GAME OVER" heading.
 - **Win:** none. Levels never end; the run only ends in a loss.
 - **Other:** quitting from the pause menu.
@@ -83,9 +86,9 @@ The level-up repair keeps a skilled player alive. No Easy/Normal switch, no save
 
 ## Scoring and records
 
-- Abduction: `animal points × (3 if golden) × combo` (`PlayScene.ts:209`). A cow at ×5 is 200; a golden
+- Abduction: `animal points × (3 if golden) × combo` (`PlayScene.ts:122`). A cow at ×5 is 200; a golden
   elephant at ×5 is 1350.
-- Level complete: 100 × the level just finished (`:225`).
+- Level complete: 100 × the level just finished (`PlayScene.ts:138`).
 - The run total is the score sent in GHA_END and kept as the best; higher is better.
 
 ## Modes
@@ -108,6 +111,24 @@ runs), so 2–5 minutes.
 frames), Animals (round), Tappy Plane planes and smoke, Platformer grass. A drawn missile, warning
 sign and arrow. Junkala laser, coin, alarm, missile and explosion sounds, an NES jingle on level-up.
 HUD chips for CAUGHT x/quota and ENERGY. No platform character.
+
+- **Orientation:** fixed portrait. The saucer's flight band (y 190–700) over a tall drop to the
+  grass sets how long a lift takes, how far a missile climbs before it reaches the saucer and how
+  much warning a plane's arrow gives; a landscape screen would shorten all three, so the game stays
+  portrait.
+- **Menu theme** (`theme.ts`, `menuTheme` in `main.ts`): a 1950s drive-in B-movie poster in Lobster.
+  A mint-green script logo with a moon-cream rim over the saucer beaming a cow up in front of the
+  moon; buttons are saucer hulls (a polished pill, a glass gleam, running lights along the rim; PLAY
+  the beam's green, the rest violet); a band of riveted hull with chasing lights round the screen
+  with a little beaming saucer in each corner; the how-to on a pane of night sky with the moon and a
+  beam from above. The pause and result screens and the HUD chips wear the same look.
+- **Menu backdrop** (`demo.ts`, `menuDecor`): an attract mode. The real farm (`field.ts`, shared
+  with the Play scene: sky, grass, animals and how they walk, lift and fall, the beam, the homing
+  missiles) at a level 2–4 already under way, with the Play scene's spawn counts, warning markers,
+  arrows, speeds and timings. A bot hovers over the best animal in reach and holds the beam while the
+  energy lasts, slides away from rising missiles and leaves a plane's row; levels go up on the quota.
+  After the third hit the saucer blows up and a new run starts quietly. No sound, score, best or
+  platform calls; everything sits below the menu's vignette and stops with the menu.
 
 ## Open questions and issues
 

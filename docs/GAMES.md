@@ -163,7 +163,7 @@ Columns: slug · EN title / TR title · concept · suggested assets (`public/ass
 | alien-invaders | Alien Invaders / Uzaylı İstilası | Space Invaders: marching formation, bunkers that erode, mystery UFO, speeds up | space-shooter enemies, alien-ufo | P |
 | city-defender | City Defender / Şehir Savunması | Missile Command: tap to detonate interceptors, protect 6 cities, waves; a themed command-console menu with an attract-mode bot defending behind it (1.2) | space-shooter lasers/effects + drawn cities | P |
 | lunar-lander | Lunar Lander / Ay İnişi | thrust/rotate, land softly on scored pads, fuel, procedural terrain per level | space-shooter ship/effects | P |
-| ufo-abduction | UFO Abduction / UFO Kaçırma | steer UFO, hold beam to lift animals for points, dodge missiles & jets | alien-ufo, animals | P |
+| ufo-abduction | UFO Abduction / UFO Kaçırma | steer UFO, hold beam to lift animals for points, dodge missiles & jets; a themed B-movie saucer menu with an attract-mode bot beaming animals behind it (1.1) | alien-ufo, animals | P |
 | star-squadron | Star Squadron / Yıldız Filosu | 3D vertical shooter with roguelite power cards: sectors of waves and multi-part bosses, a 1-of-3 card offer after every wave, banked and picked whenever the player likes, Bomb / Shield / Overdrive powers, a talent board between runs (done) | space-kit, planets, sfx-sci-fi | P |
 
 ## Batch B — arcade classics

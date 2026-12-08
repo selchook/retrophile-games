@@ -5,6 +5,11 @@
 // (demo.ts) both play through this file, so the menu shows the real game.
 import Phaser from 'phaser';
 
+/** The whole field in world units: the portrait screen; landscape frames it (frame.ts). */
+export const FIELD_W = 720, FIELD_H = 1280;
+/** The framed region in landscape: the whole field (its top band keeps the level badge). */
+export const FIELD_REGION = { x: 0, y: 0, w: FIELD_W, h: FIELD_H };
+
 export const BUBBLE_COLORS = ['red', 'blue', 'green', 'yellow', 'pink', 'orange'] as const;
 export const TINTS = [0xff4f4f, 0x3ea8ff, 0x5dd65d, 0xffd23f, 0xff79c6, 0xff9a3c];
 
@@ -314,4 +319,43 @@ export class Launcher {
       g.lineStyle(3, tint, 0.9).strokeCircle(x, y, R - 6);
     }
   }
+}
+
+/**
+ * Landscape only: the booth round the framed board, painted once on a screen-sized canvas (frame.ts
+ * `backdrop`). A deep violet night like the launcher deck's glass, a warm glow behind the board and
+ * soft glossy bubbles drifting in the side panels, clear of the board itself.
+ */
+export function paintBooth(c: CanvasRenderingContext2D, w: number, h: number, field: { x: number; y: number; w: number; h: number }): void {
+  const bg = c.createLinearGradient(0, 0, 0, h);
+  bg.addColorStop(0, '#221a4a'); bg.addColorStop(0.6, '#171034'); bg.addColorStop(1, '#0d0920');
+  c.fillStyle = bg; c.fillRect(0, 0, w, h);
+  const cx = field.x + field.w / 2;
+  const glow = c.createRadialGradient(cx, h * 0.55, field.w * 0.3, cx, h * 0.55, w * 0.55);
+  glow.addColorStop(0, 'rgba(255,170,90,0.16)'); glow.addColorStop(1, 'rgba(255,170,90,0)');
+  c.fillStyle = glow; c.fillRect(0, 0, w, h);
+  let s = 7;
+  const rnd = (): number => { s = (s * 9301 + 49297) % 233280; return s / 233280; };
+  for (let k = 0; k < 46; k++) {
+    const r = 10 + rnd() * 34;
+    const left = k % 2 === 0;
+    const x = left ? r + rnd() * (field.x - 2 * r - 24) : field.x + field.w + 24 + r + rnd() * (w - field.x - field.w - 2 * r - 24);
+    const y = r + rnd() * (h - 2 * r);
+    const col = TINTS[k % TINTS.length];
+    const a = 0.08 + rnd() * 0.18;
+    const rgb = `${(col >> 16) & 255},${(col >> 8) & 255},${col & 255}`;
+    const body = c.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r);
+    body.addColorStop(0, `rgba(255,255,255,${a * 1.2})`);
+    body.addColorStop(0.45, `rgba(${rgb},${a})`);
+    body.addColorStop(1, `rgba(${rgb},${a * 0.35})`);
+    c.fillStyle = body;
+    c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();
+    c.lineWidth = Math.max(1.2, r * 0.1); c.strokeStyle = `rgba(255,255,255,${a * 0.9})`; c.lineCap = 'round';
+    c.beginPath(); c.arc(x, y, r * 0.66, Math.PI * 1.08, Math.PI * 1.42); c.stroke();
+  }
+  // a soft shadow round the board's wooden frame
+  c.shadowColor = 'rgba(0,0,0,0.6)'; c.shadowBlur = 28;
+  c.fillStyle = '#141026';
+  c.fillRect(field.x + 8, field.y + 64, field.w - 16, field.h - 80);
+  c.shadowBlur = 0;
 }

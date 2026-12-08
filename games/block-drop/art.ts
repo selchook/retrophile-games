@@ -46,26 +46,28 @@ export const THEMES = [
 ] as const;
 
 /** Night backdrop for a theme: gradient, soft colour blooms, pixel stars and a faint diagonal weave. */
-export function makeBackdrop(scene: Phaser.Scene, i: number): string {
+export function makeBackdrop(scene: Phaser.Scene, i: number, W = 720, H = 1280): string {
   const th = THEMES[i % THEMES.length];
-  return make(scene, `bd-bg${i % THEMES.length}`, 720, 1280, (c) => {
-    const g = c.createLinearGradient(0, 0, 0, 1280);
+  // the portrait screen keeps its old key; landscape paints the same night at the screen's own size
+  const key = W === 720 && H === 1280 ? `bd-bg${i % THEMES.length}` : `bd-bg${i % THEMES.length}-${W}x${H}`;
+  return make(scene, key, W, H, (c) => {
+    const g = c.createLinearGradient(0, 0, 0, H);
     g.addColorStop(0, th.top); g.addColorStop(1, th.bottom);
-    c.fillStyle = g; c.fillRect(0, 0, 720, 1280);
+    c.fillStyle = g; c.fillRect(0, 0, W, H);
     const rnd = seeded(21 + i);
     for (let k = 0; k < 6; k++) {
-      const x = rnd() * 720, y = rnd() * 1280, r = 220 + rnd() * 260, col = th.blobs[k % th.blobs.length];
+      const x = rnd() * W, y = rnd() * H, r = 220 + rnd() * 260, col = th.blobs[k % th.blobs.length];
       const b = c.createRadialGradient(x, y, 0, x, y, r);
       b.addColorStop(0, col + '30'); b.addColorStop(1, col + '00');
-      c.fillStyle = b; c.fillRect(0, 0, 720, 1280);
+      c.fillStyle = b; c.fillRect(0, 0, W, H);
     }
     for (let k = 0; k < 120; k++) {
       c.fillStyle = `rgba(255,255,255,${0.1 + rnd() * 0.4})`;
       const s = rnd() < 0.85 ? 2 : 3;
-      c.fillRect(Math.round(rnd() * 720), Math.round(rnd() * 1280), s, s);
+      c.fillRect(Math.round(rnd() * W), Math.round(rnd() * H), s, s);
     }
     c.strokeStyle = 'rgba(255,255,255,0.025)'; c.lineWidth = 2;
-    for (let x = -1280; x < 720; x += 24) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x + 1280, 1280); c.stroke(); }
+    for (let x = -H; x < W; x += 24) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x + H, H); c.stroke(); }
   });
 }
 

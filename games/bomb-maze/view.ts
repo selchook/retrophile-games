@@ -11,6 +11,34 @@ export const COLS = 13;
 export const ROWS = 15;
 export const X0 = (720 - COLS * CELL) / 2;
 export const Y0 = 150;   // below the second HUD row
+/** The whole field in world units: the portrait screen; landscape frames the maze (frame.ts). */
+export const FIELD_W = 720, FIELD_H = 1280;
+/**
+ * The region landscape frames: the maze with its dark rim and a band above it for the HUD's top
+ * row (score, level, hearts); 898 high, so the maze shows at 0.8 of its size.
+ */
+export const MAZE_REGION = { x: 10, y: 40, w: 700, h: 898 };
+
+/**
+ * Landscape only: the arena round the framed maze, painted once on a screen-sized canvas: the
+ * Play scene's dark slab, a faint grid of big floor tiles and a warm glow under the maze, darker
+ * towards the screen's edges.
+ */
+export function paintArena(c: CanvasRenderingContext2D, w: number, h: number, field: { x: number; y: number; w: number; h: number }): void {
+  c.fillStyle = '#1a1626'; c.fillRect(0, 0, w, h);
+  const t = 64;
+  for (let y = 0; y < h; y += t) for (let x = 0; x < w; x += t) {
+    c.fillStyle = ((x + y) / t) % 2 ? 'rgba(255,255,255,0.025)' : 'rgba(0,0,0,0.12)';
+    c.fillRect(x, y, t, t);
+  }
+  const cxm = field.x + field.w / 2, cym = field.y + field.h * 0.6;
+  const glow = c.createRadialGradient(cxm, cym, field.w * 0.2, cxm, cym, w * 0.6);
+  glow.addColorStop(0, 'rgba(240,102,28,0.14)'); glow.addColorStop(1, 'rgba(240,102,28,0)');
+  c.fillStyle = glow; c.fillRect(0, 0, w, h);
+  const vig = c.createRadialGradient(w / 2, h / 2, h * 0.4, w / 2, h / 2, w * 0.7);
+  vig.addColorStop(0, 'rgba(10,8,18,0)'); vig.addColorStop(1, 'rgba(10,8,18,0.6)');
+  c.fillStyle = vig; c.fillRect(0, 0, w, h);
+}
 export const FUSE = 2.3;
 export const FLAME = 0.5;
 export const WALL = 1;

@@ -1,4 +1,4 @@
-// Pinball is endless: the only ending is the last ball draining (games/pinball/PlayScene.ts:650).
+// Pinball is endless: the only ending is the last ball draining (games/pinball/PlayScene.ts:692).
 export default {
   cases: [{
     id: 'lose',

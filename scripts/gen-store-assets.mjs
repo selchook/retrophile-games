@@ -249,6 +249,43 @@ const CARD = {
     pick: 1,
   },
   'color-bounce': { pick: 2 },
+  // Archery's card shows a round under way: the default capture caught round 1's banner with the
+  // logo over the archer. The stage moves on to round 6 through the game's own round setup (a
+  // farther, smaller target swinging on its rail, wind), puts two arrows in the face, draws the
+  // bow and looses the third through the game's own shot at the height the target will reach, so
+  // the frames show the arrow on its arc with its trail.
+  archery: {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      for (let i = 0; i < 100 && p.phase !== 'aim'; i++) await wait(100);
+      p.round = 5; p.nextRound();
+      for (let i = 0; i < 100 && p.phase !== 'aim'; i++) await wait(100);
+      const R = p.range;
+      R.plant(-R.tr * 0.15, 0.14); R.plant(R.tr * 0.3, 0.2);
+      p.arrowsLeft = 3; p.roundScore = 17; p.updatePanel();
+      R.angle = -0.36;
+      for (let k = 0; k <= 10; k++) { R.power = k / 10 * 0.8; await wait(40); }
+      // the power that meets the face (the game's own flight: gravity 900, wind, 600-1750 px/s)
+      const cross = (pow, y0) => {
+        const v = 600 + 1150 * pow; let x = R.gx + Math.cos(R.angle) * 30, y = R.gy + Math.sin(R.angle) * 30;
+        let vx = Math.cos(R.angle) * v, vy = Math.sin(R.angle) * v;
+        for (let t = 0; t < 4; t += 1 / 180) { const px = x, py = y; vy += 900 / 180; vx += R.wind / 180; x += vx / 180; y += vy / 180;
+          if (px < R.tx && x >= R.tx) return { y: py + (y - py) * (R.tx - px) / (x - px), t }; if (y > 610) return null; }
+        return null;
+      };
+      let lo = 0.05, hi = 1, t = 0.8;
+      const yAt = (s) => R.tyBase + Math.sin(R.tt + R.tspeed * s) * R.amp;
+      for (let pass = 0; pass < 2; pass++) {
+        lo = 0.05; hi = 1;
+        for (let i = 0; i < 16; i++) { const m = (lo + hi) / 2, c = cross(m); if (!c || c.y > yAt(t)) lo = m; else { hi = m; t = c.t; } }
+      }
+      R.power = (lo + hi) / 2;
+      // loosed as the captures begin: the frames show it on its arc or just in the face
+      setTimeout(() => p.shoot(), 800);
+    }`,
+    pick: 0,
+  },
   // Nine Men's Morris' cards show a game well under way: the stage sets both sides' stones on the
   // board (a few still in hand) and plays the player's stone that closes a mill through the game's
   // own input path, so the frames show the gold mill, the MILL! chip and the rival's stones ringed

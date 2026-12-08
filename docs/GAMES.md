@@ -294,7 +294,7 @@ Every game here has a full solo mode against an AI and an online mode for two pl
 | fruit-slash | Fruit Slash / Meyve Kes | swipe through tossed fruit, avoid bombs, multi-slice combos, 3 misses ends the run | drawn + particles | P |
 | jetpack-rush | Jetpack Rush / Jetpack Koşusu | hold to fly, zappers, warned missiles, coins, distance and speed ramp | pixel-platformer / space-shooter | L |
 | bomb-maze | Bomb Maze / Bomba Labirenti | Bomberman-like grid levels vs AI bots, breakable crates, power-ups (range, bombs, speed) | micro-roguelike / drawn | P |
-| archery | Archery / Okçuluk | drag to draw and aim with wind, moving targets at growing distances, rounds | shooting-gallery / sports | L |
+| archery | Archery / Okçuluk | drag to draw and aim with wind, moving targets at growing distances, rounds; a greenwood tournament menu theme (banner buttons, bunting, a parchment score card) with a bot shooting the real range behind it, key caps on desktop (1.2; landscape kept: the range, the arrow's arc and the target's distances are tuned for the wide field) | shooting-gallery / sports | L |
 
 
 ## Batch L — wave 4 two-player (online + vs AI)

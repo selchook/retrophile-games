@@ -1690,9 +1690,10 @@ export const ARCADE_GAMES: SeedGame[] = [
     category: 'arcade',
     categories: ['arcade', 'casual', 'retro'],
     tags: ['tappy', 'plane', 'retro'],
-    orientation: 'portrait',
+    orientation: 'any',
     input: ['touch', 'keyboard', 'mouse'],
-    version: '1.1.0',
+    version: '1.2.0',
+    portraitCards: true,
   }),
   arcadeGame({
     slug: 'tile-triple',

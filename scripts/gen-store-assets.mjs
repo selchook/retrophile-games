@@ -1939,7 +1939,7 @@ const CARD = {
       setInterval(() => {
         if (p.state !== 'fly') return;
         const o = p.obstacles.find((q) => !q.passed);
-        const tg = o && o.x - p.plane.x < 560 ? o.gapY + 40 : p.scale.height / 2;
+        const tg = o && o.x - p.plane.x < 560 ? o.gapY + 40 : 640;
         if (p.plane.y + p.vy * 0.07 > tg && p.vy > -150) p.tapInput();
       }, 30);
       await wait(3500);

@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
-import { ArcadeScene, burst, shake, flash, popup, t, txt, rng, hudChip, HudChip, HUD_MARGIN, HUD_ROW2_Y, showKeyHelp } from '@core';
-import { W, CX, CY, R, THROW_Y, AXE_SPEED, LAND_Y, Log, forest, type AppleObj } from './field';
+import { ArcadeScene, burst, shake, flash, popup, t, txt, rng, hudChip, HudChip, HUD_MARGIN, HUD_ROW2_Y, hudRightEdge, showKeyHelp } from '@core';
+import { W, CX, CY, R, THROW_Y, AXE_SPEED, LAND_Y, Log, forest, forestWings, type AppleObj } from './field';
+import { FieldFrame } from './frame';
 
 export class PlayScene extends ArcadeScene {
   /** The log, its pattern and what is stuck in it (field.ts, shared with the menu's demo). */
@@ -9,6 +10,9 @@ export class PlayScene extends ArcadeScene {
   private flying: Phaser.GameObjects.Image | null = null;
   private icons: Phaser.GameObjects.Image[] = [];
   private ammo!: HudChip;
+  /** Landscape: the stage in its own chip under the lives (portrait keeps the HUD's centre slot). */
+  private stageChip: HudChip | null = null;
+  private frame!: FieldFrame;
   private stage = 1;
   private toThrow = 0;
   private thrown = 0;
@@ -19,20 +23,29 @@ export class PlayScene extends ArcadeScene {
   createGame(): void {
     this.flying = null; this.icons = [];
     this.stage = 1; this.busy = true; this.failed = false; this.lives = 3;
+    // portrait shows the field 1:1; landscape frames it at the screen's height with the forest on
+    // either side, the HUD on a second, unzoomed camera (frame.ts)
+    this.frame = new FieldFrame(this);
+    const land = this.frame.land;
     forest(this, 0);
+    if (land) forestWings(this, 0);
     this.log = new Log(this, 10);
     this.hand = this.add.image(CX, THROW_Y, 'axe').setDepth(20);
     // the axes left in the stage, in a chip under the score
     this.ammo = hudChip(this, HUD_MARGIN, HUD_ROW2_Y, { items: [] });
+    // landscape: the HUD's top centre would sit over the axes on top of the log, so the stage goes
+    // under the lives on the right
+    this.stageChip = land ? hudChip(this, hudRightEdge(this), HUD_ROW2_Y, { align: 'right', text: '' }) : null;
 
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
-      if (p.x > W - 130 && p.y < 130) return;
+      if (p.x > this.scale.width - 130 && p.y < 130) return;
       this.throwAxe();
     });
     this.input.keyboard?.on('keydown-SPACE', () => this.throwAxe());
     this.input.keyboard?.on('keydown-UP', () => this.throwAxe());
     this.input.keyboard?.on('keydown-Z', () => this.throwAxe());
-    showKeyHelp(this);   // desktop: the keys once, along the bottom (main.ts keyHelp)
+    // desktop: the keys once (main.ts keyHelp), along the bottom; in landscape on the forest left of the field
+    showKeyHelp(this, land ? { x: 210, maxW: 380 } : {});
     this.setupStage();
   }
 
@@ -47,14 +60,18 @@ export class PlayScene extends ArcadeScene {
       this.icons.push(this.add.image(0, 0, 'axeIcon').setScale(0.62).setTint(0xffd23f).setData('chipWidth', 16));
     }
     this.ammo.setItems(this.icons);
-    this.hud.setCenter(`${t('stage')} ${this.stage}`);
+    if (this.stageChip) this.stageChip.setText(`${t('stage')} ${this.stage}`).setAnchor(hudRightEdge(this), HUD_ROW2_Y, 'right');
+    else this.hud.setCenter(`${t('stage')} ${this.stage}`);
     this.hud.setLives(this.lives);
     this.hand.setPosition(CX, THROW_Y + 200).setAlpha(1).setAngle(0);
     this.tweens.add({ targets: this.hand, y: THROW_Y, duration: 220, ease: 'Back.easeOut' });
 
     const boss = this.log.boss;
     const title = boss ? t('boss') : t('stageN', { n: this.stage });
-    const b = txt(this, W / 2, 760, title, { title: true, size: boss ? 46 : 40, color: boss ? '#ec3013' : '#ffd23f' }).setDepth(50).setScale(0.3);
+    // the banner under the log; in landscape drawn full size on the screen camera over the same spot
+    const at = this.frame.toScreen(W / 2, 760);
+    const b = txt(this, at.x, at.y, title, { title: true, size: boss ? 46 : 40, color: boss ? '#ec3013' : '#ffd23f' }).setDepth(50).setScale(0.3);
+    if (this.frame.land) b.setScrollFactor(0);
     this.tweens.add({ targets: b, scale: 1, duration: 350, ease: 'Back.easeOut' });
     this.tweens.add({ targets: b, alpha: 0, delay: 1000, duration: 350, onComplete: () => b.destroy() });
     if (boss) { this.sfx('boss', { volume: 0.6, exact: true }); shake(this, 0.01, 300); }

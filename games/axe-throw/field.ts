@@ -77,6 +77,34 @@ export function forest(scene: Phaser.Scene, d: number): void {
   }
 }
 
+/**
+ * Landscape only: the forest running on beside the field (frame.ts), scenery where nothing is
+ * played. The same night sky (the camera's background, as in the field) and ground as the field's
+ * backdrop, out to `reach` px each side, with fireflies and far and near rows of trees.
+ */
+export function forestWings(scene: Phaser.Scene, d: number, reach = 760): void {
+  const g = scene.add.graphics().setDepth(d - 1);
+  for (const x0 of [-reach, W]) {
+    g.fillStyle(0x2c4a2e).fillRect(x0, 1180, reach, 300);
+    g.fillStyle(0x3d6b3a).fillRect(x0, 1180, reach, 10);
+  }
+  // fireflies in the dark between the trees
+  for (let i = 0; i < 40; i++) {
+    const side = i % 2 ? 1 : -1, x = side < 0 ? -rng.int(30, reach - 20) : W + rng.int(30, reach - 20);
+    g.fillStyle(0xfff2a0, 0.15 + Math.random() * 0.35).fillCircle(x, rng.int(500, 1150), 2 + Math.random() * 2);
+  }
+  const r = rng.seeded(91);
+  for (const [row, tint, s0] of [[0, 0x183026, 0.9], [1, 0x2a4a35, 1.25]] as const) {
+    for (let x = 40 + row * 70; x < reach; x += 120 + r() * 60) {
+      for (const side of [-1, 1]) {
+        const tx = side < 0 ? -x : W + x;
+        scene.add.image(tx, 1190 + row * 30, r() < 0.65 ? 'pine' : 'oak').setOrigin(0.5, 1)
+          .setScale(s0 * (0.8 + r() * 0.5)).setTint(tint).setAlpha(0.95).setDepth(d);
+      }
+    }
+  }
+}
+
 export interface Stuck { img: Phaser.GameObjects.Image; phi: number }
 export interface AppleObj { img: Phaser.GameObjects.Image; phi: number }
 export type Pattern = 'steady' | 'wobble' | 'reverse' | 'jerk';

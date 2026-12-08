@@ -142,7 +142,7 @@ export const ARCADE_GAMES: SeedGame[] = [
     tags: ['archery', 'retro'],
     orientation: 'landscape',
     input: ['touch', 'keyboard', 'mouse'],
-    version: '1.1.1',
+    version: '1.2.0',
     addedAt: '2026-10-29',
   }),
   arcadeGame({
@@ -187,6 +187,7 @@ export const ARCADE_GAMES: SeedGame[] = [
     tags: ['axe', 'throw', 'retro'],
     orientation: 'portrait',
     input: ['touch', 'keyboard', 'mouse'],
+    version: '1.1.0',
     addedAt: '2026-10-28',
   }),
   arcadeGame({
@@ -870,7 +871,7 @@ export const ARCADE_GAMES: SeedGame[] = [
     tags: ['lunar', 'lander', 'retro'],
     orientation: 'portrait',
     input: ['touch', 'keyboard', 'mouse'],
-    version: '1.0.3',
+    version: '1.1.0',
   }),
   arcadeGame({
     slug: 'mangala',
@@ -1233,7 +1234,7 @@ export const ARCADE_GAMES: SeedGame[] = [
     tags: ['plinko', 'drop', 'retro'],
     orientation: 'portrait',
     input: ['touch', 'keyboard', 'mouse'],
-    version: '1.1.0',
+    version: '1.2.0',
     addedAt: '2026-10-28',
   }),
   arcadeGame({

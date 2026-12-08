@@ -43,45 +43,48 @@ of rounds that ends at the first failed round, so the goal over many runs is a h
 - **Touch / mouse:** press anywhere (except the 140 × 140 px pause corner, top right) and drag back,
   away from the target. Direction sets the angle (clamped between 75° up and 25° down), drag length
   sets power (full at 260 px). Lift to shoot; a pull under 12 % power cancels
-  (`games/archery/PlayScene.ts:123-146`). There are no on-screen buttons besides pause.
+  (`games/archery/PlayScene.ts:54-75`). There are no on-screen buttons besides pause.
 - **Keyboard:** ↑ / ← (W / A) raise the bow and ↓ / → (S / D) lower it at 55°/s; hold Space, Z or
-  Enter to draw (full power after 1.1 s) and release to shoot (`PlayScene.ts:328-339`). Esc / P pause.
+  Enter to draw (full power after 1.1 s) and release to shoot (`PlayScene.ts:231-243`). Esc / P pause. On desktop the keys are listed as key caps
+  (`keyHelp` in `games/archery/main.ts`) in the menu's how-to card, along the pause screen and once
+  along the bottom when the first round starts (`showKeyHelp`, `PlayScene.ts:77`).
 - **Gamepad:** house mapping (A = Space draws, D-pad aims, Start pauses).
 
 ## Rules and mechanics
 
-- **Arrow flight** (`PlayScene.ts:368-423`): launch speed 600–1750 px/s by power, gravity 900 px/s²,
+- **Arrow flight** (`games/archery/range.ts:204-252`, `Range.fly`, shared with the menu's attract mode): launch speed 600–1750 px/s by power, gravity 900 px/s²,
   the wind adds a horizontal acceleration every step. 14 px = 1 m.
 - **Target hit:** when the arrow crosses the target's x, the vertical distance to the centre decides the
   ring: the face is split into ten equal rings, 10 in the middle down to 1 at the edge. An arrow within
   half a ring width of the centre is an **X** (10 points + 5 bonus). Arrows that hit the grass or fly
   off the side score 0 and show `MISS`.
-- **Round parameters** (`PlayScene.ts:153-192`, round r). Rounds 1–6 ramp quickly; from round 7 the
+- **Round parameters** (`roundNeed` / `roundSetup` in `games/archery/range.ts:26-41`, applied by
+  `PlayScene.ts:83-110`, round r). Rounds 1–6 ramp quickly; from round 7 the
   points, face size and swing speed creep up slowly to caps a good archer can keep clearing:
-  - Points to pass (`:160`): `r ≤ 4 ? 20 + 3r : r ≤ 6 ? 32 + 2(r − 4) : min(38, 36 + ⌊(r − 4) / 3⌋)`
+  - Points to pass (`range.ts:40`): `r ≤ 4 ? 20 + 3r : r ≤ 6 ? 32 + 2(r − 4) : min(38, 36 + ⌊(r − 4) / 3⌋)`
     → 23, 26, 29, 32, 34, 36, then 37 in rounds 7–9 and 38 (of 50, a 7.6 average) from round 10.
-  - Distance (`:163`): target x = `min(1150, 600 + 80(r − 1))` → 28 m in round 1, 67 m from round 8.
-  - Target radius (`:165`): `r ≤ 6 ? 64 − 4(r − 1) : max(38, 44 − 2(r − 6))` px → 64 px in round 1,
+  - Distance (`range.ts:27`): target x = `min(1150, 600 + 80(r − 1))` → 28 m in round 1, 67 m from round 8.
+  - Target radius (`range.ts:29`): `r ≤ 6 ? 64 − 4(r − 1) : max(38, 44 − 2(r − 6))` px → 64 px in round 1,
     44 px in round 6, 42, 40, then 38 px from round 9.
-  - Movement from round 4 (`:166-168`): amplitude `min(130, 34(r − 3))` px; speed
+  - Movement from round 4 (`range.ts:30-33`): amplitude `min(130, 34(r − 3))` px; speed
     `r ≤ 6 ? 0.9 + 0.22(r − 4) : min(2.0, 1.34 + 0.11(r − 6))` rad/s → 0.9, 1.12, 1.34, then +0.11 a
     round to 2.0 rad/s from round 12; a sine swing on a rail (fast in the middle, slow at the ends).
-  - Wind (`:171`): none in round 1; from round 2 a random direction and strength `min(260, 30 + 28r)`
+  - Wind (`range.ts:34`): none in round 1; from round 2 a random direction and strength `min(260, 30 + 28r)`
     × 60–100 %, shown as m/s (`wind / 40`, so up to 6.5 m/s) and by a flag under the wind chip. Each
-    arrow varies the round's wind by ±20 % (`PlayScene.ts:194-202`).
-  - The dotted aiming guide (`:506`) covers `max(0.22, 0.5 − 0.04r)` s of flight, so it shortens every
+    arrow varies the round's wind by ±20 % (`PlayScene.ts:112-120`).
+  - The dotted aiming guide (`PlayScene.ts:255`) covers `max(0.22, 0.5 − 0.04r)` s of flight, so it shortens every
     round until round 7 and keeps that length. The guide ignores wind.
-- **Early fail** (`PlayScene.ts:278-285`): after every arrow, if `round points + arrows left × 10` is
+- **Early fail** (`PlayScene.ts:185-192`): after every arrow, if `round points + arrows left × 10` is
   below the target, the round fails at once.
 - No lives, no power-ups.
 
 ## How a round ends
 
 - **Win:** none. There is no `endGame({ win: true })`; the run is endless and only ends in a loss.
-- **Loss:** `games/archery/PlayScene.ts:309` — `endGame({ title: t('roundFail'), delay: 900 })`, title
+- **Loss:** `games/archery/PlayScene.ts:217` — `endGame({ title: t('roundFail'), delay: 900 })`, title
   **ROUND FAILED / TURU GEÇEMEDİN**, `win` not set (false). Reached from `failRound()` either when the
-  target becomes unreachable mid-round (`PlayScene.ts:281`) or when the fifth arrow lands short
-  (`PlayScene.ts:284`).
+  target becomes unreachable mid-round (`PlayScene.ts:188`) or when the fifth arrow lands short
+  (`PlayScene.ts:191`).
 - **Other:** the pause menu's RETRY restarts and MENU leaves without a result screen (core
   `src/core/scenes.ts:445-454`).
 - **Ads:** `launch()` has no `ads` option (`games/archery/main.ts`), so no continue and no 2× reward.
@@ -102,8 +105,8 @@ Easy/Normal switch and no menu options.
 
 ## Scoring and records
 
-- Each arrow: ring value 1–10; an X adds 5 (`PlayScene.ts:253-276`).
-- Each cleared round: `20 × round + 5 × (round points − target)` (`PlayScene.ts:289`).
+- Each arrow: ring value 1–10; an X adds 5 (`PlayScene.ts:161-183`).
+- Each cleared round: `20 × round + 5 × (round points − target)` (`PlayScene.ts:196`).
 - The run's total score is the score sent in GHA_END and kept as the best. Higher is better.
 - Example: a perfect round 1 (five X) = 50 + 25 + 20 + 135 = 230.
 
@@ -114,7 +117,8 @@ Solo only.
 ## Content
 
 One range, procedurally parametrised rounds (no level files). Backdrop: drawn sky and hills
-(`games/archery/art.ts`), Kenney shooting-gallery clouds and trees.
+(`games/archery/art.ts`), Kenney shooting-gallery clouds and trees. The range (scenery, target,
+archer, bow, arrow flight) lives in `games/archery/range.ts`, used by the Play scene and the menu.
 
 ## Session length
 
@@ -125,11 +129,22 @@ since the rounds stop getting harder at round 12.
 
 ## Presentation
 
-2D, modern style (Fredoka / Nunito, no scanlines), fixed landscape. The player's platform character
+2D, modern style (Fredoka / Nunito in play, no scanlines), fixed landscape: the range, the arc of the
+arrow, the target's distance and swing are all laid out and tuned for the wide field. The player's platform character
 stands side-on in its `hold1` pose and draws the string with its own `arm` / `hand` parts; it hops on a
 pass and tints red on a fail. Juice: camera shake on release and hits, ring ripple, bursts, a gold flash
 and coin sound on a 10, arrow trail and ground shadow, string thrum, an off-screen marker when the arrow
 leaves the top. Sounds from Kenney interface/impact packs and `oga/junkala-sfx`.
+
+**Menu.** A greenwood archery tournament theme (`games/archery/theme.ts`): MedievalSharp, a gold logo
+over a target with three arrows in it (one in the gold), tournament-banner buttons (felt in the target's
+red or the forest's green, stitched, framed in bow-wood with a gold braid), a string of bunting in the
+target's colours round the screen with a little target in each corner, and the how-to on a parchment
+score card with an arrow pinned through its corner; the pause and result screens use the same card and
+buttons. Behind the menu runs an attract mode (`games/archery/demo.ts`): the real range lifted 200 px
+clear of the how-to card, where a bot raises the bow, draws, reads the wind and the target's swing with
+the arrow's own flight integration and shoots rounds 5–9 over and over, opening mid-round with arrows
+already in the face. It plays no sound and never touches the score, the best or the platform.
 
 ## Open questions and issues
 

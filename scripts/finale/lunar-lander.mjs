@@ -12,7 +12,7 @@ export default {
       await t.play((p) => {
         p.lives = 1; p.updateLives();
         // the tank is dry and the module is drifting sideways, too fast to land
-        p.fuel = 0; p.vx = 70; p.vy = 140;
+        p.craft.fuel = 0; p.craft.vx = 70; p.craft.vy = 140;
       });
     },
   }],

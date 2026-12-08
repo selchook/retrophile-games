@@ -1,31 +1,9 @@
 import Phaser from 'phaser';
-import { ArcadeScene, burst, shake, popup, txt, t, rng, ensurePixel } from '@core';
+import { ArcadeScene, burst, shake, popup, txt, t, rng, ensurePixel, showKeyHelp } from '@core';
 import { cometPath } from './comet';
-
-const LAUNCH_V = 640;          // px/s along the tangent
-const CAPTURE = 26;            // capture band outside an orbit ring
-const SHIP_HIT = 26;
-const PLANET_COLS = [0xe8433a, 0x3b6fe0, 0xffd83a, 0x35b85a, 0x9b4fd8, 0x45dcf2, 0xff8a1f, 0xff6fc8];
-
-type Kind = 'normal' | 'shrink' | 'moving';
-
-interface Planet {
-  idx: number;
-  x: number;
-  y: number;
-  baseX: number;
-  r: number;
-  orbit: number;
-  orbit0: number;
-  kind: Kind;
-  swing: number;              // moving planets: horizontal amplitude
-  phase: number;
-  dir: number;                // orbit direction a ship would get by default (for the ring arrows)
-  col: number;
-  body: Phaser.GameObjects.Container;
-  ring: Phaser.GameObjects.Graphics;
-  visited: boolean;
-}
+import {
+  type Planet, CAPTURE, SHIP_HIT, CAM_OFFSET, orbitSpeed, launchSpeed, makeTextures, makeStarfield, makePlanet, paintRing, swingPlanet, heading,
+} from './space';
 
 interface Comet {
   img: Phaser.GameObjects.Image;
@@ -72,10 +50,8 @@ export class PlayScene extends ArcadeScene {
     this.reached = 0; this.stars = 0; this.level = 1; this.started = false; this.cometTimer = 4; this.flyTime = 0;
     this.clock = 0; this.warnRing = 0; this.made = 0; this.camY = 0;
     this.cameras.main.setScroll(0, 0);
-    this.makeTextures();
-
-    this.far = this.add.tileSprite(0, 0, 720, 1280, 'oh-stars-far').setOrigin(0).setScrollFactor(0).setDepth(-20);
-    this.near = this.add.tileSprite(0, 0, 720, 1280, 'oh-stars-near').setOrigin(0).setScrollFactor(0).setDepth(-19);
+    makeTextures(this);
+    ({ far: this.far, near: this.near } = makeStarfield(this));
 
     this.addPlanet(360, 900);
     while (this.planets.length < 6) this.addPlanet();
@@ -101,34 +77,8 @@ export class PlayScene extends ArcadeScene {
       this.input.keyboard?.on(`keydown-${k}`, (e: KeyboardEvent) => { if (!e.repeat) this.launch(); });
     }
     this.updateHud();
-  }
-
-  private makeTextures(): void {
-    for (const [key, n, a] of [['oh-stars-far', 90, 0.35], ['oh-stars-near', 40, 0.7]] as const) {
-      if (this.textures.exists(key)) continue;
-      const g = this.make.graphics({ x: 0, y: 0 }, false);
-      for (let i = 0; i < n; i++) {
-        g.fillStyle(rng.pick([0xffffff, 0xbdd8ff, 0xffe6b0]), Phaser.Math.FloatBetween(a * 0.4, a));
-        const s = key === 'oh-stars-near' && rng.chance(0.3) ? 3 : 2;
-        g.fillRect(rng.int(0, 254), rng.int(0, 254), s, s);
-      }
-      g.generateTexture(key, 256, 256);
-      g.destroy();
-    }
-    if (!this.textures.exists('oh-star')) {
-      const g = this.make.graphics({ x: 0, y: 0 }, false);
-      const pts: Phaser.Math.Vector2[] = [];
-      for (let i = 0; i < 10; i++) {
-        const a = -Math.PI / 2 + (i * Math.PI) / 5, rr = i % 2 ? 9 : 21;
-        pts.push(new Phaser.Math.Vector2(24 + Math.cos(a) * rr, 24 + Math.sin(a) * rr));
-      }
-      g.fillStyle(0xffd23f, 0.25).fillCircle(24, 24, 23);
-      g.fillStyle(0xffd23f, 1).fillPoints(pts, true);
-      g.lineStyle(3, 0x000000, 0.7).strokePoints(pts, true);
-      g.fillStyle(0xffffff, 0.7).fillCircle(20, 19, 4);
-      g.generateTexture('oh-star', 48, 48);
-      g.destroy();
-    }
+    // desktop: the keys along the bottom, the first time a round starts on this browser
+    showKeyHelp(this);
   }
 
   private updateHud(): void {
@@ -139,53 +89,8 @@ export class PlayScene extends ArcadeScene {
   private addPlanet(fx?: number, fy?: number): void {
     const idx = this.made++;
     const prev = this.planets[this.planets.length - 1];
-    const lvl = 1 + Math.floor(idx / 6);
-    const orbit = fx !== undefined ? 120 : Math.max(62, rng.int(88, 125) - lvl * 5);
-    const r = Math.max(24, Math.min(orbit - 26, rng.int(30, 50)));
-    let x = fx ?? 360, y = fy ?? 0;
-    if (prev) {
-      const dy = rng.int(310, 390) + Math.min(110, lvl * 12);
-      y = prev.y - dy;
-      for (let tries = 0; tries < 12; tries++) {
-        x = rng.int(70 + orbit, 650 - orbit);
-        if (Math.abs(x - prev.x) > 90 || tries > 8) break;
-      }
-      // keep the two orbits apart
-      const d = Math.hypot(x - prev.x, y - prev.y);
-      if (d < orbit + prev.orbit0 + 70) y -= orbit + prev.orbit0 + 70 - d;
-    }
-    let kind: Kind = 'normal';
-    if (idx >= 7 && rng.chance(Math.min(0.4, 0.15 + idx * 0.008))) kind = 'shrink';
-    else if (idx >= 12 && rng.chance(Math.min(0.45, 0.2 + idx * 0.008))) kind = 'moving';
-    const col = PLANET_COLS[idx % PLANET_COLS.length];
-    const body = this.add.container(x, y).setDepth(10);
-    const g = this.add.graphics();
-    g.fillStyle(col, 0.18).fillCircle(0, 0, r + 14);
-    g.fillStyle(col, 1).fillCircle(0, 0, r);
-    g.fillStyle(0x000000, 0.22).fillCircle(r * 0.32, r * 0.3, r * 0.82);
-    g.fillStyle(col, 1).fillCircle(-r * 0.12, -r * 0.12, r * 0.74);
-    for (let i = 0; i < 3; i++) {
-      g.fillStyle(0x000000, 0.16).fillCircle(rng.int(-r * 0.5, r * 0.4), rng.int(-r * 0.5, r * 0.4), rng.int(4, Math.max(5, r * 0.22)));
-    }
-    g.fillStyle(0xffffff, 0.35).fillCircle(-r * 0.4, -r * 0.42, r * 0.18);
-    body.add(g);
-    if (rng.chance(0.35)) {
-      const ringG = this.add.graphics();
-      ringG.lineStyle(5, 0xffffff, 0.45).strokeEllipse(0, 0, r * 2.9, r * 0.8);
-      ringG.angle = rng.int(-25, 25);
-      body.add(ringG);
-    }
-    const ring = this.add.graphics({ x, y }).setDepth(9);
-    const p: Planet = {
-      idx, x, y, baseX: x, r, orbit, orbit0: orbit, kind, swing: kind === 'moving' ? rng.int(50, 90) : 0,
-      phase: rng.int(0, 628) / 100, dir: rng.chance(0.5) ? 1 : -1, col, body, ring, visited: false,
-    };
-    if (p.kind === 'moving') {
-      p.swing = Math.min(p.swing, 650 - orbit - x, x - 70 - orbit, 90);
-      if (p.swing < 30) p.kind = 'normal';
-    }
-    body.setScale(0);
-    this.tweens.add({ targets: body, scale: 1, duration: 400, ease: 'Back.easeOut' });
+    const p = makePlanet(this, idx, prev, fx, fy);
+    const { x, y } = p;
     this.planets.push(p);
     this.drawRing(p);
 
@@ -204,38 +109,16 @@ export class PlayScene extends ArcadeScene {
   }
 
   private drawRing(p: Planet): void {
-    const g = p.ring;
-    g.clear();
-    const shrink = p.kind === 'shrink';
-    const col = shrink ? 0xff5a4a : 0xffffff;
-    const a = p.visited && p !== this.cur ? 0.2 : shrink ? 0.9 : 0.75;
-    // orbit ring: a faint band where the ship gets caught, and a dotted line on the orbit
-    g.lineStyle(CAPTURE, col, a * 0.1).strokeCircle(0, 0, p.orbit + CAPTURE / 2);
-    const n = Math.max(24, Math.floor(p.orbit / 3.4));
-    for (let i = 0; i < n; i++) {
-      if (shrink && i % 2) continue;
-      const t0 = (i / n) * Math.PI * 2 + (shrink ? this.clock * 0.6 : 0);
-      g.fillStyle(col, a).fillCircle(Math.cos(t0) * p.orbit, Math.sin(t0) * p.orbit, shrink ? 4 : 3);
-    }
-    if (shrink) {
-      // inward chevrons: this orbit closes in
-      for (let i = 0; i < 4; i++) {
-        const t0 = (i / 4) * Math.PI * 2 + Math.PI / 4;
-        const ox = Math.cos(t0) * (p.orbit + 14), oy = Math.sin(t0) * (p.orbit + 14);
-        const ix = Math.cos(t0) * (p.orbit + 2), iy = Math.sin(t0) * (p.orbit + 2);
-        const px = -Math.sin(t0) * 8, py = Math.cos(t0) * 8;
-        g.lineStyle(4, col, a).beginPath().moveTo(ox + px, oy + py).lineTo(ix, iy).lineTo(ox - px, oy - py).strokePath();
-      }
-    }
+    paintRing(p, this.clock, p === this.cur);
   }
 
   // ---------- ship ----------
   private placeOnOrbit(): void {
     const p = this.cur;
     this.ship.setPosition(p.x + Math.cos(this.ang) * this.rad, p.y + Math.sin(this.ang) * this.rad);
-    const heading = this.ang + (this.dir > 0 ? Math.PI / 2 : -Math.PI / 2);
-    this.ship.rotation = heading + Math.PI / 2;      // the sprite points up
-    this.flame.setPosition(this.ship.x - Math.cos(heading) * 20, this.ship.y - Math.sin(heading) * 20);
+    const h = heading(this.ang, this.dir);
+    this.ship.rotation = h + Math.PI / 2;      // the sprite points up
+    this.flame.setPosition(this.ship.x - Math.cos(h) * 20, this.ship.y - Math.sin(h) * 20);
   }
 
   private launch(): void {
@@ -245,10 +128,10 @@ export class PlayScene extends ArcadeScene {
       this.tweens.killTweensOf(this.hint);
       this.tweens.add({ targets: this.hint, alpha: 0, duration: 250 });
     }
-    const heading = this.ang + (this.dir > 0 ? Math.PI / 2 : -Math.PI / 2);
-    const speed = LAUNCH_V + Math.min(160, this.level * 14);
-    this.vx = Math.cos(heading) * speed;
-    this.vy = Math.sin(heading) * speed;
+    const h = heading(this.ang, this.dir);
+    const speed = launchSpeed(this.level);
+    this.vx = Math.cos(h) * speed;
+    this.vy = Math.sin(h) * speed;
     this.left = this.cur;
     this.ship.clearTint();
     this.mode = 'fly';
@@ -303,7 +186,7 @@ export class PlayScene extends ArcadeScene {
       this.sfx('alarm', { volume: 0.35 });
     }
     // camera brings the new planet down
-    this.camY = Math.min(this.camY, p.y - 860);
+    this.camY = Math.min(this.camY, p.y - CAM_OFFSET);
     this.tweens.add({ targets: this.cameras.main, scrollY: this.camY, duration: 700, ease: 'Sine.easeInOut' });
     this.drawRing(p);
     if (this.left && this.left !== p) this.drawRing(this.left);
@@ -334,11 +217,7 @@ export class PlayScene extends ArcadeScene {
     this.near.tilePositionY = cam.scrollY * 0.4;
 
     for (const p of this.planets) {
-      if (p.kind === 'moving') {
-        p.x = p.baseX + Math.sin(this.clock * 1.1 + p.phase) * p.swing;
-        p.body.x = p.x;
-        p.ring.x = p.x;
-      }
+      swingPlanet(p, this.clock);
       if (p.kind === 'shrink') this.drawRing(p);
     }
     for (const s of this.pickups) if (!s.taken && s.img.y > cam.scrollY + 1400) s.img.setVisible(false);
@@ -350,14 +229,14 @@ export class PlayScene extends ArcadeScene {
       if (p.kind === 'shrink' && this.started) {
         // the orbit closes in a set number of laps (fewer as the levels go up), so the ship always
         // passes every launch direction before it burns up
-        const lap = (2 * Math.PI * p.orbit0) / (250 + Math.min(150, this.level * 14));
+        const lap = (2 * Math.PI * p.orbit0) / orbitSpeed(this.level);
         const laps = Math.max(1.6, 3.2 - this.level * 0.2);
         p.orbit = Math.max(p.r - 4, p.orbit - ((p.orbit0 - p.r - 6) / (laps * lap)) * dt);
         this.warnRing += dt;
         if (p.orbit < p.r + 30 && Math.floor(this.warnRing * 6) % 2 === 0) this.ship.setTint(0xff6b5a); else this.ship.clearTint();
       }
       this.rad += (p.orbit - this.rad) * Math.min(1, dt * 4);
-      const linear = 250 + Math.min(150, this.level * 14);
+      const linear = orbitSpeed(this.level);
       this.ang += this.dir * (linear / Math.max(40, this.rad)) * dt;
       this.placeOnOrbit();
       if (this.rad <= p.r + 6) { this.die(t('burned')); return; }

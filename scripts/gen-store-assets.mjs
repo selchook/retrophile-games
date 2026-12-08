@@ -1745,6 +1745,45 @@ const CARD = {
       for (let i = 0; i < 200 && p.enemies.length < 9; i++) await wait(100);
     }`,
   },
+  // Tappy Plane's cards show a flight well under way instead of the first fall: the stage moves the
+  // run 14 gaps in, takes off and flies the plane with a small autopilot through the game's own
+  // tapInput (a flap whenever it would sink below the next gap's middle), so spires and a star fill
+  // the frame.
+  'tappy-plane': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      p.gaps = 14; p.updateHud(); p.setScore(165);
+      p.tapInput();
+      setInterval(() => {
+        if (p.state !== 'fly') return;
+        const o = p.obstacles.find((q) => !q.passed);
+        const tg = o && o.x - p.plane.x < 560 ? o.gapY + 40 : p.scale.height / 2;
+        if (p.plane.y + p.vy * 0.07 > tg && p.vy > -150) p.tapInput();
+      }, 30);
+      await wait(3500);
+    }`,
+  },
+  // Cave Copter's cards show a flight deep in the ice zone instead of the first metres: the stage
+  // takes off, moves the run 840 m in and flies the copter with a small autopilot through the
+  // game's own hold input (it aims for the tunnel's middle or a spike's free side ahead).
+  'cave-copter': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      p.touching = true;
+      await wait(150);
+      p.camX += 8400; p.bonus = 275; p.invuln = 2;
+      setInterval(() => {
+        const c = p.cave, w = c.wallAt(410 + c.camX);
+        let tg = (w.top + w.bot) / 2;
+        const s = c.spikes.find((q) => q.x - c.camX > 110 && q.x - c.camX < 600);
+        if (s) { const ws = c.wallAt(s.x); tg = s.fromTop ? (s.tip + ws.bot) / 2 : (s.tip + ws.top) / 2; }
+        p.touching = p.hy + p.vy * 0.22 > tg;
+      }, 20);
+      await wait(3500);
+    }`,
+  },
   // Okey's cards show a hand well under way: the stage plays the player's turns (draw from the
   // middle, sort the rack, throw the last loose tile) while the bots play theirs, and stops on a
   // bot's turn once every discard corner has tiles, the player's rack sorted into runs and sets.

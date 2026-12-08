@@ -173,7 +173,7 @@ Columns: slug · EN title / TR title · concept · suggested assets (`public/ass
 | neon-pong | Neon Pong / Neon Pong | vertical Pong vs adaptive AI, first to 7, ball speeds up, spin from paddle | puzzle2 paddles/balls | P |
 | retro-snake | Retro Snake / Retro Yılan | grid snake, speed up, bonus fruit timer, walls mode; a themed green-phosphor cabinet menu with an attract-mode bot snake behind it, adaptive (the field lies on its side in landscape) (1.1) | onebit / micro-roguelike or drawn | A |
 | block-drop | Block Drop / Blok Düşür | Tetris-like: 7 pieces, hold, ghost, levels, line clears | puzzle (element squares) | P |
-| maze-muncher | Maze Muncher / Labirent Yiyici | Pac-Man-like maze, dots, power pellets, 4 ghosts with different AI | micro-roguelike / drawn | P |
+| maze-muncher | Maze Muncher / Labirent Yiyici | Pac-Man-like maze, dots, power pellets, 4 ghosts with different AI; a themed maze-chase cabinet menu with an attract-mode bot playing behind it, adaptive (1.1) | micro-roguelike / drawn | A |
 | bug-blaster | Bug Blaster / Böcek Avcısı | Centipede-like: segmented bug weaves down through mushrooms, spider | pixel-platformer / drawn | P |
 
 ## Batch C — one-button & casual arcade

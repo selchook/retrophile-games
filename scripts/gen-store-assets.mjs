@@ -277,6 +277,35 @@ const CARD = {
       await wait(2500);
     }`,
   },
+  // Color Road's card shows a run under way: random steering soon rolled into a wrong block, so the
+  // stage starts a few levels in (four lanes, a faster road) and slides the ball towards a lane of
+  // its own colour before each row, like the menu's bot (demo.ts); the rows, gates, smashes and
+  // colour switches are the game's own.
+  'color-road': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      p.tweens.killTweensOf(p.hint); p.hint.setAlpha(0);
+      p.level = 4; p.speed = 4.4; p.passedRows = 36; p.updateHud();
+      const LW = 290;
+      const id = setInterval(() => {
+        if (p.dead || p.isOver) return;
+        const row = p.rows.filter((r) => !r.done && r.z > 1).sort((a, b) => a.z - b.z)[0];
+        if (!row) return;
+        let c = p.colour;
+        for (const g of p.gates.filter((q) => !q.done && q.z > 1 && q.z < row.z)) c = g.cols[0];
+        const gate = p.gates.find((q) => !q.done && q.z > 1 && q.z < row.z);
+        let lane = row.cells.findIndex((v) => v === c);
+        if (lane < 0) lane = row.cells.findIndex((v) => v === 99 || v === -1);
+        if (lane < 0) return;
+        let x = -LW + ((lane + 0.5) * 2 * LW) / row.n;
+        if (gate && gate.cols.length === 2) x = Math.min(x, -40);
+        p.bx += Math.max(-26, Math.min(26, x - p.bx));
+      }, 30);
+      p.events.once('shutdown', () => clearInterval(id));
+      await wait(2000);
+    }`,
+  },
   // Color Bounce's card shows a climb in progress: random taps soon end the run and its result
   // screen's MENU sent the old capture back to the menu, so the stage starts the climb and a small
   // in-page bot steps the ball's colour to the one under the landing marker (the game's own press

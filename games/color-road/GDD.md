@@ -36,34 +36,37 @@ Survive as many rows as possible and build the combo multiplier. Over many round
 ## Controls
 
 - **Touch:** the house floating joystick anywhere on screen; analog, the further the push the faster
-  the ball slides (`PlayScene.ts:93`, `PlayScene.ts:191`).
-- **Keyboard:** ← → or A / D steer; Esc or P pauses.
+  the ball slides (`PlayScene.ts:37`, `PlayScene.ts:75`).
+- **Keyboard:** ← → or A / D steer; Esc or P pauses. The menu's HOW TO PLAY card and the pause strip
+  show the keys as key caps on desktop (`keyHelp`, `main.ts:29`); the first round on a desktop shows
+  them once along the bottom (`showKeyHelp`, `PlayScene.ts:56`), otherwise the start hint has the
+  keyboard wording there (the joystick wording on touch screens).
 - **Gamepad:** house mapping (stick / d-pad steer).
 
 ## Rules and mechanics
 
 - **Road:** pseudo-3D projection, the ball fixed at depth z = 1, things spawn out to z ≈ 10
-  (`PlayScene.ts:5-21`). Half road width 290 px; the ball moves sideways at up to 1150 px/s.
-- **Rows** (`PlayScene.ts:133-176`): 3 lanes (levels 1–2), 4 (levels 3–5) or 5 (level 6+).
+  (`road.ts:12-26`). Half road width 290 px; the ball moves sideways at up to 1150 px/s.
+- **Rows** (`road.ts:102-146`): 3 lanes (levels 1–2), 4 (levels 3–5) or 5 (level 6+).
   Each row places one block of every colour the ball can have at that point, so there is always a
   safe lane. Other cells are empty (chance `max(0.08, 0.5 − 0.07 × level)`, a quarter of those
   become gems), another block of an allowed colour (25% on levels 1–2, 12% later) or a block of a
   forbidden colour.
 - **Resolution:** a row is judged at the instant it crosses the ball: the lane under the ball
-  centre counts (`PlayScene.ts:229`). Own colour: smashed. Empty or gem: safe, but breaks the combo
+  centre counts (`PlayScene.ts:88`). Own colour: smashed. Empty or gem: safe, but breaks the combo
   when the row had an own-colour block. Any other colour: death.
 - **Colours:** 3 (levels 1–3), 4 (levels 4–6), 5 (level 7+) from a 6-colour palette; each colour
   has a symbol (circle, square, triangle, diamond, plus) for colour-blind players (`symbols.ts`).
 - **Gates:** every 3–8 rows (first after 5–7), the next gap is `rnd(max(3, 6 − floor(level / 3)), 8)`
-  rows (`PlayScene.ts:153`). A gate repaints the ball to a colour it does not have now. From level 4,
-  40% of gates are split: left half one colour, right half another (`PlayScene.ts:143-146`,
-  `PlayScene.ts:275`).
+  rows (`road.ts:122`). A gate repaints the ball to a colour it does not have now. From level 4,
+  40% of gates are split: left half one colour, right half another (`road.ts:112-115`,
+  `PlayScene.ts:132`).
 - **Lives:** none; one wrong block ends the run.
 
 ## How a round ends
 
 - **Loss:** the ball is in a lane with a block of another colour when the row arrives:
-  `endGame({ title: t('wrong'), delay: 1100 })` at `games/color-road/PlayScene.ts:314`. No `win`,
+  `endGame({ title: t('wrong'), delay: 1100 })` at `games/color-road/PlayScene.ts:170`. No `win`,
   so `win = false`; the result screen title is "WRONG COLOUR!" / "YANLIŞ RENK!".
 - **Win:** none. The game is endless; levels go up every 12 rows forever.
 - **Other:** quitting from the pause menu returns to the menu without a result screen.
@@ -72,9 +75,9 @@ Rewarded ads: no `ads` option in `main.ts`, so no continue and no 2× offer.
 
 ## Progression and difficulty
 
-- Level up every 12 passed rows (`PlayScene.ts:16`, `PlayScene.ts:263`).
+- Level up every 12 passed rows (`road.ts:21`, `PlayScene.ts:120`).
 - Speed `min(7.2, 3.2 + 0.4 × (level − 1))` depth units per second, capped from level 11
-  (`PlayScene.ts:292`). Row spacing grows a little with speed (2.5 → 3.7) so reaction time shrinks
+  (`road.ts:160`). Row spacing grows a little with speed (2.5 → 3.7) so reaction time shrinks
   less than speed rises: about 0.78 s per row at level 1 and 0.51 s at the cap.
 - More lanes (narrower targets), more colours, fewer empty lanes (floor 8% from level 6), more
   frequent and split gates.
@@ -82,10 +85,10 @@ Rewarded ads: no `ads` option in `main.ts`, so no continue and no 2× offer.
 
 ## Scoring and records
 
-- Own-colour block: `10 × multiplier`; gem: `25 × multiplier` (`PlayScene.ts:238`, `PlayScene.ts:252`).
+- Own-colour block: `10 × multiplier`; gem: `25 × multiplier` (`PlayScene.ts:109`, `PlayScene.ts:96`).
 - The multiplier is `min(5, 1 + floor(combo / 8))`: +1 every 8 consecutive own-colour blocks;
   shown in a chip from x2. Skipping an own-colour block (empty lane or gem) resets it
-  (`PlayScene.ts:266-271`), with "COMBO LOST" when the combo was 8+.
+  (`PlayScene.ts:123-128`), with "COMBO LOST" when the combo was 8+.
 - Gate passed: 5. Level up: `50 × new level`.
 
 The running total is the score sent to ayvago.com, higher is better.
@@ -96,7 +99,7 @@ Solo only.
 
 ## Content
 
-Fully generated rows and gates (`PlayScene.ts:133-176`); no handcrafted content. Palette and symbol
+Fully generated rows and gates (`road.ts:102-146`); no handcrafted content. Palette and symbol
 textures in `symbols.ts`.
 
 ## Session length
@@ -107,10 +110,29 @@ level 5–9, i.e. after 1–2 minutes; a strong run past the speed cap lasts 3 m
 ## Presentation
 
 2D pseudo-3D drawn entirely with Phaser graphics: synthwave sky with a striped sun, neon kerbs,
-extruded blocks with symbols, glowing gates. Modern style. Juice: smash bursts with rising pitch
-as the combo grows, squash on hits, colour flash on gate switches, shake and a shatter on death,
-level banners. Audio: Junkala impacts, coin, power-up and fanfare sounds, a Kenney glass shatter.
-No platform character.
+extruded blocks with symbols, glowing gates. Modern style. The road (projection, row and gate
+generation, rolling, the level's speed, every drawing) lives in `road.ts`, shared by the Play scene
+and the menu's backdrop. Juice: smash bursts with rising pitch as the combo grows, squash on hits,
+colour flash on gate switches, shake and a shatter on death, level banners in the theme's face.
+Audio: Junkala impacts, coin, power-up and fanfare sounds, a Kenney glass shatter. No platform
+character.
+
+- **Orientation:** fixed portrait. The projection (horizon at 420 px, the ball at 1100 px), the lane
+  widths and the row spacing that sets the reaction time are tuned for a tall screen; a landscape view
+  would shorten the road ahead and change the difficulty.
+- **Menu theme** (`theme.ts`, version 1.1): a synthwave highway at dusk in Racing Sans One. Buttons are
+  the road's blocks seen head-on (front face in the colour, the lighter top face, a dark outline, the
+  glint and the colour's symbol at both ends: PLAY is the red circle block, the others the blue square
+  block); plates and tracks are asphalt with lane lines. The pink and cyan kerb runs round the screen
+  with a striped sun in each corner; the how-to is a synthwave grid card with a glowing horizon and a
+  sun on its top edge; the emblem is the sun setting over the road with a ball rolling at a row of
+  blocks. Pause and result screens wear the same skin (the result title in pink on the grid card).
+- **Menu backdrop** (`demo.ts`): attract mode. A bot rolls down the real road from level 3 to 6, drawn
+  by `road.ts` where the Play scene draws it. It reads the next row, works out its colour there after
+  any gate on the way (taking the side of a split gate whose colour has a lane), and steers like a
+  thumb on the joystick into a lane of its own colour (else a gem or an empty lane). About one row in
+  thirty it misreads and the ball shatters; a new road starts after 1.5 s (also after level 8). No
+  sound, score, best or platform calls; it sits at depth -99 and below and stops with the menu.
 
 ## Open questions and issues
 

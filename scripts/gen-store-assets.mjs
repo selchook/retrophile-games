@@ -1945,6 +1945,26 @@ const CARD = {
       await wait(3500);
     }`,
   },
+  // Orbit Hop's cards show the ship hopping from planet to planet instead of the default play's
+  // first launch into empty space: the stage flies a small autopilot through the game's own
+  // launch() (it lets go when the ship's tangent line passes inside a planet's dotted ring ahead).
+  'orbit-hop': {
+    stage: `async () => {
+      const p = window.__ayvago.game.scene.getScene('Play');
+      setInterval(() => {
+        if (p.mode !== 'orbit' || p.isOver) return;
+        const h = p.ang + (p.dir > 0 ? Math.PI / 2 : -Math.PI / 2), c = Math.cos(h), s = Math.sin(h);
+        for (const q of p.planets) {
+          if (q === p.cur) continue;
+          const dx = q.x - p.ship.x, dy = q.y - p.ship.y;
+          if (dx * c + dy * s <= 0) continue;
+          const perp = Math.abs(dx * s - dy * c);
+          if (perp < q.orbit - 10 && perp > q.r + 30) { p.launch(); return; }
+        }
+      }, 16);
+      await new Promise((r) => setTimeout(r, 600));
+    }`,
+  },
   // Cave Copter's cards show a flight deep in the ice zone instead of the first metres: the stage
   // takes off, moves the run 840 m in and flies the copter with a small autopilot through the
   // game's own hold input (it aims for the tunnel's middle or a spike's free side ahead).

@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { rng } from '@core';
 import { BankedShip } from './BankedShip';
 import { makeFx, makeNebula, makePlanet, makeStars } from './art';
+import { FW, FH } from './frame';
 
 // The playfield of Space Blaster, shared by the Play scene and the menu's attract-mode demo
 // (demo.ts): the scrolling space (nebula, two star layers, a far planet) and the player's banking
@@ -17,8 +18,9 @@ export class SpaceView {
   readonly planet: Phaser.GameObjects.Image;
 
   /** `depth` is the nebula's; the planet and the stars sit just above it. */
-  constructor(private scene: Phaser.Scene, depth: number, planetY = -200) {
-    const { width, height } = scene.scale;
+  constructor(scene: Phaser.Scene, depth: number, planetY = -200) {
+    // the field's own size in both orientations (frame.ts frames it in landscape)
+    const width = FW, height = FH;
     makeFx(scene); makeNebula(scene, width, height); makePlanet(scene);
     makeStars(scene, 'sb-stars-far', width, height, 260, false, 3);
     makeStars(scene, 'sb-stars-near', width, height, 90, true, 9);
@@ -32,7 +34,7 @@ export class SpaceView {
 
   /** Scrolls the layers (`warp` speeds them up at a wave start) and sends the planet round again. */
   scroll(dt: number, warp = 1): void {
-    const { width, height } = this.scene.scale;
+    const width = FW, height = FH;
     for (const l of this.layers) l.ts.tilePositionY -= l.speed * warp * dt;
     this.planet.y += 9 * warp * dt;
     if (this.planet.y > height + 160) this.planet.setPosition(rng.int(80, width - 80), -900 - rng.int(0, 1200)).setScale(rng.int(50, 110) / 100).setFlipX(rng.chance(0.5));

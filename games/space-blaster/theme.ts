@@ -10,15 +10,15 @@
 // once on a canvas under the Ayvago intro; nothing here runs in play.
 import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
 
-const RED = 0xd8341f, NAVY = 0x23307a, DEEP = 0x0a0b24, GOLD = 0xffd23f, CYAN = 0x3ee6ff, ORANGE = 0xff6a3d;
-const INK = '#05040f';
+export const RED = 0xd8341f, NAVY = 0x23307a, DEEP = 0x0a0b24, GOLD = 0xffd23f, CYAN = 0x3ee6ff, ORANGE = 0xff6a3d;
+export const INK = '#05040f';
 
-const rgba = (c: number, a = 1): string => `rgba(${(c >> 16) & 255},${(c >> 8) & 255},${c & 255},${a})`;
+export const rgba = (c: number, a = 1): string => `rgba(${(c >> 16) & 255},${(c >> 8) & 255},${c & 255},${a})`;
 
 // ------------------------------------------------------------------ pixel art
 
 /** The red fighter, top view: k outline, r hull, w highlight, b canopy, o / y engine flames. */
-const FIGHTER = [
+export const FIGHTER = [
   '.......k.......',
   '......kwk......',
   '......krk......',
@@ -37,11 +37,11 @@ const FIGHTER = [
   '......o.o......',
   '......o.o......',
 ];
-const BOLT = ['...kkk', '..kyyk', '.kyyk.', 'kyyyyk', 'kkyyk.', '.kyk..', '.kk...'];
-const SHIELD = ['.kkkkk.', 'kcccccc', 'kcwcccc', 'kcccccc', '.kcccc.', '..kcc..', '...k...'];
+export const BOLT = ['...kkk', '..kyyk', '.kyyk.', 'kyyyyk', 'kkyyk.', '.kyk..', '.kk...'];
+export const SHIELD = ['.kkkkk.', 'kcccccc', 'kcwcccc', 'kcccccc', '.kcccc.', '..kcc..', '...k...'];
 const PAL: Record<string, string> = { k: INK, r: '#d8341f', w: '#ffd0c0', b: '#3ee6ff', o: '#ffb347', y: '#ffd23f', c: '#3ea8ff' };
 
-function sprite(c: CanvasRenderingContext2D, rows: string[], x: number, y: number, p: number, only?: string): void {
+export function sprite(c: CanvasRenderingContext2D, rows: string[], x: number, y: number, p: number, only?: string): void {
   rows.forEach((r, j) => [...r].forEach((ch, i) => {
     if (ch === '.') return;
     c.fillStyle = only ?? PAL[ch];
@@ -50,13 +50,13 @@ function sprite(c: CanvasRenderingContext2D, rows: string[], x: number, y: numbe
 }
 
 /** A plate with its top-left and bottom-right corners cut off at 45 degrees (`k` px). */
-function cut(x: number, y: number, w: number, h: number, k: number): Path2D {
+export function cut(x: number, y: number, w: number, h: number, k: number): Path2D {
   const p = new Path2D();
   p.moveTo(x + k, y); p.lineTo(x + w, y); p.lineTo(x + w, y + h - k); p.lineTo(x + w - k, y + h); p.lineTo(x, y + h); p.lineTo(x, y + k); p.closePath();
   return p;
 }
 
-function scanlines(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, gap: number, a: number): void {
+export function scanlines(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, gap: number, a: number): void {
   c.fillStyle = `rgba(0,0,0,${a})`;
   for (let yy = y + gap - 1; yy < y + h; yy += gap) c.fillRect(x, yy, w, 1);
 }
@@ -114,7 +114,7 @@ const cockpitPainter: SkinPainter = (c, kind, w, h, o) => {
 };
 
 /** The how-to card and the pause and result screens' card: a radar screen in a cockpit bezel. */
-const radarCard: NotesPainter = (c, w, h) => {
+export const radarCard: NotesPainter = (c, w, h) => {
   c.fillStyle = 'rgba(0,0,0,0.55)'; c.fill(cut(6, 10, w, h, 30));
   c.fillStyle = INK; c.fill(cut(0, 0, w, h, 30));
   c.fillStyle = rgba(0x1c2560); c.fill(cut(4, 4, w - 8, h - 8, 27));
@@ -163,7 +163,7 @@ export function fighterEmblem(c: CanvasRenderingContext2D, size: number): void {
 }
 
 /** Round the screen: a hull rail with hazard stripes now and then. */
-const HULL: BorderStyle = {
+export const HULL: BorderStyle = {
   thick: 20,
   inset: 6,
   edge(c, len, thick) {

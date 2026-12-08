@@ -1,7 +1,9 @@
 import Phaser from 'phaser';
-import { ArcadeScene, Controls, burst, shake, flash, popup, t, txt, rng, isEasy, showKeyHelp } from '@core';
+import { ArcadeScene, Controls, burst, shake, popup, t, txt, rng, isEasy, showKeyHelp, hudChip, HUD_MARGIN, HUD_ROW2_Y, type HudChip } from '@core';
 import { BankedShip } from './BankedShip';
 import { SHIP_Y, SpaceView, makeShip } from './field';
+import { FW, FH, FieldFrame, fieldFlash, sidePanels } from './frame';
+import { consoleLayout, paintSides } from './sides';
 
 type Body = Phaser.Types.Physics.Arcade.ImageWithDynamicBody;
 const ADD = Phaser.BlendModes.ADD;
@@ -31,6 +33,10 @@ export class PlayScene extends ArcadeScene {
   private timerIcons: Phaser.GameObjects.Image[] = [];
   private vig!: Phaser.GameObjects.Image;
   private hurtT = 0;
+  /** Landscape: the field framed in the middle, the HUD and status panel beside it (frame.ts). */
+  private frame!: FieldFrame;
+  private waveChip: HudChip | null = null;
+  private console: ReturnType<typeof consoleLayout> | null = null;
   private lives = 3;
   private wave = 0;
   private fireCd = 0;
@@ -42,7 +48,12 @@ export class PlayScene extends ArcadeScene {
   tune = TUNING.normal;
 
   createGame(): void {
-    const { width, height } = this.scale;
+    // the field keeps its 720 × 1280 world in both orientations; landscape frames it (frame.ts)
+    const width = FW, height = FH;
+    this.frame = new FieldFrame(this);
+    this.physics.world.setBounds(0, 0, FW, FH);
+    this.waveChip = null; this.console = null;
+    if (this.frame.land) this.buildSides();
     this.tune = isEasy() ? TUNING.easy : TUNING.normal;
     this.lives = this.tune.lives; this.wave = 0; this.pending = 0; this.fireCd = 0; this.spawnCd = 1.2;
     this.doubleShot = 0; this.shield = 0; this.invuln = 0;
@@ -52,8 +63,8 @@ export class PlayScene extends ArcadeScene {
     this.space = new SpaceView(this, -10);
     this.warp = 1; this.hurtT = 0; this.timerIcons = [];
     this.vig = this.add.image(width / 2, height / 2, 'sb-vig').setDisplaySize(width, height).setDepth(50).setAlpha(0);
-    this.timers = this.add.graphics().setDepth(9000);
-    for (const k of ['pu-bolt', 'pu-shield']) this.timerIcons.push(this.add.image(0, 0, k).setScale(0.55).setDepth(9001).setVisible(false));
+    this.timers = this.add.graphics().setDepth(9000).setScrollFactor(0);
+    for (const k of ['pu-bolt', 'pu-shield']) this.timerIcons.push(this.add.image(0, 0, k).setScale(0.55).setDepth(9001).setScrollFactor(0).setVisible(false));
 
     this.lasers = this.physics.add.group();
     this.enemyShots = this.physics.add.group();
@@ -76,12 +87,41 @@ export class PlayScene extends ArcadeScene {
 
     this.updateHud();
     this.nextWave();
-    showKeyHelp(this);
+    // landscape: the keys under the right panel, clear of the field
+    const rp = this.frame.rightPanel;
+    showKeyHelp(this, this.frame.land ? { x: rp.x + rp.w / 2, maxW: rp.w - 48, bottom: 30 } : {});
+  }
+
+  /** Landscape: the cockpit panels beside the field, the wave chip and the power-up status board. */
+  private buildSides(): void {
+    const { width, height } = this.scale;
+    sidePanels(this, 'sb-sides', this.frame.screen, -1000, paintSides);
+    this.waveChip = hudChip(this, HUD_MARGIN, HUD_ROW2_Y, { label: t('wave'), text: '1' });
+    // the points table: what each kind of ship and rock is worth (nextWave, killEnemy)
+    const L = this.console = consoleLayout(width, height, this.frame.screen);
+    const rows: [string, number, number][] = [['enemy-blue1', 0.55, 50], ['enemy-green2', 0.55, 100], ['enemy-black3', 0.55, 150], ['meteor-big', 0.5, 80]];
+    rows.forEach(([key, sc, pts], i) => {
+      const y = L.table.rows[i];
+      this.add.image(L.table.x, y, key).setScale(sc).setAngle(key.startsWith('enemy') ? 180 : 0).setScrollFactor(0).setDepth(-990);
+      txt(this, L.table.textX, y, String(pts), { title: true, size: 24, color: '#ffd23f' }).setOrigin(0, 0.5).setScrollFactor(0).setDepth(-990);
+    });
+    // and what the two power-ups do
+    (['pu-bolt', 'pu-shield'] as const).forEach((key, i) => {
+      const y = L.legend.rows[i];
+      this.add.image(L.legend.x, y, key).setScale(0.9).setScrollFactor(0).setDepth(-990);
+      txt(this, L.legend.textX, y, t(i ? 'pShield' : 'pBolt'), { title: true, size: 18, color: i ? '#7fd4ff' : '#ff8a7a' }).setOrigin(0, 0.5).setScrollFactor(0).setDepth(-990);
+    });
   }
 
   private updateHud(): void {
     this.hud.setLives(this.lives);
-    this.hud.setCenter(`${t('wave')} ${this.wave}`);
+    if (this.waveChip) this.waveChip.setText(this.wave);
+    else this.hud.setCenter(`${t('wave')} ${this.wave}`);
+  }
+
+  /** Pans by where it happens on the screen (landscape: through the field's frame). */
+  sfxAt(key: string, x: number, config?: Parameters<ArcadeScene['sfxAt']>[2]): void {
+    super.sfxAt(key, this.frame ? this.frame.screenX(x) : x, config);
   }
 
   // ---------- effects ----------
@@ -120,7 +160,7 @@ export class PlayScene extends ArcadeScene {
 
   /** Wave start: the stars streak past for a moment and a ribbon names the wave. */
   private waveBanner(): void {
-    const { width, height } = this.scale;
+    const width = FW, height = FH;
     this.tweens.addCounter({ from: 6, to: 1, duration: 1100, ease: 'Cubic.easeOut', onUpdate: (tw) => { this.warp = tw.getValue() ?? 1; } });
     for (let i = 0; i < 18; i++) {
       const sp = this.add.image(rng.int(10, width - 10), rng.int(-200, height), 'speed').setBlendMode(ADD).setAlpha(0.6).setScale(1, rng.int(15, 40) / 10).setDepth(-6);
@@ -149,7 +189,7 @@ export class PlayScene extends ArcadeScene {
     this.updateHud();
     if (this.wave > 1) this.sfx('wave', { volume: 0.5, exact: true });
     this.waveBanner();
-    const { width } = this.scale;
+    const width = FW;
     const lvl = this.lvl(), speed = this.tune.speed;
     const n = 4 + Math.min(10, Math.round(lvl * 2));
     const pattern = this.wave % 3;
@@ -244,7 +284,7 @@ export class PlayScene extends ArcadeScene {
     if (bolt) this.doubleShot = 10;
     else this.shield = 8;
     this.sfxAt(bolt ? 'power-bolt' : 'power-shield', i.x, { volume: 0.65 });
-    flash(this, bolt ? 0xff5a4d : 0x3ee6ff, 100);
+    fieldFlash(this, bolt ? 0xff5a4d : 0x3ee6ff, 100);
     this.ring(i.x, i.y, bolt ? 0xff5a4d : 0x3ea8ff, 1.6, 360);
     this.glow(this.ship.x, this.ship.y, bolt ? 0xff5a4d : 0x3ea8ff, 2.2, 420, 12);
     popup(this, this.ship.x, this.ship.y - 80, t(bolt ? 'pBolt' : 'pShield'), bolt ? '#ff8a7a' : '#7fd4ff', 22);
@@ -268,7 +308,7 @@ export class PlayScene extends ArcadeScene {
     this.updateHud();
     if (this.lives <= 0) {
       burst(this, this.ship.x, this.ship.y, [0xec3013, 0xffd23f], 60, 500);
-      flash(this, 0xffffff, 160);
+      fieldFlash(this, 0xffffff, 160);
       for (let i = 0; i < 5; i++) {
         const ox = this.ship.x + rng.int(-50, 50), oy = this.ship.y + rng.int(-50, 50);
         this.time.delayedCall(i * 110, () => { this.glow(ox, oy, 0xffa040, 2.4, 420, 30); this.ring(ox, oy, 0xffd2a0, 2, 400); burst(this, ox, oy, [0xffd23f, 0xec3013, 0xffffff], 16, 340); });
@@ -284,7 +324,7 @@ export class PlayScene extends ArcadeScene {
    * invulnerability; enemy shots and anything close to the ship are blown away first.
    */
   revive(): void {
-    const { width, height } = this.scale;
+    const width = FW, height = FH;
     this.ship.setPosition(width / 2, height * SHIP_Y);
     for (const b of this.enemyShots.getChildren().slice() as Body[]) b.destroy();
     for (const e of this.enemies.getChildren().slice() as Body[]) {
@@ -302,7 +342,7 @@ export class PlayScene extends ArcadeScene {
 
   updateGame(_time: number, delta: number): void {
     const dt = delta / 1000;
-    const { width, height } = this.scale;
+    const width = FW, height = FH;
     const c = this.controls;
     this.space.scroll(dt, this.warp);
     this.hurtT = Math.max(0, this.hurtT - dt * 1.5);
@@ -349,10 +389,24 @@ export class PlayScene extends ArcadeScene {
     } else this.spawnCd = Math.max(this.spawnCd, 0.8);
   }
 
-  /** Remaining double-shot and shield time, under the lives. */
+  /**
+   * Remaining double-shot and shield time: under the lives in portrait; landscape: on the status
+   * board in the right panel, where both power-ups always show (dimmed while off).
+   */
   private drawTimers(): void {
     const g = this.timers;
     g.clear();
+    if (this.frame.land) {
+      const L = this.console!.status;
+      [[this.doubleShot, 10, 0xff5a4d], [this.shield, 8, 0x3ea8ff]].forEach(([v, max, col], i) => {
+        const y = L.rows[i];
+        this.timerIcons[i].setVisible(true).setPosition(L.iconX, y).setScale(0.75).setAlpha(v > 0 ? 1 : 0.35);
+        g.fillStyle(0x000000, 0.75).fillRoundedRect(L.barX, y - 10, L.barW, 20, 10);
+        g.lineStyle(2, col, 0.5).strokeRoundedRect(L.barX, y - 10, L.barW, 20, 10);
+        if (v > 0) g.fillStyle(col, 1).fillRoundedRect(L.barX + 3, y - 7, (L.barW - 6) * (v / max), 14, 7);
+      });
+      return;
+    }
     const x0 = this.scale.width - 230;
     let y = 82;
     [[this.doubleShot, 10, 0xff5a4d], [this.shield, 8, 0x3ea8ff]].forEach(([v, max, col], i) => {

@@ -4,8 +4,8 @@
   "description": { "tr": "Klasik Sokoban: 20 el yapımı bölümde tüm kutuları hedeflere it. Az hamle, çok yıldız!", "en": "Classic Sokoban: push every crate onto a target across 20 handmade levels. Fewer moves, more stars!" },
   "howTo": { "tr": "Ekranda bir yere bas ve sürükle: çıkan kumanda koluyla yürü, basılı tutunca yürümeye devam eder. Klavyede ok tuşları ya da WASD. Kutuları it ve hedeflere yerleştir. Geri düğmesi ya da Z: hamleyi geri al; yeniden başlat düğmesi ya da R: bölümü baştan oyna.", "en": "Touch and drag anywhere for a stick to walk (hold it to keep walking), or use the arrow keys/WASD. Push the crates onto the goals. Undo button or Z: undo a move; restart button or R: replay the level." },
   "genres": ["puzzle", "retro", "strategy"],
-  "orientation": "portrait",
+  "orientation": "adaptive",
   "controls": ["touch", "keyboard"],
-  "version": "1.0.1",
+  "version": "1.1.0",
   "credits": ["Art & audio: Kenney (CC0) — kenney.nl"]
 }

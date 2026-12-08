@@ -1,8 +1,8 @@
 import { launch, loadSfx, loadAudio, loadCharacter, loadQuickChat, net, CHARACTER_IDS, type GameMeta } from '@core';
 import meta from './game.json';
 import { PlayScene, setPendingSync, type SyncData } from './PlayScene';
-import { makeTable, makeTiles as makeTileArt, tileKey } from './art';
-import { makeTiles } from './logic';
+import { DemoTable, drawStillTable } from './table';
+import { OKEY_THEME } from './theme';
 
 launch({
   meta: meta as GameMeta,
@@ -28,34 +28,13 @@ launch({
     for (const id of CHARACTER_IDS) loadCharacter(l, { id, prefix: `ch-${id}`, poses: ['front'] });
     loadQuickChat(l);
   },
+  // the live backdrop: four Normal bots play real hands on the Play scene's table (table.ts
+  // DemoTable), opening on a hand under way, in a layer under the theme's vignette (depth -100).
+  // At an online table the platform's referee or the host owns the game: only the still table.
   menuDecor(scene) {
-    const { width, height } = scene.scale;
-    scene.add.image(0, 0, makeTable(scene, width, height)).setOrigin(0);
-    scene.add.rectangle(0, 0, width, height, 0x000000, 0.28).setOrigin(0);
-    makeTileArt(scene, '"Fredoka", "Nunito", sans-serif');
-    // a small fanned hand in each side margin (clear of PLAY and the Easy/Normal switch beside it)
-    // and a winning run in each top corner; the bottom stays clear for the how-to text and footer
-    const tiles = makeTiles();
-    const pick = (c: number, n: number) => tiles.find((t) => t.color === c && t.num === n)!;
-    const hands = [
-      [pick(0, 7), pick(1, 7), pick(2, 7), pick(3, 7)],
-      [tiles[104], pick(2, 10), pick(2, 11), pick(2, 12)],
-    ];
-    hands.forEach((hand, k) => {
-      const cx = k === 0 ? 140 : width - 140;
-      hand.forEach((tile, i) => {
-        const o = i - (hand.length - 1) / 2;
-        const img = scene.add.image(cx + o * 40, height + 90, tileKey(tile)).setScale(0.74).setAngle(o * 8).setOrigin(0.5, 1);
-        scene.tweens.add({ targets: img, y: 430 + Math.abs(o) * 6, duration: 520, delay: 60 * i + 140 * k, ease: 'Back.easeOut' });
-      });
-    });
-    [[0, 3], [3, 9]].forEach(([c, start], k) => {
-      for (let i = 0; i < 3; i++) {
-        const x = k === 0 ? 130 + i * 58 : width - 246 + i * 58;
-        const img = scene.add.image(x, 140, tileKey(pick(c, start + i))).setScale(0.8).setAngle(k === 0 ? -6 : 6);
-        scene.tweens.add({ targets: img, y: 150, duration: 1600 + i * 120, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-      }
-    });
+    const layer = scene.add.layer().setDepth(-100);
+    if (net.isTable) drawStillTable(scene, layer);
+    else new DemoTable(scene, layer);
     // protocol 2.10: at a table the platform referees, a match in play is on the server; anyone
     // whose menu opens meanwhile (a reload, coming back) sits straight down at it
     if (net.isTable && net.referee === 'okey') {
@@ -79,6 +58,17 @@ launch({
       net.send('hello', { seat: net.playerIndex });
     }
   },
+  menuTheme: OKEY_THEME,
+  // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
+  keyHelp: [
+    { keys: ['Left Right'], label: 'kh_pick' },
+    { keys: ['Shift Left Right'], label: 'kh_move' },
+    { keys: ['1', '2'], label: 'kh_draw' },
+    { keys: ['Space'], label: 'kh_throw' },
+    { keys: ['F'], label: 'kh_finish' },
+    { keys: ['S', 'D'], label: 'kh_sort' },
+    { keys: ['Esc'], label: 'kh_pause' },
+  ],
   scenes: [PlayScene],
   strings: {
     tr: {
@@ -96,6 +86,8 @@ launch({
       player: 'OYUNCU', thisHand: 'BU EL', total: 'TOPLAM', timeUp: 'Süre doldu: hamle senin yerine yapıldı',
       standIn: 'bağlantı koptu', backNextTurn: 'Bu tur bitince yerine dönüyorsun…',
       refDealing: 'Taşlar dağıtılıyor…', refNotTurn: 'Sıra sende değil', refNetwork: 'Bağlantı sorunu: tekrar dene',
+      kh_pick: 'Taş seç', kh_move: 'Kaydır', kh_draw: 'Ortadan / soldan çek', kh_throw: 'Çek, sonra at',
+      kh_finish: 'Bitir', kh_sort: 'Seri / çift diz',
       botLevel: 'Orta', stPoints: 'Puan', stHands: 'Kazanılan el', stOkey: 'Okeyle bitiş', stPairs: 'Çiftle bitiş', stStreak: 'Seri', stTiles: 'Elindeki taş',
     },
     en: {
@@ -113,6 +105,8 @@ launch({
       player: 'PLAYER', thisHand: 'THIS HAND', total: 'TOTAL', timeUp: 'Time is up: your move was played for you',
       standIn: 'disconnected', backNextTurn: 'You take your seat back after this turn…',
       refDealing: 'Dealing the tiles…', refNotTurn: 'It is not your turn', refNetwork: 'Connection problem: try again',
+      kh_pick: 'Pick a tile', kh_move: 'Move it', kh_draw: 'Draw: middle / left', kh_throw: 'Draw, then throw',
+      kh_finish: 'Finish', kh_sort: 'Sort runs / pairs',
       botLevel: 'Medium', stPoints: 'Points', stHands: 'Hands won', stOkey: 'Okey finishes', stPairs: 'Pairs finishes', stStreak: 'Streak', stTiles: 'Tiles in hand',
     },
   },

@@ -4,7 +4,9 @@ import Phaser from 'phaser';
 // (gradient and soft bokeh), a frosted-glass board made from a blurred copy of that backdrop, glass
 // panels, a glossy progress bar, glow rings, a beam and a soft glow.
 
-export const W = 720, H = 1280;
+// The backdrop fills the screen of the orientation this run was given (portrait 720 x 1280,
+// landscape 1280 x 720).
+const size = (scene: Phaser.Scene): [number, number] => [scene.scale.width, scene.scale.height];
 
 /** Colour themes; levels cycle through them. */
 export const THEMES = [
@@ -39,7 +41,7 @@ function seeded(seed: number): () => number {
   };
 }
 
-function paintBackdrop(c: CanvasRenderingContext2D, i: number): void {
+function paintBackdrop(c: CanvasRenderingContext2D, i: number, W: number, H: number): void {
   const th = THEMES[i];
   const g = c.createLinearGradient(0, 0, 0, H);
   g.addColorStop(0, th.top);
@@ -75,17 +77,19 @@ function paintBackdrop(c: CanvasRenderingContext2D, i: number): void {
   c.fillStyle = lg;
   c.fillRect(0, 0, W, H);
   // vignette
-  const vg = c.createRadialGradient(W / 2, H * 0.45, H * 0.25, W / 2, H * 0.5, H * 0.75);
+  const R = Math.max(W, H);
+  const vg = c.createRadialGradient(W / 2, H * 0.45, R * 0.25, W / 2, H * 0.5, R * 0.75);
   vg.addColorStop(0, 'rgba(0,0,0,0)');
   vg.addColorStop(1, 'rgba(0,0,0,0.45)');
   c.fillStyle = vg;
   c.fillRect(0, 0, W, H);
 }
 
-/** Backdrop texture of theme i: `gm-bg<i>`. */
+/** Backdrop texture of theme i at the screen's size: `gm-bg<i>-<w>`. */
 export function makeBackdrop(scene: Phaser.Scene, i: number): string {
-  const key = `gm-bg${i}`;
-  canvas(scene, key, W, H, (c) => paintBackdrop(c, i));
+  const [W, H] = size(scene);
+  const key = `gm-bg${i}-${W}`;
+  canvas(scene, key, W, H, (c) => paintBackdrop(c, i, W, H));
   return key;
 }
 
@@ -94,7 +98,7 @@ export function makeBackdrop(scene: Phaser.Scene, i: number): string {
  * blurred, under a white sheen, with rounded glass cells. x, y is the board's top-left on screen.
  */
 export function makeBoard(scene: Phaser.Scene, i: number, x: number, y: number, cols: number, rows: number, s: number, pad: number): string {
-  const key = `gm-board${i}`;
+  const key = `gm-board${i}-${x}-${y}-${s}`;
   const bw = cols * s + pad * 2, bh = rows * s + pad * 2;
   canvas(scene, key, bw + 40, bh + 40, (c) => {
     const o = 20;                                  // room for the outer glow
@@ -180,6 +184,24 @@ export function makeGlass(scene: Phaser.Scene, w: number, h: number, r = 22): st
   return key;
 }
 
+/** The progress bar for a fill `w` wide: its track `gm-track-<w>` (w + 12 wide) and glossy fill `gm-fill-<w>`. */
+export function makeBar(scene: Phaser.Scene, w: number): { track: string; fill: string } {
+  const track = `gm-track-${w}`, fill = `gm-fill-${w}`;
+  canvas(scene, track, w + 12, 34, (c) => {
+    c.fillStyle = 'rgba(0,0,0,0.35)'; rr(c, 2, 2, w + 8, 30, 15); c.fill();
+    c.strokeStyle = 'rgba(255,255,255,0.35)'; c.lineWidth = 1.5; rr(c, 2.75, 2.75, w + 6.5, 28.5, 14); c.stroke();
+  });
+  canvas(scene, fill, w, 22, (c) => {
+    const g = c.createLinearGradient(0, 0, w, 0);
+    g.addColorStop(0, '#3dffb0'); g.addColorStop(0.6, '#8bff5a'); g.addColorStop(1, '#ffd23f');
+    c.fillStyle = g; rr(c, 0, 0, w, 22, 11); c.fill();
+    const s = c.createLinearGradient(0, 0, 0, 22);
+    s.addColorStop(0, 'rgba(255,255,255,0.55)'); s.addColorStop(0.5, 'rgba(255,255,255,0.05)'); s.addColorStop(1, 'rgba(0,0,0,0.12)');
+    c.fillStyle = s; rr(c, 0, 0, w, 22, 11); c.fill();
+  });
+  return { track, fill };
+}
+
 export function makeFx(scene: Phaser.Scene): void {
   canvas(scene, 'gm-glow', 128, 128, (c) => {
     const g = c.createRadialGradient(64, 64, 0, 64, 64, 64);
@@ -206,19 +228,6 @@ export function makeFx(scene: Phaser.Scene): void {
     v.addColorStop(0.5, 'rgba(255,255,255,1)');
     v.addColorStop(1, 'rgba(255,255,255,0)');
     c.fillStyle = v; c.fillRect(0, 0, 256, 64);
-  });
-  // progress bar: track and a glossy fill
-  canvas(scene, 'gm-track', 660, 34, (c) => {
-    c.fillStyle = 'rgba(0,0,0,0.35)'; rr(c, 2, 2, 656, 30, 15); c.fill();
-    c.strokeStyle = 'rgba(255,255,255,0.35)'; c.lineWidth = 1.5; rr(c, 2.75, 2.75, 654.5, 28.5, 14); c.stroke();
-  });
-  canvas(scene, 'gm-fill', 648, 22, (c) => {
-    const g = c.createLinearGradient(0, 0, 648, 0);
-    g.addColorStop(0, '#3dffb0'); g.addColorStop(0.6, '#8bff5a'); g.addColorStop(1, '#ffd23f');
-    c.fillStyle = g; rr(c, 0, 0, 648, 22, 11); c.fill();
-    const s = c.createLinearGradient(0, 0, 0, 22);
-    s.addColorStop(0, 'rgba(255,255,255,0.55)'); s.addColorStop(0.5, 'rgba(255,255,255,0.05)'); s.addColorStop(1, 'rgba(0,0,0,0.12)');
-    c.fillStyle = s; rr(c, 0, 0, 648, 22, 11); c.fill();
   });
   // rainbow gem, line and bomb marks, drawn smoothly
   canvas(scene, 'gm-rainbow', 96, 96, (c) => {

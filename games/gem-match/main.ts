@@ -1,7 +1,9 @@
 import { launch, loadAudio, kenney, type GameMeta } from '@core';
 import meta from './game.json';
-import { PlayScene, GEM_FILES } from './PlayScene';
-import { makeBackdrop, makeFx } from './art';
+import { PlayScene } from './PlayScene';
+import { GEM_FILES } from './board';
+import { gemDemo } from './demo';
+import { GEM_THEME } from './theme';
 
 const J = 'oga/junkala-sfx/';
 
@@ -29,21 +31,16 @@ launch({
     loadAudio(l, 'fail', J + 'general-sounds/negative-sounds/sfx-sounds-negative2');
     loadAudio(l, 'clear', J + 'general-sounds/fanfares/sfx-sounds-fanfare1');
   },
-  menuDecor(scene) {
-    const { width, height } = scene.scale;
-    // the game's backdrop, with each gem floating in its own glow
-    makeFx(scene);
-    scene.add.image(0, 0, makeBackdrop(scene, 0)).setOrigin(0).setDepth(-10);
-    const pos: Array<[number, number, number]> = [[0.12, 0.08, 0], [0.88, 0.1, 1], [0.2, 0.86, 2], [0.8, 0.85, 3], [0.5, 0.9, 4], [0.1, 0.45, 5], [0.9, 0.45, 0]];
-    for (const [x, y, i] of pos) {
-      const tints = [0xff4a3a, 0x3eb4ff, 0x8be03a, 0xffd23f, 0xb07cff, 0xe0e0e0];
-      const glow = scene.add.image(width * x, height * y, 'gm-glow').setScale(1.3).setTint(tints[i]).setAlpha(0.35).setBlendMode('ADD');
-      const g = scene.add.image(width * x, height * y, `gem${i}`).setDisplaySize(84, 84);
-      scene.tweens.add({ targets: [g, glow], y: g.y - 14, duration: 1200 + i * 150, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-      scene.tweens.add({ targets: g, angle: rngSign(i) * 10, duration: 1200 + i * 150, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-      scene.tweens.add({ targets: glow, alpha: 0.15, duration: 900 + i * 120, yoyo: true, repeat: -1 });
-    }
-  },
+  // the live backdrop: the real board playing itself (demo.ts), as a round looks in play
+  menuDecor: gemDemo,
+  menuTheme: GEM_THEME,
+  // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
+  keyHelp: [
+    { keys: ['Up Down Left Right', 'W A S D'], label: 'kh_move' },
+    { keys: ['Space', 'Enter'], label: 'kh_pick' },
+    { keys: ['X'], label: 'kh_back' },
+    { keys: ['Esc'], label: 'kh_pause' },
+  ],
   scenes: [PlayScene],
   strings: {
     tr: {
@@ -51,16 +48,16 @@ launch({
       awesome: 'MÜTHİŞ!', bonus: 'BONUS', hint: 'Taşları kaydır, 3 tane eşle!',
       double: 'ÇİFT HAMLE!',
       comboNow: 'Kombo hamlesi: bir taş daha kaydır!', comboMove: 'KOMBO HAMLESİ',
+      kh_move: 'İmleç / seçili taşı kaydır', kh_pick: 'Taş seç', kh_back: 'Bekleyen kaydırmayı geri al',
+      lg_line: "4'lü: çizgi taşı", lg_bomb: 'L ya da T: bomba', lg_rainbow: "5'li: gökkuşağı",
     },
     en: {
       target: 'TARGET', shuffle: 'SHUFFLE', outOfMoves: 'OUT OF MOVES', nice: 'NICE!', great: 'GREAT!',
       awesome: 'AWESOME!', bonus: 'BONUS', hint: 'Swap gems to match 3!',
       double: 'DOUBLE MOVE!',
       comboNow: 'Combo move: swap one more!', comboMove: 'COMBO MOVE',
+      kh_move: 'Move cursor / swap picked gem', kh_pick: 'Pick a gem', kh_back: 'Take back a waiting swap',
+      lg_line: '4 in a row: line gem', lg_bomb: 'L or T shape: bomb', lg_rainbow: '5 in a row: rainbow',
     },
   },
 });
-
-function rngSign(i: number): number {
-  return i % 2 ? 1 : -1;
-}

@@ -1,22 +1,7 @@
 import Phaser from 'phaser';
-import { ArcadeScene, Button, burst, shake, popup, txt, t, rng } from '@core';
-
-type Kind = 'elbow' | 'straight' | 'tee' | 'cross';
-const N = 1, E = 2, S = 4, W = 8;
-const DIRS = [N, E, S, W];
-const DR: Record<number, [number, number]> = { [N]: [-1, 0], [E]: [0, 1], [S]: [1, 0], [W]: [0, -1] };
-const OPP: Record<number, number> = { [N]: S, [S]: N, [E]: W, [W]: E };
-/** Openings of each sprite at rotation 0 (sprite art: elbow = E+S, straight = N+S, tee = W+E+S). */
-const BASE: Record<Kind, number> = { elbow: E | S, straight: N | S, tee: W | E | S, cross: 15 };
-/** Sprite offset inside a 220-unit cell so every opening sits on the cell edge centre. */
-const OFF: Record<Kind, [number, number]> = { elbow: [30, 30], straight: [0, 0], tee: [0, 30], cross: [0, 0] };
-const UNIT = 220;
-const SIZES: Array<[number, number]> = [[5, 5], [5, 6], [6, 7], [6, 8], [7, 8], [7, 9]];
-
-const rot = (m: number, r: number): number => {
-  for (let i = 0; i < r; i++) m = ((m << 1) | (m >> 3)) & 15;
-  return m;
-};
+import { ArcadeScene, TouchFace, burst, shake, popup, txt, t, rng, hudChip, HudChip, showKeyHelp } from '@core';
+import { N, S, DIRS, DR, OPP, BASE, rot, generate, neighbor, type Kind } from './logic';
+import { UNIT, layout, geom, cellXY, drawRoom, drawPanel, drawEnds, makePipe, tapArt, type Layout } from './board';
 
 interface Cell {
   kind: Kind;
@@ -53,9 +38,11 @@ export class PlayScene extends ArcadeScene {
   private cursor = 0;
   private showCursor = false;
   private cursorBox!: Phaser.GameObjects.Rectangle;
-  private timerText!: Phaser.GameObjects.Text;
-  private bar!: Phaser.GameObjects.Rectangle;
-  private flowBtn!: Button;
+  private L!: Layout;
+  private timerChip!: HudChip;
+  private bar!: Phaser.GameObjects.Graphics;
+  private flowBtn!: TouchFace;
+  private earlyChip!: HudChip;
   private srcStub!: Phaser.GameObjects.Image;
   private drnStub!: Phaser.GameObjects.Image;
   private lastTick = 0;
@@ -69,14 +56,31 @@ export class PlayScene extends ArcadeScene {
     this.cursor = 0; this.showCursor = false; this.lastTick = 0; this.earlySecs = 0; this.srcFilled = false;
     this.input.mouse?.disableContextMenu();
 
+    const L = this.L = layout();
+    drawRoom(this, L, -10);
     this.layer = this.add.container(0, 0);
-    this.add.rectangle(60, 112, 440, 24, 0x000000, 0.6).setOrigin(0, 0.5).setStrokeStyle(4, 0xffffff, 0.8);
-    this.bar = this.add.rectangle(64, 112, 432, 16, 0x3ee6ff).setOrigin(0, 0.5);
-    this.timerText = txt(this, 280, 150, '', { title: true, size: 18, color: '#3ee6ff' }).setDepth(9);
+    // the countdown in a chip with its bar (portrait: the HUD's second row; landscape: the side column)
+    this.bar = this.add.graphics().setData('chipWidth', L.barW);
+    this.timerChip = hudChip(this, L.col, L.timerY, { align: 'center', text: '', size: 22, color: '#3ee6ff', items: [this.bar] });
     this.cursorBox = this.add.rectangle(0, 0, 10, 10).setStrokeStyle(6, 0xffd23f).setDepth(20).setVisible(false);
     this.tweens.add({ targets: this.cursorBox, alpha: 0.4, duration: 400, yoyo: true, repeat: -1 });
-    this.flowBtn = new Button(this, 360, 1212, t('openNow'), () => this.startFlow(true), { width: 380, height: 80, size: 26, color: 0x1f6fd1 });
-    this.flowBtn.setDepth(9);
+    // FLOW NOW: a round face with a tap on it, the early bonus it would pay in a chip beside it
+    this.flowBtn = new TouchFace(this, L.faceX, L.faceY, { texture: tapArt(this), color: 0x1f6fd1, radius: L.faceR, depth: 9 });
+    let held = false;
+    this.flowBtn.disc.setInteractive({ useHandCursor: true });
+    this.flowBtn.disc.on('pointerdown', (_p: Phaser.Input.Pointer, _x: number, _y: number, e: Phaser.Types.Input.EventData) => {
+      e.stopPropagation();
+      held = true; this.flowBtn.setHeld(true);
+    });
+    this.flowBtn.disc.on('pointerout', () => { held = false; this.flowBtn.setHeld(false); });
+    this.flowBtn.disc.on('pointerup', () => {
+      if (!held) return;
+      held = false; this.flowBtn.setHeld(false);
+      this.startFlow(true);
+    });
+    this.earlyChip = hudChip(this, L.chipX, L.chipY, { align: L.chipAlign, label: t('earlyBonus'), text: '+0', size: 22, color: '#5dff7a', depth: 9 });
+    // desktop: the keys, once per browser (landscape: at the foot of the side column)
+    showKeyHelp(this, L.land ? { x: L.col, maxW: 400, bottom: 24 } : { bottom: 150 });
 
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
       const i = this.cellAt(p.x, p.y);
@@ -97,50 +101,22 @@ export class PlayScene extends ArcadeScene {
     this.linked = false;
     this.srcFilled = false;
     this.stall = 0; this.flowAcc = 0; this.lastTick = 0; this.earlySecs = 0;
-    const [cols, rows] = SIZES[Math.min(this.level - 1, SIZES.length - 1)];
-    this.cols = cols; this.rows = rows;
-    this.cell = Math.floor(Math.min(640 / cols, 1000 / (rows + 1.7), 110));
-    this.x0 = 360 - (cols * this.cell) / 2;
-    this.y0 = Math.round(650 - (rows * this.cell) / 2);
-
-    const path = this.makePath();
+    const grid = generate(this.level);
+    const { cols, rows, path, kinds, rots } = grid;
+    this.cols = cols; this.rows = rows; this.cs = grid.cs; this.cd = grid.cd;
+    const G = geom(this.L, cols, rows);
+    this.cell = G.cell; this.x0 = G.x0; this.y0 = G.y0;
     const n = cols * rows;
-    const kinds: Kind[] = new Array(n);
-    const rots: number[] = new Array(n).fill(0);
-    const onPath = new Set(path);
-    for (let k = 0; k < path.length; k++) {
-      const i = path[k];
-      const inDir = k === 0 ? N : this.dirBetween(i, path[k - 1]);
-      const outDir = k === path.length - 1 ? S : this.dirBetween(i, path[k + 1]);
-      const need = inDir | outDir;
-      kinds[i] = OPP[inDir] === outDir ? 'straight' : 'elbow';
-      rots[i] = [0, 1, 2, 3].find((r) => rot(BASE[kinds[i]], r) === need)!;
-    }
-    const decoyPool: Kind[] = ['elbow', 'elbow', 'elbow', 'straight', 'straight', 'tee', 'tee', 'cross'];
-    for (let i = 0; i < n; i++) if (!onPath.has(i)) { kinds[i] = rng.pick(decoyPool); rots[i] = rng.int(0, 3); }
-    this.solution = [...rots];
-    // scramble every rotation; make sure the level does not start solved
-    for (const i of path) rots[i] = (rots[i] + rng.int(1, 3)) % 4;
+    this.solution = grid.solution;
 
-    const g = this.add.graphics();
-    g.fillStyle(0x000000, 0.45).fillRoundedRect(this.x0 - 12, this.y0 - 12, cols * this.cell + 24, rows * this.cell + 24, 14);
-    g.lineStyle(5, 0x3a5a78, 1).strokeRoundedRect(this.x0 - 12, this.y0 - 12, cols * this.cell + 24, rows * this.cell + 24, 14);
-    for (let i = 0; i < n; i++) {
-      const x = this.x0 + (i % cols) * this.cell, y = this.y0 + Math.floor(i / cols) * this.cell;
-      g.fillStyle((i + Math.floor(i / cols)) % 2 ? 0x22303f : 0x1c2834, 1).fillRect(x + 2, y + 2, this.cell - 4, this.cell - 4);
-    }
-    this.layer.add(g);
+    this.layer.add(drawPanel(this, G));
     this.drawEnds();
 
     for (let i = 0; i < n; i++) {
       const { x, y } = this.cellXY(i);
       const kind = kinds[i];
-      const [ox, oy] = OFF[kind];
-      const c = this.add.container(x, y).setScale(0).setAngle(rots[i] * 90);
-      const grey = this.add.image(ox, oy, `pf-grey-${kind}`);
-      const green = this.add.image(ox, oy, `pf-green-${kind}`).setVisible(false);
-      const water = this.add.image(ox, oy, `pf-water-${kind}`).setAlpha(0);
-      c.add([grey, green, water]);
+      const { c, grey, green, water } = makePipe(this, x, y, kind, rots[i]);
+      c.setScale(0);
       this.layer.add(c);
       this.tweens.add({ targets: c, scale: (this.cell - 2) / UNIT, duration: 260, delay: (i % cols + Math.floor(i / cols)) * 25, ease: 'Back.easeOut' });
       this.cells.push({ kind, r: rots[i], c, grey, green, water, filled: false });
@@ -152,72 +128,19 @@ export class PlayScene extends ArcadeScene {
     this.cursor = this.cs;
     this.phase = 'build';
     this.flowBtn.setVisible(true);
+    this.earlyChip.setVisible(true);
     this.refreshLinks(false);
     this.updateHud();
   }
 
-  private dirBetween(a: number, b: number): number {
-    const dr = Math.floor(b / this.cols) - Math.floor(a / this.cols), dc = (b % this.cols) - (a % this.cols);
-    return dr < 0 ? N : dr > 0 ? S : dc > 0 ? E : W;
-  }
-
-  /** Random self-avoiding path from the top (column cs) to the bottom (column cd). */
-  private makePath(): number[] {
-    const { cols, rows } = this;
-    const n = cols * rows;
-    const minLen = rows + Math.min(6, 1 + this.level), maxLen = Math.floor(n * 0.6);
-    for (let attempt = 0; attempt < 300; attempt++) {
-      this.cs = rng.int(0, cols - 1);
-      this.cd = rng.int(0, cols - 1);
-      const start = this.cs, end = (rows - 1) * cols + this.cd;
-      const path = [start];
-      const seen = new Set([start]);
-      let budget = 3000;
-      const dfs = (cur: number): boolean => {
-        if (cur === end) return path.length >= minLen;
-        if (--budget < 0 || path.length >= maxLen) return false;
-        const r = Math.floor(cur / cols), c = cur % cols;
-        const nb = rng.shuffle(DIRS.map((d) => [r + DR[d][0], c + DR[d][1]]).filter(([rr, cc]) => rr >= 0 && cc >= 0 && rr < rows && cc < cols).map(([rr, cc]) => rr * cols + cc));
-        for (const q of nb) {
-          if (seen.has(q)) continue;
-          seen.add(q); path.push(q);
-          if (dfs(q)) return true;
-          seen.delete(q); path.pop();
-        }
-        return false;
-      };
-      if (dfs(start)) return path;
-    }
-    // fallback: straight down then across
-    this.cs = 0; this.cd = 0;
-    return [...Array(rows).keys()].map((r) => r * cols);
-  }
-
   private drawEnds(): void {
-    const cl = this.cell;
-    const sx = this.x0 + this.cs * cl + cl / 2, dx = this.x0 + this.cd * cl + cl / 2;
-    const yb = this.y0 + this.rows * cl;
-    const pw = (cl * 102) / UNIT;
-    this.srcStub = this.add.image(sx, this.y0 - cl * 0.18, 'pf-green-straight').setDisplaySize(pw, cl * 0.42);
-    this.drnStub = this.add.image(dx, yb + cl * 0.18, 'pf-grey-straight').setDisplaySize(pw, cl * 0.42);
-    const g = this.add.graphics();
-    // source tank
-    g.fillStyle(0x000000, 0.6).fillRoundedRect(sx - cl * 0.5, this.y0 - cl * 0.86, cl, cl * 0.56, 10);
-    g.fillStyle(0x1f6fd1).fillRoundedRect(sx - cl * 0.46, this.y0 - cl * 0.84, cl * 0.92, cl * 0.5, 8);
-    g.fillStyle(0x3ee6ff).fillRoundedRect(sx - cl * 0.4, this.y0 - cl * 0.8, cl * 0.8, cl * 0.14, 6);
-    // drain grate
-    g.fillStyle(0x000000, 0.6).fillRoundedRect(dx - cl * 0.5, yb + cl * 0.3, cl, cl * 0.56, 10);
-    g.fillStyle(0x5d6b78).fillRoundedRect(dx - cl * 0.46, yb + cl * 0.32, cl * 0.92, cl * 0.5, 8);
-    g.fillStyle(0x1a222b);
-    for (let k = 0; k < 4; k++) g.fillRect(dx - cl * 0.36 + k * cl * 0.2, yb + cl * 0.38, cl * 0.1, cl * 0.38);
-    this.layer.add([this.srcStub, this.drnStub, g]);
-    const drop = this.add.circle(sx, this.y0 - cl * 0.58, cl * 0.1, 0xffffff, 0.8);
-    this.layer.add(drop);
-    this.tweens.add({ targets: drop, y: drop.y - 8, duration: 500, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    const ends = drawEnds(this, { cell: this.cell, x0: this.x0, y0: this.y0, cols: this.cols, rows: this.rows }, this.cs, this.cd);
+    this.srcStub = ends.srcStub; this.drnStub = ends.drnStub;
+    this.layer.add(ends.objs);
   }
 
   private cellXY(i: number): { x: number; y: number } {
-    return { x: this.x0 + (i % this.cols) * this.cell + this.cell / 2, y: this.y0 + Math.floor(i / this.cols) * this.cell + this.cell / 2 };
+    return cellXY({ cell: this.cell, x0: this.x0, y0: this.y0, cols: this.cols, rows: this.rows }, i);
   }
 
   private cellAt(px: number, py: number): number {
@@ -232,9 +155,7 @@ export class PlayScene extends ArcadeScene {
   }
 
   private neighbor(i: number, d: number): number {
-    const r = Math.floor(i / this.cols) + DR[d][0], c = (i % this.cols) + DR[d][1];
-    if (r < 0 || c < 0 || r >= this.rows || c >= this.cols) return -1;
-    return r * this.cols + c;
+    return neighbor(this.cols, this.rows, i, d);
   }
 
   private isDrainExit(i: number, d: number): boolean {
@@ -313,7 +234,7 @@ export class PlayScene extends ArcadeScene {
     });
     if (done && !this.linked && announce && this.phase === 'build') {
       this.sfx('link', { volume: 0.6 });
-      popup(this, 360, this.y0 - 20, t('connected'), '#5dff7a', 26);
+      popup(this, this.L.cx, this.y0 - 20, t('connected'), '#5dff7a', 26);
       this.drnStub.setTexture('pf-green-straight');
     } else if (!done) this.drnStub.setTexture('pf-grey-straight');
     else this.drnStub.setTexture('pf-green-straight');
@@ -326,9 +247,10 @@ export class PlayScene extends ArcadeScene {
     if (this.phase !== 'build') return;
     this.phase = 'flow';
     this.flowBtn.setVisible(false);
+    this.earlyChip.setVisible(false);
     this.earlySecs = early ? Math.floor(this.countdown) : 0;
     // the early bonus is only paid when the water reaches the drain (success): say so now
-    if (this.earlySecs > 0) popup(this, 360, 200, t('earlyPending', { n: this.earlySecs * 10 * this.level }), '#3ee6ff', 18);
+    if (this.earlySecs > 0) popup(this, this.L.col, this.L.popY, t('earlyPending', { n: this.earlySecs * 10 * this.level }), '#3ee6ff', 18);
     this.countdown = 0;
     this.flowAcc = this.flowStep * 0.6;
     this.srcStub.setTexture('pf-water-straight');
@@ -404,11 +326,12 @@ export class PlayScene extends ArcadeScene {
     softFlash(this, 0x3ee6ff);
     const dx = this.x0 + this.cd * this.cell + this.cell / 2, yb = this.y0 + this.rows * this.cell;
     for (let k = 0; k < 5; k++) this.time.delayedCall(k * 120, () => burst(this, dx, yb + this.cell * 0.5, [0x3ee6ff, 0xffffff, 0x5dff7a], 20, 360));
-    this.addScore(bonus, 360, 640);
-    if (this.earlySecs > 0) popup(this, 360, 720, `${t('earlyBonus')} +${this.earlySecs * 10 * this.level}`, '#5dff7a', 22);
-    const band = this.add.rectangle(360, 620, 720, 150, 0x000000, 0.75).setDepth(29);
-    const msg = txt(this, 360, 600, t('levelClear'), { title: true, size: 38, color: '#5dff7a' }).setDepth(30).setScale(0);
-    const sub = txt(this, 360, 656, `${t('pipes')}: ${filled}`, { size: 28, color: '#ffd23f' }).setDepth(30);
+    const L = this.L, my = L.cy - 30;
+    this.addScore(bonus, L.bandX, my + 20);
+    if (this.earlySecs > 0) popup(this, L.bandX, my + 100, `${t('earlyBonus')} +${this.earlySecs * 10 * this.level}`, '#5dff7a', 22);
+    const band = this.add.rectangle(L.bandX, my, L.bandW, 150, 0x000000, 0.75).setDepth(29);
+    const msg = txt(this, L.bandX, my - 20, t('levelClear'), { title: true, size: 38, color: '#5dff7a' }).setDepth(30).setScale(0);
+    const sub = txt(this, L.bandX, my + 36, `${t('pipes')}: ${filled}`, { size: 28, color: '#ffd23f' }).setDepth(30);
     this.tweens.add({ targets: msg, scale: 1, duration: 360, ease: 'Back.easeOut' });
     this.time.delayedCall(2300, () => {
       band.destroy(); msg.destroy(); sub.destroy();
@@ -425,10 +348,11 @@ export class PlayScene extends ArcadeScene {
     shake(this, 0.02, 350);
     softFlash(this, 0xec3013);
     this.updateHud();
-    const band = this.add.rectangle(360, 620, 720, 130, 0x000000, 0.75).setDepth(29);
-    const msg = txt(this, 360, 620, t('blocked'), { title: true, size: 34, color: '#ec3013' }).setDepth(30).setScale(0);
+    const L = this.L, my = L.cy - 30;
+    const band = this.add.rectangle(L.bandX, my, L.bandW, 130, 0x000000, 0.75).setDepth(29);
+    const msg = txt(this, L.bandX, my, t('blocked'), { title: true, size: 34, color: '#ec3013' }).setDepth(30).setScale(0);
     this.tweens.add({ targets: msg, scale: 1, duration: 360, ease: 'Back.easeOut' });
-    if (this.earlySecs > 0) popup(this, 360, 700, t('earlyLost'), '#ec3013', 18);
+    if (this.earlySecs > 0) popup(this, L.bandX, my + 80, t('earlyLost'), '#ec3013', 18);
     if (this.lives <= 0) { this.phase = 'over'; this.endGame({ delay: 1600 }); return; }
     this.time.delayedCall(2000, () => {
       band.destroy(); msg.destroy();
@@ -445,7 +369,7 @@ export class PlayScene extends ArcadeScene {
       if (this.countdown <= 5 && Math.ceil(this.countdown) !== this.lastTick && this.countdown > 0) {
         this.lastTick = Math.ceil(this.countdown);
         this.sfx('tick', { volume: this.lastTick <= 2 ? 0.6 : 0.45, rate: this.lastTick <= 2 ? 1.15 : 1 });
-        this.tweens.add({ targets: this.timerText, scale: { from: 1.3, to: 1 }, duration: 250 });
+        this.tweens.add({ targets: this.timerChip.text, scale: { from: 1.3, to: 1 }, duration: 250 });
       }
       if (this.countdown <= 0) this.startFlow(false);
       this.updateHud();
@@ -459,10 +383,14 @@ export class PlayScene extends ArcadeScene {
     this.hud.setLevel(this.level);
     this.hud.setLives(this.lives);
     const f = Phaser.Math.Clamp(this.countdown / this.countMax, 0, 1);
-    this.bar.width = 432 * f;
-    this.bar.fillColor = f > 0.3 ? 0x3ee6ff : 0xec3013;
-    if (this.phase === 'build') this.timerText.setText(t('flowIn', { s: Math.ceil(this.countdown) })).setColor(this.countdown <= 5 ? '#ec3013' : '#3ee6ff');
-    else this.timerText.setText(t('flowing')).setColor('#3ee6ff');
+    const W = this.L.barW, g = this.bar;
+    g.clear();
+    g.fillStyle(0x000000, 0.45).fillRoundedRect(-W / 2, -8, W, 16, 8);
+    if (f > 0) g.fillStyle(f > 0.3 ? 0x3ee6ff : 0xec3013, 1).fillRoundedRect(-W / 2, -8, Math.max(16, W * f), 16, 8);
+    if (this.phase === 'build') this.timerChip.setText(t('flowIn', { s: Math.ceil(this.countdown) })).setTextColor(this.countdown <= 5 ? '#ff6a5a' : '#3ee6ff');
+    else this.timerChip.setText(t('flowing')).setTextColor('#3ee6ff');
+    // what FLOW NOW would pay now, at the drain
+    if (this.phase === 'build') this.earlyChip.setText(`+${Math.floor(Math.max(0, this.countdown)) * 10 * this.level}`);
   }
 }
 

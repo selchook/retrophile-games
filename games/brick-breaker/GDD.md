@@ -2,7 +2,7 @@
 slug: brick-breaker
 title: { en: Brick Breaker, tr: Tuğla Kırıcı }
 engine: phaser
-orientation: portrait
+orientation: adaptive
 structure: levels
 modes: [solo]
 win: Clear all 10 hand-made levels.
@@ -37,44 +37,46 @@ level 10 ("The Core") to win. Over many rounds: a higher best score (combos and 
 ## Controls
 
 - **Touch / mouse:** slide anywhere below the top bar (y > 130) and the paddle eases to the finger;
-  lifting the finger launches (`PlayScene.ts:71-74`). No on-screen buttons.
+  lifting the finger launches (`PlayScene.ts:85-89`). No on-screen buttons. In landscape the finger or mouse maps through the
+  field's zoom into field units (`frame.ts`, `toField`), so the paddle stays under it.
 - **Keyboard:** ← → or A / D move the paddle at 900 px/s; Space, ↑, W, Enter or Z launches;
   Esc or P pauses. On desktop the keys are shown as key caps (`keyHelp` in `main.ts`): in the
   menu's HOW TO PLAY card, along the bottom of the pause screen and once over the first round,
-  above the paddle (`showKeyHelp`, `PlayScene.ts:80`).
+  above the paddle (`showKeyHelp`, `PlayScene.ts:96`; in landscape at the foot of the left panel).
 - **Gamepad:** house mapping (stick / d-pad moves, A launches).
 
 ## Rules and mechanics
 
-- **Field:** portrait 720 × 1280; the field runs from x 16 to 704 and from y 146 (below the second
-  HUD row); paddle at y 1150 (`field.ts:13-15`). Below the paddle a dashed red laser line marks
+- **Field:** 720 × 1280 world units in both orientations; the field runs from x 16 to 704 and from y 146 (below the second
+  HUD row); paddle at y 1150 (`field.ts:13-21`). A ball is lost below y 1310 (`FIELD_H` + 30, not the
+  screen's height, so landscape loses it at the same place). Below the paddle a dashed red laser line marks
   the drop zone.
 - **Paddle:** 150 px wide, 34 px tall. The bounce angle depends on where the ball lands: centre goes
-  straight up, the edges up to ±62° (`PlayScene.ts:361-362`).
+  straight up, the edges up to ±62° (`PlayScene.ts:377-378`).
 - **Ball:** radius 13. A guard keeps the vertical component at least 22% of the speed so the ball
-  never loops horizontally (`PlayScene.ts:375-376`). Sub-stepped collision, 6 px per step.
+  never loops horizontally (`PlayScene.ts:391-392`). Sub-stepped collision, 6 px per step.
 - **Bricks** (`levels.ts`): 10 columns. Lowercase letter = 1 hit, uppercase = 2 hits, `K` armour =
   3 hits, `#` steel = unbreakable. Cracks show remaining hits. A level is cleared when only steel
-  is left (`PlayScene.ts:221`).
+  is left (`PlayScene.ts:237`).
 - **Capsules:** a broken brick drops one with chance 0.15 while fewer than 3 are falling
-  (`PlayScene.ts:220`); 8% of drops are +1 LIFE, the rest evenly W / M / S
-  (`PlayScene.ts:225`). They fall at 230 px/s.
+  (`PlayScene.ts:236`); 8% of drops are +1 LIFE, the rest evenly W / M / S
+  (`PlayScene.ts:241`). They fall at 230 px/s.
   - W (wide): paddle 225 px for 12 s.
   - S (slow): ball speed × 0.68 for 10 s.
   - M (multiball): two extra balls at ±0.45 rad from a live ball, max 12 balls.
   - + (life): +1 life, max 6.
   Wide and slow show a chip with a draining bar at the bottom right.
 - **Lives:** 3. A life is lost when the last ball falls below the screen; it resets the combo and
-  cancels wide and slow (`PlayScene.ts:288-303`). A new ball sits on the paddle.
+  cancels wide and slow (`PlayScene.ts:304-319`). A new ball sits on the paddle.
 
 ## How a round ends
 
 - **Win:** clearing level 10. After the clear banner and a 1.6 s delay, `this.level >= LEVELS.length`
-  calls `endGame({ win: true })` at `games/brick-breaker/PlayScene.ts:280`. No title, so the result
+  calls `endGame({ win: true })` at `games/brick-breaker/PlayScene.ts:296`. No title, so the result
   screen shows "YOU WIN!" / "KAZANDIN!". Reachable: every level has an opening into its breakable
   bricks; the player must clear all ten.
 - **Loss:** the last ball falls with no lives left: `endGame()` at
-  `games/brick-breaker/PlayScene.ts:300`, `win = false`, title "GAME OVER" / "OYUN BİTTİ".
+  `games/brick-breaker/PlayScene.ts:316`, `win = false`, title "GAME OVER" / "OYUN BİTTİ".
 - **Other:** quitting from the pause menu returns to the menu without a result screen.
 
 Rewarded ads: no `ads` option in `main.ts`, so no continue and no 2× offer.
@@ -82,24 +84,24 @@ Rewarded ads: no `ads` option in `main.ts`, so no continue and no 2× offer.
 ## Progression and difficulty
 
 - Base ball speed per level: `min(900, 560 + 30 × levelIndex)`, i.e. 560 px/s on level 1 to
-  830 px/s on level 10 (`PlayScene.ts:98`).
-- Every 8th paddle hit adds 20 px/s up to 980 ("SPEED UP!") (`PlayScene.ts:364`); the bonus is
+  830 px/s on level 10 (`PlayScene.ts:114`).
+- Every 8th paddle hit adds 20 px/s up to 980 ("SPEED UP!") (`PlayScene.ts:380`); the bonus is
   reset when the next level loads.
 - Layouts get denser and tougher: 2-hit bricks from level 2, steel from level 3, 3-hit armour from
   level 7, a steel-walled "Fortress" (9) and a fully armoured "Core" (10).
 - No menu difficulty option and no saved progress: every run starts on level 1.
 - The campaign is finite by design: there is no endless loop after level 10 (`LEVELS[this.level]`,
-  `PlayScene.ts:97`). Full clears still rank apart on the leaderboard through combos and the
+  `PlayScene.ts:113`). Full clears still rank apart on the leaderboard through combos and the
   lives-held part of every level-clear bonus.
 
 ## Scoring and records
 
-- Cracking a multi-hit brick: 5 (`PlayScene.ts:204`).
-- Breaking a brick: `10 × min(8, combo) + 2 × levelIndex` (`PlayScene.ts:208`). The combo counts
+- Cracking a multi-hit brick: 5 (`PlayScene.ts:220`).
+- Breaking a brick: `10 × min(8, combo) + 2 × levelIndex` (`PlayScene.ts:224`). The combo counts
   breaks since the ball last touched the paddle and resets on a paddle hit or a lost life; a chip
   shows it from x2.
 - Catching a capsule: 25.
-- Level clear: `250 + 100 × levelIndex + 50 × lives` (`PlayScene.ts:263`).
+- Level clear: `250 + 100 × levelIndex + 50 × lives` (`PlayScene.ts:279`).
 
 The running total is the score sent to ayvago.com, higher is better. A win does not add an
 extra bonus beyond the last level clear.
@@ -121,7 +123,7 @@ A full clear is about 15–25 min; a typical player loses on level 4–7 after 5
 
 ## Presentation
 
-2D, retro style (the "retro" genre: Press Start 2P / Pixelify Sans, scanlines), portrait. Kenney puzzle2 bricks, paddle and ball on a drawn synthwave backdrop
+2D, retro style (the "retro" genre: Press Start 2P / Pixelify Sans, scanlines), adaptive orientation. Kenney puzzle2 bricks, paddle and ball on a drawn synthwave backdrop
 with a neon field frame (`art.ts`). Juice: bricks bounce in, shatter into four tumbling pieces,
 glows and rings, combo-coloured ball trail, shake on breaks and lost lives, sliding level banners.
 Audio: Junkala bleeps and impacts (combo raises the break pitch), a low-health alarm on the last
@@ -130,8 +132,17 @@ The field (its size and brick grid, the bricks with their shadows, cracks and sh
 paddle, the ball and its trail, the night-arcade backdrop) lives in `field.ts`, shared by the Play
 scene and the menu. The HUD chips are little neon panels (the theme's `hud`).
 
-- **Orientation:** fixed portrait (720×1280). The ten layouts, the paddle's reach and the ball
-  speeds are tuned for the tall field; a landscape field would change the difficulty.
+- **Orientation:** adaptive (1.3). The field is the same 720 × 1280 in both shapes, so the ten
+  layouts, the paddle's reach and the ball speeds do not change.
+  - **Portrait (phones):** exactly as before: the field is the screen.
+  - **Landscape (desktops, tablets):** `FieldFrame` (`frame.ts`) zooms the main camera to 0.5625
+    and centres the whole field (`FIELD_REGION` in `field.ts`) on the 1280 × 720 screen; a second,
+    unzoomed camera draws the screen-fixed HUD. The level badge keeps its place in the field's own
+    top band above the neon frame; score and combo head the left panel, the hearts and pause the
+    right one, the WIDE / SLOW timers sit at the foot of the right panel and the key help at the
+    foot of the left. One night sky with the synthwave floor fills the whole screen behind the field
+    and the neon frame is drawn round it alone (`addBackdrop` with `land`, `art.ts`
+    `makeBackdrop(..., sky = false)`). Banners, popups and the launch hint stay in the field.
 - **Menu theme** (`theme.ts`, `menuTheme` in `main.ts`): a synthwave arcade cabinet. Press Start 2P
   (with the house's full-height Turkish İ, Ö, Ü), a sunset-gradient pixel logo with a cyan rim over
   an emblem of a little brick wall with one brick bursting under the ball and the paddle below; the
@@ -146,7 +157,9 @@ scene and the menu. The HUD chips are little neon panels (the theme's `hud`).
   it toward the bricks that are left and now and then misjudges one; bricks crack and shatter and
   WIDE / MULTIBALL capsules drop as in play. A new level is dealt quietly when the bricks are gone
   or three balls are lost. No sound, score, best or platform calls; everything sits at depth −130
-  to −108, under the menu's vignette, and stops with the menu.
+  to −108, under the menu's vignette, and stops with the menu. In landscape a camera of its own
+  (`frame.ts`, `menuFieldCamera`), drawn under the menu's, frames the field exactly like the Play
+  scene, over the same screen-wide sky and inside the same neon frame.
 
 ## Open questions and issues
 

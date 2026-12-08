@@ -2,8 +2,9 @@ import Phaser from 'phaser';
 import { ensurePixel, rng, txt } from '@core';
 import { BRICK_COLORS, LEVELS } from './levels';
 import { makeCapsule } from './art';
+import { menuFieldCamera } from './frame';
 import {
-  ADD, BALL_R, BRICK_H, BRICK_W, FIELD_L, FIELD_R, FIELD_T, PADDLE_H, PADDLE_Y, POWER_COLORS, POWER_LETTER,
+  ADD, BALL_R, BRICK_H, BRICK_W, FIELD_L, FIELD_R, FIELD_T, FIELD_W, FIELD_H, FIELD_REGION, PADDLE_H, PADDLE_Y, POWER_COLORS, POWER_LETTER,
   type Brick, type Power, addBackdrop, makeBall, makePaddle, makeTrail, placeBrick, shatterBrick, styleBrick,
 } from './field';
 
@@ -21,8 +22,10 @@ interface Ball { x: number; y: number; vx: number; vy: number; img: Phaser.GameO
 interface Drop { kind: Power; obj: Phaser.GameObjects.Container }
 
 export function breakerDemo(scene: Phaser.Scene): void {
-  const { width, height } = scene.scale;
-  addBackdrop(scene, Z, false);
+  const width = FIELD_W, height = FIELD_H;
+  // landscape: the field framed as in the Play scene, by a camera of its own (frame.ts)
+  const view = menuFieldCamera(scene, FIELD_REGION, -50);
+  addBackdrop(scene, Z, false, view.land ? { zoom: view.zoom } : undefined);
   for (const k of ['wide', 'multi'] as Power[]) makeCapsule(scene, 'bk-cap-' + k, '#' + POWER_COLORS[k].toString(16).padStart(6, '0'));
   const trail = makeTrail(scene, Z);
   const { paddle, glow: padGlow } = makePaddle(scene, width / 2, Z);

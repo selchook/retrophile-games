@@ -1,9 +1,10 @@
 import Phaser from 'phaser';
-import { ArcadeScene, Controls, burst, shake, flash, popup, t, txt, rng, hudChip, HudChip, HUD_GAP, HUD_ROW2_Y, showKeyHelp } from '@core';
+import { ArcadeScene, Controls, burst, shake, flash, popup, t, txt, rng, hudChip, HudChip, HUD_GAP, HUD_MARGIN, HUD_ROW2_Y, showKeyHelp } from '@core';
+import { FieldFrame } from './frame';
 import { BRICK_COLORS, LEVELS } from './levels';
 import { makeBanner, makeCapsule } from './art';
 import {
-  ADD, DANGER_Y, FIELD_L, FIELD_R, PADDLE_Y, PADDLE_H, BALL_R, BRICK_W, BRICK_H, FIELD_T, POWER_COLORS, POWER_LETTER,
+  ADD, DANGER_Y, FIELD_L, FIELD_R, FIELD_W, FIELD_H, FIELD_REGION, PADDLE_Y, PADDLE_H, BALL_R, BRICK_W, BRICK_H, FIELD_T, POWER_COLORS, POWER_LETTER,
   type Brick, type Power, addBackdrop, makeBall, makePaddle, makeTrail, placeBrick, shatterBrick, styleBrick,
 } from './field';
 
@@ -36,27 +37,40 @@ export class PlayScene extends ArcadeScene {
   private timerChips: { chip: HudChip; bar: Phaser.GameObjects.Graphics }[] = [];
   private wallSfxT = 0;
   private comboChip!: HudChip;
+  /** Landscape: the field framed in the middle of the screen, the HUD beside it (frame.ts). */
+  private frame!: FieldFrame;
+  /** Right edge of the timed power-up chips (screen px). */
+  private timerX = FIELD_R - 12;
 
   createGame(): void {
-    const { width, height } = this.scale;
+    const width = FIELD_W;
     this.bricks = []; this.balls = []; this.drops = [];
     this.lives = 3; this.level = 0; this.wideT = 0; this.slowT = 0; this.combo = 0; this.hits = 0;
     this.targetX = null; this.stuckT = 0; this.busy = false; this.paddleW = 150;
 
     this.dangerFlash = 0; this.wallSfxT = 0; this.timerChips = [];
+    // adaptive: portrait shows the 720 × 1280 field as the screen; landscape frames the whole field
+    // in the middle at 0.5625 (frame.ts), the level badge in its own top band as in portrait
+    this.frame = new FieldFrame(this, FIELD_REGION);
+    const land = this.frame.land, side = this.frame.screen.x, sw = this.scale.width, sh = this.scale.height;
     // backdrop: night sky, synthwave floor and a neon frame around the field (field.ts, shared
-    // with the menu's attract-mode demo)
-    addBackdrop(this, 0, true);
+    // with the menu's attract-mode demo); landscape: one sky behind the whole screen
+    addBackdrop(this, 0, true, land ? { zoom: this.frame.zoom } : undefined);
     makeBanner(this);
     for (const [k, col] of Object.entries(POWER_COLORS)) makeCapsule(this, 'bk-cap-' + k, '#' + col.toString(16).padStart(6, '0'));
     this.danger = this.add.graphics().setDepth(2);
-    // the combo in a chip on the second HUD row, shown from x2
-    this.comboChip = hudChip(this, width / 2, HUD_ROW2_Y, { align: 'center', text: '', size: 16 }).setVisible(false);
+    // the combo in a chip on the second HUD row, shown from x2 (landscape: under the score, left panel)
+    this.comboChip = (land
+      ? hudChip(this, HUD_MARGIN, HUD_ROW2_Y, { text: '', size: 16 })
+      : hudChip(this, width / 2, HUD_ROW2_Y, { align: 'center', text: '', size: 16 })).setVisible(false);
     // timed power-ups: a letter and a draining bar in a chip each, bottom right under the paddle
+    // (landscape: at the foot of the right panel)
+    this.timerX = land ? sw - HUD_MARGIN : FIELD_R - 12;
+    const timerY = land ? sh - 40 : 1236;
     for (const k of ['wide', 'slow'] as Power[]) {
       const bar = this.add.graphics().setData('chipWidth', TIMER_W);
       const col = '#' + POWER_COLORS[k].toString(16).padStart(6, '0');
-      const chip = hudChip(this, FIELD_R - 12, 1236, { align: 'right', text: POWER_LETTER[k], size: 16, color: col, height: 36, items: [bar] }).setVisible(false);
+      const chip = hudChip(this, this.timerX, timerY, { align: 'right', text: POWER_LETTER[k], size: 16, color: col, height: 36, items: [bar] }).setVisible(false);
       this.timerChips.push({ chip, bar });
     }
 
@@ -68,16 +82,18 @@ export class PlayScene extends ArcadeScene {
     this.tweens.add({ targets: this.hint, alpha: 0.3, duration: 500, yoyo: true, repeat: -1 });
 
     this.controls = new Controls(this);
-    const follow = (p: Phaser.Input.Pointer) => { if (p.y > 130) this.targetX = p.x; };
+    // landscape: the pointer maps through the field's zoom into field units
+    const follow = (p: Phaser.Input.Pointer) => { const f = this.frame.toField(p); if (f.y > 130) this.targetX = f.x; };
     this.input.on('pointermove', follow);
     this.input.on('pointerdown', follow);
-    this.input.on('pointerup', (p: Phaser.Input.Pointer) => { if (p.y > 130) this.launchBalls(); });
+    this.input.on('pointerup', (p: Phaser.Input.Pointer) => { if (this.frame.toField(p).y > 130) this.launchBalls(); });
     // event-based too, so a quick tap of the key is never missed between frames
     for (const k of ['SPACE', 'UP', 'W', 'ENTER', 'Z']) this.input.keyboard?.on(`keydown-${k}`, () => this.launchBalls());
 
     this.updateHud();
     this.loadLevel();
-    showKeyHelp(this, { bottom: 150 });
+    // landscape: the keys at the foot of the left panel
+    showKeyHelp(this, land ? { x: side / 2, maxW: side - 40, bottom: 40 } : { bottom: 150 });
   }
 
   private updateHud(): void {
@@ -375,7 +391,7 @@ export class PlayScene extends ArcadeScene {
     const sp = Math.hypot(b.vx, b.vy);
     if (Math.abs(b.vy) < sp * 0.22) { b.vy = Math.sign(b.vy || -1) * sp * 0.22; b.vx = Math.sign(b.vx) * Math.sqrt(sp * sp - b.vy * b.vy); }
     // lost
-    if (b.y > this.scale.height + 30) {
+    if (b.y > FIELD_H + 30) {
       b.img.destroy(); b.glow.destroy();
       this.dangerFlash = Math.max(this.dangerFlash, 0.6);
       this.balls.splice(this.balls.indexOf(b), 1);
@@ -421,7 +437,7 @@ export class PlayScene extends ArcadeScene {
   /** Remaining time of the timed power-ups, bottom right: a chip each with a draining bar. */
   private drawTimers(): void {
     const list: [Power, number, number][] = [['wide', this.wideT, 12], ['slow', this.slowT, 10]];
-    let x = FIELD_R - 12;
+    let x = this.timerX;
     list.forEach(([k, v, max], i) => {
       const { chip, bar } = this.timerChips[i];
       if (v <= 0) { chip.setVisible(false); return; }

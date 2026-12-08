@@ -2,7 +2,7 @@
 slug: bomb-maze
 title: { en: Bomb Maze, tr: Bomba Labirenti }
 engine: phaser
-orientation: portrait
+orientation: adaptive
 structure: levels
 modes: [solo]
 win: none
@@ -38,34 +38,34 @@ Over many rounds: a higher best score.
 
 - **Touch:** the house floating stick on the left half walks (via `StickDir`, with dead zone and axis
   lock); the round bomb button on the right (the house `bomb` icon through `buttonIcons`, no word; 70%
-  opaque at rest, solid while held) drops a bomb (`PlayScene.ts:81-83`). A "Touch and drag: walk"
-  hint sits near the stick (`PlayScene.ts:85-88`).
+  opaque at rest, solid while held) drops a bomb (`PlayScene.ts:90-92`; in landscape the stick still floats on the screen's left half and the button sits at the foot of the right panel, both in screen pixels). A "Touch and drag: walk"
+  hint sits near the stick (`PlayScene.ts:94-98`; landscape: at the foot of the left panel).
 - **Keyboard:** arrow keys or W A S D walk; Space, Z or Enter drops a bomb; Esc or P pauses. The keys
   are listed as key caps (`keyHelp`, `main.ts:37-41`) in the menu's HOW TO PLAY card and the pause
   strip, and shown once along the bottom at the first round on a desktop (`showKeyHelp`,
-  `PlayScene.ts:90`).
+  `PlayScene.ts:101`; landscape: at the foot of the left panel).
 - **Gamepad:** the house mapping (stick / d-pad walk, A bombs, Start pauses).
 
 ## Rules and mechanics
 
 - **Arena:** 13 × 15 cells of 52 px (`view.ts:10-11`, `art.ts:3`). The border and every
   even/even cell are indestructible pillars. Other cells are crates with probability
-  `min(0.78, 0.6 + 0.03 × level)` (`PlayScene.ts:119`), except the spawn cells and their four
+  `min(0.78, 0.6 + 0.03 × level)` (`PlayScene.ts:130`), except the spawn cells and their four
   neighbours.
 - **Player:** starts at cell (1,1) as the character chosen on ayvago.com. Grid movement, can reverse
-  mid-step. Starts with 1 bomb, range 2 and speed 3.6 cells/s (`PlayScene.ts:58-60`).
+  mid-step. Starts with 1 bomb, range 2 and speed 3.6 cells/s (`PlayScene.ts:59-61`).
   1.5 s invulnerability at level start, 2.5 s after a respawn.
 - **Bombs:** fuse 2.3 s, flame lasts 0.5 s (`view.ts:14-15`). The blast runs in four directions
   up to the range, stopped by pillars, by the first crate (which breaks) and by another bomb (which
   detonates at once: chain reaction). Bombs block movement for everyone. A blast also destroys any
   power-up lying in its path. The last 0.7 s the bomb flashes red.
 - **Power-ups:** each broken crate drops one with chance 0.32, weighted range 2 : bomb 2 : speed 1
-  (`PlayScene.ts:308-309`). RANGE+ (+1, max 7), BOMB+ (+1, max 6), SPEED+ (+0.5 cells/s, max 6.1)
-  (`PlayScene.ts:232-234`). They persist for the whole run, also across lost lives and levels.
+  (`PlayScene.ts:344-345`). RANGE+ (+1, max 7), BOMB+ (+1, max 6), SPEED+ (+0.5 cells/s, max 6.1)
+  (`PlayScene.ts:268-270`). They persist for the whole run, also across lost lives and levels.
 - **Bots:** the other platform characters, one per spawn corner/side. Count `min(6, 1 + level)`.
   Per level: speed `min(4.6, 2.5 + 0.25 × (level − 1))`, range `min(4, 1 + ceil(level / 2))`,
-  bombs `min(3, 1 + floor((level − 1) / 2))` (`PlayScene.ts:137-142`). They wait 1.2 s at the start.
-- **Bot AI** (`PlayScene.ts:335-378`, with the danger map, blast shapes and search in `brain.ts`): a danger map that predicts every blast including chains.
+  bombs `min(3, 1 + floor((level − 1) / 2))` (`PlayScene.ts:148-153`). They wait 1.2 s at the start.
+- **Bot AI** (`PlayScene.ts:371-414`, with the danger map, blast shapes and search in `brain.ts`): a danger map that predicts every blast including chains.
   Each think tick (`max(0.04, 0.42 − 0.06 × (level − 1))` s, jittered) a bot (1) flees any cell
   in a blast, (2) drops a bomb if the player is in its line (chance `min(0.95, 0.45 + 0.1 × level)`)
   or a crate is adjacent (40%), but only when an escape route exists, (3) hunts the player
@@ -77,10 +77,10 @@ Over many rounds: a higher best score.
 ## How a round ends
 
 - **Loss:** the player is hit by flame with no lives left: `endGame({ title: t('gameOver'), delay: 1300 })`
-  at `games/bomb-maze/PlayScene.ts:395`. No `win`, so `win = false`; the result screen shows
+  at `games/bomb-maze/PlayScene.ts:431`. No `win`, so `win = false`; the result screen shows
   "GAME OVER" / "OYUN BİTTİ".
-- **Win:** none. Clearing a level (`PlayScene.ts:402`, `PlayScene.ts:418` → `levelClear()` at
-  `PlayScene.ts:421`) shows "LEVEL CLEAR!" and builds the next level after 2.2 s. The levels never
+- **Win:** none. Clearing a level (`PlayScene.ts:438`, `PlayScene.ts:454` → `levelClear()` at
+  `PlayScene.ts:457`) shows "LEVEL CLEAR!" and builds the next level after 2.2 s. The levels never
   run out, so the game is endless and the result screen never gets `win: true`.
 - **Other:** quitting from the pause menu returns to the menu without a result screen.
 
@@ -97,11 +97,11 @@ counterweight. No menu difficulty option, no saved progress between runs.
 
 ## Scoring and records
 
-- Crate broken by the player's bomb: 10 (`PlayScene.ts:307`).
-- Power-up collected: 25 (`PlayScene.ts:239`).
-- Bot killed by flame whose last owner on that cell is the player: 200 × level (`PlayScene.ts:400`).
+- Crate broken by the player's bomb: 10 (`PlayScene.ts:343`).
+- Power-up collected: 25 (`PlayScene.ts:275`).
+- Bot killed by flame whose last owner on that cell is the player: 200 × level (`PlayScene.ts:436`).
   Bots blown up by bots score nothing.
-- Level cleared: 500 × level (`PlayScene.ts:423`).
+- Level cleared: 500 × level (`PlayScene.ts:459`).
 
 The running total is the round's score, higher is better, sent in GHA_END and kept as the best.
 
@@ -124,9 +124,8 @@ With three lives and a lethal own-bomb rule, a typical player reaches level 3–
 
 ## Presentation
 
-2D top-down, modern style, portrait 720 × 1280 (fixed: a real-time action game whose 13 × 15
-maze fills the tall frame, with the touch stick and bomb button in the band under it; in landscape
-the maze would have to shrink under the HUD rows). Kenney platformer tiles (grey brick pillars,
+2D top-down, modern style, adaptive: portrait 720 × 1280 on phones, landscape 1280 × 720 on
+desktops and tablets (see Orientation below). Kenney platformer tiles (grey brick pillars,
 double crate, bomb) and the platform characters (front, walk, hit poses) for the player and the
 bots; a yellow triangle marks the player. Juice: crate pop-in, fuse sparks, flame tiles, bursts,
 screen shake and red flash on death, chip pulse on pickups. Audio: Kenney impact sounds, Junkala
@@ -145,6 +144,21 @@ explosions, power-up, death scream and fanfare.
   rival in place of the player. It opens mid-round (about half the crates gone, power-ups lying
   about) and deals a new maze quietly when one bomber is left (or after 70 s). No sound, score or
   platform calls; it sits under the menu's vignette and stops with the menu.
+- **Orientation** (1.2): adaptive. The maze never changes in game units (13 × 15 cells of 52, the
+  same speeds, fuses, blast reach and bot timing), so the play is identical in both shapes.
+  - *Portrait (phones):* the field is the screen, exactly as before 1.2: two HUD rows above the
+    maze, the stick and the bomb button in the band under it.
+  - *Landscape (desktops and tablets):* the main camera frames the maze with its dark rim and a
+    band above it for the top HUD row (`MAZE_REGION`, `view.ts`; 700 × 898 field units) at 0.8 in
+    the middle of the screen (`frame.ts`, `FieldFrame`), and a second camera draws the screen-fixed
+    HUD on top: score, level and hearts on the top row as before, the power-up chips under the
+    score in the left panel and the BOTS chip under the hearts in the right one; the stick, the
+    bomb button, the walk hint and the keys sit in the side panels. Behind the screen the arena
+    (`paintArena`, `view.ts`): the dark slab with a faint grid of big floor tiles and a warm glow
+    under the maze. The LEVEL / LEVEL CLEAR! banners and the popups keep their portrait screen size
+    (scaled against the zoom or drawn on the screen camera).
+  - *Menu:* the attract mode is framed the same way by a camera of its own (`menuFieldCamera`,
+    `frame.ts`) with the arena round it; in portrait it is unchanged.
 
 ## Open questions and issues
 

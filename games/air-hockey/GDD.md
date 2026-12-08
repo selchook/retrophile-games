@@ -2,7 +2,7 @@
 slug: air-hockey
 title: { en: Air Hockey, tr: Hava Hokeyi }
 engine: phaser
-orientation: portrait
+orientation: adaptive
 structure: match
 modes: [vs-ai, online-2p]
 win: Score 7 goals before the opponent does.
@@ -18,7 +18,7 @@ issues: 0
 
 ## Pitch
 
-A glossy neon air-hockey table in portrait. You defend the bottom goal with a mallet, the CPU (or a
+A glossy neon air-hockey table, standing tall (portrait on phones, framed in landscape on desktops and tablets). You defend the bottom goal with a mallet, the CPU (or a
 friend online) defends the top one; the puck glides almost without friction and bounces hard off the
 rails. First to 7 goals wins, and the CPU gets smarter every time you score.
 
@@ -38,31 +38,34 @@ stronger CPU, hard shots and bank shots pay more). Over many rounds: a higher be
 
 - **Touch:** put a finger anywhere on the table and drag; the mallet follows the finger directly
   (capped at 6000 px/s only for the first jump) and stops at the centre line. The top-right corner
-  (120 x 120 px) is left for the pause button in solo (`PlayScene.ts:214`).
+  (120 x 120 px) is left for the pause button in solo (`PlayScene.ts:223`). In landscape the finger
+  maps through the table's zoom into table units (`frame.ts`, `toField`; `PlayScene.ts:225`), so
+  the mallet still sits under it; a finger beside the table drags the mallet along its rail.
 - **Keyboard:** arrow keys or WASD, top speed 1050 px/s with 12000 px/s² acceleration
-  (`PlayScene.ts:23`). Esc or P pauses (solo only). On desktop the keys are listed as key caps in
+  (`PlayScene.ts:25`). Esc or P pauses (solo only). On desktop the keys are listed as key caps in
   the menu's HOW TO PLAY card and along the bottom of the pause screen (`keyHelp`, `main.ts:39-42`),
-  and once along the bottom of the table when the first match starts (`showKeyHelp`, `PlayScene.ts:187`).
+  and once along the bottom of the table when the first match starts (`showKeyHelp`, `PlayScene.ts:196`;
+  in landscape at the foot of the right panel).
 - **Gamepad:** the house mapping (left stick / d-pad act as arrow keys).
 
 ## Rules and mechanics
 
 - **Table** (`table.ts:5-11`): 720 x 1280, play area x 40–680, y 140–1236, goal mouth x 240–480,
   puck radius 28, mallet radius 46 (64 when big). Each mallet stays in its own half.
-- **Puck physics** (`PlayScene.ts:13-21`): speed cap 2100 px/s, air drag 0.32 per second
+- **Puck physics** (`PlayScene.ts:15-23`): speed cap 2100 px/s, air drag 0.32 per second
   (exponential), rail restitution 0.9, mallet restitution 0.88 on top of the mallet's own velocity,
   every touch sends the puck away at at least 240 px/s. Movement is sub-stepped at 9 px. A dead puck
-  on the centre line creeps to one side so play never stalls (`PlayScene.ts:836`).
-- **CPU AI** (`PlayScene.ts:435-602`): skill s runs 0 at level 1 to 1 at level 7. It decides every
+  on the centre line creeps to one side so play never stalls (`PlayScene.ts:850`).
+- **CPU AI** (`PlayScene.ts:449-616`): skill s runs 0 at level 1 to 1 at level 7. It decides every
   0.24–0.08 s, aims with 72–8 px noise and moves at 540–1850 px/s. It sometimes hesitates (more at low
   levels), plays goalie reading bank paths off the rails, counter-shoots saves back at your goal,
   punches through blocks, sweeps pucks pinned against its back rail and attacks the side of the goal
   your mallet leaves open, or banks it when you stand in the straight line.
-- **CPU level** (`PlayScene.ts:381`): `1 + your goals + floor(CPU goals / 3)`, capped at 7. The HUD
+- **CPU level** (`PlayScene.ts:395`): `1 + your goals + floor(CPU goals / 3)`, capped at 7. The HUD
   centre chip shows LEVEL n (MATCH POINT once either side has 6).
-- **Easy** (`PlayScene.ts:33-36`): skill tops out at 0.45 of the ramp (between levels 3 and 4),
+- **Easy** (`PlayScene.ts:35-38`): skill tops out at 0.45 of the ramp (between levels 3 and 4),
   reactions 50% later, 60% more aim noise, 80% speed.
-- **Power-ups** (solo only, `PlayScene.ts:43`, `:914-981`): none before the first goal. The first
+- **Power-ups** (solo only, `PlayScene.ts:45`, `:928-995`): none before the first goal. The first
   appears 9–14 s into live play, later ones every 13–20 s, and only while no power is running. One
   appears at a random clear spot within 150 px of the centre line and lasts 8 s. A puck touching it
   gives it to whoever touched the puck last (if nobody had, the half it sits in):
@@ -73,14 +76,14 @@ stronger CPU, hard shots and bank shots pay more). Over many rounds: a higher be
     until the next goal.
   All powers are cleared on a goal.
 - **Saves:** stopping a CPU shot faster than 750 px/s within 280 px of your goal line scores SAVE +15
-  (`PlayScene.ts:672`).
+  (`PlayScene.ts:686`).
 
 ## How a round ends
 
-The only end path is `finish()` (`PlayScene.ts:424-432`), called when either side reaches 7 goals:
-from `scored()` (`PlayScene.ts:386`, solo and host) and from the guest's snapshot handler
-(`PlayScene.ts:1201`). It waits 1.9 s for the last goal to play out, then calls
-`endGame({ win, title })` at `PlayScene.ts:431`.
+The only end path is `finish()` (`PlayScene.ts:438-446`), called when either side reaches 7 goals:
+from `scored()` (`PlayScene.ts:400`, solo and host) and from the guest's snapshot handler
+(`PlayScene.ts:1215`). It waits 1.9 s for the last goal to play out, then calls
+`endGame({ win, title })` at `PlayScene.ts:445`.
 
 - **Win:** you reach 7 goals first. `win: true`. Solo: default title YOU WIN!; online: YOU WIN!.
   Solo adds 1000 + 150 x (7 − CPU goals) before the result screen.
@@ -102,7 +105,7 @@ Nothing is saved between matches except the best score.
 
 ## Scoring and records
 
-Solo (`PlayScene.ts:372-377`, `:426`):
+Solo (`PlayScene.ts:386-391`, `:440`):
 
 - Goal: 100 + 25 x (CPU level − 1).
 - Power bonus: (puck speed − 700) / 10 on top of the goal (POWER SHOT +n callout above 15).
@@ -111,7 +114,7 @@ Solo (`PlayScene.ts:372-377`, `:426`):
 - Win: +1000 + 150 for every goal the CPU is short of 7.
 
 The round's score (higher is better) goes to GHA_END and the local best; a lost match still reports
-the points earned. Online the score is set to your goal count (`PlayScene.ts:383`) and online results
+the points earned. Online the score is set to your goal count (`PlayScene.ts:397`) and online results
 stay off the leaderboards.
 
 ## Modes
@@ -129,13 +132,25 @@ One table, drawn in code (`table.ts`). Three power-up kinds. No levels or maps.
 ## Session length
 
 About 3–5 minutes: a match is 7 to 13 goals; a rally against the drag-slowed puck lasts roughly
-10–20 s, and every goal adds about 1.95 s of goal show plus a 1.14 s countdown (`PlayScene.ts:38-41`).
+10–20 s, and every goal adds about 1.95 s of goal show plus a 1.14 s countdown (`PlayScene.ts:40-43`).
 
 ## Presentation
 
-Portrait only (720 x 1280): the table, the puck's speeds, the AI's reach and the goal timing are
-tuned for a long table with a goal at each short end; a landscape table would change the rally
-lengths and the difficulty, so the game keeps its fixed orientation.
+Adaptive (`game.json` `orientation: adaptive`). The table is the same 720 x 1280 field in both
+shapes, so its size, the puck's speeds, the AI and the goal timing do not change:
+
+- **Portrait (phones):** exactly as before: the table fills the 720 x 1280 screen, the scoreboard
+  and the solo score chip ride in the band above the top rail.
+- **Landscape (desktops, tablets):** `FieldFrame` (`frame.ts`) zooms the main camera to ~0.605 and
+  centres the table's region x 0–720, y 90–1280 (`sides.ts`, `FIELD_REGION`: the rails and both goal
+  pockets, without the empty portrait HUD band) in the middle of the 1280 x 720 screen; a second,
+  unzoomed camera draws everything fixed to the screen (HUD chips, pause button, key help, flashes).
+  The panels beside the table are the arena floor (`sides.ts`, `paintSides`: the table's own night-blue
+  backdrop and violet halo continued outwards, faint air holes, the pink centre line running out of
+  the table, and a ring in each player's colour level with their half). The scoreboard (scaled to the
+  panel) and the score head the left panel (`PlayScene.ts:248-257`). Goal banners, the countdown
+  and the callouts stay on the table, so they scale with it. The online guest's mirrored view
+  is unchanged; only the framing differs.
 
 **Menu** (`theme.ts`, `HOCKEY_THEME`): Audiowide, an arcade air table under neon. The buttons are
 pieces of the table (a violet rail frame round an inset of lacquered surface with air holes, PLAY
@@ -146,7 +161,8 @@ and a red mallet smashing the gold puck off the centre ring stands behind the go
 and result screens wear the same card and buttons. **Live backdrop** (`demo.ts`, `attractTable`):
 two bots rally on the real table (the Play scene's table texture, puck, mallets, trail and sparks,
 at the Play scene's place, with its puck physics constants), opening mid-rally; goals reset to a
-serve on the conceding side. It never touches the score, the best, the platform or the sound, sits
+serve on the conceding side. In landscape the backdrop's table sits in one container framed exactly
+like the Play scene's (`frame.ts`, `menuField`), on the same arena floor without the rings. It never touches the score, the best, the platform or the sound, sits
 at depth -100 under the theme's vignette and stops with the menu.
 
 **Play:** 2D, modern style, all art drawn in code (neon table, glowing puck with a particle trail, mallets in

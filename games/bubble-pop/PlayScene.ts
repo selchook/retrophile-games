@@ -1,9 +1,10 @@
 import Phaser from 'phaser';
-import { ArcadeScene, Controls, burst, shake, flash, popup, txt, t, rng, hudChip, HudChip, showKeyHelp } from '@core';
+import { ArcadeScene, Controls, burst, shake, flash, popup, txt, t, rng, hudChip, HudChip, showKeyHelp, TouchFace, touchScreen } from '@core';
 import {
-  TINTS, R, D, TOP, MAXR, SHOOT_X, SHOOT_Y, SPEED, LEFT, RIGHT, HOLD_X, HOLD_Y, AMMO_X, AIM_MIN, AIM_MAX,
-  Field, BoardFrame, Launcher, type Cell,
+  TINTS, R, D, TOP, MAXR, SHOOT_X, SHOOT_Y, SPEED, LEFT, RIGHT, HOLD_X, HOLD_Y, AMMO_X, AIM_MIN, AIM_MAX, FIELD_REGION,
+  Field, BoardFrame, Launcher, paintBooth, type Cell,
 } from './board';
+import { FieldFrame } from './frame';
 
 export class PlayScene extends ArcadeScene {
   private controls!: Controls;
@@ -28,24 +29,43 @@ export class PlayScene extends ArcadeScene {
   private ammo!: Phaser.GameObjects.Container;
   private ammoChip!: HudChip;
   private busy = false;
+  /** Landscape: the board framed in the middle of the screen, the HUD beside it (frame.ts). */
+  private view!: FieldFrame;
+  /** Landscape on a touch screen: a swap button beside the board (the holder still swaps too). */
+  private swapBtn: TouchFace | null = null;
 
   createGame(): void {
     this.field = new Field(this);
     this.level = 1; this.misses = 0; this.aim = -Math.PI / 2;
     this.aiming = false; this.ball = null; this.busy = false; this.shotDots = [];
 
+    // adaptive: portrait shows the 720 × 1280 field as the screen; landscape frames the whole field
+    // in the middle at 0.5625 (frame.ts), the level badge in its own top band as in portrait, and
+    // paints the booth behind the screen
+    this.view = new FieldFrame(this, FIELD_REGION);
+    this.view.backdrop('bp-booth', paintBooth);
     this.frame = new BoardFrame(this);
     this.buildLauncher();
 
     this.controls = new Controls(this);
+    this.swapBtn = null;
+    if (this.view.land && touchScreen(this)) {
+      // left panel, level with the holder
+      const at = this.view.toScreen(HOLD_X, HOLD_Y);
+      this.swapBtn = new TouchFace(this, this.view.screen.x / 2, at.y - 40, { icon: 'swap', radius: 62 });
+    }
+    // landscape: the pointer maps through the field's zoom into field units
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
       if (this.isOver) return;
-      if (Phaser.Math.Distance.Between(p.x, p.y, HOLD_X, HOLD_Y) < 64) { this.swap(); return; }
-      if (p.y < SHOOT_Y - 30) { this.aiming = true; this.setAimTo(p.x, p.y); }
+      if (this.swapBtn?.contains(p.x, p.y)) { this.swapBtn.setHeld(true); this.swap(); return; }
+      const f = this.view.toField(p);
+      if (Phaser.Math.Distance.Between(f.x, f.y, HOLD_X, HOLD_Y) < 64) { this.swap(); return; }
+      if (f.y < SHOOT_Y - 30) { this.aiming = true; this.setAimTo(f.x, f.y); }
     });
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
-      if (this.aiming && p.isDown) this.setAimTo(p.x, p.y);
+      if (this.aiming && p.isDown) { const f = this.view.toField(p); this.setAimTo(f.x, f.y); }
     });
+    this.input.on('pointerup', () => this.swapBtn?.setHeld(false));
     this.input.on('pointerup', () => {
       if (this.aiming) { this.aiming = false; this.fire(); }
     });
@@ -53,7 +73,9 @@ export class PlayScene extends ArcadeScene {
     this.upReady = true;
     this.startLevel();
     // the keyboard controls, once per desktop browser, over the field above the cannon
-    showKeyHelp(this, { bottom: 300 });
+    // (landscape: at the foot of the left panel)
+    const side = this.view.screen.x;
+    showKeyHelp(this, this.view.land ? { x: side / 2, maxW: side - 40, bottom: 40 } : { bottom: 300 });
   }
 
   /** The board background and accents for this level (board.ts). */
@@ -61,14 +83,57 @@ export class PlayScene extends ArcadeScene {
     this.frame.setStage(level);
   }
 
-  /** The cannon (board.ts) and its readouts: NEXT under the holder, the SHOTS chip right of the cannon. */
+  /**
+   * The cannon (board.ts) and its readouts: NEXT under the holder, the SHOTS chip right of the
+   * cannon. Landscape: NEXT keeps its screen size under the holder (scaled up against the zoom),
+   * and the SHOTS chip with its caption sits in the right panel, level with the cannon.
+   */
   private buildLauncher(): void {
     this.launcher = new Launcher(this);
-    txt(this, HOLD_X, HOLD_Y + 58, t('next'), { title: true, size: 13, color: '#3ee6ff' }).setDepth(6);
-    txt(this, AMMO_X + 75, HOLD_Y + 58, t('shots'), { title: true, size: 13, color: '#ffd23f' }).setDepth(6);
+    const v = this.view;
+    txt(this, HOLD_X, HOLD_Y + 58, t('next'), { title: true, size: 13, color: '#3ee6ff' }).setDepth(6).setScale(1 / v.zoom);
     // the shots left before the next row drops: a readout, so the bullets sit in a HUD chip
     this.ammo = this.add.container(0, 0);
-    this.ammoChip = hudChip(this, AMMO_X + 75, HOLD_Y + 4, { align: 'center', height: 54, minWidth: 120, depth: 6, items: [this.ammo] });
+    if (v.land) {
+      const x = v.screen.x + v.screen.w + v.screen.x / 2, y = v.toScreen(0, HOLD_Y).y - 40;
+      txt(this, x, y + 54, t('shots'), { title: true, size: 15, color: '#ffd23f' }).setDepth(6).setScrollFactor(0);
+      this.ammoChip = hudChip(this, x, y, { align: 'center', height: 54, minWidth: 120, depth: 6, items: [this.ammo] });
+    } else {
+      txt(this, AMMO_X + 75, HOLD_Y + 58, t('shots'), { title: true, size: 13, color: '#ffd23f' }).setDepth(6);
+      this.ammoChip = hudChip(this, AMMO_X + 75, HOLD_Y + 4, { align: 'center', height: 54, minWidth: 120, depth: 6, items: [this.ammo] });
+    }
+  }
+
+  /**
+   * The core's floating popup at a board point. Landscape: drawn on the screen camera over that
+   * point at its portrait size (text on the board would shrink with the zoom).
+   */
+  private popAt(x: number, y: number, s: string, color = '#ffd23f', size = 28): void {
+    if (!this.view.land) { popup(this, x, y, s, color, size); return; }
+    const p = this.view.toScreen(x, y);
+    const mark = this.children.list.length;
+    popup(this, p.x, p.y, s, color, size);
+    for (const o of this.children.list.slice(mark)) (o as Phaser.GameObjects.Text).setScrollFactor?.(0);
+  }
+
+  addScore(n: number, x?: number, y?: number): void {
+    if (x === undefined || y === undefined || !this.view?.land) { super.addScore(n, x, y); return; }
+    if (this.isOver) return;
+    super.addScore(n);
+    if (n !== 0) this.popAt(x, y, (n > 0 ? '+' : '') + n);
+  }
+
+  /** A banner on the board: in landscape it keeps its screen size (scaled up against the zoom). */
+  private onBoard<T extends Phaser.GameObjects.Text>(o: T): T {
+    if (this.view.land) o.setScale(o.scaleX / this.view.zoom);
+    return o;
+  }
+
+  /** The level's flash over the board (the core's flash covers the whole screen in landscape). */
+  private flashBoard(color: number): void {
+    if (!this.view.land) { flash(this, color, 200); return; }
+    const r = this.add.rectangle(LEFT, TOP, RIGHT - LEFT, SHOOT_Y + 86 - TOP, color, 0.45).setOrigin(0).setDepth(9000);
+    this.tweens.add({ targets: r, alpha: 0, duration: 200, onComplete: () => r.destroy() });
   }
 
   private get curImg(): Phaser.GameObjects.Image { return this.launcher.curImg; }
@@ -332,7 +397,7 @@ export class PlayScene extends ArcadeScene {
     for (let r = 0; r < this.grid.length; r++) if (this.grid[r].some(Boolean)) lowest = r;
     if (lowest >= MAXR - 2 && lowest < MAXR) this.sfx('danger', { volume: 0.4, delay: 0.3 });
     shake(this, 0.012, 200);
-    popup(this, 360, TOP + 300, t('newRow'), '#ec3013', 26);
+    this.popAt(360, TOP + 300, t('newRow'), '#ec3013', 26);
     for (let r = MAXR; r < this.grid.length; r++) if (this.grid[r].some(Boolean)) { this.time.delayedCall(260, () => this.lose()); return; }
   }
 
@@ -341,10 +406,10 @@ export class PlayScene extends ArcadeScene {
     const bonus = 500 * this.level;
     this.addScore(bonus);
     this.sfx('level', { volume: 0.75, exact: true });
-    flash(this, 0x5dff7a, 200);
+    this.flashBoard(0x5dff7a);
     const msg = txt(this, 360, 560, t('clear'), { title: true, size: 40, color: '#5dff7a' }).setDepth(50).setScale(0);
-    const sub = txt(this, 360, 630, `+${bonus}`, { title: true, size: 30, color: '#ffd23f' }).setDepth(50);
-    this.tweens.add({ targets: msg, scale: 1, duration: 400, ease: 'Back.easeOut' });
+    const sub = this.onBoard(txt(this, 360, 630, `+${bonus}`, { title: true, size: 30, color: '#ffd23f' }).setDepth(50));
+    this.tweens.add({ targets: msg, scale: this.view.land ? Math.min(1 / this.view.zoom, 640 / Math.max(1, msg.width)) : 1, duration: 400, ease: 'Back.easeOut' });
     for (let i = 0; i < 6; i++) this.time.delayedCall(i * 150, () => burst(this, rng.int(100, 620), rng.int(300, 800), TINTS, 24, 380));
     this.time.delayedCall(1700, () => {
       msg.destroy(); sub.destroy();
@@ -359,7 +424,7 @@ export class PlayScene extends ArcadeScene {
     if (this.isOver) return;
     this.sfx('lose', { volume: 0.65 });
     shake(this, 0.025, 400);
-    flash(this, 0xec3013, 200);
+    this.flashBoard(0xec3013);
     for (const row of this.grid) for (const cell of row) if (cell) this.tweens.add({ targets: cell.img, alpha: 0.35, duration: 400 });
     this.endGame({ delay: 900 });
   }

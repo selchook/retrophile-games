@@ -31,8 +31,8 @@
       "tr": "← → ya da A / D topu çevirir, Boşluk, Enter, Z ya da ↑ ateşler, X ya da Shift yüklü balonla sıradakini değiştirir. Esc ya da P duraklatır."
     },
     "touch": {
-      "en": "Touch the board above the cannon and drag to aim; lift your finger to fire. Tap the next bubble to the left of the cannon to swap.",
-      "tr": "Topun üstünde tahtaya dokun ve sürükleyerek nişan al; parmağını kaldırınca balon fırlar. Değiştirmek için topun solundaki sıradaki balona dokun."
+      "en": "Touch the board above the cannon and drag to aim; lift your finger to fire. Tap the next bubble to the left of the cannon to swap; on a tablet held sideways the swap button beside the board does it too.",
+      "tr": "Topun üstünde tahtaya dokun ve sürükleyerek nişan al; parmağını kaldırınca balon fırlar. Değiştirmek için topun solundaki sıradaki balona dokun; yan tutulan tablette tahtanın yanındaki değiştirme düğmesi de aynı işi görür."
     }
   },
   "tips": [
@@ -102,8 +102,8 @@
         "tr": "Telefonda oynanıyor mu?"
       },
       "a": {
-        "en": "Yes. It is laid out for a phone held upright: drag above the cannon to aim and let go to shoot.",
-        "tr": "Evet. Dik tutulan telefona göre tasarlandı: topun üstünde sürükleyerek nişan alır, bırakınca atarsın."
+        "en": "Yes. On a phone it fills the screen held upright: drag above the cannon to aim and let go to shoot. On computers and tablets the same board stands in the middle of a wide screen, with the score and the bullets beside it.",
+        "tr": "Evet. Telefonda dik tutulan ekranı doldurur: topun üstünde sürükleyerek nişan alır, bırakınca atarsın. Bilgisayarda ve tablette aynı tahta geniş ekranın ortasında durur, puan ve mermiler de yanında görünür."
       }
     }
   ]

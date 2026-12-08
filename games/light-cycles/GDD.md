@@ -2,7 +2,7 @@
 slug: light-cycles
 title: { en: Light Cycles, tr: Işık Motorları }
 engine: phaser
-orientation: portrait
+orientation: adaptive
 structure: levels
 modes: [vs-ai, online-2p]
 win: Solo, beat all five rivals in first-to-three matches (CHAMPION!); online, win three rounds first.
@@ -37,13 +37,16 @@ champion; online, duel a friend.
 
 ## Controls
 
-- **Keyboard** (`games/light-cycles/PlayScene.ts:95`): arrows or W A S D point the cycle up, right,
+- **Keyboard** (`games/light-cycles/PlayScene.ts:106`): arrows or W A S D point the cycle up, right,
   down or left on screen; Z or Q turns left and X or E turns right relative to the rider. Reversing
   is ignored. Esc or P pauses solo; online has no pause. Desktop shows the keys as key caps
   (`keyHelp` in `main.ts`): in the menu's HOW TO PLAY card, along the bottom of the pause screen and
-  once over the first round (`showKeyHelp`); touch screens get a one-line hint under the arena.
+  once over the first round (`showKeyHelp`; in landscape at the foot of the right panel); touch
+  screens get a one-line hint under the arena.
 - **Touch:** the core floating stick anywhere on the screen (`Controls` with `joystick: true` and
-  `StickDir`); every new direction pushed becomes the next turn.
+  `StickDir`); every new direction pushed becomes the next turn. The stick is fixed to the screen,
+  so in landscape it works anywhere too, the side panels included (a tablet's thumbs stay off the
+  arena).
 - Turns queue up to three ahead (`Arena.turn`, `arena.ts:52`).
 
 ## Rules and mechanics
@@ -53,7 +56,7 @@ champion; online, duel a friend.
 - **Movement:** one cell per tick for both cycles; a cycle crashes when its next cell is a wall, an
   obstacle or any trail (its own included). If both enter the same cell, both crash
   (`Arena.step`, `arena.ts:61`). Both crashing on one tick scores nobody.
-- **Speed** (cells/s, `speedFor`, `PlayScene.ts:195`):
+- **Speed** (cells/s, `speedFor`, `PlayScene.ts:206`):
   - Normal: `min(18, 9 + 0.7 × rival + 1.2 × (round − 1))` (rival 0–4);
   - Easy: `min(14, 8 + 0.4 × rival + 0.6 × (round − 1))`;
   - online: `min(18, 10 + 1.2 × (round − 1))`.
@@ -67,25 +70,25 @@ champion; online, duel a friend.
   - level 3 (Cutter): roomy moves only, then the best territory (Voronoi) balance;
   - level 4 (Ghost): as Cutter, and once the riders are sealed apart it fills its own area tightly
     with a one-step look-ahead.
-- **Easy** (`TUNING.easy`, `PlayScene.ts:17`): brain level `floor(rival × 0.5)` (0, 0, 1, 1, 2), and on
+- **Easy** (`TUNING.easy`, `PlayScene.ts:19`): brain level `floor(rival × 0.5)` (0, 0, 1, 1, 2), and on
   6 % of ticks the rival does not think at all and rides straight on. Easy runs stay off the
   leaderboard.
 - **Online:** the host runs the simulation and sends a state snapshot every tick; the guest sends
   only its turns and sees the field turned 180°, so both players start at the bottom of their screen
-  (`setupNet`, `PlayScene.ts:137`).
+  (`setupNet`, `PlayScene.ts:148`).
 
 ## How a round ends
 
-A round ends at the first crash (`hostTick`, `PlayScene.ts:306`); the match ends at three round wins
-(`roundOver`, `PlayScene.ts:325`); `matchOver` (`PlayScene.ts:371`) ends the game:
+A round ends at the first crash (`hostTick`, `PlayScene.ts:317`); the match ends at three round wins
+(`roundOver`, `PlayScene.ts:336`); `matchOver` (`PlayScene.ts:382`) ends the game:
 
 - **Solo, win:** the fifth match (Ghost) won: `this.endGame({ win: true, title: t('champion'),
-  delay: 1600 })` at `games/light-cycles/PlayScene.ts:385` ("CHAMPION!" / "ŞAMPİYON!"). Reachable
+  delay: 1600 })` at `games/light-cycles/PlayScene.ts:396` ("CHAMPION!" / "ŞAMPİYON!"). Reachable
   after 15 won rounds without losing a match.
-- **Solo, loss:** any match lost: `this.endGame({ delay: 1400 })` at `PlayScene.ts:381` (no `win`, no
+- **Solo, loss:** any match lost: `this.endGame({ delay: 1400 })` at `PlayScene.ts:392` (no `win`, no
   title: "GAME OVER" / "OYUN BİTTİ").
 - **Online, win / loss:** `this.endGame({ win: won, title: won ? t('youWin') : t('youLose'),
-  delay: 1400 })` at `PlayScene.ts:378`.
+  delay: 1400 })` at `PlayScene.ts:389`.
 - **Online, opponent left:** the core ends the match as a win: `endGame({ win: true, title:
   t('peerLeft') })` at `src/core/ArcadeScene.ts:95`.
 - **Ads:** no `ads` block in `games/light-cycles/main.ts`, so no continue and no 2× reward.
@@ -101,9 +104,9 @@ A round ends at the first crash (`hostTick`, `PlayScene.ts:306`); the match ends
 
 ## Scoring and records
 
-- Solo (`PlayScene.ts:315`, `:334`, `:383`): every 50 ticks survived +5 × (rival number 1–5); a won
+- Solo (`PlayScene.ts:326`, `:345`, `:394`): every 50 ticks survived +5 × (rival number 1–5); a won
   round +100 × rival number + the ticks ridden that round; a won match +500 × rival number.
-- Online: the score is set to 100 × rounds won (300 for the winner) (`PlayScene.ts:375`).
+- Online: the score is set to 100 × rounds won (300 for the winner) (`PlayScene.ts:386`).
 - Higher is better; the solo total goes to GHA_END and the best.
 
 ## Modes
@@ -125,16 +128,25 @@ rivals (2–5 minutes); a full champion run takes 6–8 minutes.
 
 ## Presentation
 
-2D, retro-genre neon look in a fixed portrait (720×1280). Grid, trails (render textures with glow
+2D, retro-genre neon look, adaptive orientation (the same 720×1280 view in both shapes). Grid, trails (render textures with glow
 layers), cycles and obstacles are drawn in code (`view.ts`, shared by the Play scene and the menu);
 the head glow is the Kenney particle-pack circle. Juice: gliding heads between ticks, crash bursts,
 shake and flashes, de-rez flicker of a crashed trail, a countdown with banners, pip pops, confetti
 bursts on a match win. Sounds from `oga/junkala-sfx` (menu move, blips, power-up, explosion, coins,
 neutral, portal, fanfare, negative). No platform character.
 
-- **Orientation:** fixed portrait. The 34 × 50 arena, its point-symmetric spawns and obstacles and
-  the rivals' territory brains are built for the tall field, and online the guest sees the host's
-  field turned 180°, which needs both players on the same shape.
+- **Orientation:** adaptive (1.3). The 34 × 50 arena, its spawns, obstacles, speeds and the
+  rivals' brains are the same in both shapes, and online the guest still sees the host's field
+  turned 180° (only the framing differs, so a desktop and a phone can meet).
+  - **Portrait (phones):** exactly as before: the 720 × 1280 view is the screen.
+  - **Landscape (desktops, tablets):** `FieldFrame` (`frame.ts`) zooms the main camera to 0.5625 and
+    centres the whole 720 × 1280 view (`sides.ts`, `FIELD_REGION`; the round badge keeps its place
+    in the view's top band above the arena) on the 1280 × 720 screen; a second, unzoomed camera
+    draws the screen-fixed HUD: score and YOU pips top-left, rival count, pause and the rival's pips
+    top-right, key help at the foot of the right panel. Round the arena its grid runs on to the
+    screen's edges in its own cells, with a cyan trail running in from the lower left and the
+    rival's orange from the upper right (`sides.ts`, `paintSides`; hard edges, no blur). Banners,
+    popups and bursts stay on the arena.
 - **Menu theme** (`theme.ts`, version 1.2): a neon grid cabinet. Press Start 2P with the house's
   Turkish capitals, an ice-cyan pixel logo with an orange rim over two pixel light cycles cutting past
   a pink block on the grid, buttons that are dark glass plates on the grid in a hard neon tube (PLAY
@@ -145,6 +157,8 @@ neutral, portal, fanfare, negative). No platform character.
   brains (Hunter and Cutter) at 12 cells/s, drawn by `view.ts` where the Play scene puts them; a round
   opens 70 ticks in (trails already long, obstacles in most rounds), and after a crash the trails
   de-rez and a new round starts quietly. No sound, score or platform calls; it stops with the menu.
+  In landscape a camera of its own (`frame.ts`, `menuFieldCamera`), drawn under the menu's, frames
+  the arena exactly like the Play scene, on the same grid without the side trails.
 
 ## Open questions and issues
 

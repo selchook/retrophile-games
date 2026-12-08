@@ -1,8 +1,8 @@
 import Phaser from 'phaser';
-import { getLang } from '@core';
+import { getLang, isLandscape } from '@core';
 import { BALL_R, DRAIN_Y, LANES, LANE_X, LANE_Y, PIVOT_Y, PLUNGER_Y, TH, flipperTip, step, type Flipper, type Hit, type Pt, type Seg, type World } from './table';
 import { TABLES, bankTargets, buildTable, tuning, type TableDef } from './tables';
-import { makeTextures } from './art';
+import { makeTextures, paintCabinet } from './art';
 import { buildTableView, drawPlunger, drawSlingsAndGuard, type TableView } from './view';
 import { HOLD, holdBall, holeToCatch, pathLengths, pullBall, rampToRide, releaseBall, rideAdvance, rideExit, type Ride } from './motion';
 
@@ -20,8 +20,11 @@ import { HOLD, holdBall, holeToCatch, pathLengths, pullBall, rampToRide, release
 const D = -200;
 // the Play scene's camera stops (PlayScene.ts SCROLL_MIN / SCROLL_MAX), except that the lowest stop
 // sits 180 px higher, so the flippers show between the menu's how-to card and its bottom row
-const SCROLL_MIN = -110, SCROLL_MAX = TH - 1180 - 180;
+const SCROLL_MIN = -110, SCROLL_MAX_PORTRAIT = TH - 1180 - 180;
 const VIEW_H = 1280;
+// landscape (the Play scene's VIEW_TOP / BAR_TOP): the portrait window between the display and the
+// control bar fills the screen's height in the middle, as in play, down to play's lowest stop
+const VIEW_TOP = 110, BAR_TOP = 1180;
 
 export function attractTable(scene: Phaser.Scene): void {
   makeTextures(scene);
@@ -38,6 +41,22 @@ export function attractTable(scene: Phaser.Scene): void {
   let shooterT = 0, charge = 0, chargeTo = 0, charging = false;
   const holdT = [0, 0], late = [0, 0], cool = [0, 0];
   const tu = tuning(0);
+  // landscape: the table framed as in the Play scene (zoomed, centred), the cabinet round it on top
+  const { width: sw, height: sh } = scene.scale;
+  const land = isLandscape() && sw > sh;
+  const zoom = land ? Math.round((720 * sh) / (BAR_TOP - VIEW_TOP)) / 720 : 1;
+  const fx = Math.round((sw - 720 * zoom) / 2);
+  const SCROLL_MAX = land ? TH - BAR_TOP : SCROLL_MAX_PORTRAIT;
+  if (land) {
+    table.setScale(zoom).setX(fx);
+    if (!scene.textures.exists('pb-cabinet')) {
+      const tex = scene.textures.createCanvas('pb-cabinet', sw, sh);
+      if (tex) { paintCabinet(tex.getContext(), sw, sh, { x: fx, y: 0, w: Math.round(720 * zoom), h: sh }); tex.refresh(); }
+    }
+    scene.add.image(0, 0, 'pb-cabinet').setOrigin(0).setDepth(D + 10);
+  }
+  /** The view at camY: portrait scrolls the table; landscape shows the portrait window, zoomed. */
+  const place = (): void => { table.y = land ? -Math.round((camY + VIEW_TOP) * zoom) : -Math.round(camY); };
 
   const loadTable = (i: number): void => {
     scene.tweens.killTweensOf(table.list);
@@ -318,13 +337,13 @@ export function attractTable(scene: Phaser.Scene): void {
     const focus = inPlay ? b.y : PLUNGER_Y;
     const target = Phaser.Math.Clamp(focus - VIEW_H / 2, SCROLL_MIN, SCROLL_MAX);
     camY += (target - camY) * (1 - Math.exp(-dt * 7));
-    table.y = -Math.round(camY);
+    place();
   };
 
   loadTable(Phaser.Math.Between(0, TABLES.length - 1));
   serve(true);
   camY = Phaser.Math.Clamp(world.ball.y - VIEW_H / 2, SCROLL_MIN, SCROLL_MAX);
-  table.y = -Math.round(camY);
+  place();
   scene.events.on(Phaser.Scenes.Events.UPDATE, update);
   scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => scene.events.off(Phaser.Scenes.Events.UPDATE, update));
 }

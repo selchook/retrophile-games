@@ -5,15 +5,29 @@
 // showing, and fires; groups of three pop, cut-off bubbles fall, misses bring a new row down as in
 // play, and a cleared board deals the next level's backdrop. It opens on a level-3 board a few shots
 // in. No HUD, no score, no sound, no particles, no platform calls; every depth sits under the
-// menu's vignette (-50).
+// menu's vignette (-50). Landscape frames the board as the Play scene does, by a camera of its own
+// (frame.ts), with the same booth painted behind it.
 import Phaser from 'phaser';
-import { D, MAXR, SHOOT_X, SHOOT_Y, SPEED, LEFT, RIGHT, TOP, R, AIM_MIN, AIM_MAX, Field, BoardFrame, Launcher, type Cell } from './board';
+import {
+  D, MAXR, SHOOT_X, SHOOT_Y, SPEED, LEFT, RIGHT, TOP, R, AIM_MIN, AIM_MAX, FIELD_REGION, FIELD_W, FIELD_H,
+  Field, BoardFrame, Launcher, paintBooth, type Cell,
+} from './board';
+import { menuFieldCamera } from './frame';
 
 const BASE = -150;
 /** Level 3's rules: five colours, five misses before a new row, seven starting rows. */
 const COLORS = 5, SHOTS_PER_ROW = 5, ROWS = 7;
 
 export function bubblePopDemo(scene: Phaser.Scene): void {
+  const view = menuFieldCamera(scene, FIELD_REGION, -50);
+  if (view.land) {
+    const { width, height } = scene.scale;
+    if (!scene.textures.exists('bp-booth')) {
+      const tex = scene.textures.createCanvas('bp-booth', width, height);
+      if (tex) { paintBooth(tex.getContext(), width, height, view.screen); tex.refresh(); }
+    }
+    scene.add.image(FIELD_W / 2, FIELD_H / 2, 'bp-booth').setScale(1 / view.zoom).setDepth(BASE - 20);
+  }
   const frame = new BoardFrame(scene, BASE);
   const field = new Field(scene, BASE);
   const launcher = new Launcher(scene, BASE);

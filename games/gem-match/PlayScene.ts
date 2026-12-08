@@ -1,20 +1,10 @@
 import Phaser from 'phaser';
-import { ArcadeScene, burst, shake, flash, popup, t, txt, rng, hudChip, HudChip, HUD_ROW2_Y } from '@core';
-import { THEMES, makeBackdrop, makeBoard, makeFx, makeGlass } from './art';
+import { ArcadeScene, burst, shake, flash, popup, t, txt, rng, hudChip, HudChip, showKeyHelp } from '@core';
+import { THEMES, makeBar, makeGlass } from './art';
+import { COLS, ROWS, findGroups, findMoves, type Special, type Cell, type Group } from './logic';
+import { GemView, GEM_TINTS, type Gem, type Layout } from './board';
 
-export const GEM_FILES = ['red_diamond', 'blue_polygon', 'green_square', 'yellow_polygon', 'purple_diamond', 'grey_square'];
-const GEM_TINTS = [0xff4a3a, 0x3eb4ff, 0x8be03a, 0xffd23f, 0xb07cff, 0xe0e0e0];
-const GEM_SIZE = [70, 70, 58, 70, 70, 58];
-
-const COLS = 8, ROWS = 8, S = 84;
-const X0 = (720 - COLS * S) / 2, Y0 = 310;
-const PAD = 14;
-const BAR_Y = Y0 - 70;
-const AUTO_BACK_MS = 380;       // a swap that matches nothing waits this long for a second swap                 // glass border around the cells
-
-type Special = '' | 'h' | 'v' | 'bomb' | 'rainbow';
-interface Gem { color: number; special: Special; img: Phaser.GameObjects.Image; ov?: Phaser.GameObjects.Image }
-interface Cell { r: number; c: number }
+const AUTO_BACK_MS = 380;       // a swap that matches nothing waits this long for a second swap
 
 // target score, moves, colour count
 const LEVELS: Array<[number, number, number]> = [
@@ -44,11 +34,10 @@ export class PlayScene extends ArcadeScene {
   private barFill!: Phaser.GameObjects.Image;
   private barTip!: Phaser.GameObjects.Image;
   private barK = 0;
+  /** The board's drawing (board.ts): backdrop, glass board, gems and their light; the menu's backdrop uses it too. */
+  view!: GemView;
+  private L!: Layout;
   private layer!: Phaser.GameObjects.Container;
-  private bg!: Phaser.GameObjects.Image;
-  private board!: Phaser.GameObjects.Image;
-  private orbs: Phaser.GameObjects.Image[] = [];
-  private theme = -1;
   // Double move: a swap that matches nothing waits here; a second swap that makes a match turns
   // both into one move, so 4s and 5s can be built. Nothing matched after both: both go back.
   private pending: { a: Cell; b: Cell } | null = null;
@@ -74,34 +63,40 @@ export class PlayScene extends ArcadeScene {
     this.gen++;
     this.g = []; this.busy = false; this.sel = null; this.cursor = { r: 3, c: 3 }; this.kbMode = false;
     this.drag = null; this.level = 0; this.idle = 0; this.hinting = false;
-    makeFx(this);
-    this.theme = -1; this.barK = 0; this.orbs = [];
+    this.barK = 0;
 
-    // backdrop of the level's colour theme, drifting orbs of light, and the frosted-glass board
-    this.bg = this.add.image(0, 0, makeBackdrop(this, 0)).setOrigin(0).setDepth(-10);
-    for (let i = 0; i < 7; i++) {
-      const o = this.add.image(rng.int(40, 680), rng.int(60, 1220), 'gm-glow').setDepth(-9).setBlendMode(Phaser.BlendModes.ADD)
-        .setScale(rng.int(60, 160) / 100).setAlpha(rng.int(12, 26) / 100);
-      this.tweens.add({ targets: o, x: o.x + rng.int(-90, 90), y: o.y + rng.int(-140, 140), duration: rng.int(7000, 12000), yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-      this.orbs.push(o);
-    }
-    this.board = this.add.image(X0 - PAD - 20, Y0 - PAD - 20, makeBoard(this, 0, X0, Y0, COLS, ROWS, S, PAD)).setOrigin(0).setDepth(-5);
-    this.applyTheme(0, false);
-    this.layer = this.add.container(0, 0);
-    const mask = this.make.graphics({}, false).fillRect(X0, Y0, COLS * S, ROWS * S).createGeometryMask();
-    this.layer.setMask(mask);
+    // the backdrop of the level's colour theme with drifting orbs of light, and the frosted-glass board
+    const view = this.view = new GemView(this);
+    const L = this.L = view.L;
+    this.layer = view.layer;
 
+    // landscape: a glass side panel right of the board holds the readouts
+    if (L.land) this.add.image(L.col, L.panelY, makeGlass(this, L.panelW, L.panelH, 30)).setDepth(-4);
     // HUD: the level is the flag chip; the target and the moves left sit in chips on the second row
-    this.targetTxt = hudChip(this, 352, HUD_ROW2_Y, { align: 'right', label: t('target'), color: '#ffd23f', minWidth: 170 });
-    this.movesTxt = hudChip(this, 368, HUD_ROW2_Y, { align: 'left', label: t('moves'), minWidth: 170 });
+    // (landscape: at the top of the side panel)
+    this.targetTxt = hudChip(this, L.targetX, L.chipY, { align: 'right', label: t('target'), color: '#ffd23f', minWidth: L.land ? 160 : 170 });
+    this.movesTxt = hudChip(this, L.movesX, L.chipY, { align: 'left', label: t('moves'), minWidth: L.land ? 160 : 170 });
     // progress towards the target: a glossy bar with a light at its tip
-    this.add.image(360, BAR_Y, 'gm-track');
-    this.barFill = this.add.image(36, BAR_Y, 'gm-fill').setOrigin(0, 0.5).setCrop(0, 0, 0, 22);
-    this.barTip = this.add.image(36, BAR_Y, 'gm-glow').setScale(0.42).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0);
+    const bar = makeBar(this, L.barW);
+    this.add.image(L.barX + L.barW / 2, L.barY, bar.track);
+    this.barFill = this.add.image(L.barX, L.barY, bar.fill).setOrigin(0, 0.5).setCrop(0, 0, 0, 22);
+    this.barTip = this.add.image(L.barX, L.barY, 'gm-glow').setScale(0.42).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0);
     this.tweens.add({ targets: this.barTip, scale: 0.55, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    const hintY = Y0 + ROWS * S + 70;
-    this.add.image(360, hintY, makeGlass(this, 520, 64, 32));
-    this.hintText = txt(this, 360, hintY, t('hint'), { size: 28, color: '#f1e8ff', wrap: 500 });
+    this.add.image(L.col, L.hintY, makeGlass(this, L.hintW, L.hintH, L.land ? 26 : 32));
+    this.hintText = txt(this, L.col, L.hintY, t('hint'), { size: L.hintSize, color: '#f1e8ff', wrap: L.hintW - 20 });
+    // landscape: what the specials are, in the side panel under the hint
+    if (L.land) {
+      const rows: Array<[string, string, number]> = [['gem0', 'gm-line', 0], ['gem1', 'gm-bomb', 0], ['gm-rainbow', '', 0]];
+      ['lg_line', 'lg_bomb', 'lg_rainbow'].forEach((key, i) => {
+        const y = L.legendY + i * 44, x = L.col - 150;
+        const [gem, mark] = rows[i];
+        this.add.image(x, y, gem).setDisplaySize(36, 36);
+        if (mark) this.add.image(x, y, mark).setDisplaySize(28, 28);
+        txt(this, x + 32, y, t(key), { size: 21, color: '#e8dcff' }).setOrigin(0, 0.5);
+      });
+    }
+    // desktop: the keys, once per browser (landscape: at the foot of the side panel)
+    showKeyHelp(this, L.land ? { x: L.col, maxW: L.panelW - 24, bottom: 34 } : { bottom: 40 });
     this.pending = null; this.pendingTimer = null; this.swapping = false; this.buffered = null;
     this.resolving = false; this.comboOpen = false; this.comboUsed = false; this.comboQueued = null; this.comboRings = []; this.comboFocus = null;
     this.rainbowAim = null;
@@ -109,8 +104,8 @@ export class PlayScene extends ArcadeScene {
     // now and then a gem catches the light
     this.time.addEvent({ delay: 700, loop: true, callback: () => this.glint() });
 
-    this.selImg = this.add.image(0, 0, 'gm-ring').setDisplaySize(S * 112 / 84, S * 112 / 84).setVisible(false).setDepth(20);
-    this.cursorImg = this.add.image(0, 0, 'gm-cursor').setDisplaySize(S * 112 / 84, S * 112 / 84).setVisible(false).setDepth(21);
+    this.selImg = this.add.image(0, 0, 'gm-ring').setDisplaySize(L.S * 112 / 84, L.S * 112 / 84).setVisible(false).setDepth(20);
+    this.cursorImg = this.add.image(0, 0, 'gm-cursor').setDisplaySize(L.S * 112 / 84, L.S * 112 / 84).setVisible(false).setDepth(21);
     this.tweens.add({ targets: this.selImg, alpha: 0.55, duration: 380, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
 
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => this.onDown(p));
@@ -126,29 +121,12 @@ export class PlayScene extends ArcadeScene {
   }
 
   // ---------- look ----------
-  /** Switches backdrop and board to the colour theme of a level, cross-fading after the first. */
-  private applyTheme(i: number, fade = true): void {
-    if (i === this.theme) return;
-    this.theme = i;
-    const bgKey = makeBackdrop(this, i);
-    const boardKey = makeBoard(this, i, X0, Y0, COLS, ROWS, S, PAD);
-    const th = THEMES[i];
-    this.orbs.forEach((o, k) => o.setTint(Phaser.Display.Color.HexStringToColor(th.blobs[k % th.blobs.length]).color));
-    if (!fade) { this.bg.setTexture(bgKey); this.board.setTexture(boardKey); return; }
-    for (const [img, key, depth] of [[this.bg, bgKey, -10], [this.board, boardKey, -5]] as const) {
-      const old = this.add.image(img.x, img.y, img.texture.key).setOrigin(0).setDepth(depth + 0.5);
-      img.setTexture(key);
-      this.tweens.add({ targets: old, alpha: 0, duration: 700, onComplete: () => old.destroy() });
-    }
-  }
-
   /** A star of light twinkles on a random gem. */
   private glint(): void {
     if (this.isOver || !this.g.length) return;
     const gem = this.g[rng.int(0, ROWS - 1)]?.[rng.int(0, COLS - 1)];
     if (!gem || !gem.img.active) return;
-    const st = this.add.image(gem.img.x - 16, gem.img.y - 18, 'gm-star').setDepth(22).setScale(0).setBlendMode(Phaser.BlendModes.ADD);
-    this.tweens.add({ targets: st, scale: 0.45, angle: 90, duration: 260, yoyo: true, ease: 'Sine.easeOut', onComplete: () => st.destroy() });
+    this.view.glint(gem);
   }
 
   // ---------- level flow ----------
@@ -156,7 +134,7 @@ export class PlayScene extends ArcadeScene {
     this.clearPending();
     this.closeCombo();
     const [target, moves, colors] = LEVELS[this.level];
-    this.applyTheme(this.level % THEMES.length);
+    this.view.applyTheme(this.level % THEMES.length);
     this.target = target; this.moves = moves; this.colors = colors; this.levelScore = 0;
     this.updateUi();
     // specials earned on the last level carry over to the same cells of the new board
@@ -191,12 +169,12 @@ export class PlayScene extends ArcadeScene {
         const gem = this.g[k.r][k.c];
         if (!gem?.special) continue;
         this.tweens.add({ targets: gem.img, scale: gem.img.scale * 1.3, duration: 160, yoyo: true });
-        this.glowAt(gem.img.x, gem.img.y, gem.color >= 0 ? GEM_TINTS[gem.color] : 0xffffff, 1.3, 420);
+        this.view.glowAt(gem.img.x, gem.img.y, gem.color >= 0 ? GEM_TINTS[gem.color] : 0xffffff, 1.3, 420);
       }
       if (carry.length) this.sfx('special', { volume: 0.45 });
     });
-    const pill = this.add.image(360, 640, makeGlass(this, 360, 110, 55)).setDepth(49).setScale(0.3);
-    const banner = txt(this, 360, 640, `${t('level')} ${this.level + 1}`, { title: true, size: 48, color: '#ffd23f' }).setDepth(50).setScale(0.3);
+    const pill = this.add.image(this.L.cx, this.L.cy, makeGlass(this, 360, 110, 55)).setDepth(49).setScale(0.3);
+    const banner = txt(this, this.L.cx, this.L.cy, `${t('level')} ${this.level + 1}`, { title: true, size: 48, color: '#ffd23f' }).setDepth(50).setScale(0.3);
     this.tweens.add({ targets: [banner, pill], scale: 1, duration: 400, ease: 'Back.easeOut', hold: 700, yoyo: true, onComplete: () => { banner.destroy(); pill.destroy(); } });
   }
 
@@ -210,67 +188,25 @@ export class PlayScene extends ArcadeScene {
   }
 
   // ---------- gem helpers ----------
-  private px(c: number): number { return X0 + c * S + S / 2; }
-  private py(r: number): number { return Y0 + r * S + S / 2; }
+  private px(c: number): number { return this.view.px(c); }
+  private py(r: number): number { return this.view.py(r); }
   private colorAt(r: number, c: number): number { return this.g[r]?.[c]?.color ?? -9; }
-
-  private makeGem(r: number, c: number, color: number, startRow = r): Gem {
-    const img = this.add.image(this.px(c), this.py(startRow), `gem${color}`).setDisplaySize(GEM_SIZE[color], GEM_SIZE[color]);
-    this.layer.add(img);
-    return { color, special: '', img };
-  }
-
-  private setSpecial(gem: Gem, sp: Special): void {
-    gem.special = sp;
-    gem.ov?.destroy();
-    gem.ov = undefined;
-    if (sp === 'rainbow') {
-      gem.color = -1;
-      gem.img.setTexture('gm-rainbow').setDisplaySize(70, 70);
-      const halo = this.add.image(gem.img.x, gem.img.y, 'gm-glow').setDisplaySize(120, 120).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.5);
-      this.layer.addAt(halo, this.layer.getIndex(gem.img));
-      gem.ov = halo;
-      this.tweens.add({ targets: halo, alpha: 0.2, duration: 500, yoyo: true, repeat: -1 });
-      this.tweens.add({ targets: gem.img, angle: 360, duration: 3000, repeat: -1 });
-      return;
-    }
-    const ov = this.add.image(gem.img.x, gem.img.y, sp === 'bomb' ? 'gm-bomb' : 'gm-line').setDisplaySize(52, 52);
-    if (sp === 'v') ov.setAngle(90);
-    this.layer.add(ov);
-    gem.ov = ov;
-    this.tweens.add({ targets: ov, alpha: 0.45, duration: 400, yoyo: true, repeat: -1 });
-  }
-
-  private moveGem(gem: Gem, r: number, c: number, ms: number, ease = 'Quad.easeOut'): Promise<void> {
-    const targets = gem.ov ? [gem.img, gem.ov] : [gem.img];
-    return new Promise((res) => this.tweens.add({ targets, x: this.px(c), y: this.py(r), duration: ms, ease, onComplete: () => res() }));
-  }
-
-  private killGem(gem: Gem): void {
-    this.tweens.killTweensOf(gem.img);
-    gem.img.destroy();
-    if (gem.ov) { this.tweens.killTweensOf(gem.ov); gem.ov.destroy(); }
-  }
+  private makeGem(r: number, c: number, color: number, startRow = r): Gem { return this.view.makeGem(r, c, color, startRow); }
+  private setSpecial(gem: Gem, sp: Special): void { this.view.setSpecial(gem, sp); }
+  private moveGem(gem: Gem, r: number, c: number, ms: number, ease = 'Quad.easeOut'): Promise<void> { return this.view.moveGem(gem, r, c, ms, ease); }
+  private killGem(gem: Gem): void { this.view.killGem(gem); }
 
   private wait(ms: number): Promise<void> {
     return new Promise((res) => this.time.delayedCall(ms, () => res()));
   }
 
-  private async dropAll(): Promise<void> {
-    const jobs: Promise<void>[] = [];
-    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
-      const gem = this.g[r][c];
-      if (gem && gem.img.y !== this.py(r)) {
-        const dist = Math.abs(this.py(r) - gem.img.y) / S;
-        jobs.push(this.moveGem(gem, r, c, 160 + dist * 45, 'Bounce.easeOut'));
-      }
-    }
-    if (jobs.length) this.sfx('land', { volume: 0.35 });
-    await Promise.all(jobs);
+  private dropAll(): Promise<void> {
+    return this.view.dropAll(this.g, () => this.sfx('land', { volume: 0.35 }));
   }
 
   // ---------- input ----------
   private cellAt(x: number, y: number): Cell | null {
+    const { X0, Y0, S } = this.L;
     const c = Math.floor((x - X0) / S), r = Math.floor((y - Y0) / S);
     return r >= 0 && r < ROWS && c >= 0 && c < COLS ? { r, c } : null;
   }
@@ -433,7 +369,7 @@ export class PlayScene extends ArcadeScene {
       const pts = 50;
       this.levelScore += pts;
       this.addScore(pts);
-      popup(this, 360, Y0 - 20, `${t('double')} +${pts}`, '#7fe9ff', 30);
+      popup(this, this.L.col, this.L.popY, `${t('double')} +${pts}`, '#7fe9ff', this.L.land ? 26 : 30);
       this.sfx('special', { volume: 0.5 });
     }
     this.moves--;
@@ -506,7 +442,7 @@ export class PlayScene extends ArcadeScene {
     const pts = 100;
     this.levelScore += pts;
     this.addScore(pts);
-    popup(this, 360, Y0 - 60, `${t('comboMove')} +${pts}`, '#ffd23f', 30);
+    popup(this, this.L.col, this.L.popY2, `${t('comboMove')} +${pts}`, '#ffd23f', this.L.land ? 26 : 30);
     this.sfx('special', { volume: 0.55 });
     flash(this, 0xffd23f, 90);
   }
@@ -515,7 +451,7 @@ export class PlayScene extends ArcadeScene {
     this.comboOpen = false;
     this.comboQueued = null;
     this.clearComboRings();
-    if (!this.pending) this.hintText?.setText(t('hint')).setColor('#f1e8ff').setFontSize(28);
+    if (!this.pending) this.hintText?.setText(t('hint')).setColor('#f1e8ff').setFontSize(this.L.hintSize);
   }
 
   private isPending(cell: Cell): boolean {
@@ -548,7 +484,7 @@ export class PlayScene extends ArcadeScene {
     if (this.levelScore >= this.target) { this.closeCombo(); this.levelComplete(); return; }
     if (this.moves <= 0) {
       this.closeCombo();
-      const m = txt(this, 360, 640, t('outOfMoves'), { title: true, size: 40, color: '#ec3013' }).setDepth(50);
+      const m = txt(this, this.L.cx, this.L.cy, t('outOfMoves'), { title: true, size: 40, color: '#ec3013' }).setDepth(50);
       this.tweens.add({ targets: m, scale: { from: 0.4, to: 1 }, duration: 350, ease: 'Back.easeOut' });
       shake(this, 0.01, 200);
       this.sfx('fail', { volume: 0.6 });
@@ -556,7 +492,7 @@ export class PlayScene extends ArcadeScene {
       return;
     }
     if (!this.findMove()) {
-      const s = txt(this, 360, 640, t('shuffle'), { title: true, size: 40, color: '#3ee6ff' }).setDepth(50);
+      const s = txt(this, this.L.cx, this.L.cy, t('shuffle'), { title: true, size: 40, color: '#3ee6ff' }).setDepth(50);
       this.tweens.add({ targets: s, alpha: 0, delay: 700, duration: 300, onComplete: () => s.destroy() });
       this.reshuffleColors();
       this.sfx('shuffle', { volume: 0.45 });
@@ -572,10 +508,12 @@ export class PlayScene extends ArcadeScene {
     const bonus = this.moves * 60;
     this.sfx('clear', { volume: 0.75, exact: true });
     flash(this, 0xffd23f, 200);
-    const m = txt(this, 360, 600, t('levelClear'), { title: true, size: 40, color: '#5dff7a' }).setDepth(50);
-    if (bonus) txt(this, 360, 680, `${t('bonus')} +${bonus}`, { title: true, size: 26, color: '#ffd23f' }).setDepth(50).setName('bonusTxt');
+    const L = this.L;
+    const m = txt(this, L.cx, L.cy - 40, t('levelClear'), { title: true, size: 40, color: '#5dff7a' }).setDepth(50);
+    if (bonus) txt(this, L.cx, L.cy + 40, `${t('bonus')} +${bonus}`, { title: true, size: 26, color: '#ffd23f' }).setDepth(50).setName('bonusTxt');
     this.addScore(bonus);
-    for (let i = 0; i < 6; i++) this.time.delayedCall(i * 120, () => burst(this, rng.int(100, 620), rng.int(350, 900), [0xffd23f, 0x5dff7a, 0xff4fa3], 24, 380));
+    const bw = (COLS * L.S) / 2 - 40, bh = (ROWS * L.S) / 2 - 60;
+    for (let i = 0; i < 6; i++) this.time.delayedCall(i * 120, () => burst(this, rng.int(L.cx - bw, L.cx + bw), rng.int(L.cy - bh, L.cy + bh), [0xffd23f, 0x5dff7a, 0xff4fa3], 24, 380));
     this.time.delayedCall(1700, () => {
       if (gen !== this.gen) return;
       m.destroy();
@@ -584,29 +522,6 @@ export class PlayScene extends ArcadeScene {
       this.level++;
       this.startLevel();
     });
-  }
-
-  // ---------- explosions ----------
-  private glowAt(x: number, y: number, tint: number, scale: number, ms: number, depth = 19): void {
-    const g = this.add.image(x, y, 'gm-glow').setDepth(depth).setBlendMode(Phaser.BlendModes.ADD).setTint(tint).setScale(scale * 0.4).setAlpha(0.95);
-    this.tweens.add({ targets: g, scale, alpha: 0, duration: ms, ease: 'Quad.easeOut', onComplete: () => g.destroy() });
-  }
-
-  private shockAt(x: number, y: number, tint: number, scale: number, ms: number): void {
-    const r = this.add.image(x, y, 'gm-shock').setDepth(28).setBlendMode(Phaser.BlendModes.ADD).setTint(tint).setScale(0.15);
-    this.tweens.add({ targets: r, scale, alpha: 0, duration: ms, ease: 'Cubic.easeOut', onComplete: () => r.destroy() });
-  }
-
-  /** Crystal shards that fly out of a popped gem and fall. */
-  private shards(x: number, y: number, tint: number, n: number, power = 1): void {
-    for (let i = 0; i < n; i++) {
-      const a = (i / n) * Math.PI * 2 + rng.int(-30, 30) / 100;
-      const d = (50 + rng.int(0, 70)) * power;
-      const p = this.add.image(x, y, 'gm-shard').setDepth(26).setTint(tint).setScale(0.5 + rng.int(0, 50) / 100).setRotation(a);
-      this.tweens.add({ targets: p, x: x + Math.cos(a) * d, duration: 520, ease: 'Quad.easeOut' });
-      this.tweens.add({ targets: p, y: y + Math.sin(a) * d + 60 * power, angle: p.angle + rng.int(-300, 300), duration: 520, ease: 'Back.easeIn' });
-      this.tweens.add({ targets: p, alpha: 0, scale: 0.1, delay: 260, duration: 260, onComplete: () => p.destroy() });
-    }
   }
 
   /** Runs match → clear → fall → refill until the board is stable. */
@@ -651,19 +566,8 @@ export class PlayScene extends ArcadeScene {
         this.g[r][c] = null;
         const tint = gem.color >= 0 ? GEM_TINTS[gem.color] : 0xffffff;
         burst(this, gem.img.x, gem.img.y, gem.color >= 0 ? [tint, 0xffffff] : [0xffffff, 0xffd23f], 12 + Math.min(10, chain * 2), 260 + chain * 30);
-        this.glowAt(gem.img.x, gem.img.y, tint, 1.6 + Math.min(0.8, chain * 0.15), 380);
-        this.shards(gem.img.x, gem.img.y, tint, clear.size > 12 ? 3 : 5, 1 + Math.min(0.6, chain * 0.12));
-        if (rng.chance(0.5)) {
-          const st = this.add.image(gem.img.x, gem.img.y, 'gm-star').setDepth(27).setBlendMode(Phaser.BlendModes.ADD).setScale(0.2).setTint(tint);
-          this.tweens.add({ targets: st, scale: 0.75, angle: 180, alpha: 0, duration: 420, ease: 'Quad.easeOut', onComplete: () => st.destroy() });
-        }
-        this.tweens.killTweensOf(gem.img);
-        // pops: swells, flashes white and vanishes
-        gem.img.setTintFill(0xffffff);
-        this.tweens.add({ targets: gem.ov ? [gem.img, gem.ov] : gem.img, scale: gem.img.scale * 1.35, duration: 70, yoyo: false, onComplete: () => {
-          gem.img.clearTint();
-          this.tweens.add({ targets: gem.ov ? [gem.img, gem.ov] : gem.img, scale: 0, alpha: 0, duration: 150, ease: 'Quad.easeIn', onComplete: () => this.killGem(gem) });
-        } });
+        // pops: glow and shards, swells, flashes white and vanishes
+        this.view.pop(gem, chain, clear.size > 12);
       }
       for (const cr of creates) {
         const gem = this.g[cr.r][cr.c];
@@ -675,16 +579,16 @@ export class PlayScene extends ArcadeScene {
       const gained = n * pts + creates.length * 50;
       this.levelScore += gained;
       if (n) this.addScore(gained, sx / n, sy / n);
-      this.sfxAt('match', n ? sx / n : 360, { volume: 0.5, detune: Math.min(1200, (chain - 1) * 200), exact: true });
+      this.sfxAt('match', n ? sx / n : this.L.cx, { volume: 0.5, detune: Math.min(1200, (chain - 1) * 200), exact: true });
       if (n) {
         const cx = sx / n, cy = sy / n;
-        this.shockAt(cx, cy, 0xffffff, 1.2 + Math.min(2, n * 0.12 + chain * 0.25), 420);
+        this.view.shockAt(cx, cy, 0xffffff, 1.2 + Math.min(2, n * 0.12 + chain * 0.25), 420);
         if (n >= 5 || chain >= 2) shake(this, Math.min(0.016, 0.003 + n * 0.0006 + chain * 0.002), 140 + chain * 30);
-        if (chain >= 3) { flash(this, 0xffffff, 80, 0.25); this.shockAt(360, Y0 + (ROWS * S) / 2, 0xffd23f, 6, 600); }
+        if (chain >= 3) { flash(this, 0xffffff, 80, 0.25); this.view.shockAt(this.L.cx, this.L.cy, 0xffd23f, 6, 600); }
       }
       if (chain >= 2) {
         const word = chain >= 4 ? t('awesome') : chain === 3 ? t('great') : t('nice');
-        popup(this, 360, Y0 - 20, `${word} x${chain}`, '#3ee6ff', 30);
+        popup(this, this.L.col, this.L.popY, `${word} x${chain}`, '#3ee6ff', this.L.land ? 26 : 30);
         if (chain >= 3) this.sfx('combo', { volume: 0.55, delay: 0.1 });
       }
       this.updateUi();
@@ -698,55 +602,8 @@ export class PlayScene extends ArcadeScene {
     this.resolving = false;
   }
 
-  private findGroups(): Array<{ cells: string[]; special: Special; anchor: [number, number]; color: number }> {
-    type Run = { cells: string[]; dir: 'h' | 'v'; color: number };
-    const runs: Run[] = [];
-    for (let r = 0; r < ROWS; r++) {
-      let c = 0;
-      while (c < COLS) {
-        const col = this.colorAt(r, c);
-        let e = c + 1;
-        while (e < COLS && col >= 0 && this.colorAt(r, e) === col) e++;
-        if (col >= 0 && e - c >= 3) runs.push({ cells: Array.from({ length: e - c }, (_, i) => `${r},${c + i}`), dir: 'h', color: col });
-        c = e;
-      }
-    }
-    for (let c = 0; c < COLS; c++) {
-      let r = 0;
-      while (r < ROWS) {
-        const col = this.colorAt(r, c);
-        let e = r + 1;
-        while (e < ROWS && col >= 0 && this.colorAt(e, c) === col) e++;
-        if (col >= 0 && e - r >= 3) runs.push({ cells: Array.from({ length: e - r }, (_, i) => `${r + i},${c}`), dir: 'v', color: col });
-        r = e;
-      }
-    }
-    // merge runs sharing a cell (L / T shapes)
-    const groups: Array<{ runs: Run[]; cells: Set<string> }> = [];
-    for (const run of runs) {
-      const hits = groups.filter((g) => run.cells.some((k) => g.cells.has(k)));
-      const merged = { runs: [run], cells: new Set(run.cells) };
-      for (const h of hits) {
-        h.runs.forEach((x) => merged.runs.push(x));
-        h.cells.forEach((x) => merged.cells.add(x));
-        groups.splice(groups.indexOf(h), 1);
-      }
-      groups.push(merged);
-    }
-    return groups.map((g) => {
-      const longest = g.runs.reduce((a, b) => (b.cells.length > a.cells.length ? b : a));
-      const hasH = g.runs.some((x) => x.dir === 'h'), hasV = g.runs.some((x) => x.dir === 'v');
-      let special: Special = '';
-      let anchorKey = longest.cells[Math.floor(longest.cells.length / 2)];
-      if (longest.cells.length >= 5) special = 'rainbow';
-      else if (hasH && hasV) {
-        special = 'bomb';
-        const h = g.runs.find((x) => x.dir === 'h')!, v = g.runs.find((x) => x.dir === 'v')!;
-        anchorKey = h.cells.find((k) => v.cells.includes(k)) ?? anchorKey;
-      } else if (longest.cells.length === 4) special = longest.dir;
-      const [ar, ac] = anchorKey.split(',').map(Number);
-      return { cells: [...g.cells], special, anchor: [ar, ac] as [number, number], color: longest.color };
-    });
+  private findGroups(): Group[] {
+    return findGroups((r, c) => this.colorAt(r, c));
   }
 
   /** Specials caught in the clear set fire their effect (and can chain). */
@@ -768,17 +625,11 @@ export class PlayScene extends ArcadeScene {
         if (gem.special === 'h' || gem.special === 'v') {
           for (let i = 0; i < (gem.special === 'h' ? COLS : ROWS); i++) clear.add(gem.special === 'h' ? `${r},${i}` : `${i},${c}`);
           const horiz = gem.special === 'h';
-          const beam = this.add.image(horiz ? 360 : this.px(c), horiz ? this.py(r) : Y0 + (ROWS * S) / 2, 'gm-beam')
-            .setDisplaySize(COLS * S + 40, 70).setAngle(horiz ? 0 : 90).setDepth(30).setBlendMode(Phaser.BlendModes.ADD)
-            .setTint(gem.color >= 0 ? GEM_TINTS[gem.color] : 0x7fe9ff);
-          const core = this.add.image(beam.x, beam.y, 'gm-beam').setDisplaySize(COLS * S + 40, 22).setAngle(horiz ? 0 : 90).setDepth(31).setBlendMode(Phaser.BlendModes.ADD);
-          this.tweens.add({ targets: [beam, core], alpha: 0, scaleY: 0.05, duration: 380, ease: 'Quad.easeIn', onComplete: () => { beam.destroy(); core.destroy(); } });
+          const tint = gem.color >= 0 ? GEM_TINTS[gem.color] : 0x7fe9ff;
+          this.view.beam(r, c, horiz, tint);
           for (let i = 0; i < (horiz ? COLS : ROWS); i++) {
             const x = horiz ? this.px(i) : this.px(c), y = horiz ? this.py(r) : this.py(i);
-            this.time.delayedCall(Math.abs(i - (horiz ? c : r)) * 25, () => {
-              burst(this, x, y, [gem.color >= 0 ? GEM_TINTS[gem.color] : 0x7fe9ff, 0xffffff], 6, 240);
-              this.glowAt(x, y, gem.color >= 0 ? GEM_TINTS[gem.color] : 0x7fe9ff, 1, 260, 29);
-            });
+            this.time.delayedCall(Math.abs(i - (horiz ? c : r)) * 25, () => burst(this, x, y, [tint, 0xffffff], 6, 240));
           }
           this.sfxAt('line', gem.img.x, { volume: 0.45 });
           shake(this, 0.01, 160);
@@ -788,14 +639,7 @@ export class PlayScene extends ArcadeScene {
             if (rr >= 0 && rr < ROWS && cc >= 0 && cc < COLS) clear.add(`${rr},${cc}`);
           }
           burst(this, gem.img.x, gem.img.y, [0xffd23f, 0xec3013, 0xffffff], 60, 520);
-          this.shockAt(gem.img.x, gem.img.y, 0xffb347, 3.4, 520);
-          this.shards(gem.img.x, gem.img.y, 0xffd23f, 12, 2);
-          this.time.delayedCall(90, () => this.shockAt(gem.img.x, gem.img.y, 0xffffff, 2.4, 420));
-          const ring = this.add.graphics().setDepth(30).setPosition(gem.img.x, gem.img.y);
-          ring.lineStyle(8, 0xffffff, 0.9).strokeCircle(0, 0, 30);
-          this.tweens.add({ targets: ring, scale: 4, alpha: 0, duration: 420, ease: 'Quad.easeOut', onComplete: () => ring.destroy() });
-          const glow = this.add.image(gem.img.x, gem.img.y, 'gm-glow').setDepth(29).setBlendMode(Phaser.BlendModes.ADD).setTint(0xffb347).setScale(1);
-          this.tweens.add({ targets: glow, scale: 4.2, alpha: 0, duration: 520, onComplete: () => glow.destroy() });
+          this.view.bomb(gem.img.x, gem.img.y);
           this.sfxAt('bomb', gem.img.x, { volume: 0.6 });
           shake(this, 0.02, 260);
           flash(this, 0xffb347, 90, 0.3);
@@ -803,17 +647,12 @@ export class PlayScene extends ArcadeScene {
           const counts = new Array(this.colors).fill(0);
           for (const row of this.g) for (const x of row) if (x && x.color >= 0) counts[x.color]++;
           const target = aim?.get(k) ?? counts.indexOf(Math.max(...counts));
-          const rays = this.add.graphics().setDepth(30).setBlendMode(Phaser.BlendModes.ADD);
+          const hit: Array<[number, number]> = [];
           for (let rr = 0; rr < ROWS; rr++) for (let cc = 0; cc < COLS; cc++) if (this.g[rr][cc]?.color === target) {
             clear.add(`${rr},${cc}`);
-            const tx = this.px(cc), ty = this.py(rr);
-            rays.lineStyle(10, GEM_TINTS[target] ?? 0xffffff, 0.45).lineBetween(gem.img.x, gem.img.y, tx, ty);
-            rays.lineStyle(3, 0xffffff, 0.9).lineBetween(gem.img.x, gem.img.y, tx, ty);
-            this.glowAt(tx, ty, GEM_TINTS[target] ?? 0xffffff, 1.4, 420, 29);
+            hit.push([rr, cc]);
           }
-          this.tweens.add({ targets: rays, alpha: 0, duration: 420, ease: 'Quad.easeIn', onComplete: () => rays.destroy() });
-          this.shockAt(gem.img.x, gem.img.y, 0xffffff, 5, 620);
-          this.glowAt(gem.img.x, gem.img.y, 0xffffff, 4, 560, 29);
+          this.view.rainbow(gem.img.x, gem.img.y, hit, GEM_TINTS[target] ?? 0xffffff);
           this.sfx('rainbow', { volume: 0.6 });
           flash(this, 0xffffff, 120);
           shake(this, 0.016, 240);
@@ -835,20 +674,7 @@ export class PlayScene extends ArcadeScene {
   }
 
   private findMove(): [Cell, Cell] | null {
-    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
-      if (this.g[r][c]?.special === 'rainbow') return [{ r, c }, { r, c: c < COLS - 1 ? c + 1 : c - 1 }];
-      for (const [dr, dc] of [[0, 1], [1, 0]]) {
-        const r2 = r + dr, c2 = c + dc;
-        if (r2 >= ROWS || c2 >= COLS) continue;
-        const a = this.g[r][c], b = this.g[r2][c2];
-        if (!a || !b) continue;
-        this.g[r][c] = b; this.g[r2][c2] = a;
-        const ok = this.findGroups().length > 0;
-        this.g[r][c] = a; this.g[r2][c2] = b;
-        if (ok) return [{ r, c }, { r: r2, c: c2 }];
-      }
-    }
-    return null;
+    return findMoves(this.g.map((row, r) => row.map((_, c) => this.colorAt(r, c))), 1)[0] ?? null;
   }
 
   private reshuffleColors(): void {
@@ -856,15 +682,15 @@ export class PlayScene extends ArcadeScene {
       for (const row of this.g) for (const gem of row) if (gem && gem.special !== 'rainbow') gem.color = rng.int(0, this.colors - 1);
       if (!this.findGroups().length && this.findMove()) break;
     }
-    for (const row of this.g) for (const gem of row) if (gem && gem.color >= 0) gem.img.setTexture(`gem${gem.color}`).setDisplaySize(GEM_SIZE[gem.color], GEM_SIZE[gem.color]);
+    for (const row of this.g) for (const gem of row) if (gem && gem.color >= 0) this.view.recolor(gem);
   }
 
   updateGame(_time: number, delta: number): void {
     if (this.comboQueued) this.playQueued();
     for (const r of this.comboRings) { const gem = r.getData('gem') as Gem; if (gem.img.active) r.setPosition(gem.img.x, gem.img.y); }
-    const fw = 648 * this.barK;
+    const fw = this.L.barW * this.barK;
     this.barFill.setCrop(0, 0, fw, 22);
-    this.barTip.setPosition(36 + fw, BAR_Y).setAlpha(this.barK > 0.01 ? 0.9 : 0).setTint(this.barK >= 1 ? 0xffd23f : 0xb8ffd0);
+    this.barTip.setPosition(this.L.barX + fw, this.L.barY).setAlpha(this.barK > 0.01 ? 0.9 : 0).setTint(this.barK >= 1 ? 0xffd23f : 0xb8ffd0);
     if (this.busy) { this.idle = 0; return; }
     this.idle += delta / 1000;
     if (this.idle > 6 && !this.hinting) {

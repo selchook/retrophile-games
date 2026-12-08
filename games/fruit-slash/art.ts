@@ -154,3 +154,123 @@ export function makeFruitTextures(scene: Phaser.Scene): void {
   g.generateTexture('xmark', 52, 52);
   g.destroy();
 }
+
+// ---------------------------------------------------------------- the board's view
+// Shared by the Play scene and the menu's attract mode (demo.ts): the chopping board, a tossed
+// item's sprite and arc, a sliced fruit's halves, streak and juice splat, and the blade's trail.
+// The rules (waves, bombs, misses, scoring) stay in PlayScene.ts.
+
+export const BOARD_W = 720;
+export const BOARD_H = 1280;
+/** Gravity, px/s². */
+export const G = 1500;
+/** How long trail points live, ms. */
+export const TRAIL_MS = 140;
+
+export interface Pt { x: number; y: number; t: number }
+export interface Piece { img: Phaser.GameObjects.Image; vx: number; vy: number; spin: number }
+
+/** The chopping board behind the round: dark wooden planks with grain and knots, darker top and bottom. */
+export function drawBoard(scene: Phaser.Scene, depth: number): void {
+  const W = BOARD_W, H = BOARD_H;
+  const g = scene.add.graphics().setDepth(depth);
+  const plank = 120;
+  for (let i = 0; i * plank < W; i++) {
+    g.fillStyle(i % 2 ? 0x4a2c17 : 0x412612).fillRect(i * plank, 0, plank, H);
+    g.fillStyle(0x2a170b).fillRect(i * plank, 0, 5, H);
+    g.fillStyle(0x5a3820, 0.5).fillRect(i * plank + 5, 0, 3, H);
+    // grain and knots
+    for (let k = 0; k < 7; k++) {
+      const y = ((i * 397 + k * 211) % H);
+      g.fillStyle(0x2f1a0c, 0.45).fillRect(i * plank + 20 + ((k * 37) % 70), y, 4, 60 + (k * 23) % 90);
+    }
+    g.fillStyle(0x2a170b, 0.7).fillEllipse(i * plank + 60, (i * 523) % H + 80, 22, 34);
+  }
+  // vignette
+  g.fillStyle(0x000000, 0.35).fillRect(0, 0, W, 90);
+  g.fillGradientStyle(0x000000, 0x000000, 0x000000, 0x000000, 0.55, 0.55, 0, 0).fillRect(0, 0, W, 260);
+  g.fillGradientStyle(0x000000, 0x000000, 0x000000, 0x000000, 0, 0, 0.6, 0.6).fillRect(0, H - 300, W, 300);
+}
+
+/**
+ * A toss from below the board at x0 up to the given apex, landing near `target` (x) when it falls
+ * back to the start height: the start y and the velocity.
+ */
+export function toss(r: number, x0: number, apex: number, target: number): { y0: number; vx: number; vy: number } {
+  const y0 = BOARD_H + r + 10;
+  const vy = -Math.sqrt(2 * G * (y0 - apex));
+  const T = (2 * -vy) / G;
+  return { y0, vx: (target - x0) / T, vy };
+}
+
+/** A tossed item's sprite: a fruit, or a dark bomb with a pulsing red glow and a sparking fuse. */
+export function itemSprite(scene: Phaser.Scene, kind: FruitKind | null, x0: number, y0: number, depth: number): {
+  img: Phaser.GameObjects.Image; glow?: Phaser.GameObjects.Image; fuse?: Phaser.GameObjects.Particles.ParticleEmitter;
+} {
+  const img = scene.add.image(x0, y0, kind ? `fruit-${kind.key}` : 'bomb').setDepth(depth);
+  if (!kind) {
+    img.setDisplaySize(104, 104).setTint(0x3a3a46);
+    const glow = scene.add.image(x0, y0, 'glow').setDepth(depth - 1).setTint(0xff2a2a).setScale(0.32).setAlpha(0.9).setBlendMode('ADD');
+    scene.tweens.add({ targets: glow, scale: 0.42, alpha: 0.35, duration: 220, yoyo: true, repeat: -1 });
+    const fuse = scene.add.particles(0, 0, 'spark', {
+      speed: { min: 40, max: 140 }, angle: { min: 200, max: 340 }, scale: { start: 1.1, end: 0 },
+      lifespan: 260, frequency: 30, tint: [0xffd23f, 0xff7a1a, 0xffffff], blendMode: 'ADD',
+    }).setDepth(depth + 1);
+    return { img, glow, fuse };
+  }
+  if (kind === STAR || kind === ICE) {
+    return { img, glow: scene.add.image(x0, y0, 'glow').setDepth(depth - 1).setTint(kind.skin).setScale(0.35).setAlpha(0.6).setBlendMode('ADD') };
+  }
+  return { img };
+}
+
+/** Where a spinning bomb's fuse sparks: at its top, turned with it. */
+export function fusePoint(img: Phaser.GameObjects.Image): { x: number; y: number } {
+  const a = img.rotation - 0.75;
+  return { x: img.x + Math.cos(a - Math.PI / 2) * 46, y: img.y + Math.sin(a - Math.PI / 2) * 46 };
+}
+
+/**
+ * A fruit cut at (x, y) along the angle `ang`: two halves fly apart across the cut line (returned
+ * for the caller to move), a white streak flashes along the cut and a juice splat fades on the
+ * board. `depth` is the halves' depth; the streak sits 40 above, the splat 20 below.
+ */
+export function splitFruit(scene: Phaser.Scene, k: FruitKind, x: number, y: number, ang: number, vx: number, vy: number, depth: number, spin: () => number): Piece[] {
+  const pieces: Piece[] = [];
+  const nx = Math.sin(ang), ny = -Math.cos(ang);
+  for (const s of [1, -1]) {
+    const img = scene.add.image(x, y, `half-${k.key}`).setOrigin(0.5, 1).setDepth(depth).setRotation(ang + (s < 0 ? Math.PI : 0));
+    pieces.push({ img, vx: vx * 0.6 + nx * s * 170, vy: Math.min(vy, 0) * 0.4 + ny * s * 170 - 120, spin: s * spin() });
+  }
+  const streak = scene.add.rectangle(x, y, k.r * 3, 7, 0xffffff).setRotation(ang).setDepth(depth + 40).setScale(0.2, 1);
+  scene.tweens.add({ targets: streak, scaleX: 1, alpha: 0, duration: 220, onComplete: () => streak.destroy() });
+  const splat = scene.add.image(x, y, 'splat').setTint(k.juice).setScale(0.22 + k.r / 400).setAlpha(0.75).setRotation(Math.floor(Math.random() * 7)).setDepth(depth - 20);
+  scene.tweens.add({ targets: splat, alpha: 0, delay: 2200, duration: 1600, onComplete: () => splat.destroy() });
+  return pieces;
+}
+
+/** Ages out the trail's old points and paints the blade's glowing trail (cyan glow, white core). */
+export function paintTrail(g: Phaser.GameObjects.Graphics, trail: Pt[], now: number): void {
+  while (trail.length && now - trail[0].t > TRAIL_MS) trail.shift();
+  g.clear();
+  const n = trail.length;
+  if (n < 2) return;
+  for (let i = 1; i < n; i++) {
+    const a = trail[i - 1], b = trail[i];
+    const f = i / (n - 1);
+    g.lineStyle(10 + 22 * f, 0x3ee6ff, 0.22 * f).lineBetween(a.x, a.y, b.x, b.y);
+    g.lineStyle(4 + 10 * f, 0xbff8ff, 0.55 * f).lineBetween(a.x, a.y, b.x, b.y);
+    g.lineStyle(2 + 4 * f, 0xffffff, f).lineBetween(a.x, a.y, b.x, b.y);
+  }
+  const tip = trail[n - 1];
+  g.fillStyle(0xffffff, 0.9).fillCircle(tip.x, tip.y, 6);
+}
+
+/** Distance from a point to a segment. */
+export function distToSegment(px: number, py: number, x1: number, y1: number, x2: number, y2: number): number {
+  const dx = x2 - x1, dy = y2 - y1;
+  const l2 = dx * dx + dy * dy;
+  let k = l2 ? ((px - x1) * dx + (py - y1) * dy) / l2 : 0;
+  k = Math.max(0, Math.min(1, k));
+  return Math.hypot(px - (x1 + k * dx), py - (y1 + k * dy));
+}

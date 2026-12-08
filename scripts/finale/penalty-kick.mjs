@@ -1,5 +1,5 @@
 // Penalty Kick solo: a cup of three shoot-outs. Losing a shoot-out knocks the player out; winning the
-// final (match 3) makes them champions (games/penalty-kick/PlayScene.ts:866/873, GDD.md).
+// final (match 3) makes them champions (games/penalty-kick/PlayScene.ts:684/691, GDD.md).
 
 /** The final's shoot-out under way: the kicks so far, the player to shoot next. */
 const shootout = (you, them, score) => async (t) => {

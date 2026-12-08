@@ -151,7 +151,9 @@ const meadowPainter: SkinPainter = (c, kind, w, h, o) => {
     body.addColorStop(0, rgba(shadeColor(col, 0.12))); body.addColorStop(1, rgba(shadeColor(col, -0.15)));
     c.fillStyle = body; c.fillRect(0, 0, w, h);
     zigzag(c, 0, Math.min(h * 0.3, 20), w, h, col, Math.max(14, Math.min(22, h * 0.3)));
-    if (!round) grassCap(c, 0, 0, w, Math.min(h * 0.3, 22));
+    // no grass on the dark plate under the Ayvago logo: its white lettering needs dark ground all over
+    if (kind === 'plate' && o.color === P.board) { /* bare earth */ }
+    else if (!round) grassCap(c, 0, 0, w, Math.min(h * 0.3, 22));
     else grassCap(c, 0, 0, w, h * 0.32);
     if (down) { const g = c.createLinearGradient(0, 0, 0, 14); g.addColorStop(0, 'rgba(0,0,0,0.35)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, w, 14); }
   } else {

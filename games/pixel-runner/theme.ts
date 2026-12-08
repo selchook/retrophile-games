@@ -113,7 +113,8 @@ const blockPainter: SkinPainter = (c, kind, w, h, o) => {
     const cap = Math.max(px * 3, Math.round(h * 0.26 / px) * px);
     c.save(); c.clip(notched(0, dy, w, h, k));
     speckle(c, 0, dy + cap, w, h - cap, px, col, o.seed);
-    if (kind !== 'round') grassCap(c, 0, dy, w, cap, px);
+    // no grass on the dark plate under the Ayvago logo: its white lettering needs dark ground all over
+    if (kind !== 'round' && !(kind === 'plate' && o.color === P.board)) grassCap(c, 0, dy, w, cap, px);
     c.fillStyle = rgba(shadeColor(col, -0.3)); c.fillRect(0, dy + h - px, w, px);
     c.restore();
   }

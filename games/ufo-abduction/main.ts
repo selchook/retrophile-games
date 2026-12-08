@@ -50,7 +50,7 @@ launch({
   ],
   scenes: [PlayScene],
   strings: {
-    tr: { energy: 'ENERJİ', levelUp: 'SEVİYE {n}', overheat: 'AŞIRI ISINDI!', goal: 'Hedef: {n} hayvan', repaired: 'ONARILDI +1', caught: 'KAÇIRILAN', kh_fly: 'Daireyi uçur', kh_beam: 'Işın (basılı tut)' },
-    en: { energy: 'ENERGY', levelUp: 'LEVEL {n}', overheat: 'OVERHEATED!', goal: 'Goal: {n} animals', repaired: 'REPAIRED +1', caught: 'CAUGHT', kh_fly: 'Fly the saucer', kh_beam: 'Beam (hold)' },
+    tr: { energy: 'ENERJİ', levelUp: 'SEVİYE {n}', overheat: 'AŞIRI ISINDI!', goal: 'Hedef: {n} hayvan', repaired: 'ONARILDI +1', caught: 'KAÇIRILAN', kh_fly: 'Daireyi uçur', kh_beam: 'Işın (basılı tut)', points: 'PUANLAR', golden: 'Altın: ×3 puan' },
+    en: { energy: 'ENERGY', levelUp: 'LEVEL {n}', overheat: 'OVERHEATED!', goal: 'Goal: {n} animals', repaired: 'REPAIRED +1', caught: 'CAUGHT', kh_fly: 'Fly the saucer', kh_beam: 'Beam (hold)', points: 'POINTS', golden: 'Golden: ×3 points' },
   },
 });

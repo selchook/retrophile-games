@@ -11,11 +11,11 @@
 import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
 import { LOBSTER } from '@core/fonts/lobster';
 
-const LIME = 0x2fb86a, VIOLET = 0x4a3a8c, NIGHT = 0x17123a, MOON = 0xfff0b8, MINT = 0x7dffb0, PINK = 0xff6fb5, YELLOW = 0xffd23f;
-const INK = '#0f0b26';
+export const LIME = 0x2fb86a, VIOLET = 0x4a3a8c, NIGHT = 0x17123a, MOON = 0xfff0b8, MINT = 0x7dffb0, PINK = 0xff6fb5, YELLOW = 0xffd23f;
+export const INK = '#0f0b26';
 const LIGHTS = [MINT, YELLOW, PINK];
 
-const rgba = (c: number, a = 1): string => `rgba(${(c >> 16) & 255},${(c >> 8) & 255},${c & 255},${a})`;
+export const rgba = (c: number, a = 1): string => `rgba(${(c >> 16) & 255},${(c >> 8) & 255},${c & 255},${a})`;
 
 function rounded(x: number, y: number, w: number, h: number, r: number): Path2D {
   const p = new Path2D();
@@ -118,7 +118,7 @@ const hullPainter: SkinPainter = (c, kind, w, h, o) => {
 };
 
 /** The how-to card and the pause and result screens' card: a pane of night sky, the moon, a beam from above. */
-const nightPane: NotesPainter = (c, w, h) => {
+export const nightPane: NotesPainter = (c, w, h) => {
   const r = 28;
   c.fillStyle = 'rgba(5,4,16,0.5)'; c.fill(rounded(4, 10, w, h, r));
   c.fillStyle = INK; c.fill(rounded(-3, -3, w + 6, h + 6, r + 3));
@@ -186,7 +186,7 @@ export function saucerEmblem(c: CanvasRenderingContext2D, size: number): void {
 }
 
 /** Round the screen: a band of the saucer's riveted hull with chasing lights. */
-const HULL: BorderStyle = {
+export const HULL: BorderStyle = {
   thick: 18,
   inset: 6,
   edge(c, len, thick) {

@@ -1717,7 +1717,7 @@ export const ARCADE_GAMES: SeedGame[] = [
     tags: ['tower', 'defense', 'retro'],
     orientation: 'landscape',
     input: ['touch', 'keyboard', 'mouse'],
-    version: '1.2.1',
+    version: '1.3.0',
   }),
   arcadeGame({
     slug: 'traffic-racer',

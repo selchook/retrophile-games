@@ -1,7 +1,8 @@
-import Phaser from 'phaser';
 import { launch, kenney, loadAudio, loadSfx, type GameMeta } from '@core';
 import meta from './game.json';
-import { PlayScene, makeTextures, GHOST_COLORS } from './PlayScene';
+import { PlayScene } from './PlayScene';
+import { muncherDemo } from './demo';
+import { MUNCHER_THEME } from './theme';
 
 launch({
   meta: meta as GameMeta,
@@ -23,23 +24,16 @@ launch({
     loadAudio(l, 'life', J + 'fanfares/sfx-sounds-fanfare3');
     loadAudio(l, 'turn', J + 'menu-sounds/sfx-menu-move1');
   },
-  menuDecor(scene) {
-    makeTextures(scene);
-    const { width, height } = scene.scale;
-    const y = height * 0.82;
-    const g = scene.add.graphics();
-    g.fillStyle(0xffd23f).slice(120, y, 34, Phaser.Math.DegToRad(30), Phaser.Math.DegToRad(330), false).fillPath();
-    for (let i = 0; i < 3; i++) scene.add.circle(190 + i * 40, y, 6, 0xffe0b0);
-    GHOST_COLORS.forEach((c, i) => {
-      const gx = 340 + i * 82;
-      const b = scene.add.image(gx, y, 'mm-ghost0').setTint(c).setScale(2);
-      scene.add.image(gx, y, 'mm-eyes2').setScale(2);
-      scene.tweens.add({ targets: b, y: y - 8, duration: 400 + i * 60, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    });
-  },
+  // the attract mode: a bot plays the real maze behind the menu (demo.ts)
+  menuDecor: muncherDemo,
+  menuTheme: MUNCHER_THEME,
+  keyHelp: [
+    { keys: ['Up Down Left Right', 'W A S D'], label: 'kh_steer' },
+    { keys: ['Esc', 'P'], label: 'kh_pause' },
+  ],
   scenes: [PlayScene],
   strings: {
-    tr: { ready: 'HAZIR!', extraLife: 'EKSTRA CAN!', allClear: 'TEMİZLENDİ!' },
-    en: { ready: 'READY!', extraLife: 'EXTRA LIFE!', allClear: 'ALL CLEAR!' },
+    tr: { ready: 'HAZIR!', extraLife: 'EKSTRA CAN!', allClear: 'TEMİZLENDİ!', kh_steer: 'Yön ver' },
+    en: { ready: 'READY!', extraLife: 'EXTRA LIFE!', allClear: 'ALL CLEAR!', kh_steer: 'Steer' },
   },
 });

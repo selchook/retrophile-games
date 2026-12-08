@@ -38,33 +38,33 @@ Score points for long rallies and lopsided wins. Online: be first to 7.
 ## Controls
 
 - **Touch:** put a finger anywhere below y 130 and slide; the paddle follows
-  (`games/neon-pong/PlayScene.ts:124-126`).
+  (`games/neon-pong/PlayScene.ts:100-102`).
 - **Mouse:** the paddle follows the pointer without clicking.
-- **Keyboard:** ← → / A D slide at 820 px/s (`PlayScene.ts:183-194`). Esc / P pause (solo).
+- **Keyboard:** ← → / A D slide at 820 px/s (`PlayScene.ts:155-166`). Esc / P pause (solo).
 - **Gamepad:** house mapping (stick / D-pad).
 
 ## Rules and mechanics
 
 - Table 720 wide between walls at x 24 and 696; player paddle at y 1110, CPU at y 210, paddles 170 × 40,
-  ball radius 17 (`PlayScene.ts:4-5`). A ball past y 120 is the player's point, past y 1210 the CPU's.
-- **Ball speed** (`PlayScene.ts:142-158,259-266`): serve at `500 + 40 × round` px/s, ×1.045 per paddle
+  ball radius 17 (`table.ts:8-9`). A ball past y 120 is the player's point, past y 1210 the CPU's.
+- **Ball speed** (`PlayScene.ts:119-123,229-231`): serve at `500 + 40 × round` px/s, ×1.045 per paddle
   hit, capped at `850 + 80 × round` (×0.85 on Easy).
 - **Spin:** paddle velocity / 1400 (clamped ±1) adds a sideways curve of 1100 px/s² × spin; it decays
-  (e^−1.8t) and flips at half strength off a wall (`PlayScene.ts:225-247`).
-- **CPU** (`PlayScene.ts:8-14,160-163,205-213`): per round, max speed 320 → 650 px/s, aim error ±175 → ±112
+  (e^−1.8t) and flips at half strength off a wall (`PlayScene.ts:196,203-205,223-225,235`).
+- **CPU** (`PlayScene.ts:6-12,139-142,178-187`): per round, max speed 320 → 650 px/s, aim error ±175 → ±112
   px, reaction 0.4 → 0.1 s, and it starts tracking once the ball is within 560 → 1000 px. It predicts wall
   bounces but not spin; otherwise it drifts toward the ball's side.
-- **Easy** (`PlayScene.ts:20-23`): the CPU climbs the table at half pace (tiers 1, 1, 2, 2, 3), 75 % speed,
+- **Easy** (`PlayScene.ts:18-21`): the CPU climbs the table at half pace (tiers 1, 1, 2, 2, 3), 75 % speed,
   1.4× error, 1.6× reaction delay, 0.85× vision; the ball is 15 % slower.
 
 ## How a round ends
 
-- **Solo, loss:** `games/neon-pong/PlayScene.ts:312` — `endGame({ delay: 900 })` when the CPU reaches 7 in
+- **Solo, loss:** `games/neon-pong/PlayScene.ts:282` — `endGame({ delay: 900 })` when the CPU reaches 7 in
   any match. Default title **GAME OVER / OYUN BİTTİ**, `win` false.
-- **Solo, win:** `PlayScene.ts:323` — `endGame({ win: true, title: t('champion'), delay: 1500 })` after
+- **Solo, win:** `PlayScene.ts:293` — `endGame({ win: true, title: t('champion'), delay: 1500 })` after
   winning match 5. Title **CHAMPION! / ŞAMPİYON!**.
-- **Online:** `PlayScene.ts:447` — `endGame({ win, title: win ? YOU WIN! : YOU LOSE })` when either side
-  reaches 7 (`finishOnline`, called from `:414` on the host and `:463` on the guest).
+- **Online:** `PlayScene.ts:417` — `endGame({ win, title: win ? YOU WIN! : YOU LOSE })` when either side
+  reaches 7 (`finishOnline`, called from `:384` on the host and `:433` on the guest).
 - **Online, opponent leaves:** core `src/core/ArcadeScene.ts:95`, `win: true`, "Your opponent left".
 - **Other:** pause menu RETRY / MENU (solo).
 - **Ads:** no `ads` option in `games/neon-pong/main.ts`.
@@ -79,10 +79,10 @@ practice. Nothing carries between runs.
 
 ## Scoring and records
 
-Solo (`PlayScene.ts:269-273,297,318-319`): each player return `5 + rally`; each point won
+Solo (`PlayScene.ts:241,267,288-289`): each player return `5 + rally`; each point won
 `100 × round + 10 × rally`; each match won `500 × round + 100 × (7 − CPU points)`. The total is the
 GHA_END score and the best; higher is better. Online the score is set to the player's points, 0–7
-(`PlayScene.ts:433`).
+(`PlayScene.ts:403`).
 
 ## Modes
 
@@ -90,11 +90,11 @@ GHA_END score and the best; higher is better. Online the score is set to the pla
 - **Online 2 players** (`multiplayer: true`): one first-to-7 match at speed tier 2. The host simulates the
   ball and scoring and sends snapshots about 20 times a second; the guest sees the field mirrored with
   its own paddle at the bottom, predicts the ball between snapshots and blends; the remote paddle gets
-  18 px of hit slack (`PlayScene.ts:25-30`). The round's starter serves first. No pause online.
+  18 px of hit slack (`PlayScene.ts:25-28`). The round's starter serves first. No pause online.
 
 ## Content
 
-One table; five CPU tiers in the `AI` table (`PlayScene.ts:8-14`).
+One table; five CPU tiers in the `AI` table (`PlayScene.ts:6-12`).
 
 ## Session length
 
@@ -106,6 +106,20 @@ loses in match 2 or 3 is 3–6 minutes; the full ladder about 10–12 minutes.
 2D, modern style, fixed portrait. Neon grid and glowing walls, Kenney puzzle paddles and ball with additive
 glows, a spark trail that turns pink with spin, hit bursts and paddle squash, flashes and shake on
 points, pitch rising with the rally. Sounds from `oga/junkala-sfx`. No platform character.
+
+- **Orientation:** fixed portrait. The paddles' reach, the CPU's vision (560 → 1000 px down the table)
+  and the ball speeds are tuned to the tall 1090 px field, and online play mirrors that field for the
+  guest; a landscape table would change all of them.
+- **Menu theme** (`theme.ts`, 1.2): a neon-table cabinet. Retro Press Start 2P, a pink NEON PONG logo
+  with a cyan rim over a pixel emblem (two paddles and a ball), paddle-shaped buttons in cyan and pink
+  with dark end caps, a dashed net border, a table-styled notes card and themed result overlays.
+- **Attract mode** (`demo.ts`): behind the menu two CPU paddles (tiers 3 and 4 of the `AI` table) rally
+  with the game's own ball physics, spin and trail; a missed ball re-serves after a moment. It never
+  touches score, best, sounds or the platform.
+- **Shared drawing** (`table.ts`): the table, paddles, glows, ball, trail and the bounce prediction are
+  shared by the Play scene and the demo, so both look the same.
+- **Key help:** `keyHelp` in `main.ts` (← → / A D slide, Esc / P pause) shows in HOW TO PLAY and the pause
+  strip; `showKeyHelp(this)` shows it once when play starts (`PlayScene.ts:109`).
 
 ## Open questions and issues
 

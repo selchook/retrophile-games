@@ -175,10 +175,10 @@ Columns: slug · EN title / TR title · concept · suggested assets (`public/ass
 | slug | title | concept | assets | o |
 |---|---|---|---|---|
 | brick-breaker | Brick Breaker / Tuğla Kırıcı | Breakout with designed levels, multi-hit bricks, power-ups (wide, multiball, slow); a themed synthwave-cabinet menu with an attract-mode bot playing a real level behind it (1.2) | puzzle2 (paddles, balls, tiles) | P |
-| neon-pong | Neon Pong / Neon Pong | vertical Pong vs adaptive AI, first to 7, ball speeds up, spin from paddle | puzzle2 paddles/balls | P |
-| retro-snake | Retro Snake / Retro Yılan | grid snake, speed up, bonus fruit timer, walls mode | onebit / micro-roguelike or drawn | P |
+| neon-pong | Neon Pong / Neon Pong | vertical Pong vs adaptive AI, first to 7, ball speeds up, spin from paddle; a themed neon-table cabinet menu with two CPU paddles rallying behind it (1.2) | puzzle2 paddles/balls | P |
+| retro-snake | Retro Snake / Retro Yılan | grid snake, speed up, bonus fruit timer, walls mode; a themed green-phosphor cabinet menu with an attract-mode bot snake behind it, adaptive (the field lies on its side in landscape) (1.1) | onebit / micro-roguelike or drawn | A |
 | block-drop | Block Drop / Blok Düşür | Tetris-like: 7 pieces, hold, ghost, levels, line clears | puzzle (element squares) | P |
-| maze-muncher | Maze Muncher / Labirent Yiyici | Pac-Man-like maze, dots, power pellets, 4 ghosts with different AI | micro-roguelike / drawn | P |
+| maze-muncher | Maze Muncher / Labirent Yiyici | Pac-Man-like maze, dots, power pellets, 4 ghosts with different AI; a themed maze-chase cabinet menu with an attract-mode bot playing behind it, adaptive (1.1) | micro-roguelike / drawn | A |
 | bug-blaster | Bug Blaster / Böcek Avcısı | Centipede-like: segmented bug weaves down through mushrooms, spider | pixel-platformer / drawn | P |
 
 ## Batch C — one-button & casual arcade
@@ -290,7 +290,7 @@ Every game here has a full solo mode against an AI and an online mode for two pl
 | dots-and-boxes | Dots and Boxes / Kutu Kapmaca | 5x5 boxes: draw a line, closing a box scores and gives another move; AI avoids third sides and plays chains; online: same rules, both sides apply moves; a themed neon menu with a live AI-vs-AI game behind it (1.2) | drawn | A |
 | sea-battle | Sea Battle / Amiral Battı | 10x10 fleets, drag/rotate or auto placement, a hit shoots again; hunt-and-target AI; online: both place secretly, shots go out and the owner answers hit / miss / sunk; adaptive (a side column in landscape), a themed chart-room menu (Saira Stencil One, riveted steel buttons, plotting-chart card, rope border) with a live gunnery duel behind it, key caps (1.2) | drawn + particles | A |
 | turkish-draughts | Turkish Draughts / Dama | Türk daması on 8x8: pieces move forward and sideways, captures are compulsory and the longest capture must be taken, kings fly; AI with depth levels; online: alternate moves; a themed coffeehouse menu with a live AI-vs-AI game behind it (1.2) | boardgame pieces / drawn | A |
-| light-cycles | Light Cycles / Işık Motorları | Tron duel on a grid: steer with arrows or swipes, trails stay, crash loses, best of 5, speed ramps; AI rivals; online: the host simulates, the guest sends turns | drawn neon | P |
+| light-cycles | Light Cycles / Işık Motorları | Tron duel on a grid: steer with arrows or swipes, trails stay, crash loses, best of 5, speed ramps; AI rivals; online: the host simulates, the guest sends turns; a themed neon-grid cabinet menu with two rival brains dueling behind it (1.2) | drawn neon | P |
 
 ## Batch K — wave 3 solo
 | slug | title | concept | assets | o |

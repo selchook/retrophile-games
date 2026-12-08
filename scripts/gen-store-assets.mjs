@@ -1348,10 +1348,61 @@ const CARD = {
       await sleep(3500);
     }`,
   },
-  'light-cycles': { pick: 4 },
+  // Light Cycles' cards show a duel well under way instead of the countdown on an empty grid: the
+  // stage gives the rival a sharper brain, rides the player's cycle with a simple look-ahead through
+  // the arena's own turn queue until both trails are long, then slows the ticks for the captures.
+  'light-cycles': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      for (let i = 0; i < 100 && p.phase !== 'run'; i++) await wait(100);
+      p.ai = () => ({ level: 2, lapse: 0, speed: 10 });
+      p.tune = { ...p.tune, lapse: 0 };
+      p.pts = [1, 1]; p.round = 3; p.setScore(640); p.updateHud();
+      const a = p.arena, step = a.step.bind(a), DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];
+      a.step = () => {
+        const c = a.cycles[0];
+        const run = (d) => { let n = 0; while (n < 14 && a.free(c.x + DX[d] * (n + 1), c.y + DY[d] * (n + 1))) n++; return n; };
+        if (c.alive && !c.q.length) {
+          const fwd = run(c.d), l = (c.d + 3) % 4, r = (c.d + 1) % 4;
+          if (fwd < 3 || Math.random() < 0.07) { const best = run(l) >= run(r) ? l : r; if (run(best) > fwd) a.turn(0, best); }
+        }
+        return step();
+      };
+      for (let i = 0; i < 120 && p.phase === 'run' && p.tickNo < 75; i++) await wait(100);
+      p.interval = 1000 / 5;
+    }`,
+  },
   // mid-run with coins in the air (the runner often falls soon after, so the frame is not "live")
   'pixel-runner': { pick: 2 },
   'rope-swing': { pick: 2 },
+  // Retro Snake's cards show a run well under way instead of a four-segment snake on an empty
+  // field: the stage picks CLASSIC, coils a long snake through the game's own state, drops a few
+  // rocks and the golden crown, and slows the steps so the head glides to the fruit in front of it
+  // across the captures. Both orientations (the layout is the game's).
+  'retro-snake': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      p.start('classic');
+      await wait(300);
+      const L = p.L, m = L.startRow, cells = [];
+      for (let x = 2; x <= 10; x++) cells.push({ x, y: m + 1 });
+      for (let x = 10; x >= 2; x--) cells.push({ x, y: m });
+      for (let x = 2; x <= 12; x++) cells.push({ x, y: m - 1 });
+      p.snake = cells.reverse(); p.dir = { x: 1, y: 0 }; p.queue = []; p.grow = 0;
+      p.rocks = [[0.2, 0.2], [0.7, 0.15], [0.55, 0.8], [0.85, 0.7], [0.15, 0.85], [0.9, 0.3]]
+        .map(([fx, fy]) => ({ x: Math.floor(fx * L.cols), y: Math.floor(fy * L.rows) }));
+      p.drawRocks();
+      p.level = 5; p.eaten = 26; p.interval = 0.6; p.setScore(1460); p.updateHud();
+      p.foodCell = { x: 15, y: m - 1 };
+      const f = p.cellPos(p.foodCell);
+      p.food.setPosition(f.x, f.y);
+      p.placeBonus();
+      p.drawSnake(); p.updatePanels();
+      await wait(400);
+    }`,
+  },
   'simon-says': { pick: 1 },
   // Snow Express's card shows a busy evening village: a Holiday Rush on the frozen-lake board,
   // the autopilot well into the run (several trains out, five cabins lit, the fairy lights on),

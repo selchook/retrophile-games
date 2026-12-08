@@ -27,7 +27,11 @@ export default {
       await t.until((p) => p.holes.some((h) => h.kind === 'bomb' && h.up), null, 40000);
       // the fuse has sparked for a moment; the player taps the bomb
       await t.wait(150);
-      const at = await t.play((p) => { const h = p.holes.find((q) => q.kind === 'bomb' && q.up); return { x: h.x, y: h.y - 60 }; });
+      // the bomb's screen point: through the field camera, which frames the field in landscape
+      const at = await t.play((p) => {
+        const h = p.holes.find((q) => q.kind === 'bomb' && q.up), cam = p.cameras.main;
+        return { x: cam.x + (h.x - cam.worldView.x) * cam.zoom, y: cam.y + (h.y - 60 - cam.worldView.y) * cam.zoom };
+      });
       await t.tap(at.x, at.y);
     },
   }],

@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import {
-  ArcadeScene, Controls, CarSteering, burst, shake, t, rng, ensurePixel, isEasy, type CarPadButton,
+  ArcadeScene, Controls, CarSteering, burst, shake, t, rng, ensurePixel, isEasy, TOUCH_COLORS, type CarPadButton,
   hudChip, HudChip, HUD_ROW_Y, HUD_ROW2_Y, HUD_MARGIN, HUD_GAP, showKeyHelp,
 } from '@core';
 import { ftxt, fpopup, freshTextCanvases, softFlash } from './fasttext';
@@ -116,11 +116,11 @@ export class PlayScene extends ArcadeScene {
     this.comboText = hudChip(this, HUD_MARGIN, row3, { text: '', size: 16, color: '#3ee6ff', items: [this.comboG] }).setVisible(false);
 
     // keys from the core (arrows / WASD, Space / Z / Enter); on touch screens the shared car pad:
-    // the steering chosen on the menu under the left thumb, BOOST and BRAKE under the right one
+    // the steering chosen on the menu under the left thumb, the BOOST and BRAKE pedals (house icons) under the right one
     this.controls = new Controls(this, {});
     const buttons: CarPadButton[] = [
-      { id: 'boost', shape: 'pedal', x: 626, y: 1146, w: 132, h: 200, color: 0xff7a1a, icon: 'bolt', label: t('boost'), labelY: -64, labelSize: 20, hit: { left: 10, top: 24, right: Infinity, bottom: Infinity } },
-      { id: 'brake', shape: 'pedal', x: 490, y: 1186, w: 112, h: 124, color: 0xe8402f, label: t('brake'), labelY: -18, labelSize: 18, hit: { left: 24, top: 20, right: 6, bottom: Infinity } },
+      { id: 'boost', shape: 'pedal', x: 626, y: 1146, w: 132, h: 200, color: TOUCH_COLORS.boost, icon: 'boost', hit: { left: 10, top: 24, right: Infinity, bottom: Infinity } },
+      { id: 'brake', shape: 'pedal', x: 490, y: 1186, w: 112, h: 124, color: TOUCH_COLORS.brake, icon: 'brake', hit: { left: 24, top: 20, right: 6, bottom: Infinity } },
     ];
     this.steering = new CarSteering(this, { touch: this.controls.touchUi, buttons, steer: { x: 191, y: 1166 }, ramp: STEER_RAMP });
     this.steering.begin();

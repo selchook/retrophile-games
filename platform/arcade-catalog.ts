@@ -1160,10 +1160,11 @@ export const ARCADE_GAMES: SeedGame[] = [
     category: 'puzzle',
     categories: ['puzzle', 'casual', 'strategy'],
     tags: ['pipe', 'flow', 'retro'],
-    orientation: 'portrait',
+    orientation: 'any',
     input: ['touch', 'keyboard', 'mouse'],
-    version: '1.0.1',
+    version: '1.1.0',
     addedAt: '2026-10-28',
+    portraitCards: true,
   }),
   arcadeGame({
     slug: 'pirate-cove',

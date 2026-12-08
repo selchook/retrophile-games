@@ -616,6 +616,24 @@ const CARD = {
   // Tile Triple's cards show a busy level 5 instead of the small first board: the stage builds it
   // through the game's own level setup, takes a run of tiles through the game's own pick (pairs
   // first, as a player would), leaves a few in the tray and holds the frame as a triple bursts.
+  'pipe-flow': {
+    stage: `async () => {
+      const p = window.__ayvago.game.scene.getScene('Play');
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      // a level-4 grid laid right, the water halfway down its route (the flow frozen there)
+      p.level = 4; p.setScore(1840); p.buildLevel();
+      await wait(1300);
+      for (let i = 0; i < p.cells.length; i++) { p.cells[i].r = p.solution[i]; p.cells[i].c.setAngle(p.solution[i] * 90); }
+      p.refreshLinks(false);
+      await wait(400);
+      p.startFlow(true);
+      const route = p.cells.filter((c, i) => p.cells[i].green.visible).length;
+      for (let k = 0; k < 60 && p.cells.filter((c) => c.filled).length < Math.max(4, Math.floor(route * 0.55)); k++) await wait(100);
+      p.flowStep = 1e9;
+      await wait(500);
+      p.tweens.pauseAll();
+    }`,
+  },
   'tile-triple': {
     stage: `async () => {
       const p = window.__ayvago.game.scene.getScene('Play');

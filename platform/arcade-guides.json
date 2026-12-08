@@ -886,8 +886,8 @@
           "tr": "Kuyunun altındaki altı düğmeyi ya da tahtadaki hareketleri kullan: yana sürükle kaydır, aşağı sürükle indir, dokun döndür, aşağı hızlıca kaydır bırak, yukarı kaydır sakla."
         },
         "mouse": {
-          "en": "Click the buttons, or drag and click on the board as you would with a finger.",
-          "tr": "Düğmelere tıkla ya da tahtada parmakla oynar gibi sürükle ve tıkla."
+          "en": "Drag on the board as with a finger: sideways moves, down soft-drops, a click rotates, a flick down hard-drops, a flick up holds. Clicking the HOLD box also holds.",
+          "tr": "Tahtada parmakla oynar gibi sürükle: yana sürükle kaydır, aşağı sürükle indir, tıkla döndür, aşağı hızlıca çek bırak, yukarı çek sakla. SAKLA kutusuna tıklamak da saklar."
         },
         "gamepad": {
           "en": "D-pad or left stick moves (↑ rotates, ↓ soft-drops). A hard-drops, B rotates clockwise, LB or RT the other way, clicking the left stick holds, Start pauses.",
@@ -4530,8 +4530,8 @@
           "tr": "Kelimeyi yazdığında oyun tahtada ona uyan yolu bulur. Enter gönderir, Backspace harf siler, Boşluk karıştırır, 1 ya da ? ipucu verir, Esc duraklatır. Türkçede C, G, I, O, S ve U tuşları Ç, Ğ, İ, Ö, Ş ve Ü'yü de seçer."
         },
         "touch": {
-          "en": "Swipe over the letters, or tap them in order and press SEND. The buttons under the board shuffle and give hints.",
-          "tr": "Harflerin üzerinde parmağını gezdir ya da sırayla dokunup GÖNDER'e bas. Tahtanın altındaki düğmeler karıştırır ve ipucu verir."
+          "en": "Swipe over the letters, or tap them in order and press SEND. The round buttons beside SEND shuffle and give hints.",
+          "tr": "Harflerin üzerinde parmağını gezdir ya da sırayla dokunup GÖNDER'e bas. GÖNDER'in yanındaki yuvarlak düğmeler karıştırır ve ipucu verir."
         },
         "mouse": {
           "en": "Hold the button and drag across the letters, or click them in order and click SEND.",
@@ -6662,8 +6662,8 @@
           "tr": "Ok tuşları ya da WASD topu yuvarlar. Z ya da Backspace bir hamleyi geri alır, R ya da X bölümü baştan başlatır, L bölüm listesini açar. Bölüm ekranında oklarla gezin, Enter ya da Boşluk'a bas. Esc ya da P duraklatır."
         },
         "touch": {
-          "en": "Touch anywhere and flick the stick that appears; the ball rolls that way. UNDO, RESTART and LEVELS are the buttons at the bottom, and a tap on a level tile starts that level.",
-          "tr": "Ekranda herhangi bir yere bas ve çıkan kumanda kolunu bir yöne it; top o yöne yuvarlanır. GERİ AL, BAŞTAN ve BÖLÜMLER alttaki düğmelerdir; bir bölüm karesine dokunmak o bölümü başlatır."
+          "en": "Touch anywhere and flick the stick that appears; the ball rolls that way. The round buttons undo (curved arrow), restart (circular arrow) and open the levels (map). Tap a level tile to start it.",
+          "tr": "Ekranda herhangi bir yere bas ve çıkan kumanda kolunu bir yöne it; top o yöne yuvarlanır. Yuvarlak düğmeler hamleyi geri alır (kıvrık ok), bölümü baştan başlatır (dairesel ok) ve bölüm listesini açar (harita); labirentin altında, geniş ekranda ise sağındadır. Bir bölüm karesine dokunmak o bölümü başlatır."
         }
       },
       "tips": [
@@ -6672,8 +6672,8 @@
           "tr": "Önce çıkmazlara ve yan ceplere bak. Her yuvarlanış bir duvarda biter; tek bir yoldan ulaşılabilen bir kare çoğu zaman bütün rotanın sırasını belirler."
         },
         {
-          "en": "Undo has no limit and puts the move counter back too, so try a line and step back freely. RESTART sets the moves to zero, but the bonus clock keeps running.",
-          "tr": "Geri almanın sınırı yok ve hamle sayacını da geri alır; bir yolu dene ve rahatça geri dön. BAŞTAN hamleleri sıfırlar ama bonus saati işlemeye devam eder."
+          "en": "Undo has no limit and puts the move counter back too, so try a line and step back freely. Restarting sets the moves to zero, but the bonus clock keeps running.",
+          "tr": "Geri almanın sınırı yok ve hamle sayacını da geri alır; bir yolu dene ve rahatça geri dön. Baştan başlatmak hamleleri sıfırlar ama bonus saati işlemeye devam eder."
         },
         {
           "en": "Higher levels pay more: each clear is worth 100 per star, 20 × the level number and 2 points per second left on the bonus clock. A set started at your highest unlocked level scores more than one on the first mazes.",
@@ -6729,8 +6729,8 @@
             "tr": "Serinin ortasında bölüm değiştirebilir miyim?"
           },
           "a": {
-            "en": "Yes. LEVELS (or L) takes you back to the level list, and the set and your score carry on with whichever level you pick next.",
-            "tr": "Evet. BÖLÜMLER (ya da L) seni bölüm listesine götürür; seri ve skorun, sonra seçtiğin bölümle devam eder."
+            "en": "Yes. The map button (or L) takes you back to the level list, and the set and your score carry on with whichever level you pick next.",
+            "tr": "Evet. Harita düğmesi (ya da L) seni bölüm listesine götürür; seri ve skorun, sonra seçtiğin bölümle devam eder."
           }
         }
       ]

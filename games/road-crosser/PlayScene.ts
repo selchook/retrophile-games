@@ -1,22 +1,12 @@
 import Phaser from 'phaser';
-import { ArcadeScene, Controls, burst, shake, flash, popup, loc, t, txt, rng, StickDir, type Dir4 } from '@core';
+import { ArcadeScene, Controls, burst, shake, flash, popup, loc, t, txt, rng, StickDir, showKeyHelp, type Dir4 } from '@core';
+import { W, COL, ROW, TOP, HOME_ROW, START, BAYS, rowY, colX, makeRoadTextures, drawField, Traffic, type Lane, type Obj } from './road';
 
-const W = 720, COLS = 11, COL = W / COLS, ROW = 72, TOP = 104;
-const HOME_ROW = 0, MEDIAN = 6, START = 12;
-const BAYS = [1, 3, 5, 7, 9];
-const rowY = (r: number) => TOP + r * ROW + ROW / 2;
-const colX = (c: number) => (c + 0.5) * COL;
-
-type Kind = 'log' | 'hippo' | 'car' | 'car2' | 'truck' | 'moto';
-interface Lane { row: number; kind: Kind; speed: number; size: number; gapMin: number; gapMax: number; objs: Obj[]; nextGap: number }
-interface Obj { x: number; w: number; view: Phaser.GameObjects.Container; dive: number; under: boolean }
 type Dir = { x: number; y: number };
 const STICK_DIR: Record<Dir4, Dir> = { up: { x: 0, y: -1 }, down: { x: 0, y: 1 }, left: { x: -1, y: 0 }, right: { x: 1, y: 0 } };
 
-const COLORS_CAR = ['black', 'blue', 'green', 'red', 'yellow'];
-
 export class PlayScene extends ArcadeScene {
-  private lanes: Lane[] = [];
+  private traffic!: Traffic;
   private frog!: Phaser.GameObjects.Image;
   private fx = 0;
   private fr = START;
@@ -40,73 +30,36 @@ export class PlayScene extends ArcadeScene {
   private lastTick = 0;
 
   createGame(): void {
-    this.lanes = []; this.homes = [false, false, false, false, false]; this.homeImgs = [];
+    this.homes = [false, false, false, false, false]; this.homeImgs = [];
     this.lives = 3; this.level = 1; this.alive = true; this.hopping = false; this.chick = null; this.chickBay = -1; this.chickT = 6;
     this.queued = null; this.lastTick = 0;
-    this.makeTextures();
+    makeRoadTextures(this);
     this.drawBoard();
+    this.traffic = new Traffic(this);
     this.frog = this.add.image(0, 0, 'frog').setScale(0.42).setDepth(20);
     this.bindInput();
-    this.setupLanes(true);
+    this.traffic.setup(this.level, true);
     this.respawn();
     this.updateHud();
+    showKeyHelp(this);
+  }
+
+  /** The level's lanes (road.ts). */
+  get lanes(): Lane[] {
+    return this.traffic.lanes;
+  }
+
+  placeObj(l: Lane, o: Obj): void {
+    this.traffic.placeObj(l, o);
   }
 
   // ---------- art ----------
 
-  private makeTextures(): void {
-    for (const n of [2, 3, 4, 5]) {
-      const key = `log${n}`;
-      if (this.textures.exists(key)) continue;
-      const w = Math.round(n * COL), h = 50;
-      const g = this.make.graphics({ x: 0, y: 0 }, false);
-      g.fillStyle(0x5a3416).fillRoundedRect(0, 2, w, h, 22);
-      g.fillStyle(0x8b5a2b).fillRoundedRect(2, 0, w - 4, h - 4, 20);
-      g.fillStyle(0xa8743d).fillRect(16, 8, w - 32, 6);
-      g.fillStyle(0x6d4220);
-      for (let x = 30; x < w - 30; x += 46) g.fillRect(x, 20, 24, 4);
-      g.fillStyle(0xd9b07a).fillEllipse(w - 14, h / 2 - 2, 18, h - 12);
-      g.lineStyle(2, 0x8b5a2b).strokeEllipse(w - 14, h / 2 - 2, 9, (h - 12) / 2);
-      g.generateTexture(key, w, h + 4);
-      g.destroy();
-    }
-    if (!this.textures.exists('wave')) {
-      const g = this.make.graphics({ x: 0, y: 0 }, false);
-      g.fillStyle(0x2a7fd4).fillRect(0, 0, 96, 72);
-      g.lineStyle(3, 0x5fb2ff, 0.7);
-      for (const [x, y] of [[10, 18], [58, 44], [30, 62]]) { g.beginPath(); g.arc(x, y, 9, Math.PI * 1.1, Math.PI * 1.9); g.strokePath(); }
-      g.generateTexture('wave', 96, 72);
-      g.destroy();
-    }
-  }
-
   private drawBoard(): void {
-    const g = this.add.graphics().setDepth(0);
-    // grass verges
-    for (const r of [MEDIAN, START]) {
-      g.fillStyle(0x4caf50).fillRect(0, TOP + r * ROW, W, ROW);
-      g.fillStyle(0x3d9142);
-      for (let x = 6; x < W; x += 36) g.fillRect(x + (r % 2) * 12, TOP + r * ROW + 14 + (x % 3) * 14, 6, 6);
-    }
-    // road
-    g.fillStyle(0x3b3b44).fillRect(0, TOP + 7 * ROW, W, ROW * 5);
-    g.fillStyle(0xffffff, 0.5);
-    for (let r = 8; r <= 11; r++) for (let x = 10; x < W; x += 72) g.fillRect(x, TOP + r * ROW - 2, 36, 4);
-    g.fillStyle(0xffd23f).fillRect(0, TOP + 7 * ROW, W, 4).fillRect(0, TOP + 12 * ROW - 4, W, 4);
-    // river
-    this.water = this.add.tileSprite(0, TOP + ROW, W, ROW * 5, 'wave').setOrigin(0).setDepth(0);
-    // home row: hedge with bays
-    g.fillStyle(0x1f6b2a).fillRect(0, TOP, W, ROW);
-    for (let c = 0; c < COLS; c++) {
-      if (BAYS.includes(c)) continue;
-      this.add.image(colX(c), rowY(HOME_ROW) - 4, 'tree').setDisplaySize(COL + 6, COL + 6).setDepth(1);
-    }
-    BAYS.forEach((c) => {
-      g.fillStyle(0x2a7fd4).fillRect(colX(c) - COL / 2, TOP + 6, COL, ROW - 6);
-      g.fillStyle(0x3fae4a).fillCircle(colX(c), rowY(HOME_ROW) + 4, 24);
-      g.fillStyle(0x2a7fd4).fillTriangle(colX(c), rowY(HOME_ROW) + 4, colX(c) + 26, rowY(HOME_ROW) - 8, colX(c) + 26, rowY(HOME_ROW) + 14);
-      this.homeImgs.push(this.add.image(colX(c), rowY(HOME_ROW), 'frog').setScale(0.4).setDepth(5).setVisible(false));
-    });
+    // the field (road.ts): grass, road, river, the hedge and its homes
+    const f = drawField(this);
+    this.water = f.water;
+    this.homeImgs = f.homeImgs;
     // timer bar
     this.add.rectangle(20, TOP + 13 * ROW + 16, W - 40, 16, 0x000000, 0.5).setOrigin(0, 0.5).setDepth(30);
     this.timerBar = this.add.rectangle(22, TOP + 13 * ROW + 16, W - 44, 12, 0x5dff7a).setOrigin(0, 0.5).setDepth(31);
@@ -126,111 +79,6 @@ export class PlayScene extends ArcadeScene {
     if (this.controls.touchUi) {
       txt(this, W / 2, 1175, loc({ tr: 'Ekrana bas ve sürükle: zıpla', en: 'Touch and drag to hop' }), { size: 28, color: '#d8f5c9' })
         .setAlpha(0.75).setDepth(30);
-    }
-  }
-
-  // ---------- lanes ----------
-
-  private setupLanes(first: boolean): void {
-    for (const l of this.lanes) for (const o of l.objs) o.view.destroy();
-    const k = Math.min(2.3, 1 + (this.level - 1) * 0.14);
-    const lg = Math.max(2, 4 - Math.floor((this.level - 1) / 3));          // logs shrink with levels
-    const roadGap = Math.max(0.55, 1 - (this.level - 1) * 0.06);
-    this.lanes = [
-      { row: 1, kind: 'log', speed: 75 * k, size: Math.min(4, lg + 1), gapMin: 130, gapMax: 230 },
-      { row: 2, kind: 'hippo', speed: -95 * k, size: 3, gapMin: 110, gapMax: 190 },
-      { row: 3, kind: 'log', speed: 120 * k, size: Math.min(5, lg + 2), gapMin: 160, gapMax: 260 },
-      { row: 4, kind: 'hippo', speed: -70 * k, size: 2, gapMin: 120, gapMax: 200 },
-      { row: 5, kind: 'log', speed: 90 * k, size: lg, gapMin: 120, gapMax: 220 },
-      { row: 7, kind: 'truck', speed: -70 * k, size: 1, gapMin: 220 * roadGap, gapMax: 380 * roadGap },
-      { row: 8, kind: 'car', speed: 125 * k, size: 1, gapMin: 190 * roadGap, gapMax: 330 * roadGap },
-      { row: 9, kind: 'moto', speed: -190 * k, size: 1, gapMin: 300 * roadGap, gapMax: 520 * roadGap },
-      { row: 10, kind: 'car2', speed: 90 * k, size: 1, gapMin: 170 * roadGap, gapMax: 300 * roadGap },
-      { row: 11, kind: 'car', speed: -75 * k, size: 1, gapMin: 160 * roadGap, gapMax: 280 * roadGap },
-    ].map((l) => ({ ...l, kind: l.kind as Kind, objs: [], nextGap: 0 }));
-    // pre-fill each lane across the screen
-    for (const l of this.lanes) {
-      let x = rng.int(-60, 40);
-      while (x < W + 100) {
-        const o = this.makeObj(l, 0);
-        o.x = x + o.w / 2;
-        this.placeObj(l, o);
-        l.objs.push(o);
-        x += o.w + rng.int(l.gapMin, l.gapMax);
-      }
-      l.nextGap = rng.int(l.gapMin, l.gapMax);
-    }
-    if (!first) {
-      for (const l of this.lanes) for (const o of l.objs) { o.view.setAlpha(0); this.tweens.add({ targets: o.view, alpha: 1, duration: 400 }); }
-    }
-  }
-
-  private makeObj(l: Lane, x: number): Obj {
-    const view = this.add.container(x, rowY(l.row)).setDepth(l.row <= 5 ? 5 : 15);
-    let w = 0;
-    const dirAng = l.speed > 0 ? 90 : -90;
-    switch (l.kind) {
-      case 'log': {
-        const im = this.add.image(0, 0, `log${l.size}`);
-        if (l.speed < 0) im.setFlipX(true);
-        view.add(im); w = im.width - 6;
-        break;
-      }
-      case 'hippo': {
-        for (let i = 0; i < l.size; i++) {
-          const hx = (i - (l.size - 1) / 2) * COL;
-          view.add(this.add.ellipse(hx, 14, COL + 8, 36, 0xd6efff, 0.75));
-          view.add(this.add.image(hx, 0, 'hippo').setScale(0.44));
-        }
-        w = l.size * COL - 6;
-        break;
-      }
-      case 'truck': view.add(this.add.image(0, 0, `truck-${rng.pick(COLORS_CAR)}`).setAngle(dirAng).setScale(0.9)); w = 104; break;
-      case 'car': view.add(this.add.image(0, 0, `car-${rng.pick(COLORS_CAR)}`).setAngle(dirAng).setScale(1.05)); w = 68; break;
-      case 'car2': view.add(this.add.image(0, 0, `car2-${rng.pick(COLORS_CAR)}`).setAngle(dirAng).setScale(1.05)); w = 68; break;
-      case 'moto': view.add(this.add.image(0, 0, `moto-${rng.pick(['blue', 'yellow', 'red'])}`).setAngle(dirAng).setScale(0.72)); w = 66; break;
-    }
-    // hippos dive from level 2 onwards; staggered so groups don't all vanish together
-    const dive = l.kind === 'hippo' && this.level >= 2 && rng.chance(0.5) ? rng.int(0, 400) / 100 : -1;
-    return { x, w, view, dive, under: false };
-  }
-
-  private placeObj(l: Lane, o: Obj): void {
-    o.view.setPosition(o.x, rowY(l.row) + (l.kind === 'log' ? 2 : 0));
-  }
-
-  private updateLanes(dt: number): void {
-    for (const l of this.lanes) {
-      for (const o of l.objs) {
-        o.x += l.speed * dt;
-        this.placeObj(l, o);
-        if (o.dive >= 0) {
-          o.dive = (o.dive + dt) % 6;
-          // 0-3.6 up, 3.6-4.3 sinking, 4.3-5.3 under, 5.3-6 rising
-          const d = o.dive;
-          const a = d < 3.6 ? 1 : d < 4.3 ? 1 - (d - 3.6) / 0.7 * 0.8 : d < 5.3 ? 0.2 : 0.2 + (d - 5.3) / 0.7 * 0.8;
-          o.view.setAlpha(a).setScale(0.85 + a * 0.15);
-          o.under = a < 0.45;
-        }
-      }
-      // recycle
-      l.objs = l.objs.filter((o) => {
-        const gone = l.speed > 0 ? o.x - o.w / 2 > W + 40 : o.x + o.w / 2 < -40;
-        if (gone) o.view.destroy();
-        return !gone;
-      });
-      // spawn a new one when the trailing gap is open
-      const edge = l.speed > 0
-        ? Math.min(...l.objs.map((o) => o.x - o.w / 2), W)
-        : Math.max(...l.objs.map((o) => o.x + o.w / 2), 0);
-      const open = l.speed > 0 ? edge > l.nextGap - 40 : W - edge > l.nextGap - 40;
-      if (open) {
-        const o = this.makeObj(l, 0);
-        o.x = l.speed > 0 ? edge - l.nextGap - o.w / 2 : edge + l.nextGap + o.w / 2;
-        this.placeObj(l, o);
-        l.objs.push(o);
-        l.nextGap = rng.int(l.gapMin, l.gapMax);
-      }
     }
   }
 
@@ -353,7 +201,7 @@ export class PlayScene extends ArcadeScene {
       this.homes = this.homes.map(() => false);
       this.homeImgs.forEach((h) => h.setVisible(false));
       if (this.chick) { this.chick.destroy(); this.chick = null; this.chickBay = -1; }
-      this.setupLanes(false);
+      this.traffic.setup(this.level, false);
       this.respawn();
       this.updateHud();
     });
@@ -396,7 +244,7 @@ export class PlayScene extends ArcadeScene {
     const dt = delta / 1000;
     this.water.tilePositionX -= dt * 20;
     this.water.tilePositionY = Math.sin(this.elapsed * 1.5) * 4;
-    this.updateLanes(dt);
+    this.traffic.update(dt);
 
     // bonus chick visits an empty home now and then
     this.chickT -= dt;

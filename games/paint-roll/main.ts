@@ -1,7 +1,8 @@
 import { launch, loadAudio, type GameMeta } from '@core';
 import meta from './game.json';
 import { PlayScene } from './PlayScene';
-import { PALETTE, makeSymbols } from './symbols';
+import { paintRollDemo } from './demo';
+import { PAINT_THEME } from './theme';
 
 const J = 'oga/junkala-sfx/general-sounds/';
 
@@ -22,45 +23,33 @@ launch({
     loadAudio(l, 'clear', J + 'fanfares/sfx-sounds-fanfare1');
     loadAudio(l, 'star', J + 'coins/sfx-coin-single3');
   },
-  menuDecor(scene) {
-    makeSymbols(scene);
-    const { width, height } = scene.scale;
-    // a small maze being painted by a rolling ball
-    const cs = 38, cols = 8, rows = 3;
-    const ox = width / 2 - (cols * cs) / 2, oy = height * 0.79;
-    const g = scene.add.graphics();
-    g.fillStyle(0x6c5fa8, 1).fillRect(ox - cs, oy - cs, (cols + 2) * cs, (rows + 2) * cs);
-    g.fillStyle(0x2a2346, 1).fillRect(ox, oy, cols * cs, cs).fillRect(ox + (cols - 1) * cs, oy, cs, rows * cs)
-      .fillRect(ox, oy + (rows - 1) * cs, cols * cs, cs).fillRect(ox, oy, cs, rows * cs);
-    const path: [number, number][] = [];
-    for (let x = 0; x < cols; x++) path.push([x, 0]);
-    for (let y = 1; y < rows; y++) path.push([cols - 1, y]);
-    for (let x = cols - 2; x >= 0; x--) path.push([x, rows - 1]);
-    for (let y = rows - 2; y > 0; y--) path.push([0, y]);
-    const tiles = path.map(([x, y]) => scene.add.rectangle(ox + x * cs + cs / 2, oy + y * cs + cs / 2, cs - 4, cs - 4, PALETTE[0]).setAlpha(0));
-    const ball = scene.add.circle(ox + cs / 2, oy + cs / 2, 13, 0xffffff).setStrokeStyle(4, PALETTE[0]);
-    let i = 0;
-    scene.time.addEvent({
-      delay: 90, loop: true, callback: () => {
-        const [x, y] = path[i % path.length];
-        if (i % path.length === 0) tiles.forEach((tl) => tl.setAlpha(0));
-        tiles[i % path.length].setAlpha(1);
-        ball.setPosition(ox + x * cs + cs / 2, oy + y * cs + cs / 2);
-        i++;
-      },
-    });
-  },
+  // the live backdrop: the real game rolling its own levels (demo.ts), as a round looks in play
+  menuDecor: paintRollDemo,
+  menuTheme: PAINT_THEME,
+  // the keyboard controls (desktop): the menu's how-to, the pause strip and the first level's keys
+  keyHelp: [
+    { keys: ['Up Down Left Right', 'W A S D'], label: 'kh_roll' },
+    { keys: ['Enter', 'Space'], label: 'kh_pick' },
+    { keys: ['Z', 'Backspace'], label: 'kh_undo' },
+    { keys: ['R', 'X'], label: 'kh_restart' },
+    { keys: ['L'], label: 'kh_levels' },
+    { keys: ['Esc'], label: 'kh_pause' },
+  ],
   scenes: [PlayScene],
   strings: {
     tr: {
       chooseLevel: 'BÖLÜM SEÇ', selectHint: 'Bir bölüme dokun ya da oklarla seçip Enter’a bas',
-      undo: 'GERİ AL', restart: 'BAŞTAN', levels: 'BÖLÜMLER', par: 'HEDEF',
+      par: 'HEDEF',
       timeBonus: 'SÜRE BONUSU', set: 'SERİ', setDone: 'SERİ TAMAM!', allClear: 'HEPSİ BOYANDI!',
+      kh_roll: 'Topu yuvarla / bölüm seç', kh_pick: 'Seçili bölümü aç', kh_undo: 'Hamleyi geri al',
+      kh_restart: 'Bölümü baştan başlat', kh_levels: 'Bölüm listesine dön',
     },
     en: {
       chooseLevel: 'CHOOSE LEVEL', selectHint: 'Tap a level, or pick one with the arrows and press Enter',
-      undo: 'UNDO', restart: 'RESTART', levels: 'LEVELS', par: 'PAR',
+      par: 'PAR',
       timeBonus: 'TIME BONUS', set: 'SET', setDone: 'SET COMPLETE!', allClear: 'ALL PAINTED!',
+      kh_roll: 'Roll the ball / pick a level', kh_pick: 'Open the picked level', kh_undo: 'Undo a move',
+      kh_restart: 'Restart the level', kh_levels: 'Back to the level list',
     },
   },
 });

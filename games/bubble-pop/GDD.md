@@ -37,38 +37,44 @@ rounds: a higher best score.
 
 ## Controls
 
-- **Touch / mouse:** touch above the cannon and drag to aim, release to fire (`PlayScene.ts:78`).
-  Tap the next bubble in the holder left of the cannon to swap (`PlayScene.ts:72`).
+- **Touch / mouse:** touch above the cannon and drag to aim, release to fire (`PlayScene.ts:44`).
+  Tap the next bubble in the holder left of the cannon to swap (`PlayScene.ts:43`).
 - **Keyboard:** ← → or A / D turn the cannon (1.8 rad/s, clamped between 0.12 rad of horizontal on
-  each side), Space, Enter, Z or ↑ fires, X or Shift swaps (`PlayScene.ts:328-334`). Esc or P pauses.
+  each side), Space, Enter, Z or ↑ fires, X or Shift swaps (`PlayScene.ts:198-201`). Esc or P pauses. The keys
+  are listed as key caps (`keyHelp`, `games/bubble-pop/main.ts:50`) in the menu's HOW TO PLAY card,
+  along the bottom of the pause screen and, the first time a desktop browser plays, over the field
+  above the cannon (`showKeyHelp`, `PlayScene.ts:56`).
 - **Gamepad:** the house mapping (stick turns, A fires, B swaps).
 
 ## Rules and mechanics
 
-- **Board** (`PlayScene.ts:7-18`): hex grid, bubble radius 32, 10 cells on even rows and 9 on shifted
+- **Board** (`games/bubble-pop/board.ts:11-30`): hex grid, bubble radius 32, 10 cells on even rows and 9 on shifted
   rows, walls at x 40 and 680, ceiling at y 144. The danger line is drawn at row 15 (`MAXR`).
 - **Shot:** 1500 px/s, sub-stepped at 8 px, bounces off the side walls, sticks when it reaches the
   ceiling or comes within 54 px of a bubble, then snaps to the nearest empty attached cell.
 - **Pops:** a connected same-colour group of 3+ including the new bubble pops; then every bubble no
-  longer connected to row 0 falls (`dropFloating`, `PlayScene.ts:467`).
+  longer connected to row 0 falls (`dropFloating`, `PlayScene.ts:286`; `Field.takeFloating`,
+  `board.ts:129`).
 - **Cannon colours:** the loaded and next bubbles are always picked from colours still on the board;
-  when a colour is wiped out, the loaded bubbles are re-rolled (`PlayScene.ts:494-495`).
-- **Shots budget** (`PlayScene.ts:497-500`): only shots that pop nothing count as misses. After
+  when a colour is wiped out, the loaded bubbles are re-rolled (`PlayScene.ts:302-303`).
+- **Shots budget** (`PlayScene.ts:305-308`): only shots that pop nothing count as misses. After
   `shotsPerRow` misses a new row is added at the top (80% from present colours) and everything moves
-  down one row; the counter resets. The SHOTS chip shows the bullets left.
-- **Level setup** (`PlayScene.ts:237-240`): colours `min(6, 3 + ceil(level / 2))`, misses per row
+  down one row; the counter resets. The SHOTS chip shows the bullets left. The new row slides down
+  into row 0 (`PlayScene.ts:322`; before 1.1 its bubbles were drawn above the ceiling until the next
+  row, a display bug only: collisions always used the grid positions).
+- **Level setup** (`PlayScene.ts:111-114`): colours `min(6, 3 + ceil(level / 2))`, misses per row
   `max(3, 8 − level)`, starting rows `min(10, 4 + level)`. Level 1: 4 colours, 7 misses, 5 rows.
   Starting colours copy a neighbour 45% of the time, so small groups are common.
 
 ## How a round ends
 
-Both end paths go through `lose()` (`PlayScene.ts:549-556`), which fades the board and calls
-`endGame({ delay: 900 })` at `PlayScene.ts:555` without `win`, so the result screen shows the default
+Both end paths go through `lose()` (`PlayScene.ts:358-365`), which fades the board and calls
+`endGame({ delay: 900 })` at `PlayScene.ts:364` without `win`, so the result screen shows the default
 GAME OVER.
 
-- **Loss, stuck too low:** a shot that does not pop sticks on row 15 or below (`PlayScene.ts:427`).
+- **Loss, stuck too low:** a shot that does not pop sticks on row 15 or below (`PlayScene.ts:258`).
   A shot that pops a group there is safe.
-- **Loss, pushed down:** a new row leaves any bubble on row 15 or below (`PlayScene.ts:527`, 260 ms
+- **Loss, pushed down:** a new row leaves any bubble on row 15 or below (`PlayScene.ts:336`, 260 ms
   later).
 - **Other:** quitting from the pause menu.
 
@@ -85,9 +91,9 @@ menu; nothing carries over except the best.
 
 ## Scoring and records
 
-- Popped bubble: 10 x level (`PlayScene.ts:418`).
-- Dropped bubble: 25 x level (`PlayScene.ts:422`).
-- Board clear: 500 x level (`PlayScene.ts:532`).
+- Popped bubble: 10 x level (`PlayScene.ts:249`).
+- Dropped bubble: 25 x level (`PlayScene.ts:253`).
+- Board clear: 500 x level (`PlayScene.ts:341`).
 
 The final score (higher is better) is sent in GHA_END and kept as the best.
 
@@ -98,7 +104,7 @@ Solo only.
 ## Content
 
 Procedural boards: the layout and colours of every level are random within the per-level rules
-above. Six board backgrounds (`PlayScene.ts:27`).
+above. Six board backgrounds (`board.ts:33`).
 
 ## Session length
 
@@ -107,11 +113,31 @@ and by levels 4–5 (3–4 misses per row, 5–6 colours) most rounds end.
 
 ## Presentation
 
-2D, modern style, portrait. Bubbles are Kenney puzzle2 round tiles in six colours, board backgrounds
-from Kenney platformer, a launcher built from tower-defense, tanks and space-shooter parts. Pop bursts
-with rising pitch, falling bubbles with coin sounds, shake on big drops and new rows, a red flash on
-loss, confetti on BOARD CLEAR!. Sounds from Junkala's OGA effects and Kenney. Does not use the
-platform character.
+2D, modern style, fixed portrait. Bubbles are Kenney puzzle2 round tiles in six colours, board
+backgrounds from Kenney platformer, a launcher built from tower-defense, tanks and space-shooter
+parts. The board, its frame, the cannon and the hex grid's rules live in `games/bubble-pop/board.ts`
+(`Field`, `BoardFrame`, `Launcher`), shared by the Play scene and the menu. Pop bursts with rising
+pitch, falling bubbles with coin sounds, shake on big drops and new rows, a red flash on loss,
+confetti on BOARD CLEAR!. Sounds from Junkala's OGA effects and Kenney. Does not use the platform
+character.
+
+- **Menu theme** (`games/bubble-pop/theme.ts`, 1.1): a fairground bubble booth. Spicy Rice; a
+  pink bubble-letter logo with a gold rim over a hanging cluster of bubbles with one popping and a
+  little cannon's dotted shot; glossy bubble-capsule buttons (PLAY raspberry, the rest blue) with a
+  shine and a darker ring, gold on hover; a rail of booth wood round the screen with a cluster of
+  three bubbles in each corner; the how-to, pause and result cards in a wooden frame round a dark
+  violet pane with a bubble on each corner.
+- **Live backdrop** (`games/bubble-pop/demo.ts`): an attract-mode round on the real board, where
+  play puts it, under the theme's vignette. A bot traces a fan of angles through the real wall
+  bounces, aims where the loaded colour pops the biggest group (or lands beside its colour), swings
+  the cannon with the dotted guide showing and fires; groups pop, cut-off bubbles fall, five misses
+  bring a new row, a cleared board deals the next level's background and a bubble past the danger
+  line deals a new board. It opens on a level-3 board a few shots in. No score, sound, particles
+  or platform calls.
+- **Orientation:** fixed portrait. The field is a tall 10-wide hex board with fifteen rows above
+  the danger line and the cannon at its foot, and the bank shots are tuned to that shape; in a
+  720 px tall landscape frame the whole board would shrink to about 60%, making the bubbles and the
+  aiming drags much smaller, so the game keeps portrait on every device.
 
 ## Open questions and issues
 

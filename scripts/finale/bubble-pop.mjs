@@ -1,4 +1,4 @@
-// Bubble Pop is endless: every round ends in lose() (games/bubble-pop/PlayScene.ts:549). The board
+// Bubble Pop is endless: every round ends in lose() (games/bubble-pop/PlayScene.ts:358). The board
 // hangs down to row 13 with one shot left before a new row; the player fires a bubble that pops
 // nothing, afterShot() pushes a new row down and a bubble crosses the danger line (row 15).
 export default {

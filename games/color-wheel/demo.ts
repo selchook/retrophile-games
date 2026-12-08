@@ -2,6 +2,8 @@ import Phaser from 'phaser';
 import { rng } from '@core';
 import { PALETTE, makeSymbols } from './symbols';
 import { Wheel, CX, CY, RING_R, RING_T, HIT_R, RAINBOW, type Dot } from './wheel';
+import { frameDemo } from './frame';
+import { wheelSides } from './panels';
 
 // The menu's live backdrop, an arcade cabinet's attract mode: a bot plays the real waves (wheel.ts
 // plans them, flies the dots in and draws the ring, the dots, their guides and the turning rays
@@ -10,12 +12,16 @@ import { Wheel, CX, CY, RING_R, RING_T, HIT_R, RAINBOW, type Dot } from './wheel
 // and then it turns the wrong way at the last moment, the ring shatters and a new run starts
 // quietly. It never touches the score, the best, the platform or the sound. It opens a few waves
 // in with dots already flying, sits at depth -110 and below, under the menu theme's vignette
-// (-50), and stops with the menu.
+// (-50), and stops with the menu. It keeps the 720 x 1280 field: full screen on a phone, framed in
+// the middle of a landscape screen on a camera of its own, the night and its turning rays carried
+// on at both sides (frame.ts).
 
 const D = -120;
 
 export function attractWheel(scene: Phaser.Scene): void {
   makeSymbols(scene);
+  const frame = frameDemo(scene, D - 10, D + 12, '#15112a');
+  const sides = frame.land ? wheelSides(scene, frame, D - 200) : null;
   let sparkCols = [0xffffff], sparkSpeed = 300;
   if (!scene.textures.exists('cw-dot')) {
     const g = scene.make.graphics({ x: 0, y: 0 }, false);
@@ -89,6 +95,7 @@ export function attractWheel(scene: Phaser.Scene): void {
 
   const step = (dt: number): void => {
     wheel.turn(dt);
+    sides?.turn(wheel.clock, wheel.cols);
     if (state === 'dead') {
       wait -= dt;
       if (wait <= 0) reset();

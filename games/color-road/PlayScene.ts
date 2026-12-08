@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
-import { ArcadeScene, Controls, burst, shake, popup, txt, t, rng, ensurePixel, hudChip, HudChip, HUD_ROW2_Y, showKeyHelp } from '@core';
+import { ArcadeScene, Controls, burst, shake, popup, txt, t, rng, ensurePixel, hudChip, HudChip, HUD_ROW2_Y, HUD_MARGIN, HUD_GAP, showKeyHelp } from '@core';
+import { type FieldFrame, framePlay } from './frame';
+import { type SidePanels, buildPanels, panelColour, panelCombo } from './panels';
 import { PALETTE, makeSymbols, softFlash, banner } from './symbols';
 import { Road, drawBall, shade, laneOf, sx, sy, CX, GROUND, LW, BALL_R, BLOCK_H, ROWS_PER_LEVEL, EMPTY, GEM, type Row, type Gate } from './road';
 
@@ -18,6 +20,9 @@ export class PlayScene extends ArcadeScene {
   private combo = 0;
   private mult = 1;
   private dead = false;
+  private frame!: FieldFrame;
+  private panels: SidePanels | null = null;
+  private levelChip: HudChip | null = null;
 
   // the road's state, read and set by the finale recipe and the store-art stage
   get rows(): Row[] { return this.road.rows; }
@@ -30,6 +35,9 @@ export class PlayScene extends ArcadeScene {
   set passedRows(v: number) { this.road.passedRows = v; }
 
   createGame(): void {
+    // the 720 x 1280 field: the whole screen on a phone, framed between side panels in landscape (frame.ts)
+    this.frame = framePlay(this);
+    this.panels = null; this.levelChip = null;
     makeSymbols(this);
     this.bx = 0; this.combo = 0; this.mult = 1; this.dead = false;
     this.colour = rng.int(0, 2);
@@ -52,10 +60,20 @@ export class PlayScene extends ArcadeScene {
 
     // the score multiplier in a chip on the second HUD row, shown from x2
     this.multChip = hudChip(this, CX, HUD_ROW2_Y, { align: 'center', text: '', color: '#5dff7a' }).setVisible(false);
+    if (this.frame.land) {
+      // landscape: the level and the multiplier under the score in the left panel (the core's centre
+      // slot and the chip at x 360 would sit over the road), the colour and combo cards beside the road
+      this.panels = buildPanels(this, this.frame);
+      this.levelChip = hudChip(this, HUD_MARGIN, HUD_ROW2_Y, { icon: this.hud.levelChip.icon?.texture.key, iconSize: 26, text: '1' });
+      this.multChip.setAnchor(this.levelChip.right + HUD_GAP, HUD_ROW2_Y, 'left');
+    }
     // desktops get the key caps once (showKeyHelp) instead of the touch hint
     const keys = showKeyHelp(this, { bottom: 40 });
     const touch = this.sys.game.device.input.touch;
-    this.hint = txt(this, CX, 1200, t(touch ? 'hint' : 'hintKeys'), { size: 30, wrap: 640 }).setDepth(9000).setVisible(!keys);
+    this.hint = (this.frame.land
+      // landscape: on the screen camera at full size, along the foot of the screen
+      ? txt(this, this.scale.width / 2, this.scale.height - 40, t(touch ? 'hint' : 'hintKeys'), { size: 26, wrap: 1100 }).setScrollFactor(0)
+      : txt(this, CX, 1200, t(touch ? 'hint' : 'hintKeys'), { size: 30, wrap: 640 })).setDepth(9000).setVisible(!keys);
     this.tweens.add({ targets: this.hint, alpha: 0.4, duration: 650, yoyo: true, repeat: -1 });
     this.time.delayedCall(4500, () => { this.tweens.killTweensOf(this.hint); this.tweens.add({ targets: this.hint, alpha: 0, duration: 400 }); });
 
@@ -64,7 +82,9 @@ export class PlayScene extends ArcadeScene {
   }
 
   private updateHud(): void {
-    this.hud.setLevel(this.level);
+    if (this.levelChip) this.levelChip.setText(this.level);
+    else this.hud.setLevel(this.level);
+    if (this.panels) panelCombo(this.panels, this.combo, this.mult);
     this.multChip.setText(`x${this.mult}`).setVisible(this.mult > 1);
   }
 
@@ -81,6 +101,10 @@ export class PlayScene extends ArcadeScene {
     this.drawBall();
     this.road.drawRoad();
     this.road.drawThings();
+    if (this.panels) {
+      this.panels.sides.scroll(this.road.dist);
+      panelColour(this.panels, this.colour, this.road.roll);
+    }
   }
 
   private passRow(r: Row): void {

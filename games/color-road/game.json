@@ -10,9 +10,9 @@
     "en": "Steer with the joystick or press Left / Right. Hit the blocks with your colour and symbol, and grab the gems."
   },
   "genres": ["arcade", "action"],
-  "orientation": "portrait",
+  "orientation": "adaptive",
   "controls": ["touch", "keyboard"],
-  "version": "1.1.0",
+  "version": "1.2.0",
   "credits": ["Audio: Juhani Junkala (CC0) — opengameart.org", "Audio: Kenney (CC0) — kenney.nl"],
   "platform": { "addedAt": "2026-11-04" }
 }

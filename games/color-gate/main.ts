@@ -36,7 +36,9 @@ launch({
   ],
   scenes: [PlayScene],
   strings: {
-    tr: { tapHop: 'Zıplamak için dokun', keyHop: 'Zıplamak için Boşluk tuşuna bas', kh_hop: 'Zıpla', wrong: 'YANLIŞ RENK!', fell: 'DÜŞTÜN!', stars: 'YILDIZ' },
-    en: { tapHop: 'Tap to hop', keyHop: 'Press Space to hop', kh_hop: 'Hop', wrong: 'WRONG COLOUR!', fell: 'YOU FELL!', stars: 'STARS' },
+    tr: { tapHop: 'Zıplamak için dokun', keyHop: 'Zıplamak için Boşluk tuşuna bas', kh_hop: 'Zıpla', wrong: 'YANLIŞ RENK!', fell: 'DÜŞTÜN!', stars: 'YILDIZ',
+      nextLevel: 'SONRAKİ SEVİYE', gatesPerLevel: 'Her {n} kapıda bir seviye atlarsın', yourColour: 'SENİN RENGİN', matchHint: 'Yalnızca bu renkteki bölümden geçebilirsin. Renkli küre rengini değiştirir.' },
+    en: { tapHop: 'Tap to hop', keyHop: 'Press Space to hop', kh_hop: 'Hop', wrong: 'WRONG COLOUR!', fell: 'YOU FELL!', stars: 'STARS',
+      nextLevel: 'NEXT LEVEL', gatesPerLevel: 'A new level every {n} gates', yourColour: 'YOUR COLOUR', matchHint: 'Pass only through this colour. The four-colour orb switches it.' },
   },
 });

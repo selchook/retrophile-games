@@ -2,7 +2,7 @@
 slug: color-gate
 title: { en: Color Gate, tr: Renk Kapısı }
 engine: phaser
-orientation: portrait
+orientation: adaptive
 structure: endless
 modes: [solo]
 win: none
@@ -35,11 +35,12 @@ which grows with the level because stars and level-ups are both multiplied by it
 
 ## Controls
 
-- **Touch / mouse:** tap anywhere except the pause button's top-right corner (`PlayScene.ts:80`).
+- **Touch / mouse:** tap anywhere except the pause button's top-right corner of the screen (`PlayScene.ts:89`);
+  in landscape a tap on the side panels hops too.
 - **Keyboard:** Space, ↑, W, Enter or Z hops; key-repeat is ignored, one press per hop
-  (`PlayScene.ts:85`). Esc or P pauses. The menu's HOW TO PLAY card and the pause strip show the keys
+  (`PlayScene.ts:94`). Esc or P pauses. The menu's HOW TO PLAY card and the pause strip show the keys
   as key caps on desktop (`keyHelp`, `main.ts:33`); the first round on a desktop shows them once along
-  the bottom (`showKeyHelp`, `PlayScene.ts:67`), otherwise the hint reads "Press Space to hop" there
+  the bottom (`showKeyHelp`, `PlayScene.ts:73`), otherwise the hint reads "Press Space to hop" there
   ("Tap to hop" on touch screens).
 - No on-screen buttons.
 
@@ -47,6 +48,8 @@ which grows with the level because stars and level-ups are both multiplied by it
 
 - **Ball:** always centred horizontally; each hop sets the vertical speed to −650 px/s, gravity is
   1750 px/s² and the fall speed is capped at 1100 px/s (`gates.ts:12-13`). The camera only climbs.
+  The field is always 720 × 1280 world units in both orientations (`frame.ts`), so the hop, the gate
+  spacing and the gates seen ahead are the same on every device.
 - **Colours:** cyan, magenta, yellow and purple. Every gate contains all four, so a matching section
   always comes round.
 - **Gate kinds** (`gates.ts:76-80`), with `lvl = 1 + floor(gatesMade / 5)`:
@@ -66,13 +69,13 @@ which grows with the level because stars and level-ups are both multiplied by it
 - **Stars:** one per gate, at the gate's centre (below a single bar).
 - **Lives:** three (`MAX_LIVES`). After a crash or a fall the ball respawns 70 px below the first gate
   not yet passed, keeping its colour, and waits for a tap; the first hop then gives 1.2 s of
-  invulnerability, shown by blinking (`PlayScene.ts:102`, `:119`).
+  invulnerability, shown by blinking (`PlayScene.ts:113`, `:130`).
 
 ## How a round ends
 
 - **Loss:** the third crash or fall: `endGame({ title: reason, delay: 1000 })` at
-  `games/color-gate/PlayScene.ts:246`. The result heading is the reason of the last death:
-  WRONG COLOUR! / YANLIŞ RENK! (`:145`, checked in `gates.ts:185` ring, `:190` bar) or YOU FELL! / DÜŞTÜN! (`:136`).
+  `games/color-gate/PlayScene.ts:261`. The result heading is the reason of the last death:
+  WRONG COLOUR! / YANLIŞ RENK! (`:157`, checked in `gates.ts:185` ring, `:190` bar) or YOU FELL! / DÜŞTÜN! (`PlayScene.ts:148`).
   `win` is never passed.
 - **Win:** none. The climb is endless.
 - **Other:** quitting from the pause menu.
@@ -86,8 +89,8 @@ spacing from level 10. No Easy/Normal switch, no saved progress.
 
 ## Scoring and records
 
-- Star: 10 × the current level (`PlayScene.ts:173`).
-- Level-up: 25 × the new level (`PlayScene.ts:217`).
+- Star: 10 × the current level (`PlayScene.ts:185`).
+- Level-up: 25 × the new level (`PlayScene.ts:232`).
 - Passing a gate by itself scores nothing.
 - The run total is the score sent in GHA_END and kept as the best; higher is better. A STARS chip on
   the second HUD row counts stars collected.
@@ -114,9 +117,19 @@ theme's face. The course (gate generation, turning and sliding, the colour under
 `gates.ts`, shared by the Play scene and the menu's backdrop. Kenney platformer star; Junkala hop,
 coin, switch, fanfare and damage sounds, a Kenney glass shatter on a crash. No platform character.
 
-- **Orientation:** fixed portrait. The hop height, gate spacing and the camera that keeps the ball 56 %
-  down a 1280 px screen are tuned for a tall view; in landscape the player would see one gate ahead
-  instead of two or three, which changes the difficulty.
+- **Orientation:** adaptive (version 1.3). The hop height, gate spacing and the camera that keeps the
+  ball 56 % down the 1280-unit field are tuned for a tall view, so both shapes show the same 720 × 1280
+  field (`frame.ts`):
+  - **Portrait (phones):** the field fills the screen, exactly as before: score, level and lives
+    chips on the top row, the stars chip under the score.
+  - **Landscape (desktops, tablets):** the main camera draws the same field scaled to the screen
+    height (0.5625) in the middle; a second camera draws the screen-fixed pieces at full size
+    (`framePlay`). The night sky and star layers continue dimmed on both sides, with a neon tube in the
+    four gate colours down each edge of the field. The left panel holds the score, stars and level
+    chips and a NEXT LEVEL card with a pip per gate of the level; the right panel the lives, pause and
+    best chips and a YOUR COLOUR card (the ball in its colour over the four colours, the current one
+    ringed) (`panels.ts`). The tap hint and the level banner sit on the screen camera at full size;
+    the flashes cover the field only. Rules, speeds and difficulty are the same in both shapes.
 - **Menu theme** (`theme.ts`, version 1.2): neon rings in a violet night, in Righteous. Buttons are neon
   gates: dark glass pills rimmed by a glowing tube (PLAY's tube runs through the four gate colours with
   the ring's gaps, the others glow purple); the track is a dark glass slot, the board a pane of the
@@ -130,7 +143,9 @@ coin, switch, fanfare and damage sounds, a Kenney glass shatter on a crash. No p
   forward against the turning rings and sliding bars and hops only when its colour will meet its
   colour; it takes the stars and colour switchers on the way. A crash or a fall shatters the ball and a
   new course starts after 1.4 s (also after 60 gates). No sound, score, lives, best or platform calls;
-  it sits in containers at depth -100 and stops with the menu.
+  it sits in containers at depth -100 and stops with the menu. In landscape it keeps the 720 × 1280
+  field, framed in the middle on a camera of its own under the transparent menu camera, with the
+  dimmed night and the neon frame on both sides (`frameDemo`).
 
 ## Open questions and issues
 

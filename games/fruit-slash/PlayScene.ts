@@ -1,9 +1,11 @@
 import Phaser from 'phaser';
-import { ArcadeScene, Controls, burst, shake, flash, txt, t, rng, hudChip, hudRightEdge, HUD_ROW_Y, showKeyHelp } from '@core';
+import { ArcadeScene, Controls, burst, shake, txt, t, rng, hudChip, hudRightEdge, HUD_ROW_Y, showKeyHelp } from '@core';
 import {
   FRUITS, ICE, STAR, makeFruitTextures, type FruitKind, type Pt, type Piece, BOARD_W as W, BOARD_H as H, G,
   drawBoard, toss, itemSprite, fusePoint, splitFruit, paintTrail, distToSegment,
 } from './art';
+import { type FieldFrame, framePlay, toField } from './frame';
+import { type SidePanels, buildPanels, panelWave, panelSliced } from './panels';
 
 const MIN_SPEED = 260;          // px/s the blade must move to cut
 const MAX_MISSES = 3;
@@ -54,8 +56,13 @@ export class PlayScene extends ArcadeScene {
   private dead = false;
   private sliced = 0;
   private bestCombo = 0;
+  private frame!: FieldFrame;
+  private panels: SidePanels | null = null;
 
   createGame(): void {
+    // the 720 x 1280 board: the whole screen on a phone, framed between side panels in landscape (frame.ts)
+    this.frame = framePlay(this);
+    this.panels = null;
     makeFruitTextures(this);
     this.items = []; this.pieces = []; this.trail = []; this.lastPt = null;
     this.bx = W / 2; this.by = H * 0.6; this.kbMode = false; this.pointerDown = false; this.kbSlash = false; this.kbHeld = 0;
@@ -76,24 +83,32 @@ export class PlayScene extends ArcadeScene {
     hudChip(this, hudRightEdge(this), HUD_ROW_Y, { align: 'right', items: this.missMarks });
 
     this.controls = new Controls(this);
+    // the blade follows the finger in board units (in landscape through the framed board's zoom)
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
       if (this.dead) return;
       this.pointerDown = true;
       this.kbMode = false;
       this.blade.setVisible(false);
       this.endStroke();
-      this.trail = [{ x: p.x, y: p.y, t: this.time.now }];
+      const q = toField(this.frame, p);
+      this.trail = [{ x: q.x, y: q.y, t: this.time.now }];
       this.lastPt = this.trail[0];
     });
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
       if (!this.pointerDown || !p.isDown || this.dead) return;
-      this.addPoint(p.x, p.y);
+      const q = toField(this.frame, p);
+      this.addPoint(q.x, q.y);
     });
     const up = () => { this.pointerDown = false; this.lastPt = null; this.endStroke(); };
     this.input.on('pointerup', up);
     this.input.on('pointerupoutside', up);
 
-    const hint = txt(this, W / 2, H * 0.42, t('startHint'), { size: 32, color: '#ffffff', wrap: 620 }).setDepth(80);
+    if (this.frame.land) {
+      this.panels = buildPanels(this, this.frame);
+      panelWave(this.panels, 0);
+      panelSliced(this.panels, 0, 0);
+    }
+    const hint = this.onScreen(txt(this, this.sx(W / 2), this.sy(H * 0.42), t('startHint'), { size: this.frame.land ? 30 : 32, color: '#ffffff', wrap: this.frame.land ? 520 : 620 }).setDepth(80));
     this.tweens.add({ targets: hint, alpha: 0, delay: 3200, duration: 600, onComplete: () => hint.destroy() });
     showKeyHelp(this);   // desktop: the keys once, along the bottom (main.ts keyHelp)
     this.hud.setCenter('');
@@ -130,6 +145,7 @@ export class PlayScene extends ArcadeScene {
     if (w >= 5 && this.freeze <= 0 && rng.chance(0.12)) kinds.push(ICE);
     n = kinds.length;
     if (frenzy) this.banner(t('frenzy'), '#ff4fa3');
+    if (this.panels) panelWave(this.panels, w);
     const step = frenzy ? 0.12 : stream ? Math.max(0.16, 0.34 - w * 0.008) : 0.06;
     const fromLeft = rng.chance(0.5);
     kinds.forEach((k, i) => {
@@ -191,9 +207,10 @@ export class PlayScene extends ArcadeScene {
       this.addScore(bonus);
       this.bestCombo = Math.max(this.bestCombo, n);
       const x = Phaser.Math.Clamp(this.strokeX, 160, W - 160), y = Phaser.Math.Clamp(this.strokeY - 60, 200, H - 200);
-      const c = txt(this, x, y, `${t('combo')} x${n}\n+${bonus}`, { title: true, size: 30, color: '#ffd23f', strokeThickness: 8 }).setDepth(90).setScale(0.3);
+      const c = this.onScreen(txt(this, this.sx(x), this.sy(y), `${t('combo')} x${n}\n+${bonus}`, { title: true, size: 30, color: '#ffd23f', strokeThickness: 8 }).setDepth(90).setScale(0.3));
       this.tweens.add({ targets: c, scale: 1, duration: 260, ease: 'Back.easeOut' });
-      this.tweens.add({ targets: c, y: y - 80, alpha: 0, delay: 650, duration: 450, onComplete: () => c.destroy() });
+      this.tweens.add({ targets: c, y: c.y - 80, alpha: 0, delay: 650, duration: 450, onComplete: () => c.destroy() });
+      if (this.panels) panelSliced(this.panels, this.sliced, this.bestCombo);
       this.sfx('combo', { volume: 0.7 });
       shake(this, 0.004 * Math.min(4, n - 1), 160);
     }
@@ -215,10 +232,10 @@ export class PlayScene extends ArcadeScene {
     let pts = k.pts;
     if (crit) {
       pts += 40;
-      const c = txt(this, x, y - 70, t('critical'), { title: true, size: 26, color: '#ff4fa3', strokeThickness: 8 }).setDepth(90);
-      this.tweens.add({ targets: c, y: y - 140, alpha: 0, duration: 900, ease: 'Cubic.easeOut', onComplete: () => c.destroy() });
+      const c = this.onScreen(txt(this, this.sx(x), this.sy(y - 70), t('critical'), { title: true, size: 26, color: '#ff4fa3', strokeThickness: 8 }).setDepth(90));
+      this.tweens.add({ targets: c, y: c.y - 70, alpha: 0, duration: 900, ease: 'Cubic.easeOut', onComplete: () => c.destroy() });
       burst(this, x, y, [0xff4fa3, 0xffd23f, 0xffffff], 28, 480);
-      flash(this, 0xffffff, 80, 0.18);
+      this.boardFlash(80, 0.18);
       this.sfxAt('crit', x, { volume: 0.6 });
     }
     this.addScore(pts, x, y - 30);
@@ -238,6 +255,7 @@ export class PlayScene extends ArcadeScene {
 
     this.strokeHits++;
     this.strokeX = x; this.strokeY = y;
+    if (this.panels) panelSliced(this.panels, this.sliced, this.bestCombo);
     this.lastHit = this.time.now;
   }
 
@@ -250,7 +268,7 @@ export class PlayScene extends ArcadeScene {
     const scorch = this.add.image(x, y, 'scorch').setDepth(70).setScale(0.2).setTint(0xffd23f).setBlendMode('ADD');
     this.tweens.add({ targets: scorch, scale: 2.4, alpha: 0, duration: 900, ease: 'Cubic.easeOut', onComplete: () => scorch.destroy() });
     burst(this, x, y, [0xffd23f, 0xff7a1a, 0xffffff, 0x333333], 60, 700);
-    flash(this, 0xffffff, 400, 0.85);
+    this.boardFlash(400, 0.85);
     shake(this, 0.03, 600);
     this.sfxAt('boom', x, { volume: 0.9 });
     // everything else on screen pops harmlessly
@@ -258,7 +276,7 @@ export class PlayScene extends ArcadeScene {
       burst(this, o.img.x, o.img.y, o.kind ? o.kind.juice : 0x888888, 10, 200);
       this.removeItem(o);
     }
-    const b = txt(this, W / 2, H * 0.42, t('boom'), { title: true, size: 56, color: '#ec3013', strokeThickness: 12 }).setDepth(95).setScale(0.2);
+    const b = this.onScreen(txt(this, this.sx(W / 2), this.sy(H * 0.42), t('boom'), { title: true, size: 56, color: '#ec3013', strokeThickness: 12 }).setDepth(95).setScale(0.2));
     this.tweens.add({ targets: b, scale: 1, duration: 400, ease: 'Back.easeOut' });
     // gone before the result screen, whose title says the same, so the two never overlap
     this.tweens.add({ targets: b, alpha: 0, delay: 1000, duration: 350 });
@@ -293,9 +311,28 @@ export class PlayScene extends ArcadeScene {
   }
 
   private banner(s: string, color: string): void {
-    const b = txt(this, W / 2, H * 0.3, s, { title: true, size: 38, color, strokeThickness: 10, wrap: 660 }).setDepth(90).setScale(0.3);
+    const b = this.onScreen(txt(this, this.sx(W / 2), this.sy(H * 0.3), s, { title: true, size: 38, color, strokeThickness: 10, wrap: this.frame.land ? 560 : 660 }).setDepth(90).setScale(0.3));
     this.tweens.add({ targets: b, scale: 1, duration: 300, ease: 'Back.easeOut' });
     this.tweens.add({ targets: b, alpha: 0, delay: 1100, duration: 400, onComplete: () => b.destroy() });
+  }
+
+  /**
+   * A white flash over the board (the whole screen on a phone, the framed board in landscape), in
+   * place of the core's screen flash, which would cover the side panels too.
+   */
+  private boardFlash(duration: number, alpha: number): void {
+    const r = this.add.rectangle(0, 0, W, H, 0xffffff, alpha).setOrigin(0).setScrollFactor(0).setDepth(9000).setData('field', true);
+    this.tweens.add({ targets: r, alpha: 0, duration: Math.max(duration, 80), onComplete: () => r.destroy() });
+  }
+
+  /** A board point's screen position (the same on a phone; through the framed board's zoom in landscape). */
+  private sx(x: number): number { return this.frame.x + x * this.frame.zoom; }
+  private sy(y: number): number { return this.frame.y + y * this.frame.zoom; }
+
+  /** Landscape: text that must read goes on the screen camera at full size, over its place on the board. */
+  private onScreen<T extends Phaser.GameObjects.Text>(o: T): T {
+    if (this.frame.land) o.setScrollFactor(0);
+    return o;
   }
 
   // ---------------------------------------------------------------- loop

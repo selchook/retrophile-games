@@ -38,6 +38,12 @@ export interface Bar {
 /** Colours in the cycle once the ball stands on floor `idx`. */
 export const coloursFor = (idx: number): number => (idx >= 45 ? 5 : idx >= 18 ? 4 : 3);
 /** Seconds of the hop that leaves floor `cur`. */
+/** The sky's top and bottom colours at a scroll: it darkens and shifts hue as the tower grows. */
+export function skyColours(scroll: number): [number, number] {
+  const hue = (0.72 + -scroll / 40000) % 1;
+  return [Phaser.Display.Color.HSVToRGB(hue, 0.55, 0.16).color, Phaser.Display.Color.HSVToRGB((hue + 0.08) % 1, 0.5, 0.3).color];
+}
+
 export const flightFor = (cur: number): number => Math.max(0.58, 0.95 - cur * 0.0085);
 
 /**
@@ -270,15 +276,14 @@ export class Sky {
       g.generateTexture('cb-stars', 256, 256);
       g.destroy();
     }
-    this.bg = scene.add.graphics().setScrollFactor(0).setDepth(depth);
-    this.stars = scene.add.tileSprite(0, 0, 720, 1280, 'cb-stars').setOrigin(0).setScrollFactor(0).setDepth(depth + 1);
+    // fixed to the field's view (the framed field in landscape: frame.ts)
+    this.bg = scene.add.graphics().setScrollFactor(0).setDepth(depth).setData('field', true);
+    this.stars = scene.add.tileSprite(0, 0, 720, 1280, 'cb-stars').setOrigin(0).setScrollFactor(0).setDepth(depth + 1).setData('field', true);
   }
 
   draw(scroll: number): void {
     this.stars.tilePositionY = scroll * 0.3;
-    const hue = (0.72 + -scroll / 40000) % 1;
-    const top = Phaser.Display.Color.HSVToRGB(hue, 0.55, 0.16).color;
-    const bot = Phaser.Display.Color.HSVToRGB((hue + 0.08) % 1, 0.5, 0.3).color;
+    const [top, bot] = skyColours(scroll);
     this.bg.clear();
     this.bg.fillGradientStyle(top, top, bot, bot, 1).fillRect(0, 0, 720, 1280);
   }

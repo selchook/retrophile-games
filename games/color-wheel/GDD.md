@@ -2,7 +2,7 @@
 slug: color-wheel
 title: { en: Color Wheel, tr: Renk Çarkı }
 engine: phaser
-orientation: portrait
+orientation: adaptive
 structure: endless
 modes: [solo]
 win: none
@@ -40,13 +40,16 @@ beat the best score. There is no final wave.
 - **Touch / mouse:** tap the left half of the screen to turn the ring one segment anticlockwise, the
   right half to turn it clockwise (the step happens on pointer-down). Moving the finger more than
   26 px turns the tap into a drag: the step is undone and the ring follows the finger round the
-  centre, snapping to the nearest segment on release (`games/color-wheel/PlayScene.ts:89`–`124`).
+  centre, snapping to the nearest segment on release (`games/color-wheel/PlayScene.ts:102`–`141`).
   Two curved arrows at the bottom show which way each half turns. The top-right corner is kept for
-  the pause button.
+  the pause button. The side, the drag angle and the distance from the centre are read in field
+  units (`toField`, `frame.ts`), so in landscape a tap on the left panel counts as the left half and
+  a drag round the framed ring turns it exactly as on a phone; the 26 px drag threshold stays in
+  screen pixels.
 - **Keyboard:** ← or A one step anticlockwise, → or D one step clockwise; Esc or P pauses
-  (`games/color-wheel/PlayScene.ts:68`–`69`). The keys are listed in the definition's `keyHelp`
+  (`games/color-wheel/PlayScene.ts:81`–`82`). The keys are listed in the definition's `keyHelp`
   (`games/color-wheel/main.ts:30`), shown in the menu's HOW TO PLAY box and the pause strip, and as key
-  caps when play first starts (`showKeyHelp`, `PlayScene.ts:45`); on desktop the bottom hint then
+  caps when play first starts (`showKeyHelp`, `PlayScene.ts:52`); on desktop the bottom hint then
   reads "Turn the wheel with Left / Right" instead of the tap hint.
 
 ## Rules and mechanics
@@ -58,7 +61,7 @@ beat the best score. There is no final wave.
   plus, cyan star; `games/color-wheel/symbols.ts`), on the ring and on the dots.
 - **Dots** (radius 26) fly in along a fixed angle at a speed that brings every dot to the ring in the
   wave's travel time. A dot lands on the segment under its angle at the moment it arrives
-  (`resolve`, `PlayScene.ts:155`).
+  (`resolve`, `PlayScene.ts:178`).
 - **Rainbow dots** (7 % of single dots from wave 3) match any segment and are worth 30 instead of 10.
 - **Pairs:** from wave 5 some dots come two at once from two segment directions; their colours always
   fit one ring position (`wheel.ts:145`–`157`). Chance per dot `min(0.3, 0.06 × (wave − 4)) + 0.1 × late`.
@@ -75,7 +78,7 @@ beat the best score. There is no final wave.
 ## How a round ends
 
 - **Loss:** a non-rainbow dot strikes a segment of another colour: `lose()` calls
-  `this.endGame({ title: t('wrong'), delay: 1100 })` at `games/color-wheel/PlayScene.ts:216`. No `win`;
+  `this.endGame({ title: t('wrong'), delay: 1100 })` at `games/color-wheel/PlayScene.ts:240`. No `win`;
   the result screen's title is "WRONG COLOUR!" / "YANLIŞ RENK!".
 - **Win:** none. Waves never run out; the only end is the first mistake (or quitting from the pause
   menu, which shows no result screen).
@@ -98,9 +101,9 @@ beat the best score. There is no final wave.
 ## Scoring and records
 
 - A matched dot: 10 × multiplier; a rainbow dot: 30 × multiplier.
-- Multiplier `min(8, 1 + floor(streak / 5))` (`PlayScene.ts:183`), shown in the centre of the ring
+- Multiplier `min(8, 1 + floor(streak / 5))` (`PlayScene.ts:206`), shown in the centre of the ring
   (yellow, green from x3, pink from x5). The streak never resets during a run, because a miss ends it.
-- A cleared wave: 50 × the wave number (`waveClear`, `PlayScene.ts:195`).
+- A cleared wave: 50 × the wave number (`waveClear`, `PlayScene.ts:219`).
 - The running total is the score sent in GHA_END and kept as the best; higher is better. The HUD shows
   the score and "WAVE n" in the right slot.
 
@@ -120,10 +123,20 @@ players miss once the fifth colour and the pairs arrive (waves 4–8), giving ro
 
 ## Presentation
 
-- **Orientation:** fixed portrait (720×1280), not adaptive: the ring sits in the middle of a tall
-  screen, and the dots' travel distance, speeds and the fairness spacing are tuned to the portrait
-  distance from the screen edge to the ring; a landscape frame would shorten the travel from the top
-  and bottom and change the reading time.
+- **Orientation:** adaptive (version 1.2). The dots' travel distance, speeds and the fairness spacing
+  are tuned to the tall field's distance from its edges to the ring, so both shapes show the same
+  720 × 1280 field (`frame.ts`):
+  - **Portrait (phones):** the field fills the screen, exactly as before: score, wave and pause on
+    the top row, the hint and the two turn arrows at the bottom.
+  - **Landscape (desktops, tablets):** the main camera draws the same field scaled to the screen
+    height (0.5625) in the middle; a second camera draws the screen-fixed pieces at full size
+    (`framePlay`). The deep violet and the turning rays in the ring's colours carry on from the
+    wheel's centre into both sides, with a dark rim down each edge of the field. The left panel holds
+    the score chip and a STREAK card (the multiplier, a pip per hit towards the next, the best
+    streak); the right panel the wave chip, pause and a COLOURS card (the ring's colours with their
+    symbols); the turn arrows sit large under the two cards (`panels.ts`). The hint and the wave
+    banners sit on the screen camera at full size, the banners over the field where they were; the
+    flashes cover the field only. Rules, speeds and difficulty are the same in both shapes.
 - **Style:** 2D, modern style, everything drawn in code: the segmented ring with symbols, dots with
   highlights, guide lines and impact marks, slowly turning background rays in the ring colours. The
   ring, dots and background are one view class (`games/color-wheel/wheel.ts`) shared by play and the
@@ -135,7 +148,9 @@ players miss once the fifth colour and the pairs arrive (waves 4–8), giving ro
   segmented wheel with its "x2" multiplier.
 - **Attract mode** (`menuDecor`, `games/color-wheel/demo.ts`): behind the menu a bot plays the real
   wheel (waves 4–8): it taps toward the colour of the next dot to arrive, slips now and then, and the
-  ring shatters and a fresh wheel starts. Silent, below the menu, no score or platform calls.
+  ring shatters and a fresh wheel starts. Silent, below the menu, no score or platform calls. In
+  landscape it keeps the 720 × 1280 field, framed in the middle on a camera of its own under the
+  transparent menu camera, with the night and its turning rays on both sides (`frameDemo`).
 - **Juice:** ring kick and white segment flash on each hit, bursts, combo popups, rising hit pitch
   with the streak, a shatter with shake and red flash on a miss. Sounds from `oga/junkala-sfx` (menu
   move, coins, power-ups, blip, fanfare, damage) and Kenney `sfx-impact` (glass). No platform

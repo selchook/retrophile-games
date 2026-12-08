@@ -37,12 +37,16 @@ launch({
       hintKeys: 'Sol / sağ ok tuşlarıyla sağa sola git. Sadece kendi rengindeki bloklara çarp!',
       kh_steer: 'Sağa sola git',
       wrong: 'YANLIŞ RENK!', comboLost: 'KOMBO BİTTİ',
+      yourColour: 'SENİN RENGİN', colourHint: 'Yalnızca bu renk ve şekildeki blokları parçala. Renk kapıları rengini değiştirir.',
+      comboTitle: 'KOMBO', comboHint: 'Art arda her 8 blokta çarpan bir artar (en çok x5).',
     },
     en: {
       hint: 'Steer with the joystick or the arrow keys. Hit only blocks of your own colour!',
       hintKeys: 'Steer with Left / Right. Hit only blocks of your own colour!',
       kh_steer: 'Steer',
       wrong: 'WRONG COLOUR!', comboLost: 'COMBO LOST',
+      yourColour: 'YOUR COLOUR', colourHint: 'Smash only blocks with this colour and symbol. Colour gates switch it.',
+      comboTitle: 'COMBO', comboHint: 'Every 8 blocks in a row raise the multiplier by one (up to x5).',
     },
   },
 });

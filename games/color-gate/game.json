@@ -10,9 +10,9 @@
     "en": "Tap the screen or press Space / Up to hop. Pass only through your own colour and grab the stars."
   },
   "genres": ["arcade", "casual"],
-  "orientation": "portrait",
+  "orientation": "adaptive",
   "controls": ["touch", "keyboard"],
-  "version": "1.2.0",
+  "version": "1.3.0",
   "credits": ["Audio: Kenney (CC0) — kenney.nl"],
   "platform": { "addedAt": "2026-10-28" }
 }

@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import { rng, ensurePixel } from '@core';
 import { PALETTE, makeSymbols } from './symbols';
+import { frameDemo } from './frame';
+import { synthSides } from './panels';
 import { Road, drawBall, laneOf, sx, sy, CX, GROUND, LW, BALL_R, BLOCK_H, ROWS_PER_LEVEL, EMPTY, GEM, type Row, type Gate } from './road';
 
 // The menu's live backdrop, an arcade cabinet's attract mode: a bot rolls down the real road
@@ -10,12 +12,16 @@ import { Road, drawBall, laneOf, sx, sy, CX, GROUND, LW, BALL_R, BLOCK_H, ROWS_P
 // (a gem or an empty lane when there is none). It smashes its blocks and switches colour at gates;
 // now and then it misjudges a lane and the ball shatters, and a new road starts quietly. It never
 // touches the score, the best, the platform or the sound. It opens a few levels in, sits at depth
-// -99 and below, under the menu theme's vignette (-50), and stops with the menu.
+// -99 and below, under the menu theme's vignette (-50), and stops with the menu. It keeps the
+// 720 x 1280 field: full screen on a phone, framed in the middle of a landscape screen on a camera of
+// its own, with the synthwave night and the kerb on both sides (frame.ts).
 
 const D = -130;
 
 export function attractRoad(scene: Phaser.Scene): void {
   makeSymbols(scene);
+  const frame = frameDemo(scene, D - 20, D + 32, '#120c2a');
+  const sides = frame.land ? synthSides(scene, frame, D - 200) : null;
   let road = new Road(scene, D);
   const shadow = scene.add.ellipse(CX, GROUND + 4, BALL_R * 2.1, 22, 0x000000, 0.45).setDepth(19 + D);
   const ballG = scene.add.graphics();
@@ -140,6 +146,7 @@ export function attractRoad(scene: Phaser.Scene): void {
     drawBall(ballG, colour, road.roll);
     road.drawRoad();
     road.drawThings();
+    sides?.scroll(road.dist);
   };
 
   reset();

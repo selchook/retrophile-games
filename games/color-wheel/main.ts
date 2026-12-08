@@ -39,12 +39,16 @@ launch({
       hintKeys: 'Çarkı sol / sağ ok tuşlarıyla çevir',
       kh_left: 'Çarkı sola çevir', kh_right: 'Çarkı sağa çevir',
       wrong: 'YANLIŞ RENK!', newColour: 'YENİ RENK!', waveClear: 'DALGA TAMAM',
+      streak: 'SERİ', streakHint: 'Art arda her 5 isabette çarpan bir artar (en çok x8).', bestStreak: 'EN UZUN SERİ',
+      colours: 'RENKLER', coloursHint: 'Her nokta kendi rengine çarpmalı. 4. ve 7. dalgada çarka yeni renk eklenir.',
     },
     en: {
       hint: 'Tap the left / right half, drag or use the arrow keys',
       hintKeys: 'Turn the wheel with Left / Right',
       kh_left: 'Turn the wheel left', kh_right: 'Turn the wheel right',
       wrong: 'WRONG COLOUR!', newColour: 'NEW COLOUR!', waveClear: 'WAVE CLEAR',
+      streak: 'STREAK', streakHint: 'Every 5 hits in a row raise the multiplier by one (up to x8).', bestStreak: 'BEST STREAK',
+      colours: 'COLOURS', coloursHint: 'Every dot must hit its own colour. The wheel gains a colour at waves 4 and 7.',
     },
   },
 });

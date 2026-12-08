@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { ensurePixel, rng } from '@core';
 import { makeFx, makeNebula, makePlanet, makeStars } from './art';
+import { FW, FH } from './frame';
 
 // The playfield of Asteroid Storm, shared by the Play scene and the menu's attract-mode demo
 // (demo.ts): the rock sizes, the wrap-around edge, the drifting space and the player's ship with
@@ -31,8 +32,9 @@ export class SpaceView {
   readonly planet: Img;
 
   /** `depth` is the nebula's; the planet, the stars and the twinkles sit just above it. */
-  constructor(private scene: Phaser.Scene, depth: number) {
-    const { width, height } = scene.scale;
+  constructor(scene: Phaser.Scene, depth: number) {
+    // the field's own size in both orientations (frame.ts frames it in landscape)
+    const width = FW, height = FH;
     makeFx(scene); makeNebula(scene, width, height); makePlanet(scene);
     makeStars(scene, 'as-stars-far', width, height, 240, false, 5);
     makeStars(scene, 'as-stars-near', width, height, 70, true, 13);
@@ -50,7 +52,7 @@ export class SpaceView {
 
   /** Drifts the layers and the planet (it comes round again from the top). */
   scroll(dt: number): void {
-    const { width, height } = this.scene.scale;
+    const width = FW, height = FH;
     for (const l of this.layers) { l.ts.tilePositionY -= l.speed * dt; l.ts.tilePositionX += l.speed * 0.4 * dt; }
     this.planet.y += 3 * dt; this.planet.x += 1.2 * dt;
     if (this.planet.y > height + 160) this.planet.setPosition(rng.int(80, width - 80), -160);

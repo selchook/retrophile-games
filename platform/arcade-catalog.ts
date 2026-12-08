@@ -156,9 +156,10 @@ export const ARCADE_GAMES: SeedGame[] = [
     category: 'arcade',
     categories: ['arcade', 'action', 'retro'],
     tags: ['asteroid', 'storm', 'retro'],
-    orientation: 'portrait',
+    orientation: 'any',
     input: ['touch', 'keyboard', 'mouse'],
-    version: '1.3.0',
+    version: '1.4.0',
+    portraitCards: true,
   }),
   arcadeGame({
     slug: 'astro-crew',

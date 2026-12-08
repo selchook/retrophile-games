@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
-import { ArcadeScene, Controls, burst, shake, flash, popup, txt, t, rng, isEasy, showKeyHelp } from '@core';
+import { ArcadeScene, Controls, burst, shake, popup, txt, t, rng, isEasy, showKeyHelp, hudChip, HUD_MARGIN, HUD_ROW2_Y, type HudChip } from '@core';
 import { ROCK, ROCK_TINT, SHIP_R, SpaceView, makeShipView, steerShipView, wrapAround, type ShipView } from './field';
+import { FW, FH, FieldFrame, fieldFlash, sidePanels } from './frame';
+import { paintSides, panelLayout } from './sides';
 
 type Img = Phaser.GameObjects.Image;
 
@@ -50,10 +52,16 @@ export class PlayScene extends ArcadeScene {
   private ufoCd = 0;
   private nextLife = TUNING.normal.extraLife;
   private beat = 0;
+  /** Landscape: the field framed in the middle, the HUD and the points table beside it (frame.ts). */
+  private frame!: FieldFrame;
+  private waveChip: HudChip | null = null;
   tune = TUNING.normal;
 
   createGame(): void {
-    const { width, height } = this.scale;
+    // the field keeps its 720 × 1280 world in both orientations; landscape frames it (frame.ts)
+    const width = FW, height = FH;
+    this.frame = new FieldFrame(this);
+    this.waveChip = null;
     this.rocks = []; this.shots = []; this.eshots = []; this.ufo = null;
     this.heading = -Math.PI / 2; this.vx = this.vy = 0;
     this.tune = isEasy() ? TUNING.easy : TUNING.normal;
@@ -69,24 +77,51 @@ export class PlayScene extends ArcadeScene {
     ({ ship: this.ship, flame: this.flame, engine: this.engine, trail: this.trail } = this.view);
     this.shieldFx = this.add.image(0, 0, 'shield').setScale(0.55).setDepth(11).setAlpha(0.7).setVisible(false);
 
-    this.controls = new Controls(this, { joystick: true, buttons: ['A', 'B'], buttonIcons: { A: 'fire', B: 'dodge' } });
+    // (landscape: fire and hyperspace in the right panel, under the points table)
+    const L = this.frame.land ? panelLayout(this.scale.width, this.scale.height, this.frame.screen) : null;
+    this.controls = new Controls(this, { joystick: true, buttons: ['A', 'B'], buttonIcons: { A: 'fire', B: 'dodge' }, ...(L ? { buttonPos: { A: L.fire, B: L.hyper } } : {}) });
+    if (L) this.buildSides(L);
     const kb = this.input.keyboard!;
     const K = Phaser.Input.Keyboard.KeyCodes;
     this.keys = { l: kb.addKey(K.LEFT), r: kb.addKey(K.RIGHT), u: kb.addKey(K.UP), a: kb.addKey(K.A), d: kb.addKey(K.D), w: kb.addKey(K.W) };
 
     this.updateHud();
     this.nextWave();
-    showKeyHelp(this);
+    const rp = this.frame.rightPanel;
+    showKeyHelp(this, this.frame.land ? { x: rp.x + rp.w / 2, maxW: rp.w - 48, bottom: 30 } : {});
+  }
+
+  /** Landscape: the cabinet beside the field (sides.ts), the wave chip and the points table. */
+  private buildSides(L: ReturnType<typeof panelLayout>): void {
+    const touch = this.controls.touchUi;
+    sidePanels(this, touch ? 'as-sides-touch' : 'as-sides-keys', this.frame.screen, -1000, (c, w, h, f) => paintSides(c, w, h, f, touch ? 'touch' : 'keys'));
+    this.waveChip = hudChip(this, HUD_MARGIN, HUD_ROW2_Y, { label: t('wave'), text: '1' });
+    // what each rock size and UFO is worth (breakRock, the UFO hit)
+    const rows: [string, number, number][] = [
+      [ROCK[0].keys[0], 0.5, ROCK[0].pts], [ROCK[1].keys[0], 0.85, ROCK[1].pts], [ROCK[2].keys[0], 1.1, ROCK[2].pts],
+      ['ufo-big', 0.5, 200], ['ufo-small', 0.4, 1000],
+    ];
+    rows.forEach(([key, sc, pts], i) => {
+      const y = L.rows[i];
+      this.add.image(L.iconX, y, key).setScale(sc).setTint(i < 3 ? ROCK_TINT[i] : 0xffffff).setScrollFactor(0).setDepth(-990);
+      txt(this, L.textX, y, String(pts), { title: true, size: 22, color: i < 3 ? '#ffd23f' : '#ff4fa3' }).setOrigin(0, 0.5).setScrollFactor(0).setDepth(-990);
+    });
   }
 
   private updateHud(): void {
-    this.hud.setCenter(`${t('wave')} ${this.wave}`);
+    if (this.waveChip) this.waveChip.setText(this.wave);
+    else this.hud.setCenter(`${t('wave')} ${this.wave}`);
     this.hud.setLives(this.lives);
+  }
+
+  /** Pans by where it happens on the screen (landscape: through the field's frame). */
+  sfxAt(key: string, x: number, config?: Parameters<ArcadeScene['sfxAt']>[2]): void {
+    super.sfxAt(key, this.frame ? this.frame.screenX(x) : x, config);
   }
 
   /** A ribbon across the screen with a title that slides in, holds and slides out. */
   private banner(s: string, color = '#ffd23f', tint = 0x3ee6ff): void {
-    const { width, height } = this.scale;
+    const width = FW, height = FH;
     const y = height * 0.38;
     const band = this.add.image(width / 2, y, 'as-ribbon').setDisplaySize(width, 110).setTint(tint).setDepth(6999);
     const sy = band.scaleY;
@@ -136,7 +171,7 @@ export class PlayScene extends ArcadeScene {
     this.banner(`${t('wave')} ${this.wave}`);
     this.sfx('wave', { volume: 0.45 });
     this.ring(this.ship.x, this.ship.y, 0x3ee6ff, 6, 900);
-    const { width, height } = this.scale;
+    const width = FW, height = FH;
     const n = Math.min(3 + Math.floor(this.lvl()), 11);
     for (let i = 0; i < n; i++) {
       // spawn along the edges, away from the ship
@@ -204,7 +239,7 @@ export class PlayScene extends ArcadeScene {
 
   private hyperspace(): void {
     if (this.hyperCd > 0 || !this.alive) return;
-    const { width, height } = this.scale;
+    const width = FW, height = FH;
     this.hyperCd = 3;
     burst(this, this.ship.x, this.ship.y, [0x3ee6ff, 0xffffff], 24, 260);
     this.ring(this.ship.x, this.ship.y, 0x3ee6ff, 1.6, 320);
@@ -216,7 +251,7 @@ export class PlayScene extends ArcadeScene {
     this.vx = this.vy = 0;
     this.invuln = Math.max(this.invuln, 0.6);
     burst(this, this.ship.x, this.ship.y, [0x3ee6ff, 0xffffff], 24, 260);
-    flash(this, 0x3ee6ff, 90);
+    fieldFlash(this, 0x3ee6ff, 90);
     this.sfxAt('hyper', this.ship.x, { volume: 0.5 });
   }
 
@@ -232,7 +267,7 @@ export class PlayScene extends ArcadeScene {
     this.ring(this.ship.x, this.ship.y, 0xffd2a0, 2.6, 460);
     this.pieces(this.ship, this.vx, this.vy, 0xffffff, 1.3);
     if (this.lives <= 0) {
-      flash(this, 0xffffff, 160);
+      fieldFlash(this, 0xffffff, 160);
       for (let i = 0; i < 4; i++) {
         const ox = this.ship.x + rng.int(-50, 50), oy = this.ship.y + rng.int(-50, 50);
         this.time.delayedCall(i * 120, () => { this.glow(ox, oy, 0xffa040, 2, 380, 22); burst(this, ox, oy, [0xffd23f, 0xec3013, 0xffffff], 14, 300); });
@@ -245,7 +280,7 @@ export class PlayScene extends ArcadeScene {
   }
 
   private respawn(): void {
-    const { width, height } = this.scale;
+    const width = FW, height = FH;
     this.alive = true;
     this.ship.setPosition(width / 2, height / 2).setVisible(true).setScale(0);
     this.ring(width / 2, height / 2, 0x3ee6ff, 2, 500);
@@ -256,7 +291,7 @@ export class PlayScene extends ArcadeScene {
   }
 
   private spawnUfo(): void {
-    const { width, height } = this.scale;
+    const width = FW, height = FH;
     const small = this.wave >= 3 && rng.chance(Math.min(0.75, 0.2 + this.wave * 0.08));
     const fromLeft = rng.chance(0.5);
     const y0 = rng.int(220, height - 220);
@@ -289,7 +324,7 @@ export class PlayScene extends ArcadeScene {
   }
 
   private wrap(o: Img): void {
-    wrapAround(o, this.scale.width, this.scale.height);
+    wrapAround(o, FW, FH);
   }
 
   private steer(dt: number): boolean {
@@ -313,7 +348,7 @@ export class PlayScene extends ArcadeScene {
 
   updateGame(_time: number, delta: number): void {
     const dt = delta / 1000;
-    const { width, height } = this.scale;
+    const width = FW, height = FH;
     const c = this.controls;
     this.fireCd -= dt; this.hyperCd -= dt; this.invuln = Math.max(0, this.invuln - dt);
     this.space.scroll(dt);

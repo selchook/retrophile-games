@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import { ensurePixel, rng } from '@core';
 import { ROCK, SHIP_R, SpaceView, makeShipView, steerShipView, wrapAround } from './field';
+import { FW, FH, menuFrame, sidePanels } from './frame';
+import { paintSides } from './sides';
 
 // The menu's live backdrop: an arcade cabinet's attract mode. The real field (field.ts: the Play
 // scene's drifting space, rocks and ship, wrapping at the edges) with a simple bot at the stick:
@@ -17,7 +19,11 @@ interface Rock { img: Img; vx: number; vy: number; r: number; size: number; spin
 interface Shot { img: Img; vx: number; vy: number; life: number }
 
 export function stormDemo(scene: Phaser.Scene): void {
-  const { width, height } = scene.scale;
+  // the field's own size; landscape frames it in the middle as in the Play scene (frame.ts), with
+  // space and the drift of rocks beside it
+  const width = FW, height = FH;
+  const framing = menuFrame(scene);
+  if (framing.land) sidePanels(scene, 'as-sides-menu', framing.screen, -60, (c, w, h, f) => paintSides(c, w, h, f, 'menu')).setData('screen', true);
   const space = new SpaceView(scene, D - 20);
   // the bot's home: the Play scene starts the ship in the middle, where the menu has PLAY; the demo
   // keeps it a little lower, in the open band between the switch and the how-to card

@@ -37,8 +37,8 @@ Over many rounds: a higher total (a full run at par every time scores 12,100).
 
 - **Touch:** a floating stick anywhere on the screen; a push takes one step, holding repeats after
   300 ms and then every 170 ms (`StickDir(this.controls, 300, 170)`, `PlayScene.ts:51-52`). Two round
-  touch faces act on press: UNDO (the house's curved arrow) and RESTART (an arrow going round, drawn in
-  `board.ts` `restartArt`, as the house set has no restart icon) (`PlayScene.ts:73-74`): at the bottom
+  touch faces act on press: UNDO (the house's curved arrow) and RESTART (the house's `restart` icon, an arrow
+  going round a play triangle) (`PlayScene.ts:73-74`): at the bottom
   right in portrait, side by side in the right-hand column in landscape (`board.ts:42-60`).
 - **Keyboard:** arrows / WASD step; Z, U or Backspace undo; R restarts the level
   (`PlayScene.ts:166-175`); E, Enter or Space is END RUN. Esc / P pause. On desktop the keys show in

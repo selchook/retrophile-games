@@ -70,7 +70,7 @@ export class PlayScene extends ArcadeScene {
     this.hero = this.physics.add.image(width / 2, height / 2, 'hero-gun').setDepth(10).setScale(1.3) as Body;
     this.hero.setCollideWorldBounds(true).body.setCircle(16, 2, 5);
 
-    this.controls = new Controls(this, { joystick: true, buttons: ['B'] });
+    this.controls = new Controls(this, { joystick: true, buttons: ['B'], buttonIcons: { B: 'fire' } });
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
       if (this.isOver || this.choosing) return;
       if (p.x > width - 130 && p.y < 130) return;
@@ -107,9 +107,9 @@ export class PlayScene extends ArcadeScene {
   private updateHud(): void {
     this.hud.setLives(this.hp, this.maxHp);
     this.hud.setCenter(this.wave ? `${t('wave')} ${this.wave}` : '');
-    // the toggle: the on-screen B button on touch, X (or Shift) on the keyboard
-    const key = this.controls.touchUi ? 'B' : 'X';
-    this.aimChip.setText(`${t('autoAim')}: ${this.autoAim ? t('on') : t('off')}  [${key}]`).setTextColor(this.autoAim ? '#5dff7a' : '#ffd23f');
+    // the toggle: the crosshair button on touch (the chip names no key there), X (or Shift) on the keyboard
+    const key = this.controls.touchUi ? '' : '  [X]';
+    this.aimChip.setText(`${t('autoAim')}: ${this.autoAim ? t('on') : t('off')}${key}`).setTextColor(this.autoAim ? '#5dff7a' : '#ffd23f');
   }
 
   private banner(s: string, color = '#ffd23f'): void {

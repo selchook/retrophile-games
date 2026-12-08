@@ -69,7 +69,7 @@ export class PlayScene extends ArcadeScene {
     this.player.heading = -Math.PI / 2; this.player.aim = -Math.PI / 2;
     this.shieldFx = this.add.image(0, 0, 'shield').setDepth(12).setVisible(false).setScale(0.75).setAlpha(0.7);
 
-    this.controls = new Controls(this, { joystick: true, buttons: ['A'] });
+    this.controls = new Controls(this, { joystick: true, buttons: ['A'], buttonIcons: { A: 'fire' } });
     // desktop: the keys, once per browser
     showKeyHelp(this);
     // Tap / click on the battlefield = aim there and fire (touch: right half only; left half is the joystick).

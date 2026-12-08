@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import {
   ArcadeScene, Button, Controls, burst, shake, txt, t, storage, COLORS, StickDir, type Dir4,
   hudChip, HudChip, HUD_ROW_Y, HUD_ROW2_Y, HUD_MARGIN, isLandscape, showKeyHelp, themeText, themeCard,
-  TouchFace, type TouchIcon,
+  TouchFace, TOUCH_COLORS, type TouchIcon,
 } from '@core';
 import { PALETTE, makeSymbols, softFlash, banner } from './symbols';
 import { generate, slide, DIRS, type Level } from './logic';
@@ -234,7 +234,7 @@ export class PlayScene extends ArcadeScene {
   }
 
   /**
-   * UNDO, RESTART and LEVELS: house-icon faces (a curved arrow, a reset, the map) in a row under
+   * UNDO, RESTART and LEVELS: house-icon faces (a curved arrow, the restart arrow, the map) in a row under
    * the maze in portrait and a column right of it in landscape. Touch, mouse and keys (Z, R, L).
    */
   private buildButtons(): void {
@@ -242,7 +242,7 @@ export class PlayScene extends ArcadeScene {
     this.faces = [];
     const defs: Array<[TouchIcon, number, () => void]> = [
       ['undo', 0x2f6fd0, () => this.undo()],
-      ['recover', 0xd98a1a, () => this.restartLevel()],
+      ['restart', TOUCH_COLORS.restart, () => this.restartLevel()],
       ['map', 0x55508a, () => this.toSelect()],
     ];
     defs.forEach(([icon, color, act], k) => {

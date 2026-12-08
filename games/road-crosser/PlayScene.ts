@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
-import { ArcadeScene, Controls, burst, shake, flash, popup, loc, t, txt, rng, StickDir, showKeyHelp, type Dir4 } from '@core';
+import { ArcadeScene, Controls, burst, shake, popup, loc, t, txt, rng, StickDir, showKeyHelp, hudChip, HUD_MARGIN, HUD_ROW2_Y, type Dir4, type HudChip } from '@core';
 import { W, COL, ROW, TOP, HOME_ROW, START, BAYS, rowY, colX, makeRoadTextures, drawField, Traffic, type Lane, type Obj } from './road';
+import { FieldFrame, fieldFlash as flash, sidePanels } from './frame';
+import { homesLayout, paintRoadside, slabLayout } from './sides';
 
 type Dir = { x: number; y: number };
 const STICK_DIR: Record<Dir4, Dir> = { up: { x: 0, y: -1 }, down: { x: 0, y: 1 }, left: { x: -1, y: 0 }, right: { x: 1, y: 0 } };
@@ -28,11 +30,19 @@ export class PlayScene extends ArcadeScene {
   private stick!: StickDir;
   private queued: Dir | null = null;
   private lastTick = 0;
+  /** Landscape: the field framed in the middle, the HUD, the homes slab and the emblem beside it (frame.ts, sides.ts). */
+  private frame!: FieldFrame;
+  private levelChip: HudChip | null = null;
+  private slabFrogs: Phaser.GameObjects.Image[] = [];
 
   createGame(): void {
     this.homes = [false, false, false, false, false]; this.homeImgs = [];
     this.lives = 3; this.level = 1; this.alive = true; this.hopping = false; this.chick = null; this.chickBay = -1; this.chickT = 6;
     this.queued = null; this.lastTick = 0;
+    // the field keeps its 720 × 1280 world in both orientations; landscape frames it (frame.ts)
+    this.frame = new FieldFrame(this);
+    this.levelChip = null; this.slabFrogs = [];
+    if (this.frame.land) this.buildSides();
     makeRoadTextures(this);
     this.drawBoard();
     this.traffic = new Traffic(this);
@@ -41,7 +51,32 @@ export class PlayScene extends ArcadeScene {
     this.traffic.setup(this.level, true);
     this.respawn();
     this.updateHud();
-    showKeyHelp(this);
+    // desktop: the keys once along the bottom; landscape: under the emblem on the right
+    if (this.frame.land) {
+      const r = slabLayout(this.scale.width, this.scale.height, this.frame.screen).right;
+      showKeyHelp(this, { x: r.x + r.w / 2, maxW: r.w, bottom: 40 });
+    } else showKeyHelp(this);
+  }
+
+  /**
+   * Landscape: the roadside beside the field, the level chip under the score, the five homes on
+   * the left slab (a frog on each one reached) and the chick's bonus under them.
+   */
+  private buildSides(): void {
+    const { width, height } = this.scale;
+    sidePanels(this, 'rc-sides', this.frame.screen, -1000, paintRoadside(true));
+    this.levelChip = hudChip(this, HUD_MARGIN, HUD_ROW2_Y, { label: t('level'), text: '1' });
+    const S = slabLayout(width, height, this.frame.screen), L = homesLayout(S.left), D = -990;
+    txt(this, S.left.x + S.left.w / 2, L.titleY, t('homes'), { title: true, size: 18, color: '#ffd23f' }).setScrollFactor(0).setDepth(D);
+    this.slabFrogs = L.homes.map(([x, y]) => this.add.image(x, y, 'frog').setScale(0.3).setScrollFactor(0).setDepth(D).setVisible(false));
+    const cx = S.left.x + S.left.w / 2;
+    this.add.image(cx - 70, L.chickY, 'chick').setScale(0.3).setScrollFactor(0).setDepth(D);
+    txt(this, cx - 36, L.chickY, '+200', { title: true, size: 20, color: '#ffffff' }).setOrigin(0, 0.5).setScrollFactor(0).setDepth(D);
+  }
+
+  /** Pans by where it happens on the screen (landscape: through the field's frame). */
+  sfxAt(key: string, x: number, config?: Parameters<ArcadeScene['sfxAt']>[2]): void {
+    super.sfxAt(key, this.frame ? this.frame.screenX(x) : x, config);
   }
 
   /** The level's lanes (road.ts). */
@@ -77,8 +112,13 @@ export class PlayScene extends ArcadeScene {
     this.controls = new Controls(this, { joystick: true });
     this.stick = new StickDir(this.controls, 250, 190);
     if (this.controls.touchUi) {
-      txt(this, W / 2, 1175, loc({ tr: 'Ekrana bas ve sürükle: zıpla', en: 'Touch and drag to hop' }), { size: 28, color: '#d8f5c9' })
-        .setAlpha(0.75).setDepth(30);
+      const hint = loc({ tr: 'Ekrana bas ve sürükle: zıpla', en: 'Touch and drag to hop' });
+      if (this.frame.land) {
+        // landscape: under the emblem on the right (the field's band under the timer is not shown)
+        const r = slabLayout(this.scale.width, this.scale.height, this.frame.screen).right;
+        txt(this, r.x + r.w / 2, r.y + r.h + 60, hint, { size: 26, color: '#d8f5c9', wrap: r.w })
+          .setAlpha(0.85).setScrollFactor(0).setDepth(30);
+      } else txt(this, W / 2, 1175, hint, { size: 28, color: '#d8f5c9' }).setAlpha(0.75).setDepth(30);
     }
   }
 
@@ -166,6 +206,7 @@ export class PlayScene extends ArcadeScene {
 
   private reachHome(bay: number): void {
     this.homes[bay] = true;
+    this.updateHud();
     const img = this.homeImgs[bay];
     img.setVisible(true).setScale(0);
     this.tweens.add({ targets: img, scale: 0.4, duration: 300, ease: 'Back.easeOut' });
@@ -191,8 +232,8 @@ export class PlayScene extends ArcadeScene {
     this.addScore(500 + this.level * 250, W / 2, 560);
     this.sfx('level', { volume: 0.55, exact: true });
     flash(this, 0x5dff7a, 200);
-    const msg = txt(this, W / 2, 520, t('levelClear'), { title: true, size: 40, color: '#5dff7a' }).setDepth(50).setScale(0.2);
-    const sub = txt(this, W / 2, 590, t('fastTraffic'), { title: true, size: 20, color: '#ffd23f' }).setDepth(50).setAlpha(0);
+    const msg = this.banner(520, 0, t('levelClear'), 40, '#5dff7a').setScale(0.2);
+    const sub = this.banner(520, 70, t('fastTraffic'), 20, '#ffd23f').setAlpha(0);
     this.tweens.add({ targets: msg, scale: 1, duration: 350, ease: 'Back.easeOut' });
     this.tweens.add({ targets: sub, alpha: 1, delay: 300, duration: 300 });
     this.time.delayedCall(1800, () => {
@@ -233,8 +274,20 @@ export class PlayScene extends ArcadeScene {
     });
   }
 
+  /**
+   * A banner at field y (`dy` lower): on the field in portrait; landscape: on the screen at the same
+   * spot and at screen size (0.85 of portrait's, `dy` too), so it reads as on a phone.
+   */
+  private banner(y: number, dy: number, s: string, size: number, color: string): Phaser.GameObjects.Text {
+    if (!this.frame.land) return txt(this, W / 2, y + dy, s, { title: true, size, color }).setDepth(50);
+    const k = 0.85;
+    return txt(this, this.frame.screenX(W / 2), this.frame.screenY(y) + dy * k, s, { title: true, size: Math.round(size * k), color }).setScrollFactor(0).setDepth(50);
+  }
+
   private updateHud(): void {
-    this.hud.setLevel(this.level);
+    if (this.levelChip) this.levelChip.setText(this.level);
+    else this.hud.setLevel(this.level);
+    this.slabFrogs.forEach((f, i) => f.setVisible(this.homes[i]));
     this.hud.setLives(this.lives, 3);
   }
 

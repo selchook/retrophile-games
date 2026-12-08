@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import { rng } from '@core';
 import { W, COL, HOME_ROW, START, BAYS, rowY, colX, makeRoadTextures, drawField, Traffic, type Lane } from './road';
+import { menuFrame, sidePanels } from './frame';
+import { paintRoadside } from './sides';
 
 // The menu's live backdrop, an arcade cabinet's attract mode: the real field and traffic (road.ts:
 // the Play scene's grass, road, river, hedge and homes, and its lanes with their speeds, gaps and
@@ -12,7 +14,8 @@ import { W, COL, HOME_ROW, START, BAYS, rowY, colX, makeRoadTextures, drawField,
 // speeds up), and after its third loss a fresh round starts at level 1 to 3. A chick visits empty
 // homes as in play. It opens mid-level with homes already filled, never touches the score, the
 // best, the platform or the sound, sits at depth -300 and up (under the menu theme's vignette at
-// -50) and stops with the menu.
+// -50) and stops with the menu. Landscape frames the field as the Play scene does (frame.ts), with
+// the roadside and the zebra crossings beside it.
 
 const D = -300;
 const HOP = 0.12;
@@ -20,6 +23,8 @@ const ON_LOG = (r: number): boolean => r >= 1 && r <= 5;
 const ON_ROAD = (r: number): boolean => r >= 7 && r <= 11;
 
 export function attractRoad(scene: Phaser.Scene): void {
+  const frame = menuFrame(scene);
+  if (frame.land) sidePanels(scene, 'rc-sides-menu', frame.screen, -400, paintRoadside(false)).setData('screen', true);
   makeRoadTextures(scene);
   if (!scene.textures.exists('rc-px')) {
     const g = scene.make.graphics({ x: 0, y: 0 }, false);

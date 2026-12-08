@@ -1,9 +1,11 @@
 import Phaser from 'phaser';
-import { ArcadeScene, Controls, burst, shake, flash, popup, t, txt, rng, hudChip, HudChip, HUD_ROW2_Y, HUD_MARGIN, showKeyHelp } from '@core';
+import { ArcadeScene, Controls, burst, shake, popup, t, txt, rng, hudChip, HudChip, HUD_ROW2_Y, HUD_MARGIN, showKeyHelp } from '@core';
 import {
-  W, GROUND, TOP, BOTTOM, drawFarm, ensurePlaneAnim, makeTrail, makeAnimal, drawBeam, stepAnimal, stepMissile,
+  ANIMALS, W, GROUND, TOP, BOTTOM, drawFarm, ensurePlaneAnim, makeTrail, makeAnimal, drawBeam, stepAnimal, stepMissile,
   type Animal, type Missile, type Plane,
 } from './field';
+import { FieldFrame, fieldFlash as flash, sidePanels } from './frame';
+import { animalGrid, paintFarm, paneLayout } from './sides';
 
 /** Width of the beam's energy bar in its HUD chip. */
 const BAR_W = 220;
@@ -35,6 +37,10 @@ export class PlayScene extends ArcadeScene {
   private spawnCd = 0;
   private beamPhase = 0;
   private dead = false;
+  /** Landscape: the field framed in the middle, the HUD and two panes beside it (frame.ts, sides.ts). */
+  private frame!: FieldFrame;
+  private levelChip: HudChip | null = null;
+  private gridIcons: Array<{ img: Phaser.GameObjects.Image; pts: Phaser.GameObjects.Text; lv: number }> = [];
 
   createGame(): void {
     this.animals = []; this.missiles = []; this.planes = [];
@@ -42,6 +48,9 @@ export class PlayScene extends ArcadeScene {
     this.energy = 100; this.overheated = false; this.beaming = false; this.invuln = 0;
     this.combo = 0; this.lastCatch = -10; this.missileCd = 3.5; this.planeCd = 9; this.spawnCd = 0;
     this.beamPhase = 0; this.dead = false;
+    // the field keeps its 720 × 1280 world in both orientations; landscape frames it (frame.ts)
+    this.frame = new FieldFrame(this);
+    this.levelChip = null; this.gridIcons = [];
 
     // the farm at night (field.ts, shared with the menu's attract-mode demo)
     drawFarm(this, 0);
@@ -52,13 +61,51 @@ export class PlayScene extends ArcadeScene {
     ensurePlaneAnim(this);
 
     this.controls = new Controls(this, { joystick: true, buttons: ['A'], buttonIcons: { A: 'collect' } });
-    // second HUD row: animals caught (the level is the HUD's flag) and the beam's energy
-    this.infoText = hudChip(this, HUD_MARGIN, HUD_ROW2_Y, { label: t('caught'), text: '0/0', color: '#7dffb0', minWidth: 210 });
-    hudChip(this, W - HUD_MARGIN, HUD_ROW2_Y, { align: 'right', label: t('energy'), items: [this.barG] });
+    // second HUD row: animals caught (the level is the HUD's flag) and the beam's energy;
+    // landscape: the level under the score, the animals caught under it, all in the left side
+    const land = this.frame.land;
+    if (land) {
+      this.buildSides();
+      this.levelChip = hudChip(this, HUD_MARGIN, HUD_ROW2_Y, { label: t('level'), text: '1', color: '#ffd23f' });
+    }
+    this.infoText = hudChip(this, HUD_MARGIN, land ? HUD_ROW2_Y + 64 : HUD_ROW2_Y, { label: t('caught'), text: '0/0', color: '#7dffb0', minWidth: 210 });
+    hudChip(this, this.scale.width - HUD_MARGIN, HUD_ROW2_Y, { align: 'right', label: t('energy'), items: [this.barG] });
     for (let i = 0; i < 4; i++) this.spawnAnimal(rng.int(80, W - 80));
     this.updateHud();
     this.banner(t('levelUp', { n: 1 }), t('goal', { n: this.quota }));
-    showKeyHelp(this);
+    // desktop: the keys once along the bottom; landscape: under the right pane
+    if (land) {
+      const r = paneLayout(this.scale.width, this.scale.height, this.frame.screen).right;
+      showKeyHelp(this, { x: r.x + r.w / 2, maxW: r.w, bottom: 40 });
+    } else showKeyHelp(this);
+  }
+
+  /**
+   * Landscape: the farm beside the field; the left pane shows what each animal is worth (the ones
+   * not out yet at this level dimmed) and the golden ×3, the right one the saucer emblem.
+   */
+  private buildSides(): void {
+    const { width, height } = this.scale;
+    sidePanels(this, 'ufo-sides', this.frame.screen, -1000, paintFarm(this, true));
+    const L = animalGrid(paneLayout(width, height, this.frame.screen).left), D = -990;
+    txt(this, L.titleX, L.titleY, t('points'), { title: true, size: 30, color: '#fff0b8' }).setOrigin(0, 0.5).setScrollFactor(0).setDepth(D);
+    const byPts = [...ANIMALS].sort((a, b) => a.pts - b.pts);
+    byPts.forEach((a, i) => {
+      const [x, y] = L.cells[i];
+      const img = this.add.image(x, y, 'an-' + a.k).setScrollFactor(0).setDepth(D);
+      img.setScale(50 / img.width);
+      const pts = txt(this, x, y + 42, String(a.pts), { title: true, size: 22, color: '#7dffb0' }).setScrollFactor(0).setDepth(D);
+      this.gridIcons.push({ img, pts, lv: a.lv });
+    });
+    const gx = L.titleX + 30;
+    const cow = this.add.image(gx, L.goldY, 'an-cow').setTint(0xffe066).setScrollFactor(0).setDepth(D);
+    cow.setScale(44 / cow.width);
+    txt(this, gx + 40, L.goldY, t('golden'), { size: 24, color: '#ffe066' }).setOrigin(0, 0.5).setScrollFactor(0).setDepth(D);
+  }
+
+  /** Pans by where it happens on the screen (landscape: through the field's frame). */
+  sfxAt(key: string, x: number, config?: Parameters<ArcadeScene['sfxAt']>[2]): void {
+    super.sfxAt(key, this.frame ? this.frame.screenX(x) : x, config);
   }
 
   private quotaFor(lv: number): number {
@@ -67,13 +114,22 @@ export class PlayScene extends ArcadeScene {
 
   private updateHud(): void {
     this.hud.setLives(this.hp);
-    this.hud.setLevel(this.level);
+    if (this.levelChip) this.levelChip.setText(this.level);
+    else this.hud.setLevel(this.level);
+    for (const g of this.gridIcons) { const on = g.lv <= this.level; g.img.setAlpha(on ? 1 : 0.3); g.pts.setAlpha(on ? 1 : 0.3); }
     this.infoText.setText(`${this.caught}/${this.quota}`);
   }
 
+  /**
+   * The level banner over the field; landscape: on the screen at the same spot and at screen size
+   * (0.8 of portrait's), so it reads as well as on a phone (the field is shown at 0.5625 there).
+   */
   private banner(title: string, sub?: string): void {
-    const a = txt(this, W / 2, 560, title, { title: true, size: 44, color: '#ffd23f' }).setDepth(9100).setScale(0.3);
-    const b = sub ? txt(this, W / 2, 630, sub, { size: 34 }).setDepth(9100).setAlpha(0) : null;
+    const f = this.frame, k = f.land ? 0.8 : 1;
+    const ax = f.screenX(W / 2), ay = f.screenY(560), by = ay + 70 * k;
+    const a = txt(this, ax, ay, title, { title: true, size: Math.round(44 * k), color: '#ffd23f' }).setDepth(9100).setScale(0.3);
+    const b = sub ? txt(this, ax, by, sub, { size: Math.round(34 * k) }).setDepth(9100).setAlpha(0) : null;
+    if (f.land) { a.setScrollFactor(0); b?.setScrollFactor(0); }
     this.tweens.add({ targets: a, scale: 1, duration: 400, ease: 'Back.easeOut' });
     if (b) this.tweens.add({ targets: b, alpha: 1, duration: 300, delay: 200 });
     this.tweens.add({ targets: b ? [a, b] : [a], alpha: 0, delay: 1700, duration: 400, onComplete: () => { a.destroy(); b?.destroy(); } });

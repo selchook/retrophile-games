@@ -51,7 +51,7 @@ launch({
   ],
   scenes: [PlayScene],
   strings: {
-    tr: { home: 'YUVA!', rescue: 'CİVCİV KURTARILDI!', timeUp: 'SÜRE BİTTİ!', fastTraffic: 'TRAFİK HIZLANDI!', kh_hop: 'Zıpla', kh_forward: 'İleri zıpla' },
-    en: { home: 'HOME!', rescue: 'CHICK RESCUED!', timeUp: "TIME'S UP!", fastTraffic: 'TRAFFIC SPEEDS UP!', kh_hop: 'Hop', kh_forward: 'Hop forward' },
+    tr: { home: 'YUVA!', rescue: 'CİVCİV KURTARILDI!', timeUp: 'SÜRE BİTTİ!', fastTraffic: 'TRAFİK HIZLANDI!', kh_hop: 'Zıpla', kh_forward: 'İleri zıpla', homes: 'YUVALAR' },
+    en: { home: 'HOME!', rescue: 'CHICK RESCUED!', timeUp: "TIME'S UP!", fastTraffic: 'TRAFFIC SPEEDS UP!', kh_hop: 'Hop', kh_forward: 'Hop forward', homes: 'HOMES' },
   },
 });

@@ -29,9 +29,10 @@ export function ftxt(scene: Phaser.Scene, x: number, y: number, s: string, st: F
 }
 
 /** Floating "+10" popup (cached metrics). */
-export function fpopup(scene: Phaser.Scene, x: number, y: number, s: string, color = '#ffd23f', size = 28): void {
+export function fpopup(scene: Phaser.Scene, x: number, y: number, s: string, color = '#ffd23f', size = 28): Phaser.GameObjects.Text {
   const t = ftxt(scene, x, y, s, { title: true, size, color, strokeThickness: 5, shadow: false }).setDepth(6000);
   scene.tweens.add({ targets: t, y: y - 70, alpha: 0, duration: 700, ease: 'Cubic.easeOut', onComplete: () => t.destroy() });
+  return t;
 }
 
 /** Measure the given [size, title] combos ahead of time (call from menuDecor). */
@@ -52,9 +53,13 @@ export function freshTextCanvases(scene: Phaser.Scene): void {
   scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => pool.remove(owner));
 }
 
-/** Semi-transparent full-screen flash (the camera flash starts fully opaque). */
-export function softFlash(scene: Phaser.Scene, color = 0xffffff, duration = 160, alpha = 0.3): void {
+/**
+ * Semi-transparent full-screen flash (the camera flash starts fully opaque); `area` keeps it to a
+ * part of the screen (landscape: the framed field).
+ */
+export function softFlash(scene: Phaser.Scene, color = 0xffffff, duration = 160, alpha = 0.3, area?: { x: number; y: number; w: number; h: number }): void {
   const { width, height } = scene.scale;
-  const r = scene.add.rectangle(0, 0, width, height, color, alpha).setOrigin(0).setScrollFactor(0).setDepth(8000);
+  const a = area ?? { x: 0, y: 0, w: width, h: height };
+  const r = scene.add.rectangle(a.x, a.y, a.w, a.h, color, alpha).setOrigin(0).setScrollFactor(0).setDepth(8000);
   scene.tweens.add({ targets: r, alpha: 0, duration, onComplete: () => r.destroy() });
 }

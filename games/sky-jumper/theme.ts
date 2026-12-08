@@ -122,7 +122,11 @@ const platformPainter: SkinPainter = (c, kind, w, h, o) => {
     cloudCard(c, w, h);
     return;
   }
-  const col = off ? 0x9aa4ad : o.color;
+  // the plate under the Ayvago logo (the board's colour): a night platform, a dark sky cap with its
+  // stars over dark soil, so the white AYVAGO lettering reads on it
+  const brand = kind === 'plate' && o.color === P.board;
+  const soil = brand ? 0x5b3a1f : SOIL, soilDark = brand ? 0x3e2712 : SOIL_DARK;
+  const col = off ? 0x9aa4ad : brand ? NIGHT : o.color;
   const round = kind === 'round';
   c.save();
   if (down) { c.translate(w * 0.03, h * 0.12); c.scale(0.94, 0.82); }
@@ -130,14 +134,14 @@ const platformPainter: SkinPainter = (c, kind, w, h, o) => {
   c.save();
   c.shadowColor = over ? 'rgba(255,255,255,0.95)' : 'rgba(20,48,90,0.45)';
   c.shadowBlur = over ? 22 : down ? 3 : 10; c.shadowOffsetY = down ? 1 : 7;
-  c.fillStyle = rgba(SOIL_DARK); c.fill(shape);
+  c.fillStyle = rgba(soilDark); c.fill(shape);
   c.restore();
   c.save(); c.clip(shape);
   // the soil and its strata
   const g = c.createLinearGradient(0, 0, 0, h);
-  g.addColorStop(0, rgba(shadeColor(SOIL, 0.08))); g.addColorStop(1, rgba(shadeColor(SOIL, -0.12)));
+  g.addColorStop(0, rgba(shadeColor(soil, 0.08))); g.addColorStop(1, rgba(shadeColor(soil, -0.12)));
   c.fillStyle = g; c.fillRect(0, 0, w, h);
-  c.strokeStyle = rgba(SOIL_DARK, 0.55); c.lineWidth = Math.max(2, h * 0.035);
+  c.strokeStyle = rgba(soilDark, 0.55); c.lineWidth = Math.max(2, h * 0.035);
   for (const f of [0.62, 0.8]) {
     c.beginPath(); c.moveTo(0, h * f);
     for (let xx = 0; xx <= w; xx += 24) c.lineTo(xx, h * f + Math.sin(xx * 0.05 + o.seed) * h * 0.03);
@@ -151,9 +155,14 @@ const platformPainter: SkinPainter = (c, kind, w, h, o) => {
   c.fillStyle = rgba(col); c.fillRect(0, 0, w, h);
   c.fillStyle = rgba(shadeColor(col, 0.3)); c.fillRect(0, 0, w, Math.max(3, h * 0.08));
   c.fillStyle = rgba(shadeColor(col, -0.2)); c.fillRect(0, capH - Math.max(3, h * 0.06), w, h);
+  if (brand) {
+    let s = o.seed >>> 0 || 5;
+    const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+    for (let i = 0; i < Math.round(w / 9); i++) { c.fillStyle = `rgba(255,255,255,${0.25 + r() * 0.5})`; c.fillRect(r() * w, 4 + r() * (capH - 10), 1.6, 1.6); }
+  }
   c.restore();
   c.restore();
-  c.lineWidth = 2.5; c.strokeStyle = rgba(shadeColor(SOIL_DARK, -0.45)); c.stroke(shape);
+  c.lineWidth = 2.5; c.strokeStyle = rgba(shadeColor(soilDark, -0.45)); c.stroke(shape);
   if (on || over) {
     c.save();
     c.shadowColor = over ? 'rgba(255,255,255,0.9)' : rgba(P.trim, 0.9); c.shadowBlur = 10;

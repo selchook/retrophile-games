@@ -12,6 +12,7 @@ import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type B
 
 const RED = 0xd24343, DARKRED = 0x9e2c2c, GREEN = 0x5f9a2a, GRASS = 0x96c23a, EARTH = 0x97714a, DEEP = 0x5c3f24;
 const GOLD = 0xf5d657, SKY = 0xd5ecf5, SKYBLUE = 0x7cc4e8, PARCH = 0xe0d1af, NAVY = 0x13283a;
+const GUNMETAL = 0x24384c;
 const INK = '#2a1a12';
 
 const rgba = (c: number, a = 1): string => `rgba(${(c >> 16) & 255},${(c >> 8) & 255},${c & 255},${a})`;
@@ -141,7 +142,9 @@ const panelPainter: SkinPainter = (c, kind, w, h, o) => {
     parchment(c, w, h);
     return;
   }
-  const col = off ? 0x6c7480 : o.color;
+  // the plate under the Ayvago logo (the board's colour): a dark gunmetal cockpit panel with the same
+  // rivets, so the white AYVAGO lettering reads on it
+  const col = off ? 0x6c7480 : kind === 'plate' && o.color === P.board ? GUNMETAL : o.color;
   const dy = down ? 3 : 0;
   c.fillStyle = 'rgba(19,40,58,0.45)'; c.fill(chamfer(3, 7, w, h, k));
   c.fillStyle = INK; c.fill(chamfer(-3, -3 + dy, w + 6, h + 6, k + 2));

@@ -1,6 +1,8 @@
 import { launch, loadAudio, loadSfx, type GameMeta } from '@core';
 import meta from './game.json';
 import { PlayScene } from './PlayScene';
+import { simonDemo } from './demo';
+import { SIMON_THEME } from './theme';
 
 launch({
   meta: meta as GameMeta,
@@ -20,17 +22,26 @@ launch({
     // fallback pad sounds when Web Audio synthesis is unavailable
     loadSfx(l, 'pad', 'sfx-digital/audio/tone1');
   },
-  menuDecor(scene) {
-    const { width, height } = scene.scale;
-    const cols = [0x2ecc40, 0xd02020, 0x1f5fe0, 0xd8b000];
-    cols.forEach((c, i) => {
-      const a = -Math.PI / 2 + (i * Math.PI) / 2;
-      scene.add.circle(width / 2 + Math.cos(a) * 70, height * 0.84 + Math.sin(a) * 70, 42, c).setStrokeStyle(6, 0x000000);
-    });
-  },
+  // the live backdrop: the real board playing a run by itself, silently (demo.ts), under the theme's vignette
+  menuDecor: simonDemo,
+  menuTheme: SIMON_THEME,
+  // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
+  keyHelp: [
+    { keys: ['Up', 'W', '1'], label: 'kh_green' },
+    { keys: ['Right', 'D', '2'], label: 'kh_red' },
+    { keys: ['Down', 'S', '3'], label: 'kh_blue' },
+    { keys: ['Left', 'A', '4'], label: 'kh_yellow' },
+    { keys: ['Esc'], label: 'kh_pause' },
+  ],
   scenes: [PlayScene],
   strings: {
-    tr: { watch: 'İZLE', yourTurn: 'SIRA SENDE', round: 'TUR', wrong: 'YANLIŞ!', tooSlow: 'GEÇ KALDIN!', speedUp: 'HIZLANIYOR!', perfect: 'MÜKEMMEL!', keys: 'Klavye: ↑ → ↓ ← veya 1-4' },
-    en: { watch: 'WATCH', yourTurn: 'YOUR TURN', round: 'ROUND', wrong: 'WRONG!', tooSlow: 'TOO SLOW!', speedUp: 'SPEED UP!', perfect: 'PERFECT!', keys: 'Keys: ↑ → ↓ ← or 1-4' },
+    tr: {
+      watch: 'İZLE', yourTurn: 'SIRA SENDE', round: 'TUR', wrong: 'YANLIŞ!', tooSlow: 'GEÇ KALDIN!', speedUp: 'HIZLANIYOR!', perfect: 'MÜKEMMEL!',
+      kh_green: 'Yeşil (üst)', kh_red: 'Kırmızı (sağ)', kh_blue: 'Mavi (alt)', kh_yellow: 'Sarı (sol)',
+    },
+    en: {
+      watch: 'WATCH', yourTurn: 'YOUR TURN', round: 'ROUND', wrong: 'WRONG!', tooSlow: 'TOO SLOW!', speedUp: 'SPEED UP!', perfect: 'PERFECT!',
+      kh_green: 'Green (top)', kh_red: 'Red (right)', kh_blue: 'Blue (bottom)', kh_yellow: 'Yellow (left)',
+    },
   },
 });

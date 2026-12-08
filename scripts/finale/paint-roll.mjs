@@ -1,5 +1,5 @@
 // Paint Roll: every finished run is a win (games/paint-roll/GDD.md): levelClear() ends it after
-// the fifth clear of a set (SET COMPLETE!) or after level 60 (ALL PAINTED!), PlayScene.ts:470-474.
+// the fifth clear of a set (SET COMPLETE!) or after level 60 (ALL PAINTED!), PlayScene.ts:440-446.
 // Each case opens a level with the game's own loader, paints the floor but one straight lane
 // from the ball, and the last slide is rolled with an arrow key; move() calls levelClear().
 

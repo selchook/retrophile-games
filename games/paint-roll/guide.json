@@ -27,8 +27,8 @@
       "tr": "Ok tuşları ya da WASD topu yuvarlar. Z ya da Backspace bir hamleyi geri alır, R ya da X bölümü baştan başlatır, L bölüm listesini açar. Bölüm ekranında oklarla gezin, Enter ya da Boşluk'a bas. Esc ya da P duraklatır."
     },
     "touch": {
-      "en": "Touch anywhere and flick the stick that appears; the ball rolls that way. UNDO, RESTART and LEVELS are the buttons at the bottom, and a tap on a level tile starts that level.",
-      "tr": "Ekranda herhangi bir yere bas ve çıkan kumanda kolunu bir yöne it; top o yöne yuvarlanır. GERİ AL, BAŞTAN ve BÖLÜMLER alttaki düğmelerdir; bir bölüm karesine dokunmak o bölümü başlatır."
+      "en": "Touch anywhere and flick the stick that appears; the ball rolls that way. The round buttons undo (curved arrow), restart (circular arrow) and open the levels (map). Tap a level tile to start it.",
+      "tr": "Ekranda herhangi bir yere bas ve çıkan kumanda kolunu bir yöne it; top o yöne yuvarlanır. Yuvarlak düğmeler hamleyi geri alır (kıvrık ok), bölümü baştan başlatır (dairesel ok) ve bölüm listesini açar (harita); labirentin altında, geniş ekranda ise sağındadır. Bir bölüm karesine dokunmak o bölümü başlatır."
     }
   },
   "tips": [
@@ -37,8 +37,8 @@
       "tr": "Önce çıkmazlara ve yan ceplere bak. Her yuvarlanış bir duvarda biter; tek bir yoldan ulaşılabilen bir kare çoğu zaman bütün rotanın sırasını belirler."
     },
     {
-      "en": "Undo has no limit and puts the move counter back too, so try a line and step back freely. RESTART sets the moves to zero, but the bonus clock keeps running.",
-      "tr": "Geri almanın sınırı yok ve hamle sayacını da geri alır; bir yolu dene ve rahatça geri dön. BAŞTAN hamleleri sıfırlar ama bonus saati işlemeye devam eder."
+      "en": "Undo has no limit and puts the move counter back too, so try a line and step back freely. Restarting sets the moves to zero, but the bonus clock keeps running.",
+      "tr": "Geri almanın sınırı yok ve hamle sayacını da geri alır; bir yolu dene ve rahatça geri dön. Baştan başlatmak hamleleri sıfırlar ama bonus saati işlemeye devam eder."
     },
     {
       "en": "Higher levels pay more: each clear is worth 100 per star, 20 × the level number and 2 points per second left on the bonus clock. A set started at your highest unlocked level scores more than one on the first mazes.",
@@ -94,8 +94,8 @@
         "tr": "Serinin ortasında bölüm değiştirebilir miyim?"
       },
       "a": {
-        "en": "Yes. LEVELS (or L) takes you back to the level list, and the set and your score carry on with whichever level you pick next.",
-        "tr": "Evet. BÖLÜMLER (ya da L) seni bölüm listesine götürür; seri ve skorun, sonra seçtiğin bölümle devam eder."
+        "en": "Yes. The map button (or L) takes you back to the level list, and the set and your score carry on with whichever level you pick next.",
+        "tr": "Evet. Harita düğmesi (ya da L) seni bölüm listesine götürür; seri ve skorun, sonra seçtiğin bölümle devam eder."
       }
     }
   ]

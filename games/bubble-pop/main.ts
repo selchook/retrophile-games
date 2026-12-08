@@ -1,6 +1,9 @@
 import { launch, loadAudio, kenney, type GameMeta } from '@core';
 import meta from './game.json';
-import { PlayScene, BUBBLE_COLORS, BOARD_BGS } from './PlayScene';
+import { PlayScene } from './PlayScene';
+import { BUBBLE_COLORS, BOARD_BGS } from './board';
+import { bubblePopDemo } from './demo';
+import { BUBBLE_THEME } from './theme';
 
 const J = 'oga/junkala-sfx/';
 
@@ -40,17 +43,25 @@ launch({
     loadAudio(l, 'level', J + 'general-sounds/fanfares/sfx-sounds-fanfare1');
     loadAudio(l, 'lose', J + 'general-sounds/negative-sounds/sfx-sounds-negative2');
   },
-  menuDecor(scene) {
-    const { width, height } = scene.scale;
-    const spots = [[0.12, 0.08], [0.3, 0.05], [0.7, 0.06], [0.88, 0.1], [0.15, 0.82], [0.85, 0.84], [0.5, 0.86]];
-    spots.forEach(([x, y], i) => {
-      const b = scene.add.image(width * x, height * y, `b${i % BUBBLE_COLORS.length}`).setDisplaySize(84, 84).setAlpha(0.85);
-      scene.tweens.add({ targets: b, y: b.y - 16, duration: 900 + i * 130, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    });
-  },
+  // the live backdrop: the real board playing itself (a simple bot, demo.ts), under the theme's vignette
+  menuDecor: bubblePopDemo,
+  menuTheme: BUBBLE_THEME,
+  // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
+  keyHelp: [
+    { keys: ['Left Right', 'A D'], label: 'kh_aim' },
+    { keys: ['Space', 'Up'], label: 'kh_shoot' },
+    { keys: ['X', 'Shift'], label: 'kh_swap' },
+    { keys: ['Esc'], label: 'kh_pause' },
+  ],
   scenes: [PlayScene],
   strings: {
-    tr: { clear: 'TAHTA TEMİZ!', newRow: 'YENİ SIRA!', shots: 'ATIŞ' },
-    en: { clear: 'BOARD CLEAR!', newRow: 'NEW ROW!', shots: 'SHOTS' },
+    tr: {
+      clear: 'TAHTA TEMİZ!', newRow: 'YENİ SIRA!', shots: 'ATIŞ',
+      kh_aim: 'Nişan al', kh_shoot: 'Fırlat', kh_swap: 'Balonu değiştir',
+    },
+    en: {
+      clear: 'BOARD CLEAR!', newRow: 'NEW ROW!', shots: 'SHOTS',
+      kh_aim: 'Aim', kh_shoot: 'Shoot', kh_swap: 'Swap the bubble',
+    },
   },
 });

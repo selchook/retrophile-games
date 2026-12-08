@@ -232,7 +232,7 @@ export const ARCADE_GAMES: SeedGame[] = [
     tags: ['block', 'drop', 'retro'],
     orientation: 'portrait',
     input: ['touch', 'keyboard', 'gamepad', 'mouse'],
-    version: '1.1.2',
+    version: '1.2.0',
     addedAt: '2026-10-28',
   }),
   arcadeGame({
@@ -303,6 +303,7 @@ export const ARCADE_GAMES: SeedGame[] = [
     tags: ['bubble', 'pop', 'retro'],
     orientation: 'portrait',
     input: ['touch', 'keyboard', 'mouse'],
+    version: '1.1.0',
   }),
   arcadeGame({
     slug: 'bug-blaster',
@@ -1120,9 +1121,11 @@ export const ARCADE_GAMES: SeedGame[] = [
     category: 'puzzle',
     categories: ['puzzle', 'casual'],
     tags: ['paint', 'roll', 'retro'],
-    orientation: 'portrait',
+    orientation: 'any',
     input: ['touch', 'keyboard', 'mouse'],
+    version: '1.1.0',
     addedAt: '2026-11-04',
+    portraitCards: true,
   }),
   arcadeGame({
     slug: 'penalty-kick',
@@ -1411,9 +1414,10 @@ export const ARCADE_GAMES: SeedGame[] = [
     category: 'casual',
     categories: ['casual', 'puzzle', 'retro'],
     tags: ['simon', 'says', 'retro'],
-    orientation: 'portrait',
+    orientation: 'any',
     input: ['touch', 'keyboard', 'mouse'],
-    version: '1.0.1',
+    version: '1.1.0',
+    portraitCards: true,
   }),
   arcadeGame({
     slug: 'skull-isle',

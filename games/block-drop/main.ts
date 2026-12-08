@@ -1,7 +1,8 @@
 import { launch, loadAudio, kenney, type GameMeta } from '@core';
 import meta from './game.json';
 import { PlayScene } from './PlayScene';
-import { menuScene } from './menu';
+import { blockDropDemo } from './demo';
+import { BLOCK_DROP_THEME } from './theme';
 
 const J = 'oga/junkala-sfx/';
 
@@ -29,12 +30,27 @@ launch({
     loadAudio(l, 'danger', J + 'general-sounds/alarms/low-health-alarms/sfx-lowhealth-alarmloop7');
     loadAudio(l, 'topout', J + 'movement/falling-sounds/sfx-sounds-falling1');
   },
-  menuDecor(scene) {
-    menuScene(scene);
-  },
+  // the live backdrop: the real well playing itself (a simple bot, demo.ts), under the theme's vignette
+  menuDecor: blockDropDemo,
+  menuTheme: BLOCK_DROP_THEME,
+  // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
+  keyHelp: [
+    { keys: ['Left Right', 'A D'], label: 'kh_move' },
+    { keys: ['Down', 'S'], label: 'kh_soft' },
+    { keys: ['Space'], label: 'kh_hard' },
+    { keys: ['Up', 'X', 'Z'], label: 'kh_rotate' },
+    { keys: ['C', 'Shift'], label: 'kh_hold' },
+    { keys: ['Esc'], label: 'kh_pause' },
+  ],
   scenes: [PlayScene],
   strings: {
-    tr: { hold: 'SAKLA', next: 'SIRADAKİ', lines: 'SATIR', single: 'TEK!', double: 'ÇİFT!', triple: 'ÜÇLÜ!', tetris: 'DÖRTLÜ!', b2b: 'ART ARDA!', levelUp: 'SEVİYE ATLADIN!' },
-    en: { hold: 'HOLD', next: 'NEXT', lines: 'LINES', single: 'SINGLE!', double: 'DOUBLE!', triple: 'TRIPLE!', tetris: 'QUAD!', b2b: 'BACK TO BACK!', levelUp: 'LEVEL UP!' },
+    tr: {
+      hold: 'SAKLA', next: 'SIRADAKİ', lines: 'SATIR', single: 'TEK!', double: 'ÇİFT!', triple: 'ÜÇLÜ!', tetris: 'DÖRTLÜ!', b2b: 'ART ARDA!', levelUp: 'SEVİYE ATLADIN!',
+      kh_move: 'Kaydır', kh_soft: 'Yavaş indir', kh_hard: 'Hızlı bırak', kh_rotate: 'Döndür (Z: ters)', kh_hold: 'Sakla',
+    },
+    en: {
+      hold: 'HOLD', next: 'NEXT', lines: 'LINES', single: 'SINGLE!', double: 'DOUBLE!', triple: 'TRIPLE!', tetris: 'QUAD!', b2b: 'BACK TO BACK!', levelUp: 'LEVEL UP!',
+      kh_move: 'Move', kh_soft: 'Soft drop', kh_hard: 'Hard drop', kh_rotate: 'Rotate (Z: back)', kh_hold: 'Hold',
+    },
   },
 });

@@ -2,7 +2,7 @@
 slug: paint-roll
 title: { en: Paint Roll, tr: Boya Yuvarla }
 engine: phaser
-orientation: portrait
+orientation: adaptive
 structure: puzzle-set
 modes: [solo]
 win: Clear a set of five levels (or level 60).
@@ -35,11 +35,15 @@ all 60 levels, collect 180 stars and raise the best score.
 
 ## Controls
 
-- **Touch:** a floating stick anywhere on the screen; a flick rolls the ball (`PlayScene.ts:85`).
-  Bottom buttons UNDO, RESTART, LEVELS; tapping a level tile on the select screen starts it.
-- **Keyboard** (`PlayScene.ts:315-335`): arrows or WASD roll; Z or Backspace undo; R or X restart;
-  L opens the level list. On the select screen the arrows move the focus (±1 and ±4) and Enter, Space
-  or Z start the level. Esc or P pauses.
+- **Touch:** a floating stick anywhere on the screen; a flick rolls the ball (`PlayScene.ts:93`).
+  Three house-icon buttons (`TouchFace`, `PlayScene.ts:240-258`): UNDO (curved arrow), RESTART
+  (reset arrow) and LEVELS (map), in a row under the maze in portrait and a column right of it in
+  landscape; mouse clicks work on them too. Tapping a level tile on the select screen starts it.
+- **Keyboard** (`PlayScene.ts:289-313`): arrows or WASD roll; Z or Backspace undo; R or X restart;
+  L opens the level list. On the select screen the arrows move the focus (±1, and ±4 rows in
+  portrait or ±5 in landscape) and Enter, Space or Z start the level. Esc or P pauses. The keys are
+  listed in the definition's `keyHelp` (`main.ts:30`: the menu's HOW TO PLAY card and the pause
+  strip) and shown once per run when the first level opens (`showKeyHelp`, `PlayScene.ts:232`).
 - **Gamepad:** the house mapping (d-pad rolls, A starts a level on the select screen).
 
 ## Rules and mechanics
@@ -54,12 +58,12 @@ all 60 levels, collect 180 stars and raise the best score.
   optimum (capped at 40,000 states, `logic.ts:159`). Every level is solvable.
 - **Rolling:** the ball cannot stop mid-corridor; a roll with no free cell does nothing. Rolls made
   while sliding are queued.
-- **Undo:** unlimited, restores position, paint and move count (`PlayScene.ts:398-410`).
+- **Undo:** unlimited, restores position, paint and move count (`PlayScene.ts:374-386`).
   **Restart:** back to the start with 0 moves, but the bonus clock keeps running
-  (`PlayScene.ts:412-420`).
-- **Bonus clock** (`PlayScene.ts:262`): `20 + 0.6 x floor tiles + 2.5 x par` seconds; it only
+  (`PlayScene.ts:388-401`).
+- **Bonus clock** (`PlayScene.ts:222`): `20 + 0.6 x floor tiles + 2.5 x par` seconds; it only
   lowers the time bonus and never ends the level.
-- **Stars** (`PlayScene.ts:430`): 3 at or under par, 2 up to `max(1, ceil(par / 4))` over par, 1
+- **Stars** (`PlayScene.ts:406`): 3 at or under par, 2 up to `max(1, ceil(par / 4))` over par, 1
   otherwise. The best stars per level and the highest unlocked level are saved
   (`paint-roll:stars`, `paint-roll:max`).
 - **Set:** five cleared levels; pips in a HUD chip fill one per clear. LEVELS mid-set keeps the set
@@ -67,18 +71,18 @@ all 60 levels, collect 180 stars and raise the best score.
 
 ## How a round ends
 
-Both ends are in `levelClear()`, 2.1 s after the clear panel (`PlayScene.ts:470-474`):
+Both ends are in `levelClear()`, 2.1 s after the clear panel (`PlayScene.ts:440-446`):
 
 - **Win, last level:** clearing level 60 calls `endGame({ win: true, title: t('allClear') })` at
-  `PlayScene.ts:472`. Title: ALL PAINTED! (HEPSİ BOYANDI!).
+  `PlayScene.ts:445`. Title: ALL PAINTED! (HEPSİ BOYANDI!).
 - **Win, set done:** the fifth clear of the set calls `endGame({ win: true, title: t('setDone') })`
-  at `PlayScene.ts:473`. Title: SET COMPLETE! (SERİ TAMAM!).
+  at `PlayScene.ts:446`. Title: SET COMPLETE! (SERİ TAMAM!).
 - **Loss:** none; the bonus clock cannot fail a level.
 - **Other:** leaving through the pause menu ends the run without a result screen or GHA_END; the
   stars and unlocks already earned are saved.
 
 Every finished round is a win, reachable by any player who completes five puzzles. No rewarded ads:
-the definition (`main.ts:8`) has no `ads`.
+the definition (`main.ts:9`) has no `ads`.
 
 ## Progression and difficulty
 
@@ -89,7 +93,7 @@ sessions: highest unlocked level, best stars per level, best score.
 
 ## Scoring and records
 
-Per cleared level (`PlayScene.ts:430-432`): `stars x 100 + level x 20 + ceil(seconds left) x 2`.
+Per cleared level (`PlayScene.ts:406-408`): `stars x 100 + level x 20 + ceil(seconds left) x 2`.
 The round score is the sum over the set (higher is better), sent in GHA_END and kept as the best. A
 set started at a high level scores more than one on the first mazes.
 
@@ -99,8 +103,8 @@ Solo only.
 
 ## Content
 
-60 procedurally generated, seeded levels (`logic.ts`), 20 per page on the select screen; paint
-colours cycle through the palette in `symbols.ts`.
+60 procedurally generated, seeded levels (`logic.ts`), 20 per page on the select screen (4 x 5
+in portrait, 5 x 4 in landscape); paint colours cycle through the palette in `symbols.ts`.
 
 ## Session length
 
@@ -109,10 +113,32 @@ ones a few minutes with undos).
 
 ## Presentation
 
-2D, modern style, portrait. Purple maze walls, a white ball with a coloured trail, tiles that pop in
-paint colour, a ripple across the board, burst, flash and shake on a clear, stars that pop with
-rising notes. Sounds from Junkala's OGA effects, icons from Kenney. Does not use the platform
-character.
+2D, modern style, **adaptive**: landscape 1280 x 720 on desktops and tablets, portrait 720 x 1280
+on phones. Purple maze walls, a white ball with a coloured trail, tiles that pop in paint colour, a
+ripple across the board, burst, flash and shake on a clear, stars that pop with rising notes. Sounds
+from Junkala's OGA effects, icons from Kenney. Does not use the platform character.
+
+- **Layout** (`board.ts:20-26`): in portrait the maze fills a 660 x 880 area under three HUD rows
+  (moves and par, the set's pips, the bonus clock) with the buttons in a row below; in landscape a
+  940 x 552 area under two HUD rows (moves and par, the bonus clock in the middle, the set) with the
+  buttons in a column on the right. A maze taller than it is wide lies on its side in landscape when
+  that gives it bigger cells (`fitLevel`, `board.ts:48`; `transpose`, `board.ts:34`): the mirror
+  image over the diagonal, so the same tiles, the same moves and the same par. The cell size is
+  `min(92, area / maze)` px, so a full 11 x 14 maze gets 60 px cells in portrait and 50 px on its
+  side in landscape.
+- **Drawing** (`board.ts`, `MazeView`): the maze, paint tiles, ball and trail, shared by the Play
+  scene and the menu backdrop.
+- **Menu theme** (`theme.ts`): a painter's maze in the game's own violet wall blocks and six paints.
+  Rubik Wet Paint (dripping paint, covers Turkish) for the logo, labels, the CHOOSE LEVEL heading, the
+  level banner and the LEVEL CLEAR! card. Buttons are glossy paint tiles with paint running off their
+  foot; round knobs are the game's ball; a row of wall blocks with paint-splash corners runs round
+  the screen; the how-to, pause, result and level-clear cards are a stretch of floor framed in wall
+  blocks with a six-colour painted lane along the foot; the emblem is a small painted maze with the
+  ball rolling out of it.
+- **Live backdrop** (`demo.ts`): the real game rolling itself behind the menu: real generated
+  levels 9 to 24 laid out where play puts them, a bot that follows each level's solution slide by
+  slide and now and then rolls a wrong way and undoes it, a clear wave, then the next level. It opens
+  mid-way through level 9; no HUD, score, sound or platform calls.
 
 ## Open questions and issues
 

@@ -10,9 +10,9 @@
     "en": "Touch and drag anywhere: flick the stick and the ball rolls that way. On a keyboard use the arrows/WASD. Paint every tile. Z undoes, R restarts. Finish fast for a bonus; scores save every five levels."
   },
   "genres": ["puzzle", "casual"],
-  "orientation": "portrait",
+  "orientation": "adaptive",
   "controls": ["touch", "keyboard"],
-  "version": "1.0.0",
+  "version": "1.1.0",
   "credits": ["Audio: Juhani Junkala (CC0) — opengameart.org", "Icons: Kenney (CC0) — kenney.nl"],
   "platform": { "addedAt": "2026-11-04" }
 }

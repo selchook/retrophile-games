@@ -4964,8 +4964,8 @@
           "tr": "← → ya da A / D modülü döndürür. ↑, W, Boşluk, Z ya da Enter motoru ateşler. Esc ya da P duraklatır."
         },
         "touch": {
-          "en": "Drag on the left half of the screen for a stick that rotates the module (a small push turns it slowly), and hold the A button on the right to fire the engine. Pushing the stick up never burns fuel.",
-          "tr": "Ekranın sol yarısında sürükle: çıkan kumanda kolu modülü döndürür (hafif itiş yavaş döndürür). Motoru ateşlemek için sağdaki A düğmesini basılı tut. Kolu yukarı itmek yakıt harcamaz."
+          "en": "Drag on the left half of the screen for a stick that rotates the module (a small push turns it slowly), and hold the engine button on the right (a lightning bolt) to fire the engine. Pushing the stick up never burns fuel.",
+          "tr": "Ekranın sol yarısında sürükle: çıkan kumanda kolu modülü döndürür (hafif itiş yavaş döndürür). Motoru ateşlemek için sağdaki motor düğmesini (şimşek simgeli) basılı tut. Kolu yukarı itmek yakıt harcamaz."
         }
       },
       "tips": [

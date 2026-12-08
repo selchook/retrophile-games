@@ -1,9 +1,9 @@
 import Phaser from 'phaser';
 import { ensurePixel, rng } from '@core';
 import {
-  COLS, ROWS, TUNNEL_ROW, OUTSIDE, HOUSE_Y, FIND_CELL, CREATURE_COLORS, DIRS, type Dir, type Mover,
+  COLS, ROWS, DOOR, OUTSIDE, HOUSE_Y, HOMES, START, FIND_CELL, CREATURE_COLORS, DIRS, type Dir, type Mover,
   setLayout, cx, cy, tex, makeTextures, drawMine, setMineLit, makeOre, makeRobot, drawRobot, drawCreature,
-  isOpen, stepMover, creatureTarget, towards,
+  isOpen, onRails, stepMover, creatureTarget, towards,
 } from './maze';
 
 // The menu's live backdrop: an arcade cabinet's attract mode. The real mine (maze.ts: the Play
@@ -33,7 +33,7 @@ export function muncherDemo(scene: Phaser.Scene): void {
     sprite: scene.add.image(0, 0, tex(`cr${id}_0`)).setDepth(D - 4),
   }));
   let chips = new Map<string, Phaser.GameObjects.Image>(), glows = new Map<string, Phaser.GameObjects.Image>();
-  const me: Mover = { x: 9, y: 15, dx: -1, dy: 0 };
+  const me: Mover = { x: START.x, y: START.y, dx: -1, dy: 0 };
   let facing: Dir = { x: -1, y: 0 };
   let spin = 0, panic = 0, modeIdx = 0, modeT = 0, clock = 0, lives = 3, findT = 0;
   let dying = 0, freeze = 0, rest = 0;
@@ -53,12 +53,12 @@ export function muncherDemo(scene: Phaser.Scene): void {
 
   /** Places the actors as after a life is lost: robot at its start, creatures back out. */
   const resetActors = (): void => {
-    me.x = 9; me.y = 15; me.dx = -1; me.dy = 0; facing = { x: -1, y: 0 };
+    me.x = START.x; me.y = START.y; me.dx = -1; me.dy = 0; facing = { x: -1, y: 0 };
     panic = 0; modeIdx = 0; modeT = 0;
     creatures.forEach((g, i) => {
       g.scared = false;
       if (i === 0) { g.state = 'active'; g.x = OUTSIDE.x; g.y = OUTSIDE.y; g.dx = -1; g.dy = 0; }
-      else { g.state = 'house'; g.x = [9, 8, 9, 10][i]; g.y = HOUSE_Y; g.dx = 0; g.dy = 0; g.wait = i * 1.5; }
+      else { g.state = 'house'; g.x = HOMES[i]; g.y = HOUSE_Y; g.dx = 0; g.dy = 0; g.wait = i * 1.5; }
       g.sprite.setVisible(true);
     });
     freeze = 1;
@@ -146,7 +146,7 @@ export function muncherDemo(scene: Phaser.Scene): void {
   const chooseCreature = (m: Mover): void => {
     const g = m as Creature;
     if (g.state === 'stunned' && g.x === OUTSIDE.x && g.y === OUTSIDE.y) {
-      g.state = 'house'; g.x = 9; g.y = HOUSE_Y; g.dx = 0; g.dy = 0; g.wait = 0.6; g.scared = false; return;
+      g.state = 'house'; g.x = DOOR.x; g.y = HOUSE_Y; g.dx = 0; g.dy = 0; g.wait = 0.6; g.scared = false; return;
     }
     let pick: Dir | null;
     if (g.scared && g.state === 'active') {
@@ -236,12 +236,12 @@ export function muncherDemo(scene: Phaser.Scene): void {
       if (g.state === 'house') {
         g.y = HOUSE_Y + Math.sin(clock * 6 + g.id) * 0.25;
         g.wait -= dt;
-        if (g.wait <= 0) { g.state = 'leaving'; g.x = 9; }
+        if (g.wait <= 0) { g.state = 'leaving'; g.x = DOOR.x; }
       } else if (g.state === 'leaving') {
         g.y -= SLOW * dt; g.dx = 0; g.dy = -1;
         if (g.y <= OUTSIDE.y) { g.y = OUTSIDE.y; g.state = 'active'; g.dx = rng.chance(0.5) ? -1 : 1; g.dy = 0; }
       } else {
-        const sp = g.state === 'stunned' ? STUNNED : g.y === TUNNEL_ROW && (g.x < 4 || g.x > 14) ? SLOW : g.scared ? SCARED : CREATURE_SPEED;
+        const sp = g.state === 'stunned' ? STUNNED : onRails(g) ? SLOW : g.scared ? SCARED : CREATURE_SPEED;
         stepMover(g, sp * dt, chooseCreature);
       }
       const same = tile(g).x === t.x && tile(g).y === t.y;

@@ -12,34 +12,47 @@ import {
 // so the tile size never changes the difficulty.
 
 // '#' rock, 'X' bedrock (rock, outside the tunnels), '.' ore chip, 'o' glow crystal, ' ' empty,
-// '-' den gate, 'B'/'P'/'I'/'C' creature starts, 'M' robot start, 'F' bonus find spot.
+// '=' rails (an empty tunnel tile where the creatures crawl; a row with rails at both edges wraps
+// round to the other side), '-' den gate, 'B'/'P'/'I'/'C' creature starts, 'M' robot start,
+// 'F' bonus find spot.
+//
+// The mine is no mirror image: it turns on its centre (a half turn maps every tunnel onto another).
+// The den is the lift cage on the left, off centre; its twin bottom right is a solid rock pillar with
+// the robot's start under it. Three timbered shafts drop through the middle (columns 7, 9, 11),
+// crossed by short drifts, with the bonus find where the middle shaft meets the centre drift. Two
+// short rail tunnels wrap round on rows 4 and 16.
 export const MAZE = [
   '###################',
-  '#........#........#',
-  '#o##.###.#.###.##o#',
-  '#.................#',
-  '#.##.#.#####.#.##.#',
-  '#....#...#...#....#',
-  '####.### # ###.####',
-  'XXX#.#   B   #.#XXX',
-  '####.# ##-## #.####',
-  '    .  #PIC#  .    ',
-  '####.# ##### #.####',
-  'XXX#.#   F   #.#XXX',
-  '####.# ##### #.####',
-  '#........#........#',
-  '#.##.###.#.###.##.#',
-  '#o.#.....M.....#.o#',
-  '##.#.#.#####.#.#.##',
-  '#....#...#...#....#',
-  '#.######.#.######.#',
-  '#.................#',
+  '#....o....##......#',
+  '#.###.###.##.####.#',
+  '#.###.###......##.#',
+  '====....###.##.====',
+  '####.##.###.##.##.#',
+  '####.##.###......o#',
+  '#...B.....#.#######',
+  '#.##-##.#.#.#######',
+  '#.#PIC#.#.#.......#',
+  '#.#####..F..#####.#',
+  '#.......#.#.#####.#',
+  '#######.#.#.#####.#',
+  '#######.#.....M...#',
+  '#o......###.##.####',
+  '#.##.##.###.##.####',
+  '====.##.###....====',
+  '#.##......###.###.#',
+  '#.####.##.###.###.#',
+  '#......##....o....#',
   '###################',
 ];
 export const COLS = 19, ROWS = 21;
-export const TUNNEL_ROW = 9;
-export const DOOR = { x: 9, y: 8 }, OUTSIDE = { x: 9, y: 7 }, HOUSE_Y = 9;
-export const FIND_CELL = { x: 9, y: 11 };
+/** The rows whose rails wrap round from one edge to the other. */
+export const TUNNEL_ROWS = [4, 16];
+/** The den: its gate, the tile outside it, the row inside and the three creatures' places in it. */
+export const DOOR = { x: 4, y: 8 }, OUTSIDE = { x: 4, y: 7 }, HOUSE_Y = 9;
+export const HOMES = [4, 3, 4, 5];
+/** The robot's start, under the rock pillar opposite the den. */
+export const START = { x: 14, y: 13 };
+export const FIND_CELL = { x: 9, y: 10 };
 export { CREATURE_COLORS };
 export const SCATTER = [{ x: 17, y: -2 }, { x: 1, y: -2 }, { x: 18, y: 22 }, { x: 0, y: 22 }];
 
@@ -119,7 +132,7 @@ export function makeTextures(scene: Phaser.Scene): void {
 
 const isRock = (c: number, r: number): boolean => {
   if (r < 0 || r >= ROWS) return true;
-  if (c < 0 || c >= COLS) return r !== TUNNEL_ROW;
+  if (c < 0 || c >= COLS) return !TUNNEL_ROWS.includes(r);
   const ch = MAZE[r][c];
   return ch === '#' || ch === 'X';
 };
@@ -140,7 +153,7 @@ const rgb = (c: number, k = 0): string => {
 /**
  * Paints the mine: bedrock round it, the rock between the tunnels in blocky stones with ore veins,
  * timber shoring along every tunnel face with posts at the corners, gravel on the tunnel floor,
- * rails through the side tunnel and the striped gate of the creatures' den. `lit`: the veins blaze
+ * rails through the two wrap-round tunnels and the striped gate of the creatures' den. `lit`: the veins blaze
  * and the timber glows (the flash of a cleared mine).
  */
 function paintMine(c: CanvasRenderingContext2D, M: number, lit: boolean): void {
@@ -152,7 +165,7 @@ function paintMine(c: CanvasRenderingContext2D, M: number, lit: boolean): void {
     c.fillStyle = rnd() < 0.5 ? '#231a14' : '#362920';
     c.fillRect(Math.floor(rnd() * W / p) * p, Math.floor(rnd() * H / p) * p, p, p);
   }
-  // tunnel floor (the side tunnel runs on into the bedrock)
+  // tunnel floor (the rail tunnels run on into the bedrock)
   const floorCell = (x: number, y: number, w = CELL) => {
     c.fillStyle = FLOOR; c.fillRect(x, y, w, CELL);
     for (let i = 0; i < 3; i++) {
@@ -161,7 +174,7 @@ function paintMine(c: CanvasRenderingContext2D, M: number, lit: boolean): void {
     }
   };
   for (let r = 0; r < ROWS; r++) for (let col = 0; col < COLS; col++) if (!isRock(col, r)) floorCell(X(col), Y(r));
-  floorCell(0, Y(TUNNEL_ROW), M); floorCell(W - M, Y(TUNNEL_ROW), M);
+  for (const r of TUNNEL_ROWS) { floorCell(0, Y(r), M); floorCell(W - M, Y(r), M); }
   // the rock: one mass of rounded boulders over every rock tile, a few ore veins in it
   const rockTiles: Array<[number, number]> = [];
   const rockPath = new Path2D();
@@ -227,20 +240,26 @@ function paintMine(c: CanvasRenderingContext2D, M: number, lit: boolean): void {
       c.fillStyle = '#c8ced8'; c.fillRect(px0 + Math.floor(tb / 2) - 1, py0 + Math.floor(tb / 2) - 1, 2, 2);
     }
   }
-  // rails through the side tunnel, end to end
-  const ry = Y(TUNNEL_ROW), sleepers = Math.max(3, Math.round(CELL / 6));
-  for (let x = 0; x < W; x += Math.round(CELL / 2)) {
-    const col = Math.floor((x - M) / CELL);
-    if (col >= 0 && col < COLS && isRock(col, TUNNEL_ROW)) continue;
-    if (col >= 5 && col <= 13) continue;
-    c.fillStyle = '#4a2d15'; c.fillRect(x + 2, ry + CELL * 0.2, sleepers, CELL * 0.6);
-  }
-  for (const f of [0.3, 0.7]) for (const [a, b] of [[0, X(5)], [X(14), W]]) {
-    c.fillStyle = '#5c6270'; c.fillRect(a, Math.round(ry + CELL * f) - 1, b - a, 3);
-    c.fillStyle = '#b8c0cc'; c.fillRect(a, Math.round(ry + CELL * f) - 1, b - a, 1);
+  // rails along every run of rail tiles, on into the bedrock at the edge and across the open tile
+  // where a run meets a tunnel
+  const sleepers = Math.max(3, Math.round(CELL / 6)), step = Math.round(CELL / 2);
+  for (let r = 0; r < ROWS; r++) for (let a = 0; a < COLS; a++) {
+    if (MAZE[r][a] !== '=' || (a > 0 && MAZE[r][a - 1] === '=')) continue;
+    let b = a;
+    while (b + 1 < COLS && MAZE[r][b + 1] === '=') b++;
+    const x0 = a === 0 ? 0 : X(isRock(a - 1, r) ? a : a - 1);
+    const x1 = b === COLS - 1 ? W : X(isRock(b + 1, r) ? b + 1 : b + 2);
+    const ry = Y(r);
+    for (let x = x0; x + sleepers + 2 <= x1; x += step) {
+      c.fillStyle = '#4a2d15'; c.fillRect(x + 2, ry + CELL * 0.2, sleepers, CELL * 0.6);
+    }
+    for (const f of [0.3, 0.7]) {
+      c.fillStyle = '#5c6270'; c.fillRect(x0, Math.round(ry + CELL * f) - 1, x1 - x0, 3);
+      c.fillStyle = '#b8c0cc'; c.fillRect(x0, Math.round(ry + CELL * f) - 1, x1 - x0, 1);
+    }
   }
   // the den: straw on its floor, a striped gate across its door
-  for (let col = 8; col <= 10; col++) for (let i = 0; i < 4; i++) {
+  for (let col = Math.min(...HOMES); col <= Math.max(...HOMES); col++) for (let i = 0; i < 4; i++) {
     c.fillStyle = rnd() < 0.5 ? '#7a6230' : '#5e4a24';
     c.fillRect(X(col) + Math.floor(rnd() * (CELL - 8)) + 2, Y(HOUSE_Y) + CELL * 0.55 + Math.floor(rnd() * CELL * 0.3), Math.round(CELL * 0.3), 2);
   }
@@ -339,15 +358,21 @@ export function drawCreature(img: Phaser.GameObjects.Image, id: number, x: numbe
 
 // ------------------------------------------------------------------ grid movement
 
-/** Whether a mover may enter tile (c, r); the tunnel row wraps; the door only with `door`. */
+/** Whether a mover may enter tile (c, r); the tunnel rows wrap; the door only with `door`. */
 export function isOpen(c: number, r: number, door = false): boolean {
   if (r < 0 || r >= ROWS) return false;
-  if (r === TUNNEL_ROW) c = (c + COLS) % COLS;
+  if (TUNNEL_ROWS.includes(r)) c = (c + COLS) % COLS;
   if (c < 0 || c >= COLS) return false;
   const ch = MAZE[r][c];
   if (ch === '#' || ch === 'X') return false;
   if (ch === '-') return door;
   return true;
+}
+
+/** Whether a mover runs along the rails (where the creatures crawl): on a rail tile, moving along its row. */
+export function onRails(m: Mover): boolean {
+  if (m.y !== Math.round(m.y)) return false;
+  return MAZE[m.y]?.[((Math.round(m.x) % COLS) + COLS) % COLS] === '=';
 }
 
 /** Moves along the grid; `choose` runs at every tile centre to pick the next direction. */

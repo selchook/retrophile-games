@@ -987,7 +987,7 @@ const CARD = {
   // Maze Muncher's cards show the mine well under way instead of the READY! start: the stage clears
   // the ore from the top-left quarter and the bottom row, sends the four creatures out to their own
   // stretches of tunnel (where the scatter phase keeps them clear of the robot), sets the digger
-  // robot off along a row of ore and lets the level's bonus find appear under the den.
+  // robot off along a row of ore and lets the level's bonus find appear in the centre shaft.
   'maze-muncher': {
     stage: `async () => {
       const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -997,9 +997,9 @@ const CARD = {
         const [c, r] = key.split(',').map(Number);
         if ((c < 9 && r < 7) || r === 19) { d.destroy(); p.chips.delete(key); p.eatenOre++; }
       }
-      const spots = [[13, 5], [5, 5], [17, 19], [1, 19]];
+      const spots = [[13, 6], [4, 5], [17, 19], [1, 19]];
       p.creatures.forEach((g, i) => { g.state = 'active'; g.scared = false; [g.x, g.y] = spots[i]; g.dx = 0; g.dy = 0; });
-      p.me.x = 8; p.me.y = 13; p.me.dx = -1; p.me.dy = 0; p.want = { x: -1, y: 0 }; p.facing = { x: -1, y: 0 };
+      p.me.x = 12; p.me.y = 13; p.me.dx = -1; p.me.dy = 0; p.want = { x: -1, y: 0 }; p.facing = { x: -1, y: 0 };
       p.spawnFind();
       await wait(300);
     }`,

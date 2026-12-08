@@ -184,7 +184,7 @@ Columns: slug · EN title / TR title · concept · suggested assets (`public/ass
 | sky-jumper | Sky Jumper / Gök Zıplayıcı | Doodle-Jump: auto bounce, tilt/drag/arrows, moving & breaking platforms, springs, enemies | jumper | P |
 | cave-copter | Cave Copter / Mağara Helikopteri | hold to rise, narrowing procedural cave, obstacles | tappy-plane / pixel-platformer | P |
 | stack-tower | Stack Tower / Kule Diz | sliding block, tap to drop, overhang is cut, perfect-drop bonus | drawn + puzzle2 tiles | P |
-| color-gate | Color Gate / Renk Kapısı | tap to hop ball through rotating multi-colour rings matching its colour | drawn | P |
+| color-gate | Color Gate / Renk Kapısı | tap to hop ball through rotating multi-colour rings matching its colour; a neon-rings menu theme (neon-tube buttons, a broken-ring frame with switcher orbs) with a bot hopping through the real course behind it, key caps on desktop (1.2; portrait kept: the hop height, gate spacing and camera are tuned for a tall screen) | drawn | P |
 | axe-throw | Axe Throw / Balta Atışı | throw knives into a rotating log; don't hit other knives; boss logs | shooting-gallery / drawn | P |
 | snack-shack | Snack Shack / Lezzet Durağı | 3D time-management cooking arcade in a tiny diner: customers order at the bar, tap seven stations to grill, fry, pour and serve before patience runs out, tips and combos, days that add dishes and stations, upgrades between days, hearts | food-kit + furniture-kit + mini-characters (3D) | P |
 

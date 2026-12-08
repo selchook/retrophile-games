@@ -248,6 +248,35 @@ const CARD = {
     // frame 1: the puck streaking at the CPU's goal (later frames reach the goal and its replay)
     pick: 1,
   },
+  // Color Gate's card shows the ball on its way through the gates: random taps lost the lives in
+  // the first ring, so the stage hops like the menu's bot (demo.ts): near the top of each hop it
+  // plays the next half second forward against the turning rings and sliding bars (the course's
+  // own wrongAt) and hops when its colour will meet its colour, through the game's own hop().
+  'color-gate': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      const PAL = [0x3ee6ff, 0xff4fa3, 0xffd23f, 0x8b5cff];
+      const clear = (hop, secs) => {
+        let y = p.ball.y, v = hop ? -650 : p.vy;
+        const scroll = p.cameras.main.scrollY;
+        for (let t = 0; t < secs; t += 1 / 60) {
+          v = Math.min(v + 1750 / 60, 1100); y += v / 60;
+          if (y - scroll > 1130) return false;
+          for (const g of p.course.gates) if (Math.abs(y - g.y) < 300 && p.course.wrongAt(g, 360, y, PAL[p.colorIdx], t)) return false;
+        }
+        return true;
+      };
+      let last = 0;
+      p.hop();
+      const id = setInterval(() => {
+        if (p.dead || p.isOver || p.vy < -60 || Date.now() - last < 160) return;
+        if (clear(true, 0.5) || !clear(false, 0.14)) { p.hop(); last = Date.now(); }
+      }, 30);
+      p.events.once('shutdown', () => clearInterval(id));
+      await wait(2500);
+    }`,
+  },
   // Color Bounce's card shows a climb in progress: random taps soon end the run and its result
   // screen's MENU sent the old capture back to the menu, so the stage starts the climb and a small
   // in-page bot steps the ball's colour to the one under the landing marker (the game's own press

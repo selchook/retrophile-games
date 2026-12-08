@@ -31,20 +31,22 @@ higher best score (solo).
 
 1. Check the wind chip, which changes before every shot.
 2. Aim the barrel, drive a little on your pad if useful.
-3. Hold FIRE to charge 10–100 power, release to shoot; the camera follows the shell.
+3. Hold the fire button (or Space) to charge 10–100 power, release to shoot; the camera follows the shell.
 4. The shell digs a crater; a hit within 40 px of a tank destroys it and ends the round.
 5. The rival shoots back; new round with rougher, wider terrain.
 
 ## Controls
 
 - **Touch:** drag on the battlefield and the barrel points at the finger; drag your own tank to drive;
-  hold the round FIRE / ATEŞ button (bottom right) and release to shoot; tap the minimap to look
-  elsewhere in the valley.
+  hold the round fire button (bottom right: the house `fire` icon, a crosshair, on a red `TouchFace`, 70% opaque
+  at rest, solid while charging, dimmed when it is not your turn; `PlayScene.ts:770`) and release
+  to shoot; the power ring around it fills while charging. Tap the minimap to look elsewhere in
+  the valley.
 - **Keyboard:** ↑ ↓ / W S aim (55°/s), ← → / A D drive (80 px/s, at most 42 px either side of the
   start pad), hold Space or Enter to charge and release to fire. Esc / P pause (solo only).
   The keys are listed as key caps (`keyHelp`, `main.ts:46-51`) in the menu's HOW TO PLAY card and
   the pause strip, and shown once along the bottom at the first round on a desktop (`showKeyHelp`,
-  `PlayScene.ts:181`).
+  `PlayScene.ts:182`).
 - The last shot's arc stays faint on screen with a mark on the power ring; a dotted aim guide of 7
   dots (11 on Easy) shows the launch direction.
 
@@ -61,12 +63,12 @@ Rules in `world.ts` (pure and deterministic, so both online screens compute the 
 - **Impact:** a crater of radius 36 px; any tank within 40 px of the impact (`KILL`) is destroyed,
   including the shooter's own ("SELF-DESTRUCT!" gives the round to the rival). Tanks settle into the
   new ground. A miss within 130 px is "SO CLOSE!".
-- **Wind** (`nextWind`, `PlayScene.ts:306`): random each shot, strength
+- **Wind** (`nextWind`, `PlayScene.ts:307`): random each shot, strength
   `(0.025 + 0.006 × min(round, 4)) × tune.wind` (half on Easy).
-- **Turns:** solo, the player fires first in round 1 (`PlayScene.ts:182`); online the room's starter.
-  The winner of a round starts the next (`PlayScene.ts:700`). Online turns have a 25 s clock, after which the tank fires
-  by itself with the current charge or its last power (or 55) (`PlayScene.ts:940`); 10 s after the
-  rival's clock ran out with no shot, the waiting player wins (`PlayScene.ts:939`).
+- **Turns:** solo, the player fires first in round 1 (`PlayScene.ts:183`); online the room's starter.
+  The winner of a round starts the next (`PlayScene.ts:701`). Online turns have a 25 s clock, after which the tank fires
+  by itself with the current charge or its last power (or 55) (`PlayScene.ts:938`); 10 s after the
+  rival's clock ran out with no shot, the waiting player wins (`PlayScene.ts:937`).
 - **AI** (`aiAim`, `world.ts:145`): searches angles 15–80° and power 18–100 for the shot landing
   nearest the target (35% of the time preferring a high lob), skips shots that would hit itself, then
   adds error: ±(1 + 7·spread)° and ±(1 + 12·spread) power, spread = 1 − skill. Skill
@@ -75,17 +77,17 @@ Rules in `world.ts` (pure and deterministic, so both online screens compute the 
 
 ## How a round ends
 
-A "round" here is one tank destroyed (`destroyTank` → `roundOver`, `PlayScene.ts:658`, `:679`);
+A "round" here is one tank destroyed (`destroyTank` → `roundOver`, `PlayScene.ts:659`, `:680`);
 the match, which is the platform round, ends at three:
 
-- **Solo, match won:** `games/tito-tank/PlayScene.ts:716`,
+- **Solo, match won:** `games/tito-tank/PlayScene.ts:717`,
   `endGame({ win: true, title: t('champion') })`: "CHAMPION!" / "ŞAMPİYON!", +1000 points.
 - **Solo, match lost:** same line, `win: false`, "DEFEATED!" / "YENİLDİN!".
-- **Online, match decided:** `games/tito-tank/PlayScene.ts:713`,
+- **Online, match decided:** `games/tito-tank/PlayScene.ts:714`,
   `endGame({ win: youWon, title: youWon ? 'YOU WIN!' : 'YOU LOSE' })`.
 - **Online, opponent leaves:** core, `win: true`, "Your opponent left" (`src/core/ArcadeScene.ts:95`).
 - **Online, opponent timed out:** no shot comes `PEER_GRACE` (10 s) after the rival's 25 s turn clock
-  ran out: the waiting screen calls the core's `claimTimeout()` (`PlayScene.ts:939`; core
+  ran out: the waiting screen calls the core's `claimTimeout()` (`PlayScene.ts:937`; core
   `src/core/ArcadeScene.ts:221`), which sends `__timeout` and ends with `win: true` and "Opponent
   timed out" / "Rakibin süresi doldu". The other game ends its round with `win: false` and "Your time
   ran out" / "Süren doldu" when the message reaches it (`src/core/ArcadeScene.ts:124`), e.g. when a
@@ -105,11 +107,11 @@ saved besides the best score.
 
 ## Scoring and records
 
-Solo (`PlayScene.ts:602`, `:613`, `:715`): destroying the CPU tank `400 + 150 × round index`
+Solo (`PlayScene.ts:603`, `:614`, `:716`): destroying the CPU tank `400 + 150 × round index`
 (+300 when it was the player's first shot of the round); a near miss (< 130 px) +40; winning the
 match +1000. A lost match keeps the points earned. Higher is better.
 
-Online (`PlayScene.ts:683`, `:712`), like Sumo Push: the score is the match itself, 100 per round
+Online (`PlayScene.ts:684`, `:713`), like Sumo Push: the score is the match itself, 100 per round
 (tank) the player won, +300 for winning the match (a 3–0 win scores 600, a 2–3 loss 200).
 
 ## Modes
@@ -118,7 +120,7 @@ Online (`PlayScene.ts:683`, `:712`), like Sumo Push: the score is the match itse
 - **Online, 2 players** (`"multiplayer": true`): the same seeded valley and wind on both screens
   (`net.seed`); the aim is mirrored live (`aim` messages), and the shooter's landing spot is
   authoritative: the receiving screen bends the end of its own flight onto it (`applyRemoteFire`,
-  `PlayScene.ts:504`).
+  `PlayScene.ts:505`).
 
 ## Content
 

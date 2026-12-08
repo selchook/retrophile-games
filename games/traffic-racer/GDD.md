@@ -37,9 +37,10 @@ rounds: a higher best score (Normal runs only; Easy is practice).
 ## Controls
 
 - **Touch:** the shared `CarSteering` pad (`PlayScene.ts:121-126`): the left thumb steers with the
-  menu's choice of ARROWS, WHEEL or TILT (`steeringOption`); the right thumb has an orange BOOST pedal
-  (bolt icon) and a red BRAKE pedal. Both pedals also carry text labels (BOOST / BRAKE); BRAKE has no
-  icon (built before the icon-only rule).
+  menu's choice of ARROWS, WHEEL or TILT (`steeringOption`); the right thumb has the BOOST and BRAKE
+  pedals as house icon buttons (`icon: 'boost'`, a lightning bolt on orange; `icon: 'brake'`, a brake
+  pedal on red; `TOUCH_COLORS`), no words, 70% opaque at rest and solid while held. Same size, place
+  and hit areas as the earlier labelled pedals.
 - **Keyboard:** ← → / A D steer (eased in over 0.25 s); ↑ / W, Space, Z or Enter boost; ↓ / S brake.
   Esc or P pauses.
 - **Gamepad:** house mapping (stick steers, A boosts, down brakes).

@@ -13,7 +13,7 @@
   "orientation": "adaptive",
   "controls": ["touch", "keyboard"],
   "multiplayer": true,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "credits": [
     "3D models: Kenney Mini Characters and Nature Kit (CC0) — kenney.nl",
     "Sound effects: Kenney Impact, Interface and Foley Sounds (CC0) — kenney.nl; Juhani Junkala (CC0) — opengameart.org",

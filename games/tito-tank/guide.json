@@ -27,8 +27,8 @@
       "tr": "↑ ↓ ya da W / S namluyu kaldırır ve indirir, ← → ya da A / D tankı sürer. Doldurmak için Boşluk'u ya da Enter'ı basılı tut, ateşlemek için bırak. Esc ya da P duraklatır."
     },
     "touch": {
-      "en": "Drag anywhere on the battlefield and the barrel points at your finger. Drag your own tank to drive it. Hold the round ATEŞ / FIRE button and release it to shoot; tap the minimap at the top to look at another part of the valley.",
-      "tr": "Savaş alanında herhangi bir yeri sürükle, namlu parmağına döner. Tankını sürüklersen ilerler. Atış için yuvarlak ATEŞ düğmesini basılı tutup bırak; vadinin başka bir yerine bakmak için üstteki küçük haritaya dokun."
+      "en": "Drag anywhere on the battlefield and the barrel points at your finger. Drag your own tank to drive it. Hold the round red button with the crosshair and release it to shoot; tap the minimap at the top to look at another part of the valley.",
+      "tr": "Savaş alanında herhangi bir yeri sürükle, namlu parmağına döner. Tankını sürüklersen ilerler. Atış için nişangahlı yuvarlak kırmızı düğmeyi basılı tutup bırak; vadinin başka bir yerine bakmak için üstteki küçük haritaya dokun."
     }
   },
   "tips": [

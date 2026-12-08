@@ -609,7 +609,7 @@ export class PlayScene extends ArcadeScene {
     if (this.controls.touchUi) {
       // UNDO: tap to take back a step, hold to reset the room (a ring fills while held)
       const at: [number, number] = land ? [W - 252, H - 86] : [W - 262, H - 110];
-      this.undoFace = new TouchFace(this, at[0], at[1], { icon: 'recover', radius: 52, depth: 9500 });
+      this.undoFace = new TouchFace(this, at[0], at[1], { icon: 'undo', radius: 52, depth: 9500 });
       this.undoRing = this.add.graphics().setDepth(9501).setScrollFactor(0);
       this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
         if (this.undoFace?.contains(p.x, p.y)) { this.holdT = 0; this.undoFace.setHeld(true); }

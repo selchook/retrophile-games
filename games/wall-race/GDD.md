@@ -45,7 +45,8 @@ until a pawn reaches its edge.
   (`PlayScene.ts` `tap()` / `hover()`).
 - **Touch:** tap a glowing square to move. The house-icon buttons (`TouchFace`, a right column in
   landscape, a bottom row in portrait): the hedge toggle (the game's own hedge art with the walls-left
-  count), SWAP (turn the hedge), DROP (plant it), RECOVER (undo, solo only) and MAP (shortest path).
+  count), SWAP (turn the hedge), DROP (plant it), UNDO (the house's curved undo arrow, solo only;
+  `PlayScene.ts:309`) and MAP (shortest path).
   Touch is two-step: the first tap on a groove shows the ghost there, a second tap on the same spot
   turns it, DROP plants it.
 - **Gamepad:** the core mapping gives A = Space (confirm), B = X (mode), Y = K (turn), LB = Q (mode),

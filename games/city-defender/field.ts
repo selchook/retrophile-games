@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { rng } from '@core';
+import { FW, FH } from './frame';
 
 // The battlefield of City Defender, shared by the Play scene and the menu's attract-mode demo
 // (demo.ts): the night sky and the ground, the three launch bases and six cities, the drawn
@@ -48,16 +49,15 @@ export function makeTextures(scene: Phaser.Scene): void {
  * each base with `ammo` interceptors.
  */
 export function buildWorld(scene: Phaser.Scene, depth: number, ammo: number): Site[] {
-  const { width, height } = scene.scale;
   makeTextures(scene);
   const sky = scene.add.graphics().setDepth(depth);
-  for (let i = 0; i < 16; i++) sky.fillStyle(Phaser.Display.Color.GetColor(10 + i * 2, 7 + i, 24 + i * 3)).fillRect(0, (GROUND_Y / 16) * i, width, GROUND_Y / 16 + 1);
+  for (let i = 0; i < 16; i++) sky.fillStyle(Phaser.Display.Color.GetColor(10 + i * 2, 7 + i, 24 + i * 3)).fillRect(0, (GROUND_Y / 16) * i, FW, GROUND_Y / 16 + 1);
   for (let i = 0; i < 80; i++) {
-    const s = scene.add.image(rng.int(0, width), rng.int(70, GROUND_Y - 150), 'star').setScale(0.06 + Math.random() * 0.16).setAlpha(0.2 + Math.random() * 0.5).setDepth(depth);
+    const s = scene.add.image(rng.int(0, FW), rng.int(70, GROUND_Y - 150), 'star').setScale(0.06 + Math.random() * 0.16).setAlpha(0.2 + Math.random() * 0.5).setDepth(depth);
     if (i % 5 === 0) scene.tweens.add({ targets: s, alpha: 0.05, duration: rng.int(500, 1500), yoyo: true, repeat: -1 });
   }
-  scene.add.rectangle(0, GROUND_Y, width, height - GROUND_Y, 0x2b1d0e).setOrigin(0).setDepth(depth);
-  scene.add.rectangle(0, GROUND_Y, width, 6, 0x8a6238).setOrigin(0).setDepth(depth);
+  scene.add.rectangle(0, GROUND_Y, FW, FH - GROUND_Y, 0x2b1d0e).setOrigin(0).setDepth(depth);
+  scene.add.rectangle(0, GROUND_Y, FW, 6, 0x8a6238).setOrigin(0).setDepth(depth);
   const sites: Site[] = [];
   for (const x of BASE_X) {
     scene.add.image(x, GROUND_Y + 2, 'hill').setOrigin(0.5, 1).setDepth(depth);

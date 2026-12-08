@@ -12,14 +12,14 @@
 // once on a canvas under the Ayvago intro; nothing here runs in play.
 import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
 
-const AMBER = 0xffa31a, GUN = 0x3a4230, STEEL = 0x6b725e, BOARD = 0x15180f, HAZARD = 0xffc81e, WINDOW = 0xffe27a;
-const TOWER = [0x3e6fd8, 0x5d8af0, 0x4a5fc1, 0x6aa2ff, 0x3e6fd8];
-const INK = '#07080a';
+export const AMBER = 0xffa31a, GUN = 0x3a4230, STEEL = 0x6b725e, BOARD = 0x15180f, HAZARD = 0xffc81e, WINDOW = 0xffe27a;
+export const TOWER = [0x3e6fd8, 0x5d8af0, 0x4a5fc1, 0x6aa2ff, 0x3e6fd8];
+export const INK = '#07080a';
 
-const rgba = (c: number, a = 1): string => `rgba(${(c >> 16) & 255},${(c >> 8) & 255},${c & 255},${a})`;
+export const rgba = (c: number, a = 1): string => `rgba(${(c >> 16) & 255},${(c >> 8) & 255},${c & 255},${a})`;
 
 /** A console key's outline: a rectangle with its four corners cut off at 45 degrees, `k` px each. */
-function chamfer(x: number, y: number, w: number, h: number, k: number): Path2D {
+export function chamfer(x: number, y: number, w: number, h: number, k: number): Path2D {
   const p = new Path2D();
   k = Math.max(0, Math.min(k, w / 2, h / 2));
   p.moveTo(x + k, y); p.lineTo(x + w - k, y); p.lineTo(x + w, y + k); p.lineTo(x + w, y + h - k);
@@ -28,13 +28,13 @@ function chamfer(x: number, y: number, w: number, h: number, k: number): Path2D 
   return p;
 }
 
-function scanlines(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, gap: number, a: number): void {
+export function scanlines(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, gap: number, a: number): void {
   c.fillStyle = `rgba(0,0,0,${a})`;
   for (let yy = y + gap - 1; yy < y + h; yy += gap) c.fillRect(x, yy, w, 1);
 }
 
 /** Yellow-and-black hazard stripes over the current clip, `s` px wide. */
-function hazard(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, s: number): void {
+export function hazard(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, s: number): void {
   c.fillStyle = '#16160f'; c.fillRect(x, y, w, h);
   c.fillStyle = rgba(HAZARD);
   for (let xx = x - h; xx < x + w + h; xx += s * 2) {
@@ -43,14 +43,14 @@ function hazard(c: CanvasRenderingContext2D, x: number, y: number, w: number, h:
 }
 
 /** A screw head: a steel disc with a slot. */
-function screw(c: CanvasRenderingContext2D, x: number, y: number, r: number): void {
+export function screw(c: CanvasRenderingContext2D, x: number, y: number, r: number): void {
   c.fillStyle = INK; c.fillRect(Math.round(x - r - 1), Math.round(y - r - 1), Math.round(2 * r + 2), Math.round(2 * r + 2));
   c.fillStyle = rgba(shadeColor(STEEL, 0.35)); c.fillRect(Math.round(x - r), Math.round(y - r), Math.round(2 * r), Math.round(2 * r));
   c.fillStyle = INK; c.fillRect(Math.round(x - r), Math.round(y - 0.5), Math.round(2 * r), 1);
 }
 
 /** An indicator lamp: a small square in a dark socket, lit amber or dark. */
-function lamp(c: CanvasRenderingContext2D, x: number, y: number, s: number, lit: boolean): void {
+export function lamp(c: CanvasRenderingContext2D, x: number, y: number, s: number, lit: boolean): void {
   c.fillStyle = INK; c.fillRect(Math.round(x - 2), Math.round(y - 2), Math.round(s + 4), Math.round(s + 4));
   c.fillStyle = lit ? rgba(AMBER) : '#3a2a12'; c.fillRect(Math.round(x), Math.round(y), Math.round(s), Math.round(s));
   if (lit) { c.fillStyle = '#fff1c8'; c.fillRect(Math.round(x + 1), Math.round(y + 1), Math.max(1, Math.round(s * 0.35)), Math.max(1, Math.round(s * 0.35))); }
@@ -59,7 +59,7 @@ function lamp(c: CanvasRenderingContext2D, x: number, y: number, s: number, lit:
  * The game's city, the same five towers with lit windows, `p` px per texel, its foot at (x, y).
  * `tint` draws it in one colour (a silhouette), `lit` the window colour.
  */
-function skyline(c: CanvasRenderingContext2D, x: number, y: number, p: number, tint?: string, lit = rgba(WINDOW)): void {
+export function skyline(c: CanvasRenderingContext2D, x: number, y: number, p: number, tint?: string, lit = rgba(WINDOW)): void {
   const blds = [[0, 22, 26], [10, 14, 40], [22, 12, 30], [32, 16, 46], [46, 18, 34]];
   blds.forEach(([bx, w, h], i) => {
     c.fillStyle = tint ?? rgba(TOWER[i]);
@@ -174,7 +174,7 @@ const consolePainter: SkinPainter = (c, kind, w, h, o) => {
 };
 
 /** The how-to card and the pause and result screens' card: an amber radar tube with its range rings in a steel bezel. */
-const radarCard: NotesPainter = (c, w, h) => {
+export const radarCard: NotesPainter = (c, w, h) => {
   c.fillStyle = 'rgba(0,0,0,0.55)'; c.fill(chamfer(6, 10, w, h, 18));
   c.fillStyle = INK; c.fill(chamfer(0, 0, w, h, 18));
   c.fillStyle = rgba(GUN); c.fill(chamfer(4, 4, w - 8, h - 8, 16));
@@ -231,7 +231,7 @@ export function cityEmblem(c: CanvasRenderingContext2D, size: number): void {
 }
 
 /** Round the screen: a gunmetal console rail with an amber range scale and hazard-striped plates. */
-const RAIL: BorderStyle = {
+export const RAIL: BorderStyle = {
   thick: 20,
   inset: 6,
   edge(c, len, thick) {

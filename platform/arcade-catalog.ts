@@ -349,9 +349,10 @@ export const ARCADE_GAMES: SeedGame[] = [
     category: 'arcade',
     categories: ['arcade', 'action', 'retro'],
     tags: ['city', 'defender', 'retro'],
-    orientation: 'portrait',
+    orientation: 'any',
     input: ['touch', 'keyboard', 'mouse'],
-    version: '1.2.0',
+    version: '1.3.0',
+    portraitCards: true,
   }),
   arcadeGame({
     slug: 'coaster-rush',

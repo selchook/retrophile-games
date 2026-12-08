@@ -36,23 +36,26 @@ runs only; Easy runs are practice).
 ## Controls
 
 - **Touch:** a floating joystick on the left half; an on-screen `A` button fires; a tap on the right
-  half aims at that spot and fires (`PlayScene.ts:79-88`).
+  half aims at that spot and fires (`PlayScene.ts:72-83`).
 - **Keyboard:** arrows / WASD drive; hold Space, Z or Enter to fire at the locked target. Esc / P pause.
+  The keys are listed as key caps (`keyHelp`, `main.ts:64-68`) in the menu's HOW TO PLAY card and the
+  pause strip, and shown once along the bottom at the first round on a desktop (`showKeyHelp`,
+  `PlayScene.ts:74`).
 - **Mouse:** click to aim and fire; holding the button makes the turret follow the pointer and fire
-  continuously (`PlayScene.ts:414-417`).
+  continuously (`PlayScene.ts:390-393`).
 - **Gamepad:** house mapping (left stick drives, A fires).
 
 ## Rules and mechanics
 
 - **Arena:** 1280×720, a 16 × 9 grid of 80 px cells. One of three symmetric sandbag layouts, up to
   three trees (both indestructible), and `10 + min(8, wave)` crates and barrels refilled at the start
-  of every wave, kept off the border lanes and the player's start (`PlayScene.ts:116-155`).
+  of every wave, kept off the border lanes and the player's start (`PlayScene.ts:111-142`, layouts in `field.ts:23-27`).
   A crate takes 2 hits; a barrel (25% of the fill) explodes, breaking crates and barrels within
   130 px, dealing 2 damage to tanks within 130 px and hurting the player within 110 px
-  (`PlayScene.ts:252-262`).
-- **Player tank:** speed 230 px/s, a shot every 0.4 s at 720 px/s (`PlayScene.ts:75`). The turret
-  turns towards the nearest enemy at 6 rad/s (`PlayScene.ts:418-420`).
-- **Enemies** (`PlayScene.ts:8-13`):
+  (`PlayScene.ts:233-243`).
+- **Player tank:** speed 230 px/s, a shot every 0.4 s at 720 px/s (`PlayScene.ts:68`, `field.ts:18`). The turret
+  turns towards the nearest enemy at 6 rad/s (`PlayScene.ts:394-396`).
+- **Enemies** (`field.ts:10-16`):
 
   | kind | hp | speed | fire every | shell speed | points | from wave |
   |---|---|---|---|---|---|---|
@@ -63,39 +66,39 @@ runs only; Easy runs are practice).
 
   Each picks a goal (55–85% of the time a point 140–280 px around the player, otherwise a random
   spot) every 1.5–3 s, and fires only when its gun points within 0.25 rad of the player and the player
-  is within 650 px (`PlayScene.ts:430-453`). Per wave level they get up to +50% speed, faster gun
+  is within 650 px (`PlayScene.ts:406-428`). Per wave level they get up to +50% speed, faster gun
   turning (1.5 → 3 rad/s) and up to +60% fire rate. From wave 8 red and black become more common.
 - **Waves:** `round(2 + lvl + floor(lvl / 3))` tanks (3, 4, 6, 7, 8, 10, …), at most `4 + floor(lvl / 2)`
   on the field, one every `max(0.6, 1.6 - 0.08 lvl)` s from six edge spawn points at least 300 px from
-  the player (`PlayScene.ts:357-367`, `460-466`). When no spot is free (all within 300 px of the
+  the player (`PlayScene.ts:337-347`, `436-442`). When no spot is free (all within 300 px of the
   player or taken by a tank) the spawn is retried 0.5 s later and the tank stays owed, so every wave
-  brings its full count (`PlayScene.ts:184`, `PlayScene.ts:465`).
+  brings its full count (`PlayScene.ts:171`, `PlayScene.ts:441`).
 - **Power-ups:** dropped by 14% of wrecks and 28% of broken crates; they vanish after about 9 s
-  (`PlayScene.ts:297-304`). RAPID FIRE (a shot every 0.16 s, 8 s), TRIPLE SHOT (±0.22 rad, 8 s),
-  SHIELD (stops one hit within 8 s), REPAIR (+1 life, up to 5) (`PlayScene.ts:306-319`).
-- **Damage:** a hit costs one life, then 1.6 s of invulnerability (`PlayScene.ts:321-338`).
+  (`PlayScene.ts:277-284`). RAPID FIRE (a shot every 0.16 s, 8 s), TRIPLE SHOT (±0.22 rad, 8 s),
+  SHIELD (stops one hit within 8 s), REPAIR (+1 life, up to 5) (`PlayScene.ts:286-299`).
+- **Damage:** a hit costs one life, then 1.6 s of invulnerability (`PlayScene.ts:301-318`).
 
 ## How a round ends
 
 - **Loss:** the last life is lost (enemy shell or barrel blast); the tank explodes and the round ends
   with the default title "GAME OVER" / "OYUN BİTTİ", no `win` flag
-  (`games/tank-arena/PlayScene.ts:336`; the override at `PlayScene.ts:340-343` only clears banners).
+  (`games/tank-arena/PlayScene.ts:316`; the override at `PlayScene.ts:320-323` only clears banners).
 - **Win:** none. The waves are endless.
 - **Other:** quitting from the pause menu.
 - **Ads:** no `ads` block in `main.ts`; no continue, no score doubling.
 
 ## Progression and difficulty
 
-Difficulty follows `lvl = 1 + (wave - 1) × ramp` (`PlayScene.ts:169-171`): bigger waves, more tanks
+Difficulty follows `lvl = 1 + (wave - 1) × ramp` (`PlayScene.ts:156-158`): bigger waves, more tanks
 at once, faster spawns, tougher kinds, faster and more accurate enemies, more crates. The menu offers
 Easy / Normal (`difficulty: true`, `main.ts`): Easy has 5 lives (up to 6), enemies at 80% speed,
 70% gun turning, 60% fire rate and a wider spread (±0.15 rad instead of ±0.06), the ramp at half
-speed and more drops (25% / 40%) (`PlayScene.ts:28-31`). Nothing carries over between runs.
+speed and more drops (25% / 40%) (`PlayScene.ts:22-25`). Nothing carries over between runs.
 
 ## Scoring and records
 
 Kills 100 / 150 / 200 / 350; crate 25, barrel 40 (only when the player's shell started it); power-up
-30; wave clear `200 × wave`, +500 without damage (PERFECT!) (`PlayScene.ts:470`). The final score is
+30; wave clear `200 × wave`, +500 without damage (PERFECT!) (`PlayScene.ts:446`). The final score is
 sent in GHA_END with the difficulty; the stored best and the leaderboard count Normal runs only.
 Higher is better.
 
@@ -118,6 +121,23 @@ per wave), about 4–8 minutes. Easy runs last much longer.
 trees, smoke), a Kenney Sokoban crate and Space Shooter power-ups and shield. Track marks, muzzle
 smoke, barrel recoil, explosions with smoke puffs, hit flashes, shake, wave banners. Junkala SFX.
 Core music. No platform character.
+Fixed landscape: the arena is the whole 1280 × 720 screen (16 × 9 cells of 80 px), and the spawn
+points, wall layouts, enemy speeds and firing range (650 px) are tuned to it.
+
+- **Menu theme** (`theme.ts`): a desert war-games arcade cabinet in the retro style (Press Start 2P
+  with the house's Turkish capitals): a sand-to-orange pixel logo over the emblem (the blue tank
+  firing over a sandbag wall in a gun sight); riveted armour-plate keys with stepped pixel corners
+  and a hard bevel (PLAY blaze orange with hazard stripes at both ends, the rest olive drab); the
+  switch runs in a tread slot; a tank tread rolls round the screen with a pixel tank in each corner;
+  the how-to is a field briefing on a dark map board with its grid. Pause, result and HUD chips
+  (olive plates with an orange line) wear it too; the Ayvago logo sits on a dark steel plate.
+- **Live backdrop** (`demo.ts`): an attract mode. A bot drives the blue tank in the real arena
+  (`field.ts`: the Play scene's sand, sandbags, trees, crates, barrels, tanks, shells, smoke and
+  wrecks, where it puts them) against waves of enemy tanks that think as in the Play scene (wave
+  level 4); it keeps its distance, sidesteps shells it sees coming, locks its turret on the nearest
+  enemy and fires. It opens mid-wave, sends new waves as they fall and deals a new arena quietly
+  when the blue tank is knocked out (three hits). It moves its pieces itself (no physics world); no
+  sound, score or platform calls; it stops with the menu.
 
 ## Open questions and issues
 

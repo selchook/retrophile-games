@@ -1,11 +1,9 @@
 import Phaser from 'phaser';
-import { ArcadeScene, Controls, burst, shake, flash, popup, t, txt, rng, net, upper, isEasy } from '@core';
-
-const L = 24, R = 696, TOP_GOAL = 120, BOT_GOAL = 1210;
-const ME_Y = 1110, AI_Y = 210, PW = 170, PH = 40, BALL_R = 17;
+import { ArcadeScene, Controls, burst, shake, flash, popup, t, txt, rng, net, upper, isEasy, showKeyHelp } from '@core';
+import { L, R, TOP_GOAL, BOT_GOAL, ME_Y, AI_Y, PW, PH, BALL_R, drawTable, makePieces, predictX } from './table';
 const ROUNDS = 5, TO_WIN = 7;
 // per round: AI max speed, aim error (px), reaction delay (s), how far down the table it starts tracking
-const AI = [
+export const AI = [
   { speed: 320, err: 175, react: 0.4, vision: 560 },
   { speed: 400, err: 155, react: 0.3, vision: 660 },
   { speed: 480, err: 138, react: 0.22, vision: 760 },
@@ -87,21 +85,8 @@ export class PlayScene extends ArcadeScene {
     this.corrX = 0; this.corrY = 0; this.localHitT = -1e9; this.seenRally = 0;
     const mid = this.mid;
 
-    // neon arena
-    const g = this.add.graphics();
-    g.lineStyle(2, 0x2b1660, 0.7);
-    for (let x = L; x <= R; x += 48) g.lineBetween(x, 90, x, height);
-    for (let y = 90; y <= height; y += 48) g.lineBetween(L, y, R, y);
-    const glowLine = (color: number, x1: number, y1: number, x2: number, y2: number) => {
-      g.lineStyle(14, color, 0.15).lineBetween(x1, y1, x2, y2);
-      g.lineStyle(6, color, 0.5).lineBetween(x1, y1, x2, y2);
-      g.lineStyle(2, 0xffffff, 0.9).lineBetween(x1, y1, x2, y2);
-    };
-    glowLine(0x3ee6ff, L, 90, L, height);
-    glowLine(0x3ee6ff, R, 90, R, height);
-    g.lineStyle(4, 0xff4fa3, 0.45);
-    for (let x = L + 10; x < R; x += 44) g.lineBetween(x, mid, x + 22, mid);
-    g.lineStyle(4, 0xff4fa3, 0.25).strokeCircle(360, mid, 90);
+    // the neon table (table.ts, shared with the menu's attract-mode demo)
+    drawTable(this.add.graphics(), mid, height);
 
     this.aiText = txt(this, 360, mid - 170, '0', { title: true, size: 110, color: '#ff4fa3', strokeThickness: 0, shadow: false }).setAlpha(0.28);
     this.meText = txt(this, 360, mid + 180, '0', { title: true, size: 110, color: '#3ee6ff', strokeThickness: 0, shadow: false }).setAlpha(0.28);
@@ -109,16 +94,7 @@ export class PlayScene extends ArcadeScene {
     txt(this, 360, mid - 270, oppLabel, { title: true, size: 18, color: '#ff4fa3', strokeThickness: 0, shadow: false }).setAlpha(0.5);
     txt(this, 360, mid + 280, t('you'), { title: true, size: 18, color: '#3ee6ff', strokeThickness: 0, shadow: false }).setAlpha(0.5);
 
-    this.trail = this.add.particles(0, 0, 'spark', {
-      lifespan: 320, scale: { start: 0.16, end: 0 }, alpha: { start: 0.7, end: 0 }, frequency: -1, blendMode: 'ADD',
-    }).setDepth(4);
-
-    this.aiGlow = this.add.image(360, AI_Y, 'glow').setDisplaySize(PW * 1.5, PH * 3).setTint(0xff2266).setAlpha(0.45).setBlendMode('ADD');
-    this.meGlow = this.add.image(360, ME_Y, 'glow').setDisplaySize(PW * 1.5, PH * 3).setTint(0x22ccff).setAlpha(0.45).setBlendMode('ADD');
-    this.ai = this.add.image(360, AI_Y, 'paddle-ai').setDisplaySize(PW, PH).setDepth(5);
-    this.me = this.add.image(360, ME_Y, 'paddle-me').setDisplaySize(PW, PH).setDepth(5);
-    this.ballGlow = this.add.image(360, mid, 'glow').setDisplaySize(90, 90).setTint(0xffd23f).setAlpha(0.5).setBlendMode('ADD').setDepth(5);
-    this.ball = this.add.image(360, mid, 'ball').setDisplaySize(BALL_R * 2, BALL_R * 2).setDepth(6);
+    ({ trail: this.trail, aiGlow: this.aiGlow, meGlow: this.meGlow, ai: this.ai, me: this.me, ballGlow: this.ballGlow, ball: this.ball } = makePieces(this, mid));
 
     this.controls = new Controls(this);
     const follow = (p: Phaser.Input.Pointer) => { if (p.y > 130 && (p.isDown || !this.sys.game.device.input.touch)) this.targetX = p.x; };
@@ -130,6 +106,7 @@ export class PlayScene extends ArcadeScene {
     // online: the first serve goes to the round's starter (net.starter), who gets the first hit;
     // dir 1 = towards the host's paddle, -1 = towards the guest's
     if (!this.online || this.host) this.serve(this.online && net.starter === 1 ? -1 : 1, 1.4);
+    showKeyHelp(this);
   }
 
   private updateHud(): void {
@@ -171,14 +148,7 @@ export class PlayScene extends ArcadeScene {
 
   /** Predict where the ball crosses y (with wall bounces, ignoring spin). */
   private predictX(y: number): number {
-    if (this.vy === 0) return 360;
-    const tt = (y - this.ball.y) / this.vy;
-    if (tt < 0) return 360;
-    const span = R - L - BALL_R * 2;
-    let x = this.ball.x - L - BALL_R + this.vx * tt;
-    x = ((x % (2 * span)) + 2 * span) % (2 * span);
-    if (x > span) x = 2 * span - x;
-    return x + L + BALL_R;
+    return predictX(this.ball.x, this.ball.y, this.vx, this.vy, y);
   }
 
   /** Player paddle: keys or finger. */

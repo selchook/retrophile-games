@@ -1,6 +1,8 @@
 import { launch, kenney, loadAudio, type GameMeta } from '@core';
 import meta from './game.json';
 import { PlayScene } from './PlayScene';
+import { hordeDemo } from './demo';
+import { HORDE_THEME } from './theme';
 
 const P = 'topdown-shooter/png/';
 
@@ -39,21 +41,28 @@ launch({
     loadAudio(l, 'toggle', J + 'general-sounds/menu-sounds/sfx-menu-move5');
     loadAudio(l, 'aim', J + 'general-sounds/buttons/sfx-sounds-button3');
   },
-  menuDecor(scene) {
-    const { width, height } = scene.scale;
-    scene.add.tileSprite(0, 0, width, height, 'grass').setOrigin(0).setAlpha(0.3);
-    scene.add.image(width * 0.12, height * 0.5, 'hero-machine').setScale(3);
-    for (const [x, y, r] of [[0.84, 0.38, 3.3], [0.9, 0.58, 3.0], [0.78, 0.62, 2.9]]) scene.add.image(width * x, height * y, 'zombie').setScale(2.6).setRotation(r);
-  },
+  // the attract mode: a bot survivor holds the real arena against the horde (demo.ts)
+  menuDecor: hordeDemo,
+  // a boarded-up safehouse at night: nailed-board keys, barbed wire, the how-to on a torn note (theme.ts)
+  menuTheme: HORDE_THEME,
+  // the keyboard controls (desktop): the menu's how-to, the pause strip and the first run's keys
+  keyHelp: [
+    { keys: ['Up Down Left Right', 'W A S D'], label: 'kh_run' },
+    { keys: ['Space', 'Z'], label: 'kh_fire' },
+    { keys: ['X', 'Shift'], label: 'kh_auto' },
+    { keys: ['Esc', 'P'], label: 'kh_pause' },
+  ],
   scenes: [PlayScene],
   strings: {
     tr: {
       autoAim: 'OTO-NİŞAN', chooseUp: 'BİR GÜÇLENDİRME SEÇ', upRate: 'ATIŞ HIZI', upDmg: 'HASAR', upMulti: 'ÇOKLU ATIŞ', upPierce: 'DELİCİ MERMİ',
       upSpeed: 'KOŞU HIZI', upHeal: 'MAKS CAN +1', boss: 'DEV ZOMBİ!', waveClear: 'DALGA TAMAM', heal: 'CAN +1', on: 'AÇIK', off: 'KAPALI',
+      kh_run: 'Koş', kh_fire: 'Ateş et (fareyle nişan al)', kh_auto: 'Oto-nişanı aç / kapat',
     },
     en: {
       autoAim: 'AUTO-AIM', chooseUp: 'CHOOSE AN UPGRADE', upRate: 'FIRE RATE', upDmg: 'DAMAGE', upMulti: 'MULTI-SHOT', upPierce: 'PIERCING',
       upSpeed: 'RUN SPEED', upHeal: 'MAX HP +1', boss: 'GIANT ZOMBIE!', waveClear: 'WAVE CLEAR', heal: 'HP +1', on: 'ON', off: 'OFF',
+      kh_run: 'Run', kh_fire: 'Fire (aim with the mouse)', kh_auto: 'Auto-aim on / off',
     },
   },
 });

@@ -1,22 +1,14 @@
 import Phaser from 'phaser';
-import { ArcadeScene, Controls, burst, shake, flash, popup, loc, txt, t, rng, StickDir, hudChip, HudChip, HUD_MARGIN, HUD_GAP, HUD_ROW2_Y } from '@core';
-import { ACTOR_SCALE, ACTOR_ORIGIN_Y, BOT_PREFIXES } from './cast';
+import { ArcadeScene, Controls, burst, shake, flash, popup, loc, txt, t, rng, showKeyHelp, StickDir, hudChip, HudChip, HUD_MARGIN, HUD_GAP, HUD_ROW2_Y } from '@core';
+import { ACTOR_SCALE, BOT_PREFIXES } from './cast';
 import { CELL, makeMazeTextures } from './art';
+import {
+  COLS, ROWS, Y0, FUSE, FLAME, WALL, CRATE, DIRS, BOT_SPAWNS, idx, cx, cy, type PowerKind,
+  floorTile, wallTile, crateTile, breakCrateTile, bombSprite, bombBlink, flameTile, powerTile, actorSprites, placeActor, actorDeath,
+} from './view';
+import { INF, blastCells, danger, search, inLine } from './brain';
 
-const COLS = 13;
-const ROWS = 15;
-const X0 = (720 - COLS * CELL) / 2;
-const Y0 = 150;   // below the second HUD row
-const FUSE = 2.3;
-const FLAME = 0.5;
-const INF = 1e9;
-const WALL = 1;
-const CRATE = 2;
-const DIRS: Array<[number, number]> = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-const BOT_SPAWNS: Array<[number, number]> = [[11, 13], [11, 1], [1, 13], [6, 7], [11, 7], [1, 7]];
 const STICK_VEC = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] } as const;
-
-type PowerKind = 'range' | 'bomb' | 'speed';
 
 interface Actor {
   player: boolean;
@@ -40,17 +32,13 @@ interface Actor {
 interface Bomb { c: number; t: number; range: number; owner: Actor; img: Phaser.GameObjects.Image; spark: Phaser.GameObjects.Particles.ParticleEmitter }
 interface Power { kind: PowerKind; img: Phaser.GameObjects.Image }
 
-const idx = (x: number, y: number): number => y * COLS + x;
-const cx = (x: number): number => X0 + x * CELL + CELL / 2;
-const cy = (y: number): number => Y0 + y * CELL + CELL / 2;
-
 export class PlayScene extends ArcadeScene {
   private controls!: Controls;
-  private grid = new Uint8Array(COLS * ROWS);
+  grid = new Uint8Array(COLS * ROWS);
   private tiles: Array<Phaser.GameObjects.Image | null> = [];
-  private bombAt: Array<Bomb | null> = [];
-  private bombs: Bomb[] = [];
-  private flameUntil = new Float32Array(COLS * ROWS);
+  bombAt: Array<Bomb | null> = [];
+  bombs: Bomb[] = [];
+  flameUntil = new Float32Array(COLS * ROWS);
   private flameOwner: Array<Actor | null> = [];
   private powers: Array<Power | null> = [];
   private actors: Actor[] = [];
@@ -58,7 +46,7 @@ export class PlayScene extends ArcadeScene {
   private levelObjs: Phaser.GameObjects.GameObject[] = [];
   private level = 1;
   private lives = 3;
-  private now = 0;
+  now = 0;
   private phase: 'play' | 'clear' | 'dead' = 'play';
   private startDelay = 0;
   private respawnAt = -1;
@@ -98,6 +86,8 @@ export class PlayScene extends ArcadeScene {
       txt(this, 200, 1150, loc({ tr: 'Bas ve sürükle: yürü', en: 'Touch and drag: walk' }), { size: 26, color: '#c9c3e6' })
         .setAlpha(0.7).setDepth(9002);
     }
+    // desktop: the keys, once per browser, in the free band under the maze
+    showKeyHelp(this, { bottom: 150 });
 
     this.buildLevel();
   }
@@ -131,18 +121,13 @@ export class PlayScene extends ArcadeScene {
       const i = idx(x, y);
       const border = x === 0 || y === 0 || x === COLS - 1 || y === ROWS - 1;
       const pillar = x % 2 === 0 && y % 2 === 0;
-      const floor = this.add.image(cx(x), cy(y), (x + y) % 2 ? 'floor-a' : 'floor-b').setDepth(0);
-      this.levelObjs.push(floor);
+      this.levelObjs.push(floorTile(this, x, y));
       if (border || pillar) {
         this.grid[i] = WALL;
-        const w = this.add.image(cx(x), cy(y), 'brick').setDisplaySize(CELL, CELL).setDepth(1 + y * 0.01);
-        if (border) w.setTint(0x8a8fa8);
-        this.levelObjs.push(w);
+        this.levelObjs.push(wallTile(this, x, y, border));
       } else if (!safe.has(i) && Math.random() < density) {
         this.grid[i] = CRATE;
-        const c = this.add.image(cx(x), cy(y), 'crate').setDisplaySize(CELL - 2, CELL - 2).setDepth(1 + y * 0.01);
-        c.setScale(0);
-        this.tweens.add({ targets: c, scaleX: (CELL - 2) / 128, scaleY: (CELL - 2) / 128, duration: 250, delay: (x + y) * 18, ease: 'Back.easeOut' });
+        const c = crateTile(this, x, y);
         this.tiles[i] = c;
         this.levelObjs.push(c);
       }
@@ -166,8 +151,7 @@ export class PlayScene extends ArcadeScene {
   }
 
   private makeActor(player: boolean, x: number, y: number, skin: string): Actor {
-    const shadow = this.add.ellipse(cx(x), cy(y) + 20, 38, 14, 0x000000, 0.3).setDepth(2);
-    const img = this.add.image(cx(x), cy(y), `${skin}-front`).setOrigin(0.5, ACTOR_ORIGIN_Y).setScale(ACTOR_SCALE);
+    const { img, shadow } = actorSprites(this, x, y, skin);
     const a: Actor = {
       player, img, shadow, skin, cx: x, cy: y, tx: x, ty: y, p: 0, moving: false, speed: 3, range: 2, maxBombs: 1, placed: 0,
       alive: true, think: 0, invuln: player ? 1.5 : 0, bob: Math.random() * 6,
@@ -179,15 +163,7 @@ export class PlayScene extends ArcadeScene {
   }
 
   private place(a: Actor): void {
-    const f = a.moving ? a.p : 0;
-    const x = Phaser.Math.Linear(cx(a.cx), cx(a.tx), f);
-    const y = Phaser.Math.Linear(cy(a.cy), cy(a.ty), f);
-    const hop = a.moving ? Math.abs(Math.sin(a.bob * 2)) * 5 : 0;
-    a.img.setPosition(x, y + CELL * 0.32 - hop).setDepth(10 + y / 10);
-    // side steps walk (flipX faces left), up/down steps and standing face the camera
-    const side = a.moving && a.tx !== a.cx;
-    a.img.setTexture(`${a.skin}-${side ? (Math.floor(a.bob) % 2 ? 'walk2' : 'walk1') : 'front'}`);
-    a.shadow.setPosition(x, y + CELL * 0.32);
+    placeActor(a);
   }
 
   private cellOf(a: Actor): number {
@@ -276,16 +252,7 @@ export class PlayScene extends ArcadeScene {
     if (a.placed >= a.maxBombs || !a.alive) return false;
     const i = this.cellOf(a);
     if (this.bombAt[i] || this.grid[i] !== 0) return false;
-    const x = i % COLS, y = Math.floor(i / COLS);
-    const img = this.add.image(cx(x), cy(y) + 2, 'bomb').setDisplaySize(46, 46).setTint(0x2c2c38).setDepth(5 + y * 0.01);
-    const sx = img.scaleX;
-    img.setScale(0);
-    this.tweens.add({ targets: img, scaleX: sx, scaleY: sx, duration: 160, ease: 'Back.easeOut' });
-    this.tweens.add({ targets: img, scaleX: sx * 1.12, scaleY: sx * 0.92, duration: 260, delay: 160, yoyo: true, repeat: -1 });
-    const spark = this.add.particles(cx(x) + 12, cy(y) - 18, 'spark', {
-      speed: { min: 30, max: 90 }, scale: { start: 0.9, end: 0 }, lifespan: 220, frequency: 40,
-      tint: [0xffd23f, 0xff7a1a, 0xffffff], blendMode: 'ADD',
-    }).setDepth(6);
+    const { img, spark } = bombSprite(this, i % COLS, Math.floor(i / COLS));
     const b: Bomb = { c: i, t: FUSE, range: a.range, owner: a, img, spark };
     this.bombAt[i] = b;
     this.bombs.push(b);
@@ -296,18 +263,7 @@ export class PlayScene extends ArcadeScene {
   }
 
   private blastCells(c: number, range: number): number[] {
-    const out = [c];
-    const x0 = c % COLS, y0 = Math.floor(c / COLS);
-    for (const [dx, dy] of DIRS) {
-      for (let k = 1; k <= range; k++) {
-        const x = x0 + dx * k, y = y0 + dy * k;
-        const i = idx(x, y);
-        if (this.grid[i] === WALL) break;
-        out.push(i);
-        if (this.grid[i] === CRATE || this.bombAt[i]) break;
-      }
-    }
-    return out;
+    return blastCells(this, c, range);
   }
 
   private explode(b: Bomb): void {
@@ -321,17 +277,9 @@ export class PlayScene extends ArcadeScene {
     const chain: Bomb[] = [];
     const center = b.c;
     for (const i of cells) {
-      const x = i % COLS, y = Math.floor(i / COLS);
       this.flameUntil[i] = this.now + FLAME;
       this.flameOwner[i] = b.owner;
-      const f = this.add.image(cx(x), cy(y), 'fire').setDepth(8).setBlendMode('ADD');
-      const dist = Math.abs(x - center % COLS) + Math.abs(y - Math.floor(center / COLS));
-      const horiz = y === Math.floor(center / COLS) && i !== center;
-      f.setScale(horiz ? 1.05 : i === center ? 1.15 : 0.75, horiz ? 0.75 : i === center ? 1.15 : 1.05);
-      f.setAlpha(0);
-      this.tweens.add({ targets: f, alpha: 1, duration: 40, delay: dist * 25 });
-      this.tweens.add({ targets: f, alpha: 0, scaleX: f.scaleX * 0.5, scaleY: f.scaleY * 0.5, delay: FLAME * 1000 - 120, duration: 160, onComplete: () => f.destroy() });
-      this.levelObjs.push(f);
+      this.levelObjs.push(flameTile(this, i, center));
       if (this.grid[i] === CRATE) this.breakCrate(i, b.owner);
       const pw = this.powers[i];
       if (pw) {
@@ -353,7 +301,7 @@ export class PlayScene extends ArcadeScene {
     const img = this.tiles[i];
     this.tiles[i] = null;
     const x = i % COLS, y = Math.floor(i / COLS);
-    if (img) this.tweens.add({ targets: img, alpha: 0, angle: rng.int(-40, 40), scaleX: img.scaleX * 0.4, scaleY: img.scaleY * 0.4, duration: 260, onComplete: () => img.destroy() });
+    if (img) breakCrateTile(this, img, rng.int(-40, 40));
     burst(this, cx(x), cy(y), [0xb5793c, 0x7a4a1f, 0xe2b77a], 14, 240);
     this.sfxAt('crate', cx(x), { volume: 0.5 });
     if (owner.player) this.addScore(10);
@@ -361,9 +309,7 @@ export class PlayScene extends ArcadeScene {
       const kind: PowerKind = rng.pick(['range', 'range', 'bomb', 'bomb', 'speed'] as PowerKind[]);
       this.time.delayedCall(FLAME * 1000 + 30, () => {
         if (this.grid[i] !== 0 || this.powers[i]) return;
-        const pimg = this.add.image(cx(x), cy(y), `pu-${kind}`).setDepth(4).setScale(0);
-        this.tweens.add({ targets: pimg, scale: 1, duration: 260, ease: 'Back.easeOut' });
-        this.tweens.add({ targets: pimg, y: pimg.y - 4, duration: 500, yoyo: true, repeat: -1, delay: 260, ease: 'Sine.easeInOut' });
+        const pimg = powerTile(this, x, y, kind);
         this.levelObjs.push(pimg);
         this.powers[i] = { kind, img: pimg };
       });
@@ -372,76 +318,18 @@ export class PlayScene extends ArcadeScene {
 
   // ---------------------------------------------------------------- danger + AI
 
-  /** Seconds until each cell is in a blast (chains included); 0 for burning cells, INF when safe. */
+  /** Seconds until each cell is in a blast (chains included); 0 for burning cells, INF when safe (brain.ts). */
   private danger(extra?: { c: number; range: number }): Float32Array {
-    const d = new Float32Array(COLS * ROWS).fill(INF);
-    for (let i = 0; i < d.length; i++) if (this.flameUntil[i] > this.now) d[i] = 0;
-    const list = this.bombs.map((b) => ({ c: b.c, range: b.range, t: b.t }));
-    if (extra) list.push({ c: extra.c, range: extra.range, t: FUSE });
-    // chain reactions: a bomb inside an earlier blast goes off with it
-    for (let pass = 0; pass < list.length; pass++) {
-      let changed = false;
-      for (const b of list) for (const i of this.blastCellsSim(b.c, b.range, list)) {
-        const o = list.find((q) => q.c === i && q !== b);
-        if (o && o.t > b.t) { o.t = b.t; changed = true; }
-      }
-      if (!changed) break;
-    }
-    for (const b of list) for (const i of this.blastCellsSim(b.c, b.range, list)) d[i] = Math.min(d[i], b.t);
-    return d;
+    return danger(this, extra);
   }
 
-  private blastCellsSim(c: number, range: number, list: Array<{ c: number }>): number[] {
-    const out = [c];
-    const x0 = c % COLS, y0 = Math.floor(c / COLS);
-    for (const [dx, dy] of DIRS) {
-      for (let k = 1; k <= range; k++) {
-        const i = idx(x0 + dx * k, y0 + dy * k);
-        if (this.grid[i] === WALL) break;
-        out.push(i);
-        if (this.grid[i] === CRATE || list.some((q) => q.c === i)) break;
-      }
-    }
-    return out;
-  }
-
-  /**
-   * Breadth-first search from `start`. Cells are passable when free and not burning, and a
-   * cell that will blow up is only crossed if we get there well before it does.
-   * Returns the first step towards the nearest cell that satisfies `goal`, or null.
-   */
+  /** The first step from `start` towards the nearest cell that satisfies `goal`, or null (brain.ts). */
   private search(a: Actor, start: number, d: Float32Array, goal: (i: number) => boolean, avoidDanger: boolean, blocked = -1): [number, number] | null {
-    const prev = new Int16Array(COLS * ROWS).fill(-1);
-    const dist = new Int16Array(COLS * ROWS).fill(-1);
-    const q = [start];
-    dist[start] = 0;
-    while (q.length) {
-      const c = q.shift()!;
-      if (c !== start && goal(c)) {
-        let s = c;
-        while (prev[s] !== start) s = prev[s];
-        return [(s % COLS) - (start % COLS), Math.floor(s / COLS) - Math.floor(start / COLS)];
-      }
-      const x = c % COLS, y = Math.floor(c / COLS);
-      for (const [dx, dy] of DIRS) {
-        const n = idx(x + dx, y + dy);
-        if (dist[n] >= 0 || n === blocked) continue;
-        if (this.grid[n] !== 0 || this.bombAt[n]) continue;
-        const arrive = (dist[c] + 1) / a.speed;
-        if (d[n] < INF) {
-          if (avoidDanger) continue;
-          if (d[n] === 0 || d[n] - arrive < 0.45) continue;
-        }
-        dist[n] = dist[c] + 1;
-        prev[n] = c;
-        q.push(n);
-      }
-    }
-    return null;
+    return search(this, a.speed, start, d, goal, avoidDanger, blocked);
   }
 
   private inLine(from: number, range: number, target: number): boolean {
-    return this.blastCells(from, range).includes(target);
+    return inLine(this, from, range, target);
   }
 
   private botThink(b: Actor, dt: number): [number, number] | null {
@@ -494,10 +382,8 @@ export class PlayScene extends ArcadeScene {
   private kill(a: Actor, i: number): void {
     a.alive = false;
     const { x, y } = a.img;
-    a.img.setTexture(`${a.skin}-hit`);
     burst(this, x, y - 20, a.player ? [0x5dff7a, 0xffffff] : [0xff8ac0, 0xffffff, 0x3ee6ff], 26, 340);
-    this.tweens.add({ targets: a.img, angle: 540, scaleX: 0, scaleY: 0, alpha: 0, duration: 600, ease: 'Cubic.easeIn' });
-    a.shadow.setVisible(false);
+    actorDeath(this, a);
     if (a.player) {
       this.lives--;
       this.sfx('die', { volume: 0.8 });
@@ -591,7 +477,7 @@ export class PlayScene extends ArcadeScene {
     // bombs
     for (const b of [...this.bombs]) {
       b.t -= dt;
-      if (b.t < 0.7) b.img.setTint(Math.floor(b.t * 12) % 2 ? 0xff3b3b : 0x2c2c38);
+      bombBlink(b.img, b.t);
       if (b.t <= 0) this.explode(b);
     }
 

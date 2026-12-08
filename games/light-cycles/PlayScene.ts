@@ -1,16 +1,10 @@
 import Phaser from 'phaser';
-import { ArcadeScene, Controls, burst, shake, flash, popup, txt, t, rng, net, upper, StickDir, isEasy, type Dir4, hudChip, hudText, HudChip, HUD_MARGIN, HUD_ROW2_Y } from '@core';
+import { ArcadeScene, Controls, burst, shake, flash, popup, txt, t, rng, net, upper, StickDir, isEasy, type Dir4, hudChip, hudText, HudChip, HUD_MARGIN, HUD_ROW2_Y, showKeyHelp } from '@core';
 import { Arena, COLS, ROWS, DX, DY, aiDir, makeObstacles } from './arena';
+import { CELL, X0, Y0, FH, ME, OPP, RIVAL_COLORS, type RiderView, makeTextures, drawFloor, drawWalls, paintSegment, makeRider, placeRider } from './view';
 
 const STICK_DIR: Record<Dir4, number> = { up: 0, right: 1, down: 2, left: 3 };
 
-const CELL = 20;
-const X0 = (720 - COLS * CELL) / 2;
-const Y0 = 148;   // below the second HUD row (the match score)
-const FW = COLS * CELL, FH = ROWS * CELL;
-const ME = 0x3ee6ff;
-const OPP = 0xff8a2a;
-const RIVAL_COLORS = [0xff8a2a, 0xffd23f, 0xff4fa3, 0xec3013, 0xb48cff];
 const RIVALS = 5;
 const TO_WIN = 3;                    // best of 5
 /**
@@ -35,10 +29,7 @@ export class PlayScene extends ArcadeScene {
   private arena = new Arena();
   private phase: Phase = 'count';
   private riders: Rider[] = [];            // local view: 0 = me, 1 = them
-  private trails: Phaser.GameObjects.RenderTexture[] = [];
-  private heads: Phaser.GameObjects.Image[] = [];
-  private glows: Phaser.GameObjects.Image[] = [];
-  private live: Phaser.GameObjects.Rectangle[] = [];
+  private views: RiderView[] = [];
   private walls!: Phaser.GameObjects.Graphics;
   private pips: Phaser.GameObjects.Arc[][] = [[], []];
   private oppName!: Phaser.GameObjects.Text;
@@ -67,31 +58,16 @@ export class PlayScene extends ArcadeScene {
     this.host = !this.online || net.isHost;
     this.useHud = !this.online;
     this.phase = 'count';
-    this.riders = []; this.trails = []; this.heads = []; this.glows = []; this.live = []; this.pips = [[], []];
+    this.riders = []; this.views = []; this.pips = [[], []];
     this.acc = 0; this.lastTick = 0; this.tickNo = 0; this.round = 0; this.rival = 0; this.pts = [0, 0]; this.survived = 0;
     this.aimDir = 0; this.aimAt = 0;
     this.cameras.main.setBackgroundColor('#05040f');
-    this.makeTextures();
+    makeTextures(this);
 
-    // neon floor
-    const g = this.add.graphics();
-    g.fillStyle(0x090720).fillRect(X0, Y0, FW, FH);
-    g.lineStyle(1, 0x1d1850, 1);
-    for (let x = 0; x <= COLS; x++) g.lineBetween(X0 + x * CELL, Y0, X0 + x * CELL, Y0 + FH);
-    for (let y = 0; y <= ROWS; y++) g.lineBetween(X0, Y0 + y * CELL, X0 + FW, Y0 + y * CELL);
-    g.lineStyle(1, 0x2f2780, 1);
-    for (let x = 0; x <= COLS; x += 5) g.lineBetween(X0 + x * CELL, Y0, X0 + x * CELL, Y0 + FH);
-    for (let y = 0; y <= ROWS; y += 5) g.lineBetween(X0, Y0 + y * CELL, X0 + FW, Y0 + y * CELL);
-    g.lineStyle(12, 0x8b5cff, 0.18).strokeRect(X0 - 4, Y0 - 4, FW + 8, FH + 8);
-    g.lineStyle(4, 0xb48cff, 0.9).strokeRect(X0 - 2, Y0 - 2, FW + 4, FH + 4);
+    // the neon floor and the riders (view.ts, shared with the menu's attract-mode demo)
+    drawFloor(this.add.graphics());
     this.walls = this.add.graphics().setDepth(2);
-
-    for (let k = 0; k < 2; k++) {
-      this.trails.push(this.add.renderTexture(X0, Y0, FW, FH).setOrigin(0).setDepth(3));
-      this.live.push(this.add.rectangle(0, 0, 1, 1, 0xffffff).setOrigin(0).setDepth(4));
-      this.glows.push(this.add.image(0, 0, 'glow').setDisplaySize(70, 70).setBlendMode('ADD').setDepth(5).setAlpha(0.6));
-      this.heads.push(this.add.image(0, 0, 'bike').setDepth(6));
-    }
+    for (let k = 0; k < 2; k++) this.views.push(makeRider(this, 3));
 
     // match score on the second HUD row: my name and pips on the left, the rival's on the right
     const name = this.online ? upper((net.peerName || t('opponent')).slice(0, 14)) : '';
@@ -108,16 +84,7 @@ export class PlayScene extends ArcadeScene {
     if (this.online) this.setupNet();
     this.updateHud();
     if (this.host) this.time.delayedCall(400, () => this.startRound());
-  }
-
-  private makeTextures(): void {
-    if (this.textures.exists('bike')) return;
-    const g = this.make.graphics({ x: 0, y: 0 }, false);
-    g.fillStyle(0xffffff).fillRoundedRect(2, 6, 18, 30, 6);
-    g.fillStyle(0x000000, 0.45).fillRect(8, 12, 6, 14);
-    g.fillStyle(0xffffff).fillCircle(11, 6, 5);
-    g.generateTexture('bike', 22, 40);
-    g.destroy();
+    showKeyHelp(this);
   }
 
   // ------------------------------------------------------------------ input
@@ -136,13 +103,8 @@ export class PlayScene extends ArcadeScene {
     this.controls = new Controls(this, { joystick: true });
     this.stick = new StickDir(this.controls);
 
-    const by = Y0 + FH + 78;
-    if (this.controls.touchUi) {
-      txt(this, 360, by, t('touchHint'), { size: 28, color: '#a9b0e8', wrap: 660 });
-    } else {
-      txt(this, 360, by - 20, t('keysHint'), { size: 26, color: '#a9b0e8', wrap: 660 });
-      txt(this, 360, by + 22, t('keysHint2'), { size: 22, color: '#7f86c0', wrap: 660 });
-    }
+    // the keys are key caps on desktop (keyHelp: menu, pause strip, first round); touch gets a hint
+    if (this.controls.touchUi) txt(this, 360, Y0 + FH + 78, t('touchHint'), { size: 28, color: '#a9b0e8', wrap: 660 });
   }
 
   /** Current direction of my cycle in local view coordinates (counting turns already queued). */
@@ -263,13 +225,10 @@ export class PlayScene extends ArcadeScene {
     const walls = count ? makeObstacles(rand, count) : [];
     this.arena.reset(walls);
     // walls (host coordinates; the guest sees them turned 180°)
-    this.walls.clear();
-    for (const w of walls) {
-      let x = w % COLS, y = Math.floor(w / COLS);
-      if (!this.host) [x, y] = this.mirror(x, y);
-      this.walls.fillStyle(0xff4fa3, 0.25).fillRect(X0 + x * CELL - 2, Y0 + y * CELL - 2, CELL + 4, CELL + 4);
-      this.walls.fillStyle(0xff4fa3, 0.9).fillRect(X0 + x * CELL + 2, Y0 + y * CELL + 2, CELL - 4, CELL - 4);
-    }
+    drawWalls(this.walls, walls.map((w) => {
+      const c: [number, number] = [w % COLS, Math.floor(w / COLS)];
+      return this.host ? c : this.mirror(c[0], c[1]);
+    }));
     // riders in local view
     const mine = this.host ? [0, 1] : [1, 0];
     this.riders = mine.map((hk, k) => {
@@ -279,11 +238,12 @@ export class PlayScene extends ArcadeScene {
       return { from: [x, y], to: [x, y], d, alive: true, color: k === 0 ? ME : this.oppColor() } as Rider;
     });
     this.aimDir = this.riders[0].d; this.aimAt = 0;
-    this.trails.forEach((tr) => { tr.clear(); tr.setAlpha(1); });
+    this.views.forEach((v) => { v.trail.clear(); v.trail.setAlpha(1); });
     this.riders.forEach((rd, k) => {
-      this.heads[k].setTint(rd.color).setVisible(true).setAlpha(1);
-      this.glows[k].setTint(rd.color).setVisible(true);
-      this.live[k].setFillStyle(rd.color).setVisible(true);
+      const v = this.views[k];
+      v.head.setTint(rd.color).setVisible(true).setAlpha(1);
+      v.glow.setTint(rd.color).setVisible(true);
+      v.live.setFillStyle(rd.color).setVisible(true);
     });
     this.drawRiders(0);
     this.updateHud();
@@ -318,25 +278,12 @@ export class PlayScene extends ArcadeScene {
   }
 
   private paintSegment(k: number, a: [number, number], b: [number, number]): void {
-    const tr = this.trails[k], color = this.riders[k].color;
-    const x1 = Math.min(a[0], b[0]) * CELL + CELL / 2, x2 = Math.max(a[0], b[0]) * CELL + CELL / 2;
-    const y1 = Math.min(a[1], b[1]) * CELL + CELL / 2, y2 = Math.max(a[1], b[1]) * CELL + CELL / 2;
-    tr.fill(color, 0.18, x1 - 9, y1 - 9, x2 - x1 + 18, y2 - y1 + 18);
-    tr.fill(color, 1, x1 - 4, y1 - 4, x2 - x1 + 8, y2 - y1 + 8);
-    tr.fill(0xffffff, 0.8, x1 - 1, y1 - 1, x2 - x1 + 2, y2 - y1 + 2);
+    paintSegment(this.views[k].trail, this.riders[k].color, a, b);
   }
 
   /** Heads glide from their last cell to the current one between ticks. */
   private drawRiders(p: number): void {
-    this.riders.forEach((r, k) => {
-      const fx = X0 + r.from[0] * CELL + CELL / 2, fy = Y0 + r.from[1] * CELL + CELL / 2;
-      const tx = X0 + r.to[0] * CELL + CELL / 2, ty = Y0 + r.to[1] * CELL + CELL / 2;
-      const hx = fx + (tx - fx) * p, hy = fy + (ty - fy) * p;
-      this.heads[k].setPosition(hx, hy).setAngle(r.d * 90);
-      this.glows[k].setPosition(hx, hy);
-      const lx = Math.min(fx, hx), ly = Math.min(fy, hy);
-      this.live[k].setPosition(lx - 4, ly - 4).setScale(Math.abs(hx - fx) + 8, Math.abs(hy - fy) + 8);
-    });
+    this.riders.forEach((r, k) => placeRider(this.views[k], r.from, r.to, r.d, p));
   }
 
   updateGame(_time: number, delta: number): void {
@@ -412,12 +359,13 @@ export class PlayScene extends ArcadeScene {
     shake(this, k === 0 ? 0.022 : 0.012, 380);
     flash(this, k === 0 ? 0xec3013 : r.color, 160, 0.3);
     this.sfxAt('crash', x, { volume: 0.7 });
-    this.heads[k].setVisible(false);
-    this.glows[k].setVisible(false);
-    this.live[k].setVisible(false);
+    const v = this.views[k];
+    v.head.setVisible(false);
+    v.glow.setVisible(false);
+    v.live.setVisible(false);
     // de-rez: the crashed trail flickers out
-    this.tweens.add({ targets: this.trails[k], alpha: { from: 0.25, to: 1 }, duration: 70, yoyo: true, repeat: 5,
-      onComplete: () => this.tweens.add({ targets: this.trails[k], alpha: 0.12, duration: 600 }) });
+    this.tweens.add({ targets: v.trail, alpha: { from: 0.25, to: 1 }, duration: 70, yoyo: true, repeat: 5,
+      onComplete: () => this.tweens.add({ targets: v.trail, alpha: 0.12, duration: 600 }) });
   }
 
   private matchOver(won: boolean): void {

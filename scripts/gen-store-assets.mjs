@@ -1297,6 +1297,21 @@ const CARD = {
       await wait(1500);
     }`,
   },
+  // Stack Tower's cards show a tall tower instead of the first floors: the stage drops 18 blocks
+  // through the game's own drop() (some perfect, most trimmed a little), so the sky has turned lilac
+  // and the next block slides over a rainbow tower.
+  'stack-tower': {
+    stage: `async () => {
+      const p = window.__ayvago.game.scene.getScene('Play');
+      for (let k = 0; k < 18; k++) {
+        const top = p.stack[p.stack.length - 1];
+        p.armT = 0;
+        p.cur.x = top.x + (k % 3 === 0 ? 2 : (k % 2 ? 9 : -8));
+        p.drop();
+      }
+      await new Promise((r) => setTimeout(r, 900));
+    }`,
+  },
   'whack-a-mole': { pick: 3 },
   // Memory Match's cards show a board mid-game instead of level 1's peek: the stage deals level 4
   // through the game's own level setup, waits for play, finds four pairs through the game's own taps

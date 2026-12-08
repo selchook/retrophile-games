@@ -1,7 +1,8 @@
 import { launch, kenney, loadAudio, loadSfx, loadCharacter, type GameMeta } from '@core';
 import meta from './game.json';
 import { PlayScene } from './PlayScene';
-import { makeLabTextures, W, H, FLOOR, HERO_SCALE, HERO_ORIGIN_Y } from './art';
+import { attractCorridor } from './demo';
+import { JETPACK_THEME } from './theme';
 
 const J = 'oga/junkala-sfx/';
 
@@ -30,25 +31,24 @@ launch({
     loadAudio(l, 'pop', J + 'general-sounds/impacts/sfx-sounds-impact13');
     loadAudio(l, 'milestone', J + 'general-sounds/fanfares/sfx-sounds-fanfare3');
   },
-  menuDecor(scene) {
-    makeLabTextures(scene);
-    scene.add.tileSprite(0, 0, W, H, 'lab-wall').setOrigin(0).setAlpha(0.55);
-    scene.add.tileSprite(0, FLOOR, W, 84, 'lab-floor').setOrigin(0).setAlpha(0.8);
-    // the jetpack sits behind the player's character, as in the game
-    const pack = scene.add.image(W * 0.16 - 36, H * 0.55, 'jetpack').setScale(1.08);
-    const hero = scene.add.image(W * 0.16, H * 0.55, 'pc-jump').setScale(HERO_SCALE * 1.2).setOrigin(0.5, HERO_ORIGIN_Y);
-    scene.tweens.add({ targets: [hero, pack], y: '-=30', duration: 800, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    for (let i = 0; i < 5; i++) scene.add.image(W * 0.8 + i * 40, H * 0.5 - Math.sin(i) * 30, 'coin').setScale(0.3);
-  },
+  // the attract mode: a bot flies the real corridor behind the menu (demo.ts)
+  menuDecor: attractCorridor,
+  // the lab corridor: a hazard-plate PLAY, steel wall-panel buttons, hazard tape, the lab monitor (theme.ts)
+  menuTheme: JETPACK_THEME,
+  // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
+  keyHelp: [
+    { keys: ['Space', 'Up'], label: 'kh_fly' },
+    { keys: ['Esc', 'P'], label: 'kh_pause' },
+  ],
   scenes: [PlayScene],
   strings: {
     tr: {
-      startHint: 'Uçmak için basılı tut, düşmek için bırak!\nDokun · Boşluk · Yukarı ok',
-      coins: 'ALTIN', crashed: 'ÇARPTIN!', shield: 'KALKAN',
+      startHint: 'Uçmak için basılı tut, düşmek için bırak!',
+      coins: 'ALTIN', crashed: 'ÇARPTIN!', shield: 'KALKAN', kh_fly: 'Basılı tut: uç',
     },
     en: {
-      startHint: 'Hold to fly, let go to drop!\nTouch · Space · Up arrow',
-      coins: 'COINS', crashed: 'CRASHED!', shield: 'SHIELD',
+      startHint: 'Hold to fly, let go to drop!',
+      coins: 'COINS', crashed: 'CRASHED!', shield: 'SHIELD', kh_fly: 'Hold to fly',
     },
   },
 });

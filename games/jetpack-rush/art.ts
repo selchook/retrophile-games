@@ -6,6 +6,26 @@ export const H = 720;
 export const CEIL = 92;     // top of the corridor
 export const FLOOR = 636;   // feet touch here
 
+// The flight rules, shared by the Play scene and the menu's attract mode (demo.ts).
+export const HERO_X = 270;
+export const GRAVITY = 2100;
+export const THRUST = 4300;
+export const MAX_UP = -620;
+export const MAX_DOWN = 900;
+export const PX_PER_M = 40;
+export const COIN_GAP = 46;
+
+/** The coin patterns a chunk can lay out ('o' a coin). */
+export const PATTERNS: string[][] = [
+  ['oooooooooooo'],
+  ['oooooooooo', 'oooooooooo'],
+  ['oooooooooooo', 'oooooooooooo', 'oooooooooooo'],
+  ['...oo...', '.oooooo.', 'oooooooo', '.oooooo.', '...oo...'],
+  ['.oo..oo.', 'oooooooo', 'oooooooo', '.oooooo.', '..oooo..', '...oo...'],
+  ['o.......o', '.o.....o.', '..o...o..', '...o.o...', '....o....'],
+  ['oooooooooooooo', '..............', 'oooooooooooooo'],
+];
+
 // The hero is the player's character, as tall as the old 0.5-scale alien (92 px standing). The origin
 // sits mid-body, 46 px above the feet, so the hero's y is the centre the collisions use.
 export const HERO_SCALE = 92 / CHARACTER_FRAME.standHeight;
@@ -102,4 +122,44 @@ export function makeLabTextures(scene: Phaser.Scene): void {
   g.fillStyle(0xffffff).fillCircle(8, 8, 8);
   g.generateTexture('dot', 16, 16);
   g.destroy();
+}
+
+/** The corridor: the back wall (scrolls at half speed), the ceiling strip and the floor strip. */
+export function addCorridor(scene: Phaser.Scene): { wall: Phaser.GameObjects.TileSprite; ceil: Phaser.GameObjects.TileSprite; floor: Phaser.GameObjects.TileSprite } {
+  return {
+    wall: scene.add.tileSprite(0, 0, W, H, 'lab-wall').setOrigin(0),
+    ceil: scene.add.tileSprite(0, CEIL - 84, W, 84, 'lab-floor').setOrigin(0).setFlipY(true),
+    floor: scene.add.tileSprite(0, FLOOR, W, 84, 'lab-floor').setOrigin(0),
+  };
+}
+
+/** A zapper beam's lightning: the kinks along it (re-jittered every 50 ms), the ends pinned to the orbs. */
+export function beamKinks(len: number, rnd: (a: number, b: number) => number): number[] {
+  const steps = Math.max(4, Math.round(len / 28));
+  return Array.from({ length: steps + 1 }, (_, i) => (i === 0 || i === steps ? 0 : rnd(-9, 9)));
+}
+
+/** Draws one zapper beam from orb (ax, ay) to orb (bx, by): a soft glow, a yellow bolt and its white core. */
+export function drawBeam(g: Phaser.GameObjects.Graphics, ax: number, ay: number, bx: number, by: number, len: number, offs: number[]): void {
+  const nx = -(by - ay) / len, ny = (bx - ax) / len;
+  const steps = offs.length - 1;
+  g.lineStyle(24, 0xffe14d, 0.16).lineBetween(ax, ay, bx, by);
+  for (const [w, col, a] of [[9, 0xffe14d, 0.6], [3, 0xffffff, 1]] as Array<[number, number, number]>) {
+    g.lineStyle(w, col, a).beginPath();
+    for (let i = 0; i <= steps; i++) {
+      const f = i / steps, o = offs[i];
+      const x = ax + (bx - ax) * f + nx * o, y = ay + (by - ay) * f + ny * o;
+      if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
+    }
+    g.strokePath();
+  }
+}
+
+/** Distance from (px, py) to the segment (x1, y1)–(x2, y2): the zapper hit test. */
+export function segDist(px: number, py: number, x1: number, y1: number, x2: number, y2: number): number {
+  const dx = x2 - x1, dy = y2 - y1;
+  const l2 = dx * dx + dy * dy;
+  let k = l2 ? ((px - x1) * dx + (py - y1) * dy) / l2 : 0;
+  k = Math.max(0, Math.min(1, k));
+  return Math.hypot(px - (x1 + k * dx), py - (y1 + k * dy));
 }

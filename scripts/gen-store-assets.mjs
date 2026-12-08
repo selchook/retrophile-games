@@ -1218,6 +1218,25 @@ const CARD = {
     }`,
   },
   'light-cycles': { pick: 4 },
+  // Jetpack Rush's cards show the corridor at speed: past the opening hint the stage moves the run to
+  // 920 m, strings zappers (one spinning) and a coin pattern ahead through the game's own addZap() and
+  // spawnCoins(), queues a missile warning and keeps the hero hovering in the upper half by toggling
+  // the thrust, clear of the card's logo; hits are switched off for the capture.
+  'jetpack-rush': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      await wait(3700);
+      p.hit = () => {};
+      p.dist = 920 * 40; p.coins = 41; p.updateHud();
+      p.addZap(640, 250, 280, Math.PI / 4);
+      p.addZap(1060, 440, 300, 0.6, 1.4);
+      p.spawnCoins(780, 470);
+      p.queueMissiles();
+      p.events.on('preupdate', () => { p.pointerHeld = p.hy > 280; });
+      await wait(400);
+    }`,
+  },
   // mid-run with coins in the air (the runner often falls soon after, so the frame is not "live")
   'pixel-runner': { pick: 2 },
   'rope-swing': { pick: 2 },

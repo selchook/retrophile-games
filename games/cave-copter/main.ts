@@ -1,6 +1,8 @@
 import { launch, loadAudio, kenney, type GameMeta } from '@core';
 import meta from './game.json';
-import { PlayScene, makeTextures } from './PlayScene';
+import { PlayScene } from './PlayScene';
+import { attractCave } from './demo';
+import { CAVE_THEME } from './theme';
 
 const TP = 'tappy-plane/png/';
 
@@ -25,23 +27,18 @@ launch({
     loadAudio(l, 'blip', J + 'general-sounds/high-pitched-sounds/sfx-sounds-high3');
     loadAudio(l, 'rotor', J + 'movement/vehicles/sfx-vehicle-helicopterloop1');
   },
-  menuDecor(scene) {
-    makeTextures(scene);
-    const { width, height } = scene.scale;
-    const g = scene.add.graphics();
-    g.fillStyle(0x3b2618).fillRect(0, 0, width, 90).fillRect(0, height - 110, width, 110);
-    g.lineStyle(8, 0x8a5a3a).lineBetween(0, 90, width, 90).lineBetween(0, height - 110, width, height - 110);
-    const heli = scene.add.container(width / 2, height * 0.83);
-    const rotor = scene.add.image(4, -34, 'rotor');
-    heli.add([scene.add.image(0, 0, 'heli'), rotor]).setScale(1.4);
-    scene.tweens.add({ targets: rotor, scaleX: 0.15, duration: 60, yoyo: true, repeat: -1 });
-    scene.tweens.add({ targets: heli, y: heli.y - 24, angle: -4, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    scene.add.image(width * 0.12, 90, 'rockdown').setOrigin(0.5, 0.1).setScale(0.7);
-    scene.add.image(width * 0.88, height - 110, 'rock').setOrigin(0.5, 0.9).setScale(0.7);
-  },
+  // the live backdrop: a bot flies the real helicopter through the real cave (demo.ts)
+  menuDecor: attractCave,
+  // a lantern-lit mine: bolted plates with hazard stripes, a timber frame, the rock-slab how-to (theme.ts)
+  menuTheme: CAVE_THEME,
+  // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
+  keyHelp: [
+    { keys: ['Space', 'Up', 'W'], label: 'kh_climb' },
+    { keys: ['Esc', 'P'], label: 'kh_pause' },
+  ],
   scenes: [PlayScene],
   strings: {
-    tr: { hold: 'YÜKSELMEK İÇİN BASILI TUT', zone: 'BÖLGE', zoneN: 'BÖLGE {n}' },
-    en: { hold: 'HOLD TO FLY UP', zone: 'ZONE', zoneN: 'ZONE {n}' },
+    tr: { hold: 'YÜKSELMEK İÇİN BASILI TUT', zone: 'BÖLGE', zoneN: 'BÖLGE {n}', kh_climb: 'Basılı tut: yüksel' },
+    en: { hold: 'HOLD TO FLY UP', zone: 'ZONE', zoneN: 'ZONE {n}', kh_climb: 'Hold to climb' },
   },
 });

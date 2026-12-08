@@ -1660,7 +1660,7 @@ export const ARCADE_GAMES: SeedGame[] = [
     tags: ['tank', 'arena', 'retro'],
     orientation: 'landscape',
     input: ['touch', 'keyboard', 'mouse'],
-    version: '1.1.1',
+    version: '1.2.0',
   }),
   arcadeGame({
     slug: 'tappy-plane',

@@ -1,49 +1,12 @@
 import Phaser from 'phaser';
-import { ArcadeScene, burst, shake, flash, popup, t, txt, hudChip, HudChip, touchIconTexture, TOUCH_REST_ALPHA } from '@core';
-import { THEMES, makeBackdrop, makeButton, makeFx, makeGlass, makeRim, makeWell } from './art';
+import { ArcadeScene, burst, shake, flash, popup, t, txt, hudChip, HudChip, TouchFace, showKeyHelp } from '@core';
+import { THEMES, makeGlass } from './art';
+import {
+  W, H, HIDDEN, CELL, BX, BY, ADD, PIECES, SHAPES, COLORS_FX, WellView, emptyGrid, fits, srsRotate, fullRows, type Active,
+} from './board';
 
-const W = 10, H = 22, HIDDEN = 2;            // 20 visible rows + 2 spawn rows
-const CELL = 46, BX = 24, BY = 100 - HIDDEN * CELL;
 const PANEL_X = 602;
-const ADD = Phaser.BlendModes.ADD;
-const TOP = BY + HIDDEN * CELL;                // top edge of the visible well
 
-interface PieceDef { name: string; tex: string; tint?: number; box: number; cells: Array<[number, number]> }
-export const PIECES: PieceDef[] = [
-  { name: 'I', tex: 'sq-blue', box: 4, cells: [[0, 1], [1, 1], [2, 1], [3, 1]] },
-  { name: 'J', tex: 'sq-grey', tint: 0x4f6bff, box: 3, cells: [[0, 0], [0, 1], [1, 1], [2, 1]] },
-  { name: 'L', tex: 'sq-grey', tint: 0xff9a2e, box: 3, cells: [[2, 0], [0, 1], [1, 1], [2, 1]] },
-  { name: 'O', tex: 'sq-yellow', box: 4, cells: [[1, 0], [2, 0], [1, 1], [2, 1]] },
-  { name: 'S', tex: 'sq-green', box: 3, cells: [[1, 0], [2, 0], [0, 1], [1, 1]] },
-  { name: 'T', tex: 'sq-purple', box: 3, cells: [[1, 0], [0, 1], [1, 1], [2, 1]] },
-  { name: 'Z', tex: 'sq-red', box: 3, cells: [[0, 0], [1, 0], [1, 1], [2, 1]] },
-];
-const COLORS_FX = [0x3ec8ff, 0x4f6bff, 0xff9a2e, 0xffd23f, 0x5dff7a, 0xb36bff, 0xff4040];
-
-/** SHAPES[piece][rotation] = cell list, rotated clockwise inside the piece box. */
-export const SHAPES: Array<Array<Array<[number, number]>>> = PIECES.map((p) => {
-  const rots: Array<Array<[number, number]>> = [p.cells];
-  for (let r = 1; r < 4; r++) {
-    rots.push(p.name === 'O' ? p.cells : rots[r - 1].map(([x, y]) => [p.box - 1 - y, x] as [number, number]));
-  }
-  return rots;
-});
-
-// SRS wall kicks (x right, y up) — converted to y-down when applied.
-const KICKS: Record<string, Array<[number, number]>> = {
-  '01': [[0, 0], [-1, 0], [-1, 1], [0, -2], [-1, -2]], '10': [[0, 0], [1, 0], [1, -1], [0, 2], [1, 2]],
-  '12': [[0, 0], [1, 0], [1, -1], [0, 2], [1, 2]], '21': [[0, 0], [-1, 0], [-1, 1], [0, -2], [-1, -2]],
-  '23': [[0, 0], [1, 0], [1, 1], [0, -2], [1, -2]], '32': [[0, 0], [-1, 0], [-1, -1], [0, 2], [-1, 2]],
-  '30': [[0, 0], [-1, 0], [-1, -1], [0, 2], [-1, 2]], '03': [[0, 0], [1, 0], [1, 1], [0, -2], [1, -2]],
-};
-const KICKS_I: Record<string, Array<[number, number]>> = {
-  '01': [[0, 0], [-2, 0], [1, 0], [-2, -1], [1, 2]], '10': [[0, 0], [2, 0], [-1, 0], [2, 1], [-1, -2]],
-  '12': [[0, 0], [-1, 0], [2, 0], [-1, 2], [2, -1]], '21': [[0, 0], [1, 0], [-2, 0], [1, -2], [-2, 1]],
-  '23': [[0, 0], [2, 0], [-1, 0], [2, 1], [-1, -2]], '32': [[0, 0], [-2, 0], [1, 0], [-2, -1], [1, 2]],
-  '30': [[0, 0], [1, 0], [-2, 0], [1, -2], [-2, 1]], '03': [[0, 0], [-1, 0], [2, 0], [-1, 2], [2, -1]],
-};
-
-interface Active { p: number; rot: number; x: number; y: number }
 type Phase = 'play' | 'clearing' | 'spawn';
 type Act = 'left' | 'right' | 'down';
 
@@ -74,13 +37,10 @@ export class PlayScene extends ArcadeScene {
   private linesChip!: HudChip;
   private drag: { x: number; y: number; t: number; mx: number; my: number; moved: boolean } | null = null;
   private keys: Record<string, Phaser.Input.Keyboard.Key> = {};
-  private bg!: Phaser.GameObjects.Image;
-  private rim!: Phaser.GameObjects.Image;
-  private theme = 0;
-  private lanes: Phaser.GameObjects.Image[] = [];
-  private glows: Phaser.GameObjects.Image[] = [];
-  private ghostLine!: Phaser.GameObjects.Graphics;
+  /** The well, the stack and the falling piece (board.ts, shared with the menu's live backdrop). */
+  private view!: WellView;
   private dangerGlow!: Phaser.GameObjects.Image;
+  private faces: TouchFace[] = [];
 
   createGame(): void {
     this.grid = []; this.cells = []; this.pieceImgs = []; this.ghostImgs = []; this.nextImgs = []; this.holdImgs = [];
@@ -91,24 +51,11 @@ export class PlayScene extends ArcadeScene {
     this.held = { left: null, right: null, down: null };
     this.touchHeld = { left: false, right: false, down: false };
 
-    makeFx(this);
-    this.theme = 0; this.lanes = []; this.glows = [];
-    this.bg = this.add.image(0, 0, makeBackdrop(this, 0)).setOrigin(0).setDepth(-10);
-    this.drawFrame();
-    for (let y = 0; y < H; y++) {
-      this.grid.push(new Array(W).fill(-1));
-      const row: Phaser.GameObjects.Image[] = [];
-      for (let x = 0; x < W; x++) row.push(this.add.image(this.px(x), this.py(y), 'sq-red').setDisplaySize(CELL - 2, CELL - 2).setVisible(false).setDepth(2));
-      this.cells.push(row);
-    }
-    for (let i = 0; i < 4; i++) {
-      this.lanes.push(this.add.image(0, 0, 'bd-lane').setOrigin(0.5, 0).setBlendMode(ADD).setAlpha(0.1).setDepth(0.5).setVisible(false));
-      this.ghostImgs.push(this.add.image(0, 0, 'sq-grey').setDisplaySize(CELL - 2, CELL - 2).setAlpha(0.14).setDepth(1));
-      this.glows.push(this.add.image(0, 0, 'bd-glow').setBlendMode(ADD).setDisplaySize(CELL * 2.1, CELL * 2.1).setAlpha(0.3).setDepth(2.5).setVisible(false));
-      this.pieceImgs.push(this.add.image(0, 0, 'sq-grey').setDisplaySize(CELL - 2, CELL - 2).setDepth(3));
-    }
-    this.ghostLine = this.add.graphics().setDepth(1.5);
-    this.dangerGlow = this.add.image(BX + (W * CELL) / 2, TOP, 'bd-danger').setOrigin(0.5, 0).setDisplaySize(W * CELL, 240).setBlendMode(ADD).setAlpha(0).setDepth(0.6);
+    this.view = new WellView(this);
+    this.grid = emptyGrid();
+    this.cells = this.view.cells;
+    this.pieceImgs = this.view.pieceImgs;
+    this.dangerGlow = this.view.dangerGlow;
     for (let i = 0; i < 12; i++) this.nextImgs.push(this.add.image(0, 0, 'sq-grey').setDepth(3).setVisible(false));
     for (let i = 0; i < 4; i++) this.holdImgs.push(this.add.image(0, 0, 'sq-grey').setDepth(3).setVisible(false));
 
@@ -119,30 +66,14 @@ export class PlayScene extends ArcadeScene {
     for (let i = 0; i < 4; i++) this.queue.push(this.fromBag());
     this.updateHud();
     this.spawn();
+    // the keyboard controls, once per desktop browser, under the well (no touch buttons there)
+    showKeyHelp(this, { bottom: 40 });
   }
 
   // ---------- layout ----------
 
-  private px(x: number): number { return BX + x * CELL + CELL / 2; }
-  private py(y: number): number { return BY + y * CELL + CELL / 2; }
-
-  private drawFrame(): void {
-    const w = W * CELL + 20, h = (H - HIDDEN) * CELL + 20;
-    this.add.image(BX - 10, TOP - 10, makeWell(this, W, H - HIDDEN, CELL)).setOrigin(0).setDepth(-1);
-    this.rim = this.add.image(BX - 32, TOP - 32, makeRim(this, 'bd-rim', w, h)).setOrigin(0).setDepth(4).setTint(THEMES[0].rim);
-  }
-
-  /** Every level moves the backdrop and the rim to the next colour theme. */
-  private applyTheme(i: number): void {
-    const k = i % THEMES.length;
-    if (k === this.theme) return;
-    this.theme = k;
-    const old = this.add.image(0, 0, this.bg.texture.key).setOrigin(0).setDepth(-9.5);
-    this.bg.setTexture(makeBackdrop(this, k));
-    this.tweens.add({ targets: old, alpha: 0, duration: 900, onComplete: () => old.destroy() });
-    this.rim.setTint(THEMES[k].rim);
-    this.tweens.add({ targets: this.rim, alpha: { from: 0.2, to: 1 }, duration: 500, ease: 'Quad.easeOut' });
-  }
+  private px(x: number): number { return this.view.px(x); }
+  private py(y: number): number { return this.view.py(y); }
 
   private buildPanel(): void {
     const box = (y: number, h: number) => this.add.image(PANEL_X, y + h / 2, makeGlass(this, 192, h)).setDepth(-0.5);
@@ -156,49 +87,42 @@ export class PlayScene extends ArcadeScene {
     this.linesChip = hudChip(this, PANEL_X, 730, { align: 'center', label: t('lines'), text: '0', size: 24, minWidth: 192, height: 56, accent: 0x5dff7a });
   }
 
+  /**
+   * Six round touch faces under the well (touch devices only; a keyboard plays without them): left,
+   * right and soft drop (held, with auto-repeat), hold (the house swap icon), hard drop and rotate.
+   * The soft drop is the house arrow turned down, the rotation the house round arrow.
+   */
   private buildButtons(): void {
-    const y = 1150, w = 108, h = 128, gap = 8;
-    const specs: Array<{ icon: string; color: number; down?: () => void; act?: Act }> = [
-      { icon: 'left', color: 0x3ee6ff, act: 'left' },
-      { icon: 'right', color: 0x3ee6ff, act: 'right' },
-      { icon: 'down', color: 0x5dff7a, act: 'down' },
-      { icon: 'hold', color: 0xff4fa3, down: () => this.hold() },
-      { icon: 'drop', color: 0xffd23f, down: () => this.hardDrop() },
-      { icon: 'rot', color: 0xec3013, down: () => this.rotate(1) },
+    this.faces = [];
+    if (!this.sys.game.device.input.touch) return;
+    const y = 1150, r = 52, step = 116;
+    const specs: Array<{ icon: 'left' | 'right' | 'swap' | 'drop' | 'recover'; color?: number; turn?: number; down?: () => void; act?: Act }> = [
+      { icon: 'left', act: 'left' },
+      { icon: 'right', act: 'right' },
+      { icon: 'right', turn: 90, color: 0x2f9e7a, act: 'down' },
+      { icon: 'swap', down: () => this.hold() },
+      { icon: 'drop', down: () => this.hardDrop() },
+      { icon: 'recover', color: 0xd8662a, down: () => this.rotate(1) },
     ];
-    const x0 = (720 - (specs.length * w + (specs.length - 1) * gap)) / 2 + w / 2;
+    const x0 = 360 - ((specs.length - 1) * step) / 2;
     specs.forEach((s, i) => {
-      const x = x0 + i * (w + gap);
-      const css = '#' + s.color.toString(16).padStart(6, '0');
-      const bg = this.add.image(x, y + 3, makeButton(this, 'bd-btn-' + css, w, h, css)).setInteractive();
-      const lit = this.add.image(x, y, 'bd-glow').setBlendMode(ADD).setTint(s.color).setDisplaySize(w * 1.4, h * 1.2).setAlpha(0);
-      const ic = this.add.graphics({ x, y });
-      ic.fillStyle(0xffffff, 0.9).lineStyle(7, 0xffffff, 0.9);
-      if (s.icon === 'left') ic.fillTriangle(-22, 0, 16, -24, 16, 24);
-      if (s.icon === 'right') ic.fillTriangle(22, 0, -16, -24, -16, 24);
-      if (s.icon === 'down') ic.fillTriangle(0, 22, -24, -16, 24, -16);
-      if (s.icon === 'drop') { ic.fillTriangle(0, 14, -24, -20, 24, -20); ic.fillRect(-24, 20, 48, 7); }
-      if (s.icon === 'rot') { ic.beginPath(); ic.arc(0, 2, 20, Phaser.Math.DegToRad(-60), Phaser.Math.DegToRad(220)); ic.strokePath(); ic.fillTriangle(6, -30, 24, -16, 4, -6); }
-      // HOLD swaps the falling piece with the stored one: the house swap icon, not a word
-      const glyph = s.icon === 'hold' ? this.add.image(x, y, touchIconTexture(this, 'swap', 72)) : null;
-      // like every house touch button: 70% opaque at rest, solid while held
-      const face = glyph ? [bg, ic, glyph] : [bg, ic];
-      for (const o of face) o.setAlpha(TOUCH_REST_ALPHA);
+      const x = x0 + i * step;
+      const face = new TouchFace(this, x, y, { icon: s.icon, color: s.color, radius: r, depth: 20 });
+      if (s.turn) face.root.setAngle(s.turn);
+      this.faces.push(face);
+      // a generous tap area: the whole column under the well
+      const hit = this.add.zone(x, y, step - 4, 150).setInteractive();
       const press = () => {
-        lit.setAlpha(0.45); bg.setScale(0.95);
-        for (const o of face) o.setAlpha(1);
-        this.tweens.add({ targets: glyph ? [ic, glyph] : ic, scale: 0.85, duration: 60, yoyo: true });
+        face.setHeld(true);
         if (s.act) { this.touchHeld[s.act] = true; this.held[s.act] = null; } else s.down?.();
       };
       const release = () => {
-        bg.setScale(1);
-        for (const o of face) o.setAlpha(TOUCH_REST_ALPHA);
-        this.tweens.add({ targets: lit, alpha: 0, duration: 160 });
+        face.setHeld(false);
         if (s.act) this.touchHeld[s.act] = false;
       };
-      bg.on('pointerdown', press);
-      bg.on('pointerup', release);
-      bg.on('pointerout', release);
+      hit.on('pointerdown', press);
+      hit.on('pointerup', release);
+      hit.on('pointerout', release);
     });
   }
 
@@ -255,12 +179,7 @@ export class PlayScene extends ArcadeScene {
   }
 
   private fits(p: number, rot: number, x: number, y: number): boolean {
-    for (const [cx, cy] of SHAPES[p][rot]) {
-      const gx = x + cx, gy = y + cy;
-      if (gx < 0 || gx >= W || gy >= H) return false;
-      if (gy >= 0 && this.grid[gy][gx] >= 0) return false;
-    }
-    return true;
+    return fits(this.grid, p, rot, x, y);
   }
 
   private spawn(p?: number): void {
@@ -306,16 +225,11 @@ export class PlayScene extends ArcadeScene {
     const a = this.active;
     if (!a || this.phase !== 'play' || this.isOver) return;
     if (PIECES[a.p].name === 'O') { this.sfx('rotate', { volume: 0.25 }); return; }
-    const to = (a.rot + dir + 4) % 4;
-    const table = PIECES[a.p].name === 'I' ? KICKS_I : KICKS;
-    for (const [kx, ky] of table[`${a.rot}${to}`]) {
-      if (this.fits(a.p, to, a.x + kx, a.y - ky)) {
-        a.x += kx; a.y -= ky; a.rot = to;
-        this.touchLock();
-        this.sfx('rotate', { volume: 0.35 });
-        this.render();
-        return;
-      }
+    if (srsRotate(this.grid, a, dir)) {
+      this.touchLock();
+      this.sfx('rotate', { volume: 0.35 });
+      this.render();
+      return;
     }
     this.sfx('bad', { volume: 0.25 });
   }
@@ -391,32 +305,13 @@ export class PlayScene extends ArcadeScene {
     }
     if (above) { this.gameOver(); return; }
 
-    const full: number[] = [];
-    for (let y = 0; y < H; y++) if (this.grid[y].every((c) => c >= 0)) full.push(y);
+    const full = fullRows(this.grid);
     if (full.length) {
       this.clearRows = full;
       this.phase = 'clearing';
       this.phaseT = 0.28;
       const quad = full.length === 4;
-      for (const y of full) {
-        const beam = this.add.image(BX + (W * CELL) / 2, this.py(y), 'bd-beam').setBlendMode(ADD).setTint(quad ? 0xffd23f : 0xffffff)
-          .setDisplaySize(W * CELL + 60, CELL * 1.6).setDepth(6).setScale(0.2, 1);
-        const sx = (W * CELL + 60) / 256;
-        this.tweens.add({ targets: beam, scaleX: sx, duration: 120, ease: 'Quad.easeOut' });
-        this.tweens.add({ targets: beam, alpha: 0, scaleY: 0.05, delay: 140, duration: 220, onComplete: () => beam.destroy() });
-        for (let x = 0; x < W; x++) {
-          const im = this.cells[y][x];
-          const p = this.grid[y][x];
-          im.setTintFill(0xffffff);
-          this.tweens.add({ targets: im, scaleX: 0, duration: 260, delay: Math.abs(x - 4.5) * 14, ease: 'Back.easeIn' });
-          // a shard of the block tumbles away
-          const sh = this.add.image(this.px(x), this.py(y), 'bd-shard').setTint(COLORS_FX[p] ?? 0xffffff).setDepth(7).setScale(1.2);
-          const dir = x < 4.5 ? -1 : 1;
-          this.tweens.add({ targets: sh, x: sh.x + dir * Phaser.Math.Between(20, 90), duration: 600, ease: 'Quad.easeOut' });
-          this.tweens.add({ targets: sh, y: sh.y + Phaser.Math.Between(120, 260), angle: dir * Phaser.Math.Between(90, 360), duration: 600, ease: 'Back.easeIn' });
-          this.tweens.add({ targets: sh, alpha: 0, delay: 320, duration: 280, onComplete: () => sh.destroy() });
-        }
-      }
+      for (const y of full) this.view.clearRowFx(y, this.grid, quad);
       this.scoreLines(full);
     } else {
       this.combo = -1;
@@ -469,7 +364,7 @@ export class PlayScene extends ArcadeScene {
         this.sfx('levelup', { volume: 0.65 });
         flash(this, THEMES[(this.level - 1) % THEMES.length].rim, 200);
         popup(this, BX + W * CELL / 2, 520, t('levelUp'), '#ff4fa3', 30);
-        this.applyTheme(this.level - 1);
+        this.view.applyTheme(this.level - 1);
       });
     }
     this.updateHud();
@@ -482,19 +377,8 @@ export class PlayScene extends ArcadeScene {
     while (kept.length < H) kept.unshift(new Array(W).fill(-1));
     this.grid = kept;
     this.clearRows = [];
-    this.cells.forEach((row, y) => row.forEach((im) => { this.tweens.killTweensOf(im); im.setScale((CELL - 2) / 32).setY(this.py(y)); }));
-    this.renderBoard();
     // the stack above the cleared rows drops into place
-    for (let old = 0; old < H; old++) {
-      if (rows.has(old)) continue;
-      const k = cleared.filter((r) => r > old).length;
-      if (!k) continue;
-      for (const im of this.cells[old + k]) {
-        if (!im.visible) continue;
-        im.setY(this.py(old));
-        this.tweens.add({ targets: im, y: this.py(old + k), duration: 110 + k * 35, ease: 'Bounce.easeOut' });
-      }
-    }
+    this.view.collapseFx(this.grid, cleared);
     this.checkDanger();
   }
 
@@ -522,56 +406,15 @@ export class PlayScene extends ArcadeScene {
   // ---------- rendering ----------
 
   private styleCell(im: Phaser.GameObjects.Image, p: number): void {
-    const d = PIECES[p];
-    im.setTexture(d.tex).setDisplaySize(CELL - 2, CELL - 2);
-    if (d.tint) im.setTint(d.tint); else im.clearTint();
+    this.view.styleCell(im, p);
   }
 
   private renderBoard(): void {
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const p = this.grid[y][x], im = this.cells[y][x];
-      if (p < 0 || y < HIDDEN) { im.setVisible(false); continue; }
-      im.setVisible(true);
-      this.styleCell(im, p);
-    }
+    this.view.renderBoard(this.grid);
   }
 
   private render(): void {
-    const a = this.active;
-    this.ghostLine.clear();
-    if (!a) {
-      for (const im of [...this.pieceImgs, ...this.ghostImgs, ...this.lanes, ...this.glows]) im.setVisible(false);
-      return;
-    }
-    let gy = a.y;
-    while (this.fits(a.p, a.rot, a.x, gy + 1)) gy++;
-    const col = COLORS_FX[a.p];
-    // a lane of light from the piece down to where it will land
-    const cols = new Map<number, [number, number]>();
-    for (const [cx, cy] of SHAPES[a.p][a.rot]) {
-      const x = a.x + cx, prev = cols.get(x);
-      cols.set(x, [Math.min(prev?.[0] ?? 99, a.y + cy), Math.max(prev?.[1] ?? -1, gy + cy)]);
-    }
-    let li = 0;
-    for (const [x, [y0, y1]] of cols) {
-      const top = Math.max(TOP, this.py(y0) - CELL / 2);
-      const h = this.py(y1) + CELL / 2 - top;
-      const lane = this.lanes[li++];
-      lane.setPosition(this.px(x), top).setDisplaySize(CELL - 4, Math.max(1, h)).setTint(col).setVisible(h > 0);
-    }
-    for (; li < this.lanes.length; li++) this.lanes[li].setVisible(false);
-    this.ghostLine.lineStyle(3, col, 0.85);
-    SHAPES[a.p][a.rot].forEach(([cx, cy], i) => {
-      const im = this.pieceImgs[i];
-      this.styleCell(im, a.p);
-      im.setPosition(this.px(a.x + cx), this.py(a.y + cy)).setVisible(a.y + cy >= HIDDEN);
-      this.glows[i].setPosition(im.x, im.y).setTint(col).setVisible(im.visible);
-      const gh = this.ghostImgs[i];
-      this.styleCell(gh, a.p);
-      const showGhost = gy + cy >= HIDDEN && gy !== a.y;
-      gh.setPosition(this.px(a.x + cx), this.py(gy + cy)).setVisible(showGhost);
-      if (showGhost) this.ghostLine.strokeRoundedRect(gh.x - CELL / 2 + 4, gh.y - CELL / 2 + 4, CELL - 8, CELL - 8, 7);
-    });
+    this.view.render(this.grid, this.active);
   }
 
   private drawMini(imgs: Phaser.GameObjects.Image[], p: number, cx: number, cy: number, size: number): void {

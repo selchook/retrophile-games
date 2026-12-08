@@ -31,8 +31,8 @@
       "tr": "Kuyunun altındaki altı düğmeyi ya da tahtadaki hareketleri kullan: yana sürükle kaydır, aşağı sürükle indir, dokun döndür, aşağı hızlıca kaydır bırak, yukarı kaydır sakla."
     },
     "mouse": {
-      "en": "Click the buttons, or drag and click on the board as you would with a finger.",
-      "tr": "Düğmelere tıkla ya da tahtada parmakla oynar gibi sürükle ve tıkla."
+      "en": "Drag on the board as with a finger: sideways moves, down soft-drops, a click rotates, a flick down hard-drops, a flick up holds. Clicking the HOLD box also holds.",
+      "tr": "Tahtada parmakla oynar gibi sürükle: yana sürükle kaydır, aşağı sürükle indir, tıkla döndür, aşağı hızlıca çek bırak, yukarı çek sakla. SAKLA kutusuna tıklamak da saklar."
     },
     "gamepad": {
       "en": "D-pad or left stick moves (↑ rotates, ↓ soft-drops). A hard-drops, B rotates clockwise, LB or RT the other way, clicking the left stick holds, Start pauses.",

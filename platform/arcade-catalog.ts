@@ -247,7 +247,7 @@ export const ARCADE_GAMES: SeedGame[] = [
     tags: ['bomb', 'maze', 'retro'],
     orientation: 'portrait',
     input: ['touch', 'keyboard', 'mouse'],
-    version: '1.0.1',
+    version: '1.1.0',
     addedAt: '2026-10-29',
   }),
   arcadeGame({
@@ -1663,7 +1663,7 @@ export const ARCADE_GAMES: SeedGame[] = [
     tags: ['tank', 'arena', 'retro'],
     orientation: 'landscape',
     input: ['touch', 'keyboard', 'mouse'],
-    version: '1.1.1',
+    version: '1.2.0',
   }),
   arcadeGame({
     slug: 'tappy-plane',
@@ -1706,7 +1706,7 @@ export const ARCADE_GAMES: SeedGame[] = [
     tags: ['multiplayer', 'tito', 'tank', 'retro'],
     orientation: 'landscape',
     input: ['touch', 'keyboard', 'mouse'],
-    version: '1.1.2',
+    version: '1.2.0',
     addedAt: '2026-11-05',
     multiplayer: true,
   }),
@@ -1923,6 +1923,6 @@ export const ARCADE_GAMES: SeedGame[] = [
     tags: ['zombie', 'survivor', 'retro'],
     orientation: 'landscape',
     input: ['touch', 'keyboard', 'mouse'],
-    version: '1.1.2',
+    version: '1.2.0',
   }),
 ];

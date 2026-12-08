@@ -231,6 +231,25 @@ function iconHtml(m, play) {
 // The picks below were chosen by eye on the November 2026 run (frames without a round-start,
 // "wrong" or game-over banner); check them when the cards are regenerated.
 const CARD = {
+  // Bomb Maze's cards show blasts: once the bots are loose the stage sets off a bomb (range 3) on
+  // a free cell away from every bomber every quarter second, so every frame catches flame crosses
+  // and breaking crates.
+  'bomb-maze': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      await wait(1400);
+      const tick = setInterval(() => {
+        if (p.isOver || !p.scene.isActive()) return clearInterval(tick);
+        for (let k = 0; k < 40; k++) {
+          const x = 1 + Math.floor(Math.random() * 11), y = 1 + Math.floor(Math.random() * 13), i = y * 13 + x;
+          if (p.grid[i] || p.bombAt[i] || p.actors.some((a) => a.alive && Math.abs(x - a.cx) + Math.abs(y - a.cy) < 4)) continue;
+          const who = { player: false, cx: x, cy: y, moving: false, placed: 0, maxBombs: 9, alive: true, range: 3 };
+          if (p.dropBomb(who)) { p.bombs[p.bombs.length - 1].t = 0.3; break; }
+        }
+      }, 260);
+    }`,
+  },
   // a 3D tip-off that runs slowly in software WebGL: wait for the ball to be in play
   'blacktop-kings': { wait: 30000 },
   // Air Hockey's card shows a live rally: the default capture caught the serve (a still puck) or

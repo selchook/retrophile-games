@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { rng } from '@core';
 import { BankedShip } from './BankedShip';
+import { FW } from './frame';
 
 // The playfield of Alien Invaders, shared by the Play scene and the menu's attract-mode demo
 // (demo.ts): the fleet's grid and sprites, the bunkers' cells and drawing, the star field, the
@@ -32,7 +33,7 @@ export function bunkerCells(): Uint8Array {
 
 /** The four bunkers in their row, each drawn on its own graphics at `depth`. */
 export function buildBunkers(scene: Phaser.Scene, depth: number): Bunker[] {
-  const { width } = scene.scale;
+  const width = FW;   // the field's own width in both orientations (frame.ts)
   const out: Bunker[] = [];
   for (let i = 0; i < 4; i++) {
     const cx = width * (0.15 + i * 0.233);
@@ -53,7 +54,7 @@ export function drawBunker(b: Bunker): void {
 
 /** Night sky: 70 stars, every fifth one twinkling, above the ground line. */
 export function addStarfield(scene: Phaser.Scene, depth: number): void {
-  const { width } = scene.scale;
+  const width = FW;
   for (let i = 0; i < 70; i++) {
     const s = scene.add.image(rng.int(0, width), rng.int(0, GROUND_Y), 'star').setScale(0.06 + Math.random() * 0.18).setAlpha(0.2 + Math.random() * 0.45).setDepth(depth);
     if (i % 5 === 0) scene.tweens.add({ targets: s, alpha: 0.05, duration: rng.int(500, 1500), yoyo: true, repeat: -1 });
@@ -62,7 +63,7 @@ export function addStarfield(scene: Phaser.Scene, depth: number): void {
 
 /** The green ground line under the ship. */
 export function addGround(scene: Phaser.Scene, depth: number): void {
-  scene.add.rectangle(0, GROUND_Y, scene.scale.width, 4, BUNKER_GREEN).setOrigin(0).setAlpha(0.8).setDepth(depth);
+  scene.add.rectangle(0, GROUND_Y, FW, 4, BUNKER_GREEN).setOrigin(0).setAlpha(0.8).setDepth(depth);
 }
 
 /** The player's laser base: the green Kenney ship that banks as it slides, with its engine flames. */

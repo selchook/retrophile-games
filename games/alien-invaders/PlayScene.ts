@@ -1,10 +1,12 @@
 import Phaser from 'phaser';
-import { ArcadeScene, Controls, burst, shake, flash, popup, txt, t, rng, isEasy, showKeyHelp } from '@core';
+import { ArcadeScene, Controls, burst, shake, popup, txt, t, rng, isEasy, showKeyHelp, hudChip, HUD_MARGIN, HUD_ROW2_Y, type HudChip } from '@core';
 import { BankedShip } from './BankedShip';
 import {
   COLS, ROWS, SPX, SPY, ROW_KEYS, ROW_PTS, ROW_TINT, CELL, BW, BH, PLAYER_Y, BUNKER_Y, GROUND_Y, MARCH_RATES,
   type Bunker, addGround, addStarfield, buildBunkers, drawBunker, makeShip,
 } from './field';
+import { FW, FH, FieldFrame, fieldFlash, sidePanels } from './frame';
+import { paintSides, panelLayout } from './sides';
 
 type Img = Phaser.GameObjects.Image;
 
@@ -43,10 +45,17 @@ export class PlayScene extends ArcadeScene {
   private note = 0;
   private dead = false;
   private clearing = false;
+  /** Landscape: the field framed in the middle, the HUD and the score table beside it (frame.ts). */
+  private view!: FieldFrame;
+  private levelChip: HudChip | null = null;
+  private tableTexts: Phaser.GameObjects.Text[] = [];
   tune = TUNING.normal;
 
   createGame(): void {
-    const { width } = this.scale;
+    // the field keeps its 720 × 1280 world in both orientations; landscape frames it (frame.ts)
+    const width = FW;
+    this.view = new FieldFrame(this);
+    this.levelChip = null; this.tableTexts = [];
     this.aliens = []; this.shots = []; this.bombs = []; this.bunkers = []; this.ufo = null;
     this.tune = isEasy() ? TUNING.easy : TUNING.normal;
     this.lives = this.tune.lives; this.level = 0; this.frozen = 0; this.invuln = 0; this.note = 0; this.dead = false; this.clearing = false;
@@ -67,10 +76,43 @@ export class PlayScene extends ArcadeScene {
     addGround(this, 0);
     this.player = makeShip(this, width / 2, 10);
     // Touch: floating stick on the left half, A (fire) on the right. Keyboard: arrows + Space.
-    this.controls = new Controls(this, { joystick: true, buttons: ['A'], buttonIcons: { A: 'fire' } });
+    // (landscape: the fire button in the right panel, under the score table)
+    const land = this.view.land, L = land ? panelLayout(this.scale.width, this.scale.height, this.view.screen) : null;
+    this.controls = new Controls(this, { joystick: true, buttons: ['A'], buttonIcons: { A: 'fire' }, ...(L ? { buttonPos: { A: L.fire } } : {}) });
+    if (L) this.buildSides(L);
     this.updateLives();
     this.nextLevel();
-    showKeyHelp(this);
+    const rp = this.view.rightPanel;
+    showKeyHelp(this, land ? { x: rp.x + rp.w / 2, maxW: rp.w - 48, bottom: 30 } : {});
+  }
+
+  /**
+   * Landscape: the cabinet beside the field (sides.ts), the level chip under the score and the
+   * score advance table (the mystery UFO, then the three row colours at this level's points).
+   */
+  private buildSides(L: ReturnType<typeof panelLayout>): void {
+    const touch = this.controls.touchUi;
+    sidePanels(this, touch ? 'ai-sides-touch' : 'ai-sides-keys', this.view.screen, -1000, (c, w, h, f) => paintSides(c, w, h, f, touch ? 'touch' : 'keys'));
+    this.levelChip = hudChip(this, HUD_MARGIN, HUD_ROW2_Y, { label: t('level'), text: '1' });
+    const rows: [string, number][] = [['mystery', 0.55], [ROW_KEYS[0][0], 0.5], [ROW_KEYS[1][0], 0.5], [ROW_KEYS[3][0], 0.5]];
+    rows.forEach(([key, sc], i) => {
+      const y = L.rows[i];
+      this.add.image(L.iconX, y, key).setScale(sc).setScrollFactor(0).setDepth(-990);
+      this.tableTexts.push(txt(this, L.textX, y, '', { title: true, size: 24, color: i ? '#ffd23f' : '#ff4fa3' }).setOrigin(0, 0.5).setScrollFactor(0).setDepth(-990));
+    });
+  }
+
+  /** The level in the HUD (portrait: the core's flag chip; landscape: the chip and table beside the field). */
+  private showLevel(): void {
+    if (!this.levelChip) { this.hud.setLevel(this.level); return; }
+    this.levelChip.setText(this.level);
+    const mult = 1 + Math.floor((this.level - 1) / 3);
+    ['?', ROW_PTS[0] * mult, ROW_PTS[1] * mult, ROW_PTS[3] * mult].forEach((v, i) => this.tableTexts[i]?.setText(String(v)));
+  }
+
+  /** Pans by where it happens on the screen (landscape: through the field's frame). */
+  sfxAt(key: string, x: number, config?: Parameters<ArcadeScene['sfxAt']>[2]): void {
+    super.sfxAt(key, this.view ? this.view.screenX(x) : x, config);
   }
 
   /** How hard the current level plays (equals the level number in Normal). */
@@ -92,7 +134,7 @@ export class PlayScene extends ArcadeScene {
   private nextLevel(): void {
     this.level++;
     this.clearing = false;
-    this.hud.setLevel(this.level);
+    this.showLevel();
     for (const a of this.aliens) a.img.destroy();
     for (const b of this.bombs) b.img.destroy();
     this.aliens = []; this.bombs = [];
@@ -161,7 +203,7 @@ export class PlayScene extends ArcadeScene {
 
   // ---------- helpers ----------
   private banner(s: string, color: string): void {
-    const { width, height } = this.scale;
+    const width = FW, height = FH;
     const b = txt(this, width / 2, height * 0.55, s, { title: true, size: 38, color }).setDepth(7000).setScale(0.3);
     this.tweens.add({ targets: b, scale: 1, duration: 350, ease: 'Back.easeOut' });
     this.tweens.add({ targets: b, alpha: 0, delay: 1200, duration: 400, onComplete: () => b.destroy() });
@@ -196,11 +238,11 @@ export class PlayScene extends ArcadeScene {
 
   private levelClear(): void {
     this.clearing = true;
-    const { width, height } = this.scale;
+    const width = FW, height = FH;
     this.addScore(this.level * 250, width / 2, height * 0.45);
     this.banner(t('levelClear'), '#5dff7a');
     this.sfx('level', { volume: 0.75, exact: true });
-    flash(this, 0x5dff7a, 120);
+    fieldFlash(this, 0x5dff7a, 120);
     if (this.tune.lifeEvery && this.level % this.tune.lifeEvery === 0 && this.lives < 6) {
       this.lives++;
       this.updateLives();
@@ -217,7 +259,7 @@ export class PlayScene extends ArcadeScene {
     this.updateLives();
     burst(this, this.player.x, this.player.y, [0x5dff7a, 0xffd23f, 0xec3013, 0xffffff], 50, 380);
     shake(this, 0.02, 300);
-    flash(this, 0xec3013, 160);
+    fieldFlash(this, 0xec3013, 160);
     this.sfxAt(this.lives <= 0 ? 'death' : 'hurt', this.player.x, { volume: this.lives <= 0 ? 0.9 : 0.8 });
     if (this.lives <= 0) { this.player.setVisible(false); this.stopUfoLoop(); this.endGame({ delay: 1200 }); return; }
     this.dead = true;
@@ -229,7 +271,7 @@ export class PlayScene extends ArcadeScene {
       if (this.isOver) return;
       this.dead = false;
       this.invuln = 1.5;
-      this.player.setPosition(this.scale.width / 2, PLAYER_Y).setVisible(true);
+      this.player.setPosition(FW / 2, PLAYER_Y).setVisible(true);
       if (this.lives === 1) this.sfx('low', { volume: 0.45 });
     });
   }
@@ -241,7 +283,7 @@ export class PlayScene extends ArcadeScene {
     burst(this, this.player.x, this.player.y, [0xec3013, 0xffd23f], 60, 420);
     this.player.setVisible(false);
     shake(this, 0.03, 500);
-    flash(this, 0xec3013, 250);
+    fieldFlash(this, 0xec3013, 250);
     this.stopUfoLoop();
     this.sfxAt('death', this.player.x, { volume: 0.9 });
     this.endGame({ title: t('invaded'), delay: 1200 });
@@ -254,7 +296,7 @@ export class PlayScene extends ArcadeScene {
     for (const a of alive) { minX = Math.min(minX, a.col); maxX = Math.max(maxX, a.col); }
     const step = 12 + Math.min(6, this.lvl());
     const left = this.fx + minX * SPX - 26, right = this.fx + maxX * SPX + 26;
-    if ((this.dir > 0 && right + step > this.scale.width - 10) || (this.dir < 0 && left - step < 10)) {
+    if ((this.dir > 0 && right + step > FW - 10) || (this.dir < 0 && left - step < 10)) {
       this.fy += 28; this.dir *= -1;
     } else this.fx += this.dir * step;
     this.frame ^= 1;
@@ -295,7 +337,7 @@ export class PlayScene extends ArcadeScene {
   // ---------- loop ----------
   updateGame(_time: number, delta: number): void {
     const dt = delta / 1000;
-    const { width } = this.scale;
+    const width = FW;
     const c = this.controls;
     this.fireCd -= dt;
     this.invuln = Math.max(0, this.invuln - dt);

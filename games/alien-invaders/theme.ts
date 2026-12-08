@@ -10,15 +10,15 @@
 // canvas under the Ayvago intro; nothing here runs in play.
 import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
 
-const GREEN = 0x27a844, PHOSPHOR = 0x5dff7a, VIOLET = 0x3a2c7c, SPACE = 0x0c0a1e, GOLD = 0xffd23f;
-const ORANGE = 0xec7a2c, BLUE = 0x3e9ec4, ROWGREEN = 0x6fa35a, PINK = 0xff4fa3;
-const INK = '#06040f';
+export const GREEN = 0x27a844, PHOSPHOR = 0x5dff7a, VIOLET = 0x3a2c7c, SPACE = 0x0c0a1e, GOLD = 0xffd23f;
+export const ORANGE = 0xec7a2c, BLUE = 0x3e9ec4, ROWGREEN = 0x6fa35a, PINK = 0xff4fa3;
+export const INK = '#06040f';
 
-const rgba = (c: number, a = 1): string => `rgba(${(c >> 16) & 255},${(c >> 8) & 255},${c & 255},${a})`;
+export const rgba = (c: number, a = 1): string => `rgba(${(c >> 16) & 255},${(c >> 8) & 255},${c & 255},${a})`;
 
 // ------------------------------------------------------------------ pixel art
 
-const CRAB = [
+export const CRAB = [
   ['..k.....k..', '...k...k...', '..kkkkkkk..', '.kk.kkk.kk.', 'kkkkkkkkkkk', 'k.kkkkkkk.k', 'k.k.....k.k', '...kk.kk...'],
   ['..k.....k..', 'k..k...k..k', 'k.kkkkkkk.k', 'kkk.kkk.kkk', 'kkkkkkkkkkk', '.kkkkkkkkk.', '..k.....k..', '.k.......k.'],
 ];
@@ -26,16 +26,16 @@ const SQUID = [
   ['...kk...', '..kkkk..', '.kkkkkk.', 'kk.kk.kk', 'kkkkkkkk', '..k..k..', '.k.kk.k.', 'k.k..k.k'],
   ['...kk...', '..kkkk..', '.kkkkkk.', 'kk.kk.kk', 'kkkkkkkk', '.k.kk.k.', 'k......k', '.k....k.'],
 ];
-const UFO = ['.....kkkkkk.....', '...kkkkkkkkkk...', '..kkkkkkkkkkkk..', '.kk.kk.kk.kk.kk.', 'kkkkkkkkkkkkkkkk', '..kkk..kk..kkk..', '...k........k...'];
+export const UFO = ['.....kkkkkk.....', '...kkkkkkkkkk...', '..kkkkkkkkkkkk..', '.kk.kk.kk.kk.kk.', 'kkkkkkkkkkkkkkkk', '..kkk..kk..kkk..', '...k........k...'];
 
 /** Draws a pixel sprite (rows of 'k' and '.') with `p` px cells, its top-left at (x, y). */
-function sprite(c: CanvasRenderingContext2D, rows: string[], x: number, y: number, p: number, color: string): void {
+export function sprite(c: CanvasRenderingContext2D, rows: string[], x: number, y: number, p: number, color: string): void {
   c.fillStyle = color;
   rows.forEach((r, j) => [...r].forEach((ch, i) => { if (ch === 'k') c.fillRect(x + i * p, y + j * p, p, p); }));
 }
 
 /** The game's bunker (the same 15 x 10 cells, an arch underneath) with `p` px cells. */
-function bunker(c: CanvasRenderingContext2D, x: number, y: number, p: number, bite = false): void {
+export function bunker(c: CanvasRenderingContext2D, x: number, y: number, p: number, bite = false): void {
   const W = 15, H = 10;
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
     const corner = (j === 0 && (i < 3 || i > W - 4)) || (j === 1 && (i < 2 || i > W - 3)) || (j === 2 && (i < 1 || i > W - 2));
@@ -48,7 +48,7 @@ function bunker(c: CanvasRenderingContext2D, x: number, y: number, p: number, bi
 }
 
 /** A rectangle with stepped pixel corners of `k` px. */
-function chamfer(x: number, y: number, w: number, h: number, k: number): Path2D {
+export function chamfer(x: number, y: number, w: number, h: number, k: number): Path2D {
   const p = new Path2D(), s = k / 2;
   p.moveTo(x + k, y); p.lineTo(x + w - k, y); p.lineTo(x + w - k, y + s); p.lineTo(x + w - s, y + s); p.lineTo(x + w - s, y + k); p.lineTo(x + w, y + k);
   p.lineTo(x + w, y + h - k); p.lineTo(x + w - s, y + h - k); p.lineTo(x + w - s, y + h - s); p.lineTo(x + w - k, y + h - s); p.lineTo(x + w - k, y + h);
@@ -58,7 +58,7 @@ function chamfer(x: number, y: number, w: number, h: number, k: number): Path2D 
 }
 
 /** CRT scan lines over the current clip: a dark line every `gap` px. */
-function scanlines(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, gap: number, a: number): void {
+export function scanlines(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, gap: number, a: number): void {
   c.fillStyle = `rgba(0,0,0,${a})`;
   for (let yy = y + gap - 1; yy < y + h; yy += gap) c.fillRect(x, yy, w, 1);
 }
@@ -115,7 +115,7 @@ const cabinetPainter: SkinPainter = (c, kind, w, h, o) => {
 };
 
 /** The how-to card and the pause and result screens' card: a CRT screen in its cabinet bezel. */
-const crtCard: NotesPainter = (c, w, h) => {
+export const crtCard: NotesPainter = (c, w, h) => {
   c.fillStyle = 'rgba(0,0,0,0.55)'; c.fill(chamfer(6, 10, w, h, 18));
   c.fillStyle = INK; c.fill(chamfer(0, 0, w, h, 18));
   c.fillStyle = rgba(0x2a2152); c.fill(chamfer(4, 4, w - 8, h - 8, 16));
@@ -161,7 +161,7 @@ export function invaderEmblem(c: CanvasRenderingContext2D, size: number): void {
 }
 
 /** Round the screen: a marquee of marching pixel invaders in the fleet's row colours. */
-const MARQUEE: BorderStyle = {
+export const MARQUEE: BorderStyle = {
   thick: 24,
   inset: 6,
   edge(c, len, thick) {

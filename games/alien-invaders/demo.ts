@@ -4,6 +4,8 @@ import {
   COLS, ROWS, SPX, SPY, ROW_KEYS, ROW_TINT, CELL, BW, BH, PLAYER_Y, BUNKER_Y, GROUND_Y,
   type Bunker, addGround, addStarfield, buildBunkers, drawBunker, makeShip,
 } from './field';
+import { FW, menuFrame, sidePanels } from './frame';
+import { paintSides } from './sides';
 
 // The menu's live backdrop: an arcade cabinet's attract mode. A real fleet marches on the real
 // playfield (field.ts: the Play scene's sprites, bunkers, stars and ship, where it puts them), and
@@ -18,7 +20,11 @@ interface Alien { img: Img; row: number; col: number; alive: boolean }
 interface Bolt { img: Img; vy: number; seen?: boolean }
 
 export function invadersDemo(scene: Phaser.Scene): void {
-  const { width } = scene.scale;
+  // the field's own width; landscape frames it in the middle as in the Play scene (frame.ts), with
+  // the sky and the invader marquee beside it
+  const width = FW;
+  const view = menuFrame(scene);
+  if (view.land) sidePanels(scene, 'ai-sides-menu', view.screen, -60, (c, w, h, f) => paintSides(c, w, h, f, 'menu')).setData('screen', true);
   addStarfield(scene, D - 10);
   addGround(scene, D - 9);
   const ship = makeShip(scene, width / 2, D);

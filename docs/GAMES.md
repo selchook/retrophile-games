@@ -170,7 +170,7 @@ Columns: slug · EN title / TR title · concept · suggested assets (`public/ass
 | slug | title | concept | assets | o |
 |---|---|---|---|---|
 | brick-breaker | Brick Breaker / Tuğla Kırıcı | Breakout with designed levels, multi-hit bricks, power-ups (wide, multiball, slow) | puzzle2 (paddles, balls, tiles) | P |
-| neon-pong | Neon Pong / Neon Pong | vertical Pong vs adaptive AI, first to 7, ball speeds up, spin from paddle | puzzle2 paddles/balls | P |
+| neon-pong | Neon Pong / Neon Pong | vertical Pong vs adaptive AI, first to 7, ball speeds up, spin from paddle; a themed neon-table cabinet menu with two CPU paddles rallying behind it (1.2) | puzzle2 paddles/balls | P |
 | retro-snake | Retro Snake / Retro Yılan | grid snake, speed up, bonus fruit timer, walls mode; a themed green-phosphor cabinet menu with an attract-mode bot snake behind it, adaptive (the field lies on its side in landscape) (1.1) | onebit / micro-roguelike or drawn | A |
 | block-drop | Block Drop / Blok Düşür | Tetris-like: 7 pieces, hold, ghost, levels, line clears | puzzle (element squares) | P |
 | maze-muncher | Maze Muncher / Labirent Yiyici | Pac-Man-like maze, dots, power pellets, 4 ghosts with different AI; a themed maze-chase cabinet menu with an attract-mode bot playing behind it, adaptive (1.1) | micro-roguelike / drawn | A |

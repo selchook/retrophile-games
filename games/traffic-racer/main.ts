@@ -1,6 +1,9 @@
 import { launch, kenney, loadAudio, steeringOption, type GameMeta } from '@core';
 import meta from './game.json';
-import { PlayScene, makeRacerTextures, TRAFFIC } from './PlayScene';
+import { PlayScene } from './PlayScene';
+import { TRAFFIC } from './highway';
+import { attractRoad } from './demo';
+import { RACER_THEME } from './theme';
 import { warmText } from './fasttext';
 
 const RC = 'racing/png/';
@@ -38,25 +41,19 @@ launch({
   },
   menuDecor(scene) {
     warmText(scene, [[16, true], [18, true], [20, true], [22, true], [26, true], [28, true], [40, true], [44, true], [48, true], [56, true], [72, true], [24, false]]);
-    makeRacerTextures(scene);
-    const { width, height } = scene.scale;
-    // the highway runs under the whole menu, dimmed so the text stays readable
-    scene.add.tileSprite(0, 0, width, height, 'grass').setOrigin(0);
-    const roadL = width / 2 - 240;
-    scene.add.rectangle(roadL, 0, 480, height, 0x3a3d45).setOrigin(0);
-    const lines = scene.add.tileSprite(roadL, 0, 480, height, 'tr-lines').setOrigin(0);
-    scene.tweens.add({ targets: lines, tilePositionY: -1200, duration: 2400, repeat: -1 });
-    // traffic slips by under the dimming, the player's car weaves between it at the bottom
-    const lanes = [roadL + 60, roadL + 180, roadL + 300, roadL + 420];
-    const keys = ['car_blue_3', 'car_yellow_2', 'car_green_4', 'car_black_1', 'motorcycle_yellow'];
-    lanes.forEach((x, i) => {
-      const c = scene.add.image(x, -120, keys[i % keys.length]);
-      scene.tweens.add({ targets: c, y: height + 120, duration: 3200 + i * 700, delay: i * 900, repeat: -1, repeatDelay: 400 + i * 300 });
-    });
-    scene.add.rectangle(0, 0, width, height, 0x0b1408, 0.62).setOrigin(0);
-    const p = scene.add.image(lanes[1], height * 0.86, 'player');
-    scene.tweens.add({ targets: p, x: lanes[2], angle: 8, duration: 700, yoyo: true, repeat: -1, hold: 900, repeatDelay: 900, ease: 'Sine.easeInOut' });
+    // the live backdrop: a bot drives the real car down the real highway and its traffic (demo.ts)
+    attractRoad(scene);
   },
+  // the motorway: sign buttons, an asphalt switch track, hazard stripes and cones, the
+  // how-to on a blue information sign (theme.ts)
+  menuTheme: RACER_THEME,
+  // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
+  keyHelp: [
+    { keys: ['Left Right', 'A D'], label: 'kh_steer' },
+    { keys: ['Up W', 'Space'], label: 'kh_boost' },
+    { keys: ['Down S'], label: 'kh_brake' },
+    { keys: ['Esc', 'P'], label: 'kh_pause' },
+  ],
   difficulty: true,
   menuOption: steeringOption,
   scenes: [PlayScene],
@@ -64,10 +61,12 @@ launch({
     tr: {
       level: 'SEVİYE', near: 'KIL PAYI!', fuel: 'BENZİN', fuelUp: '+BENZİN', lowFuel: 'BENZİN AZ!', outOfFuel: 'BENZİN BİTTİ!', crash: 'KAZA!',
       kmh: 'KM/SA', km: 'KM', oil: 'YAĞ!', go: 'GAZLA!', boost: 'TURBO', brake: 'FREN', combo: 'KOMBO',
+      kh_steer: 'Direksiyon', kh_boost: 'Turbo', kh_brake: 'Fren',
     },
     en: {
       level: 'LEVEL', near: 'NEAR MISS!', fuel: 'FUEL', fuelUp: '+FUEL', lowFuel: 'LOW FUEL!', outOfFuel: 'OUT OF FUEL!', crash: 'CRASH!',
       kmh: 'KM/H', km: 'KM', oil: 'OIL!', go: 'GO!', boost: 'BOOST', brake: 'BRAKE', combo: 'COMBO',
+      kh_steer: 'Steer', kh_boost: 'Boost', kh_brake: 'Brake',
     },
   },
 });

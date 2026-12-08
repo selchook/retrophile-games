@@ -1,7 +1,9 @@
 import { launch, kenney, loadAudio, loadSfx, type GameMeta } from '@core';
 import meta from './game.json';
 import { PlayScene } from './PlayScene';
-import { loadCast, ACTOR_SCALE } from './cast';
+import { loadCast } from './cast';
+import { mazeDemo } from './demo';
+import { MAZE_THEME } from './theme';
 
 const PL = 'platformer/png/';
 const J = 'oga/junkala-sfx/';
@@ -27,24 +29,23 @@ launch({
     loadAudio(l, 'clear', J + 'general-sounds/fanfares/sfx-sounds-fanfare1');
     loadAudio(l, 'start', J + 'general-sounds/menu-sounds/sfx-menu-select3');
   },
-  menuDecor(scene) {
-    const { width, height } = scene.scale;
-    const y = height * 0.85;
-    for (let i = 0; i < 7; i++) scene.add.image(width / 2 + (i - 3) * 90, y + 40, i % 2 ? 'brick' : 'crate').setDisplaySize(84, 84);
-    // the player's character faces a bot across the bomb
-    const s = ACTOR_SCALE * 1.8;
-    scene.add.image(width / 2 - 170, y - 2, 'pc-front').setOrigin(0.5, 1).setScale(s);
-    scene.add.image(width / 2 + 170, y - 2, 'bot0-front').setOrigin(0.5, 1).setScale(s).setFlipX(true);
-    const bomb = scene.add.image(width / 2, y - 22, 'bomb').setDisplaySize(80, 80).setTint(0x2c2c38);
-    scene.tweens.add({ targets: bomb, scaleX: bomb.scaleX * 1.12, scaleY: bomb.scaleY * 0.9, duration: 300, yoyo: true, repeat: -1 });
-  },
+  // the attract mode: four bombers fight it out in a real maze behind the menu (demo.ts)
+  menuDecor: mazeDemo,
+  // a fuse-lit stone maze: tile buttons, a stone-pillar frame, the how-to on a dark slab (theme.ts)
+  menuTheme: MAZE_THEME,
+  // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
+  keyHelp: [
+    { keys: ['Up Down Left Right', 'W A S D'], label: 'kh_move' },
+    { keys: ['Space', 'Z'], label: 'kh_bomb' },
+    { keys: ['Esc', 'P'], label: 'kh_pause' },
+  ],
   scenes: [PlayScene],
   strings: {
     tr: {
-      bots: 'ROBOT', pu_range: 'MENZİL+', pu_bomb: 'BOMBA+', pu_speed: 'HIZ+',
+      bots: 'ROBOT', kh_move: 'Yürü', kh_bomb: 'Bomba bırak', pu_range: 'MENZİL+', pu_bomb: 'BOMBA+', pu_speed: 'HIZ+',
     },
     en: {
-      bots: 'BOTS', pu_range: 'RANGE+', pu_bomb: 'BOMB+', pu_speed: 'SPEED+',
+      bots: 'BOTS', kh_move: 'Walk', kh_bomb: 'Drop a bomb', pu_range: 'RANGE+', pu_bomb: 'BOMB+', pu_speed: 'SPEED+',
     },
   },
 });

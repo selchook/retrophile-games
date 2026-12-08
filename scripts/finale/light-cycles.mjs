@@ -1,5 +1,5 @@
 // Light Cycles, solo: best of five rounds against five rivals in turn (games/light-cycles/GDD.md).
-// matchOver() (PlayScene.ts:424) ends the run on a lost match, or as CHAMPION after the fifth.
+// matchOver() (PlayScene.ts:371) ends the run on a lost match, or as CHAMPION after the fifth.
 // Both cases set a 2-2 style decider in round 1 of a match (no obstacles) and let the riders ride.
 export default {
   cases: [{
@@ -21,8 +21,9 @@ export default {
       await t.until((p) => p.riders.length === 2 && p.phase === 'count', null, 10000);
       await t.play((p) => {
         p.rival = 4; p.pts = [2, 2]; p.round = 5; p.setScore(5820); p.updateHud();
-        p.heads[1].setTint(p.oppColor()); p.glows[1].setTint(p.oppColor()); p.riders[1].color = p.oppColor();
-        p.live[1].setFillStyle(p.oppColor());
+        const v = p.views[1];
+        v.head.setTint(p.oppColor()); v.glow.setTint(p.oppColor()); p.riders[1].color = p.oppColor();
+        v.live.setFillStyle(p.oppColor());
         // the rival reacts too late this round: it rides straight on (the tuning's lapse)
         p.tune = { ...p.tune, lapse: 1 };
       });

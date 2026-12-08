@@ -41,21 +41,23 @@ beat the best score. The tour never ends.
 
 - **Touch:** the left / right half of the screen works that side's flippers, including the upper
   flippers (multi-touch, up to six pointers). Two round house touch buttons at the bottom, icons
-  instead of words (`TouchFace`, `games/pinball/PlayScene.ts:326`–`329`): nudge (left, the shaking
+  instead of words (`TouchFace`, `games/pinball/PlayScene.ts:254`–`257`): nudge (left, the shaking
   machine, `nudge` icon) and launch (right, the spring, `launch` icon; hold to charge, release to fire).
   Each is 70% opaque at rest and solid while held; the tilt meter and the plunger charge are rings on
-  them, and the nudge button dims while the machine is tilted (`drawButtons`, `PlayScene.ts:1153`).
-  Their touch areas are the wider zones in `zoneAt` (`PlayScene.ts:561`).
-- **Keyboard** (`bindInput`, `PlayScene.ts:333`): ←, Z or A left flippers; →, / or D right flippers;
+  them, and the nudge button dims while the machine is tilted (`drawButtons`, `PlayScene.ts:1034`).
+  Their touch areas are the wider zones in `zoneAt` (`PlayScene.ts:490`).
+- **Keyboard** (`bindInput`, `PlayScene.ts:261`): ←, Z or A left flippers; →, / or D right flippers;
   hold Space, ↓ or S for the plunger; ↑, X or N nudge. On the table picker ↑ ↓ choose and Enter or
-  Space starts. Esc or P pauses.
+  Space starts. Esc or P pauses. On desktop the keys are drawn as key caps (`keyHelp`,
+  `main.ts:40`–`46`) in the menu's how-to card and the pause strip, and above the control bar the first
+  time play starts (`showKeyHelp`, `PlayScene.ts:173`–`175`).
 - A short tap still pulses a flipper for 0.1 s.
 
 ## Rules and mechanics
 
-- **Balls:** 3 (`BALLS`); each cleared table adds an extra ball (`tableClear`, `PlayScene.ts:530`).
+- **Balls:** 3 (`BALLS`); each cleared table adds an extra ball (`tableClear`, `PlayScene.ts:447`).
 - **Ball save:** starts when the ball leaves the shooter lane and lasts `max(3, 8 − 0.6 × stage)` s; a
-  ball lost during it comes straight back (`tuning`, `tables.ts:190`; `drain`, `PlayScene.ts:642`).
+  ball lost during it comes straight back (`tuning`, `tables.ts:190`; `drain`, `PlayScene.ts:564`).
 - **Difficulty per stage** (tables cleared in this game, or the picked table's index): gravity
   `1250 × (1 + 0.04 × k)`, flipper kick `min(1200, 880 + 35 × k)`, moving guard speed `1 + 0.1 × k`,
   with k capped at 12.
@@ -73,22 +75,24 @@ beat the best score. The tour never ends.
   `× (1 + 0.75 × (round − 1))` (`targetOf`, `tables.ts:185`).
 - **Missions and jackpot:** when all of a table's missions are done, a JACKPOT pays a quarter of the
   target (rounded to 1,000) and the missions restart 50 % longer each time (`need`, `jackpot`,
-  `PlayScene.ts:435`, `:505`).
+  `PlayScene.ts:364`, `:434`).
 - **Holes:** saucer (holds, kicks out), cannon (fires straight up), vortex (pulls and flings), wormhole
-  (teleports); value 1,500 / 1,000 / 2,500 / 3,000 × `(1 + floor(stage / 2))`.
+  (teleports); value 1,500 / 1,000 / 2,500 / 3,000 × `(1 + floor(stage / 2))`. How the ball moves through them (the vortex's
+  pull, catch speed, hold time, eject and the wormhole's exit) and along the ramps is in `motion.ts`,
+  shared with the menu's attract mode; `holeCheck` and `rampCheck` (`PlayScene.ts:746`, `:799`) score it.
 - **A-Y-V-A lanes** at the top: 250 per new letter (50 when lit); all four raise the multiplier by one,
   up to x5, for the rest of the game, and pay 2,500.
 - **Nudge:** shakes the ball loose (0.45 s cooldown); the tilt meter rises 1 per nudge and drains
   0.25 a second; at 1.4 DANGER! shows, at 2.4 the machine TILTs: flippers die until the ball drains,
-  no ball save, no ball bonus (`nudge`, `tilt`, `PlayScene.ts:587`–`612`).
+  no ball save, no ball bonus (`nudge`, `tilt`, `PlayScene.ts:516`–`543`).
 - **Anti-stall:** a ball resting for 1.5 s anywhere but a flipper, the plunger or a hole is shoved.
 - **Table picker:** once a second table is unlocked, each game starts with a picker of the unlocked
-  tables; starting on table i sets the stage to i (`choosePick`, `PlayScene.ts:390`).
+  tables; starting on table i sets the stage to i (`choosePick`, `PlayScene.ts:318`).
 
 ## How a round ends
 
 - **Loss (the only end):** the last ball drains: `this.endGame({ delay: 1600 })` at
-  `games/pinball/PlayScene.ts:663` (no `win`, no title: "GAME OVER" / "OYUN BİTTİ").
+  `games/pinball/PlayScene.ts:592` (no `win`, no title: "GAME OVER" / "OYUN BİTTİ").
 - **Win:** none. Clearing all five tables starts the tour again with higher targets; there is no final
   table and the result screen never gets `win: true`.
 - **Ads:** no `ads` block in `games/pinball/main.ts`, so no continue and no 2× reward.
@@ -99,15 +103,15 @@ beat the best score. The tour never ends.
   faster guard, bumper value +20 and hole value up every two stages), up to stage 12; each lap raises
   the targets by 75 % of the first lap's.
 - Across games: unlocked tables can be picked as the starting table. A table is open when it was
-  cleared on this browser (`localStorage` key `ayvago.pinball.tables`, `PlayScene.ts:19`) or when
+  cleared on this browser (`localStorage` key `ayvago.pinball.tables`, `PlayScene.ts:20`) or when
   the best score reaches the targets of the tables before it together: table 2 at 25,000, table 3 at
-  75,000, table 4 at 155,000, table 5 at 275,000 (`bestUnlocked`, `PlayScene.ts:38`). The best comes
+  75,000, table 4 at 155,000, table 5 at 275,000 (`bestUnlocked`, `PlayScene.ts:37`). The best comes
   from ayvago.com (GHA_START `best`), so the tables are open on every device the player uses.
 - No difficulty option.
 
 ## Scoring and records
 
-Points (most × the multiplier through `award`, `PlayScene.ts:671`): bumper 100 + 20 × stage, sling 30,
+Points (most × the multiplier through `award`, `PlayScene.ts:600`): bumper 100 + 20 × stage, sling 30,
 drop target 500, a cleared bank 5,000, lane letter 250 / 50, AYVA 2,500, ramp 2,500 (× 2, × 3 … for
 ramps within 7 s of each other), orbit 2,000, holes as above, spinner 100 per spin, a hit combo bonus of
 50 × combo at every fifth hit within 1.1 s of each other, jackpots, and the end-of-ball bonus (2,000 per
@@ -122,7 +126,8 @@ Solo only.
 ## Content
 
 Five handcrafted tables in `games/pinball/tables.ts` on a common frame (`table.ts`), painted in code
-(`art.ts`), with their own themes, motifs and feature names.
+(`art.ts`), with their own themes, motifs and feature names. The table's parts are built by `view.ts`
+(`buildTableView`, the slingshots, guard and plunger drawing), shared by the Play scene and the menu.
 
 ## Session length
 
@@ -138,6 +143,25 @@ with a riding ball, spinners, a dot-matrix display, lamps and arrows that blink 
 bumper rings and bursts, flashes and shakes on jackpots and table clears, a ball trail and glow, fades
 between tables. Sounds from `oga/junkala-sfx` (impacts, blips, fanfares, coins, power-ups, reload,
 negative). No platform character.
+
+- **Menu theme** (`theme.ts`, `main.ts:38`): a pinball cabinet's backbox in the retro look (Press
+  Start 2P with the house's Turkish İ, Ö, Ü) and the tables' colours. Cut-corner backglass panels in
+  a chrome bezel with a neon tube along the top, an LED dot grid and two little lamps on the wide keys
+  (PLAY neon pink, the rest deep violet), the switches in a dot-matrix display, the cabinet's chrome
+  side rails round the screen with a pixel pop bumper in each corner, the how-to on the amber
+  dot-matrix display, and a silver ball over two red flippers in front of a pop bumper as the logo's
+  emblem. The pause and result screens use the dot-matrix card (rose GAME OVER heading); the HUD chips
+  (the target and mission panel, the pause button) are little dot-matrix displays in chrome.
+- **Live backdrop** (`demo.ts`, `main.ts:36`): attract mode. A bot plays a random table on the real
+  physics (`table.ts` `step`) with the Play scene's drawing (`view.ts`) and ball moves (`motion.ts`):
+  it flips a side whenever the ball comes down onto one of its flippers (now and then a moment late;
+  a flipper comes all the way down before it flips again), pulls the plunger by a random amount and
+  lets go. Bumpers, slingshots, drop targets, lanes, holes, ramps, spinners and the guard all work;
+  the view follows the ball like the Play camera, with its lowest stop 180 px higher so the flippers
+  show between the how-to card and the bottom row. A drained ball is served again quietly, and after
+  three it moves to another table. It opens with a ball loose on the playfield, sits at depth −200
+  under the theme's vignette, never touches the score, best, sound or platform, and stops with the
+  menu.
 
 ## Open questions and issues
 

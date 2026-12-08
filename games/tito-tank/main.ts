@@ -1,7 +1,8 @@
-import { launch, kenney, loadAudio, loadCharacter, peerCharacter, CHARACTER_FRAME, type GameMeta } from '@core';
+import { launch, kenney, loadAudio, loadCharacter, peerCharacter, type GameMeta } from '@core';
 import meta from './game.json';
 import { PlayScene, CREW_POSES } from './PlayScene';
-import { makeArt, BODY } from './art';
+import { duelDemo } from './demo';
+import { DUEL_THEME } from './theme';
 
 const J = 'oga/junkala-sfx/';
 
@@ -37,49 +38,17 @@ launch({
     loadAudio(l, 'victory', J + 'general-sounds/fanfares/sfx-sounds-fanfare3');
     loadAudio(l, 'roundlose', J + 'general-sounds/negative-sounds/sfx-sounds-negative1');
   },
-  menuDecor(scene) {
-    // two tanks on the hills at the bottom corners, trading shots
-    makeArt(scene);
-    const { width, height } = scene.scale;
-    const g = scene.add.graphics();
-    g.fillStyle(0x24803a, 1).beginPath().moveTo(0, height);
-    for (let x = 0; x <= width; x += 20) g.lineTo(x, height - 52 - Math.sin(x / 140) * 10);
-    g.lineTo(width, height).closePath().fillPath();
-    const tanks = [0, 1].map((seat) => {
-      const x = seat === 0 ? 250 : width - 250, y = height - 62;
-      const barrel = scene.add.image(x, y - (BODY.groundY - BODY.pivotY), 'tt-barrel').setOrigin(0.06, 0.5).setRotation(seat === 0 ? -0.75 : -(Math.PI - 0.75));
-      const crew = scene.add.image(x, y - (BODY.groundY - 14) - 100 * 0.34, `${seat === 0 ? 'pc' : 'op'}-stand`).setOrigin(0.5, 0).setScale(0.34).setFlipX(seat === 1);
-      crew.setCrop(0, 0, CHARACTER_FRAME.width, 100);
-      scene.add.image(x, y, `tt-tank${seat}`).setOrigin(0.5, BODY.groundY / BODY.h);
-      return { x, y, barrel, crew };
-    });
-    let turn = 0;
-    const shoot = () => {
-      const a = tanks[turn], b = tanks[1 - turn];
-      const sx = a.x + (turn === 0 ? 40 : -40), sy = a.y - 75;
-      const shell = scene.add.image(sx, sy, 'tt-shell');
-      const flash = scene.add.image(sx, sy, 'tt-glow').setTint(0xffd27a).setScale(0.7);
-      scene.tweens.add({ targets: flash, alpha: 0, scale: 0.2, duration: 160, onComplete: () => flash.destroy() });
-      const peak = height - 330;
-      scene.tweens.addCounter({
-        from: 0, to: 1, duration: 1500, ease: 'Linear',
-        onUpdate: (tw) => {
-          const k = tw.getValue() ?? 0;
-          const x = sx + (b.x - sx) * k;
-          const y = (1 - k) * (1 - k) * sy + 2 * (1 - k) * k * peak + k * k * (b.y - 20);
-          shell.setRotation(Math.atan2(y - shell.y, x - shell.x)).setPosition(x, y);
-        },
-        onComplete: () => {
-          shell.destroy();
-          const boom = scene.add.image(b.x + (turn === 0 ? -60 : 60), b.y - 30, `smokeorange${Math.floor(Math.random() * 6)}`).setScale(0.3);
-          scene.tweens.add({ targets: boom, scale: 0.9, alpha: 0, duration: 600, onComplete: () => boom.destroy() });
-          turn = 1 - turn;
-        },
-      });
-    };
-    scene.time.addEvent({ delay: 2100, loop: true, callback: shoot });
-    scene.time.delayedCall(600, shoot);
-  },
+  // the attract mode: two computer gunners trade shots across a real round (demo.ts)
+  menuDecor: duelDemo,
+  // an artillery duel over sunny hills: hull buttons, a frame of hills, the sky how-to card (theme.ts)
+  menuTheme: DUEL_THEME,
+  // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
+  keyHelp: [
+    { keys: ['Up Down', 'W S'], label: 'kh_aim' },
+    { keys: ['Left Right', 'A D'], label: 'kh_drive' },
+    { keys: ['Space', 'Enter'], label: 'kh_fire' },
+    { keys: ['Esc', 'P'], label: 'kh_pause' },
+  ],
   scenes: [PlayScene],
   strings: {
     tr: {
@@ -89,6 +58,7 @@ launch({
       misses: 'ISKA!|VIIIN!|HAYIR!|PUF!|BOŞA GİTTİ!',
       hintTouch: 'Nişan için sürükle · tankını sürükleyerek kaydır · ATEŞ’e basılı tut, bırak',
       hintKeys: '↑↓ nişan · ←→ hareket · Boşluk’a basılı tut, bırak',
+      kh_aim: 'Namluyu kaldır / indir', kh_drive: 'Tankı sür', kh_fire: 'Basılı tut: güç topla, bırak: ateş',
     },
     en: {
       fire: 'FIRE', round: 'ROUND {n}', cpu: 'CPU', cpuTurn: 'CPU IS AIMING…', wind: 'WIND',
@@ -97,6 +67,7 @@ launch({
       misses: 'MISS!|WHOOSH!|NOPE!|POOF!|WIDE!',
       hintTouch: 'Drag to aim · drag your tank to drive · hold FIRE, let go to shoot',
       hintKeys: '↑↓ aim · ←→ drive · hold Space, let go to shoot',
+      kh_aim: 'Raise / lower the barrel', kh_drive: 'Drive', kh_fire: 'Hold to charge, let go to fire',
     },
   },
 });

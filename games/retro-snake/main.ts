@@ -1,6 +1,8 @@
 import { launch, kenney, loadAudio, type GameMeta } from '@core';
 import meta from './game.json';
-import { PlayScene, FOODS } from './PlayScene';
+import { PlayScene } from './PlayScene';
+import { snakeDemo } from './demo';
+import { SNAKE_THEME } from './theme';
 
 launch({
   meta: meta as GameMeta,
@@ -22,19 +24,19 @@ launch({
     loadAudio(l, 'spawn', J + 'pause-sounds/sfx-sounds-pause1-in');
     loadAudio(l, 'expire', J + 'pause-sounds/sfx-sounds-pause1-out');
   },
-  menuDecor(scene) {
-    scene.textures.get('onebit').setFilter(1);
-    const { width, height } = scene.scale;
-    const g = scene.add.graphics();
-    const path = [[3, 0], [2, 0], [1, 0], [0, 0], [0, 1], [0, 2], [1, 2], [2, 2], [3, 2], [4, 2]];
-    path.forEach(([cx, cy], i) => {
-      g.fillStyle(i === 0 ? 0x9dff6a : i % 2 ? 0x3fbf3f : 0x4fd84f).fillRoundedRect(width / 2 - 150 + cx * 44, height * 0.77 + cy * 44, 40, 40, 10);
-    });
-    scene.add.image(width / 2 + 120, height * 0.77 + 20, 'onebit', FOODS[0]).setScale(2.5);
-  },
+  // the attract mode: a bot plays the real field behind the menu (demo.ts)
+  menuDecor: snakeDemo,
+  menuTheme: SNAKE_THEME,
+  keyHelp: [
+    { keys: ['Up Down Left Right', 'W A S D'], label: 'kh_turn' },
+    { keys: ['Enter', 'Space'], label: 'kh_start' },
+    { keys: ['Esc', 'P'], label: 'kh_pause' },
+  ],
   scenes: [PlayScene],
   strings: {
-    tr: { choose: 'MOD SEÇ', classic: 'KLASİK', walls: 'DUVARLI', classicInfo: 'Kenarlardan karşıya geçersin', wallsInfo: 'Kenarlar öldürür · puan x2', bonus: 'BONUS!', faster: 'HIZLANDIN!' },
-    en: { choose: 'CHOOSE MODE', classic: 'CLASSIC', walls: 'WALLS', classicInfo: 'Wrap around the edges', wallsInfo: 'Edges kill · points x2', bonus: 'BONUS!', faster: 'FASTER!' },
+    tr: { choose: 'MOD SEÇ', classic: 'KLASİK', walls: 'DUVARLI', classicInfo: 'Kenarlardan karşıya geçersin', wallsInfo: 'Kenarlar öldürür · puan x2', bonus: 'BONUS!', faster: 'HIZLANDIN!',
+      length: 'BOY', speedUp: 'HIZ', kh_turn: 'Yılanı çevir', kh_start: 'Modu seç ve başla' },
+    en: { choose: 'CHOOSE MODE', classic: 'CLASSIC', walls: 'WALLS', classicInfo: 'Wrap around the edges', wallsInfo: 'Edges kill · points x2', bonus: 'BONUS!', faster: 'FASTER!',
+      length: 'LENGTH', speedUp: 'SPEED', kh_turn: 'Turn the snake', kh_start: 'Pick the mode and start' },
   },
 });

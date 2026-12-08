@@ -3,6 +3,8 @@ import { CHARACTER_FRAME } from '@core';
 import {
   type Kind, GROUND_Y, BASKET_W, HERO_SCALE, HERO_FEET, BASKET_UP, RUN_SPEED, GEM_COLORS, drawField, makeBasketTexture, itemSprite,
 } from './view';
+import { FW, menuFrame, sidePanels } from './frame';
+import { paintMeadow } from './sides';
 
 // The menu's live backdrop, an arcade cabinet's attract mode: a bot runs the player's character
 // under the real rain of coins, gems and bombs on the real meadow (the Play scene's field, basket,
@@ -10,7 +12,8 @@ import {
 // scene's level-5 odds, fall speed and spawn pace) with the same catch and landing checks. It never
 // touches the score, the best, the platform or the sound; after a third caught bomb the rain clears
 // and starts again. It opens mid-rain, sits at depth -100 and below, under the menu theme's
-// vignette (-50), and stops with the menu.
+// vignette (-50), and stops with the menu. Landscape frames the field in the middle as the Play
+// scene does (frame.ts), with the meadow and the wicker edges beside it.
 
 interface Drop { img: Phaser.GameObjects.Image; kind: Kind; vy: number; sway: number; t: number; done: boolean }
 
@@ -22,7 +25,9 @@ const FALL = 250 + 42 * (LEVEL - 1);
 const PACE = 0.95 - 0.07 * (LEVEL - 1);
 
 export function attractMeadow(scene: Phaser.Scene): void {
-  const { width } = scene.scale;
+  const width = FW;
+  const frame = menuFrame(scene);
+  if (frame.land) sidePanels(scene, 'cc-sides-menu', frame.screen, -160, paintMeadow(scene, false)).setData('screen', true);
   drawField(scene, D - 30);
   makeBasketTexture(scene);
   const by = HERO_FEET - BASKET_UP, top = by - 30;

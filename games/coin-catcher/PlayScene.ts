@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
 import { ArcadeScene, CHARACTER_FRAME, Controls, burst, shake, popup, txt, t, rng, hudChip, HudChip, HUD_MARGIN, HUD_ROW2_Y, showKeyHelp } from '@core';
+import { FW, FH, FieldFrame, sidePanels } from './frame';
+import { boardLayout, legendLayout, paintMeadow, progressLayout } from './sides';
 import {
   type Kind, GROUND_Y, BASKET_W, HERO_SCALE, HERO_FEET, BASKET_UP, RUN_SPEED, GEM_COLORS, drawField, makeBasketTexture, itemSprite,
 } from './view';
@@ -20,10 +22,12 @@ interface Item {
 const MAX_LIVES = 3;
 const CATCHES_PER_LEVEL = 15;
 
-/** Screen flash that never fully covers the view (the core camera flash starts opaque). */
+/**
+ * Flash that never fully covers the view (the core camera flash starts opaque), over the field:
+ * the whole screen in portrait, the framed field in landscape (frame.ts).
+ */
 function softFlash(scene: Phaser.Scene, color: number, ms = 120): void {
-  const { width, height } = scene.scale;
-  const r = scene.add.rectangle(0, 0, width, height, color, 0.4).setOrigin(0).setScrollFactor(0).setDepth(8000);
+  const r = scene.add.rectangle(0, 0, FW, FH, color, 0.4).setOrigin(0).setDepth(8000);
   scene.tweens.add({ targets: r, alpha: 0, duration: ms * 2, onComplete: () => r.destroy() });
 }
 
@@ -35,6 +39,10 @@ export class PlayScene extends ArcadeScene {
   private sparks!: Phaser.GameObjects.Particles.ParticleEmitter;
   private comboChip!: HudChip;
   private hint!: Phaser.GameObjects.Text;
+  /** Landscape: the field framed in the middle, the HUD and two boards beside it (frame.ts, sides.ts). */
+  private frame!: FieldFrame;
+  private levelChip: HudChip | null = null;
+  private progress: { g: Phaser.GameObjects.Graphics; count: Phaser.GameObjects.Text; x: number; y: number; w: number } | null = null;
   private items: Item[] = [];
   private lives = MAX_LIVES;
   private level = 1;
@@ -47,7 +55,10 @@ export class PlayScene extends ArcadeScene {
   private rainT = 0;
 
   createGame(): void {
-    const { width, height } = this.scale;
+    // the field keeps its 720 × 1280 world in both orientations; landscape frames it (frame.ts)
+    const width = FW, height = FH;
+    this.frame = new FieldFrame(this);
+    this.levelChip = null; this.progress = null;
     this.items = [];
     this.lives = MAX_LIVES; this.level = 1; this.catches = 0; this.combo = 0;
     this.spawnCd = 1; this.magnet = 0; this.hurtT = 0; this.walkT = 0; this.rainT = 0;
@@ -64,15 +75,65 @@ export class PlayScene extends ArcadeScene {
     }).setDepth(20);
 
     // the score multiplier in a chip on the second HUD row, right
-    this.comboChip = hudChip(this, width - HUD_MARGIN, HUD_ROW2_Y, { align: 'right', label: t('combo'), text: '', color: '#ffd23f' }).setVisible(false);
+    this.comboChip = hudChip(this, this.scale.width - HUD_MARGIN, HUD_ROW2_Y, { align: 'right', label: t('combo'), text: '', color: '#ffd23f' }).setVisible(false);
+    if (this.frame.land) this.buildSides();
     // touch: floating joystick anywhere on the screen, read as axisX
     this.controls = new Controls(this, { joystick: true });
-    // touch: how to run, once at the start; desktop: the keys as key caps the first time (main.ts keyHelp)
-    this.hint = txt(this, width / 2, height * 0.62, this.controls.touchUi ? t('stickHint') : '', { size: 40 }).setDepth(50);
+    // touch: how to run, once at the start (landscape: screen-size, over the field); desktop: the
+    // keys as key caps the first time (main.ts keyHelp), over the field above the hero
+    const hintText = this.controls.touchUi ? t('stickHint') : '';
+    this.hint = this.frame.land
+      ? txt(this, this.frame.screenX(width / 2), this.frame.screenY(height * 0.62), hintText, { size: 30 }).setScrollFactor(0).setDepth(50)
+      : txt(this, width / 2, height * 0.62, hintText, { size: 40 }).setDepth(50);
     this.tweens.add({ targets: this.hint, alpha: 0, delay: 1800, duration: 600 });
-    if (!this.controls.touchUi) showKeyHelp(this, { bottom: 480 });
+    if (!this.controls.touchUi) {
+      const f = this.frame.screen;
+      showKeyHelp(this, this.frame.land ? { x: f.x + f.w / 2, maxW: f.w - 24, bottom: 270 } : { bottom: 480 });
+    }
 
     this.updateHud();
+  }
+
+  /**
+   * Landscape: the meadow beside the field, the level chip under the score, the left board's
+   * progress to the next level and the right board's legend of what each item is worth.
+   */
+  private buildSides(): void {
+    const { width, height } = this.scale;
+    sidePanels(this, 'cc-sides', this.frame.screen, -1000, paintMeadow(this, true));
+    this.levelChip = hudChip(this, HUD_MARGIN, HUD_ROW2_Y, { label: t('level'), text: '1' });
+    const B = boardLayout(width, height, this.frame.screen);
+    const P = progressLayout(B.left);
+    const D = -990, ink = '#3d200b';
+    txt(this, B.left.x + B.left.w / 2, P.titleY, t('nextLevel'), { title: true, size: 26, color: '#c2410c', stroke: '#fff8e6', strokeThickness: 4, shadow: false }).setScrollFactor(0).setDepth(D);
+    this.progress = {
+      g: this.add.graphics().setScrollFactor(0).setDepth(D),
+      count: txt(this, B.left.x + B.left.w / 2, P.countY, '', { size: 26, color: ink, strokeThickness: 0, shadow: false }).setScrollFactor(0).setDepth(D),
+      x: P.barX, y: P.barY, w: P.barW,
+    };
+    const L = legendLayout(B.right);
+    txt(this, B.right.x + B.right.w / 2, L.titleY, t('lgTitle'), { title: true, size: 26, color: '#c2410c', stroke: '#fff8e6', strokeThickness: 4, shadow: false }).setScrollFactor(0).setDepth(D);
+    const rows: [string, number, string, string][] = [
+      ['cc-coin-bronze', 0.42, '5', ink], ['cc-coin-silver', 0.42, '10', ink], ['cc-coin-gold', 0.42, '20', ink],
+      ['cc-gem-blue', 0.4, '50', ink], ['cc-star', 0.4, t('lgMagnet'), '#d6247a'], ['cc-heart', 0.32, t('lgLife'), '#d6247a'], ['cc-bomb', 0.36, t('lgBomb'), '#c62828'],
+    ];
+    rows.forEach(([key, sc, label, color], i) => {
+      const img = this.add.image(L.iconX, L.rows[i], key).setScale(sc).setScrollFactor(0).setDepth(D);
+      if (key === 'cc-bomb') img.setTint(0x4a4a5a);
+      txt(this, L.textX, L.rows[i], label, { title: true, size: 24, color, stroke: '#fff8e6', strokeThickness: 4, shadow: false }).setOrigin(0, 0.5).setScrollFactor(0).setDepth(D);
+    });
+  }
+
+  /** Landscape: the catches toward the next level as a bar on the left board. */
+  private drawProgress(): void {
+    const p = this.progress;
+    if (!p) return;
+    const n = this.catches % CATCHES_PER_LEVEL;
+    p.g.clear();
+    p.g.fillStyle(0x6b3e1f, 1).fillRoundedRect(p.x, p.y - 14, p.w, 28, 14);
+    p.g.fillStyle(0x2a1606, 1).fillRoundedRect(p.x + 4, p.y - 10, p.w - 8, 20, 10);
+    if (n > 0) p.g.fillStyle(0xf6c21c, 1).fillRoundedRect(p.x + 4, p.y - 10, Math.max(20, (p.w - 8) * n / CATCHES_PER_LEVEL), 20, 10);
+    p.count.setText(`${n} / ${CATCHES_PER_LEVEL}`);
   }
 
   private get mult(): number {
@@ -80,7 +141,9 @@ export class PlayScene extends ArcadeScene {
   }
 
   private updateHud(): void {
-    this.hud.setLevel(this.level);
+    if (this.levelChip) this.levelChip.setText(this.level);
+    else this.hud.setLevel(this.level);
+    this.drawProgress();
     this.hud.setLives(this.lives, MAX_LIVES);
     this.comboChip.setText(`x${this.mult}`).setVisible(this.mult > 1);
   }
@@ -96,7 +159,7 @@ export class PlayScene extends ArcadeScene {
 
   // ---------- spawning ----------
   private spawn(x?: number, forced?: Kind): void {
-    const { width } = this.scale;
+    const width = FW;
     const lvl = this.level;
     const bombChance = Math.min(0.4, 0.12 + 0.03 * (lvl - 1)) + 0.1 * this.late();
     let kind: Kind;
@@ -119,8 +182,8 @@ export class PlayScene extends ArcadeScene {
   }
 
   private bombRain(): void {
-    const { width, height } = this.scale;
-    const b = txt(this, width / 2, height * 0.35, t('bombs'), { title: true, size: 34, color: '#ec3013' }).setDepth(60).setScale(0.4);
+    const width = FW, height = FH;
+    const b = this.banner(width / 2, height * 0.35, t('bombs'), 34, '#ec3013').setScale(0.4);
     this.tweens.add({ targets: b, scale: 1, duration: 300, ease: 'Back.easeOut' });
     this.tweens.add({ targets: b, alpha: 0, delay: 1100, duration: 300, onComplete: () => b.destroy() });
     // a line of bombs with one safe gap holding gold
@@ -134,7 +197,7 @@ export class PlayScene extends ArcadeScene {
   // ---------- update ----------
   updateGame(_time: number, delta: number): void {
     const dt = delta / 1000;
-    const { width } = this.scale;
+    const width = FW;
     this.hurtT = Math.max(0, this.hurtT - dt);
     this.magnet = Math.max(0, this.magnet - dt);
 
@@ -275,11 +338,25 @@ export class PlayScene extends ArcadeScene {
     }
   }
 
+  /**
+   * A banner at field (x, y): on the field in portrait; landscape: on the screen at the same spot
+   * and at screen size, so it reads as well as on a phone (the field is shown at 0.5625 there).
+   */
+  private banner(x: number, y: number, s: string, size: number, color: string): Phaser.GameObjects.Text {
+    if (!this.frame.land) return txt(this, x, y, s, { title: true, size, color }).setDepth(60);
+    return txt(this, this.frame.screenX(x), this.frame.screenY(y), s, { title: true, size: Math.round(size * 0.8), color }).setScrollFactor(0).setDepth(60);
+  }
+
+  /** Pans by where it happens on the screen (landscape: through the field's frame). */
+  sfxAt(key: string, x: number, config?: Parameters<ArcadeScene['sfxAt']>[2]): void {
+    super.sfxAt(key, this.frame ? this.frame.screenX(x) : x, config);
+  }
+
   private levelUp(): void {
-    const { width, height } = this.scale;
+    const width = FW, height = FH;
     this.level++;
     this.sfx('level', { volume: 0.65, exact: true });
-    const b = txt(this, width / 2, height * 0.42, `${t('level')} ${this.level}`, { title: true, size: 46, color: '#ffd23f' }).setDepth(60).setScale(0.3);
+    const b = this.banner(width / 2, height * 0.42, `${t('level')} ${this.level}`, 46, '#ffd23f').setScale(0.3);
     this.tweens.add({ targets: b, scale: 1, duration: 320, ease: 'Back.easeOut' });
     this.tweens.add({ targets: b, alpha: 0, delay: 900, duration: 400, onComplete: () => b.destroy() });
     burst(this, width / 2, height * 0.42, [0xffd23f, 0xffffff], 24, 380);

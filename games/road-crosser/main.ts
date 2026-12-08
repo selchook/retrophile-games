@@ -1,6 +1,8 @@
 import { launch, kenney, loadAudio, loadSfx, type GameMeta } from '@core';
 import meta from './game.json';
 import { PlayScene } from './PlayScene';
+import { attractRoad } from './demo';
+import { ROAD_THEME } from './theme';
 
 const CARS = 'racing/png/cars/';
 
@@ -37,21 +39,19 @@ launch({
     loadAudio(l, 'tick', J + 'general-sounds/high-pitched-sounds/sfx-sounds-high1');
     loadAudio(l, 'honk', J + 'general-sounds/alarms/alarms/sfx-alarm-loop6');
   },
-  menuDecor(scene) {
-    const { width, height } = scene.scale;
-    const y = height * 0.82;
-    scene.add.rectangle(0, y - 40, width, 80, 0x3b3b44).setOrigin(0);
-    for (let x = 20; x < width; x += 80) scene.add.rectangle(x, y, 40, 6, 0xffffff, 0.6).setOrigin(0, 0.5);
-    const car = scene.add.image(-80, y, 'car-red').setAngle(90);
-    scene.tweens.add({ targets: car, x: width + 80, duration: 2600, repeat: -1 });
-    const frog = scene.add.image(width / 2, y + 110, 'frog').setScale(0.6);
-    scene.tweens.add({ targets: frog, y: frog.y - 24, scale: 0.68, duration: 260, yoyo: true, repeat: -1, repeatDelay: 600, ease: 'Quad.easeOut' });
-    scene.add.image(90, height * 0.08, 'tree').setScale(0.6).setAlpha(0.8);
-    scene.add.image(width - 90, height * 0.1, 'tree').setScale(0.5).setAlpha(0.8);
-  },
+  // the live backdrop: a bot hops the frog through the real traffic and river (demo.ts)
+  menuDecor: attractRoad,
+  // a roadside arcade cabinet: pixel road-sign buttons, a zebra-crossing frame, the asphalt how-to card (theme.ts)
+  menuTheme: ROAD_THEME,
+  // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
+  keyHelp: [
+    { keys: ['Up Down Left Right', 'W A S D'], label: 'kh_hop' },
+    { keys: ['Space'], label: 'kh_forward' },
+    { keys: ['Esc', 'P'], label: 'kh_pause' },
+  ],
   scenes: [PlayScene],
   strings: {
-    tr: { home: 'YUVA!', rescue: 'CİVCİV KURTARILDI!', timeUp: 'SÜRE BİTTİ!', fastTraffic: 'TRAFİK HIZLANDI!' },
-    en: { home: 'HOME!', rescue: 'CHICK RESCUED!', timeUp: "TIME'S UP!", fastTraffic: 'TRAFFIC SPEEDS UP!' },
+    tr: { home: 'YUVA!', rescue: 'CİVCİV KURTARILDI!', timeUp: 'SÜRE BİTTİ!', fastTraffic: 'TRAFİK HIZLANDI!', kh_hop: 'Zıpla', kh_forward: 'İleri zıpla' },
+    en: { home: 'HOME!', rescue: 'CHICK RESCUED!', timeUp: "TIME'S UP!", fastTraffic: 'TRAFFIC SPEEDS UP!', kh_hop: 'Hop', kh_forward: 'Hop forward' },
   },
 });

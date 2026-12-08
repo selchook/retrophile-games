@@ -36,39 +36,41 @@ Over many rounds: a higher best score.
 ## Controls
 
 - **Touch:** a floating stick anywhere on the screen; a push hops one cell, holding keeps hopping
-  (first repeat after 250 ms, then every 190 ms; `PlayScene.ts:125`). The stick latches on respawn so
+  (first repeat after 250 ms, then every 190 ms; `PlayScene.ts:78`). The stick latches on respawn so
   a held thumb must let go first.
-- **Keyboard:** arrows or WASD hop one cell; Space hops forward (`PlayScene.ts:116-121`). A key pressed
-  during a hop is queued for the next one. Esc or P pauses.
+- **Keyboard:** arrows or WASD hop one cell; Space hops forward (`PlayScene.ts:70-74`). A key pressed
+  during a hop is queued for the next one. Esc or P pauses. The keys are listed in `keyHelp`
+  (`main.ts`): the menu's HOW TO PLAY card and the pause strip show them as key caps on desktop, and
+  `showKeyHelp` shows them along the bottom when the first round starts (`PlayScene.ts:44`).
 - **Gamepad:** the house mapping (d-pad / stick as arrows, A as Space).
 
 ## Rules and mechanics
 
-- **Field** (`PlayScene.ts:4-6`): 11 columns of about 65 px, 13 rows of 72 px. Row 12 is the start
+- **Field** (`road.ts:9-11`): 11 columns of about 65 px, 13 rows of 72 px. Row 12 is the start
   grass, rows 7–11 the road, row 6 the grass median, rows 1–5 the river, row 0 the hedge with homes at
   columns 1, 3, 5, 7 and 9.
 - **Hop:** 120 ms tween; the frog cannot go below the start row or off the side.
-- **Lanes** (`PlayScene.ts:139-150`, speeds in px/s at level 1, x the level factor `k`):
+- **Lanes** (`road.ts:93-104`, speeds in px/s at level 1, x the level factor `k`):
   river: log 75 →, hippo trio 95 ←, long log 120 →, hippo pair 70 ←, short log 90 →;
   road: trucks 70 ←, cars 125 →, motorbikes 190 ←, cars 90 →, cars 75 ←.
 - **Road:** any vehicle within its half-width + 18 px of the frog kills it, checked every frame.
 - **River:** the frog must stand on a log or a surfaced hippo; it rides along at the lane speed.
-  Water or drifting within 10 px of a screen edge is death (`PlayScene.ts:430-433`).
-- **Diving hippos** (from level 2, half of the hippo groups, `PlayScene.ts:194`): a 6 s cycle, 3.6 s up,
+  Water or drifting within 10 px of a screen edge is death (`PlayScene.ts:276-281`).
+- **Diving hippos** (from level 2, half of the hippo groups, `road.ts:153`): a 6 s cycle, 3.6 s up,
   0.7 s sinking, 1 s under, 0.7 s rising. Below 45% alpha they no longer hold the frog.
 - **Homes:** jumping into the hedge outside a home or into a filled home is death
-  (`PlayScene.ts:286`).
-- **Timer:** `max(24, 40 − 2 x (level − 1))` seconds per frog (`PlayScene.ts:243`); the bar turns
+  (`PlayScene.ts:134`).
+- **Timer:** `max(24, 40 − 2 x (level − 1))` seconds per frog (`PlayScene.ts:91`); the bar turns
   yellow at 50% and red with ticks at 25%; running out is death.
 - **Chick:** every 4–9 s a chick may sit in a random empty home (only while two or more are empty) for
-  4–6 s; reaching that home while it is there gives +200 (`PlayScene.ts:401-414`).
+  4–6 s; reaching that home while it is there gives +200 (`PlayScene.ts:249-263`).
 - **Lives:** 3, shown in the HUD; a death waits 900 ms, then the next frog spawns at the start.
 
 ## How a round ends
 
-- **Loss (the only end):** `die()` (`PlayScene.ts:362-385`) removes a life for a vehicle, water,
+- **Loss (the only end):** `die()` (`PlayScene.ts:210-233`) removes a life for a vehicle, water,
   the edge, the hedge, a full home or TIME'S UP!; when lives reach 0 it calls `endGame({ delay: 0 })`
-  at `PlayScene.ts:383` without `win`. The result screen shows the default GAME OVER.
+  at `PlayScene.ts:231` without `win`. The result screen shows the default GAME OVER.
 - **Other:** quitting from the pause menu.
 
 There is no win: filling five homes only starts the next level, so the game is endless and always
@@ -76,7 +78,7 @@ ends in a loss. No rewarded ads: the definition (`main.ts:7`) has no `ads`. Live
 
 ## Progression and difficulty
 
-Per level (`PlayScene.ts:136-138`, `:243`):
+Per level (`road.ts:90-92`, `PlayScene.ts:91`):
 
 - Lane speed factor `k = min(2.3, 1 + 0.14 x (level − 1))`: 2.3x at level 11 and after.
 - Road gaps shrink by 6% per level to 55% at level 9.
@@ -89,11 +91,11 @@ From level 11 the game stops getting harder. No difficulty menu; only the best s
 
 ## Scoring and records
 
-- 10 for each row closer to the hedge than this frog has been (`PlayScene.ts:280-283`); every new frog
+- 10 for each row closer to the hedge than this frog has been (`PlayScene.ts:128-131`); every new frog
   earns them again.
-- Home: 50 + 10 x whole seconds left (`PlayScene.ts:325`).
+- Home: 50 + 10 x whole seconds left (`PlayScene.ts:173`).
 - Chick rescue: +200.
-- Level clear: 500 + 250 x level (`PlayScene.ts:343`).
+- Level clear: 500 + 250 x level (`PlayScene.ts:191`).
 
 The final score (higher is better) is sent in GHA_END and kept as the best.
 
@@ -104,7 +106,7 @@ Solo only.
 ## Content
 
 One hand-built field layout with procedural traffic. Kenney racing cars, trucks and motorbikes,
-animal art for the frog, hippos and chick, logs drawn in code (`PlayScene.ts:57-70`).
+animal art for the frog, hippos and chick, logs drawn in code (`road.ts:22-46`).
 
 ## Session length
 
@@ -113,9 +115,32 @@ deaths, and three lives typically last into level 2–4.
 
 ## Presentation
 
-2D, modern style, portrait. Scrolling water, near-miss whooshes, splats with a horn, splashes,
-shake and red flashes on death, green bursts on homes, LEVEL CLEAR! with TRAFFIC SPEEDS UP!.
-Sounds from Junkala's OGA effects and Kenney. Does not use the platform character.
+2D, retro style (genres arcade / retro / casual: Press Start 2P and Pixelify Sans), **portrait**
+720×1280 only. The field is 11 columns across the portrait width, and the lane speeds, gaps and
+spawn timing were tuned for it, so a landscape layout would change the difficulty; the game stays
+portrait. The field and traffic (`road.ts`: grass, road, river, hedge and homes, the lanes of logs,
+hippos and vehicles) are shared by the Play scene and the menu. Scrolling water, near-miss whooshes,
+splats with a horn, splashes, shake and red flashes on death, green bursts on homes, LEVEL CLEAR!
+with TRAFFIC SPEEDS UP!. Sounds from Junkala's OGA effects and Kenney. Does not use the platform
+character.
+
+**Menu.** A themed menu (`theme.ts`, `menuTheme` in `main.ts`): a roadside arcade cabinet. Press
+Start 2P (with the house's full-height Turkish İ, Ö, Ü) for a green pixel logo over an emblem of the
+frog on the median between the river and the road; the buttons are pixel road signs (stepped
+corners, a hard bevel, an inner border, bolts and hop-forward arrows; PLAY highway-sign green, the
+rest asphalt with a yellow border); the switches sit in a strip of road; a zebra crossing frames the
+screen with a traffic light in each corner; the how-to is painted on a slab of asphalt between
+yellow lines. The HUD chips are little asphalt plates, and the pause and result screens wear the
+same card and border.
+
+**Live backdrop** (`demo.ts`, `menuDecor`): an attract mode on the real field and traffic where the
+Play scene puts them. A bot hops the frog: it looks a moment ahead down each lane and hops up when
+the next row is clear (a gap in the traffic, a log or a surfaced hippo that will still be under it),
+sidesteps or backs off when its spot is about to be hit or its hippo dives, walks along the top log
+to an empty home and jumps in when lined up. It sometimes misjudges a lane; five homes clear the
+level (the traffic speeds up) and after its third loss a fresh round starts at level 1 to 3. It opens
+mid-level with homes filled, plays no sound, never touches the score, the best or the platform,
+sits below the theme's vignette and stops with the menu.
 
 ## Open questions and issues
 

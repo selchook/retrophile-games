@@ -248,7 +248,107 @@ const CARD = {
     // frame 1: the puck streaking at the CPU's goal (later frames reach the goal and its replay)
     pick: 1,
   },
-  'color-bounce': { pick: 2 },
+  // Color Gate's card shows the ball on its way through the gates: random taps lost the lives in
+  // the first ring, so the stage hops like the menu's bot (demo.ts): near the top of each hop it
+  // plays the next half second forward against the turning rings and sliding bars (the course's
+  // own wrongAt) and hops when its colour will meet its colour, through the game's own hop().
+  'color-gate': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      const PAL = [0x3ee6ff, 0xff4fa3, 0xffd23f, 0x8b5cff];
+      const clear = (hop, secs) => {
+        let y = p.ball.y, v = hop ? -650 : p.vy;
+        const scroll = p.cameras.main.scrollY;
+        for (let t = 0; t < secs; t += 1 / 60) {
+          v = Math.min(v + 1750 / 60, 1100); y += v / 60;
+          if (y - scroll > 1130) return false;
+          for (const g of p.course.gates) if (Math.abs(y - g.y) < 300 && p.course.wrongAt(g, 360, y, PAL[p.colorIdx], t)) return false;
+        }
+        return true;
+      };
+      let last = 0;
+      p.hop();
+      const id = setInterval(() => {
+        if (p.dead || p.isOver || p.vy < -60 || Date.now() - last < 160) return;
+        if (clear(true, 0.5) || !clear(false, 0.14)) { p.hop(); last = Date.now(); }
+      }, 30);
+      p.events.once('shutdown', () => clearInterval(id));
+      await wait(2500);
+    }`,
+  },
+  // Color Road's card shows a run under way: random steering soon rolled into a wrong block, so the
+  // stage starts a few levels in (four lanes, a faster road) and slides the ball towards a lane of
+  // its own colour before each row, like the menu's bot (demo.ts); the rows, gates, smashes and
+  // colour switches are the game's own.
+  'color-road': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      p.tweens.killTweensOf(p.hint); p.hint.setAlpha(0);
+      p.level = 4; p.speed = 4.4; p.passedRows = 36; p.updateHud();
+      const LW = 290;
+      const id = setInterval(() => {
+        if (p.dead || p.isOver) return;
+        const row = p.rows.filter((r) => !r.done && r.z > 1).sort((a, b) => a.z - b.z)[0];
+        if (!row) return;
+        let c = p.colour;
+        for (const g of p.gates.filter((q) => !q.done && q.z > 1 && q.z < row.z)) c = g.cols[0];
+        const gate = p.gates.find((q) => !q.done && q.z > 1 && q.z < row.z);
+        let lane = row.cells.findIndex((v) => v === c);
+        if (lane < 0) lane = row.cells.findIndex((v) => v === 99 || v === -1);
+        if (lane < 0) return;
+        let x = -LW + ((lane + 0.5) * 2 * LW) / row.n;
+        if (gate && gate.cols.length === 2) x = Math.min(x, -40);
+        p.bx += Math.max(-26, Math.min(26, x - p.bx));
+      }, 30);
+      p.events.once('shutdown', () => clearInterval(id));
+      await wait(2000);
+    }`,
+  },
+  // Color Wheel's card shows a wave in full flow: random taps soon turned a wrong colour to the
+  // first dot, so the stage plays a few waves in (five colours, pairs and rainbows) and taps the
+  // ring round through the game's own step() to the colour of the dot that lands first, like the
+  // menu's bot (demo.ts).
+  'color-wheel': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      for (let i = 0; i < 60 && p.state !== 'play'; i++) await wait(100);
+      p.tweens.killTweensOf(p.hint); p.hint.setVisible(false);
+      while (p.wave < 4) p.nextWave();
+      const id = setInterval(() => {
+        if (p.state === 'dead' || p.isOver) return;
+        const next = p.dots.filter((d) => d.col >= 0).sort((a, b) => (a.dist - 163) / a.speed - (b.dist - 163) / b.speed)[0];
+        if (!next) return;
+        const step = p.stepDeg, k = p.cols.indexOf(next.col);
+        let r = Math.round((next.ang - (k + 0.5) * step) / step) * step;
+        while (r - p.rot > 180) r -= 360;
+        while (p.rot - r > 180) r += 360;
+        if (Math.abs(r - p.rot) > 1) p.step(Math.sign(r - p.rot));
+      }, 100);
+      p.events.once('shutdown', () => clearInterval(id));
+      await wait(3500);
+    }`,
+  },
+  // Color Bounce's card shows a climb in progress: random taps soon end the run and its result
+  // screen's MENU sent the old capture back to the menu, so the stage starts the climb and a small
+  // in-page bot steps the ball's colour to the one under the landing marker (the game's own press
+  // and landing rules), and the frames show the ball hopping up the tower.
+  'color-bounce': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      p.press(1);
+      const id = setInterval(() => {
+        if (p.dead || p.isOver || !p.flying) return;
+        const to = p.bars[p.cur + 1], left = (1 - p.u) * p.flight;
+        for (let c = 0; c < p.k; c++) if (p.tower.landColour(to, to.lx, c, Math.max(0, left)) === c) { if (p.colour !== c) p.press(1); break; }
+      }, 110);
+      p.events.once('shutdown', () => clearInterval(id));
+      await wait(3000);
+    }`,
+  },
   // Nine Men's Morris' cards show a game well under way: the stage sets both sides' stones on the
   // board (a few still in hand) and plays the player's stone that closes a mill through the game's
   // own input path, so the frames show the gold mill, the MILL! chip and the rival's stones ringed
@@ -848,7 +948,6 @@ const CARD = {
       await sleep(900);
     }`,
   },
-  'color-bounce': { pick: 2 },
   // Mud Rally's cards show a race under way from the classic overview (the whole arena, the
   // trucks spread round the track): the first-race hints are dropped, the grid's countdown is
   // skipped and the player's truck drives on the rivals' autopilot. Both orientations.

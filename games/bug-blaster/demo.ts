@@ -4,6 +4,8 @@ import {
   W, H, CELL, COLS, ROW0, ZONE, MAXR, PALETTES, cx, cy, makeTextures, drawField, emptyGrid, stepChains, renderChains, moveWand,
   type Chain, type Grid, type Seg,
 } from './field';
+import { menuFrame, sidePanels } from './frame';
+import { paintSides } from './sides';
 
 // The menu's live backdrop: an arcade cabinet's attract mode. The real mushroom field (field.ts,
 // where the Play scene puts it) with the Play scene's waves: a centipede of the wave's length and
@@ -24,6 +26,9 @@ interface Flea { img: Phaser.GameObjects.Image; hp: number; vy: number; lastRow:
 
 export function bugDemo(scene: Phaser.Scene): void {
   makeTextures(scene);
+  // landscape frames the field in the middle as in the Play scene (frame.ts), night soil beside it
+  const framing = menuFrame(scene);
+  if (framing.land) sidePanels(scene, 'bb-sides-menu', framing.screen, -60, (c, w, h, f) => paintSides(c, w, h, f, false)).setData('screen', true);
   drawField(scene, D - 10);
   const px = ensurePixel(scene);
   const player = scene.add.image(W / 2, BOT_LOW, 'shooter').setDepth(D).setScale(1.3);

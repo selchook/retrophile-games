@@ -4,6 +4,8 @@ import {
   GROUND_Y, buildWorld, firingBase, shotSpeed, drawTrails, stepBlast, newBlast,
   type Site, type Missile, type Interceptor, type Blast,
 } from './field';
+import { FW as width, FH as height, menuFrame, sidePanels } from './frame';
+import { paintSides } from './sides';
 
 // The menu's live backdrop: an arcade cabinet's attract mode. The real battlefield (field.ts,
 // where the Play scene puts it) under the Play scene's waves: salvos of warheads at its pace and
@@ -19,7 +21,9 @@ const D = -100;
 const AMMO = 10, BLAST = 78;
 
 export function defenderDemo(scene: Phaser.Scene): void {
-  const { width, height } = scene.scale;
+  // landscape frames the field in the middle as in the Play scene (frame.ts), the bunker wall beside it
+  const framing = menuFrame(scene);
+  if (framing.land) sidePanels(scene, 'cd-sides-menu', framing.screen, -60, (c, w, h, f) => paintSides(c, w, h, f, false)).setData('screen', true);
   const sites: Site[] = buildWorld(scene, D - 10, AMMO);
   const gfx = scene.add.graphics().setDepth(D);
   const cross = scene.add.image(width / 2, height * 0.45, 'crosshair').setDepth(D + 2).setAlpha(0.9);

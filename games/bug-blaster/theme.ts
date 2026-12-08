@@ -11,17 +11,17 @@
 // on a canvas under the Ayvago intro; nothing here runs in play.
 import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
 
-const RED = 0xd8301a, VIOLET = 0x4a2f9a, NIGHT = 0x0b0918, YELLOW = 0xffd23f, LIME = 0x5dff7a, CYAN = 0x3ee6ff;
+export const RED = 0xd8301a, VIOLET = 0x4a2f9a, NIGHT = 0x0b0918, YELLOW = 0xffd23f, LIME = 0x5dff7a, CYAN = 0x3ee6ff;
 const CREAM = 0xf3ead2;
-const INK = '#06040e';
-const WAVE_CAPS = ['#ec3013', '#3ee6ff', '#ffd23f', '#5dff7a', '#ff4fa3', '#8b5cff'];
+export const INK = '#06040e';
+export const WAVE_CAPS = ['#ec3013', '#3ee6ff', '#ffd23f', '#5dff7a', '#ff4fa3', '#8b5cff'];
 
-const rgba = (c: number, a = 1): string => `rgba(${(c >> 16) & 255},${(c >> 8) & 255},${c & 255},${a})`;
+export const rgba = (c: number, a = 1): string => `rgba(${(c >> 16) & 255},${(c >> 8) & 255},${c & 255},${a})`;
 
 // ------------------------------------------------------------------ pixel art
 
 /** A mushroom: k outline, c cap, s spot, t stem, d gills. */
-const MUSH = [
+export const MUSH = [
   '...kkkkkk...',
   '..kccccsck..',
   '.kcssccccck.',
@@ -36,7 +36,7 @@ const MUSH = [
   '...kkkkkk...',
 ];
 /** The spider, top view: k outline, v body, l light, y legs, e eyes. */
-const SPIDER = [
+export const SPIDER = [
   'y..........y',
   '.y...kk...y.',
   '..y.kvvk.y..',
@@ -51,7 +51,7 @@ const SEG = ['.kkkk.', 'kgggwk', 'kggggk', 'kggggk', 'kggggk', '.kkkk.'];
 /** The centipede's head: feelers, two big eyes. */
 const HEAD = ['k......k', '.k....k.', '..kkkk..', '.kggggk.', 'kgeggegk', 'kgpggpgk', 'kggggggk', '.kkkkkk.'];
 
-function sprite(c: CanvasRenderingContext2D, rows: string[], x: number, y: number, p: number, pal: Record<string, string>): void {
+export function sprite(c: CanvasRenderingContext2D, rows: string[], x: number, y: number, p: number, pal: Record<string, string>): void {
   rows.forEach((r, j) => [...r].forEach((ch, i) => {
     const col = pal[ch];
     if (!col) return;
@@ -60,8 +60,8 @@ function sprite(c: CanvasRenderingContext2D, rows: string[], x: number, y: numbe
   }));
 }
 
-const mushPal = (cap: string): Record<string, string> => ({ k: INK, c: cap, s: '#f3ead2', t: '#d8d0c0', d: '#7a6f60' });
-const SPIDER_PAL = { k: INK, v: '#8b5cff', l: '#b894ff', y: '#ffd23f', e: '#ec3013' };
+export const mushPal = (cap: string): Record<string, string> => ({ k: INK, c: cap, s: '#f3ead2', t: '#d8d0c0', d: '#7a6f60' });
+export const SPIDER_PAL = { k: INK, v: '#8b5cff', l: '#b894ff', y: '#ffd23f', e: '#ec3013' };
 
 /**
  * A mushroom-cap plate: the top corners rounded in three pixel steps (a dome), the bottom ones in
@@ -79,7 +79,7 @@ function cap(x: number, y: number, w: number, h: number, u: number): Path2D {
 }
 
 /** A plain plate with one pixel step on each corner. */
-function notch(x: number, y: number, w: number, h: number, u: number): Path2D {
+export function notch(x: number, y: number, w: number, h: number, u: number): Path2D {
   const p = new Path2D();
   p.moveTo(x + u, y); p.lineTo(x + w - u, y); p.lineTo(x + w - u, y + u); p.lineTo(x + w, y + u);
   p.lineTo(x + w, y + h - u); p.lineTo(x + w - u, y + h - u); p.lineTo(x + w - u, y + h);
@@ -162,7 +162,7 @@ const capPainter: SkinPainter = (c, kind, w, h, o) => {
 };
 
 /** The how-to card and the pause and result screens' card: a piece of the grid in a violet bezel. */
-const fieldCard: NotesPainter = (c, w, h) => {
+export const fieldCard: NotesPainter = (c, w, h) => {
   const u = 6;
   c.fillStyle = 'rgba(0,0,0,0.55)'; c.fill(notch(6, 10, w, h, u * 2));
   c.fillStyle = INK; c.fill(notch(0, 0, w, h, u * 2));
@@ -210,7 +210,7 @@ export function centipedeEmblem(c: CanvasRenderingContext2D, size: number): void
 }
 
 /** Round the screen: night soil with grass tufts and little mushrooms in the six wave colours. */
-const SOIL: BorderStyle = {
+export const SOIL: BorderStyle = {
   thick: 20,
   inset: 6,
   edge(c, len, thick) {

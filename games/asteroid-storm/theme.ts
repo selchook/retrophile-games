@@ -10,26 +10,26 @@
 // nothing here runs in play.
 import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
 
-const ICE = 0x2a8fe0, GRAPHITE = 0x2e3550, BLACK = 0x05070f, AMBER = 0xffb000, CYAN = 0x6fd8ff, FLAME = 0xff9a3d;
+export const ICE = 0x2a8fe0, GRAPHITE = 0x2e3550, BLACK = 0x05070f, AMBER = 0xffb000, CYAN = 0x6fd8ff, FLAME = 0xff9a3d;
 const ROCK = 0x8a8a96, ROCK_HI = 0xc4c4cc, ROCK_LO = 0x55555f;
-const INK = '#03040a';
+export const INK = '#03040a';
 
-const rgba = (c: number, a = 1): string => `rgba(${(c >> 16) & 255},${(c >> 8) & 255},${c & 255},${a})`;
+export const rgba = (c: number, a = 1): string => `rgba(${(c >> 16) & 255},${(c >> 8) & 255},${c & 255},${a})`;
 
 /** A long hexagon: a plate whose left and right ends come to a point (`k` px deep). */
-function hex(x: number, y: number, w: number, h: number, k: number): Path2D {
+export function hex(x: number, y: number, w: number, h: number, k: number): Path2D {
   const p = new Path2D();
   p.moveTo(x + k, y); p.lineTo(x + w - k, y); p.lineTo(x + w, y + h / 2); p.lineTo(x + w - k, y + h); p.lineTo(x + k, y + h); p.lineTo(x, y + h / 2); p.closePath();
   return p;
 }
 
-function scanlines(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, gap: number, a: number): void {
+export function scanlines(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, gap: number, a: number): void {
   c.fillStyle = `rgba(0,0,0,${a})`;
   for (let yy = y + gap - 1; yy < y + h; yy += gap) c.fillRect(x, yy, w, 1);
 }
 
 /** A jagged rock of radius `r` at (x, y): ink rim, faceted grey with a lit top-left, a few craters. */
-function rock(c: CanvasRenderingContext2D, x: number, y: number, r: number, seed: number): void {
+export function rock(c: CanvasRenderingContext2D, x: number, y: number, r: number, seed: number): void {
   const n = 9 + (seed % 3);
   const pts: [number, number][] = [];
   for (let i = 0; i < n; i++) {
@@ -121,7 +121,7 @@ const vectorPainter: SkinPainter = (c, kind, w, h, o) => {
 };
 
 /** The how-to card and the pause and result screens' card: black vector glass between amber brackets. */
-const glassCard: NotesPainter = (c, w, h) => {
+export const glassCard: NotesPainter = (c, w, h) => {
   c.fillStyle = 'rgba(0,0,0,0.55)'; c.fillRect(6, 10, w, h);
   c.fillStyle = INK; c.fillRect(0, 0, w, h);
   c.fillStyle = rgba(0x161b2e); c.fillRect(4, 4, w - 8, h - 8);
@@ -173,7 +173,7 @@ export function stormEmblem(c: CanvasRenderingContext2D, size: number): void {
 }
 
 /** Round the screen: a drift of jagged rocks along a thin cyan line. */
-const DRIFT: BorderStyle = {
+export const DRIFT: BorderStyle = {
   thick: 22,
   inset: 6,
   edge(c, len, thick) {

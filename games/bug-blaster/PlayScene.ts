@@ -1,9 +1,11 @@
 import Phaser from 'phaser';
-import { ArcadeScene, Controls, burst, shake, flash, popup, t, txt, rng, isEasy, showKeyHelp } from '@core';
+import { ArcadeScene, Controls, burst, shake, popup, t, txt, rng, isEasy, showKeyHelp, hudChip, HUD_MARGIN, HUD_ROW2_Y, type HudChip } from '@core';
 import {
   W, H, CELL, COLS, ROW0, ZONE, MAXR, PALETTES, cx, cy, makeTextures, drawField, emptyGrid, stepChains, renderChains, moveWand,
   type Chain, type Grid, type Seg,
 } from './field';
+import { FieldFrame, fieldFlash, sidePanels } from './frame';
+import { paintSides, panelLayout } from './sides';
 
 /**
  * Normal and Easy (practice). Easy: two more lives, an extra life every 4000 points instead of
@@ -36,10 +38,17 @@ export class PlayScene extends ArcadeScene {
   private zoneT = 0;
   private spiderCd = 5;
   private dead = false;
+  /** Landscape: the field framed in the middle, the HUD and the points table beside it (frame.ts). */
+  private frame!: FieldFrame;
+  private waveChip: HudChip | null = null;
+  private tableIcons: Phaser.GameObjects.Image[] = [];
   tune = TUNING.normal;
 
   createGame(): void {
     makeTextures(this);
+    // the field keeps its 720 × 1280 world in both orientations; landscape frames it (frame.ts)
+    this.frame = new FieldFrame(this);
+    this.waveChip = null; this.tableIcons = [];
     this.boltOn = false; this.fireCd = 0; this.chains = []; this.spider = null; this.flea = null;
     this.tune = isEasy() ? TUNING.easy : TUNING.normal;
     this.wave = 1; this.lives = this.tune.lives; this.nextLife = this.tune.extraLife; this.acc = 0; this.zoneT = 0; this.spiderCd = 6;
@@ -58,8 +67,32 @@ export class PlayScene extends ArcadeScene {
     this.bolt = this.add.image(0, 0, 'bolt').setDepth(19).setVisible(false);
     // touch: floating stick anywhere on the screen (auto-fire, so no buttons)
     this.controls = new Controls(this, { joystick: true });
+    if (this.frame.land) this.buildSides();
     this.startWave(true);
-    showKeyHelp(this);
+    const rp = this.frame.rightPanel;
+    showKeyHelp(this, this.frame.land ? { x: rp.x + rp.w / 2, maxW: rp.w - 48, bottom: 30 } : {});
+  }
+
+  /**
+   * Landscape: the garden beside the field (sides.ts), the wave chip and the points table (the
+   * head, a body segment, the spider, the flea and a mushroom, in this wave's colours).
+   */
+  private buildSides(): void {
+    const { width, height } = this.scale;
+    sidePanels(this, 'bb-sides', this.frame.screen, -1000, (c, w, h, f) => paintSides(c, w, h, f, true));
+    this.waveChip = hudChip(this, HUD_MARGIN, HUD_ROW2_Y, { label: t('wave'), text: '1' });
+    const L = panelLayout(width, height, this.frame.screen);
+    const rows: [string, number, string][] = [['head', 1.2, '100'], ['seg', 1.2, '10'], ['spider', 1, '300-900'], ['flea', 1.2, '200'], ['mush0', 1.1, '1']];
+    rows.forEach(([key, sc, pts], i) => {
+      const y = L.rows[i];
+      this.tableIcons.push(this.add.image(L.iconX, y, key).setScale(sc).setScrollFactor(0).setDepth(-990));
+      txt(this, L.textX, y, pts, { title: true, size: 22, color: '#ffd23f' }).setOrigin(0, 0.5).setScrollFactor(0).setDepth(-990);
+    });
+  }
+
+  /** Pans by where it happens on the screen (landscape: through the field's frame). */
+  sfxAt(key: string, x: number, config?: Parameters<ArcadeScene['sfxAt']>[2]): void {
+    super.sfxAt(key, this.frame ? this.frame.screenX(x) : x, config);
   }
 
   /** How hard the current wave plays (equals the wave number in Normal). */
@@ -105,7 +138,11 @@ export class PlayScene extends ArcadeScene {
 
   private updateHud(): void {
     this.hud.setLives(this.lives);
-    this.hud.setCenter(`${t('wave')} ${this.wave}`);
+    if (!this.waveChip) { this.hud.setCenter(`${t('wave')} ${this.wave}`); return; }
+    this.waveChip.setText(this.wave);
+    // the table's creatures wear this wave's colours
+    const [head, seg, , , mush] = this.tableIcons;
+    head?.setTint(this.pal.seg); seg?.setTint(this.pal.seg); mush?.setTint(this.pal.mush);
   }
 
   private startWave(first: boolean): void {
@@ -159,7 +196,7 @@ export class PlayScene extends ArcadeScene {
   private waveClear(): void {
     this.gain(50 * this.wave, W / 2, 700);
     this.wave++;
-    flash(this, this.pal.seg, 150);
+    fieldFlash(this, this.pal.seg, 150);
     this.sfx('clear', { volume: 0.65, exact: true });
     this.time.delayedCall(600, () => { if (!this.isOver && !this.dead && !this.chains.length) this.startWave(false); });
   }
@@ -171,7 +208,7 @@ export class PlayScene extends ArcadeScene {
     this.updateHud();
     this.sfxAt(this.lives <= 0 ? 'death' : 'die', this.player.x, { volume: this.lives <= 0 ? 0.9 : 0.8 });
     shake(this, 0.025, 350);
-    flash(this, 0xec3013, 180);
+    fieldFlash(this, 0xec3013, 180);
     burst(this, this.player.x, this.player.y, [0x3ee6ff, 0xffffff, 0xec3013], 50, 460);
     this.player.setVisible(false);
     this.boltOn = false; this.bolt.setVisible(false);

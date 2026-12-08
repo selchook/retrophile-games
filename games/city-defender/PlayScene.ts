@@ -1,9 +1,11 @@
 import Phaser from 'phaser';
-import { ArcadeScene, Controls, burst, shake, flash, popup, txt, t, rng, isEasy, hudChip, showKeyHelp, type HudChip } from '@core';
+import { ArcadeScene, Controls, burst, shake, popup, txt, t, rng, isEasy, hudChip, showKeyHelp, HUD_MARGIN, HUD_ROW2_Y, type HudChip } from '@core';
 import {
   GROUND_Y, BASE_X, buildWorld, firingBase, shotSpeed, drawTrails, stepBlast, newBlast,
   type Site, type Missile, type Interceptor, type Blast,
 } from './field';
+import { FW, FH, FieldFrame, fieldFlash, sidePanels } from './frame';
+import { paintSides, panelLayout } from './sides';
 
 /**
  * Normal and Easy (practice). Easy: 14 interceptors per base instead of 10, bigger blasts, enemy
@@ -33,10 +35,16 @@ export class PlayScene extends ArcadeScene {
   private tallying = false;
   private nextBonus = 10000;
   private bonusCities = 0;
+  /** Landscape: the field framed in the middle, the HUD and the console panels beside it (frame.ts). */
+  private frame!: FieldFrame;
+  private waveChip: HudChip | null = null;
+  private cityLamps: Phaser.GameObjects.Image[] = [];
   tune = TUNING.normal;
 
   createGame(): void {
-    const { width, height } = this.scale;
+    // the field keeps its 720 × 1280 world in both orientations; landscape frames it (frame.ts)
+    this.frame = new FieldFrame(this);
+    this.waveChip = null; this.cityLamps = [];
     this.sites = []; this.missiles = []; this.shots = []; this.blasts = [];
     this.wave = 0; this.toSpawn = 0; this.spawnCd = 0; this.tallying = false;
     this.tune = isEasy() ? TUNING.easy : TUNING.normal;
@@ -47,20 +55,63 @@ export class PlayScene extends ArcadeScene {
     this.sites = buildWorld(this, 0, this.tune.ammo);
     this.ammoChips = new Map();
     for (const s of this.sites) if (s.kind === 'base') {
-      this.ammoChips.set(s, hudChip(this, s.x, AMMO_Y, { align: 'center', text: String(s.ammo), color: '#3ee6ff', minWidth: 64, depth: 20 }));
+      // screen-fixed chips: in landscape under the base's place on the framed field
+      const fx = this.frame.screenX(s.x), fy = this.frame.screen.y + AMMO_Y * this.frame.zoom;
+      this.ammoChips.set(s, hudChip(this, fx, fy, { align: 'center', text: String(s.ammo), color: '#3ee6ff', minWidth: 64, depth: 20 }));
     }
 
     this.gfx = this.add.graphics().setDepth(6);
-    this.cross = this.add.image(width / 2, height * 0.45, 'crosshair').setDepth(50).setAlpha(0.9);
+    this.cross = this.add.image(FW / 2, FH * 0.45, 'crosshair').setDepth(50).setAlpha(0.9);
     this.controls = new Controls(this);
-    this.input.on('pointermove', (p: Phaser.Input.Pointer) => this.cross.setPosition(p.x, Math.min(p.y, GROUND_Y - 90)));
-    this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
-      if (p.x > width - 130 && p.y < 130) return;   // pause button area
-      this.cross.setPosition(p.x, Math.min(p.y, GROUND_Y - 90));
-      this.launch(p.x, p.y);
+    // the pointer in field units (landscape: through the frame); the side panels are not the sky
+    const aim = (p: Phaser.Input.Pointer): { x: number; y: number } | null => {
+      const f = this.frame.toField(p);
+      return f.x < 0 || f.x > FW ? null : f;
+    };
+    this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
+      const f = aim(p);
+      if (f) this.cross.setPosition(f.x, Math.min(f.y, GROUND_Y - 90));
     });
+    this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
+      if (p.x > this.scale.width - 130 && p.y < 130) return;   // pause button area (screen px)
+      const f = aim(p);
+      if (!f) return;
+      this.cross.setPosition(f.x, Math.min(f.y, GROUND_Y - 90));
+      this.launch(f.x, f.y);
+    });
+    if (this.frame.land) this.buildSides();
     this.nextWave();
-    showKeyHelp(this);
+    const rp = this.frame.rightPanel;
+    showKeyHelp(this, this.frame.land ? { x: rp.x + rp.w / 2, maxW: rp.w - 48, bottom: 30 } : {});
+  }
+
+  /**
+   * Landscape: the command console beside the field (sides.ts), the wave chip under the score, the
+   * six city lamps (lit while the city stands) and the points table: a warhead 25, an interceptor
+   * left at the wave's end 5, a city standing 100 (all times the multiplier), and the bonus city.
+   */
+  private buildSides(): void {
+    const { width, height } = this.scale;
+    sidePanels(this, 'cd-sides', this.frame.screen, -1000, (c, w, h, f) => paintSides(c, w, h, f, true));
+    this.waveChip = hudChip(this, HUD_MARGIN, HUD_ROW2_Y, { label: t('wave'), text: '1' });
+    const L = panelLayout(width, height, this.frame.screen);
+    const fix = <T extends Phaser.GameObjects.Components.ScrollFactor & Phaser.GameObjects.Components.Depth>(o: T): T => { o.setScrollFactor(0); o.setDepth(-990); return o; };
+    fix(txt(this, (L.cities.xs[0] + L.cities.xs[5]) / 2, L.cities.caption, t('cities'), { title: true, size: 16, color: '#ffb21f' }));
+    this.cityLamps = L.cities.xs.map((x) => fix(this.add.image(x, L.cities.y, 'city').setScale(0.62)));
+    const rows: [string, number, number, string][] = [['warhead', 0.6, 90, '25'], ['marker', 0.8, 0, '5'], ['city', 0.9, 0, '100']];
+    rows.forEach(([key, sc, ang, pts], i) => {
+      const y = L.table.rows[i];
+      fix(this.add.image(L.table.iconX, y, key).setScale(sc).setAngle(ang));
+      fix(txt(this, L.table.textX, y, pts, { title: true, size: 22, color: '#ffd23f' }).setOrigin(0, 0.5));
+    });
+    const b = L.table.bonus;
+    fix(txt(this, b.x, b.caption, t('bonusCity'), { title: true, size: 14, color: '#ff4fa3' }));
+    fix(txt(this, b.x, b.value, String(this.tune.bonusEvery), { title: true, size: 22, color: '#ffd23f' }));
+  }
+
+  /** Pans by where it happens on the screen (landscape: through the field's frame). */
+  sfxAt(key: string, x: number, config?: Parameters<ArcadeScene['sfxAt']>[2]): void {
+    super.sfxAt(key, this.frame ? this.frame.screenX(x) : x, config);
   }
 
   private get mult(): number { return Math.min(6, 1 + Math.floor((this.wave - 1) / 2)); }
@@ -73,13 +124,19 @@ export class PlayScene extends ArcadeScene {
   private cityCount(): number { return this.sites.filter((s) => s.kind === 'city' && s.alive).length; }
 
   private updateHud(): void {
-    this.hud.setCenter(`${t('wave')} ${this.wave}`);
+    if (this.waveChip) this.waveChip.setText(this.wave);
+    else this.hud.setCenter(`${t('wave')} ${this.wave}`);
     this.hud.setRight(`x${this.mult}`);
+    // landscape: a lamp per city, its skyline while it stands, its ruin once hit
+    const cities = this.sites.filter((s) => s.kind === 'city');
+    this.cityLamps.forEach((img, i) => {
+      const up = cities[i]?.alive ?? false;
+      img.setTexture(up ? 'city' : 'ruin').setAlpha(up ? 1 : 0.7);
+    });
   }
 
   private banner(s: string, color: string, y = 0.4, hold = 1300): void {
-    const { width, height } = this.scale;
-    const b = txt(this, width / 2, height * y, s, { title: true, size: 36, color, wrap: width - 60 }).setDepth(7000).setScale(0.3);
+    const b = txt(this, FW / 2, FH * y, s, { title: true, size: 36, color, wrap: FW - 60 }).setDepth(7000).setScale(0.3);
     this.tweens.add({ targets: b, scale: 1, duration: 350, ease: 'Back.easeOut' });
     this.tweens.add({ targets: b, alpha: 0, delay: hold, duration: 400, onComplete: () => b.destroy() });
   }
@@ -103,7 +160,7 @@ export class PlayScene extends ArcadeScene {
     this.toSpawn = Math.min(34, 8 + Math.round(this.lvl() * 3));
     this.spawnCd = 1.6;
     this.banner(`${t('wave')} ${this.wave}`, '#ffd23f');
-    if (this.mult > 1) popup(this, this.scale.width / 2, this.scale.height * 0.47, `x${this.mult}`, '#ff4fa3', 30);
+    if (this.mult > 1) popup(this, FW / 2, FH * 0.47, `x${this.mult}`, '#ff4fa3', 30);
     this.sfx('wave', { volume: 0.35 });
   }
 
@@ -143,7 +200,7 @@ export class PlayScene extends ArcadeScene {
 
   private spawnMissile(x0?: number, y0?: number, target?: Site): void {
     const tgt = target ?? this.pickTarget();
-    const sx = x0 ?? rng.int(20, this.scale.width - 20), sy = y0 ?? 60;
+    const sx = x0 ?? rng.int(20, FW - 20), sy = y0 ?? 60;
     const tx = tgt.x + rng.int(-10, 10), ty = GROUND_Y - 10;
     const speed = Math.min(240, 66 + this.lvl() * 13) * (0.85 + Math.random() * 0.3) * this.tune.speed;
     const a = Math.atan2(ty - sy, tx - sx);
@@ -166,10 +223,11 @@ export class PlayScene extends ArcadeScene {
     const left = this.cityCount();
     this.sfxAt(left === 0 ? 'fallen' : 'ruin', s.x, { volume: left === 0 ? 0.9 : 0.75 });
     if (left === 1 && s.kind === 'city') this.sfx('low', { volume: 0.45, delay: 0.6 });
-    flash(this, 0xec3013, 140);
+    fieldFlash(this, 0xec3013, 140);
     burst(this, s.x, GROUND_Y - 24, [0xec3013, 0xffd23f, 0x5d8af0, 0x888888], 40, 360);
     if (s.kind === 'city') s.img.setTexture('ruin');
     else { s.ammo = 0; s.img.setVisible(false); s.gun!.setVisible(false); this.refreshAmmo(); }
+    if (s.kind === 'city' && this.cityLamps.length) this.updateHud();
     if (this.cityCount() === 0) {
       for (const c of this.sites) if (c.kind === 'city') burst(this, c.x, GROUND_Y - 20, [0xec3013, 0xffd23f], 20, 300);
       shake(this, 0.03, 600);
@@ -180,7 +238,6 @@ export class PlayScene extends ArcadeScene {
   // ---------- wave end ----------
   private tally(): void {
     this.tallying = true;
-    const { width, height } = this.scale;
     const ammo = this.sites.filter((s) => s.kind === 'base').reduce((n, s) => n + s.ammo, 0);
     const cities = this.sites.filter((s) => s.kind === 'city' && s.alive);
     this.banner(t('levelClear'), '#5dff7a', 0.3, 2400);
@@ -202,7 +259,7 @@ export class PlayScene extends ArcadeScene {
         this.sfxAt('tallyCity', c.x, { volume: 0.45 });
       });
     }
-    popup(this, width / 2, height * 0.38, `${t('ammo')} ${ammo}  ${t('cities')} ${cities.length}`, '#3ee6ff', 22);
+    popup(this, FW / 2, FH * 0.38, `${t('ammo')} ${ammo}  ${t('cities')} ${cities.length}`, '#3ee6ff', 22);
     this.time.delayedCall(delay + 500, () => {
       if (this.isOver) return;
       // bonus cities rebuild a ruin
@@ -212,6 +269,7 @@ export class PlayScene extends ArcadeScene {
         this.bonusCities--;
         ruin.alive = true; ruin.img.setTexture('city').setScale(0);
         this.tweens.add({ targets: ruin.img, scale: 1, duration: 400, ease: 'Back.easeOut' });
+        if (this.cityLamps.length) this.updateHud();
         this.banner(t('bonusCity'), '#ff4fa3', 0.5);
         this.sfx('bonus', { volume: 0.7 });
       }
@@ -222,12 +280,11 @@ export class PlayScene extends ArcadeScene {
   // ---------- loop ----------
   updateGame(_time: number, delta: number): void {
     const dt = delta / 1000;
-    const { width } = this.scale;
     const c = this.controls;
 
     // keyboard crosshair
     if (c.axisX || c.axisY) {
-      this.cross.x = Phaser.Math.Clamp(this.cross.x + c.axisX * 720 * dt, 10, width - 10);
+      this.cross.x = Phaser.Math.Clamp(this.cross.x + c.axisX * 720 * dt, 10, FW - 10);
       this.cross.y = Phaser.Math.Clamp(this.cross.y + c.axisY * 720 * dt, 80, GROUND_Y - 90);
     }
     if (c.justA() || c.justB()) this.launch(this.cross.x, this.cross.y);

@@ -2,7 +2,7 @@
 slug: asteroid-storm
 title: { en: Asteroid Storm, tr: Göktaşı Fırtınası }
 engine: phaser
-orientation: portrait
+orientation: adaptive
 structure: endless
 modes: [solo]
 win: none
@@ -38,36 +38,37 @@ extra lives every 10,000 points (5,000 on Easy) keeping good runs going.
 - **Keyboard:** ← → or A / D turn (4.6 rad/s), ↑ or W thrusts, Space / Z / Enter fires (hold to
   auto-fire every 0.24 s), X or Shift jumps to hyperspace. Esc or P pauses. On desktop the keys
   are shown as key caps (`keyHelp` in `main.ts`): in the menu's HOW TO PLAY card, along the bottom
-  of the pause screen and once over the first round (`showKeyHelp`, `PlayScene.ts:79`).
+  of the pause screen and once over the first round (`showKeyHelp`, `PlayScene.ts:91`; in landscape under the right panel).
 - **Touch:** a floating joystick on the left half points the ship where you push it (turning up to
   8 rad/s); pushed past 70 % and roughly lined up it also thrusts. On the right, the red house FIRE
   icon (a crosshair) fires and the blue DODGE icon (a swerving arrow) jumps to hyperspace (core
-  `Controls` with `buttons: ['A', 'B'], buttonIcons: { A: 'fire', B: 'dodge' }`, `PlayScene.ts:72`).
+  `Controls` with `buttons: ['A', 'B'], buttonIcons: { A: 'fire', B: 'dodge' }`, `PlayScene.ts:82`). In landscape both buttons sit in the right panel under the points
+  table, outside the field.
 - Gamepad: core mapping (stick, A fires, B hyperspace).
 
 ## Rules and mechanics
 
 - **Ship:** thrust 520 px/s², top speed 480 px/s, drag (speed × 0.55 per second), wraps at the edges.
-- **Shots:** up to six in the air (`PlayScene.ts:196`), 820 px/s plus the ship's speed, 0.85 s life
-  (`:226`); they wrap too.
+- **Shots:** up to six in the air (`PlayScene.ts:231`), 820 px/s plus the ship's speed, 0.85 s life
+  (`:236`); they wrap too.
 - **Rocks:** radius 52 / 28 / 17. A wave spawns `min(3 + floor(lvl), 11)` large rocks along the edges,
-  at least 260 px from the ship (`:165`). Speed `(60 + 45 × size + 9 × lvl) × random 0.7–1.3`
-  (`:184`), so smaller pieces are faster.
+  at least 260 px from the ship (`:182`). Speed `(60 + 45 × size + 9 × lvl) × random 0.7–1.3`
+  (`:194`), so smaller pieces are faster.
 - **UFOs:** from wave 2 (Easy: 3). The first comes after 18 s of play in that wave, then every
-  `14–22 − min(6, wave)` s (`:435`). The big red one (200 points) fires in random directions every
+  `14–22 − min(6, wave)` s (`:436`). The big red one (200 points) fires in random directions every
   1.4 s. From wave 3 a small yellow one (1,000 points) appears with chance `min(0.75, 0.2 + 0.08 × wave)`
-  (`:285`); it aims at the ship with a spread that tightens each wave and fires every
+  (`:295`); it aims at the ship with a spread that tightens each wave and fires every
   `max(0.6, 1.2 − 0.05 × wave)` s. A UFO that touches a rock destroys both without score.
-- **Hyperspace:** random position, speed zeroed, 0.6 s of cover, 3 s cooldown (`:233`).
-- **Death:** touching a rock (the rock still breaks and scores, `:441`), a UFO (it dies and scores,
-  `:443`) or a UFO shot. The ship respawns in the centre after 1.6 s with a shield (2.5 s; Easy 3.5 s).
+- **Hyperspace:** random position, speed zeroed, 0.6 s of cover, 3 s cooldown (`:240-243`).
+- **Death:** touching a rock (the rock still breaks and scores, `:442`), a UFO (it dies and scores,
+  `:444`) or a UFO shot. The ship respawns in the centre after 1.6 s with a shield (2.5 s; Easy 3.5 s).
 - **Extra life:** every 10,000 points (Easy 5,000), EXTRA LIFE! banner. Checked after every rock or
-  UFO destroyed (`checkExtraLife`, `PlayScene.ts:185`) and 1 s after a wave-clear bonus (`:427`).
+  UFO destroyed (`checkExtraLife`, `PlayScene.ts:220`) and 1 s after a wave-clear bonus (`:462`).
 - A heartbeat tone speeds up as the rocks thin out; a red vignette pulses on the last life.
 
 ## How a round ends
 
-- **Loss:** the last life lost: `endGame({ delay: 1200 })` at `games/asteroid-storm/PlayScene.ts:243`.
+- **Loss:** the last life lost: `endGame({ delay: 1200 })` at `games/asteroid-storm/PlayScene.ts:278`.
   No `win` and no title: the result screen shows the core "GAME OVER" heading.
 - **Win:** none. Waves never end.
 - **Other:** quitting from the pause menu. A wave does not end while a UFO is still on screen; it
@@ -78,16 +79,16 @@ extra lives every 10,000 points (5,000 on Easy) keeping good runs going.
 
 - Within a run, `lvl = 1 + (wave − 1) × ramp` drives rock count (cap 11 from wave 8 on Normal) and
   rock speed (+9 px/s per wave, no cap). Small UFOs get more frequent and more accurate.
-- **Easy / Normal** (`difficulty: true`, `TUNING` at `PlayScene.ts:17-20`): Easy has 5 lives, rocks at
+- **Easy / Normal** (`difficulty: true`, `TUNING` at `PlayScene.ts:19-22`): Easy has 5 lives, rocks at
   70 % speed, half the ramp, an extra life every 5,000, UFOs from wave 3 firing 1.6× slower, a 3.5 s
   shield. Easy runs are practice: the core keeps them off the best and the platform leaderboard.
 - No saved progress.
 
 ## Scoring and records
 
-- Large rock 20, medium 50, small 100 (`ROCK`, `field.ts:13-17`, paid at `PlayScene.ts:171`).
-- Big UFO 200, small UFO 1,000 (`:302`).
-- Wave clear: 100 × wave (`:457`).
+- Large rock 20, medium 50, small 100 (`ROCK`, `field.ts:14-18`, paid at `PlayScene.ts:206`).
+- Big UFO 200, small UFO 1,000 (`:312`).
+- Wave clear: 100 × wave (`:458`).
 - The run total is the score sent in GHA_END; the best counts Normal runs only. Higher is better.
 
 ## Modes
@@ -114,8 +115,21 @@ dust and shock rings, a ribbon banner for waves, a hurt vignette. Junkala lasers
 and portal sounds, a heartbeat tone. No platform character. The HUD chips are little vector
 read-outs (the theme's `hud`).
 
-- **Orientation:** fixed portrait (720×1280). The wrap-around field's size sets how long rocks take
-  to cross and how far a respawn is from the edges; a landscape field would change the difficulty.
+- **Orientation:** adaptive (`frame.ts`). The wrap-around field's size sets how long rocks take
+  to cross and how far a respawn is from the edges, so the field keeps its 720×1280 world in both
+  shapes and only its framing changes:
+  - **Portrait (phones):** the field is the screen, exactly as before; score, wave and lives chips
+    along the top, the fire and hyperspace buttons bottom right.
+  - **Landscape (desktops, tablets):** the main camera shows the whole field at 0.5625 in a 405 px
+    column in the middle of the 1280×720 screen (`FieldFrame`), and a second, unzoomed camera draws
+    the screen-fixed pieces. Objects that wrap leave and re-enter at the field's edges as before
+    (the camera clips to the field). Beside the field the cabinet (`sides.ts`, painted once in the
+    theme's look): the drift of rocks down both field edges and a vector-glass panel on each side.
+    The left one holds the score chip, a WAVE chip and the storm emblem; the right one the lives
+    chip, a points table (the three rock sizes, the big and the small UFO) and, on touch screens,
+    the hyperspace and fire buttons side by side under it. The screen flash stays on the field
+    (`fieldFlash`); sounds pan by the field's place on the screen.
+  Speeds, spawn timing, reach and hit boxes are the same numbers in both shapes.
 - **Menu theme** (`theme.ts`, `menuTheme` in `main.ts`): a vector-monitor cabinet. Press Start 2P
   (with the house's full-height Turkish İ, Ö, Ü), an ice-blue pixel logo with an orange rim over an
   emblem of a rock cracking under the blue ship's laser; long hexagonal plates with the vector
@@ -130,7 +144,9 @@ read-outs (the theme's `hud`).
   home when it drifts out. Its home is a little below the middle (the menu has PLAY in the middle).
   It opens mid-wave with some rocks already broken, loops waves 2–7 and starts over quietly after
   three lost ships. No sound, score, best or platform calls; everything sits at depth −120 to −95,
-  under the menu's vignette, and stops with the menu.
+  under the menu's vignette, and stops with the menu. Landscape frames it like the Play scene
+  (`menuFrame` in `frame.ts`: a field camera drawn before the menu's), with space and the drift of
+  rocks beside it and no panels.
 
 ## Open questions and issues
 

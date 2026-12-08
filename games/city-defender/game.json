@@ -4,8 +4,8 @@
   "description": { "tr": "Gökten yağan füzeleri havada patlat, altı şehri ayakta tut. Her dalga daha hızlı ve daha kalabalık!", "en": "Blow incoming missiles out of the sky and keep your six cities standing. Every wave is faster and bigger!" },
   "howTo": { "tr": "Patlatmak istediğin yere dokun ya da tıkla. Klavye: oklarla nişangahı taşı, Boşluk ile ateş et.", "en": "Tap or click where you want an interceptor to explode. Keyboard: move the crosshair with the arrows, fire with Space." },
   "genres": ["arcade", "action", "retro"],
-  "orientation": "portrait",
+  "orientation": "adaptive",
   "controls": ["touch", "keyboard", "mouse"],
-  "version": "1.2.0",
+  "version": "1.3.0",
   "credits": ["Art: Kenney (CC0) — kenney.nl", "Sound effects and music: Juhani Junkala (CC0) — opengameart.org"]
 }

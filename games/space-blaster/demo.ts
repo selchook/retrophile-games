@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import { ensurePixel, rng } from '@core';
 import { ENEMY_COLORS, SHIP_Y, SpaceView, makeShip } from './field';
+import { FW, FH, menuFrame, sidePanels } from './frame';
+import { paintSides } from './sides';
 
 // The menu's live backdrop: an arcade cabinet's attract mode. Waves of the game's own enemies and
 // meteors come down through the real scrolling space (field.ts, where the Play scene puts it) in
@@ -17,7 +19,11 @@ interface Foe { img: Img; hp: number; meteor: boolean; t: number; pattern: numbe
 interface Bolt { img: Img; vx: number; vy: number }
 
 export function blasterDemo(scene: Phaser.Scene): void {
-  const { width, height } = scene.scale;
+  // the field's own size; landscape frames it in the middle as in the Play scene (frame.ts), with
+  // the space and the hull rails beside it
+  const width = FW, height = FH;
+  const frame = menuFrame(scene);
+  if (frame.land) sidePanels(scene, 'sb-sides-menu', frame.screen, -60, (c, w, h, f) => paintSides(c, w, h, f, false)).setData('screen', true);
   const space = new SpaceView(scene, D - 20, height * 0.32);
   const home = height * SHIP_Y;
   const ship = makeShip(scene, width / 2, home, D);

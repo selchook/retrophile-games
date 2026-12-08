@@ -3,6 +3,8 @@ import { ArcadeScene, burst, shake, popup, txt, t, showKeyHelp } from '@core';
 import { BUNGEE } from '@core/fonts/bungee';
 import { PALETTE, makeSymbols, softFlash, banner } from './symbols';
 import { Wheel, CX, CY, RING_R, RING_T, RAINBOW, type Dot, type Planned } from './wheel';
+import { type FieldFrame, framePlay, toField } from './frame';
+import { type SidePanels, buildPanels, panelStreak, panelColours } from './panels';
 
 export class PlayScene extends ArcadeScene {
   private wheel!: Wheel;
@@ -14,6 +16,8 @@ export class PlayScene extends ArcadeScene {
   private best = 0;
   private hits = 0;
   private drag = { on: false, moved: false, id: -1, lastAng: 0, startX: 0, startY: 0, stepped: 0 };
+  private frame!: FieldFrame;
+  private panels: SidePanels | null = null;
 
   // the wheel's state, read and set by the finale recipe
   get wave(): number { return this.wheel.wave; }
@@ -35,6 +39,9 @@ export class PlayScene extends ArcadeScene {
   spawn(pl: Planned): void { this.wheel.spawn(pl); }
 
   createGame(): void {
+    // the 720 x 1280 field: the whole screen on a phone, framed between side panels in landscape (frame.ts)
+    this.frame = framePlay(this);
+    this.panels = null;
     makeSymbols(this);
     this.state = 'intro'; this.streak = 0; this.mult = 1; this.best = 0; this.hits = 0;
     this.drag = { on: false, moved: false, id: -1, lastAng: 0, startX: 0, startY: 0, stepped: 0 };
@@ -42,13 +49,19 @@ export class PlayScene extends ArcadeScene {
     this.wheel = new Wheel(this);
     this.multText = txt(this, CX, CY, 'x1', { title: true, size: 34, color: '#ffd23f' }).setFontFamily(`"${BUNGEE}", sans-serif`).setDepth(11);
     // desktops get the key caps once (showKeyHelp) and the keyboard wording of the hint
-    const keys = showKeyHelp(this, { bottom: 150 });
+    const land = this.frame.land;
+    const keys = showKeyHelp(this, land ? {} : { bottom: 150 });
     const touch = this.sys.game.device.input.touch;
-    this.hint = txt(this, CX, 1080, t(touch ? 'hint' : 'hintKeys'), { size: 30, color: '#f3f2f2', wrap: 640 }).setDepth(20).setVisible(!keys);
+    this.hint = (land
+      // landscape: on the screen camera at full size, along the foot of the screen
+      ? txt(this, this.scale.width / 2, this.scale.height - 40, t(touch ? 'hint' : 'hintKeys'), { size: 26, color: '#f3f2f2', wrap: 1100 }).setScrollFactor(0)
+      : txt(this, CX, 1080, t(touch ? 'hint' : 'hintKeys'), { size: 30, color: '#f3f2f2', wrap: 640 })).setDepth(20).setVisible(!keys);
     this.tweens.add({ targets: this.hint, alpha: 0.4, duration: 700, yoyo: true, repeat: -1 });
 
-    // side tap markers (touch): curved arrows showing which way each half turns the ring
-    for (const s of [-1, 1]) {
+    // side tap markers (touch): curved arrows showing which way each half turns the ring (in
+    // landscape they sit in the side panels, panels.ts)
+    if (land) this.panels = buildPanels(this, this.frame);
+    else for (const s of [-1, 1]) {
       const g = this.add.graphics({ x: CX + s * 270, y: 1185 }).setDepth(20).setAlpha(0.45);
       const a0 = Phaser.Math.DegToRad(200), a1 = Phaser.Math.DegToRad(340);
       g.lineStyle(10, 0xffffff, 1).beginPath().arc(0, 14, 34, a0, a1).strokePath();
@@ -87,11 +100,13 @@ export class PlayScene extends ArcadeScene {
 
   // ---------- input ----------
   private onDown(p: Phaser.Input.Pointer): void {
-    if (p.x > 600 && p.y < 130) return;          // pause button
+    if (p.x > this.scale.width - 120 && p.y < 130) return;          // pause button (screen corner)
     if (this.state === 'dead' || this.isOver) return;
-    const dir = p.x < CX ? -1 : 1;
+    // the side and the angle are read in field units (a side panel counts as its half)
+    const q = toField(this.frame, p);
+    const dir = q.x < CX ? -1 : 1;
     this.step(dir);                               // instant response; cancelled if this becomes a drag
-    this.drag = { on: true, moved: false, id: p.id, lastAng: Math.atan2(p.y - CY, p.x - CX), startX: p.x, startY: p.y, stepped: dir };
+    this.drag = { on: true, moved: false, id: p.id, lastAng: Math.atan2(q.y - CY, q.x - CX), startX: p.x, startY: p.y, stepped: dir };
   }
 
   private onMove(p: Phaser.Input.Pointer): void {
@@ -102,13 +117,14 @@ export class PlayScene extends ArcadeScene {
       this.rot -= d.stepped * this.stepDeg;       // undo the tap step: this is a drag
     }
     if (!d.moved) return;
-    const a = Math.atan2(p.y - CY, p.x - CX);
+    const q = toField(this.frame, p);
+    const a = Math.atan2(q.y - CY, q.x - CX);
     let da = a - d.lastAng;
     if (da > Math.PI) da -= Math.PI * 2;
     if (da < -Math.PI) da += Math.PI * 2;
     d.lastAng = a;
     // close to the centre the angle jumps around: weight it down there
-    const k = Phaser.Math.Clamp(Math.hypot(p.x - CX, p.y - CY) / 160, 0.3, 1);
+    const k = Phaser.Math.Clamp(Math.hypot(q.x - CX, q.y - CY) / 160, 0.3, 1);
     this.rot += Phaser.Math.RadToDeg(da) * k;
     this.shown = this.rot;
   }
@@ -131,12 +147,18 @@ export class PlayScene extends ArcadeScene {
     const w = this.wheel.wave;
     if (grow) {
       this.sfx('newcol', { volume: 0.6 });
-      this.time.delayedCall(700, () => banner(this, 420, t('newColour'), '#5dff7a', 30));
+      this.time.delayedCall(700, () => banner(this, this.bannerY(420), t('newColour'), '#5dff7a', 30));
     }
     this.hud.setRight(`${t('wave')} ${w}`);
-    banner(this, 330, `${t('wave')} ${w}`);
+    banner(this, this.bannerY(330), `${t('wave')} ${w}`);
+    if (this.panels) panelColours(this.panels, this.cols);
     this.sfx('wave', { volume: 0.5, exact: true });
     this.state = 'play';
+  }
+
+  /** A banner's screen height: where it sits over the field, the text at full size (landscape). */
+  private bannerY(y: number): number {
+    return this.frame.y + y * this.frame.zoom;
   }
 
   // ---------- update ----------
@@ -144,6 +166,7 @@ export class PlayScene extends ArcadeScene {
     const dt = delta / 1000;
     // ring eases to its logical angle (a drag holds it)
     this.wheel.turn(dt, this.drag.moved && this.drag.on);
+    this.panels?.sides.turn(this.wheel.clock, this.cols);
 
     if (this.state === 'dead') return;
     this.wheel.flow(dt, this.state === 'play', (d) => { this.resolve(d); return this.state !== 'dead'; });
@@ -182,6 +205,7 @@ export class PlayScene extends ArcadeScene {
   private updateMult(pop: boolean): void {
     this.mult = Math.min(8, 1 + Math.floor(this.streak / 5));
     this.multText.setText(`x${this.mult}`);
+    if (this.panels) panelStreak(this.panels, this.streak, this.mult, this.best);
     this.multText.setColor(this.mult >= 5 ? '#ff4fa3' : this.mult >= 3 ? '#5dff7a' : '#ffd23f');
     if (pop) {
       this.tweens.killTweensOf(this.multText);

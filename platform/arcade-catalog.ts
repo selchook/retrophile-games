@@ -1674,6 +1674,7 @@ export const ARCADE_GAMES: SeedGame[] = [
     tags: ['tappy', 'plane', 'retro'],
     orientation: 'portrait',
     input: ['touch', 'keyboard', 'mouse'],
+    version: '1.1.0',
   }),
   arcadeGame({
     slug: 'tile-triple',

@@ -179,7 +179,7 @@ Columns: slug · EN title / TR title · concept · suggested assets (`public/ass
 ## Batch C — one-button & casual arcade
 | slug | title | concept | assets | o |
 |---|---|---|---|---|
-| tappy-plane | Tappy Plane / Pıt Pıt Uçak | flap through rock gaps, medals at 10/25/50 | tappy-plane | P |
+| tappy-plane | Tappy Plane / Pıt Pıt Uçak | flap through rock gaps, medals at 10/25/50; a retro airshow menu theme (riveted fuselage buttons, pennant frame, parchment how-to card) with a bot flying the real course behind it, key caps on desktop (1.1; portrait kept: gap sizes and speeds are tuned for the tall field) | tappy-plane | P |
 | sky-road | Sky Road / Gök Yolu | 3D runner: a car on floating blocks, lanes, jumps, coins, three lives | car-kit + platformer-kit (3D) | P |
 | sky-jumper | Sky Jumper / Gök Zıplayıcı | Doodle-Jump: auto bounce, tilt/drag/arrows, moving & breaking platforms, springs, enemies | jumper | P |
 | cave-copter | Cave Copter / Mağara Helikopteri | hold to rise, narrowing procedural cave, obstacles | tappy-plane / pixel-platformer | P |

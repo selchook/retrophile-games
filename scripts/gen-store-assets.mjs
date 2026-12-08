@@ -1393,6 +1393,25 @@ const CARD = {
       await wait(2500);
     }`,
   },
+  // Tappy Plane's cards show a flight well under way instead of the first fall: the stage moves the
+  // run 14 gaps in, takes off and flies the plane with a small autopilot through the game's own
+  // tapInput (a flap whenever it would sink below the next gap's middle), so spires and a star fill
+  // the frame.
+  'tappy-plane': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      p.gaps = 14; p.updateHud(); p.setScore(165);
+      p.tapInput();
+      setInterval(() => {
+        if (p.state !== 'fly') return;
+        const o = p.obstacles.find((q) => !q.passed);
+        const tg = o && o.x - p.plane.x < 560 ? o.gapY + 40 : p.scale.height / 2;
+        if (p.plane.y + p.vy * 0.07 > tg && p.vy > -150) p.tapInput();
+      }, 30);
+      await wait(3500);
+    }`,
+  },
 };
 // Steps of the scripted play (see the capture loop) after which a card candidate is taken.
 const CAPTURES = [7, 11, 15, 19, 23];

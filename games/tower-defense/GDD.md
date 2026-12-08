@@ -39,17 +39,19 @@ lives kept. Over many rounds: beat the best score.
 - **Touch / mouse:** tap a tower card in the sidebar (Turret, Cannon, Missile), then tap a grass tile to
   build; a hover preview shows the tower and its range with a mouse. Tap a tower to select it; the
   sidebar then shows UPGRADE and SELL. The red WAVE button calls the next wave
-  (`games/tower-defense/PlayScene.ts:126`–`133`, `:226`–`228`).
-- **Keyboard** (`onKey`, `PlayScene.ts:285`): arrows or W A S D move a cursor; Space, Enter or Z
+  (`games/tower-defense/PlayScene.ts:113`–`120`, `:186`–`188`).
+- **Keyboard** (`onKey`, `PlayScene.ts:245`): arrows or W A S D move a cursor; Space, Enter or Z
   build or select (again on a selected tower upgrades); 1–3 pick a tower type, X or Shift cycle it;
-  U upgrades, Backspace or Delete sells, N starts the next wave. Esc or P pauses.
+  U upgrades, Backspace or Delete sells, N starts the next wave. Esc or P pauses. On desktop the
+  keys are drawn as key caps (`keyHelp`, `main.ts:58`–`66`) in the menu's how-to card and the pause
+  strip, and along the bottom of the field when play first starts (`showKeyHelp`, `PlayScene.ts:125`).
 
 ## Rules and mechanics
 
 - **Map:** 13 × 8 tiles of 80 px (a 1040 × 640 field) plus a sidebar; one fixed road
-  (`PATH`, `PlayScene.ts:11`) of about 31 tiles with five turns, ending at the gate at the bottom
+  (`PATH`, `battle.ts:11`) of about 31 tiles with five turns, ending at the gate at the bottom
   right. Seven bushes and rocks block building.
-- **Towers** (`TOWERS`, `PlayScene.ts:35`):
+- **Towers** (`TOWERS`, `battle.ts:27`):
 
   | Tower | Cost | Damage | Cooldown | Range | Targets | Notes |
   |---|---|---|---|---|---|---|
@@ -59,22 +61,22 @@ lives kept. Over many rounds: beat the best score.
 
   Splash deals full damage to the target and within 20 px, 60 % to the rest of the radius.
 - **Upgrades:** two, to level 3. Level 2 costs 80 % of the price, level 3 130 % (`upCost`,
-  `PlayScene.ts:341`). Each level adds +60 % damage, +12 % range, −12 % cooldown and +10 % splash
+  `battle.ts:55`). Each level adds +60 % damage, +12 % range, −12 % cooldown and +10 % splash
   radius. The level-3 Missile gets a twin-rocket head.
 - **Selling** returns 70 % of everything spent on the tower (`sellValue`).
-- **Enemies** (`ENEMY`, `PlayScene.ts:24`), base health / speed (px/s) / gold / lives taken at the gate:
+- **Enemies** (`ENEMY`, `battle.ts:16`), base health / speed (px/s) / gold / lives taken at the gate:
   soldier 30 / 62 / 5 / 1, runner 20 / 108 / 5 / 1, heavy 70 / 48 / 8 / 1, tank 200 / 40 / 16 / 2,
   heavy tank 360 / 34 / 24 / 3, plane 75 / 92 / 12 / 1 (flies straight across from the left at a random
   height, ignoring the road), giant tank (boss) 1,300 / 24 / 150 / 10.
-- **Scaling** (`spawn`, `PlayScene.ts:423`): health ×`(1 + 0.4 × (w − 1) + 0.1 × max(0, w − 5)²)`,
+- **Scaling** (`spawn`, `battle.ts:160`): health ×`(1 + 0.4 × (w − 1) + 0.1 × max(0, w − 5)²)`,
   speed ×`(1 + 0.01 × w)`, where w is the wave number.
-- **Waves** (`buildWave`, `PlayScene.ts:406`): `6 + 2 × w` infantry (a runner every third from wave 3,
+- **Waves** (`buildWave`, `battle.ts:142`): `6 + 2 × w` infantry (a runner every third from wave 3,
   a heavy every fifth from wave 6), `min(8, floor((w − 1) / 2))` tanks from wave 3 (alternating with
   heavy tanks from wave 9), `floor(w / 2.5)` planes from wave 5, two extra heavy tanks in wave 10, the
   giant tank at the end of wave 15. Spawn gap `max(0.42, 0.85 − 0.03 × w)` s.
 - **Economy:** 170 gold and 20 lives to start; kill gold as above; a cleared wave pays `20 + 5 × w`;
-  calling a wave early pays the whole seconds left on the countdown (`startWave`, `PlayScene.ts:385`).
-- **Easy** (`TUNING.easy`, `PlayScene.ts:20`): 260 gold, 30 lives, enemies with 80 % health and 85 %
+  calling a wave early pays the whole seconds left on the countdown (`startWave`, `PlayScene.ts:329`).
+- **Easy** (`TUNING.easy`, `PlayScene.ts:15`): 260 gold, 30 lives, enemies with 80 % health and 85 %
   speed, and health ramping at 85 % (wave w is as tough as wave `1 + 0.85 × (w − 1)`). Easy runs are
   not ranked.
 
@@ -82,10 +84,10 @@ lives kept. Over many rounds: beat the best score.
 
 - **Win:** wave 15 (with the giant tank) cleared while lives remain: `waveCleared` adds 250 per life
   left and calls `this.endGame({ win: true, title: t('victory'), delay: 1400 })` at
-  `games/tower-defense/PlayScene.ts:639` ("BASE SAVED!" / "ÜS KURTULDU!"). Reachable by surviving all
+  `games/tower-defense/PlayScene.ts:443` ("BASE SAVED!" / "ÜS KURTULDU!"). Reachable by surviving all
   15 waves.
 - **Loss:** lives reach 0 when enemies reach the gate: `this.endGame({ delay: 900 })` at
-  `PlayScene.ts:519` (no `win`, no title: "GAME OVER" / "OYUN BİTTİ").
+  `PlayScene.ts:411` (no `win`, no title: "GAME OVER" / "OYUN BİTTİ").
 - **Ads:** no `ads` block in `games/tower-defense/main.ts`, so no continue and no 2× reward.
 
 ## Progression and difficulty
@@ -105,7 +107,7 @@ lives kept. Over many rounds: beat the best score.
 
 ## Scoring and records
 
-- Kill: 10 × the enemy's gold (soldier 50 … giant tank 1,500) (`damage`, `PlayScene.ts:610`).
+- Kill: 10 × the enemy's gold (soldier 50 … giant tank 1,500) (`damage`, `battle.ts:298`; the reward in `killed`, `PlayScene.ts:424`).
 - Cleared wave: 100 × wave number (12,000 over the 15 waves).
 - Win: 250 × lives left.
 - Early-call gold is not score. The total goes to GHA_END; higher is better. The HUD shows score,
@@ -117,7 +119,7 @@ Solo only, Easy or Normal.
 
 ## Content
 
-One handcrafted map (`PATH` and decoration spots in `PlayScene.ts`), 15 generated-by-formula waves,
+One handcrafted map (`PATH` and decoration spots in `battle.ts`), 15 generated-by-formula waves,
 3 towers × 3 levels, 7 enemy kinds.
 
 ## Session length
@@ -134,9 +136,31 @@ shots, coins and explosions; the field, sidebar, top bar, gate and effects are p
 (`art.ts`), text through a cached canvas text helper (`fasttext.ts`). Juice: towers bounce in with
 dust rings, rotating heads with recoil and muzzle flashes, homing rockets with trails, splash blasts,
 scorch marks, wrecks, flying coins, shakes on tank and boss kills, a flashing boss warning, a red
-hurt vignette, drifting cloud shadows. A live battle plays behind the menu. Sounds from
+hurt vignette, drifting cloud shadows. Sounds from
 `oga/junkala-sfx` (guns, cannon, missile launch, explosions, alarms, fanfare, coins). No platform
 character.
+
+The battle itself (map, road, enemies and their stats, waves, towers, aiming, shots, damage and
+effects) lives in `battle.ts`, shared by the Play scene and the menu; the Play scene keeps the gold,
+lives, wave clock, sidebar, sounds and score, which the battle reports through its host.
+
+- **Menu theme** (`theme.ts`, `main.ts:56`): a field headquarters in the retro look (Press Start 2P
+  with the house's Turkish İ, Ö, Ü) and the map's colours. Square steel plates with a hard bevel, a
+  stencilled dashed border and gold rank chevrons at both ends (PLAY army green, the rest gunmetal),
+  the Easy / Normal switch on a strip of dirt road (the chosen side ringed in the build cursor's
+  cyan), a sandbag wall round the screen with a turret on its stone base in each corner, the how-to
+  on a khaki field map (grid, a river, a red enemy route, a compass), and the game's gun turret over
+  the road in an army shield with a gold star as the logo's emblem. The pause and result screens use
+  the field map (dark red GAME OVER, dark green BASE SAVED!); the HUD chips are little steel plates.
+- **Live backdrop** (`demo.ts`, `main.ts:51`–`54`): attract mode. A bot defends the real map with
+  the real battle (`battle.ts`) while real waves run: it opens on a defence for wave 3–8 with that
+  wave already on the road, earns gold from kills and wave bonuses, and every second or so builds
+  the tower that covers the most road where it can afford it (a gun or missile tower when planes come
+  and fewer than three towers can hit the air) or upgrades its best-placed tower, showing that
+  tower's range ring for a moment. Waves follow each other after 3–5 s. When the base falls or wave
+  15 is beaten it starts again quietly. Only the playfield is drawn (lawn where play has its top bar
+  and sidebar); it sits at depth −410…−330 under the theme's vignette, never touches the score,
+  best, sound or platform, and stops with the menu.
 
 ## Open questions and issues
 

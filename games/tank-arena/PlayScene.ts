@@ -1,23 +1,17 @@
 import Phaser from 'phaser';
-import { ArcadeScene, Controls, burst, shake, flash, popup, t, txt, rng, isEasy, type EndOptions } from '@core';
+import { ArcadeScene, Controls, burst, shake, flash, popup, t, txt, rng, isEasy, showKeyHelp, type EndOptions } from '@core';
+import {
+  KINDS, PLAYER_KIND, CELL, COLS, ROWS, LAYOUTS, TREE_CELLS, type Kind, type WallKind,
+  addGround, wallKey, styleWall, popIn, styleTank, poseTank, trackMark, puff, styleShell, muzzle, wreck,
+} from './field';
 
 type Body = Phaser.Types.Physics.Arcade.ImageWithDynamicBody;
 type Static = Phaser.Types.Physics.Arcade.ImageWithStaticBody;
-
-interface Kind { color: string; hp: number; speed: number; rate: number; bullet: number; pts: number; scale: number }
-const KINDS: Record<string, Kind> = {
-  green: { color: 'green', hp: 1, speed: 85, rate: 2.8, bullet: 360, pts: 100, scale: 0.85 },
-  beige: { color: 'beige', hp: 1, speed: 150, rate: 1.9, bullet: 400, pts: 150, scale: 0.8 },
-  red: { color: 'red', hp: 2, speed: 110, rate: 1.4, bullet: 430, pts: 200, scale: 0.9 },
-  black: { color: 'black', hp: 4, speed: 70, rate: 1.7, bullet: 460, pts: 350, scale: 1.05 },
-};
 
 interface Tank {
   b: Body; barrel: Phaser.GameObjects.Image; kind: Kind; hp: number;
   heading: number; aim: number; fireCd: number; thinkCd: number; gx: number; gy: number; trackCd: number;
 }
-
-const CELL = 80, COLS = 16, ROWS = 9;
 
 /**
  * Normal and Easy (practice). `ramp` scales how fast the waves get harder: wave w plays like
@@ -62,8 +56,7 @@ export class PlayScene extends ArcadeScene {
     this.rapid = 0; this.triple = 0; this.shield = 0; this.invuln = 0; this.pointerAim = null; this.waveDamage = false;
     this.physics.world.setBounds(0, 0, width, height);
 
-    this.add.tileSprite(0, 0, width, height, 'ground').setOrigin(0);
-    for (let i = 0; i < 4; i++) this.add.image(rng.int(100, width - 100), rng.int(100, height - 100), 'oil').setAlpha(0.35).setScale(rng.pick([0.8, 1.2]));
+    addGround(this, width, height);
 
     this.walls = this.physics.add.staticGroup();
     this.pBullets = this.physics.add.group();
@@ -72,11 +65,13 @@ export class PlayScene extends ArcadeScene {
     this.enemyGroup = this.physics.add.group();
     this.buildArena();
 
-    this.player = this.makeTank(width / 2, height / 2, { color: 'blue', hp: 99, speed: 230, rate: 0.4, bullet: 720, pts: 0, scale: 0.9 });
+    this.player = this.makeTank(width / 2, height / 2, PLAYER_KIND);
     this.player.heading = -Math.PI / 2; this.player.aim = -Math.PI / 2;
     this.shieldFx = this.add.image(0, 0, 'shield').setDepth(12).setVisible(false).setScale(0.75).setAlpha(0.7);
 
     this.controls = new Controls(this, { joystick: true, buttons: ['A'] });
+    // desktop: the keys, once per browser
+    showKeyHelp(this);
     // Tap / click on the battlefield = aim there and fire (touch: right half only; left half is the joystick).
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
       if (this.isOver) return;
@@ -115,28 +110,20 @@ export class PlayScene extends ArcadeScene {
 
   private buildArena(): void {
     // symmetric sandbag walls (indestructible)
-    const layouts = [
-      [[3, 2], [4, 2], [11, 2], [12, 2], [3, 6], [4, 6], [11, 6], [12, 6]],
-      [[5, 2], [5, 3], [10, 2], [10, 3], [5, 5], [5, 6], [10, 5], [10, 6]],
-      [[2, 3], [2, 5], [13, 3], [13, 5], [6, 1], [9, 1], [6, 7], [9, 7]],
-    ];
-    for (const [c, r] of rng.pick(layouts)) this.addWall(c, r, 'sandbag');
-    for (const [c, r] of [[1, 1], [14, 7], [1, 7]]) if (rng.chance(0.6)) this.addWall(c, r, 'tree');
+    for (const [c, r] of rng.pick(LAYOUTS)) this.addWall(c, r, 'sandbag');
+    for (const [c, r] of TREE_CELLS) if (rng.chance(0.6)) this.addWall(c, r, 'tree');
     this.refillCrates();
   }
 
-  private addWall(c: number, r: number, kind: 'sandbag' | 'tree' | 'crate' | 'barrel'): Static {
+  private addWall(c: number, r: number, kind: WallKind): Static {
     const x = c * CELL + CELL / 2, y = r * CELL + CELL / 2;
-    const key = kind === 'barrel' ? 'barrel-red' : kind;
-    const w = this.walls.create(x, y, key) as Static;
-    w.setData('kind', kind).setData('hp', kind === 'crate' ? 2 : 1).setDepth(3);
-    if (kind === 'sandbag') w.setScale(1.15).setRotation(rng.chance(0.5) ? 0 : Math.PI / 2);
-    if (kind === 'crate') w.setScale(0.95);
-    if (kind === 'tree') w.setScale(0.95).setDepth(15);
+    const w = this.walls.create(x, y, wallKey(kind)) as Static;
+    w.setData('kind', kind).setData('hp', kind === 'crate' ? 2 : 1);
+    styleWall(w, kind);
     w.refreshBody();
     if (kind === 'sandbag' && w.rotation !== 0) w.body.setSize(w.displayHeight, w.displayWidth);
     if (kind === 'tree') w.body.setCircle(30, w.width / 2 - 30, w.height / 2 - 30);
-    if (kind === 'crate' || kind === 'barrel') { w.setScale(0); this.tweens.add({ targets: w, scale: kind === 'crate' ? 0.95 : 1, duration: 300, ease: 'Back.easeOut' }); }
+    if (kind === 'crate' || kind === 'barrel') popIn(this, w, kind);
     return w;
   }
 
@@ -157,9 +144,9 @@ export class PlayScene extends ArcadeScene {
   // ---------- tanks ----------
   private makeTank(x: number, y: number, kind: Kind, group?: Phaser.Physics.Arcade.Group): Tank {
     const b = (group ? group.create(x, y, `tank-${kind.color}`) : this.physics.add.image(x, y, `tank-${kind.color}`)) as Body;
-    b.setDepth(10).setScale(kind.scale).setCollideWorldBounds(true);
+    const barrel = styleTank(this, b, kind);
+    b.setCollideWorldBounds(true);
     b.body.setCircle(30, b.width / 2 - 30, b.height / 2 - 30);
-    const barrel = this.add.image(x, y, `barrel-${kind.color}`).setOrigin(0.5, 0.12).setDepth(11).setScale(kind.scale);
     const tk: Tank = { b, barrel, kind, hp: kind.hp, heading: 0, aim: 0, fireCd: rng.int(8, 20) / 10, thinkCd: 0, gx: x, gy: y, trackCd: 0 };
     b.setData('tank', tk);
     return tk;
@@ -189,18 +176,13 @@ export class PlayScene extends ArcadeScene {
     const sc = e.kind.scale;
     e.b.setScale(0); e.barrel.setScale(0);
     this.tweens.add({ targets: [e.b, e.barrel], scale: sc, duration: 400, ease: 'Back.easeOut' });
-    this.puff(x, y, 'smokeg', 1.4);
+    puff(this, x, y, 'smokeg', 1.4);
     this.enemies.push(e);
     return true;
   }
 
-  private puff(x: number, y: number, key: string, scale: number): void {
-    const s = this.add.image(x, y, key).setDepth(13).setScale(scale * 0.4).setAlpha(0.9).setRotation(rng.int(0, 6));
-    this.tweens.add({ targets: s, scale, alpha: 0, duration: 600, ease: 'Cubic.easeOut', onComplete: () => s.destroy() });
-  }
-
   private explode(x: number, y: number, big: boolean): void {
-    for (let i = 0; i < (big ? 4 : 2); i++) this.puff(x + rng.int(-25, 25), y + rng.int(-25, 25), `smoke${rng.int(0, 5)}`, big ? 1.4 : 0.8);
+    for (let i = 0; i < (big ? 4 : 2); i++) puff(this, x + rng.int(-25, 25), y + rng.int(-25, 25), `smoke${rng.int(0, 5)}`, big ? 1.4 : 0.8);
     burst(this, x, y, [0xffd23f, 0xec3013, 0x333333], big ? 30 : 14, big ? 380 : 240);
     if (big) this.sfxAt(rng.pick(['boom1', 'boom2', 'boom3']), x, { volume: 0.6 });
     else this.sfxAt('pop', x, { volume: 0.4 });
@@ -208,13 +190,12 @@ export class PlayScene extends ArcadeScene {
   }
 
   private fireFrom(tk: Tank, group: Phaser.Physics.Arcade.Group, key: string, speed: number, angle: number): void {
-    const tip = 46 * tk.kind.scale;
-    const x = tk.b.x + Math.cos(angle) * tip, y = tk.b.y + Math.sin(angle) * tip;
+    const { x, y } = muzzle(tk.b.x, tk.b.y, tk.kind, angle);
     const bl = group.create(x, y, key) as Body;
-    bl.setRotation(angle + Math.PI / 2).setDepth(9);
+    styleShell(bl, angle);
     bl.body.setSize(10, 10);
     bl.setVelocity(Math.cos(angle) * speed, Math.sin(angle) * speed);
-    this.puff(x, y, 'smokeg', 0.35);
+    puff(this, x, y, 'smokeg', 0.35);
     // barrel recoil
     tk.barrel.setData('recoil', 6);
   }
@@ -288,8 +269,7 @@ export class PlayScene extends ArcadeScene {
     this.explode(e.b.x, e.b.y, true);
     this.addScore(e.kind.pts, e.b.x, e.b.y - 30);
     if (rng.chance(this.tune.drop)) this.dropItem(e.b.x, e.b.y);
-    const wreck = this.add.image(e.b.x, e.b.y, `tank-${e.kind.color}`).setTint(0x222222).setAlpha(0.6).setRotation(e.b.rotation).setScale(e.kind.scale).setDepth(2);
-    this.tweens.add({ targets: wreck, alpha: 0, delay: 2500, duration: 800, onComplete: () => wreck.destroy() });
+    wreck(this, e.b.x, e.b.y, e.kind, e.b.rotation);
     e.b.destroy(); e.barrel.destroy();
     this.enemies = this.enemies.filter((o) => o !== e);
   }
@@ -375,15 +355,11 @@ export class PlayScene extends ArcadeScene {
       tk.trackCd -= dt;
       if (tk.trackCd <= 0) {
         tk.trackCd = 0.16;
-        const tr = this.add.image(tk.b.x, tk.b.y, 'tracks').setRotation(tk.heading - Math.PI / 2).setScale(0.55 * tk.kind.scale).setAlpha(0.25).setDepth(1);
-        this.tweens.add({ targets: tr, alpha: 0, duration: 2200, onComplete: () => tr.destroy() });
+        trackMark(this, tk.b.x, tk.b.y, tk.heading, tk.kind.scale);
       }
     }
     tk.b.setVelocity(vx, vy);
-    tk.b.setRotation(tk.heading - Math.PI / 2);
-    const rec = (tk.barrel.getData('recoil') as number) || 0;
-    tk.barrel.setData('recoil', Math.max(0, rec - 40 * dt));
-    tk.barrel.setPosition(tk.b.x - Math.cos(tk.aim) * rec, tk.b.y - Math.sin(tk.aim) * rec).setRotation(tk.aim - Math.PI / 2);
+    poseTank(tk.b, tk.barrel, tk.heading, tk.aim, dt);
   }
 
   private nearestEnemy(): Tank | null {

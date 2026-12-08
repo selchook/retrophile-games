@@ -1,15 +1,8 @@
 import Phaser from 'phaser';
-import { ArcadeScene, Controls, Button, burst, shake, flash, popup, t, txt, rng, isEasy, hudChip, HudChip, type EndOptions } from '@core';
+import { ArcadeScene, Controls, Button, burst, shake, flash, popup, t, txt, rng, isEasy, hudChip, HudChip, showKeyHelp, type EndOptions } from '@core';
+import { Z, PROP_SPOTS, addGround, styleProp, addBushes, makeTextures, styleZombie, bloodPool, heroKey, muzzle } from './field';
 
 type Body = Phaser.Types.Physics.Arcade.ImageWithDynamicBody;
-
-interface ZType { hp: number; speed: number; scale: number; tint: number; pts: number }
-const Z: Record<string, ZType> = {
-  walker: { hp: 2, speed: 62, scale: 1.25, tint: 0xffffff, pts: 10 },
-  runner: { hp: 1, speed: 125, scale: 1.1, tint: 0xff9a8a, pts: 15 },
-  brute: { hp: 9, speed: 42, scale: 1.8, tint: 0x9fc29a, pts: 50 },
-  boss: { hp: 60, speed: 48, scale: 3, tint: 0xc77dff, pts: 500 },
-};
 
 /**
  * Normal and Easy (practice). Easy: 8 health instead of 5, zombies 25% slower, a ramp at half
@@ -59,25 +52,17 @@ export class PlayScene extends ArcadeScene {
     this.aim = 0; this.autoAim = true; this.manual = null; this.choosing = false; this.nextWaveIn = 1;
     this.rate = 0.32; this.dmg = 1; this.multi = 1; this.pierce = 0; this.speed = 240;
 
-    this.add.tileSprite(0, 0, width, height, 'grass').setOrigin(0);
-    for (let i = 0; i < 5; i++) this.add.image(rng.int(80, width - 80), rng.int(120, height - 80), 'dirt').setAlpha(0.35).setScale(rng.pick([1, 1.5])).setAngle(rng.int(0, 3) * 90);
+    // the arena (field.ts): grass, dirt, five solid props, bushes over everything
+    addGround(this, width, height);
     this.props = this.physics.add.staticGroup();
-    const spots = [[260, 200], [1020, 200], [260, 520], [1020, 520], [640, 150], [640, 590], [430, 360], [850, 360]];
-    for (const [x, y] of rng.shuffle(spots).slice(0, 5)) {
+    for (const [x, y] of rng.shuffle([...PROP_SPOTS]).slice(0, 5)) {
       const p = this.props.create(x + rng.int(-30, 30), y + rng.int(-20, 20), rng.pick(['crate', 'rock'])) as Phaser.Types.Physics.Arcade.ImageWithStaticBody;
-      p.setScale(p.texture.key === 'crate' ? 1 : 1.3).refreshBody();
+      styleProp(p);
+      p.refreshBody();
       p.body.setSize(p.displayWidth * 0.85, p.displayHeight * 0.85);
     }
-    for (let i = 0; i < 6; i++) this.add.image(rng.int(40, width - 200), rng.int(140, height - 40), rng.pick(['bush', 'bush2'])).setDepth(20).setAlpha(0.92).setScale(rng.pick([0.9, 1.2]));
-
-    if (!this.textures.exists('zs-bullet')) {
-      const g = this.make.graphics({ x: 0, y: 0 }, false);
-      g.fillStyle(0xfff3a0).fillRect(0, 0, 14, 5).fillStyle(0xffffff).fillRect(8, 1, 6, 3);
-      g.generateTexture('zs-bullet', 14, 5);
-      g.clear().fillStyle(0xffffff).fillRoundedRect(0, 0, 40, 40, 8).fillStyle(0xec3013).fillRect(15, 6, 10, 28).fillRect(6, 15, 28, 10);
-      g.generateTexture('zs-medkit', 40, 40);
-      g.destroy();
-    }
+    addBushes(this, width, height);
+    makeTextures(this);
 
     this.bullets = this.physics.add.group();
     this.zombies = this.physics.add.group();
@@ -114,6 +99,8 @@ export class PlayScene extends ArcadeScene {
 
     // the auto-aim switch's state, in a HUD chip at the bottom centre
     this.aimChip = hudChip(this, width / 2, height - 34, { align: 'center', color: '#5dff7a' }).setDepth(9000);
+    // the keyboard controls, once, on desktop (src/core/key-help.ts), above the AUTO-AIM chip
+    showKeyHelp(this, { bottom: 76 });
     this.updateHud();
   }
 
@@ -163,7 +150,7 @@ export class PlayScene extends ArcadeScene {
     const y = side === 2 ? -40 : side === 3 ? height + 40 : rng.int(0, height);
     const z = this.zombies.create(x, y, 'zombie') as Body;
     const hp = Math.ceil(zt.hp * (1 + (this.lvl() - 1) * 0.12));
-    z.setScale(zt.scale).setTint(zt.tint).setDepth(kind === 'boss' ? 12 : 9);
+    styleZombie(z, kind);
     z.body.setCircle(14, 4, 7);
     z.setData('hp', hp).setData('kind', kind).setData('speed', zt.speed * (1 + Math.min(0.6, this.lvl() * 0.04)) * rng.int(90, 110) / 100 * this.tune.speed).setData('wob', rng.int(0, 100));
     if (kind === 'boss') shake(this, 0.01, 400);
@@ -173,9 +160,8 @@ export class PlayScene extends ArcadeScene {
     const n = this.multi, spread = 0.13;
     for (let i = 0; i < n; i++) {
       const a = this.aim + (i - (n - 1) / 2) * spread;
-      const tipX = this.hero.x + Math.cos(this.aim) * 30 - Math.sin(this.aim) * 12;
-      const tipY = this.hero.y + Math.sin(this.aim) * 30 + Math.cos(this.aim) * 12;
-      const b = this.bullets.create(tipX, tipY, 'zs-bullet') as Body;
+      const tip = muzzle(this.hero.x, this.hero.y, this.aim);
+      const b = this.bullets.create(tip.x, tip.y, 'zs-bullet') as Body;
       b.setRotation(a).setDepth(8).setData('pierce', this.pierce).setData('hits', []);
       b.body.setSize(8, 8);
       b.setVelocity(Math.cos(a) * 900, Math.sin(a) * 900);
@@ -211,8 +197,7 @@ export class PlayScene extends ArcadeScene {
     const zt = Z[kind];
     this.addScore(zt.pts * (1 + Math.floor(this.wave / 4)), z.x, z.y - 20);
     burst(this, z.x, z.y, [0x8a1c1c, 0x5a0f0f, 0x6b8e4e], kind === 'boss' ? 60 : 16, kind === 'boss' ? 420 : 240);
-    const blood = this.add.circle(z.x, z.y, 14 * zt.scale, 0x5a0f0f, 0.55).setDepth(1).setScale(1, 0.7);
-    this.tweens.add({ targets: blood, alpha: 0, delay: 3000, duration: 1500, onComplete: () => blood.destroy() });
+    bloodPool(this, z.x, z.y, zt.scale);
     if (kind === 'boss') this.sfxAt('bossdie', z.x, { volume: 0.8 });
     else if (kind === 'brute') this.sfxAt('brutedie', z.x, { volume: 0.5 });
     else this.sfxAt(rng.pick(['splat1', 'splat2']), z.x, { volume: 0.4 });
@@ -320,7 +305,7 @@ export class PlayScene extends ArcadeScene {
     if (k === 'upPierce') this.pierce++;
     if (k === 'upSpeed') this.speed *= 1.12;
     if (k === 'upHeal') { this.maxHp++; this.hp = this.maxHp; }
-    this.hero.setTexture(this.multi >= 3 ? 'hero-machine' : this.dmg >= 3 ? 'hero-silencer' : 'hero-gun');
+    this.hero.setTexture(heroKey(this.multi, this.dmg));
     this.sfx('upgrade', { volume: 0.6 });
     flash(this, 0x5dff7a, 120);
     burst(this, this.hero.x, this.hero.y, [0x5dff7a, 0xffd23f], 30, 300);

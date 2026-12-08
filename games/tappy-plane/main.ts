@@ -1,6 +1,8 @@
 import { launch, kenney, loadAudio, loadSfx, type GameMeta } from '@core';
 import meta from './game.json';
 import { PlayScene } from './PlayScene';
+import { attractFlight } from './demo';
+import { PLANE_THEME } from './theme';
 
 const TP = 'tappy-plane/png/';
 
@@ -21,8 +23,6 @@ launch({
       l.image(r + 'down', kenney(`${TP}${r}down.png`));
     }
     for (const n of [1, 2, 3]) l.image('plane' + n, kenney(`${TP}planes/planered${n}.png`));
-    l.image('menu-plane-y', kenney(TP + 'planes/planeyellow1.png'));
-    l.image('menu-plane-b', kenney(TP + 'planes/planeblue1.png'));
     l.image('puff-l', kenney(TP + 'pufflarge.png'));
     l.image('puff-s', kenney(TP + 'puffsmall.png'));
     l.image('star', kenney(TP + 'stargold.png'));
@@ -38,20 +38,18 @@ launch({
     loadAudio(l, 'biome', J + 'movement/portals-and-transitions/sfx-movement-portal5');
     loadSfx(l, 'medal', 'jingles/audio/8-bit_jingles/jingles_nes04');
   },
-  menuDecor(scene) {
-    const { width, height } = scene.scale;
-    const bg = scene.add.tileSprite(0, 0, width, height, 'bg').setOrigin(0).setAlpha(0.35);
-    bg.tileScaleX = bg.tileScaleY = height / 480;
-    scene.add.image(width * 0.15, height, 'rockgrass').setOrigin(0.5, 1).setScale(1.3, 1.6).setAlpha(0.8);
-    scene.add.image(width * 0.85, 0, 'rockgrassdown').setOrigin(0.5, 0).setScale(1.3, 1.4).setAlpha(0.8);
-    const p = scene.add.image(width / 2, height * 0.85, 'plane1').setScale(1.6);
-    scene.tweens.add({ targets: p, y: p.y - 30, angle: -8, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    scene.add.image(width * 0.22, height * 0.12, 'menu-plane-y').setScale(0.9).setAngle(-10);
-    scene.add.image(width * 0.75, height * 0.32, 'menu-plane-b').setScale(0.8).setAngle(8).setFlipX(true);
-  },
+  // the live backdrop: a bot flies the real plane through the real rock pairs (demo.ts)
+  menuDecor: attractFlight,
+  // a sunny airshow: fuselage-panel buttons, a pennant frame, the parchment how-to card (theme.ts)
+  menuTheme: PLANE_THEME,
+  // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
+  keyHelp: [
+    { keys: ['Space', 'Up', 'W'], label: 'kh_flap' },
+    { keys: ['Esc', 'P'], label: 'kh_pause' },
+  ],
   scenes: [PlayScene],
   strings: {
-    tr: { getReady: 'HAZIR OL', tapFly: 'Uçmak için dokun', bronze: 'BRONZ MADALYA!', silver: 'GÜMÜŞ MADALYA!', gold: 'ALTIN MADALYA!', gaps: 'GEÇİT', crashed: 'ÇAKILDIN!' },
-    en: { getReady: 'GET READY', tapFly: 'Tap to fly', bronze: 'BRONZE MEDAL!', silver: 'SILVER MEDAL!', gold: 'GOLD MEDAL!', gaps: 'GAPS', crashed: 'CRASHED!' },
+    tr: { getReady: 'HAZIR OL', tapFly: 'Uçmak için dokun', bronze: 'BRONZ MADALYA!', silver: 'GÜMÜŞ MADALYA!', gold: 'ALTIN MADALYA!', gaps: 'GEÇİT', crashed: 'ÇAKILDIN!', kh_flap: 'Kanat çırp, yüksel' },
+    en: { getReady: 'GET READY', tapFly: 'Tap to fly', bronze: 'BRONZE MEDAL!', silver: 'SILVER MEDAL!', gold: 'GOLD MEDAL!', gaps: 'GAPS', crashed: 'CRASHED!', kh_flap: 'Flap up' },
   },
 });

@@ -43,20 +43,20 @@ best score.
 
 - **Orbiting:** the ship travels at `250 + min(150, 14 × level)` px/s along the orbit; it keeps the
   rotation direction it had when caught (clockwise or anticlockwise).
-- **Launch** (`launch()`, `PlayScene.ts:241`): straight along the tangent at `640 + min(160, 14 ×
+- **Launch** (`launch()`, `PlayScene.ts:124`; speed `launchSpeed()`, `space.ts:38`): straight along the tangent at `640 + min(160, 14 ×
   level)` px/s. Only possible while in orbit.
 - **Capture:** entering a planet's orbit radius + 26 px (`CAPTURE`) catches the ship at that radius,
   which then eases to the orbit; the planet just left is ignored for the first 0.35 s. Hitting within
-  12 px of the dotted ring is a PERFECT catch (`PlayScene.ts:376`). Flights are sub-stepped in 10 px
+  12 px of the dotted ring is a PERFECT catch (`PlayScene.ts:165`). Flights are sub-stepped in 10 px
   steps so a slow frame cannot skip a band. A planet always catches the ship in its band, well before
   its surface, so flying at a planet is safe; there is no crash.
-- **Planets** (`addPlanet()`, `PlayScene.ts:139`): the first sits at the bottom with orbit 120. Later
+- **Planets** (`addPlanet()`, `PlayScene.ts:89`, which builds it with `makePlanet()`, `space.ts:80`): the first sits at the bottom with orbit 120. Later
   planets have orbit `max(62, 88–125 − 5 × lvl)` (lvl = 1 + planet index / 6), radius 24–50, and sit
   310–390 px (+ up to 110 px with level) above the previous one at a random x. The game keeps 5 planets
   generated ahead.
 - **Shrinking (red) orbits:** from planet index 7, chance `min(0.4, 0.15 + 0.008 × idx)`. Once the
   ship is on one, the orbit closes in `max(1.6, 3.2 − 0.2 × level)` laps; the ship blinks red in the
-  last 30 px; touching the planet radius + 6 px burns it up (`PlayScene.ts:363`). Re-catching a red
+  last 30 px; touching the planet radius + 6 px burns it up (`PlayScene.ts:242`). Re-catching a red
   orbit resets it.
 - **Moving planets:** from index 12, chance `min(0.45, 0.2 + 0.008 × idx)` (if not red); they slide
   sideways with an amplitude of 30–90 px.
@@ -66,7 +66,7 @@ best score.
   at up to 60 px/s. A comet's whole path keeps clear of the orbit the ship is on when it appears: its
   start height stays outside the planet's orbit + 70 px, and its drift is limited so that over the
   full 1000 px crossing it never comes closer (`cometPath()`, `games/orbit-hop/comet.ts:19`, called
-  from `spawnComet()` at `PlayScene.ts:443`; with no clear height in 11 tries no comet comes that
+  from `spawnComet()` at `PlayScene.ts:317`; with no clear height in 11 tries no comet comes that
   time). A comet already on its way can still cross the orbit of a planet the ship hops onto
   afterwards; its warning sign shows its line before the hop.
 - **Idling:** on a normal or moving planet there is no timer; the ship may circle indefinitely.
@@ -76,13 +76,13 @@ best score.
 All three ends are losses; the result screen shows the cause as its title (no `win`):
 
 - **ORBIT COLLAPSED! / YÖRÜNGE ÇÖKTÜ!** — a red orbit shrinks onto its planet: `die(t('burned'))`
-  at `PlayScene.ts:363`.
+  at `PlayScene.ts:242`.
 - **COMET HIT! / KUYRUKLU YILDIZ!** — a comet touches the ship: `die(t('comet'))` at
-  `PlayScene.ts:428`.
-- `die()` calls `endGame({ title: reason, delay: 1200 })` at `games/orbit-hop/PlayScene.ts:473`.
+  `PlayScene.ts:307`.
+- `die()` calls `endGame({ title: reason, delay: 1200 })` at `games/orbit-hop/PlayScene.ts:352`.
 - **LOST IN SPACE! / UZAYDA KAYBOLDUN!** — the ship leaves the screen sideways, below or far above
-  the view: `lost()` at `PlayScene.ts:384`, which calls `endGame({ title: t('lost'), delay: 1200 })` at
-  `games/orbit-hop/PlayScene.ts:484`.
+  the view: `lost()` at `PlayScene.ts:263`, which calls `endGame({ title: t('lost'), delay: 1200 })` at
+  `games/orbit-hop/PlayScene.ts:363`.
 - **Win:** none; the climb is endless and `win: true` is never passed.
 - **Other:** Retry / Menu in the pause overlay abandon the run without GHA_END.
 - **Ads:** no `ads` block in `main.ts`: no continue, no 2× reward.
@@ -122,7 +122,31 @@ loses the ship somewhere between planets 10 and 30 once red orbits and comets mi
 warning signs are drawn at run time; the ship and meteors are Kenney Space Shooter sprites. Juice:
 engine flame particles (stronger in flight), bursts and a planet "bump" on capture, level banners,
 comet trails, red flash, shake and explosion on death, an alarm on red orbits, catch sounds that
-climb in pitch. Sounds from `oga/junkala-sfx`. Fixed portrait; no platform character.
+climb in pitch. Sounds from `oga/junkala-sfx`. No platform character (the hero is a ship).
+
+Space (orbit and launch speeds, capture band, textures, starfield, planet generation, orbit rings,
+moving planets, the ship's heading) lives in `space.ts`, shared by the Play scene and the menu's
+attract mode; comets come from `comet.ts` in both.
+
+- **Menu theme** (`theme.ts`, `main.ts:30`): a little solar system in Righteous. Every button is a
+  planet pill with a dotted orbit inset: PLAY an orange planet, the rest violet ones; the switches sit
+  in a slot of night sky, a dotted orbit with small planets runs round the screen with a ringed planet
+  in each corner, the how-to is a night pane with a yellow planet in its corner, and the ship flinging
+  off a blue planet toward a yellow one is the logo's emblem. The pause and result screens use the
+  night card (red LOST IN SPACE! / ORBIT COLLAPSED! / COMET HIT! headings); the HUD chips are night
+  chips. The keyboard keys (`keyHelp`, `main.ts:32`) show in the menu's how-to, the pause strip and
+  on the first round (`showKeyHelp(this)`, `PlayScene.ts:81`).
+- **Live backdrop** (`demo.ts`, `main.ts:28`): attract mode. A bot flies the real ship through the
+  Play scene's planets, red shrinking orbits, moving planets, stars, speeds, capture band and comets:
+  in orbit it launches when the ship's tangent crosses the next planet's capture band (now and then
+  the one after it), and once in a while it lets go early, burns up or meets a comet. A new run starts
+  quietly further up the climb. The caught planet sits 1040 px down the view (play: 860) so the ship
+  circles in the open band between the how-to card and the bottom row. Space scrolls in a container
+  (the menu's camera stays still); it sits at depth −220…−180 under the theme's vignette, never
+  touches the score, best, sound or platform, and stops with the menu.
+- **Orientation:** stays portrait. The column of planets, the 310–500 px hop gaps, the launch speed,
+  the off-screen limits and the comet crossings are tuned for the tall 720 × 1280 view; a wide field
+  would show several planets side by side and change which hops reach.
 
 ## Open questions and issues
 

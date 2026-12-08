@@ -1554,6 +1554,78 @@ const CARD = {
     }`,
   },
   'space-blaster': { pick: 2 },
+  // UFO Abduction: the default run left the saucer at the top with the beam off, so the stage
+  // brings it down over an animal in the middle of the field and holds the beam (the Space key of
+  // the game's own controls) while the frames are taken, the hazards held back so the saucer is not
+  // knocked out of it: the beam and the animals lifting in it.
+  'ufo-abduction': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      await wait(2300);
+      const a = p.animals.filter((a) => a.mode === 'walk' && a.img.x > 160 && a.img.x < 560).sort((x, y) => y.kind.pts - x.kind.pts)[0] ?? p.animals[0];
+      p.ufo.setPosition(a.img.x, 600); p.vx = 0; p.vy = 0;
+      a.vx *= 0.3;
+      p.missileCd = 99; p.planeCd = 99;
+      p.controls.keys.space.isDown = true;
+      setTimeout(() => { p.controls.keys.space.isDown = false; }, 6000);
+    }`,
+    pick: 1,
+  },
+  // City Defender: the random clicks of the default run blew up empty sky (no trails, score 0), so
+  // the stage sends a wave-6 salvo down and, while the frames are taken, keeps a few more warheads
+  // coming and fires an interceptor ahead of the lowest one every 0.4 s: the frames show the red
+  // trails, the fireballs and the chains they set off.
+  'shooting-gallery': {
+    // a round under way with shots landing: on the game's own clock (software WebGL runs it slower
+    // than the page's), the crosshair snaps to a duck or target clear of the card's logo and
+    // fires every 500 ms while the rows are well stocked
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      await wait(2600);
+      p.time.addEvent({ delay: 500, repeat: 40, callback: () => {
+        if (p.isOver) return;
+        p.ammo = 6; p.reloading = 0;
+        if (p.stall.items.filter((i) => !i.hit).length < 12) return;
+        const all = p.stall.items.filter((i) => !i.hit && i.c.x > 460 && i.c.x < 1100);
+        const it = all[Math.floor(Math.random() * all.length)];
+        if (!it) return;
+        p.cross.setPosition(it.c.x + it.img.x, it.c.y + it.img.y); p.fire();
+      } });
+      await wait(1200);
+    }`,
+  },
+  'city-defender': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      await wait(1700);
+      p.wave = 6; p.updateHud();
+      for (let i = 0; i < 7; i++) p.spawnMissile();
+      await wait(1800);
+      let n = 0;
+      const id = setInterval(() => {
+        if (++n > 14 || p.isOver) { clearInterval(id); return; }
+        if (n % 2) p.spawnMissile();
+        const m = p.missiles.filter((m) => m.y > 300).sort((a, b) => b.y - a.y)[0];
+        if (m) { const x = m.x + m.vx * 0.7, y = m.y + m.vy * 0.7; p.cross.setPosition(x, y); p.launch(x, y); }
+      }, 400);
+    }`,
+    pick: 1,
+  },
+  // Bug Blaster: the default frames caught the WAVE 1 banner with the centipede still on the top
+  // row, so once the banner is gone the stage walks the centipede down into the mushrooms (the
+  // game's own grid clock catches up the skipped ticks) and sends the spider in.
+  'bug-blaster': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      await wait(1700);
+      p.acc += p.stepT * 140;
+      p.spiderCd = 0.3;
+    }`,
+  },
   // Wall Race's cards show a game in full swing: the default run opens on a bare board (the pawns
   // still dropping in), so the stage sets a mid-game position with six hedges from both players
   // (the game's own stage() hook), shows the player's shortest path and a green hedge ghost.
@@ -1724,6 +1796,45 @@ const CARD = {
       p.startWave(true);
       p.gold = 235; p.refreshUi();
       for (let i = 0; i < 200 && p.enemies.length < 9; i++) await wait(100);
+    }`,
+  },
+  // Tappy Plane's cards show a flight well under way instead of the first fall: the stage moves the
+  // run 14 gaps in, takes off and flies the plane with a small autopilot through the game's own
+  // tapInput (a flap whenever it would sink below the next gap's middle), so spires and a star fill
+  // the frame.
+  'tappy-plane': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      p.gaps = 14; p.updateHud(); p.setScore(165);
+      p.tapInput();
+      setInterval(() => {
+        if (p.state !== 'fly') return;
+        const o = p.obstacles.find((q) => !q.passed);
+        const tg = o && o.x - p.plane.x < 560 ? o.gapY + 40 : p.scale.height / 2;
+        if (p.plane.y + p.vy * 0.07 > tg && p.vy > -150) p.tapInput();
+      }, 30);
+      await wait(3500);
+    }`,
+  },
+  // Cave Copter's cards show a flight deep in the ice zone instead of the first metres: the stage
+  // takes off, moves the run 840 m in and flies the copter with a small autopilot through the
+  // game's own hold input (it aims for the tunnel's middle or a spike's free side ahead).
+  'cave-copter': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      p.touching = true;
+      await wait(150);
+      p.camX += 8400; p.bonus = 275; p.invuln = 2;
+      setInterval(() => {
+        const c = p.cave, w = c.wallAt(410 + c.camX);
+        let tg = (w.top + w.bot) / 2;
+        const s = c.spikes.find((q) => q.x - c.camX > 110 && q.x - c.camX < 600);
+        if (s) { const ws = c.wallAt(s.x); tg = s.fromTop ? (s.tip + ws.bot) / 2 : (s.tip + ws.top) / 2; }
+        p.touching = p.hy + p.vy * 0.22 > tg;
+      }, 20);
+      await wait(3500);
     }`,
   },
   // Okey's cards show a hand well under way: the stage plays the player's turns (draw from the

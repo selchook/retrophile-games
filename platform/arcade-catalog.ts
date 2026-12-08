@@ -317,7 +317,7 @@ export const ARCADE_GAMES: SeedGame[] = [
     tags: ['bug', 'blaster', 'retro'],
     orientation: 'portrait',
     input: ['touch', 'keyboard', 'mouse'],
-    version: '1.1.1',
+    version: '1.2.0',
     addedAt: '2026-10-28',
   }),
   arcadeGame({
@@ -332,7 +332,7 @@ export const ARCADE_GAMES: SeedGame[] = [
     tags: ['cave', 'copter', 'retro'],
     orientation: 'portrait',
     input: ['touch', 'keyboard', 'mouse'],
-    version: '1.0.2',
+    version: '1.1.0',
     addedAt: '2026-10-28',
   }),
   arcadeGame({
@@ -347,7 +347,7 @@ export const ARCADE_GAMES: SeedGame[] = [
     tags: ['city', 'defender', 'retro'],
     orientation: 'portrait',
     input: ['touch', 'keyboard', 'mouse'],
-    version: '1.1.1',
+    version: '1.2.0',
   }),
   arcadeGame({
     slug: 'coaster-rush',
@@ -1108,7 +1108,7 @@ export const ARCADE_GAMES: SeedGame[] = [
     tags: ['orbit', 'hop', 'retro'],
     orientation: 'portrait',
     input: ['touch', 'keyboard', 'mouse'],
-    version: '1.0.2',
+    version: '1.1.0',
     addedAt: '2026-11-04',
   }),
   arcadeGame({
@@ -1398,7 +1398,7 @@ export const ARCADE_GAMES: SeedGame[] = [
     tags: ['shooting', 'gallery', 'retro'],
     orientation: 'landscape',
     input: ['touch', 'keyboard', 'mouse'],
-    version: '1.0.1',
+    version: '1.1.0',
     addedAt: '2026-10-28',
   }),
   arcadeGame({
@@ -1443,6 +1443,7 @@ export const ARCADE_GAMES: SeedGame[] = [
     tags: ['sky', 'jumper', 'retro'],
     orientation: 'portrait',
     input: ['touch', 'keyboard', 'mouse'],
+    version: '1.1.0',
   }),
   arcadeGame({
     slug: 'sky-road',
@@ -1683,6 +1684,7 @@ export const ARCADE_GAMES: SeedGame[] = [
     tags: ['tappy', 'plane', 'retro'],
     orientation: 'portrait',
     input: ['touch', 'keyboard', 'mouse'],
+    version: '1.1.0',
   }),
   arcadeGame({
     slug: 'tile-triple',
@@ -1806,6 +1808,7 @@ export const ARCADE_GAMES: SeedGame[] = [
     tags: ['ufo', 'abduction', 'retro'],
     orientation: 'portrait',
     input: ['touch', 'keyboard', 'mouse'],
+    version: '1.1.0',
     addedAt: '2026-10-28',
   }),
   arcadeGame({

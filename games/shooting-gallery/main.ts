@@ -1,6 +1,8 @@
 import { launch, kenney, loadAudio, loadSfx, type GameMeta } from '@core';
 import meta from './game.json';
 import { PlayScene } from './PlayScene';
+import { galleryDemo } from './demo';
+import { GALLERY_THEME } from './theme';
 
 const SG = 'shooting-gallery/png/';
 
@@ -39,18 +41,18 @@ launch({
     loadSfx(l, 'round', 'jingles/audio/8-bit_jingles/jingles_nes07');
     loadAudio(l, 'go', J + 'general-sounds/fanfares/sfx-sounds-fanfare2');
   },
-  menuDecor(scene) {
-    const { width, height } = scene.scale;
-    scene.add.tileSprite(0, 0, width, height, 'bg_wood').setOrigin(0).setAlpha(0.35);
-    scene.add.image(110, height * 0.6, 'duck_yellow').setScale(1.2);
-    scene.add.image(width - 110, height * 0.6, 'target_colored').setScale(0.9);
-    scene.add.image(width - 110, height * 0.2, 'duck_target_white').setScale(0.9).setFlipX(true);
-    scene.add.image(110, height * 0.2, 'target_red2').setScale(0.8);
-    scene.add.tileSprite(0, 0, width, 70, 'curtain_straight').setOrigin(0);
-  },
+  // the menu's live backdrop: an attract-mode bot plays a quiet round at the stall (demo.ts)
+  menuDecor: galleryDemo,
+  menuTheme: GALLERY_THEME,
+  keyHelp: [
+    { keys: ['Up Down Left Right', 'W A S D'], label: 'kh_aim' },
+    { keys: ['Space', 'Z'], label: 'kh_fire' },
+    { keys: ['R', 'X'], label: 'kh_reload' },
+    { keys: ['Esc', 'P'], label: 'kh_pause' },
+  ],
   scenes: [PlayScene],
   strings: {
-    tr: { round: 'TUR', roundN: 'TUR {n}', goal: 'Hedef: {n} puan', reload: 'DOLDUR', empty: 'BOŞ!', timeUp: 'SÜRE BİTTİ', roundClear: 'TUR TAMAM!', accuracy: 'İsabet bonusu +{n}', time: 'SÜRE' },
-    en: { round: 'ROUND', roundN: 'ROUND {n}', goal: 'Goal: {n} points', reload: 'RELOAD', empty: 'EMPTY!', timeUp: 'TIME UP', roundClear: 'ROUND CLEAR!', accuracy: 'Accuracy bonus +{n}', time: 'TIME' },
+    tr: { round: 'TUR', roundN: 'TUR {n}', goal: 'Hedef: {n} puan', reload: 'DOLDUR', empty: 'BOŞ!', timeUp: 'SÜRE BİTTİ', roundClear: 'TUR TAMAM!', accuracy: 'İsabet bonusu +{n}', time: 'SÜRE', kh_aim: 'Nişangâhı taşı', kh_fire: 'Ateş et', kh_reload: 'Şarjörü doldur' },
+    en: { round: 'ROUND', roundN: 'ROUND {n}', goal: 'Goal: {n} points', reload: 'RELOAD', empty: 'EMPTY!', timeUp: 'TIME UP', roundClear: 'ROUND CLEAR!', accuracy: 'Accuracy bonus +{n}', time: 'TIME', kh_aim: 'Move the crosshair', kh_fire: 'Fire', kh_reload: 'Reload' },
   },
 });

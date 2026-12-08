@@ -47,11 +47,17 @@ launch({
       startHint: 'Meyveleri kaydırarak kes, bombalara dokunma!',
       kh_blade: 'Bıçağı taşı', kh_slash: 'Basılı tut, kes',
       critical: 'KRİTİK!', boom: 'BOMBA!', tooManyMiss: '3 MEYVE KAÇTI', frenzy: 'MEYVE YAĞMURU!', freeze: 'ZAMAN YAVAŞLADI!',
+      waveTitle: 'DALGA', frenzyHint: 'Her 6. dalga meyve yağmuru: bomba yok!',
+      slicedTitle: 'KESİLEN', bestCombo: 'En iyi kombo', comboHint: 'Tek hamlede 3+ meyve: kombo!',
+      specialsTitle: 'BONUS VE BOMBA', starInfo: '+50 puan', iceInfo: 'Zamanı yavaşlatır', bombInfo: 'Oyunu bitirir!',
     },
     en: {
       startHint: 'Swipe to slice the fruit, never the bombs!',
       kh_blade: 'Move the blade', kh_slash: 'Hold to slash',
       critical: 'CRITICAL!', boom: 'BOOM!', tooManyMiss: '3 FRUIT MISSED', frenzy: 'FRUIT FRENZY!', freeze: 'SLOW MOTION!',
+      waveTitle: 'WAVE', frenzyHint: 'Every 6th wave is a fruit frenzy: no bombs!',
+      slicedTitle: 'SLICED', bestCombo: 'Best combo', comboHint: '3+ fruit in one swipe: combo!',
+      specialsTitle: 'BONUS & BOMBS', starInfo: '+50 points', iceInfo: 'Slows time down', bombInfo: 'Ends the run!',
     },
   },
 });

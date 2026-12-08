@@ -1,5 +1,5 @@
 // Fruit Slash is endless with two losses (games/fruit-slash/GDD.md): the blade touches a bomb
-// (hitBomb, PlayScene.ts:265) or the third fruit falls unsliced (miss, PlayScene.ts:283).
+// (hitBomb, PlayScene.ts:283) or the third fruit falls unsliced (miss, PlayScene.ts:301).
 export default {
   cases: [{
     id: 'bomb',

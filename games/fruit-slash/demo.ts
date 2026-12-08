@@ -3,6 +3,8 @@ import {
   FRUITS, ICE, STAR, makeFruitTextures, type FruitKind, type Pt, type Piece, G,
   drawBoard, toss, itemSprite, fusePoint, splitFruit, paintTrail, distToSegment,
 } from './art';
+import { frameDemo } from './frame';
+import { counterSides } from './panels';
 
 // The menu's live backdrop, an arcade cabinet's attract mode: fruit and bombs are tossed up over the
 // real chopping board (the Play scene's board, fruit, halves, splats, glows, fuses and blade trail,
@@ -10,7 +12,9 @@ import {
 // blade through the fruit near the top of their arcs, often two or three in one stroke, steering
 // its strokes clear of the bombs. Missed fruit just fall away. It never touches the score, the best,
 // the platform or the sound, opens with a wave in the air, sits at depth -100 and below, under the
-// menu theme's vignette (-50), and stops with the menu.
+// menu theme's vignette (-50), and stops with the menu. It keeps the 720 x 1280 board: full screen on
+// a phone, framed in the middle of a landscape screen on a camera of its own, with the fruit bar's
+// counter at both sides (frame.ts, panels.ts).
 
 interface Item {
   img: Phaser.GameObjects.Image; kind: FruitKind | null; vx: number; vy: number; spin: number; r: number;
@@ -27,6 +31,8 @@ const BOMB_P = Math.min(0.3, 0.06 + WAVE * 0.018);
 export function attractBoard(scene: Phaser.Scene): void {
   makeFruitTextures(scene);
   const base = D - 40;
+  const frame = frameDemo(scene, base - 1, D, '#24140a');
+  if (frame.land) counterSides(scene, frame, D - 200, false);
   drawBoard(scene, base);
   const juice = scene.add.particles(0, 0, 'spark', {
     speed: { min: 90, max: 300 }, angle: { min: 0, max: 360 }, scale: { start: 1, end: 0 }, lifespan: { min: 250, max: 600 },

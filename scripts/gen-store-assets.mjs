@@ -584,6 +584,95 @@ const CARD = {
       await new Promise((r) => setTimeout(r, 160));
     }`,
   },
+  // Gem Match's cards show a later level going off instead of a quiet opening board: the stage
+  // loads level 4 through the game's own loader, fills the bar halfway, sets a line gem and a bomb
+  // into the group the game's own next move clears, plays that swap and holds the frame as the
+  // beam, the bomb and the bursts light up.
+  'gem-match': {
+    stage: `async () => {
+      const p = window.__ayvago.game.scene.getScene('Play');
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const until = async (f) => { for (let i = 0; i < 100 && !f(); i++) await wait(50); };
+      p.level = 3; p.setScore(3240); p.startLevel();
+      await wait(300);
+      await until(() => !p.busy);
+      await wait(900);
+      p.levelScore = 640; p.updateUi();
+      const [a, b] = p.findMove();
+      const ga = p.g[a.r][a.c], gb = p.g[b.r][b.c];
+      p.g[a.r][a.c] = gb; p.g[b.r][b.c] = ga;
+      const cells = p.findGroups()[0].cells.map((k) => k.split(',').map(Number));
+      p.g[a.r][a.c] = ga; p.g[b.r][b.c] = gb;
+      const own = (r, c) => (r === a.r && c === a.c) || (r === b.r && c === b.c);
+      const free = cells.filter(([r, c]) => !own(r, c));
+      if (free[0]) p.setSpecial(p.g[free[0][0]][free[0][1]], free[0][0] === free[free.length - 1][0] ? 'v' : 'h');
+      if (free[1]) p.setSpecial(p.g[free[1][0]][free[1][1]], 'bomb');
+      await wait(400);
+      p.trySwap(a, b);
+      await wait(330);
+      p.tweens.pauseAll();
+    }`,
+  },
+  // Tile Triple's cards show a busy level 5 instead of the small first board: the stage builds it
+  // through the game's own level setup, takes a run of tiles through the game's own pick (pairs
+  // first, as a player would), leaves a few in the tray and holds the frame as a triple bursts.
+  'pipe-flow': {
+    stage: `async () => {
+      const p = window.__ayvago.game.scene.getScene('Play');
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      // a level-4 grid laid right, the water halfway down its route (the flow frozen there)
+      p.level = 4; p.setScore(1840); p.buildLevel();
+      await wait(1300);
+      for (let i = 0; i < p.cells.length; i++) { p.cells[i].r = p.solution[i]; p.cells[i].c.setAngle(p.solution[i] * 90); }
+      p.refreshLinks(false);
+      await wait(400);
+      p.startFlow(true);
+      const route = p.cells.filter((c, i) => p.cells[i].green.visible).length;
+      for (let k = 0; k < 60 && p.cells.filter((c) => c.filled).length < Math.max(4, Math.floor(route * 0.55)); k++) await wait(100);
+      p.flowStep = 1e9;
+      await wait(500);
+      p.tweens.pauseAll();
+    }`,
+  },
+  'sokoban': {
+    stage: `async () => {
+      const p = window.__ayvago.game.scene.getScene('Play');
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      // level 12 (four crates round four targets) well under way: the first 21 steps of its shortest
+      // solution walked through the game's own step, two crates already green on their targets
+      p.level = 11; p.setScore(4860); p.loadLevel();
+      await wait(900);
+      const D = { u: 'up', d: 'down', l: 'left', r: 'right' };
+      for (const ch of 'lllurrdlldrdrururuurd') { p.tryStep(D[ch]); await wait(150); }
+      await wait(400);
+      p.tweens.pauseAll();
+    }`,
+  },
+  'tile-triple': {
+    stage: `async () => {
+      const p = window.__ayvago.game.scene.getScene('Play');
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      p.level = 5; p.setScore(2860); p.buildLevel();
+      await wait(1900);
+      const inTray = (ty) => p.tray.filter((x) => x.type === ty).length;
+      const choose = (wantTriple) => {
+        const free = p.tiles.filter((x) => x.onBoard && x.free);
+        const f = (ty) => free.filter((x) => x.type === ty).length;
+        let best = null, bs = -Infinity;
+        for (const tl of free) {
+          const n = inTray(tl.type);
+          const s = (n === 2 ? (wantTriple ? 100 : -50) : 0) + (n + f(tl.type) >= 3 ? 30 : 0) + f(tl.type) * 2 + Math.random();
+          if (s > bs) { bs = s; best = tl; }
+        }
+        return best;
+      };
+      for (let i = 0; i < 12; i++) { const tl = choose(i % 3 === 2); if (!tl || p.tray.length >= 5) break; p.pick(tl); await wait(330); }
+      while (p.tray.length < 4) { const tl = choose(false); if (!tl) break; p.pick(tl); await wait(330); }
+      const tl = choose(true);
+      if (tl) { p.pick(tl); await wait(470); }
+      p.tweens.pauseAll();
+    }`,
+  },
   'water-sort': {
     stage: `async () => {
       const p = window.__ayvago.game.scene.getScene('Play');

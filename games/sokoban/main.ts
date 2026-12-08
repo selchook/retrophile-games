@@ -1,6 +1,8 @@
 import { launch, kenney, loadAudio, type GameMeta } from '@core';
 import meta from './game.json';
 import { PlayScene } from './PlayScene';
+import { sokobanDemo } from './demo';
+import { SOKOBAN_THEME } from './theme';
 
 const SK = 'sokoban/png/default_size/';
 
@@ -19,7 +21,6 @@ launch({
     l.image('sk-up', kenney(`${SK}player/player_02.png`));
     l.image('sk-right', kenney(`${SK}player/player_11.png`));
     l.image('sk-left', kenney(`${SK}player/player_14.png`));
-    l.image('sk-restart', kenney('game-icons/png/white/1x/previous.png'));
     const J = 'oga/junkala-sfx/';
     loadAudio(l, 'step1', J + 'movement/footsteps/sfx-movement-footsteps1a');
     loadAudio(l, 'step2', J + 'movement/footsteps/sfx-movement-footsteps1b');
@@ -33,20 +34,26 @@ launch({
     loadAudio(l, 'star', J + 'general-sounds/coins/sfx-coin-single5');
     loadAudio(l, 'start', J + 'general-sounds/pause-sounds/sfx-sounds-pause3-in');
   },
-  menuDecor(scene) {
-    const { width, height } = scene.scale;
-    for (let i = 0; i < 6; i++) scene.add.image(width * (0.08 + i * 0.168), height * 0.86, 'block_05').setDisplaySize(110, 110).setAlpha(0.7);
-    const p = scene.add.image(width * 0.3, height * 0.78, 'sk-right').setDisplaySize(110, 110);
-    const c = scene.add.image(width * 0.45, height * 0.78, 'sk-crate').setDisplaySize(100, 100);
-    scene.add.image(width * 0.75, height * 0.78, 'sk-goal').setDisplaySize(100, 100);
-    scene.tweens.add({ targets: [p, c], x: '+=90', duration: 1400, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    scene.add.image(width * 0.15, height * 0.08, 'sk-crate-on').setDisplaySize(90, 90).setAngle(-10);
-    scene.add.image(width * 0.85, height * 0.09, 'sk-crate').setDisplaySize(90, 90).setAngle(12);
-  },
+  // a real level solving itself behind the menu (demo.ts), in the warehouse theme (theme.ts)
+  menuDecor: sokobanDemo,
+  menuTheme: SOKOBAN_THEME,
+  keyHelp: [
+    { keys: ['Up Down Left Right', 'W A S D'], label: 'kh_move' },
+    { keys: ['Z', 'U', 'Backspace'], label: 'kh_undo' },
+    { keys: ['R'], label: 'kh_restart' },
+    { keys: ['E', 'Enter'], label: 'kh_end' },
+    { keys: ['Esc'], label: 'kh_pause' },
+  ],
   scenes: [PlayScene],
   strings: {
     // PAR is İDEAL in Turkish: HEDEF already names the target squares
-    tr: { par: 'İDEAL', endRun: 'OYUNU BİTİR', endConfirm: 'ONAY İÇİN TEKRAR', runEnded: 'PUANLAR KAYDEDİLDİ' },
-    en: { par: 'PAR', endRun: 'END RUN', endConfirm: 'AGAIN TO CONFIRM', runEnded: 'RUN BANKED' },
+    tr: {
+      par: 'İDEAL', endRun: 'OYUNU BİTİR', endConfirm: 'ONAY İÇİN TEKRAR', runEnded: 'PUANLAR KAYDEDİLDİ',
+      kh_move: 'Yürü / it', kh_undo: 'Hamleyi geri al', kh_restart: 'Bölümü baştan oyna', kh_end: 'Oyunu bitir (iki kez)',
+    },
+    en: {
+      par: 'PAR', endRun: 'END RUN', endConfirm: 'AGAIN TO CONFIRM', runEnded: 'RUN BANKED',
+      kh_move: 'Walk / push', kh_undo: 'Undo a move', kh_restart: 'Restart the level', kh_end: 'End the run (twice)',
+    },
   },
 });

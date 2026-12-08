@@ -1550,6 +1550,39 @@ const CARD = {
       for (const tok of p.solution().slice(0, 18)) { p.playToken(tok); await wait(200); }
       await wait(2500);
     }`,
+  },  // Pinball's card shows the ball in play among the pop bumpers: the default capture caught the
+  // ball resting on the plunger (or a tilt), so once the first ball is served the stage fires it
+  // into the bumpers at the top of the table and lets the real physics bounce it around.
+  pinball: {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      for (let i = 0; i < 100 && !(p.inPlay && !p.picker); i++) await wait(100);
+      p.saveArmed = false;
+      const b = p.world.ball;
+      b.x = 300; b.y = 470; b.vx = 700; b.vy = -500;
+      p.camY = 0;
+    }`,
+  },  // Tower Defense's card shows a battle: the default capture caught the quiet build phase before
+  // wave 1, so the stage builds a mixed defence beside the road through the game's own actAt() and
+  // upgrade(), calls wave 7 early and waits until its soldiers, tanks and planes are under fire.
+  'tower-defense': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      p.gold = 5000;
+      const cells = [[2, 2], [4, 2], [4, 5], [5, 7], [7, 3], [8, 5], [10, 2], [10, 5], [11, 7], [2, 0], [5, 0], [8, 0]];
+      cells.forEach(([c, r], i) => {
+        p.selType = i % 3; p.selTower = null;
+        p.actAt(c, r, false);
+        if (i % 4 === 0) { p.selTower = p.towers.find((t) => t.c === c && t.r === r) ?? null; p.upgrade(); }
+      });
+      p.selTower = null;
+      p.wave = 6; p.nextQueue = p.buildWave(7);
+      p.startWave(true);
+      p.gold = 235; p.refreshUi();
+      for (let i = 0; i < 200 && p.enemies.length < 9; i++) await wait(100);
+    }`,
   },
   // Okey's cards show a hand well under way: the stage plays the player's turns (draw from the
   // middle, sort the rack, throw the last loose tile) while the bots play theirs, and stops on a

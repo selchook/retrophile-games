@@ -1147,7 +1147,7 @@ export const ARCADE_GAMES: SeedGame[] = [
     tags: ['pinball', 'retro'],
     orientation: 'portrait',
     input: ['touch', 'keyboard', 'mouse'],
-    version: '1.3.3',
+    version: '1.4.0',
     addedAt: '2026-10-30',
   }),
   arcadeGame({
@@ -1722,7 +1722,7 @@ export const ARCADE_GAMES: SeedGame[] = [
     tags: ['tower', 'defense', 'retro'],
     orientation: 'landscape',
     input: ['touch', 'keyboard', 'mouse'],
-    version: '1.2.1',
+    version: '1.3.0',
   }),
   arcadeGame({
     slug: 'traffic-racer',
@@ -1736,7 +1736,7 @@ export const ARCADE_GAMES: SeedGame[] = [
     tags: ['traffic', 'racer', 'retro'],
     orientation: 'portrait',
     input: ['touch', 'keyboard', 'mouse'],
-    version: '1.1.0',
+    version: '1.2.0',
     addedAt: '2026-10-28',
   }),
   arcadeGame({

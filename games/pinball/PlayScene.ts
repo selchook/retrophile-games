@@ -1,14 +1,15 @@
 import Phaser from 'phaser';
-import { ArcadeScene, burst, shake, flash, popup, t, txt, rng, loc, getLang, COLORS, hudChip, TouchFace, getBest } from '@core';
+import { ArcadeScene, burst, shake, flash, popup, t, txt, rng, loc, getLang, COLORS, hudChip, TouchFace, getBest, showKeyHelp } from '@core';
 import {
-  World, Hit, Seg, Pt, BALL_R, W, TH, LANE_X, PLUNGER_Y, DRAIN_Y, LANES, LANE_Y, PIVOT_Y,
-  SLING_L, SLING_R, ORBIT_L, ORBIT_R, ORBIT_BOT, step,
+  World, Hit, Seg, Pt, W, TH, LANE_X, PLUNGER_Y, DRAIN_Y, LANES, LANE_Y, PIVOT_Y,
+  ORBIT_L, ORBIT_R, ORBIT_BOT, step,
 } from './table';
-import { TABLES, TableDef, HoleDef, Mission, CATCH_SPEED, buildTable, bankTargets, targetOf, tuning } from './tables';
-import { makeTextures, paintTable, paintApron, paintRamps, paintCard, css, insertsOf, PROGRESS, APRON_Y } from './art';
+import { TABLES, TableDef, HoleDef, Mission, buildTable, bankTargets, targetOf, tuning } from './tables';
+import { makeTextures, paintCard, css } from './art';
+import { buildTableView, drawSlingsAndGuard, drawPlunger, hexColor, type BumperView, type InsertView } from './view';
+import { HOLD, pullBall, holeToCatch, holdBall, releaseBall, rampToRide, pathLengths, rideAdvance, rideExit, type Ride } from './motion';
 
 const BALLS = 3;
-const LETTERS = ['A', 'Y', 'V', 'A'];
 const MAX_MULT = 5;
 const TILT_AT = 2.4;          // three quick nudges (the meter drains slowly)
 const BTN_Y = 1232, BTN_H = 84, BTN_W = 164, BTN_R = 46;
@@ -17,7 +18,6 @@ const DMD_X = 298, DMD_Y = 58;
 const BAR_TOP = 1180;
 const SCROLL_MIN = -110, SCROLL_MAX = TH - BAR_TOP;
 const STORE_KEY = 'ayvago.pinball.tables';
-const HOLD: Record<HoleDef['kind'], number> = { saucer: 1, cannon: 0.8, vortex: 0.9, wormhole: 0.45 };
 const VALUE: Record<HoleDef['kind'], number> = { saucer: 1500, cannon: 1000, vortex: 2500, wormhole: 3000 };
 
 type Zone = 'L' | 'R' | 'P' | 'N' | null;
@@ -25,7 +25,6 @@ type Zone = 'L' | 'R' | 'P' | 'N' | null;
 const darken = (c: number, k: number): number =>
   (Math.round(((c >> 16) & 255) * k) << 16) | (Math.round(((c >> 8) & 255) * k) << 8) | Math.round((c & 255) * k);
 const short = (n: number): string => (n >= 1000 ? `${Math.floor(n / 100) / 10}K`.replace('.0K', 'K') : `${n}`);
-const hexColor = (s: string): number => Phaser.Display.Color.HexStringToColor(s).color;
 const fmt = (n: number): string => n.toLocaleString(getLang() === 'tr' ? 'tr-TR' : 'en-US');
 
 /** Tables opened on this browser by clearing them in a game. */
@@ -50,10 +49,8 @@ function saveUnlocked(n: number): void {
   try { if (n > storedUnlocked()) localStorage.setItem(STORE_KEY, String(n)); } catch { /* storage may be blocked */ }
 }
 
-interface BumperView { body: Phaser.GameObjects.Image; cap: Phaser.GameObjects.Image; halo: Phaser.GameObjects.Image; r: number }
 interface Row { label: Phaser.GameObjects.Text; value: Phaser.GameObjects.Text; y: number }
 interface BallCount { ramps: number; orbits: number; holes: number; bumpers: number; spins: number }
-interface InsertView { lamp: Phaser.GameObjects.Image; glow: Phaser.GameObjects.Image; missions: Mission[] }
 
 export class PlayScene extends ArcadeScene {
   private world!: World;
@@ -131,7 +128,7 @@ export class PlayScene extends ArcadeScene {
   private holeCd: number[] = [];
   private combo = 0;
   private lastHit = -9;
-  private ride: { r: number; s: number; v: number } | null = null;
+  private ride: Ride | null = null;
   private rampPaths: Pt[][] = [];
   private rampLens: number[][] = [];
   private lastRamp = -99;
@@ -166,7 +163,15 @@ export class PlayScene extends ArcadeScene {
     if (unlocked > 1) {
       this.loadTable(unlocked - 1);
       this.showPicker(unlocked);
-    } else this.startTable(0, true);
+    } else {
+      this.startTable(0, true);
+      this.showKeys();
+    }
+  }
+
+  /** The keyboard controls along the bottom, above the control bar, the first time play starts (desktop). */
+  private showKeys(): void {
+    showKeyHelp(this, { bottom: 1280 - BAR_TOP + 24 });
   }
 
   // ================================================================ tables
@@ -183,11 +188,7 @@ export class PlayScene extends ArcadeScene {
     this.bankTimers = this.def.banks.map(() => 0);
     this.guard = bt.guard; this.guardT = 0;
     this.rampPaths = bt.rampPaths;
-    this.rampLens = bt.rampPaths.map((p) => {
-      const len = [0];
-      for (let k = 1; k < p.length; k++) len.push(len[k - 1] + Math.hypot(p[k][0] - p[k - 1][0], p[k][1] - p[k - 1][1]));
-      return len;
-    });
+    this.rampLens = pathLengths(bt.rampPaths);
     this.holeCd = this.def.holes.map(() => 0);
     this.spinPending = this.def.spinners.map(() => 0);
     this.spinPhase = this.def.spinners.map(() => 0);
@@ -215,88 +216,15 @@ export class PlayScene extends ArcadeScene {
   }
 
   private buildView(): void {
-    this.table.removeAll(true);
-    this.flipImgs = []; this.bumpers = []; this.targetImgs = []; this.targetGlows = []; this.lamps = []; this.lampGlows = [];
-    this.laneTexts = []; this.inserts = []; this.arrows = []; this.spinnerImgs = []; this.holeGlows = []; this.holeSpins = [];
-    const def = this.def, th = def.theme;
-    const add = (o: Phaser.GameObjects.GameObject | Phaser.GameObjects.GameObject[]) => this.table.add(o);
-    add(this.add.image(0, 0, paintTable(this, def, getLang() === 'tr' ? 'tr' : 'en')).setOrigin(0));
-
-    for (const ins of insertsOf(def)) {
-      const glow = this.add.image(ins.x, ins.y, 'pb-glow').setScale(0.6).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0).setTint(th.lamp);
-      const lamp = this.add.image(ins.x, ins.y + 2, 'pb-arrow').setRotation(ins.rot).setScale(0.72).setTint(th.lamp);
-      this.inserts.push({ lamp, glow, missions: ins.missions });
-      add([glow, lamp]);
-    }
-    for (const [x, y] of PROGRESS) {
-      const a = this.add.image(x, y + 2, 'pb-arrow').setScale(0.72).setAlpha(0.25).setTint(th.lamp);
-      this.arrows.push(a);
-      add(a);
-    }
-    def.holes.forEach((h) => {
-      let spin: Phaser.GameObjects.Image | null = null;
-      if (h.kind === 'vortex') spin = this.add.image(h.x, h.y, 'pb-vortex').setScale(((h.pull ?? 90) * 2) / 220).setAlpha(0.45).setTint(hexColor(th.glow)).setBlendMode(Phaser.BlendModes.ADD);
-      if (h.kind === 'wormhole') spin = this.add.image(h.x, h.y, 'pb-portal').setScale(0.9).setAlpha(0.8).setTint(th.lamp).setBlendMode(Phaser.BlendModes.ADD);
-      const glow = this.add.image(h.x, h.y, 'pb-glow').setScale(0.75).setBlendMode(Phaser.BlendModes.ADD).setTint(th.lamp);
-      this.holeGlows.push(glow); this.holeSpins.push(spin);
-      add(spin ? [spin, glow] : [glow]);
-      if (h.kind === 'saucer' || h.kind === 'cannon') add(this.add.image(h.x, h.y, 'pb-saucer'));
-    });
-    for (const sp of def.spinners) {
-      const img = this.add.image(sp.x, sp.y, 'pb-spinner').setDisplaySize(sp.x1 - sp.x0, 16);
-      this.spinnerImgs.push(img);
-      add(img);
-    }
-    LANES.forEach((x, i) => {
-      const glow = this.add.image(x, LANE_Y + 4, 'pb-glow').setScale(0.55).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0).setTint(th.lamp);
-      const lamp = this.add.image(x, LANE_Y + 4, 'pb-lamp');
-      const letter = txt(this, x, LANE_Y + 52, LETTERS[i], { title: true, size: 24, color: '#4a4170', strokeThickness: 4 });
-      this.lampGlows.push(glow); this.lamps.push(lamp); this.laneTexts.push(letter);
-      add([glow, lamp, letter]);
-    });
-    for (const s of this.world.targets) {
-      const x = (s.ax + s.bx) / 2, y = (s.ay + s.by) / 2, vert = s.ax === s.bx;
-      const glow = this.add.image(x, y, 'pb-glow').setScale(vert ? 0.3 : 0.6, vert ? 0.6 : 0.3).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0).setTint(th.target);
-      const img = this.add.image(x, y, 'pb-target').setAngle(vert ? 90 : 0).setTint(th.target);
-      this.targetGlows.push(glow); this.targetImgs.push(img);
-      add([glow, img]);
-    }
-    for (const b of this.world.bumpers) {
-      const s = b.r / 36;
-      const shadow = this.add.image(b.x + 4, b.y + 8, 'pb-glow').setTint(0x000000).setScale(0.75 * s).setAlpha(0.7);
-      const halo = this.add.image(b.x, b.y, 'pb-glow').setScale(1.1 * s).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.25).setTint(th.bumper);
-      const body = this.add.image(b.x, b.y, 'pb-bumper').setScale(0.82 * s).setTint(th.bumper);
-      const cap = this.add.image(b.x, b.y - 2, 'pb-cap').setScale(0.95 * s);
-      this.bumpers.push({ body, cap, halo, r: b.r });
-      add([shadow, halo, body, cap]);
-    }
-    this.fxGfx = this.add.graphics();
-    this.plungerGfx = this.add.graphics();
-    add([this.fxGfx, this.plungerGfx]);
-
-    this.trail = this.add.particles(0, 0, 'pb-glow', {
-      speed: 0, lifespan: 260, scale: { start: 0.24, end: 0 }, alpha: { start: 0.5, end: 0 },
-      blendMode: Phaser.BlendModes.ADD, frequency: 14, emitting: false, tint: hexColor(th.glow),
-    });
-    this.ballGlow = this.add.image(LANE_X, PLUNGER_Y, 'pb-glow').setScale(0.42).setAlpha(0.35).setBlendMode(Phaser.BlendModes.ADD).setTint(hexColor(th.glow));
-    this.ballImg = this.add.image(LANE_X, PLUNGER_Y, 'pb-ball');
-    add([this.trail, this.ballGlow, this.ballImg]);
-    // ramps run over the table; a ball riding one is drawn above it
-    if (def.ramps.length) add(this.add.image(0, 0, paintRamps(this, def, this.rampPaths)).setOrigin(0));
-    this.riderGlow = this.add.image(0, 0, 'pb-glow').setScale(0.5).setAlpha(0.5).setBlendMode(Phaser.BlendModes.ADD).setVisible(false).setTint(hexColor(th.glow));
-    this.riderImg = this.add.image(0, 0, 'pb-ball').setScale(1.12).setVisible(false);
-    add([this.riderGlow, this.riderImg]);
-
-    add(this.add.image(0, APRON_Y, paintApron(this, th)).setOrigin(0));
-    for (const f of this.world.flippers) {
-      const img = this.add.image(f.px, f.py, 'pb-flipper').setOrigin(16 / 148, 0.5).setRotation(f.angle).setScale(f.scale).setTint(th.flipper);
-      this.flipImgs.push(img);
-      add([img, this.add.image(f.px, f.py, 'pb-pivot').setScale(f.scale)]);
-    }
-    this.saveGlow = this.add.image(340, PIVOT_Y + 81, 'pb-glow').setScale(1.4, 0.3).setTint(0x5dff7a).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0);
-    this.saveText = txt(this, 340, PIVOT_Y + 81, t('ballSave'), { title: true, size: 12, color: '#5dff7a', strokeThickness: 3 });
-    this.launchHint = txt(this, 340, 1690, t('holdLaunch'), { size: 24, color: '#f3f2f2', strokeThickness: 5, align: 'center' }).setVisible(false);
-    add([this.saveGlow, this.saveText, this.launchHint]);
+    // the table and its parts (view.ts, shared with the menu's attract mode)
+    const v = buildTableView(this, this.table, this.def, this.world, this.rampPaths, getLang() === 'tr' ? 'tr' : 'en');
+    ({
+      flipImgs: this.flipImgs, bumpers: this.bumpers, targetImgs: this.targetImgs, targetGlows: this.targetGlows, lamps: this.lamps,
+      lampGlows: this.lampGlows, laneTexts: this.laneTexts, inserts: this.inserts, arrows: this.arrows, spinnerImgs: this.spinnerImgs,
+      holeGlows: this.holeGlows, holeSpins: this.holeSpins, fxGfx: this.fxGfx, plungerGfx: this.plungerGfx, trail: this.trail,
+      ballGlow: this.ballGlow, ballImg: this.ballImg, riderGlow: this.riderGlow, riderImg: this.riderImg, saveGlow: this.saveGlow,
+      saveText: this.saveText, launchHint: this.launchHint,
+    } = v);
     this.refreshLanes();
   }
 
@@ -395,6 +323,7 @@ export class PlayScene extends ArcadeScene {
     this.sfx('newball', { volume: 0.6 });
     this.stage = i;
     this.startTable(i, true);
+    this.showKeys();
   }
 
   // ================================================================ display
@@ -811,15 +740,7 @@ export class PlayScene extends ArcadeScene {
 
   /** Vortex holes pull the ball in and swirl it around. */
   private pull(dt: number): void {
-    const b = this.world.ball;
-    for (const h of this.def.holes) {
-      if (h.kind !== 'vortex' || !h.pull) continue;
-      const dx = h.x - b.x, dy = h.y - b.y, d = Math.hypot(dx, dy);
-      if (d >= h.pull || d < 1) continue;
-      const k = 2400 * (1 - d / h.pull);
-      b.vx += ((dx / d) * k + (-dy / d) * k * 0.5) * dt;
-      b.vy += ((dy / d) * k + (dx / d) * k * 0.5) * dt;
-    }
+    pullBall(this.def, this.world.ball, dt);
   }
 
   private holeCheck(dt: number): void {
@@ -829,18 +750,14 @@ export class PlayScene extends ArcadeScene {
       const h = this.def.holes[this.hold.i];
       this.hold.t -= dt;
       const life = 1 - this.hold.t / HOLD[h.kind];
-      if (h.kind === 'vortex') { const a = this.elapsed * 14; b.x = h.x + Math.cos(a) * 10 * (1 - life); b.y = h.y + Math.sin(a) * 10 * (1 - life); }
-      else { b.x = h.x; b.y = h.y; }
-      b.vx = 0; b.vy = 0;
+      holdBall(h, b, life, this.elapsed);
       if (h.kind === 'wormhole') this.ballImg.setScale(Math.max(0.1, 1 - life));
       if (h.kind === 'cannon') this.ballImg.setPosition(h.x + rng.int(-2, 2), h.y + rng.int(-2, 2));
       if (this.hold.t <= 0) this.release(this.hold.i);
       return;
     }
-    this.def.holes.forEach((h, i) => {
-      if (this.hold || this.holeCd[i] > 0) return;
-      if (Math.hypot(b.x - h.x, b.y - h.y) < (h.kind === 'vortex' ? 16 : 17) && Math.hypot(b.vx, b.vy) < CATCH_SPEED[h.kind]) this.capture(i);
-    });
+    const i = holeToCatch(this.def, b, this.holeCd);
+    if (i >= 0) this.capture(i);
   }
 
   private capture(i: number): void {
@@ -864,21 +781,14 @@ export class PlayScene extends ArcadeScene {
     const h = this.def.holes[i], b = this.world.ball, th = this.def.theme;
     this.hold = null;
     this.holeCd[i] = 0.8;
+    releaseBall(h, b);
     if (h.kind === 'wormhole' && h.to) {
-      b.x = h.to[0]; b.y = h.to[1]; b.vx = rng.int(-80, 80); b.vy = 150;
       this.ballImg.setScale(0.2);
       this.tweens.add({ targets: this.ballImg, scale: 1, duration: 300, ease: 'Back.easeOut' });
       this.ring(b.x, b.y, th.lamp, 0.1, 1, 500);
       burst(this, b.x, b.y, [th.lamp, 0xffffff], 16, 260);
       this.sfx('launch', { volume: 0.5 });
       return;
-    }
-    if (h.kind === 'vortex') {
-      const a = -Math.PI * (0.15 + Math.random() * 0.7);
-      b.vx = Math.cos(a) * 950; b.vy = Math.sin(a) * 950;
-    } else {
-      const [ex, ey] = h.eject ?? [0, -600];
-      b.vx = ex + rng.int(-40, 40); b.vy = ey;
     }
     if (h.kind === 'cannon') { flash(this, 0xffd23f, 120, 0.25); shake(this, 0.012, 200); this.sfx('nudge', { volume: 0.6 }); }
     this.sfxAt('launch', h.x, { volume: 0.55 });
@@ -888,38 +798,27 @@ export class PlayScene extends ArcadeScene {
   /** A fast ball reaching the top of a ramp's lane rides it. */
   private rampCheck(): void {
     const b = this.world.ball;
-    this.def.ramps.forEach((r, i) => {
-      if (this.ride) return;
-      const l = r.lane;
-      if (b.x > l.x0 + 4 && b.x < l.x1 - 4 && b.y < l.top + 50 && b.y > l.top - 10 && b.vy < -380) {
-        this.ride = { r: i, s: 0, v: Phaser.Math.Clamp(-b.vy, 900, 1500) };
-        this.ballImg.setVisible(false); this.ballGlow.setVisible(false);
-        this.riderImg.setVisible(true); this.riderGlow.setVisible(true);
-        this.trail.stop();
-        this.sfxAt('launch', b.x, { volume: 0.5 });
-      }
-    });
+    const ride = rampToRide(this.def, b);
+    if (!ride) return;
+    this.ride = ride;
+    this.ballImg.setVisible(false); this.ballGlow.setVisible(false);
+    this.riderImg.setVisible(true); this.riderGlow.setVisible(true);
+    this.trail.stop();
+    this.sfxAt('launch', b.x, { volume: 0.5 });
   }
 
   private rideStep(dt: number): void {
-    const r = this.ride!, pts = this.rampPaths[r.r], len = this.rampLens[r.r];
-    r.v = Math.max(650, r.v - 250 * dt);
-    r.s += r.v * dt;
-    let i = 1;
-    while (i < len.length - 1 && len[i] < r.s) i++;
-    const f = Phaser.Math.Clamp((r.s - len[i - 1]) / Math.max(1e-6, len[i] - len[i - 1]), 0, 1);
-    const x = pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * f, y = pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * f;
-    this.riderImg.setPosition(x, y);
-    this.riderGlow.setPosition(x, y);
-    const b = this.world.ball;
-    b.x = x; b.y = y;
-    if (r.s >= len[len.length - 1]) this.rideEnd();
+    const r = this.ride!, b = this.world.ball;
+    const done = rideAdvance(r, this.rampPaths[r.r], this.rampLens[r.r], b, dt);
+    this.riderImg.setPosition(b.x, b.y);
+    this.riderGlow.setPosition(b.x, b.y);
+    if (done) this.rideEnd();
   }
 
   private rideEnd(): void {
     const r = this.ride!, b = this.world.ball, pts = this.rampPaths[r.r];
-    const [x, y] = pts[pts.length - 1], [ex, ey] = this.def.ramps[r.r].exit;
-    b.x = x; b.y = y + 4; b.vx = ex; b.vy = ey;
+    const [x, y] = pts[pts.length - 1];
+    rideExit(this.def, r, pts, b);
     this.prevY = b.y;
     this.ride = null;
     this.riderImg.setVisible(false); this.riderGlow.setVisible(false);
@@ -1104,19 +1003,7 @@ export class PlayScene extends ArcadeScene {
     this.camY += (target - this.camY) * (1 - Math.exp(-dt * 7));
     this.cameras.main.setScroll(0, Math.round(this.camY));
 
-    const g = this.fxGfx;
-    g.clear();
-    [SLING_L, SLING_R].forEach((s, i) => {
-      const lit = this.slingFlash[i] > 0;
-      g.lineStyle(lit ? 22 : 14, th.sling, lit ? 0.55 : 0.2).lineBetween(s.a[0], s.a[1], s.c[0], s.c[1]);
-      g.lineStyle(lit ? 9 : 7, lit ? 0xffffff : 0xf2f2f2, 1).lineBetween(s.a[0], s.a[1], s.c[0], s.c[1]);
-    });
-    if (this.guard) {
-      const gd = this.guard;
-      g.lineStyle(26, th.bumper, 0.22).lineBetween(gd.ax, gd.ay, gd.bx, gd.by);
-      g.lineStyle(14, th.bumper, 1).lineBetween(gd.ax, gd.ay, gd.bx, gd.by);
-      g.lineStyle(4, 0xffffff, 0.85).lineBetween(gd.ax + 4, gd.ay - 3, gd.bx - 4, gd.by - 3);
-    }
+    drawSlingsAndGuard(this.fxGfx, th, this.slingFlash, this.guard);
     const blink = (Math.sin(this.elapsed * 7) + 1) / 2;
     this.def.holes.forEach((h, i) => {
       const held = this.hold?.i === i;
@@ -1133,13 +1020,7 @@ export class PlayScene extends ArcadeScene {
     const on = Math.floor(Math.min(1, this.tableScore / this.target) * 3 + 1e-6);
     this.arrows.forEach((a, i) => a.setAlpha(i < on ? 1 : i === on ? 0.3 + blink * 0.6 : 0.18));
 
-    const p = this.plungerGfx;
-    p.clear();
-    const top = PLUNGER_Y + BALL_R + 2 + (inShooter || !this.inPlay ? this.charge * 26 : 0);
-    p.lineStyle(3, 0xb9c3d1, 1);
-    for (let y = top + 8; y < PLUNGER_Y + 60; y += 8) p.lineBetween(LANE_X - 12, y, LANE_X + 12, y + 4);
-    p.fillStyle(0xffffff, 1).fillRoundedRect(LANE_X - 19, top - 1, 38, 10, 3);
-    p.fillStyle(th.flipper, 1).fillRoundedRect(LANE_X - 18, top, 36, 8, 3);
+    drawPlunger(this.plungerGfx, th, inShooter || !this.inPlay ? this.charge * 26 : 0);
 
     const save = this.ballSave > 0 ? (this.ballSave < 2 ? (Math.floor(this.elapsed * 8) % 2 ? 1 : 0.3) : 1) : 0.15;
     this.saveText.setAlpha(save);

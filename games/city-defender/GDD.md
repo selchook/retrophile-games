@@ -124,13 +124,15 @@ from `oga/junkala-sfx`. No platform character.
   reach are tuned for the tall sky over a 720 px ground with six cities; a landscape sky would be
   shorter and wider and change how long a player has to stop each warhead, so the game stays
   portrait.
-- **Menu theme** (`theme.ts`, `menuTheme` in `main.ts`): a missile-defence command console in Press
-  Start 2P. A cyan pixel logo with a red rim over a pixel skyline under a flickering blast, two
-  warhead trails coming in and the interceptor's trail going up; buttons are console keys with the
-  city's skyline and lit windows along their foot (PLAY alert red, the rest indigo); a console rail
-  with a tick scale and warning lamps round the screen with a radar scope in each corner; the how-to
-  on a radar screen with range rings. The pause and result screens ("CITIES FALLEN" painted ahead)
-  and the HUD chips wear the same look.
+- **Menu theme** (`theme.ts`, `menuTheme` in `main.ts`): a missile-defence command bunker in Press
+  Start 2P, in olive gunmetal, steel and the amber of an old radar tube. A white-to-amber pixel logo
+  with a red rim over a pixel skyline under a flickering blast, two warhead trails coming in and the
+  interceptor's trail going up; buttons are chamfered console keys in steel bezels: PLAY the amber
+  LAUNCH key lit from inside in a yellow-and-black hazard-striped bezel, the rest gunmetal with an
+  amber lamp that lights on hover and on the chosen difficulty; a gunmetal rail with an amber range
+  scale and hazard-striped plates round the screen with an amber radar scope in each corner; the
+  how-to on an amber radar tube with range rings. The pause and result screens ("CITIES FALLEN"
+  painted ahead) and the HUD chips (steel-bezelled read-outs with an amber scale) wear the same look.
 - **Menu backdrop** (`demo.ts`, `menuDecor`): an attract mode. The real battlefield (`field.ts`,
   shared with the Play scene: sky, ground, bases, cities, trails and blasts) under a wave 4–7 already
   under way, with the Play scene's salvos, speeds, targets and splits. A bot glides the crosshair to

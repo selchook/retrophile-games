@@ -1,28 +1,29 @@
-// City Defender's menu theme (src/core/menu-theme.ts): a missile-defence command console, in the
+// City Defender's menu theme (src/core/menu-theme.ts): the missile-defence command console, in the
 // game's own retro look (Press Start 2P, with the house's full-height Turkish İ, Ö and Ü in front
-// of it) and colours: the interceptors' cyan trails, the warheads' red, the blasts' flickering
-// white, yellow and orange, the cities' blue towers with lit yellow windows, all on the indigo
-// night sky. The buttons are console keys with the city's skyline along their foot, its windows
-// lit (PLAY the alert red of the launch key, the rest indigo); hover and the chosen switch segment
-// wear a yellow or cyan rim. A console rail with a scale of ticks and red warning lamps runs round
-// the screen with a radar scope in each corner, the how-to glows on a radar screen with its range
-// rings, and a pixel skyline under a flickering blast, two warhead trails coming in and the
-// interceptor's cyan trail going up, stands behind the logo. Hard edges, no blur: every piece is
-// painted once on a canvas under the Ayvago intro; nothing here runs in play.
+// of it). Its colours are the bunker's, not the sky's: olive gunmetal panels, steel bezels with
+// screws, the amber glow of an old radar tube and the yellow-and-black hazard stripes round the
+// launch key. The buttons are chamfered console keys in steel bezels: PLAY is the big amber LAUNCH
+// key, lit from inside, its bezel striped yellow and black; the other keys are gunmetal with an
+// amber indicator lamp that lights on hover and on the chosen switch segment (which also wears an
+// amber rim). A gunmetal rail with an amber range scale and hazard-striped plates runs round the
+// screen with an amber radar scope in each corner, the how-to glows on an amber radar tube with its
+// range rings, and a pixel skyline under a flickering blast, two warhead trails coming in and the
+// interceptor's trail going up, stands behind the logo. Hard edges, no blur: every piece is painted
+// once on a canvas under the Ayvago intro; nothing here runs in play.
 import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
 
-const ALERT = 0xd2262c, INDIGO = 0x2d2a78, NIGHT = 0x0d0a24, YELLOW = 0xffd23f, CYAN = 0x3ee6ff, WINDOW = 0xffe27a;
+const AMBER = 0xffa31a, GUN = 0x3a4230, STEEL = 0x6b725e, BOARD = 0x15180f, HAZARD = 0xffc81e, WINDOW = 0xffe27a;
 const TOWER = [0x3e6fd8, 0x5d8af0, 0x4a5fc1, 0x6aa2ff, 0x3e6fd8];
-const INK = '#05040f';
+const INK = '#07080a';
 
 const rgba = (c: number, a = 1): string => `rgba(${(c >> 16) & 255},${(c >> 8) & 255},${c & 255},${a})`;
 
-/** A plate with one pixel step of `u` px on each corner. */
-function notch(x: number, y: number, w: number, h: number, u: number): Path2D {
+/** A console key's outline: a rectangle with its four corners cut off at 45 degrees, `k` px each. */
+function chamfer(x: number, y: number, w: number, h: number, k: number): Path2D {
   const p = new Path2D();
-  p.moveTo(x + u, y); p.lineTo(x + w - u, y); p.lineTo(x + w - u, y + u); p.lineTo(x + w, y + u);
-  p.lineTo(x + w, y + h - u); p.lineTo(x + w - u, y + h - u); p.lineTo(x + w - u, y + h);
-  p.lineTo(x + u, y + h); p.lineTo(x + u, y + h - u); p.lineTo(x, y + h - u); p.lineTo(x, y + u); p.lineTo(x + u, y + u);
+  k = Math.max(0, Math.min(k, w / 2, h / 2));
+  p.moveTo(x + k, y); p.lineTo(x + w - k, y); p.lineTo(x + w, y + k); p.lineTo(x + w, y + h - k);
+  p.lineTo(x + w - k, y + h); p.lineTo(x + k, y + h); p.lineTo(x, y + h - k); p.lineTo(x, y + k);
   p.closePath();
   return p;
 }
@@ -32,6 +33,28 @@ function scanlines(c: CanvasRenderingContext2D, x: number, y: number, w: number,
   for (let yy = y + gap - 1; yy < y + h; yy += gap) c.fillRect(x, yy, w, 1);
 }
 
+/** Yellow-and-black hazard stripes over the current clip, `s` px wide. */
+function hazard(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, s: number): void {
+  c.fillStyle = '#16160f'; c.fillRect(x, y, w, h);
+  c.fillStyle = rgba(HAZARD);
+  for (let xx = x - h; xx < x + w + h; xx += s * 2) {
+    c.beginPath(); c.moveTo(xx, y + h); c.lineTo(xx + h, y); c.lineTo(xx + h + s, y); c.lineTo(xx + s, y + h); c.closePath(); c.fill();
+  }
+}
+
+/** A screw head: a steel disc with a slot. */
+function screw(c: CanvasRenderingContext2D, x: number, y: number, r: number): void {
+  c.fillStyle = INK; c.fillRect(Math.round(x - r - 1), Math.round(y - r - 1), Math.round(2 * r + 2), Math.round(2 * r + 2));
+  c.fillStyle = rgba(shadeColor(STEEL, 0.35)); c.fillRect(Math.round(x - r), Math.round(y - r), Math.round(2 * r), Math.round(2 * r));
+  c.fillStyle = INK; c.fillRect(Math.round(x - r), Math.round(y - 0.5), Math.round(2 * r), 1);
+}
+
+/** An indicator lamp: a small square in a dark socket, lit amber or dark. */
+function lamp(c: CanvasRenderingContext2D, x: number, y: number, s: number, lit: boolean): void {
+  c.fillStyle = INK; c.fillRect(Math.round(x - 2), Math.round(y - 2), Math.round(s + 4), Math.round(s + 4));
+  c.fillStyle = lit ? rgba(AMBER) : '#3a2a12'; c.fillRect(Math.round(x), Math.round(y), Math.round(s), Math.round(s));
+  if (lit) { c.fillStyle = '#fff1c8'; c.fillRect(Math.round(x + 1), Math.round(y + 1), Math.max(1, Math.round(s * 0.35)), Math.max(1, Math.round(s * 0.35))); }
+}
 /**
  * The game's city, the same five towers with lit windows, `p` px per texel, its foot at (x, y).
  * `tint` draws it in one colour (a silhouette), `lit` the window colour.
@@ -74,75 +97,103 @@ function trail(c: CanvasRenderingContext2D, x0: number, y0: number, x1: number, 
 // ------------------------------------------------------------------ the skin
 
 /**
- * The console key: a flat face in the piece's colour inside stepped corners and an ink outline, a
- * hard lit top edge and, along its foot, the city's skyline in a darker shade of the face with its
- * windows lit; a press swaps the edges and sinks the face. Hover wears a yellow rim, the chosen
- * switch segment a cyan one, a disabled key is slate. The track is a dark slot with a cyan scale;
- * the board a dark console panel.
+ * The console key: a chamfered face in a steel bezel with an ink outline. PLAY (the amber primary)
+ * is the LAUNCH key: its bezel is striped yellow and black and its face glows amber from inside.
+ * The other keys are gunmetal with an amber lamp (at the left end of a wide key, in the top-right
+ * corner of a switch segment), lit on hover and on the chosen
+ * switch segment, which also wears an amber rim; hover wears a pale amber rim. A press sinks the
+ * face and swaps its edges; a disabled key is dark with its lamp out. The track is a dark slot
+ * with an amber range scale, the board a gunmetal panel screwed down at its corners.
  */
 const consolePainter: SkinPainter = (c, kind, w, h, o) => {
   const P = o.palette;
   const down = o.state === 'down', off = o.state === 'off', over = o.state === 'over', on = o.state === 'on';
-  const u = Math.max(4, Math.min(10, Math.round(h / 10)));
+  const k = Math.max(5, Math.min(16, Math.round(Math.min(w, h) * 0.2)));
   if (kind === 'track' || kind === 'board') {
-    c.fillStyle = INK; c.fill(notch(-3, -3, w + 6, h + 6, u + 2));
-    const face = notch(0, 0, w, h, u);
-    c.fillStyle = rgba(kind === 'track' ? 0x07061a : NIGHT); c.fill(face);
+    c.fillStyle = INK; c.fill(chamfer(-3, -3, w + 6, h + 6, k + 2));
+    const face = chamfer(0, 0, w, h, k);
+    c.fillStyle = rgba(kind === 'track' ? 0x0c0e08 : GUN); c.fill(face);
     c.save(); c.clip(face);
-    c.fillStyle = 'rgba(0,0,0,0.5)'; c.fillRect(0, 0, w, 5);
-    c.fillStyle = rgba(CYAN, 0.55);
-    for (let x = u * 2; x < w - u * 2; x += 10) c.fillRect(x, h - 6, 2, x % 50 < 10 ? 4 : 2);
-    scanlines(c, 0, 0, w, h, 4, 0.25);
+    c.fillStyle = 'rgba(0,0,0,0.45)'; c.fillRect(0, 0, w, 5);
+    if (kind === 'track') {
+      c.fillStyle = rgba(AMBER, 0.6);
+      for (let x = k; x < w - k; x += 10) c.fillRect(x, h - 6, 2, x % 50 < 10 ? 4 : 2);
+    } else {
+      c.fillStyle = 'rgba(255,255,255,0.08)'; c.fillRect(0, 5, w, 2);
+    }
+    scanlines(c, 0, 0, w, h, 4, 0.2);
     c.restore();
+    if (kind === 'board' && w > 40 && h > 40) for (const [x, y] of [[k, k], [w - k, k], [k, h - k], [w - k, h - k]]) screw(c, x, y, 3);
     return;
   }
-  const col = off ? 0x3a3a55 : o.color;
+  const launch = o.color === AMBER && kind === 'button';
+  const col = off ? 0x2a2c26 : o.color;
   const dy = down ? 3 : 0;
-  c.fillStyle = 'rgba(0,0,0,0.55)'; c.fill(notch(4, 7, w, h, u));
-  c.fillStyle = INK; c.fill(notch(-3, -3 + dy, w + 6, h + 6, u + 2));
-  const face = notch(0, dy, w, h, u);
+  const b = kind === 'round' ? Math.max(4, Math.round(h * 0.1)) : Math.max(5, Math.min(10, Math.round(h * 0.11)));
+  // the shadow, the outline and the bezel
+  c.fillStyle = 'rgba(0,0,0,0.55)'; c.fill(chamfer(4, 7, w, h, k));
+  c.fillStyle = INK; c.fill(chamfer(-3, -3, w + 6, h + 6, k + 2));
+  const bezel = chamfer(0, 0, w, h, k);
+  c.save(); c.clip(bezel);
+  if (launch && !off) hazard(c, 0, 0, w, h, Math.max(8, Math.round(h * 0.14)));
+  else {
+    const g = c.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, rgba(shadeColor(STEEL, 0.3))); g.addColorStop(1, rgba(shadeColor(STEEL, -0.45)));
+    c.fillStyle = g; c.fillRect(0, 0, w, h);
+  }
+  c.restore();
+  // the face, inset in the bezel
+  const fx = b, fy = b + dy, fw = w - 2 * b, fh = h - 2 * b - (down ? 0 : 3);
+  c.fillStyle = INK; c.fill(chamfer(fx - 2, fy - 2, fw + 4, fh + 4, Math.max(2, k - b / 2) + 1));
+  const face = chamfer(fx, fy, fw, fh, Math.max(2, k - b / 2));
   c.fillStyle = rgba(col); c.fill(face);
   c.save(); c.clip(face);
-  const b = Math.max(4, Math.round(h * 0.07));
-  const light = rgba(shadeColor(col, 0.45)), dark = rgba(shadeColor(col, -0.55));
-  c.fillStyle = down ? dark : light; c.fillRect(0, dy, w, b);
-  // the skyline along the foot: dark towers with a few lit windows
-  if (kind !== 'round' && h >= 40) {
-    const p = Math.max(0.5, (h * 0.36) / 46), span = 64 * p;
-    const silhouette = rgba(shadeColor(col, -0.3));
-    const lit = off ? 'rgba(255,255,255,0.15)' : rgba(WINDOW, 0.75);
-    for (let x = -((o.seed % 5) * 9); x < w; x += span + 6 * p) skyline(c, x, dy + h - b, p, silhouette, lit);
+  if (launch && !off) {
+    // lit from inside: a warm core, darker towards the edges
+    const g = c.createRadialGradient(w / 2, fy + fh * 0.45, 4, w / 2, fy + fh * 0.45, Math.max(fw, fh) * 0.6);
+    g.addColorStop(0, rgba(shadeColor(AMBER, 0.45))); g.addColorStop(0.55, rgba(AMBER)); g.addColorStop(1, rgba(shadeColor(AMBER, -0.35)));
+    c.fillStyle = g; c.fillRect(fx, fy, fw, fh);
   }
-  c.fillStyle = down ? light : dark; c.fillRect(0, dy + h - b, w, b);
-  scanlines(c, 0, dy, w, h, 4, 0.1);
+  const e = Math.max(3, Math.round(fh * 0.08));
+  const light = rgba(shadeColor(col, 0.4)), dark = rgba(shadeColor(col, -0.5));
+  c.fillStyle = down ? dark : light; c.fillRect(fx, fy, fw, e);
+  c.fillStyle = down ? light : dark; c.fillRect(fx, fy + fh - e, fw, e);
+  scanlines(c, fx, fy, fw, fh, 4, launch ? 0.12 : 0.18);
   c.restore();
+  // the lamp of a gunmetal key
+  if (!launch && kind === 'button' && fh >= 30) {
+    // at the left end of a wide key, in the top-right corner of a narrow one (a switch segment)
+    const lit = !off && (on || over || down);
+    if (fw >= 220) { const s = Math.max(6, Math.round(fh * 0.18)); lamp(c, fx + Math.max(8, s), fy + fh / 2 - s / 2, s, lit); }
+    else if (fw >= 60) { const s = Math.max(4, Math.round(fh * 0.12)); lamp(c, fx + fw - s - 6, fy + e + 3, s, lit); }
+  }
+  if (kind === 'plate' && w >= 60 && h >= 50) for (const [x, y] of [[b + 4, b + 4 + dy], [w - b - 4, b + 4 + dy]]) screw(c, x, y, 2);
   if (over || on) {
-    c.lineWidth = 5; c.strokeStyle = rgba(over ? P.trim : CYAN); c.stroke(notch(-1.5, -1.5 + dy, w + 3, h + 3, u + 1));
+    c.lineWidth = 5; c.strokeStyle = over ? rgba(P.trim) : rgba(AMBER); c.stroke(chamfer(-1.5, -1.5, w + 3, h + 3, k + 1));
   }
 };
 
-/** The how-to card and the pause and result screens' card: a radar screen with its range rings. */
+/** The how-to card and the pause and result screens' card: an amber radar tube with its range rings in a steel bezel. */
 const radarCard: NotesPainter = (c, w, h) => {
-  c.fillStyle = 'rgba(0,0,0,0.55)'; c.fill(notch(6, 10, w, h, 14));
-  c.fillStyle = INK; c.fill(notch(0, 0, w, h, 14));
-  c.fillStyle = rgba(INDIGO); c.fill(notch(4, 4, w - 8, h - 8, 12));
-  c.fillStyle = rgba(shadeColor(INDIGO, 0.4)); c.fillRect(20, 6, w - 40, 3);
-  const screen = notch(12, 12, w - 24, h - 24, 8);
-  c.fillStyle = 'rgba(4,8,20,0.97)'; c.fill(screen);
+  c.fillStyle = 'rgba(0,0,0,0.55)'; c.fill(chamfer(6, 10, w, h, 18));
+  c.fillStyle = INK; c.fill(chamfer(0, 0, w, h, 18));
+  c.fillStyle = rgba(GUN); c.fill(chamfer(4, 4, w - 8, h - 8, 16));
+  c.fillStyle = rgba(shadeColor(GUN, 0.4)); c.fillRect(22, 6, w - 44, 3);
+  const screen = chamfer(14, 14, w - 28, h - 28, 10);
+  c.fillStyle = 'rgba(16,9,2,0.97)'; c.fill(screen);
   c.save(); c.clip(screen);
   // range rings from the middle of the foot, as the bases see the sky, and the bearing lines
-  const ox = w / 2, oy = h - 12;
-  c.strokeStyle = rgba(CYAN, 0.1); c.lineWidth = 2;
+  const ox = w / 2, oy = h - 14;
+  c.strokeStyle = rgba(AMBER, 0.12); c.lineWidth = 2;
   for (let r = 60; r < Math.max(w, h) * 1.2; r += 60) { c.beginPath(); c.arc(ox, oy, r, Math.PI, Math.PI * 2); c.stroke(); }
   for (const a of [0.2, 0.35, 0.5, 0.65, 0.8]) { c.beginPath(); c.moveTo(ox, oy); c.lineTo(ox - Math.cos(a * Math.PI) * w * 2, oy - Math.sin(a * Math.PI) * w * 2); c.stroke(); }
   const glow = c.createRadialGradient(ox, oy, 10, ox, oy, Math.max(w, h));
-  glow.addColorStop(0, rgba(CYAN, 0.1)); glow.addColorStop(1, rgba(CYAN, 0));
-  c.fillStyle = glow; c.fillRect(12, 12, w - 24, h - 24);
-  scanlines(c, 12, 12, w - 24, h - 24, 3, 0.35);
+  glow.addColorStop(0, rgba(AMBER, 0.14)); glow.addColorStop(1, rgba(AMBER, 0));
+  c.fillStyle = glow; c.fillRect(14, 14, w - 28, h - 28);
+  scanlines(c, 14, 14, w - 28, h - 28, 3, 0.35);
   c.restore();
-  c.lineWidth = 2; c.strokeStyle = rgba(CYAN, 0.65); c.stroke(notch(16, 16, w - 32, h - 32, 6));
-  // a warning lamp in each top corner
-  for (const x of [30, w - 42]) { c.fillStyle = INK; c.fillRect(x - 2, 24, 16, 12); c.fillStyle = rgba(0xff4a3a); c.fillRect(x, 26, 12, 8); c.fillStyle = '#ffd0c8'; c.fillRect(x + 2, 27, 4, 2); }
+  c.lineWidth = 2; c.strokeStyle = rgba(AMBER, 0.55); c.stroke(chamfer(18, 18, w - 36, h - 36, 8));
+  for (const [x, y] of [[10, h / 2], [w - 10, h / 2]]) screw(c, x, y, 3);
 };
 
 /** The emblem: the pixel skyline under a flickering blast, two warheads coming in, the interceptor going up. */
@@ -179,38 +230,35 @@ export function cityEmblem(c: CanvasRenderingContext2D, size: number): void {
   }
 }
 
-/** Round the screen: a console rail with a scale of ticks and red warning lamps. */
+/** Round the screen: a gunmetal console rail with an amber range scale and hazard-striped plates. */
 const RAIL: BorderStyle = {
   thick: 20,
   inset: 6,
   edge(c, len, thick) {
     c.fillStyle = INK; c.fillRect(0, 0, len, thick);
-    c.fillStyle = rgba(0x1c1a52); c.fillRect(0, 2, len, thick - 4);
-    c.fillStyle = rgba(0x3a37a0); c.fillRect(0, 2, len, 2);
-    c.fillStyle = rgba(CYAN, 0.7);
+    c.fillStyle = rgba(GUN); c.fillRect(0, 2, len, thick - 4);
+    c.fillStyle = rgba(shadeColor(GUN, 0.45)); c.fillRect(0, 2, len, 2);
+    c.fillStyle = rgba(AMBER, 0.75);
     for (let x = 0; x < len; x += 12) c.fillRect(x, thick - 6, 2, x % 60 === 0 ? 4 : 2);
-    for (let x = 80; x < len - 80; x += 160) {
-      c.fillStyle = INK; c.fillRect(x - 1, 4, 14, 10);
-      c.fillStyle = rgba(0xff4a3a); c.fillRect(x, 5, 12, 8);
-      c.fillStyle = '#ffd0c8'; c.fillRect(x + 2, 6, 4, 2);
-      c.fillStyle = INK; c.fillRect(x + 21, 4, 14, 10);
-      c.fillStyle = rgba(YELLOW); c.fillRect(x + 22, 5, 12, 8);
+    for (let x = 90; x < len - 90; x += 220) {
+      c.fillStyle = INK; c.fillRect(x - 1, 3, 46, 12);
+      c.save(); c.beginPath(); c.rect(x, 4, 44, 10); c.clip(); hazard(c, x, 4, 44, 10, 6); c.restore();
     }
   },
   corner: {
     size: 52,
     inset: 1,
     draw(c, size) {
-      c.fillStyle = INK; c.fill(notch(0, 0, size, size, 8));
-      c.fillStyle = rgba(INDIGO); c.fill(notch(3, 3, size - 6, size - 6, 6));
+      c.fillStyle = INK; c.fill(chamfer(0, 0, size, size, 10));
+      c.fillStyle = rgba(STEEL); c.fill(chamfer(3, 3, size - 6, size - 6, 8));
       const r = size / 2 - 9, o = size / 2;
       c.fillStyle = INK; c.beginPath(); c.arc(o, o, r + 2, 0, Math.PI * 2); c.fill();
-      c.fillStyle = '#061226'; c.beginPath(); c.arc(o, o, r, 0, Math.PI * 2); c.fill();
-      c.strokeStyle = rgba(CYAN, 0.35); c.lineWidth = 1.5;
+      c.fillStyle = '#180e03'; c.beginPath(); c.arc(o, o, r, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = rgba(AMBER, 0.4); c.lineWidth = 1.5;
       c.beginPath(); c.arc(o, o, r * 0.55, 0, Math.PI * 2); c.stroke();
       c.beginPath(); c.moveTo(o - r, o); c.lineTo(o + r, o); c.moveTo(o, o - r); c.lineTo(o, o + r); c.stroke();
-      c.fillStyle = rgba(CYAN, 0.35); c.beginPath(); c.moveTo(o, o); c.arc(o, o, r, -Math.PI / 2, -Math.PI / 8); c.closePath(); c.fill();
-      c.strokeStyle = rgba(CYAN); c.lineWidth = 2; c.beginPath(); c.moveTo(o, o); c.lineTo(o + Math.cos(-Math.PI / 8) * r, o + Math.sin(-Math.PI / 8) * r); c.stroke();
+      c.fillStyle = rgba(AMBER, 0.4); c.beginPath(); c.moveTo(o, o); c.arc(o, o, r, -Math.PI / 2, -Math.PI / 8); c.closePath(); c.fill();
+      c.strokeStyle = rgba(AMBER); c.lineWidth = 2; c.beginPath(); c.moveTo(o, o); c.lineTo(o + Math.cos(-Math.PI / 8) * r, o + Math.sin(-Math.PI / 8) * r); c.stroke();
       c.fillStyle = '#ff4a3a'; c.fillRect(o + r * 0.25, o - r * 0.6, 4, 4);
     },
   },
@@ -221,38 +269,38 @@ export const DEFENDER_THEME: MenuTheme = {
   font: 'Ayvago Pixel TR", "Press Start 2P',
   fontScale: 0.66,
   palette: {
-    primary: ALERT, secondary: INDIGO, board: NIGHT, trim: YELLOW,
-    label: '#ffffff', labelStroke: INK, muted: '#8f8cc8', accent: '#ffd23f',
-    heading: '#3ee6ff', body: '#eef0ff', icon: 0xffffff, shade: 0x05040f,
+    primary: AMBER, secondary: GUN, board: BOARD, trim: 0xffd98a,
+    label: '#ffffff', labelStroke: INK, muted: '#a3a88f', accent: '#ffb84a',
+    heading: '#ffb21f', body: '#fff0d6', icon: 0xffffff, shade: 0x0d0a04,
   },
   logo: {
-    fill: ['#ffffff', '#c8f8ff', '#3ee6ff', '#1d7fd8'],
+    fill: ['#ffffff', '#fff4d6', '#ffc35a', '#f08a10'],
     outline: INK,
     outlineWidth: 0.16,
     rim: '#ec3013',
-    depth: '#0c1a52',
+    depth: '#4a2600',
     bevel: false,
-    shadow: 'rgba(62,230,255,0.45)',
+    shadow: 'rgba(255,163,26,0.4)',
     size: 96,
     upper: true,
     lineHeight: 1.15,
     emblem: { draw: cityEmblem, size: 220, overlap: 0.12 },
   },
   skin: consolePainter,
-  frame: { border: RAIL, notes: radarCard, vignette: 0.5, dim: 0.2 },
+  frame: { border: RAIL, notes: radarCard, vignette: 0.55, dim: 0.38 },
   overlays: { lose: '#ff6a55', win: '#5dff7a', titles: ['fallen'] },
-  // the HUD chips as little console read-outs: stepped corners, an indigo bezel, a cyan scale
+  // the HUD chips as little console read-outs: chamfered corners, a steel bezel, an amber scale
   hud: {
     pad: 8,
     chip(c, w, h, pad) {
       c.translate(pad, pad);
-      const u = Math.max(3, Math.round(h / 10));
-      c.fillStyle = 'rgba(0,0,0,0.5)'; c.fill(notch(2, 4, w, h, u));
-      c.fillStyle = INK; c.fill(notch(-2, -2, w + 4, h + 4, u + 1));
-      c.fillStyle = rgba(INDIGO); c.fill(notch(0, 0, w, h, u));
-      c.fillStyle = 'rgba(5,6,22,0.94)'; c.fill(notch(3, 3, w - 6, h - 6, u - 1));
-      c.fillStyle = rgba(CYAN, 0.75); c.fillRect(u + 2, h - 5, w - 2 * u - 4, 2);
+      const k = Math.max(4, Math.round(h / 6));
+      c.fillStyle = 'rgba(0,0,0,0.5)'; c.fill(chamfer(2, 4, w, h, k));
+      c.fillStyle = INK; c.fill(chamfer(-2, -2, w + 4, h + 4, k + 1));
+      c.fillStyle = rgba(STEEL); c.fill(chamfer(0, 0, w, h, k));
+      c.fillStyle = 'rgba(16,12,4,0.95)'; c.fill(chamfer(3, 3, w - 6, h - 6, k - 1));
+      c.fillStyle = rgba(AMBER, 0.75); c.fillRect(k + 2, h - 5, w - 2 * k - 4, 2);
     },
-    text: '#ffffff', caption: '#3ee6ff',
+    text: '#ffffff', caption: '#ffb21f',
   },
 };

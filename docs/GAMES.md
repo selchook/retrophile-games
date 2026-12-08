@@ -202,7 +202,7 @@ Columns: slug · EN title / TR title · concept · suggested assets (`public/ass
 | pixel-runner | Pixel Runner / Piksel Koşucu | endless runner: jump/double-jump, gaps, enemies, coins, speed ramps | pixel-platformer (pixelArt) | L |
 | traffic-racer | Traffic Racer / Trafik Yarışçısı | lane-dodge highway racing on the shared car steering, BOOST (double points) and BRAKE, near-miss combos, fuel/coins | racing | P |
 | road-crosser | Road Crosser / Yol Geçidi | Frogger: cross roads and rivers (logs), reach homes, levels | animals, racing | P |
-| shooting-gallery | Shooting Gallery / Atış Poligonu | tap moving duck/target rows, bullets & reload, timed rounds | shooting-gallery | L |
+| shooting-gallery | Shooting Gallery / Atış Poligonu | tap moving duck/target rows, bullets & reload, timed rounds; a themed fairground-stall menu with an attract-mode bot shooting behind it (1.1) | shooting-gallery | L |
 
 ## Batch E — more action
 | slug | title | concept | assets | o |

@@ -1303,6 +1303,26 @@ const CARD = {
   // the stage sends a wave-6 salvo down and, while the frames are taken, keeps a few more warheads
   // coming and fires an interceptor ahead of the lowest one every 0.4 s: the frames show the red
   // trails, the fireballs and the chains they set off.
+  'shooting-gallery': {
+    // a round under way with shots landing: on the game's own clock (software WebGL runs it slower
+    // than the page's), the crosshair snaps to a duck or target clear of the card's logo and
+    // fires every 500 ms while the rows are well stocked
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      await wait(2600);
+      p.time.addEvent({ delay: 500, repeat: 40, callback: () => {
+        if (p.isOver) return;
+        p.ammo = 6; p.reloading = 0;
+        if (p.stall.items.filter((i) => !i.hit).length < 12) return;
+        const all = p.stall.items.filter((i) => !i.hit && i.c.x > 460 && i.c.x < 1100);
+        const it = all[Math.floor(Math.random() * all.length)];
+        if (!it) return;
+        p.cross.setPosition(it.c.x + it.img.x, it.c.y + it.img.y); p.fire();
+      } });
+      await wait(1200);
+    }`,
+  },
   'city-defender': {
     stage: `async () => {
       const wait = (ms) => new Promise((r) => setTimeout(r, ms));

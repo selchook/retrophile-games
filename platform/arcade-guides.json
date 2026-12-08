@@ -10262,8 +10262,8 @@
           "tr": "Ok tuşları ya da WASD tankı sürer; namlunun kilitlendiği hedefe ateş etmek için Boşluk, Z ya da Enter'ı basılı tut. Esc ya da P duraklatır."
         },
         "touch": {
-          "en": "Drag on the left half for a floating joystick. Hold the A button to fire, or tap anywhere on the right half to aim at that spot and fire.",
-          "tr": "Sol yarıda sürükleyince beliren joystick ile sür. Ateş için A düğmesini basılı tut ya da sağ yarıda bir noktaya dokunarak oraya nişan alıp ateş et."
+          "en": "Drag on the left half for a floating joystick. Hold the fire button (a crosshair) to fire, or tap anywhere on the right half to aim at that spot and fire.",
+          "tr": "Sol yarıda sürükleyince beliren joystick ile sür. Ateş için ateş düğmesini (nişangâh simgeli) basılı tut ya da sağ yarıda bir noktaya dokunarak oraya nişan alıp ateş et."
         },
         "mouse": {
           "en": "Click to aim at a spot and fire. Hold the button and the turret follows the pointer, firing as fast as it can.",

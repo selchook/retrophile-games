@@ -1412,6 +1412,26 @@ const CARD = {
       await wait(3500);
     }`,
   },
+  // Cave Copter's cards show a flight deep in the ice zone instead of the first metres: the stage
+  // takes off, moves the run 840 m in and flies the copter with a small autopilot through the
+  // game's own hold input (it aims for the tunnel's middle or a spike's free side ahead).
+  'cave-copter': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      p.touching = true;
+      await wait(150);
+      p.camX += 8400; p.bonus = 275; p.invuln = 2;
+      setInterval(() => {
+        const c = p.cave, w = c.wallAt(410 + c.camX);
+        let tg = (w.top + w.bot) / 2;
+        const s = c.spikes.find((q) => q.x - c.camX > 110 && q.x - c.camX < 600);
+        if (s) { const ws = c.wallAt(s.x); tg = s.fromTop ? (s.tip + ws.bot) / 2 : (s.tip + ws.top) / 2; }
+        p.touching = p.hy + p.vy * 0.22 > tg;
+      }, 20);
+      await wait(3500);
+    }`,
+  },
 };
 // Steps of the scripted play (see the capture loop) after which a card candidate is taken.
 const CAPTURES = [7, 11, 15, 19, 23];

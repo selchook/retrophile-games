@@ -182,7 +182,7 @@ Columns: slug · EN title / TR title · concept · suggested assets (`public/ass
 | tappy-plane | Tappy Plane / Pıt Pıt Uçak | flap through rock gaps, medals at 10/25/50; a retro airshow menu theme (riveted fuselage buttons, pennant frame, parchment how-to card) with a bot flying the real course behind it, key caps on desktop (1.1; portrait kept: gap sizes and speeds are tuned for the tall field) | tappy-plane | P |
 | sky-road | Sky Road / Gök Yolu | 3D runner: a car on floating blocks, lanes, jumps, coins, three lives | car-kit + platformer-kit (3D) | P |
 | sky-jumper | Sky Jumper / Gök Zıplayıcı | Doodle-Jump: auto bounce, tilt/drag/arrows, moving & breaking platforms, springs, enemies | jumper | P |
-| cave-copter | Cave Copter / Mağara Helikopteri | hold to rise, narrowing procedural cave, obstacles | tappy-plane / pixel-platformer | P |
+| cave-copter | Cave Copter / Mağara Helikopteri | hold to rise, narrowing procedural cave, obstacles; a retro lantern-lit mine menu theme (bolted plates with hazard stripes, timber frame, rock-slab how-to card) with a bot flying the real cave behind it, key caps on desktop (1.1; portrait kept: the tunnel gap and speeds are tuned for the tall field) | tappy-plane / pixel-platformer | P |
 | stack-tower | Stack Tower / Kule Diz | sliding block, tap to drop, overhang is cut, perfect-drop bonus | drawn + puzzle2 tiles | P |
 | color-gate | Color Gate / Renk Kapısı | tap to hop ball through rotating multi-colour rings matching its colour | drawn | P |
 | axe-throw | Axe Throw / Balta Atışı | throw knives into a rotating log; don't hit other knives; boss logs | shooting-gallery / drawn | P |

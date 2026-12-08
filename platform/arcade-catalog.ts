@@ -807,7 +807,7 @@ export const ARCADE_GAMES: SeedGame[] = [
     tags: ['multiplayer', 'light', 'cycles', 'retro'],
     orientation: 'portrait',
     input: ['touch', 'keyboard', 'mouse'],
-    version: '1.1.1',
+    version: '1.2.0',
     addedAt: '2026-10-29',
     multiplayer: true,
   }),

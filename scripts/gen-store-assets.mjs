@@ -1217,7 +1217,31 @@ const CARD = {
       await sleep(3500);
     }`,
   },
-  'light-cycles': { pick: 4 },
+  // Light Cycles' cards show a duel well under way instead of the countdown on an empty grid: the
+  // stage gives the rival a sharper brain, rides the player's cycle with a simple look-ahead through
+  // the arena's own turn queue until both trails are long, then slows the ticks for the captures.
+  'light-cycles': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      for (let i = 0; i < 100 && p.phase !== 'run'; i++) await wait(100);
+      p.ai = () => ({ level: 2, lapse: 0, speed: 10 });
+      p.tune = { ...p.tune, lapse: 0 };
+      p.pts = [1, 1]; p.round = 3; p.setScore(640); p.updateHud();
+      const a = p.arena, step = a.step.bind(a), DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];
+      a.step = () => {
+        const c = a.cycles[0];
+        const run = (d) => { let n = 0; while (n < 14 && a.free(c.x + DX[d] * (n + 1), c.y + DY[d] * (n + 1))) n++; return n; };
+        if (c.alive && !c.q.length) {
+          const fwd = run(c.d), l = (c.d + 3) % 4, r = (c.d + 1) % 4;
+          if (fwd < 3 || Math.random() < 0.07) { const best = run(l) >= run(r) ? l : r; if (run(best) > fwd) a.turn(0, best); }
+        }
+        return step();
+      };
+      for (let i = 0; i < 120 && p.phase === 'run' && p.tickNo < 75; i++) await wait(100);
+      p.interval = 1000 / 5;
+    }`,
+  },
   // mid-run with coins in the air (the runner often falls soon after, so the frame is not "live")
   'pixel-runner': { pick: 2 },
   'rope-swing': { pick: 2 },

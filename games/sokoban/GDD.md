@@ -41,7 +41,7 @@ Over many rounds: a higher total (a full run at par every time scores 12,100).
   `board.ts` `restartArt`, as the house set has no restart icon) (`PlayScene.ts:73-74`): at the bottom
   right in portrait, side by side in the right-hand column in landscape (`board.ts:42-60`).
 - **Keyboard:** arrows / WASD step; Z, U or Backspace undo; R restarts the level
-  (`PlayScene.ts:164-173`); E, Enter or Space is END RUN. Esc / P pause. On desktop the keys show in
+  (`PlayScene.ts:166-175`); E, Enter or Space is END RUN. Esc / P pause. On desktop the keys show in
   the menu's HOW TO PLAY box and once when play starts (`main.ts` `keyHelp`, `PlayScene.ts:55`).
 - **END RUN** (once a level of the run is cleared): a grey button at the bottom left in portrait,
   under UNDO and RESTART in landscape (`PlayScene.ts:81-108`). It must be pressed twice within 2.5 s; the first press turns it into
@@ -54,10 +54,10 @@ Over many rounds: a higher total (a full run at par every time scores 12,100).
   (`levels.ts`, read by `parseLevel` in `board.ts`). Tiles scale to fit a 680 × 800 area in portrait
   or 780 × 580 in landscape, at most 92 px (`fitRoom`, `board.ts:100`).
 - Walking into a crate pushes it one square if the square behind is free (no wall, no crate);
-  otherwise the player bumps (`PlayScene.ts:183-189`). A step takes 110 ms; up to two keyboard steps
+  otherwise the player bumps (`PlayScene.ts:185-191`). A step takes 110 ms; up to two keyboard steps
   are queued.
 - Every step counts as a move, pushes included. Undo is unlimited, restores one step and takes one
-  off the move counter (`PlayScene.ts:217-232`). Restart reloads the level and its counter.
+  off the move counter (`PlayScene.ts:219-234`). Restart reloads the level and its counter.
 - A crate on a target changes texture with a burst and sound.
 - The HUD shows LEVEL n/20 and a chip "MOVES n · PAR p" ("HAMLE n · İDEAL p" in Turkish, as HEDEF
   already names the target squares), orange once over par (`PlayScene.ts:110-115`).
@@ -67,7 +67,7 @@ Over many rounds: a higher total (a full run at par every time scores 12,100).
 ## How a round ends
 
 - **Win:** solving level 20 ends the round after the 1.9 s star display with `win: true` and the
-  default title "YOU WIN!" / "KAZANDIN!" (`games/sokoban/PlayScene.ts:260`). Reachable: every
+  default title "YOU WIN!" / "KAZANDIN!" (`games/sokoban/PlayScene.ts:262`). Reachable: every
   level is solvable (checked again for this document with a BFS solver: all 20 pars equal the
   optimal move count), but the player must solve all 20 in one sitting.
 - **Banked run:** once a level is cleared, END RUN (pressed twice) ends the round with
@@ -88,8 +88,8 @@ besides the best score. No Easy / Normal option.
 ## Scoring and records
 
 - Per cleared level: `100 + 10 × levelNumber + round(400 × min(1, par / moves))`
-  (`PlayScene.ts:240`).
-- Stars (display only): 3 at par or better, 2 up to `ceil(1.5 × par)`, 1 otherwise (`PlayScene.ts:239`).
+  (`PlayScene.ts:242`).
+- Stars (display only): 3 at par or better, 2 up to `ceil(1.5 × par)`, 1 otherwise (`PlayScene.ts:241`).
 - The run total is sent in GHA_END and kept as the best, for a full run or one banked with END RUN;
   higher is better. Maximum 12,100.
 

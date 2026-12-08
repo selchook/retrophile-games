@@ -143,6 +143,8 @@ export class PlayScene extends ArcadeScene {
   }
 
   private paintBox(b: Phaser.GameObjects.Image, key: string, fx: boolean): void {
+    // a push tween can finish after a restart or a new level has destroyed its crate
+    if (!b.active) return;
     const on = this.goals.has(key);
     const was = b.texture.key === 'sk-crate-on';
     b.setTexture(on ? 'sk-crate-on' : 'sk-crate');

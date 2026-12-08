@@ -181,7 +181,7 @@ const panelPainter: SkinPainter = (c, kind, w, h, o) => {
 };
 
 /** The pack's parchment panel: stepped corners, an ink outline, a light inner line and a dotted border. */
-function parchment(c: CanvasRenderingContext2D, w: number, h: number): void {
+export function parchment(c: CanvasRenderingContext2D, w: number, h: number): void {
   c.fillStyle = 'rgba(19,40,58,0.45)'; c.fill(chamfer(6, 10, w, h, 18));
   c.fillStyle = INK; c.fill(chamfer(0, 0, w, h, 18));
   c.fillStyle = rgba(0xd3bf8f); c.fill(chamfer(4, 4, w - 8, h - 8, 16));

@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
-import { rng } from '@core';
-import { CX, CY, R, THROW_Y, AXE_SPEED, LAND_Y, FLIGHT_S, MIN_GAP, Log, forest } from './field';
+import { isLandscape, rng } from '@core';
+import { CX, CY, R, THROW_Y, AXE_SPEED, LAND_Y, FLIGHT_S, MIN_GAP, Log, forest, forestWings } from './field';
+import { frameMenuField } from './frame';
 
 // The menu's live backdrop, an arcade cabinet's attract mode: the real stage (field.ts: the Play
 // scene's forest, the log or boss target in its spin pattern, the grey axes, the apples) with a
@@ -14,6 +15,8 @@ import { CX, CY, R, THROW_Y, AXE_SPEED, LAND_Y, FLIGHT_S, MIN_GAP, Log, forest }
 const D = -200;
 
 export function axeDemo(scene: Phaser.Scene): void {
+  // landscape: framed like the Play scene, the forest on either side (frame.ts)
+  if (isLandscape()) { frameMenuField(scene, '#15201a'); forestWings(scene, D - 10); }
   forest(scene, D - 10);
   const log = new Log(scene, D);
   const hand = scene.add.image(CX, THROW_Y, 'axe').setDepth(D + 10);

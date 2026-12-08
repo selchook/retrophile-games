@@ -6,11 +6,13 @@ import {
 } from '@core';
 import {
   GL, GR, GT, GB, BL, BR, BT, BB, SPOT_X, SPOT_Y, STAND_Y, BALL_R, KEEPER_S, KEEPER_OY, KICKER_S, STRIKE_X, STRIKE_Y,
-  type Outcome, type NetHit, diveTarget, kickOutcome, makeBall, stadiumKey, drawGoalNet,
+  type Outcome, type NetHit, diveTarget, kickOutcome, makeBall, addStadium, drawGoalNet, WIDE_X0, WIDE_X1,
 } from './view';
+import { FieldFrame, VIEW } from './frame';
 
 const MATCHES = 3;
-const PAUSE_ZONE = (x: number, y: number) => !net.active && x > 590 && y < 140;
+/** The pause button's corner, in screen px (the screen is 720 or 1280 wide). */
+const PAUSE_ZONE = (x: number, y: number, width: number) => !net.active && x > width - 130 && y < 140;
 
 export const POSES = ['back', 'walkup1', 'walkup2', 'backkick1', 'backkick2', 'backkick3', 'cheer1', 'cheer2', 'jump', 'hang', 'duck', 'fall'] as const;
 
@@ -102,8 +104,13 @@ export class PlayScene extends ArcadeScene {
   private outcome: Outcome = 'goal';
   private zonesG!: Phaser.GameObjects.Graphics;
   private clockText!: Phaser.GameObjects.Text;
+  /** Portrait 1:1, or landscape's framing of the pitch (frame.ts). */
+  private frame!: FieldFrame;
 
   createGame(): void {
+    // portrait shows the pitch 1:1; landscape frames it at the screen's height with the stadium
+    // painted on to the screen's edges, the HUD and texts on a second, unzoomed camera (frame.ts)
+    this.frame = new FieldFrame(this);
     this.epoch++;
     this.phase = 'wait'; this.shot = null; this.kx = SPOT_X; this.ky = STAND_Y; this.gx = SPOT_X; this.gy = STAND_Y; this.kAngle = 0;
     this.keeperSpeed = 0; this.keeperMood = 'ready'; this.kickerMood = 'idle'; this.diveSfx = false;
@@ -133,10 +140,20 @@ export class PlayScene extends ArcadeScene {
     this.hintText = txt(this, 360, 1226, '', { size: 22, color: '#ffffff', wrap: 660 }).setDepth(9);
     this.zonesG = this.add.graphics().setDepth(7);
     this.clockText = txt(this, 620, 1080, '', { title: true, size: 40, color: '#ffd23f' }).setDepth(9);
+    if (this.frame.land) {
+      // landscape: the banner, the curl and the pick clock go on the screen camera at full size over
+      // the same spots of the pitch; the hint moves to the stands left of it
+      for (const o of [this.banner, this.curlText, this.clockText]) {
+        const at = this.frame.toScreen(o.x, o.y);
+        o.setPosition(at.x, at.y).setScrollFactor(0);
+      }
+      this.hintText.setPosition(200, 600).setScrollFactor(0).setWordWrapWidth(340);
+    }
 
     this.setupInput();
     // desktop: the keys once, on the open grass between the banner and the ball (main.ts keyHelp)
-    showKeyHelp(this, { bottom: 300 });
+    // (landscape: on the stands right of the pitch)
+    showKeyHelp(this, this.frame.land ? { x: this.scale.width - 200, maxW: 360, bottom: 40 } : { bottom: 300 });
     this.hud.setRight(`${this.match}/${MATCHES}`);
     if (this.online) this.startOnline();
     else this.startMatch();
@@ -171,8 +188,12 @@ export class PlayScene extends ArcadeScene {
     // Touch and mouse work on the whole screen. Shooter: swipe from anywhere towards the goal
     // (direction = side, length = height, a bent path = curl) or tap the goal. Keeper: tap or
     // swipe anywhere; the goal maps 1:1, elsewhere the screen's width maps onto the goal.
-    this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
-      if (PAUSE_ZONE(p.x, p.y)) return;
+    // Landscape: every touch is read as the point of the pitch under it (through the camera's zoom),
+    // so swipes, taps on the goal and the keeper's reach are the same in pitch units.
+    const at = (p: Phaser.Input.Pointer): { x: number; y: number } => (this.frame.land ? this.cameras.main.getWorldPoint(p.x, p.y) : p);
+    this.input.on('pointerdown', (sp: Phaser.Input.Pointer) => {
+      if (PAUSE_ZONE(sp.x, sp.y, this.scale.width)) return;
+      const p = at(sp);
       if (this.phase === 'aim') {
         this.swipe = { x: p.x, y: p.y, t: this.time.now, pts: [new Phaser.Math.Vector2(p.x, p.y)], moved: 0 };
       } else if (this.phase === 'defend' || this.phase === 'runup' || this.phase === 'pick') {
@@ -182,8 +203,9 @@ export class PlayScene extends ArcadeScene {
         this.keeperAim(bx, by);
       }
     });
-    this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
-      if (!p.isDown) return;
+    this.input.on('pointermove', (sp: Phaser.Input.Pointer) => {
+      if (!sp.isDown) return;
+      const p = at(sp);
       if (this.swipe && this.phase === 'aim') {
         this.swipe.pts.push(new Phaser.Math.Vector2(p.x, p.y));
         this.swipe.moved = Math.max(this.swipe.moved, Math.hypot(p.x - this.swipe.x, p.y - this.swipe.y));
@@ -198,7 +220,8 @@ export class PlayScene extends ArcadeScene {
         }
       }
     });
-    const up = (p: Phaser.Input.Pointer) => {
+    const up = (sp: Phaser.Input.Pointer) => {
+      const p = at(sp);
       const k = this.keepTouch;
       this.keepTouch = null;
       if (k && this.phase === 'pick') { this.commitZone(this.zone); return; }
@@ -252,9 +275,10 @@ export class PlayScene extends ArcadeScene {
   // ---------- drawing ----------
   /** Stadium, crowd, ad boards and the pitch, painted once into a canvas texture. */
   private drawPitch(): void {
-    this.add.image(0, 0, stadiumKey(this)).setOrigin(0).setDepth(0);
-    // ad boards: the text sits on the painted boards
-    for (let i = 0; i < 6; i++) {
+    addStadium(this, 0, this.frame.land);
+    // ad boards: the text sits on the painted boards (landscape: along the wide stadium's boards too)
+    const [b0, b1] = this.frame.land ? [Math.floor(WIDE_X0 / 120), Math.ceil(WIDE_X1 / 120)] : [0, 6];
+    for (let i = b0; i < b1; i++) {
       txt(this, 60 + i * 120, 313, 'AYVAGO', { title: true, size: 17, color: '#ffffff' })
         .setDepth(0.2).setAlpha(0.92);
     }
@@ -270,14 +294,17 @@ export class PlayScene extends ArcadeScene {
         v.refresh();
       }
     }
-    this.add.image(0, 0, 'pk-vignette').setOrigin(0).setScale(2).setDepth(7.9);
+    const vig = this.add.image(0, 0, 'pk-vignette').setOrigin(0).setScale(2).setDepth(7.9);
+    // landscape: over the whole view, the pitch in its light
+    if (this.frame.land) vig.setPosition(WIDE_X0, VIEW.y).setDisplaySize(WIDE_X1 - WIDE_X0, VIEW.h);
   }
 
   /** Camera flashes twinkling in the crowd; a goal sets off a storm of them. */
   private flashes: { x: number; y: number; life: number }[] = [];
   private crowdG!: Phaser.GameObjects.Graphics;
   private crowdFlash(n: number): void {
-    for (let i = 0; i < n; i++) this.flashes.push({ x: rng.int(8, 712), y: rng.int(112, 288), life: 1 });
+    const [x0, x1] = this.frame.land ? [WIDE_X0, WIDE_X1] : [0, 720];
+    for (let i = 0; i < n; i++) this.flashes.push({ x: rng.int(x0 + 8, x1 - 8), y: rng.int(112, 288), life: 1 });
   }
 
   private updateCrowd(dt: number): void {
@@ -308,10 +335,10 @@ export class PlayScene extends ArcadeScene {
       const nameBox = this.add.container(0, 0, [name]).setData('chipWidth', NAME_W);
       const goals = hudText(this, '0', 30).setData('chipWidth', 40);
       const pips = this.add.graphics().setData('chipWidth', 4 * 46 + 34);
-      const chip = hudChip(this, 360, HUD_ROW2_Y + i * (HUD_CHIP_H + 10), { align: 'center', items: [nameBox, goals, pips] });
+      const chip = hudChip(this, this.scale.width / 2, HUD_ROW2_Y + i * (HUD_CHIP_H + 10), { align: 'center', items: [nameBox, goals, pips] });
       return { chip, name, goals, pips };
     });
-    this.headChip = this.online ? hudChip(this, 360, HUD_ROW_Y, { align: 'center', text: '', color: '#ffd23f' }) : null;
+    this.headChip = this.online ? hudChip(this, this.scale.width / 2, HUD_ROW_Y, { align: 'center', text: '', color: '#ffd23f' }) : null;
     if (!this.online) this.hud.centerChip.setTextColor('#ffd23f');
   }
 
@@ -611,8 +638,10 @@ export class PlayScene extends ArcadeScene {
         ],
       });
       this.crowdFlash(40);
-      this.cameras.main.zoomTo(1.035, 110, 'Quad.easeOut', true);
-      this.time.delayedCall(140, () => this.cameras.main.zoomTo(1, 420, 'Sine.easeInOut', true));
+      // a little punch-in on the goal from the camera's own zoom (1 in portrait)
+      const z = this.frame.zoom;
+      this.cameras.main.zoomTo(1.035 * z, 110, 'Quad.easeOut', true);
+      this.time.delayedCall(140, () => this.cameras.main.zoomTo(z, 420, 'Sine.easeInOut', true));
     }
     // the characters react with their own poses
     const goal = o === 'goal';
@@ -701,7 +730,8 @@ export class PlayScene extends ArcadeScene {
   private confetti(n = 46): void {
     const cols = [0xffd23f, 0x5dff7a, 0x3ee6ff, 0xff4fa3, 0xffffff, 0xec3013];
     for (let i = 0; i < n; i++) {
-      const p = this.add.rectangle(rng.int(0, 720), rng.int(-200, -10), rng.int(8, 14), rng.int(5, 8), rng.pick(cols)).setDepth(19).setAngle(rng.int(0, 360));
+      const [x0, x1] = this.frame.land ? [-360, 1080] : [0, 720];
+      const p = this.add.rectangle(rng.int(x0, x1), rng.int(-200, -10), rng.int(8, 14), rng.int(5, 8), rng.pick(cols)).setDepth(19).setAngle(rng.int(0, 360));
       this.tweens.add({
         targets: p, y: rng.int(700, 1250), x: p.x + rng.int(-120, 120), angle: p.angle + rng.int(-540, 540),
         scaleX: { from: 1, to: 0.2, yoyo: true, repeat: 4, duration: 260 },

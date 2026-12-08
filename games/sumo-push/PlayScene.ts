@@ -3,6 +3,8 @@ import { ArcadeScene, Controls, burst, shake, popup, txt, t, net, upper, isEasy,
 import {
   CX, CY, R0, RMIN, WR, DASH_CD, RED, BLUE, type Body, type In, turn, makeSumoTextures, drawDohyo, driveBody, collideBodies, rivalInput,
 } from './dohyo';
+import { FieldFrame } from './frame';
+import { FIELD_REGION, paintSides } from './sides';
 
 export { makeSumoTextures } from './dohyo';
 
@@ -79,6 +81,11 @@ export class PlayScene extends ArcadeScene {
   private lastPh = -1;
   private lastN = 0;
 
+  /** Landscape: the dohyo framed in the middle of the screen, the scoreboard beside it (frame.ts). */
+  private frame!: FieldFrame;
+  /** Landscape: the touch DASH button's cooldown ring, fixed to the screen. */
+  private dashG: Phaser.GameObjects.Graphics | null = null;
+
   createGame(): void {
     makeSumoTextures(this);
     this.online = net.active; this.host = net.isHost;
@@ -93,6 +100,11 @@ export class PlayScene extends ArcadeScene {
     this.useHud = !this.online;
     this.cameras.main.setBackgroundColor('#1b1420');
     const { width } = this.scale;
+    // adaptive: portrait shows the 720 × 1280 hall as the screen; landscape frames the dohyo and the
+    // crowd round it (y 250-1150) in the middle at 0.8, the scoreboard in the hall beside it
+    this.frame = new FieldFrame(this, FIELD_REGION);
+    const land = this.frame.land, side = this.frame.screen.x;
+    this.frame.backdrop('sm-sides', (c, w, h, f) => paintSides(c, w, h, f));
 
     this.add.image(0, 0, 'sm-hall').setOrigin(0).setDepth(-2);
     this.add.image(CX, CY, 'sm-plat').setDisplaySize(R0 * 2 + 90, R0 * 2 + 90).setDepth(-1);
@@ -114,15 +126,22 @@ export class PlayScene extends ArcadeScene {
     this.nameMe = hudChip(this, HUD_MARGIN, row, { text: t('you'), size: 22, color: '#ff8a7a', items: [this.pips] });
     const opName = this.online ? upper((net.peerName || t('opponent')).slice(0, 10)) : t('cpu');
     this.nameOp = hudChip(this, width - HUD_MARGIN, row, { align: 'right', text: opName, size: 22, color: '#8ac4ff', items: [this.pipsOp] });
-    this.boutText = hudChip(this, width / 2, row, { align: 'center', text: '', size: 22, color: '#ffd23f' });
-    this.info = hudChip(this, width / 2, row2, { align: 'center', text: '', size: 22, color: '#e6d4f0' });
+    // landscape: the bout under your chip (left panel), the rival under theirs (right panel)
+    this.boutText = land
+      ? hudChip(this, HUD_MARGIN, row2, { text: '', size: 22, color: '#ffd23f' })
+      : hudChip(this, width / 2, row, { align: 'center', text: '', size: 22, color: '#ffd23f' });
+    this.info = land
+      ? hudChip(this, width - HUD_MARGIN, row2, { align: 'right', text: '', size: 22, color: '#e6d4f0' })
+      : hudChip(this, width / 2, row2, { align: 'center', text: '', size: 22, color: '#e6d4f0' });
     this.banner = txt(this, CX, CY, '', { title: true, size: 56, strokeThickness: 10 }).setDepth(40).setVisible(false);
 
     // touch: the dash button wears the house DASH icon, its cooldown ring drawn round it (drawFx)
     this.controls = new Controls(this, { joystick: true, buttons: ['A'], buttonIcons: { A: 'dash' } });
     this.dashRing = this.controls.touchUi;
-    // desktop: the keys once along the bottom (main.ts keyHelp; the pause screen lists them too)
-    showKeyHelp(this);
+    this.dashG = this.dashRing && land ? this.add.graphics().setScrollFactor(0).setDepth(9502) : null;
+    // desktop: the keys once along the bottom (main.ts keyHelp; the pause screen lists them too);
+    // landscape: at the foot of the left panel
+    showKeyHelp(this, land ? { x: side / 2, maxW: side - 40, bottom: 40 } : {});
     if (this.online) this.setupOnline();
     this.updateBoard();
     this.startBout();
@@ -391,7 +410,11 @@ export class PlayScene extends ArcadeScene {
       if (k < 1) g.lineStyle(5, 0xffffff, 0.7).beginPath().arc(w.x, w.y + 6, WR + 14, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2).strokePath();
       if (w.dashT > 0) g.lineStyle(6, 0xffd23f, 0.8).strokeCircle(w.x, w.y, WR + 6);
     }
-    if (this.dashRing) {
+    if (this.dashG) {
+      // landscape: the ring round the DASH button on the screen camera
+      const bx = this.scale.width - 110, by = this.scale.height - 130, k = 1 - this.me.cd / DASH_CD;
+      this.dashG.clear().lineStyle(8, k >= 1 ? 0x5dff7a : 0xffffff, k >= 1 ? 0.9 : 0.6).beginPath().arc(bx, by, 80, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2).strokePath();
+    } else if (this.dashRing) {
       const bx = this.scale.width - 110, by = this.scale.height - 130, k = 1 - this.me.cd / DASH_CD;
       g.lineStyle(8, k >= 1 ? 0x5dff7a : 0xffffff, k >= 1 ? 0.9 : 0.6).beginPath().arc(bx, by, 80, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2).strokePath();
       g.setDepth(9502);

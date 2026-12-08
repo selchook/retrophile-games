@@ -8,6 +8,11 @@ import {
 
 export const SCREEN_W = 720;
 export const SCREEN_H = 1280;
+/**
+ * Landscape draws the arena past the picture's sides (frame.ts), from WIDE_X0 to WIDE_X1 in the same
+ * screen units and with the same camera: more stands and court beside the same shot. Scenery only.
+ */
+export const WIDE_X0 = -680, WIDE_X1 = 1400;
 const NEAR = 0.12;
 
 export interface Proj { x: number; y: number; z: number; s: number }
@@ -215,16 +220,17 @@ export class Arena {
     box(-0.05, 0.05, 3.4, 3.48, bz - 0.35, BOARD_Z - BOARD_T, 0x8a8f9e, 0x6c7180, 0x555a68);
   }
 
-  draw(g: Phaser.GameObjects.Graphics, cam: Cam): void {
+  /** The arena from x0 to x1 (the picture's 0..SCREEN_W, or wider in landscape). */
+  draw(g: Phaser.GameObjects.Graphics, cam: Cam, x0 = 0, x1 = SCREEN_W): void {
     g.clear();
     // arena dark above, lit glow behind the basket
-    g.fillGradientStyle(0x0b0818, 0x0b0818, 0x221a36, 0x221a36).fillRect(0, 0, SCREEN_W, SCREEN_H);
+    g.fillGradientStyle(0x0b0818, 0x0b0818, 0x221a36, 0x221a36).fillRect(x0, 0, x1 - x0, SCREEN_H);
     const sorted = this.stands.map((p) => ({ p, d: cam.depth(centroid(p.pts)) })).sort((a, b) => b.d - a.d);
     for (const { p } of sorted) fillPoly(g, cam.poly(p.pts), p.color, p.alpha);
     this.seen = [];
     for (const c of this.crowd) {
       const pr = cam.project(c.p);
-      if (!pr || pr.y < -20 || pr.y > SCREEN_H + 20 || pr.x < -20 || pr.x > SCREEN_W + 20) continue;
+      if (!pr || pr.y < -20 || pr.y > SCREEN_H + 20 || pr.x < x0 - 20 || pr.x > x1 + 20) continue;
       const r = c.r * pr.s;
       if (r < 0.6) continue;
       this.seen.push({ x: pr.x, y: pr.y, s: r });
@@ -239,6 +245,16 @@ export class Arena {
     const c = cam.project(v3(0, 0, 0.5));
     if (c) g.fillStyle(0xfff3c8, 0.06).fillEllipse(c.x, c.y, 7 * c.s, 2.2 * c.s);
   }
+}
+
+/**
+ * The baked arena: a render texture over the picture (0..SCREEN_W) in portrait, over WIDE_X0..WIDE_X1
+ * in landscape. `redraw` paints the arena for the camera into it.
+ */
+export function arenaTexture(scene: Phaser.Scene, depth: number, wide: boolean): { rt: Phaser.GameObjects.RenderTexture; redraw: (arena: Arena, g: Phaser.GameObjects.Graphics, cam: Cam) => void } {
+  const x0 = wide ? WIDE_X0 : 0, x1 = wide ? WIDE_X1 : SCREEN_W;
+  const rt = scene.add.renderTexture(x0, 0, x1 - x0, SCREEN_H).setOrigin(0).setDepth(depth);
+  return { rt, redraw: (arena, g, cam) => { arena.draw(g, cam, x0, x1); rt.clear().draw(g, -x0, 0); } };
 }
 
 function centroid(pts: V3[]): V3 {

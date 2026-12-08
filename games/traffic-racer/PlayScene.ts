@@ -1,9 +1,11 @@
 import Phaser from 'phaser';
 import {
   ArcadeScene, Controls, CarSteering, burst, shake, t, rng, ensurePixel, isEasy, TOUCH_COLORS, type CarPadButton,
-  hudChip, HudChip, HUD_ROW_Y, HUD_ROW2_Y, HUD_MARGIN, HUD_GAP, showKeyHelp,
+  hudChip, HudChip, HUD_ROW_Y, HUD_ROW2_Y, HUD_MARGIN, HUD_GAP, showKeyHelp, type SfxConfig,
 } from '@core';
 import { ftxt, fpopup, freshTextCanvases, softFlash } from './fasttext';
+import { FieldFrame, sidePanels } from './frame';
+import { paintRoadside, signLayout, signParts, dialAngle, DIAL_MAX } from './sides';
 
 import {
   ROAD_L, ROAD_R, PY, PW, PH, MAX_SPEED, STEER_V, STEER_FOLLOW, BOOST_SPEED, BOOST_FUEL, BRAKE_SPEED, NEAR_GAP,
@@ -17,11 +19,20 @@ const FUEL_W = 236;
 /** Seconds the keys and arrows take to full lock (quicker than a racing game's: lane changes). */
 const STEER_RAMP = 0.25;
 
+/** Metres from one level to the next. */
+const LEVEL_M = 900;
+
 /** Speed streaks (boost) and tyre marks, in road pixels; both scroll with the road. */
 interface Streak { x: number; y: number; len: number; a: number }
 interface Mark { x: number; y: number; h: number; a: number }
 
 export class PlayScene extends ArcadeScene {
+  /** Landscape: the road framed in the middle, the HUD, a motorway sign and a speedometer beside it (frame.ts, sides.ts). */
+  private frame!: FieldFrame;
+  private levelChip: HudChip | null = null;
+  /** Landscape: the sign's distance to the next level and its bar, the speedometer's needle. */
+  private sign: { dist: Phaser.GameObjects.Text; g: Phaser.GameObjects.Graphics; bar: { x: number; y: number; w: number; h: number } } | null = null;
+  private dial: { g: Phaser.GameObjects.Graphics; x: number; y: number; r: number; kmh: number } | null = null;
   private controls!: Controls;
   private steering!: CarSteering;
   /** Normal or Easy tuning for this run (exposed for tests). */
@@ -73,6 +84,9 @@ export class PlayScene extends ArcadeScene {
   createGame(): void {
     freshTextCanvases(this);
     makeRacerTextures(this);
+    // the road keeps its 720 × 1280 world in both orientations; landscape frames it (frame.ts)
+    this.frame = new FieldFrame(this);
+    this.levelChip = null; this.sign = null; this.dial = null;
     this.tune = isEasy() ? TUNING.easy : TUNING.normal;
     this.steerV = STEER_V; this.steerFollow = STEER_FOLLOW;
     this.streaks = []; this.marks = [];
@@ -84,7 +98,10 @@ export class PlayScene extends ArcadeScene {
     this.road = new Highway(this);
     this.marksG = this.add.graphics().setDepth(0.5);
     this.fxG = this.add.graphics().setDepth(6);
-    this.edge = this.add.image(360, 640, 'tr-edge').setDisplaySize(720, 1280).setDepth(19).setAlpha(0);
+    // the low-fuel glow: round the screen (landscape: the whole screen, sides included)
+    const { width, height } = this.scale;
+    this.edge = this.add.image(width / 2, height / 2, 'tr-edge').setDisplaySize(width, height).setDepth(19).setAlpha(0);
+    if (this.frame.land) this.edge.setScrollFactor(0);
     for (let i = 0; i < 6; i++) this.road.spawnTree(rng.int(0, 1200));
 
     const pixel = ensurePixel(this);
@@ -107,22 +124,28 @@ export class PlayScene extends ArcadeScene {
 
     // second HUD row: the fuel gauge left, distance and speed right; the combo (while it runs)
     // in a chip under the fuel gauge
+    // (landscape: the level in its own chip under the fuel gauge, the combo under that, the HUD
+    // beside the road as it sits over the road in portrait)
     const row3 = HUD_ROW2_Y + (HUD_ROW2_Y - HUD_ROW_Y);
     this.fuelG = this.add.graphics().setData('chipWidth', FUEL_W);
     hudChip(this, HUD_MARGIN, HUD_ROW2_Y, { items: [this.fuelG] });
-    this.speedText = hudChip(this, 720 - HUD_MARGIN, HUD_ROW2_Y, { align: 'right', text: '0', color: '#3ee6ff', minWidth: 196 });
+    if (this.frame.land) this.buildSides();
+    this.speedText = hudChip(this, width - HUD_MARGIN, HUD_ROW2_Y, { align: 'right', text: '0', color: '#3ee6ff', minWidth: 196 });
     this.distText = hudChip(this, this.speedText.left - HUD_GAP, HUD_ROW2_Y, { align: 'right', text: '0.00', size: 16, minWidth: 146 });
     this.comboG = this.add.graphics().setData('chipWidth', 70);
-    this.comboText = hudChip(this, HUD_MARGIN, row3, { text: '', size: 16, color: '#3ee6ff', items: [this.comboG] }).setVisible(false);
+    const comboY = this.frame.land ? row3 + (HUD_ROW2_Y - HUD_ROW_Y) : row3;
+    this.comboText = hudChip(this, HUD_MARGIN, comboY, { text: '', size: 16, color: '#3ee6ff', items: [this.comboG] }).setVisible(false);
 
     // keys from the core (arrows / WASD, Space / Z / Enter); on touch screens the shared car pad:
     // the steering chosen on the menu under the left thumb, the BOOST and BRAKE pedals (house icons) under the right one
     this.controls = new Controls(this, {});
+    // (placed from the screen's bottom corners: portrait 720 × 1280 as always; landscape in the
+    // grass beside the road, under the sign and the speedometer)
     const buttons: CarPadButton[] = [
-      { id: 'boost', shape: 'pedal', x: 626, y: 1146, w: 132, h: 200, color: TOUCH_COLORS.boost, icon: 'boost', hit: { left: 10, top: 24, right: Infinity, bottom: Infinity } },
-      { id: 'brake', shape: 'pedal', x: 490, y: 1186, w: 112, h: 124, color: TOUCH_COLORS.brake, icon: 'brake', hit: { left: 24, top: 20, right: 6, bottom: Infinity } },
+      { id: 'boost', shape: 'pedal', x: width - 94, y: height - 134, w: 132, h: 200, color: TOUCH_COLORS.boost, icon: 'boost', hit: { left: 10, top: 24, right: Infinity, bottom: Infinity } },
+      { id: 'brake', shape: 'pedal', x: width - 230, y: height - 94, w: 112, h: 124, color: TOUCH_COLORS.brake, icon: 'brake', hit: { left: 24, top: 20, right: 6, bottom: Infinity } },
     ];
-    this.steering = new CarSteering(this, { touch: this.controls.touchUi, buttons, steer: { x: 191, y: 1166 }, ramp: STEER_RAMP });
+    this.steering = new CarSteering(this, { touch: this.controls.touchUi, buttons, steer: { x: 191, y: height - 114 }, ramp: STEER_RAMP });
     this.steering.begin();
 
     if (this.cache.audio.exists('engine')) {
@@ -152,19 +175,70 @@ export class PlayScene extends ArcadeScene {
         this.started = true;
         this.speed = 480;
         this.steering.centre();
-        // the keyboard controls fade in under the road for the first round (desktop only)
-        showKeyHelp(this);
+        // the keyboard controls fade in under the road for the first round (desktop only;
+        // landscape: beside the road, under the speedometer)
+        if (this.frame.land) {
+          const r = this.frame.rightPanel;
+          showKeyHelp(this, { x: r.x + r.w / 2, maxW: r.w - 40, bottom: 18 });
+        } else showKeyHelp(this);
       }
     }));
   }
 
+  /**
+   * Landscape: the grass, trees and hazard stripes beside the road, the level chip, the motorway
+   * sign with the distance to the next level and the speedometer.
+   */
+  private buildSides(): void {
+    const { width, height } = this.scale;
+    const f = this.frame.screen;
+    sidePanels(this, 'tr-sides', f, -1000, paintRoadside(this, this.frame.zoom, true));
+    this.levelChip = hudChip(this, HUD_MARGIN, HUD_ROW2_Y + (HUD_ROW2_Y - HUD_ROW_Y), { label: t('level'), text: '1' });
+    const L = signLayout(width, height, f);
+    const P = signParts(L.sign);
+    const cx = L.sign.x + L.sign.w / 2, D = -990;
+    ftxt(this, cx, P.titleY, t('nextLevel'), { title: true, size: 16, color: '#ffcf1f', strokeThickness: 4, shadow: false }).setScrollFactor(0).setDepth(D);
+    this.sign = {
+      dist: ftxt(this, cx, P.distY, '', { title: true, size: 26, color: '#ffffff', strokeThickness: 5, shadow: false }).setScrollFactor(0).setDepth(D),
+      g: this.add.graphics().setScrollFactor(0).setDepth(D),
+      bar: P.bar,
+    };
+    const d = L.dial;
+    for (let v = 0; v <= DIAL_MAX; v += 50) {
+      const a = dialAngle(v), rr = d.r - 44;
+      ftxt(this, d.x + Math.cos(a) * rr, d.y + Math.sin(a) * rr, String(v), { title: true, size: 12, color: v >= 250 ? '#ff6a5a' : '#ffffff', strokeThickness: 3, shadow: false }).setScrollFactor(0).setDepth(D);
+    }
+    ftxt(this, d.x, d.y + d.r * 0.52, t('kmh'), { title: true, size: 12, color: '#ffcf1f', strokeThickness: 3, shadow: false }).setScrollFactor(0).setDepth(D);
+    this.dial = { g: this.add.graphics().setScrollFactor(0).setDepth(D + 1), x: d.x, y: d.y, r: d.r, kmh: 0 };
+  }
+
   private updateHud(): void {
-    this.hud.setLevel(this.level);
+    if (this.levelChip) this.levelChip.setText(this.level);
+    else this.hud.setLevel(this.level);
     this.hud.setLives(this.lives, this.tune.lives);
   }
 
+  /** A popup at road (x, y): on the road in portrait; landscape: on the screen at the same spot, at screen size. */
+  private pop(x: number, y: number, s: string, color: string, size: number): void {
+    if (!this.frame.land) { fpopup(this, x, y, s, color, size); return; }
+    fpopup(this, this.frame.screenX(x), this.frame.screenY(y), s, color, Math.round(size * 0.8)).setScrollFactor(0);
+  }
+
+  /** The soft flash over the road (landscape: the framed road only). */
+  private roadFlash(color: number, duration: number, alpha: number): void {
+    softFlash(this, color, duration, alpha, this.frame.land ? this.frame.screen : undefined);
+  }
+
+  /** Pans by where it happens on the screen (landscape: through the road's frame). */
+  sfxAt(key: string, x: number, config?: SfxConfig): void {
+    super.sfxAt(key, this.frame ? this.frame.screenX(x) : x, config);
+  }
+
   private banner(text: string, color: string, size = 44, hold = 900, y = 520): void {
-    const a = ftxt(this, 360, y, text, { title: true, size, color, strokeThickness: 10, wrap: 660 }).setDepth(30).setScale(0.3);
+    const land = this.frame.land;
+    const a = (land
+      ? ftxt(this, this.frame.screenX(360), this.frame.screenY(y), text, { title: true, size: Math.round(size * 0.8), color, strokeThickness: 8, wrap: this.frame.screen.w - 16 }).setScrollFactor(0)
+      : ftxt(this, 360, y, text, { title: true, size, color, strokeThickness: 10, wrap: 660 })).setDepth(30).setScale(0.3);
     this.tweens.add({ targets: a, scale: 1, duration: 220, ease: 'Back.easeOut' });
     this.tweens.add({ targets: a, alpha: 0, delay: hold, duration: 250, onComplete: () => a.destroy() });
   }
@@ -198,7 +272,7 @@ export class PlayScene extends ArcadeScene {
     this.sfxAt(this.lives > 0 ? 'crash' : 'wreck', this.px, { volume: this.lives > 0 ? 0.75 : 0.85 });
     this.sfxAt('skid', this.px, { volume: 0.5 });
     shake(this, 0.025, 380);
-    softFlash(this, 0xec3013, 220, 0.4);
+    this.roadFlash(0xec3013, 220, 0.4);
     const mx = (this.px + o.x) / 2, my = (PY + o.y) / 2;
     burst(this, mx, my, [0xffd23f, 0xec3013, 0x555555, 0xffffff], 40, 460);
     this.smoke.explode(10, mx, my);
@@ -226,8 +300,8 @@ export class PlayScene extends ArcadeScene {
     this.addScore(pts);
     this.sfxAt('near', o.x, { volume: 0.5, rate: 1 + this.combo * 0.08 });
     const mx = (this.px + o.x) / 2;
-    fpopup(this, mx, PY - 110, this.combo > 1 ? `${t('near')} x${this.combo}` : t('near'), '#3ee6ff', 22);
-    fpopup(this, mx, PY - 60, `+${pts}`, this.boosting ? '#ff9a2a' : '#ffd23f', 22);
+    this.pop(mx, PY - 110, this.combo > 1 ? `${t('near')} x${this.combo}` : t('near'), '#3ee6ff', 22);
+    this.pop(mx, PY - 60, `+${pts}`, this.boosting ? '#ff9a2a' : '#ffd23f', 22);
     burst(this, mx, PY - 20, [0x3ee6ff, 0xffffff], 12 + this.combo * 3, 240);
     // a rush of air between the two cars: white streaks along the gap
     for (let i = 0; i < 6; i++) this.streaks.push({ x: mx + rng.int(-10, 10), y: PY - 80 + i * 30, len: 70 + rng.int(0, 60), a: 0.8 });
@@ -282,7 +356,7 @@ export class PlayScene extends ArcadeScene {
       }
       if (this.fuel < 25) {
         this.lowT -= dt;
-        if (this.lowT <= 0) { this.lowT = 2; this.sfx('low', { volume: 0.35, exact: true }); fpopup(this, 170, 190, t('lowFuel'), '#ec3013', 18); }
+        if (this.lowT <= 0) { this.lowT = 2; this.sfx('low', { volume: 0.35, exact: true }); fpopup(this, 170, 190, t('lowFuel'), '#ec3013', 18).setScrollFactor(this.frame.land ? 0 : 1); }
       }
     } else if (this.outOfFuel) this.speed = Math.max(0, this.speed - 500 * dt);
 
@@ -310,13 +384,13 @@ export class PlayScene extends ArcadeScene {
     this.dist += meters;
     this.distScore += (meters / 10) * (this.boosting ? 2 : 1);
     if (this.distScore >= 1) { const n = Math.floor(this.distScore); this.distScore -= n; this.addScore(n); }
-    const lvl = 1 + Math.floor(this.dist / 900);
+    const lvl = 1 + Math.floor(this.dist / LEVEL_M);
     if (lvl > this.level) {
       this.level = lvl;
       this.updateHud();
       this.sfx('level', { volume: 0.55, exact: true });
       this.banner(`${t('level')} ${lvl}`, '#5dff7a', 44, 900, 600);
-      softFlash(this, 0x5dff7a, 200, 0.2);
+      this.roadFlash(0x5dff7a, 200, 0.2);
       burst(this, 360, 600, [0x5dff7a, 0xffd23f, 0xffffff], 30, 380);
     }
 
@@ -355,9 +429,9 @@ export class PlayScene extends ArcadeScene {
           this.fuel = Math.min(100, this.fuel + 45);
           this.addScore(20);
           this.sfxAt('fuel', o.x, { volume: 0.6 });
-          softFlash(this, 0x5dff7a, 150, 0.2);
+          this.roadFlash(0x5dff7a, 150, 0.2);
           burst(this, o.x, o.y, [0x5dff7a, 0xffffff], 16, 260);
-          fpopup(this, o.x, o.y - 40, t('fuelUp'), '#5dff7a', 22);
+          this.pop(o.x, o.y - 40, t('fuelUp'), '#5dff7a', 22);
           this.tweens.killTweensOf(o.img);
           this.tweens.add({ targets: o.img, alpha: 0, scale: 1.8, duration: 250 });
         } else if (o.kind === 'oil' && dx < 60 && dy < 70 && this.skid <= 0) {
@@ -365,7 +439,7 @@ export class PlayScene extends ArcadeScene {
           this.skid = 0.6;
           this.skidDir = this.px < 360 ? 1 : -1;
           this.sfxAt('skid', this.px, { volume: 0.6 });
-          fpopup(this, this.px, PY - 120, t('oil'), '#ffd23f', 22);
+          this.pop(this.px, PY - 120, t('oil'), '#ffd23f', 22);
         } else if ((o.kind === 'car' || o.kind === 'cone' || o.kind === 'barrel') && dx < (PW + o.w) / 2 && dy < (PH + o.h) / 2) {
           if (o.kind === 'car') this.crash(o);
           else if (this.invuln <= 0) {
@@ -375,7 +449,7 @@ export class PlayScene extends ArcadeScene {
             this.fuel = Math.max(0, this.fuel - 8);
             shake(this, 0.01, 160);
             burst(this, o.x, o.y, [0xff8c00, 0xffffff], 14, 260);
-            fpopup(this, o.x, o.y - 50, `-8 ${t('fuel')}`, '#ff9a7a', 18);
+            this.pop(o.x, o.y - 50, `-8 ${t('fuel')}`, '#ff9a7a', 18);
             this.tweens.add({ targets: o.img, x: o.x + rng.int(-120, 120), y: o.y - 200, angle: 360, alpha: 0, duration: 500 });
             o.speed = this.speed;     // tumble along with the car
           }
@@ -391,7 +465,7 @@ export class PlayScene extends ArcadeScene {
     }
 
     this.drawCarFx(g, dt);
-    this.drawUi(blink);
+    this.drawUi(blink, dt);
     this.updateEngine();
   }
 
@@ -442,7 +516,7 @@ export class PlayScene extends ArcadeScene {
     }
   }
 
-  private drawUi(blink: boolean): void {
+  private drawUi(blink: boolean, dt: number): void {
     // fuel gauge (in its chip): the can, then the bar
     const u = this.fuelG;
     u.clear();
@@ -463,9 +537,39 @@ export class PlayScene extends ArcadeScene {
     }
     this.speedText.setText(`${Math.round(this.speed * 0.2)} ${t('kmh')}`).setTextColor(this.boosting ? '#ff9a2a' : this.braking ? '#ff6a6a' : '#3ee6ff');
     this.distText.setText(`${(this.dist / 1000).toFixed(2)} ${t('km')}`).setAnchor(this.speedText.left - HUD_GAP, HUD_ROW2_Y);
+    if (this.sign) this.drawSign(blink);
+    if (this.dial) this.drawDial(dt);
     // the screen edges pulse red while the tank runs low
     const want = low && this.started && !this.isOver ? 0.55 + Math.sin(this.elapsed * 7) * 0.35 : 0;
     this.edge.setAlpha(this.edge.alpha + (want - this.edge.alpha) * 0.2);
+  }
+
+  /** Landscape: the motorway sign's distance to the next level and its bar. */
+  private drawSign(blink: boolean): void {
+    const sg = this.sign!;
+    const into = this.dist - (this.level - 1) * LEVEL_M;
+    const left = Math.max(0, LEVEL_M - into);
+    sg.dist.setText(`${(left / 1000).toFixed(2)} ${t('km')}`);
+    const b = sg.bar, k = Phaser.Math.Clamp(into / LEVEL_M, 0, 1);
+    sg.g.clear();
+    if (k > 0) sg.g.fillStyle(left < 120 && blink ? 0xffffff : 0x5dff7a, 1).fillRect(b.x, b.y, Math.max(4, b.w * k), b.h);
+    sg.g.fillStyle(0xffffff, 0.25).fillRect(b.x, b.y, Math.max(4, b.w * k), 4);
+  }
+
+  /** Landscape: the speedometer's needle, a little behind the speed (orange on boost, red on the brake). */
+  private drawDial(dt: number): void {
+    const d = this.dial!;
+    d.kmh += (this.speed * 0.2 - d.kmh) * Math.min(1, dt * 8);
+    const a = dialAngle(d.kmh) + (this.boosting ? Math.sin(this.elapsed * 60) * 0.015 : 0);
+    const col = this.boosting ? 0xff9a2a : this.braking ? 0xff5050 : 0xffcf1f;
+    const g = d.g;
+    g.clear();
+    const tip = d.r - 16, tail = 16;
+    const ca = Math.cos(a), sa = Math.sin(a), nx = -sa * 5, ny = ca * 5;
+    g.fillStyle(0x000000, 0.45).fillTriangle(d.x - ca * tail + nx + 3, d.y - sa * tail + ny + 4, d.x - ca * tail - nx + 3, d.y - sa * tail - ny + 4, d.x + ca * tip + 3, d.y + sa * tip + 4);
+    g.fillStyle(col, 1).fillTriangle(d.x - ca * tail + nx, d.y - sa * tail + ny, d.x - ca * tail - nx, d.y - sa * tail - ny, d.x + ca * tip, d.y + sa * tip);
+    g.fillStyle(0x0a0b0e, 1).fillCircle(d.x, d.y, 13);
+    g.fillStyle(col, 1).fillCircle(d.x, d.y, 9);
   }
 
   private updateEngine(): void {

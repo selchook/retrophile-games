@@ -51,7 +51,7 @@ launch({
   ],
   scenes: [PlayScene],
   strings: {
-    tr: { magnet: 'MIKNATIS!', life: '+1 CAN', boom: 'BUM!', stickHint: 'Joystick ile koş', kh_run: 'Sağa sola koş', bombs: 'BOMBA YAĞMURU!' },
-    en: { magnet: 'MAGNET!', life: '+1 LIFE', boom: 'BOOM!', stickHint: 'Run with the joystick', kh_run: 'Run left and right', bombs: 'BOMB RAIN!' },
+    tr: { magnet: 'MIKNATIS!', life: '+1 CAN', boom: 'BUM!', stickHint: 'Joystick ile koş', kh_run: 'Sağa sola koş', bombs: 'BOMBA YAĞMURU!', nextLevel: 'SONRAKİ BÖLÜM', lgTitle: 'YAKALA', lgMagnet: 'Mıknatıs', lgLife: '+1 can', lgBomb: 'Yakalama!' },
+    en: { magnet: 'MAGNET!', life: '+1 LIFE', boom: 'BOOM!', stickHint: 'Run with the joystick', kh_run: 'Run left and right', bombs: 'BOMB RAIN!', nextLevel: 'NEXT LEVEL', lgTitle: 'CATCH', lgMagnet: 'Magnet', lgLife: '+1 life', lgBomb: "Don't catch!" },
   },
 });

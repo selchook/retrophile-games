@@ -5,7 +5,8 @@
 // with its stars, a run of rainbow bricks frames the screen with a little three-block stack in each
 // corner, the how-to is written on a panel of the day-to-dusk sky with its clouds and a tower with a
 // block sliding in and a trimmed slice falling stands behind the logo. Every piece is painted once on
-// a canvas under the Ayvago intro; nothing here runs in play.
+// a canvas under the Ayvago intro; in play only the landscape side panels (panels.ts) borrow the
+// block and the sky card, painted once into textures.
 import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
 import { RUSSO_ONE } from '@core/fonts/russo-one';
 import { SKY, blockColor } from './view';
@@ -13,7 +14,7 @@ import { SKY, blockColor } from './view';
 const CORAL = blockColor(0), VIOLET = blockColor(22), NIGHT = 0x1b1830;
 const INK = '#1b1830';
 
-const rgba = (c: number, a = 1): string => `rgba(${(c >> 16) & 255},${(c >> 8) & 255},${c & 255},${a})`;
+export const rgba = (c: number, a = 1): string => `rgba(${(c >> 16) & 255},${(c >> 8) & 255},${c & 255},${a})`;
 
 function rounded(x: number, y: number, w: number, h: number, r: number): Path2D {
   const p = new Path2D();
@@ -22,7 +23,7 @@ function rounded(x: number, y: number, w: number, h: number, r: number): Path2D 
 }
 
 /** One of the tower's blocks at (x, y), w x h: frame, face, light top band, dark bottom band. */
-function brick(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, col: number, r = 3): void {
+export function brick(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, col: number, r = 3): void {
   const f = Math.max(2, Math.round(h * 0.08)), band = Math.max(2, Math.round(h * 0.15));
   c.fillStyle = rgba(shadeColor(col, -0.42)); c.fill(rounded(x, y, w, h, r));
   c.fillStyle = rgba(col); c.fillRect(x + f, y + f, w - f * 2, h - f * 2);
@@ -127,7 +128,7 @@ const blockPainter: SkinPainter = (c, kind, w, h, o) => {
 };
 
 /** The how-to card: a panel of the sky from dusk down to day, clouds and a few stars, in a block frame. */
-const skyCard: NotesPainter = (c, w, h) => {
+export const skyCard: NotesPainter = (c, w, h) => {
   const shape = rounded(0, 0, w, h, 14);
   c.save();
   c.shadowColor = 'rgba(10,6,30,0.65)'; c.shadowBlur = 20; c.shadowOffsetY = 8;

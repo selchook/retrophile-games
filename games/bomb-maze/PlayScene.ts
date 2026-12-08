@@ -2,8 +2,9 @@ import Phaser from 'phaser';
 import { ArcadeScene, Controls, burst, shake, flash, popup, loc, txt, t, rng, showKeyHelp, StickDir, hudChip, HudChip, HUD_MARGIN, HUD_GAP, HUD_ROW2_Y } from '@core';
 import { ACTOR_SCALE, BOT_PREFIXES } from './cast';
 import { CELL, makeMazeTextures } from './art';
+import { FieldFrame } from './frame';
 import {
-  COLS, ROWS, Y0, FUSE, FLAME, WALL, CRATE, DIRS, BOT_SPAWNS, idx, cx, cy, type PowerKind,
+  MAZE_REGION, paintArena, COLS, ROWS, Y0, FUSE, FLAME, WALL, CRATE, DIRS, BOT_SPAWNS, idx, cx, cy, type PowerKind,
   floorTile, wallTile, crateTile, breakCrateTile, bombSprite, bombBlink, flameTile, powerTile, actorSprites, placeActor, actorDeath,
 } from './view';
 import { INF, blastCells, danger, search, inLine } from './brain';
@@ -58,6 +59,8 @@ export class PlayScene extends ArcadeScene {
   private pRange = 2;
   private pBombs = 1;
   private pSpeed = 3.6;
+  /** Landscape: the maze framed in the middle of the screen, the HUD beside it (frame.ts). */
+  private frame!: FieldFrame;
 
   createGame(): void {
     makeMazeTextures(this);
@@ -65,29 +68,37 @@ export class PlayScene extends ArcadeScene {
     this.pRange = 2; this.pBombs = 1; this.pSpeed = 3.6;
     this.levelObjs = []; this.actors = []; this.bombs = [];
 
-    this.add.rectangle(0, 0, 720, 1280, 0x1a1626).setOrigin(0).setDepth(-10);
+    // adaptive: portrait shows the 720 × 1280 field as the screen; landscape frames the maze (and a
+    // band above it for the top HUD row) in the middle at 0.8 (frame.ts), the arena round it
+    this.frame = new FieldFrame(this, MAZE_REGION);
+    const land = this.frame.land, side = this.frame.screen.x, sw = this.scale.width, sh = this.scale.height;
+    if (land) this.frame.backdrop('bm-arena', paintArena);
+    else this.add.rectangle(0, 0, 720, 1280, 0x1a1626).setOrigin(0).setDepth(-10);
     this.add.rectangle(360, Y0 + (ROWS * CELL) / 2, COLS * CELL + 16, ROWS * CELL + 16, 0x000000, 0.5).setDepth(-5);
     this.marker = this.add.triangle(0, 0, 0, 0, 22, 0, 11, 14, 0xffd23f).setDepth(900).setStrokeStyle(3, 0x000000);
     this.tweens.add({ targets: this.marker, scaleY: 0.7, duration: 300, yoyo: true, repeat: -1 });
 
-    // second HUD row: the carried power-ups on the left, the robots left on the right
+    // second HUD row: the carried power-ups on the left, the robots left on the right (landscape:
+    // the same row, in the side panels)
     const row = HUD_ROW2_Y;
     const sb = hudChip(this, HUD_MARGIN, row, { icon: 'pu-bomb', iconSize: 30, text: '1', minWidth: 84 });
     const sr = hudChip(this, sb.right + HUD_GAP, row, { icon: 'pu-range', iconSize: 30, text: '2', minWidth: 84 });
     const ss = hudChip(this, sr.right + HUD_GAP, row, { icon: 'pu-speed', iconSize: 30, text: '1', minWidth: 84 });
     this.stats = [sb, sr, ss];
-    this.botChip = hudChip(this, 720 - HUD_MARGIN, row, { align: 'right', label: t('bots'), text: '0', color: '#ff8ac0' });
+    this.botChip = hudChip(this, sw - HUD_MARGIN, row, { align: 'right', label: t('bots'), text: '0', color: '#ff8ac0' });
 
     // touch: the standard floating stick on the left half walks, the A button (the house bomb
     // icon) drops a bomb
     this.controls = new Controls(this, { joystick: true, buttons: ['A'], buttonIcons: { A: 'bomb' } });
     this.stick = new StickDir(this.controls);
     if (this.controls.touchUi) {
-      txt(this, 200, 1150, loc({ tr: 'Bas ve sürükle: yürü', en: 'Touch and drag: walk' }), { size: 26, color: '#c9c3e6' })
-        .setAlpha(0.7).setDepth(9002);
+      // landscape: at the foot of the left panel, on the screen camera
+      txt(this, land ? side / 2 : 200, land ? sh - 70 : 1150, loc({ tr: 'Bas ve sürükle: yürü', en: 'Touch and drag: walk' }), { size: 26, color: '#c9c3e6' })
+        .setAlpha(0.7).setDepth(9002).setScrollFactor(land ? 0 : 1);
     }
-    // desktop: the keys, once per browser, in the free band under the maze
-    showKeyHelp(this, { bottom: 150 });
+    // desktop: the keys, once per browser, in the free band under the maze (landscape: at the foot
+    // of the left panel)
+    showKeyHelp(this, land ? { x: side / 2, maxW: side - 40, bottom: 40 } : { bottom: 150 });
 
     this.buildLevel();
   }
@@ -144,10 +155,35 @@ export class PlayScene extends ArcadeScene {
     this.startDelay = 1.2;
     this.hud.setCenter('');
     this.updateStats();
-    const b = txt(this, 360, Y0 + (ROWS * CELL) / 2, `${t('level')} ${L}`, { title: true, size: 52, color: '#ffd23f', strokeThickness: 12 }).setDepth(1000).setScale(0.2);
-    this.tweens.add({ targets: b, scale: 1, duration: 350, ease: 'Back.easeOut' });
+    const k = this.textScale();
+    const b = txt(this, 360, Y0 + (ROWS * CELL) / 2, `${t('level')} ${L}`, { title: true, size: 52, color: '#ffd23f', strokeThickness: 12 }).setDepth(1000).setScale(0.2 * k);
+    this.tweens.add({ targets: b, scale: k, duration: 350, ease: 'Back.easeOut' });
     this.tweens.add({ targets: b, alpha: 0, delay: 1000, duration: 400, onComplete: () => b.destroy() });
     this.sfx('start', { volume: 0.6 });
+  }
+
+  /** Text over the maze keeps its portrait screen size in landscape (scaled against the zoom). */
+  private textScale(): number {
+    return this.frame.land ? 1 / this.frame.zoom : 1;
+  }
+
+  /**
+   * The core's floating popup at a maze point. Landscape: drawn on the screen camera over that
+   * point at its portrait size (text in the field would shrink with the zoom).
+   */
+  private popAt(x: number, y: number, s: string, color = '#ffd23f', size = 28): void {
+    if (!this.frame.land) { popup(this, x, y, s, color, size); return; }
+    const p = this.frame.toScreen(x, y);
+    const mark = this.children.list.length;
+    popup(this, p.x, p.y, s, color, size);
+    for (const o of this.children.list.slice(mark)) (o as Phaser.GameObjects.Text).setScrollFactor?.(0);
+  }
+
+  addScore(n: number, x?: number, y?: number): void {
+    if (x === undefined || y === undefined || !this.frame?.land) { super.addScore(n, x, y); return; }
+    if (this.isOver) return;
+    super.addScore(n);
+    if (n !== 0) this.popAt(x, y, (n > 0 ? '+' : '') + n);
   }
 
   private makeActor(player: boolean, x: number, y: number, skin: string): Actor {
@@ -234,7 +270,7 @@ export class PlayScene extends ArcadeScene {
     else this.pSpeed = Math.min(6.1, this.pSpeed + 0.5);
     this.player.range = this.pRange; this.player.maxBombs = this.pBombs; this.player.speed = this.pSpeed;
     burst(this, pw.img.x, pw.img.y, [0xffd23f, 0xffffff, 0x3ee6ff], 18, 260);
-    popup(this, pw.img.x, pw.img.y - 30, t(`pu_${pw.kind}`), '#5dff7a', 20);
+    this.popAt(pw.img.x, pw.img.y - 30, t(`pu_${pw.kind}`), '#5dff7a', 20);
     this.sfxAt('power', pw.img.x, { volume: 0.7 });
     this.addScore(25);
     const img = pw.img;
@@ -423,9 +459,10 @@ export class PlayScene extends ArcadeScene {
     const bonus = 500 * this.level;
     this.addScore(bonus);
     this.sfx('clear', { volume: 0.8, exact: true });
-    const b = txt(this, 360, Y0 + (ROWS * CELL) / 2 - 40, t('levelClear'), { title: true, size: 44, color: '#5dff7a', strokeThickness: 12 }).setDepth(1000).setScale(0.2);
-    const s = txt(this, 360, Y0 + (ROWS * CELL) / 2 + 40, `+${bonus}`, { title: true, size: 32, color: '#ffd23f' }).setDepth(1000);
-    this.tweens.add({ targets: b, scale: 1, duration: 400, ease: 'Back.easeOut' });
+    const k = this.textScale();
+    const b = txt(this, 360, Y0 + (ROWS * CELL) / 2 - 40 * k, t('levelClear'), { title: true, size: 44, color: '#5dff7a', strokeThickness: 12 }).setDepth(1000).setScale(0.2 * k);
+    const s = txt(this, 360, Y0 + (ROWS * CELL) / 2 + 40 * k, `+${bonus}`, { title: true, size: 32, color: '#ffd23f' }).setDepth(1000).setScale(k);
+    this.tweens.add({ targets: b, scale: Math.min(k, (COLS * CELL) / Math.max(1, b.width)), duration: 400, ease: 'Back.easeOut' });
     burst(this, 360, Y0 + 300, [0xffd23f, 0x5dff7a, 0xff4fa3, 0x3ee6ff], 50, 520);
     this.time.delayedCall(2200, () => {
       b.destroy(); s.destroy();

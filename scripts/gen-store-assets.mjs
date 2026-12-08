@@ -1939,10 +1939,30 @@ const CARD = {
       setInterval(() => {
         if (p.state !== 'fly') return;
         const o = p.obstacles.find((q) => !q.passed);
-        const tg = o && o.x - p.plane.x < 560 ? o.gapY + 40 : p.scale.height / 2;
+        const tg = o && o.x - p.plane.x < 560 ? o.gapY + 40 : 640;
         if (p.plane.y + p.vy * 0.07 > tg && p.vy > -150) p.tapInput();
       }, 30);
       await wait(3500);
+    }`,
+  },
+  // Orbit Hop's cards show the ship hopping from planet to planet instead of the default play's
+  // first launch into empty space: the stage flies a small autopilot through the game's own
+  // launch() (it lets go when the ship's tangent line passes inside a planet's dotted ring ahead).
+  'orbit-hop': {
+    stage: `async () => {
+      const p = window.__ayvago.game.scene.getScene('Play');
+      setInterval(() => {
+        if (p.mode !== 'orbit' || p.isOver) return;
+        const h = p.ang + (p.dir > 0 ? Math.PI / 2 : -Math.PI / 2), c = Math.cos(h), s = Math.sin(h);
+        for (const q of p.planets) {
+          if (q === p.cur) continue;
+          const dx = q.x - p.ship.x, dy = q.y - p.ship.y;
+          if (dx * c + dy * s <= 0) continue;
+          const perp = Math.abs(dx * s - dy * c);
+          if (perp < q.orbit - 10 && perp > q.r + 30) { p.launch(); return; }
+        }
+      }, 16);
+      await new Promise((r) => setTimeout(r, 600));
     }`,
   },
   // Cave Copter's cards show a flight deep in the ice zone instead of the first metres: the stage
@@ -2073,6 +2093,23 @@ const CARD = {
       p.queueMissiles();
       p.events.on('preupdate', () => { p.pointerHeld = p.hy > 280; });
       await wait(400);
+    }`,
+  },
+  // Road Crosser: the default run's random keys lost all three frogs before the cover frame (a
+  // result screen), so the stage moves the run to level 3 (its traffic through the game's own
+  // Traffic.setup) with two homes filled through reachHome() and puts the next frog on the grass
+  // median between the road and the river, where it waits safely while the frames are taken.
+  'road-crosser': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      await wait(400);
+      p.level = 3; p.traffic.setup(3, false); p.setScore(1460);
+      p.reachHome(1); p.reachHome(3);
+      await wait(700);
+      p.fr = 6; p.fx = 4.5 * 720 / 11; p.frog.setPosition(p.fx, 104 + 6 * 72 + 36);
+      p.updateHud();
+      await wait(600);
     }`,
   },
   // UFO Abduction: the default run left the saucer at the top with the beam off, so the stage

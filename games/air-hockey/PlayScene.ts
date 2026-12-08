@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import { ArcadeScene, Controls, shake, t, rng, net, upper, isEasy, hudChip, HUD_MARGIN, showKeyHelp } from '@core';
 import { ftxt, freshTextCanvases, softFlash } from './fasttext';
+import { FieldFrame } from './frame';
+import { paintSides, FIELD_REGION } from './sides';
 import {
   W, L, R, T, B, MID, CR, GOAL_L, GOAL_R, POST_R, POCKET, PUCK_R, MAL_R, BIG_R,
   RED, BLUE, GOLD, VIOLET, POWER_COL, type PowerKind, css, tableKey, makeHockeyTextures,
@@ -75,6 +77,8 @@ export class PlayScene extends ArcadeScene {
   private me!: Mallet;
   private op!: Mallet;
   private ghost!: Phaser.GameObjects.Image;
+  /** Landscape: the table framed in the middle of the screen, the HUD beside it (frame.ts). */
+  private frame!: FieldFrame;
   // HUD
   private nameMe!: Phaser.GameObjects.Text;
   private nameOp!: Phaser.GameObjects.Text;
@@ -161,6 +165,10 @@ export class PlayScene extends ArcadeScene {
     // seat colours: the host (and the solo player) is red, the guest blue; you are always at the bottom
     const myCol = this.online && !this.host ? BLUE : RED;
     const opCol = myCol === RED ? BLUE : RED;
+    // adaptive: portrait shows the 720 × 1280 table as the screen; landscape frames the same table
+    // (rails and goal pockets, below the portrait HUD band) in the middle at ~0.6 scale
+    this.frame = new FieldFrame(this, FIELD_REGION);
+    this.frame.backdrop(`ah-sides-${myCol.toString(16)}`, (c, w, h, f) => paintSides(c, w, h, f, myCol, opCol));
     this.add.image(0, 0, tableKey(this, myCol, opCol)).setOrigin(0).setDepth(0);
     this.fxLow = this.add.graphics().setDepth(1);
     this.fxHigh = this.add.graphics().setDepth(8);
@@ -184,7 +192,8 @@ export class PlayScene extends ArcadeScene {
 
     this.buildUi(myCol, opCol);
     this.controls = new Controls(this);
-    showKeyHelp(this);             // desktop: the keys along the bottom, once (main.ts keyHelp)
+    // desktop: the keys along the bottom, once (main.ts keyHelp); landscape: under the right panel
+    showKeyHelp(this, this.frame.land ? { x: this.scale.width - this.frame.screen.x / 2, maxW: this.frame.screen.x - 40, bottom: 40 } : {});
     this.setupPointer();
     if (this.online) this.setupOnline();
     // online: the first serve goes to the round's starter (net.starter): 0 = the host's half
@@ -211,12 +220,13 @@ export class PlayScene extends ArcadeScene {
 
   private setupPointer(): void {
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
-      if (!this.online && p.x > W - 120 && p.y < 120) return;      // the pause button
+      if (!this.online && p.x > this.scale.width - 120 && p.y < 120) return;      // the pause button
       this.pointerId = p.id;
-      this.tx = p.x; this.ty = p.y;
+      const f = this.frame.toField(p);          // landscape: through the table's zoom
+      this.tx = f.x; this.ty = f.y;
     });
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
-      if (p.id === this.pointerId && p.isDown) { this.tx = p.x; this.ty = p.y; }
+      if (p.id === this.pointerId && p.isDown) { const f = this.frame.toField(p); this.tx = f.x; this.ty = f.y; }
     });
     const up = (p: Phaser.Input.Pointer) => { if (p.id === this.pointerId) this.pointerId = -1; };
     this.input.on('pointerup', up);
@@ -235,12 +245,16 @@ export class PlayScene extends ArcadeScene {
     this.numMe = ftxt(this, -30, 15, '0', { title: true, size: 30, color: css(myCol), strokeThickness: 4, shadow: false });
     this.numOp = ftxt(this, 30, 15, '0', { title: true, size: 30, color: css(opCol), strokeThickness: 4, shadow: false });
     const board = this.add.container(0, 0, [this.uiG, this.nameMe, this.nameOp, this.centerLbl, this.numMe, this.numOp]).setData('chipWidth', 424);
-    hudChip(this, 360, UI_Y, { align: 'center', height: 80, minWidth: 460, items: [board] });
+    // landscape: the scoreboard and the score head the left panel
+    const land = this.frame.land, side = this.frame.screen.x;
+    const sb = hudChip(this, land ? side / 2 : 360, land ? 168 : UI_Y, { align: 'center', height: 80, minWidth: 460, items: [board] });
+    if (land) sb.setScale(Math.min(1, (side - 36) / 470));
     if (!this.online) {
       const cap = ftxt(this, 0, -18, t('score'), { title: true, size: 14, color: '#9fb3ff', strokeThickness: 3, shadow: false });
       this.scoreNum = ftxt(this, 0, 12, '0', { title: true, size: 26, color: css(GOLD), strokeThickness: 4, shadow: false });
       const box = this.add.container(0, 0, [cap, this.scoreNum]).setData('chipWidth', 72);
-      hudChip(this, HUD_MARGIN - 4, UI_Y, { height: 80, minWidth: 108, items: [box] });
+      if (land) hudChip(this, side / 2, 274, { align: 'center', height: 80, minWidth: 108, items: [box] });
+      else hudChip(this, HUD_MARGIN - 4, UI_Y, { height: 80, minWidth: 108, items: [box] });
     } else this.scoreNum = undefined;
     this.bannerT = ftxt(this, 360, MID - 40, '', { title: true, size: 64, color: '#ffd23f', strokeThickness: 10 }).setDepth(20).setAlpha(0);
     this.countT = ftxt(this, 360, MID, '', { title: true, size: 96, color: '#ffffff', strokeThickness: 10 }).setDepth(20).setAlpha(0);

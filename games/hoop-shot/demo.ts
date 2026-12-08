@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import { type V3, type Ball, v3, add, mul, norm, dot, launch, stepBall, SPOTS, BALL_R, RIM_Y, RIM_R } from './sim';
-import { Cam, Arena, camFor, camBetween, drawHoop, placeBall, drawShadow, BALL_KEY, type NetState, type BallLook } from './view';
+import { Cam, Arena, camFor, camBetween, drawHoop, placeBall, drawShadow, arenaTexture, BALL_KEY, type NetState, type BallLook } from './view';
+import { frameMenuField } from './frame';
+import { isLandscape } from '@core';
 import { makeHoopTextures } from './fx';
 import { LIGHTS, RACK, IDEAL, ANGLE, SPIN, PICKUP_S, MOVE_S, LIFT_S } from './PlayScene';
 
@@ -20,7 +22,9 @@ export function attractShootaround(scene: Phaser.Scene): void {
   const cam = new Cam();
   const arena = new Arena();
   const bg = scene.make.graphics({}, false);
-  const rt = scene.add.renderTexture(0, 0, 720, 1280).setOrigin(0).setDepth(-320);
+  // landscape: framed like the Play scene, the arena drawn on to the screen's edges (frame.ts)
+  frameMenuField(scene, '#1b1420');
+  const { redraw } = arenaTexture(scene, -320, isLandscape());
   scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => bg.destroy());
   const shadows = scene.add.graphics().setDepth(-299);
   const gBoard = scene.add.graphics(), gBack = scene.add.graphics(), gFront = scene.add.graphics();
@@ -114,7 +118,7 @@ export function attractShootaround(scene: Phaser.Scene): void {
       camDirty = true;
       if (moveT >= 1) { spot = moveTo; moveFrom = moveTo; ball = 0; holding = true; pickT = 0; liftT = 0; wait = 0.7; }
     }
-    if (camDirty) { arena.draw(bg, cam); rt.clear().draw(bg); camDirty = false; placeLights(); }
+    if (camDirty) { redraw(arena, bg, cam); camDirty = false; placeLights(); }
     flashT -= dt;
     if (flashT <= 0) { flashT = 0.25 + Math.random() * 0.5; flashes(1); }
 

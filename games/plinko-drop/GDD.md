@@ -2,7 +2,7 @@
 slug: plinko-drop
 title: { en: Plinko Drop, tr: Plinko }
 engine: phaser
-orientation: portrait
+orientation: adaptive
 structure: endless
 modes: [solo]
 win: none
@@ -38,11 +38,12 @@ ball on the next. Over many rounds: a higher best score.
 ## Controls
 
 - **Touch / mouse:** press anywhere (except the pause corner) to grab the dropper, drag to aim,
-  release to drop.
+  release to drop (`PlayScene.ts:92-107`). The dropper follows the pointer's x in the board's world,
+  so in landscape a drag maps through the board camera's zoom and works from the side panels too.
 - **Keyboard:** ← → (`Controls` axis, 520 px/s) move the dropper; Space, Z, Enter, ↓ or S drop
-  (`PlayScene.ts:70`). Esc or P pauses. On desktop the keys are listed as key caps (`keyHelp` in
+  (`PlayScene.ts:91`). Esc or P pauses. On desktop the keys are listed as key caps (`keyHelp` in
   `games/plinko-drop/main.ts`) in the menu's how-to card, along the pause screen and once over the
-  hint line when the first board starts (`showKeyHelp`, `PlayScene.ts:85`).
+  hint line (in landscape right of the board) when the first board starts (`showKeyHelp`, `PlayScene.ts:109`).
 - **Gamepad:** stick / D-pad aim, A drops.
 
 ## Rules and mechanics
@@ -76,11 +77,11 @@ All rules live in `sim.ts` (Phaser-free board model).
 
 ## How a round ends
 
-- **Loss, goal missed:** after the last ball lands (`r.done`, `PlayScene.ts:428`) with `score < goal`,
+- **Loss, goal missed:** after the last ball lands (`r.done`, `PlayScene.ts:478`) with `score < goal`,
   `finishBoard()` calls `endGame({ delay: 1700, title: t('goalMissed') })` at
-  `games/plinko-drop/PlayScene.ts:146`. No `win`; the result screen shows **GOAL MISSED!** /
+  `games/plinko-drop/PlayScene.ts:170`. No `win`; the result screen shows **GOAL MISSED!** /
   **HEDEF KAÇTI!**.
-- **Win:** none. A board whose goal is met always leads to the next (`PlayScene.ts:139`); `win: true` is
+- **Win:** none. A board whose goal is met always leads to the next (`PlayScene.ts:163`); `win: true` is
   never passed.
 - **Other:** Retry / Menu from the pause overlay abandon the run without GHA_END.
 - **Ads:** `main.ts` has no `ads` block: no continue, no 2× reward.
@@ -120,10 +121,22 @@ with its banners. Boards 1–7 ask for less than a random-aim par, so most playe
 2D modern style, a dark violet board with a coloured accent per layout, glowing pegs that light on
 contact, ball trails, a dropper rail and a NEXT queue chip. Juice: pegs and pockets drop in row by
 row, bursts and popups on landings, JACKPOT and ALL GOLD banners, a clear card with stars, red flash
-and shake on a missed goal. Sounds from `oga/junkala-sfx`. No platform character. Fixed portrait: the
-eleven peg rows, the pockets and the ball physics are laid out and balanced for the tall board. The
+and shake on a missed goal. Sounds from `oga/junkala-sfx`. No platform character. The
 board view (backdrop, pegs, bars, spinners, pockets, gate, dropper, balls and trails) lives in
 `games/plinko-drop/board.ts`, used by the Play scene and the menu.
+
+**Orientation: adaptive** (portrait 720×1280 on phones, landscape 1280×720 on desktops and tablets;
+`games/plinko-drop/frame.ts`). The board is the same 720×1280 world in both: the same eleven peg
+rows, pockets, dropper rail and ball physics. Portrait shows it 1:1 exactly as before. Landscape
+frames the glass panel (y 146–1202) at the screen's height (zoom 0.68) in the middle; the main
+camera zooms and a second, unzoomed camera draws the HUD and the hint. Beside the glass the night
+backdrop runs on (mirrored copies of `pk-bg`) and a column of marquee bulbs chases down each side
+(`BoardView.drawBulbs`); scenery only. The chips stand in a column left of the board (score, the
+board number moved down from the top centre, which would sit over the dropper, and NEXT, with the
+hint line under them) and right of it (BALLS, the goal bar); the key caps sit right of the board.
+Banners, the board-clear card and JACKPOT! are drawn on the screen camera over the same spot of the
+board at 0.85 scale. The attract mode is framed the same way (`frameMenuField`: a board camera
+under the menu's own).
 
 **Menu.** A prize-show theme (`games/plinko-drop/theme.ts`): Shrikhand, a gold logo over a little peg
 board with a gold ball zigzagging down to the 100 pocket, glossy marquee buttons (the jackpot pink or

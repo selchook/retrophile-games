@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import { ArcadeScene, Controls, burst, shake, flash, popup, t, txt, rng, showKeyHelp } from '@core';
-import { Cave, W, HX, ZONE_LEN, LIFT, SINK, VY_MIN, VY_MAX, speedAt, makeHeli, makePuffs, spinRotor } from './cave';
+import { type FieldFrame, framePlay } from './frame';
+import { type SidePanels, buildPanels, panelUpdate, panelStar, scrollPanels } from './panels';
+import { Cave, W, H, HX, ZONE_LEN, LIFT, SINK, VY_MIN, VY_MAX, speedAt, makeHeli, makePuffs, spinRotor } from './cave';
 
 export class PlayScene extends ArcadeScene {
   private controls!: Controls;
@@ -20,6 +22,8 @@ export class PlayScene extends ArcadeScene {
   private lastMeters = 0;
   private hp = 3;
   private invuln = 0;
+  private frame!: FieldFrame;
+  private panels: SidePanels | null = null;
 
   /** How far the cave has scrolled (px); 10 px make a metre. */
   get camX(): number {
@@ -31,6 +35,8 @@ export class PlayScene extends ArcadeScene {
   }
 
   createGame(): void {
+    // the 720 x 1280 cave: the whole screen on a phone, framed between side panels in landscape (frame.ts)
+    this.frame = framePlay(this);
     this.hy = 640; this.vy = 0; this.speed = 300; this.started = false; this.dead = false; this.touching = false;
     this.zone = 0; this.bonus = 0; this.lastMeters = 0; this.hp = 3; this.invuln = 0;
     this.rotorSound = null;
@@ -48,10 +54,13 @@ export class PlayScene extends ArcadeScene {
     this.puffs = makePuffs(this);
     ({ heli: this.heli, rotor: this.rotor } = makeHeli(this, HX, this.hy));
     this.cave.fill(0);
+    this.panels = this.frame.land ? buildPanels(this, this.frame) : null;
 
     this.controls = new Controls(this);
-    this.input.on('pointerdown', (p: Phaser.Input.Pointer) => { if (!(p.x > W - 130 && p.y < 130)) this.touching = true; });
-    const release = () => { this.touching = this.input.manager.pointers.some((p) => p.isDown && !(p.x > W - 130 && p.y < 130)); };
+    // hold anywhere (the side panels too) but the pause button, in the screen's top-right corner
+    const sw = this.scale.width;
+    this.input.on('pointerdown', (p: Phaser.Input.Pointer) => { if (!(p.x > sw - 130 && p.y < 130)) this.touching = true; });
+    const release = () => { this.touching = this.input.manager.pointers.some((p) => p.isDown && !(p.x > sw - 130 && p.y < 130)); };
     this.input.on('pointerup', release);
     this.input.on('pointerupoutside', release);
 
@@ -82,8 +91,17 @@ export class PlayScene extends ArcadeScene {
 
   private updateHud(): void {
     const m = Math.floor(this.camX / 10);
-    this.hud.setCenter(`${m} m`);
+    // landscape: the distance sits in the left panel's chip instead of over the cave
+    if (this.panels) panelUpdate(this.panels, this.camX, this.bonus);
+    else this.hud.setCenter(`${m} m`);
     this.hud.setLives(this.hp);
+  }
+
+  /** A flash over the cave (the core's flash covers the main camera's screen, unframed). */
+  private flashField(color: number, ms: number): void {
+    if (!this.frame.land) { flash(this, color, ms); return; }
+    const r = this.add.rectangle(0, 0, W, H, color, 0.45).setOrigin(0).setDepth(9000).setData('field', true);
+    this.tweens.add({ targets: r, alpha: 0, duration: Math.max(ms, 80), onComplete: () => r.destroy() });
   }
 
   private get biome() {
@@ -99,7 +117,7 @@ export class PlayScene extends ArcadeScene {
     this.sfx('hit', { volume: 0.75 });
     if (this.hp === 1) this.sfx('low', { volume: 0.45, delay: 0.4 });
     shake(this, 0.018, 260);
-    flash(this, 0xec3013, 140);
+    this.flashField(0xec3013, 140);
     burst(this, this.heli.x, this.heli.y, [0xec3013, 0xffd23f, 0x333333], 26, 340);
   }
 
@@ -109,7 +127,7 @@ export class PlayScene extends ArcadeScene {
     this.stopRotor();
     this.sfx('crash', { volume: 0.9 });
     shake(this, 0.03, 400);
-    flash(this, 0xec3013, 180);
+    this.flashField(0xec3013, 180);
     burst(this, this.heli.x, this.heli.y, [0xec3013, 0xffd23f, 0xffffff, 0x333333], 60, 520);
     for (let i = 0; i < 6; i++) this.puffs.emitParticleAt(this.heli.x + rng.int(-30, 30), this.heli.y + rng.int(-20, 20), 1);
     this.tweens.add({ targets: this.heli, angle: 160, y: this.heli.y + 120, alpha: 0, duration: 700, ease: 'Quad.easeIn' });
@@ -154,6 +172,7 @@ export class PlayScene extends ArcadeScene {
     // scroll + difficulty
     this.speed = speedAt(this.camX);
     this.cave.scrollTo(this.camX + this.speed * dt);
+    if (this.panels) scrollPanels(this.panels, this.camX);
 
     // zones
     const z = Math.floor(this.camX / ZONE_LEN);
@@ -168,7 +187,8 @@ export class PlayScene extends ArcadeScene {
       this.tweens.add({ targets: b, scale: 1, duration: 350, ease: 'Back.easeOut' });
       this.tweens.add({ targets: b, alpha: 0, delay: 1100, duration: 400, onComplete: () => b.destroy() });
       this.cave.paintZone();
-      flash(this, this.biome.edge, 120);
+      this.flashField(this.biome.edge, 120);
+      this.updateHud();
     }
 
     // score = metres + bonus
@@ -190,6 +210,7 @@ export class PlayScene extends ArcadeScene {
         popup(this, s.img.x, s.y - 30, '+25');
         burst(this, s.img.x, s.y, [0xffd23f, 0xffffff], 18, 260);
         this.sfx(Math.random() < 0.5 ? 'star1' : 'star2', { volume: 0.5 });
+        if (this.panels) { panelStar(this.panels); this.updateHud(); }
         s.img.destroy();
         return false;
       }

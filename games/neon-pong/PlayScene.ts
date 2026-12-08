@@ -1,6 +1,11 @@
 import Phaser from 'phaser';
 import { ArcadeScene, Controls, burst, shake, flash, popup, t, txt, rng, net, upper, isEasy, showKeyHelp } from '@core';
 import { L, R, TOP_GOAL, BOT_GOAL, ME_Y, AI_Y, PW, PH, BALL_R, drawTable, makePieces, predictX } from './table';
+import { FieldFrame } from './frame';
+import { FIELD_REGION, paintSides } from './sides';
+
+/** The table's height in table units (the portrait screen; landscape frames it, frame.ts). */
+const FIELD_H = 1280;
 const ROUNDS = 5, TO_WIN = 7;
 // per round: AI max speed, aim error (px), reaction delay (s), how far down the table it starts tracking
 export const AI = [
@@ -71,9 +76,10 @@ export class PlayScene extends ArcadeScene {
   private localHitT = -1e9;
   private seenRally = 0;
   tune = TUNING.normal;
+  /** Landscape: the table framed in the middle of the screen, the HUD beside it (frame.ts). */
+  private frame!: FieldFrame;
 
   createGame(): void {
-    const { width, height } = this.scale;
     this.tune = isEasy() ? TUNING.easy : TUNING.normal;
     this.round = 1; this.myPts = 0; this.aiPts = 0; this.rally = 0; this.spin = 0;
     this.live = false; this.targetX = null; this.meVel = 0; this.aiVel = 0; this.aiTarget = 360; this.aiThink = 0;
@@ -85,8 +91,12 @@ export class PlayScene extends ArcadeScene {
     this.corrX = 0; this.corrY = 0; this.localHitT = -1e9; this.seenRally = 0;
     const mid = this.mid;
 
+    // adaptive: portrait shows the 720 × 1280 table as the screen; landscape frames the same table
+    // (walls and both goal lines, below the portrait HUD band) in the middle at ~0.6 scale
+    this.frame = new FieldFrame(this, FIELD_REGION);
+    this.frame.backdrop(`np-sides-${mid}`, (c, w, h, f) => paintSides(c, w, h, f, mid));
     // the neon table (table.ts, shared with the menu's attract-mode demo)
-    drawTable(this.add.graphics(), mid, height);
+    drawTable(this.add.graphics(), mid, FIELD_H);
 
     this.aiText = txt(this, 360, mid - 170, '0', { title: true, size: 110, color: '#ff4fa3', strokeThickness: 0, shadow: false }).setAlpha(0.28);
     this.meText = txt(this, 360, mid + 180, '0', { title: true, size: 110, color: '#3ee6ff', strokeThickness: 0, shadow: false }).setAlpha(0.28);
@@ -97,7 +107,11 @@ export class PlayScene extends ArcadeScene {
     ({ trail: this.trail, aiGlow: this.aiGlow, meGlow: this.meGlow, ai: this.ai, me: this.me, ballGlow: this.ballGlow, ball: this.ball } = makePieces(this, mid));
 
     this.controls = new Controls(this);
-    const follow = (p: Phaser.Input.Pointer) => { if (p.y > 130 && (p.isDown || !this.sys.game.device.input.touch)) this.targetX = p.x; };
+    // landscape: the pointer maps through the table's zoom into table units
+    const follow = (p: Phaser.Input.Pointer) => {
+      const f = this.frame.toField(p);
+      if (f.y > 130 && (p.isDown || !this.sys.game.device.input.touch)) this.targetX = f.x;
+    };
     this.input.on('pointerdown', follow);
     this.input.on('pointermove', follow);
 
@@ -106,7 +120,8 @@ export class PlayScene extends ArcadeScene {
     // online: the first serve goes to the round's starter (net.starter), who gets the first hit;
     // dir 1 = towards the host's paddle, -1 = towards the guest's
     if (!this.online || this.host) this.serve(this.online && net.starter === 1 ? -1 : 1, 1.4);
-    showKeyHelp(this);
+    // desktop: the keys along the bottom, once (main.ts keyHelp); landscape: under the right panel
+    showKeyHelp(this, this.frame.land ? { x: this.scale.width - this.frame.screen.x / 2, maxW: this.frame.screen.x - 40, bottom: 40 } : {});
   }
 
   private updateHud(): void {

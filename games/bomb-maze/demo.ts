@@ -2,7 +2,9 @@ import Phaser from 'phaser';
 import { rng } from '@core';
 import { BOT_PREFIXES } from './cast';
 import { makeMazeTextures } from './art';
+import { menuFieldCamera } from './frame';
 import {
+  MAZE_REGION, paintArena,
   COLS, ROWS, FUSE, FLAME, WALL, CRATE, DIRS, idx, cx, cy, type PowerKind,
   floorTile, wallTile, crateTile, breakCrateTile, bombSprite, bombBlink, flameTile, powerTile, actorSprites, placeActor, actorDeath,
 } from './view';
@@ -28,6 +30,17 @@ interface Bomb { c: number; t: number; range: number; owner: Bomber; img: Phaser
 
 export function mazeDemo(scene: Phaser.Scene): void {
   makeMazeTextures(scene);
+  // landscape: the maze framed as in the Play scene, by a camera of its own (frame.ts), the arena
+  // painted round it
+  const view = menuFieldCamera(scene, MAZE_REGION, -50);
+  if (view.land) {
+    const { width, height } = scene.scale;
+    if (!scene.textures.exists('bm-arena')) {
+      const tex = scene.textures.createCanvas('bm-arena', width, height);
+      if (tex) { paintArena(tex.getContext(), width, height, view.screen); tex.refresh(); }
+    }
+    scene.add.image(MAZE_REGION.x + MAZE_REGION.w / 2, MAZE_REGION.y + MAZE_REGION.h / 2, 'bm-arena').setScale(1 / view.zoom).setDepth(D - 50);
+  }
   const S: BoardState & { bombs: Bomb[]; bombAt: Array<Bomb | null> } = {
     grid: new Uint8Array(COLS * ROWS), bombAt: [], bombs: [], flameUntil: new Float32Array(COLS * ROWS), now: 0,
   };

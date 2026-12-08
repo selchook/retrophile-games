@@ -2,7 +2,7 @@
 slug: traffic-racer
 title: { en: Traffic Racer, tr: Trafik Yarışçısı }
 engine: phaser
-orientation: portrait
+orientation: adaptive
 structure: endless
 modes: [solo]
 win: none
@@ -36,11 +36,12 @@ rounds: a higher best score (Normal runs only; Easy is practice).
 
 ## Controls
 
-- **Touch:** the shared `CarSteering` pad (`PlayScene.ts:121-126`): the left thumb steers with the
+- **Touch:** the shared `CarSteering` pad (`PlayScene.ts:144-149`): the left thumb steers with the
   menu's choice of ARROWS, WHEEL or TILT (`steeringOption`); the right thumb has the BOOST and BRAKE
   pedals as house icon buttons (`icon: 'boost'`, a lightning bolt on orange; `icon: 'brake'`, a brake
   pedal on red; `TOUCH_COLORS`), no words, 70% opaque at rest and solid while held. Same size, place
-  and hit areas as the earlier labelled pedals.
+  and hit areas as the earlier labelled pedals. The pad is placed from the screen's bottom corners:
+  in portrait exactly where it always was, in landscape (tablets) in the grass beside the road.
 - **Keyboard:** ← → / A D steer (eased in over 0.25 s); ↑ / W, Space, Z or Enter boost; ↓ / S brake.
   Esc or P pauses.
 - **Gamepad:** house mapping (stick steers, A boosts, down brakes).
@@ -48,7 +49,7 @@ rounds: a higher best score (Normal runs only; Easy is practice).
 ## Rules and mechanics
 
 - **Road:** 4 lanes of 120 px (x 180–540); the player car sits at y 960, hitbox 54 × 112.
-- **Speed** (`cruiseSpeed`, `highway.ts:58`; `PlayScene.ts:273-275`): cruise `min(1150, 480 + (level − 1) × 75 + min(70, 2 × seconds
+- **Speed** (`cruiseSpeed`, `highway.ts:58`; `PlayScene.ts:347-349`): cruise `min(1150, 480 + (level − 1) × 75 + min(70, 2 × seconds
   driven))` px/s (Easy +50 per level); BOOST ×1.32 (max 1518), BRAKE ×0.55 (min 300). The HUD shows
   speed × 0.2 as km/h.
 - **Fuel:** 100 at start; drain `2.6 × (0.8 + speed / 2400)` per second (Easy 2.0), ×1.7 while
@@ -62,18 +63,18 @@ rounds: a higher best score (Normal runs only; Easy is practice).
   traffic down to the player: 3 cones or a barrel (−8 fuel, −25 % speed, no life lost), and from level 4
   (Easy 6) oil slicks (35 %) that throw the car toward the middle for 0.6 s.
 - **Coins:** lines of 3–6 coins every 2.5–4 s, 25 points each.
-- **Crash** (`crash()`, `PlayScene.ts:190`): −1 life, speed ×0.55 (min 380), combo reset, 2.2 s of
+- **Crash** (`crash()`, `PlayScene.ts:264`): −1 life, speed ×0.55 (min 380), combo reset, 2.2 s of
   invulnerability (blinking, no near misses), smoke for 2.4 s.
 - **Near miss:** passing a car with a side gap under 40 px adds to a combo (max ×5) that lasts 3 s.
 
 ## How a round ends
 
 - **Loss, wrecked:** the last life is lost in a crash → `finish(undefined, 1100)` at
-  `PlayScene.ts:218` → `endGame({ title: undefined, delay })` at
-  `games/traffic-racer/PlayScene.ts:177`. No `win`; the result screen shows **GAME OVER** /
+  `PlayScene.ts:292` → `endGame({ title: undefined, delay })` at
+  `games/traffic-racer/PlayScene.ts:251`. No `win`; the result screen shows **GAME OVER** /
   **OYUN BİTTİ**.
 - **Loss, out of fuel:** the tank reaches 0 → `finish(t('outOfFuel'), 1600)` at
-  `games/traffic-racer/PlayScene.ts:281`, same `endGame` call. Title **OUT OF FUEL!** /
+  `games/traffic-racer/PlayScene.ts:355`, same `endGame` call. Title **OUT OF FUEL!** /
   **BENZİN BİTTİ!**.
 - **Win:** none; the highway is endless and `win: true` is never passed.
 - **Other:** Retry / Menu from the pause overlay abandon the run without GHA_END.
@@ -81,7 +82,7 @@ rounds: a higher best score (Normal runs only; Easy is practice).
 
 ## Progression and difficulty
 
-Within a run: a level every 900 m (`PlayScene.ts:313`). Each level adds 75 px/s of cruise speed
+Within a run: a level every 900 m (`PlayScene.ts:387`). Each level adds 75 px/s of cruise speed
 (capped at 1150 px/s, reached around level 10), shortens car gaps to 0.42 s by level 8, raises the
 share of lane changers, and brings obstacles (level 3) and oil (level 4). Fuel cans get rarer by 0.4 s
 per level while drain rises with speed, so from about level 10 on Normal even collecting every can
@@ -118,8 +119,26 @@ About 2–5 minutes. Level 1 lasts about 34 s at 96 km/h; levels get shorter as 
 and puffs. Juice: countdown banners, exhaust and boost flame particles, wind streaks at speed, tyre
 marks on braking / swerves / oil, brake lights, near-miss streaks and pops, crash bursts, smoke and
 shake, a red low-fuel edge pulse, a looping engine sound whose pitch follows the speed. Sounds from
-`oga/junkala-sfx`. Fixed portrait; no platform character. Text is drawn through a local fast-text
-helper (`fasttext.ts`).
+`oga/junkala-sfx`. No platform character. Text is drawn through a local fast-text helper
+(`fasttext.ts`).
+
+**Adaptive** (`frame.ts`). The road is always 720 × 1280 game units (four 120 px lanes, the car at
+y 960, traffic coming in at the top edge), with every speed, gap and spawn time tuned for it, so both
+shapes drive the same road with the same look-ahead.
+- **Portrait (phones):** the road is the screen, exactly as before (the HUD over the top of the road,
+  the car pad under the car).
+- **Landscape (desktops, tablets):** the main camera shows the road's full width from its top edge
+  down to y 1120 (below the car; the band portrait keeps under the pedals is left out) in a middle
+  column at 0.64 (720 high), and a second, unzoomed camera draws the screen-fixed pieces
+  (`FieldFrame`). Beside it the road's grass runs on to the screen edges with its trees, and the menu
+  frame's hazard stripes run down each edge of the road (`sides.ts`). Left: the score, fuel gauge,
+  level and combo chips, then a green motorway sign with the distance to the next level as a number
+  and a bar (`drawSign`); right: hearts, pause, distance and speed chips, then a speedometer whose
+  needle follows the speed (orange on boost, red on the brake; `drawDial`). On a tablet the car pad
+  sits in the grass under the sign and the speedometer; on a desktop the key caps show under the
+  speedometer after GO. Banners and popups show at screen size over the road, the flashes cover the
+  road only, the low-fuel pulse rings the whole screen and sounds pan by where they happen on the
+  screen. The menu's attract mode is framed the same way (no sign or speedometer).
 
 ## Menu
 
@@ -131,16 +150,16 @@ a strip of asphalt with a dashed lane line, black-and-yellow hazard stripes roun
 traffic cone in each corner, the how-to (and the pause and result cards) on a big blue information
 sign, the title in yellow road paint over the red car in a warning diamond, dark asphalt under the
 Ayvago logo, and the HUD chips as small asphalt signs. The how-to shows the keyboard as key caps
-(`keyHelp` in `main.ts`), and the first round on a desktop shows them under the road for a few seconds
-after GO (`showKeyHelp`, `PlayScene.ts`).
+(`keyHelp` in `main.ts`), and the first round on a desktop shows them for a few seconds after GO
+(`showKeyHelp`, `PlayScene.ts`): under the road in portrait, under the speedometer in landscape.
 
 Behind the menu runs attract mode (`demo.ts`, `attractRoad`): a bot drives the real car down the real
 highway (`highway.ts`, the Play scene's road, traffic, spawn timing, lane changers, coins, fuel cans,
 obstacles and oil) at a random level 2–5. It steers like a player on the keys (an input in −1..1
 eased into the same sideways speed), keeps to the lane with the most time before the next car or
 obstacle, changes one lane at a time when the side is clear, boosts on open road and brakes when boxed
-in. It drives 135 px lower than in play (y 1095) so the car shows between the how-to sign and the
-bottom row. After three crashes or past level 9 it starts again quietly. It never touches the score,
+in. In portrait it drives 135 px lower than in play (y 1095) so the car shows between the how-to sign
+and the bottom row; in landscape it drives at the Play scene's y 960, under the how-to sign. After three crashes or past level 9 it starts again quietly. It never touches the score,
 best, fuel, sounds or the platform.
 
 ## Open questions and issues

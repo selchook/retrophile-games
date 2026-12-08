@@ -2,7 +2,7 @@
 slug: stack-tower
 title: { en: Stack Tower, tr: Kule Diz }
 engine: phaser
-orientation: portrait
+orientation: adaptive
 structure: endless
 modes: [solo]
 win: none
@@ -37,44 +37,44 @@ Over many rounds: beat the best score.
 ## Controls
 
 - **Touch / mouse:** tap or click anywhere to drop (the top-right 130 × 130 px corner is left to the
-  pause button, `games/stack-tower/PlayScene.ts:82`).
-- **Keyboard:** Space or Enter drops (key repeat ignored, `PlayScene.ts:86`); Esc or P pauses. On desktop
+  pause button, `games/stack-tower/PlayScene.ts:86`).
+- **Keyboard:** Space or Enter drops (key repeat ignored, `PlayScene.ts:90`); Esc or P pauses. On desktop
   the keys show as key caps in the menu's HOW TO PLAY card and along the bottom of the pause screen
   (`keyHelp`, `main.ts:31-34`), and once along the bottom when the first round starts (`showKeyHelp`,
-  `PlayScene.ts:76`).
-- A fresh block cannot be dropped for 0.35 s (`ARM_TIME`, `PlayScene.ts:15`), which stops double taps.
+  `PlayScene.ts:78`).
+- A fresh block cannot be dropped for 0.35 s (`ARM_TIME`, `PlayScene.ts:17`), which stops double taps.
 
 ## Rules and mechanics
 
 - **Blocks** are 56 px tall; the base plinth and the first block are 420 px wide (`START_W`, `MAX_W`).
 - **Sliding:** the block moves between x = 360 ± 330 and bounces at those limits. It spawns on
   alternate sides (left on even floors, right on odd), just clear of the tower (`spawnNext`,
-  `PlayScene.ts:102`).
+  `PlayScene.ts:113`).
 - **Speed:** `min(860, 300 + 11 × floors) + 120 × late` px/s with
-  `late = 1 − e^(−max(0, floors − 51) / 25)` (`PlayScene.ts:116`–`117`); from level 3 each block's speed
+  `late = 1 − e^(−max(0, floors − 51) / 25)` (`PlayScene.ts:127`–`128`); from level 3 each block's speed
   is randomly ×0.85–1.18 so the rhythm cannot be memorised.
-- **Drop** (`drop`, `PlayScene.ts:121`):
+- **Drop** (`drop`, `PlayScene.ts:133`):
   - offset ≤ 9 px (`PERFECT`): a perfect drop. The block snaps onto the one below at full width and
     the streak grows. From the third perfect in a row (streak ≥ 3), each perfect also widens the block
     by 18 px (`GROW`) up to 420 px, with a "REGROW!" popup.
   - partial overlap: the streak resets, the new block is the overlap, the overhang tumbles away as a
     slice with a sword sound and a small shake.
-  - no overlap: a miss (`miss`, `PlayScene.ts:214`). The block falls, the tower wobbles, −1 life.
+  - no overlap: a miss (`miss`, `PlayScene.ts:226`). The block falls, the tower wobbles, −1 life.
 - **Lives:** three (`MAX_LIVES`), never refilled during play.
-- **Retry after a miss** (`retryFloor`, `PlayScene.ts:238`): the same floor again after 1.2 s. If the
+- **Retry after a miss** (`retryFloor`, `PlayScene.ts:250`): the same floor again after 1.2 s. If the
   top block is narrower than 160 px (`MERCY_W`) it is rebuilt to 160 px first, so a retry is always
   fair.
 
 ## How a round ends
 
 - **Loss:** the third complete miss: `this.endGame({ title: t('down'), delay: 1300 })` at
-  `games/stack-tower/PlayScene.ts:231`. No `win`; the result screen's title is "TOWER DOWN!" /
+  `games/stack-tower/PlayScene.ts:243`. No `win`; the result screen's title is "TOWER DOWN!" /
   "KULE YIKILDI!".
 - **Win:** none. The game is endless and only ends in the loss above (or by quitting from the pause
   menu, which shows no result screen).
 - **Continue:** `ads: { continue }` is enabled (`games/stack-tower/main.ts:12`). On the result screen
   the player may watch a rewarded ad once per run (when the platform has ads on); `revive()`
-  (`PlayScene.ts:262`) sets lives to 1, clears the streak and retries the same floor. No `double`.
+  (`PlayScene.ts:275`) sets lives to 1, clears the streak and retries the same floor. No `double`.
 
 ## Progression and difficulty
 
@@ -95,8 +95,8 @@ Over many rounds: beat the best score.
 ## Scoring and records
 
 - Each placed floor: 10 points.
-- A perfect: 10 + 10 × min(streak, 10), so 20, 30 … up to 110 per floor (`PlayScene.ts:175`).
-- Every 10th floor: 50 × the new level (100 at floor 10, 150 at floor 20 …, `PlayScene.ts:205`).
+- A perfect: 10 + 10 × min(streak, 10), so 20, 30 … up to 110 per floor (`PlayScene.ts:187`).
+- Every 10th floor: 50 × the new level (100 at floor 10, 150 at floor 20 …, `PlayScene.ts:217`).
 - The running total is the round's score (GHA_END and the best); higher is better. The HUD shows
   score, level, three lives and a big FLOOR chip.
 
@@ -116,10 +116,28 @@ so a round lasts about 1–3 minutes.
 
 ## Presentation
 
-Portrait only (720×1280): the tower climbs up a tall frame where the camera keeps the top floor in the
-upper middle and the floors below in view, and the block slides ±330 px across the 720 px width; a
-720 px tall landscape frame would show only a few floors of the tower, so the game keeps its fixed
-orientation.
+Adaptive (`game.json` `"orientation": "adaptive"`): portrait 720×1280 on phones, landscape 1280×720 on
+desktops and tablets (`isLandscape()`, decided once at boot).
+
+- **The field is the same in both shapes** (`frame.ts`): a 720 px wide column, the width the game was
+  tuned on. The slide limits (360 ± 330), the 420 px blocks, the speeds in px/s, the 9 px perfect
+  window and the mercy rebuild are all measured in it. On a phone it fills the screen exactly as before
+  (the phone screen, HUD and controls are unchanged). In landscape the main camera draws the same column
+  at full size, centred on the screen (`framePlay`, `frame.ts:56`), and a second camera draws everything
+  fixed to the screen (HUD, side panels, pause, key help) on top.
+- **Why the shorter view is fair:** only the view's height changes (720 world px instead of 1280). The
+  camera still holds the tower's top at 58% of the view (`PlayScene.ts:209`) and the ground, plinth,
+  clouds, hint and level banner are placed from the view's height, so the sliding block's path, speed
+  and timing are identical; the landscape view only shows fewer finished floors below the top (about 7
+  instead of 13), which play never needs.
+- **Landscape side panels** (`panels.ts`): the field's sky continues a shade darker on both sides,
+  darkening and filling with stars as the tower climbs, a little town stands on the ground and sinks
+  away with it as the camera climbs, and a column of rainbow blocks edges the field. The left panel
+  holds the score chip and a LEVEL card (the level, ten pips for the floors of this level, the slider's
+  speed bar, the rhythm: STEADY until level 3, RANDOM from it). The right panel holds the lives, a BEST
+  chip and a STREAK card (the perfect streak, three pips to the regrow, the top block's width, the
+  run's best streak). They only show what the run already does.
+- **Menu:** the live backdrop fills the screen in both shapes (it centres on the screen's width).
 
 **Menu** (`theme.ts`, `TOWER_THEME`): Russo One, a rainbow tower climbing a sunset sky. Every button is
 one of the tower's blocks (dark frame, face, light top band, dark bottom band, as the Play scene draws
@@ -137,7 +155,7 @@ line and PLAY, where the menu leaves the sky open. It opens on a tower 9 floors 
 score, the best, the platform or the sound, sits at depth -100 and below under the theme's vignette
 and stops with the menu.
 
-**Play:** 2D, modern style, fixed portrait (720×1280). Everything is drawn in code (`view.ts`: blocks
+**Play:** 2D, modern style, adaptive (the 720 px field framed in landscape, above). Everything is drawn in code (`view.ts`: blocks
 with light and dark bevels, clouds, a star field, ground); no image assets. Juice: squash on landing,
 dust bursts, falling slices, perfect rings, popups with the streak, rising pitch on perfect streaks,
 shake and red flash on a miss, a white flash on level up. Sounds from `oga/junkala-sfx` (landings,

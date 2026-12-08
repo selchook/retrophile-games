@@ -1,9 +1,10 @@
 import Phaser from 'phaser';
 import { rng } from '@core';
+import { FW, FH } from './frame';
 
 // Tappy Plane's world, shared by the Play scene and the menu's attract mode (demo.ts): the flight's
 // numbers, the sky, ground and ceiling strips, the propeller plane, its smoke puffs and the rock
-// pairs with their stars. Every piece takes a depth base: 0 in play, far below the menu's vignette
+// pairs with their stars, all in the 720 x 1280 field (frame.ts). Every piece takes a depth base: 0 in play, far below the menu's vignette
 // in the demo, so both draw the same world in the same order.
 
 export interface Obstacle {
@@ -50,7 +51,7 @@ export interface Sky {
 
 /** The scrolling sky, the ground strip and the mirrored ceiling strip. */
 export function makeSky(scene: Phaser.Scene, depth = 0): Sky {
-  const { width, height } = scene.scale;
+  const width = FW, height = FH;
   const bg = scene.add.tileSprite(0, 0, width, height, 'bg').setOrigin(0).setDepth(depth);
   bg.tileScaleX = bg.tileScaleY = height / 480;
   const gs = GROUND_H / 71;
@@ -97,7 +98,7 @@ export function makePuffs(scene: Phaser.Scene, depth = 0): Phaser.GameObjects.Pa
  * that floats halfway to the next pair.
  */
 export function spawnPair(scene: Phaser.Scene, x: number, gaps: number, biome: number, depth = 0): { o: Obstacle; star: Phaser.GameObjects.Image | null } {
-  const { height } = scene.scale;
+  const height = FH;
   const gap = gapAt(gaps);
   const minY = EDGE + gap / 2 + 70, maxY = height - EDGE - gap / 2 - 70;
   const gapY = rng.int(minY, maxY);

@@ -20,7 +20,7 @@
     "retro"
   ],
   "entry": "https://ayvago-games-nine.vercel.app/games/stack-tower/",
-  "orientation": "portrait",
+  "orientation": "any",
   "input": [
     "touch",
     "keyboard",
@@ -60,10 +60,18 @@
       "en": "/games/stack-tower/ayvago/card-1280x720.webp",
       "tr": "/games/stack-tower/ayvago/card-tr-1280x720.webp"
     },
+    "cardPortrait": {
+      "en": "/games/stack-tower/ayvago/card-portrait-360x640.webp",
+      "tr": "/games/stack-tower/ayvago/card-portrait-tr-360x640.webp"
+    },
+    "cardPortrait2x": {
+      "en": "/games/stack-tower/ayvago/card-portrait-720x1280.webp",
+      "tr": "/games/stack-tower/ayvago/card-portrait-tr-720x1280.webp"
+    },
     "logo": {
       "en": "/games/stack-tower/ayvago/logo-en.png",
       "tr": "/games/stack-tower/ayvago/logo-tr.png"
     }
   },
-  "version": "1.1.0"
+  "version": "1.2.0"
 }

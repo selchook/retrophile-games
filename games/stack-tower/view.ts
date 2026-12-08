@@ -61,9 +61,8 @@ export function makeStarTexture(scene: Phaser.Scene): void {
   g.destroy();
 }
 
-/** The ground and its grass lip under the plinth; returned so a caller can move them. */
-export function makeGround(scene: Phaser.Scene, depth: number): Phaser.GameObjects.Rectangle[] {
-  const { width, height } = scene.scale;
+/** The ground and its grass lip under the plinth (across a view `width` x `height`); returned so a caller can move them. */
+export function makeGround(scene: Phaser.Scene, depth: number, width = scene.scale.width, height = scene.scale.height): Phaser.GameObjects.Rectangle[] {
   return [
     scene.add.rectangle(width / 2, height - 40, width, 120, 0x2f6b3a).setDepth(depth),
     scene.add.rectangle(width / 2, height - 98, width, 10, 0x4caf50).setDepth(depth),

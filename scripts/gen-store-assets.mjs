@@ -1939,10 +1939,30 @@ const CARD = {
       setInterval(() => {
         if (p.state !== 'fly') return;
         const o = p.obstacles.find((q) => !q.passed);
-        const tg = o && o.x - p.plane.x < 560 ? o.gapY + 40 : p.scale.height / 2;
+        const tg = o && o.x - p.plane.x < 560 ? o.gapY + 40 : 640;
         if (p.plane.y + p.vy * 0.07 > tg && p.vy > -150) p.tapInput();
       }, 30);
       await wait(3500);
+    }`,
+  },
+  // Orbit Hop's cards show the ship hopping from planet to planet instead of the default play's
+  // first launch into empty space: the stage flies a small autopilot through the game's own
+  // launch() (it lets go when the ship's tangent line passes inside a planet's dotted ring ahead).
+  'orbit-hop': {
+    stage: `async () => {
+      const p = window.__ayvago.game.scene.getScene('Play');
+      setInterval(() => {
+        if (p.mode !== 'orbit' || p.isOver) return;
+        const h = p.ang + (p.dir > 0 ? Math.PI / 2 : -Math.PI / 2), c = Math.cos(h), s = Math.sin(h);
+        for (const q of p.planets) {
+          if (q === p.cur) continue;
+          const dx = q.x - p.ship.x, dy = q.y - p.ship.y;
+          if (dx * c + dy * s <= 0) continue;
+          const perp = Math.abs(dx * s - dy * c);
+          if (perp < q.orbit - 10 && perp > q.r + 30) { p.launch(); return; }
+        }
+      }, 16);
+      await new Promise((r) => setTimeout(r, 600));
     }`,
   },
   // Cave Copter's cards show a flight deep in the ice zone instead of the first metres: the stage

@@ -1,7 +1,8 @@
 import Phaser from 'phaser';
 import { ensurePixel } from '@core';
+import { FW, FH, frameDemo, sidePanels } from './frame';
 import {
-  type Obstacle, BIOMES, ROCK_W, EDGE, FLAP_V, SPACING, PLANE_X, speedAt, makeSky, scrollSky, paintBiome, makePlane, makePuffs,
+  type Obstacle, BIOMES, ROCK_W, EDGE, FLAP_V, SPACING, PLANE_X, SKY, speedAt, makeSky, scrollSky, paintBiome, makePlane, makePuffs,
   spawnPair, movePair, hitsRock, planeBody, hitsBand, fall,
 } from './world';
 
@@ -12,12 +13,16 @@ import {
 // and a new flight starts quietly a little further along the course. It opens mid-flight with a pair
 // already behind the plane, never touches the score, the best, the platform or the sound, sits at
 // depth -200 and above it to -160 (under the menu theme's vignette at -50) and stops with the menu.
+// The flight keeps the 720 x 1280 field: full screen on a phone, framed in the middle of a landscape
+// screen on its own camera, with the dimmed sky drifting on both sides (frame.ts).
 
 const D = -200;
 const MAX_GAPS = 40;
 
 export function attractFlight(scene: Phaser.Scene): void {
-  const { width, height } = scene.scale;
+  const width = FW, height = FH;
+  const frame = frameDemo(scene, D, D + 40, SKY);
+  const side = frame.land ? sidePanels(scene, frame, D - 100, 0x9fbfd2) : [];
   const sky = makeSky(scene, D);
   const plane = makePlane(scene, width * PLANE_X, height * 0.5, D);
   const puffs = makePuffs(scene, D);
@@ -95,6 +100,7 @@ export function attractFlight(scene: Phaser.Scene): void {
     const sp = speedAt(gaps);
     const dx = sp * dt;
     scrollSky(sky, dx);
+    for (const s of side) s.tilePositionX += dx * 0.15 / s.tileScaleX;
 
     // the bot: aim a little under the next gap's centre and flap whenever the plane would sink past it
     const next = pairs.find((o) => !o.passed && o.x + ROCK_W / 2 + 20 > plane.x);

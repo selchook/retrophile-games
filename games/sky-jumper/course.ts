@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { rng } from '@core';
+import { FW, FH } from './frame';
 
 // Sky Jumper's course, shared by the Play scene and the menu's attract mode (demo.ts): the bounce
 // numbers, the sky colours by altitude, the platforms (solid, moving, breaking), springs, carrots,
@@ -61,7 +62,7 @@ export function makeStarTexture(scene: Phaser.Scene): void {
 /** The three hill layers (scroll factors 0.08, 0.18, 0.35): their images and resting heights. */
 export const HILLS: Array<[string, number]> = [['bg2', 0.08], ['bg3', 0.18], ['bg4', 0.35]];
 export function makeHills(scene: Phaser.Scene, depth = 0): Phaser.GameObjects.Image[] {
-  const { width, height } = scene.scale;
+  const width = FW, height = FH;
   return HILLS.map(([k], i) => {
     // only the hill band near the bottom of each 2048px layer is drawn (cheap on software renderers)
     const img = scene.add.image(width / 2, height + 260 + i * 60, k).setOrigin(0.5, 1).setScale(0.75).setDepth(depth - 5 + i);
@@ -96,7 +97,7 @@ export class Course {
 
   /** Builds platforms (and enemies/items) up to `limit` (a world y above the view). */
   generate(limit: number): void {
-    const { width } = this.scene.scale;
+    const width = FW;
     while (this.lastPlatY > limit) {
       const d = this.difficulty();
       const gap = rng.int(110 + d * 90, 160 + d * 110);
@@ -137,7 +138,7 @@ export class Course {
   }
 
   addEnemy(y: number, avoidX: number): void {
-    const { width } = this.scene.scale;
+    const width = FW;
     const kind = rng.pick(['flyman', 'spikeball', 'wingman'] as const);
     let x = avoidX < width / 2 ? rng.int(width / 2 + 60, width - 80) : rng.int(80, width / 2 - 60);
     if (kind === 'wingman') x = width / 2;
@@ -148,7 +149,7 @@ export class Course {
 
   /** Slides a moving platform (and its spring) for one frame, turning at the edges. */
   movePlat(p: Plat, dt: number): void {
-    const { width } = this.scene.scale;
+    const width = FW;
     if (!p.vx) return;
     p.img.x += p.vx * dt;
     if (p.img.x < 70 || p.img.x > width - 70) { p.vx *= -1; p.img.x = Phaser.Math.Clamp(p.img.x, 70, width - 70); }
@@ -157,7 +158,7 @@ export class Course {
 
   /** A monster's flight for one frame: the flyman sways, the wingman crosses the screen. */
   flyEnemy(e: Enemy, dt: number): void {
-    const { width } = this.scene.scale;
+    const width = FW;
     e.t += dt;
     if (e.kind === 'flyman') { e.img.x = e.x0 + Math.sin(e.t * 2) * 110; e.img.setTexture(Math.floor(e.t * 8) % 2 ? 'flyman' : 'flyman2'); }
     if (e.kind === 'wingman') { e.img.x = width / 2 + Math.sin(e.t * 1.2) * (width / 2 - 80); e.img.setTexture(Math.floor(e.t * 6) % 2 ? 'wingman' : 'wingman2'); e.img.setFlipX(Math.cos(e.t * 1.2) < 0); }

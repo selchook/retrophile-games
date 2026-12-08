@@ -17,12 +17,12 @@
     "casual",
     "retro"
   ],
-  "orientation": "portrait",
+  "orientation": "adaptive",
   "controls": [
     "touch",
     "keyboard"
   ],
-  "version": "1.1.0",
+  "version": "1.2.0",
   "credits": [
     "Art & audio: Kenney (CC0) — kenney.nl"
   ],

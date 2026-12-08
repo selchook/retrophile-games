@@ -170,7 +170,7 @@ const planetPainter: SkinPainter = (c, kind, w, h, o) => {
 };
 
 /** A pane of night sky: stars, a violet glow in one corner, a planet with its orbit in another. */
-function nightPane(c: CanvasRenderingContext2D, w: number, h: number, seed = 9, deco = false): void {
+export function nightPane(c: CanvasRenderingContext2D, w: number, h: number, seed = 9, deco = false): void {
   const shape = rounded(0, 0, w, h, 26);
   c.save();
   c.shadowColor = 'rgba(5,4,26,0.7)'; c.shadowBlur = 20; c.shadowOffsetY = 8;

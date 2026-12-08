@@ -2,7 +2,7 @@
 slug: gem-match
 title: { en: Gem Match, tr: Mücevher Eşle }
 engine: phaser
-orientation: portrait
+orientation: adaptive
 structure: levels
 modes: [solo]
 win: Reach the target score on all 10 levels within each level's moves.
@@ -36,40 +36,42 @@ harder target.
 ## Controls
 
 - **Touch / mouse:** swipe a gem 28 px towards a neighbour, or tap two neighbouring gems in turn.
-  Tapping a gem of a waiting (non-matching) swap puts it back (`PlayScene.ts:278-306`).
+  Tapping a gem of a waiting (non-matching) swap puts it back (`PlayScene.ts:214-242`).
 - **Keyboard:** arrows / WASD move a cursor (the first press only shows it), Space / Enter / Z picks
-  a gem, then an arrow swaps it; X or Backspace takes back a waiting swap (`PlayScene.ts:308-335`).
-  Esc or P pauses.
+  a gem, then an arrow swaps it; X or Backspace takes back a waiting swap (`PlayScene.ts:244-271`).
+  Esc or P pauses. On desktops the keys are shown as key caps (`keyHelp`, `main.ts`) in the menu's
+  HOW TO PLAY card and on the pause screen, and once along the bottom of the first round
+  (`showKeyHelp`, `PlayScene.ts:99`).
 - **Gamepad:** house mapping (D-pad moves, A picks, Start pauses).
 
 ## Rules and mechanics
 
-- **Board:** 8×8 cells of 84 px; 5 gem colours on levels 1–3, 6 from level 4. A new board never
-  starts with a match and always has a move (`PlayScene.ts:167-183`).
-- **Matching** (`findGroups`, `PlayScene.ts:701-750`): runs of 3+ in a row or column; runs sharing a
+- **Board:** 8×8 cells (84 px in portrait, 72 px in landscape); 5 gem colours on levels 1–3, 6 from
+  level 4. A new board never starts with a match and always has a move (`PlayScene.ts:145-161`).
+- **Matching** (`findGroups`, `logic.ts:12-62`, called from `PlayScene.ts:605`): runs of 3+ in a row or column; runs sharing a
   cell merge into one group. A group whose longest run is 5+ makes a **rainbow**, an L/T shape makes
   a **bomb**, a straight 4 makes a **line gem** (horizontal or vertical as the run). The special
   appears on the moved gem's cell if it is in the group, else at the run's middle / the crossing.
-- **Specials** (`expandSpecials`, `PlayScene.ts:753-823`): a line gem caught in a clear wipes its
+- **Specials** (`expandSpecials`, `PlayScene.ts:610-662`): a line gem caught in a clear wipes its
   row or column; a bomb wipes its 3×3 square; a rainbow caught in a clear wipes every gem of the
   most common colour. Specials set each other off.
-- **Rainbow swaps** (`PlayScene.ts:389-402`): swapping a rainbow with a gem clears every gem of that
+- **Rainbow swaps** (`PlayScene.ts:325-338`): swapping a rainbow with a gem clears every gem of that
   gem's colour and nothing else: the swapped rainbow fires at that colour, not at the most common
-  one (`rainbowAim`, `PlayScene.ts:399`, `:754-756`, `:805`). A special of that colour caught in it
+  one (`rainbowAim`, `PlayScene.ts:335`, `:612-613`, `:649`). A special of that colour caught in it
   still fires its own effect. Two rainbows clear the whole board. Costs a move like any swap.
 - **Cascades:** cleared gems fall, new random gems drop in, and new matches burst as chain step 2,
-  3 … (`resolve`, `PlayScene.ts:613-699`).
+  3 … (`resolve`, `PlayScene.ts:528-603`).
 - **Double move:** a swap that matches nothing waits 380 ms and then slides back without costing a
   move. A second swap made in that window that creates a match counts the pair as one move and
   scores +50; if the second also fails, both go back and no move is spent
-  (`PlayScene.ts:403-438`).
+  (`PlayScene.ts:339-374`).
 - **Combo move:** while the chain of a matching swap is clearing, one more swap is allowed; it plays
   as soon as both gems are at rest, must form a match with one of them or it bounces back, costs no
-  move and scores +100 (`PlayScene.ts:449-512`). The line under the board says "Combo move: swap one
+  move and scores +100 (`PlayScene.ts:385-448`). The line under the board says "Combo move: swap one
   more!".
 - **No moves left:** the colours are reshuffled (SHUFFLE) until there is no match and at least one
-  move (`PlayScene.ts:558-564`, `:854-860`). After 6 s idle, two gems pulse to show a move.
-- **Levels** (`LEVELS`, `PlayScene.ts:20-23`): target / moves / colours.
+  move (`PlayScene.ts:494-500`, `:680-686`). After 6 s idle, two gems pulse to show a move.
+- **Levels** (`LEVELS`, `PlayScene.ts:10-13`): target / moves / colours.
 
 | Level | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -79,16 +81,16 @@ harder target.
 
 - **Level clear:** checked after each move's chain ends: when the level's points reach the target,
   LEVEL CLEAR, +60 per unused move, and after 1.7 s the next level with a new colour theme. Special
-  gems still on the board carry over to the same cells (`PlayScene.ts:162-182`, `:569-587`).
+  gems still on the board carry over to the same cells (`PlayScene.ts:140-160`, `:505-523`).
 
 ## How a round ends
 
 - **Win:** clearing level 10 calls `this.endGame({ win: true, delay: 200 })` —
-  `games/gem-match/PlayScene.ts:583`. No title, so the result screen shows "YOU WIN!" /
+  `games/gem-match/PlayScene.ts:521`. No title, so the result screen shows "YOU WIN!" /
   "KAZANDIN!". Reachable: level 10 needs 3,000 points in 25 moves (120 per move), which cascades,
   specials and +100 combo moves make realistic for a practised player.
 - **Loss:** a move that leaves 0 moves with the level below its target shows "OUT OF MOVES" on the
-  board and calls `this.endGame({ delay: 1400 })` — `games/gem-match/PlayScene.ts:555`. No title:
+  board and calls `this.endGame({ delay: 1400 })` — `games/gem-match/PlayScene.ts:491`. No title:
   "GAME OVER" / "OYUN BİTTİ".
 - **Other:** RETRY or MENU from the pause overlay.
 - **Ads:** no `ads` field in `main.ts`: no rewarded continue and no double-score offer.
@@ -126,12 +128,34 @@ plus banners. A failed run ends earlier, often around levels 6–9.
 
 ## Presentation
 
-2D, modern style (genres `puzzle`, `casual`), fixed portrait. Glass-and-light look: themed gradient
-backdrop with bokeh orbs, frosted board, gem glints, bursts, glows, shockwaves, crystal shards,
-row/column beams, bomb rings, rainbow rays, NICE / GREAT / AWESOME chain popups, shakes and flashes.
-Sounds from `oga/junkala-sfx` (swap, select, error, rising-pitch match, power-ups, laser for lines,
-explosion for bombs, bling for rainbows, landing, shuffle, low-moves alarm, fanfare). Core music.
-No platform character.
+2D, modern style (genres `puzzle`, `casual`), **adaptive orientation** (`game.json`): landscape
+1280×720 on desktops and tablets, portrait 720×1280 on phones (`?orient=` forces one). The layout
+lives in `board.ts` (`layout()`):
+- **Portrait:** score and level chips on the HUD's top row, TARGET and MOVES chips on the second,
+  the progress bar above the 8×8 board of 84 px cells and the hint line under it.
+- **Landscape:** the board (72 px cells) on the left; a glass side panel on the right holds the
+  TARGET and MOVES chips, the progress bar, the hint line, a legend of the three specials and, on
+  desktops, the first round's key caps. Popups (double move, chains, combo move) rise in the panel.
+
+The board's drawing (themed backdrop with drifting orbs, frosted glass board, gems, specials and
+every pop, beam, bomb and rainbow) is the `GemView` class in `board.ts`, shared by the Play scene
+and the menu's backdrop; the pure match rules (`findGroups`, `findMoves`) are in `logic.ts`.
+
+Glass-and-light look: themed gradient backdrop with bokeh orbs, frosted board, gem glints, bursts,
+glows, shockwaves, crystal shards, row/column beams, bomb rings, rainbow rays, NICE / GREAT /
+AWESOME chain popups, shakes and flashes. Sounds from `oga/junkala-sfx` (swap, select, error,
+rising-pitch match, power-ups, laser for lines, explosion for bombs, bling for rainbows, landing,
+shuffle, low-moves alarm, fanfare). Core music. No platform character.
+
+**Menu** (1.5): a jewel-box theme (`theme.ts`): the title in Shrikhand over a ruby flanked by a
+sapphire and an emerald, buttons cut as gems (a bright table in bevelled facets, PLAY a ruby, the
+rest sapphires, a gold rim on hover), a velvet groove for switches, a necklace of little stones on
+a gold chain round the screen with a cut ruby in each corner, the how-to on the box's quilted
+velvet lining; the pause and result screens wear the same card. Behind the menu the real board
+plays itself (`demo.ts`): a bot takes the swap that clears the most gems (a special-maker first),
+gems burst, fall and cascade with the game's own light, specials form and fire, and every 26
+moves the board falls away and a new one drops in under the next colour theme. It opens mid-game,
+plays no sound and touches no score.
 
 ## Open questions and issues
 

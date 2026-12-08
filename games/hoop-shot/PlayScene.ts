@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { ArcadeScene, burst, shake, flash, popup, t, txt, rng, hudChip, HudChip, HUD_MARGIN, HUD_ROW2_Y } from '@core';
+import { ArcadeScene, burst, shake, flash, popup, t, txt, rng, hudChip, HudChip, HUD_MARGIN, HUD_ROW2_Y, showKeyHelp } from '@core';
 import {
   type V3, type Ball, v3, add, mul, norm, dot, launch, stepBall, preview, SPOTS, BALL_R, RIM_Y, RIM_R,
 } from './sim';
@@ -10,18 +10,18 @@ import { makeHoopTextures, glass } from './fx';
 const RACK_DOTS_W = 168;
 
 /** Arena lights hanging over the court (world), and where each one points. */
-const LIGHTS: [V3, V3][] = [
+export const LIGHTS: [V3, V3][] = [
   [v3(-7, 12, -1), v3(-2.5, 0, 2.5)], [v3(7, 12, -1), v3(2.5, 0, 2.5)],
   [v3(-7, 12, 9), v3(-3, 0, 6.5)], [v3(7, 12, 9), v3(3, 0, 6.5)], [v3(0, 12.5, 4), v3(0, 0, 1.5)],
 ];
 
-const RACK = 5;
-const IDEAL = 0.7;             // the meter value of a perfect shot
-const ANGLE = 52;              // release angle in degrees
-const SPIN = 13;               // backspin in rad/s
-const PICKUP_S = 0.32;
-const MOVE_S = 1.05;
-const LIFT_S = 0.35;           // the ball rises from the chest to the set point
+export const RACK = 5;
+export const IDEAL = 0.7;             // the meter value of a perfect shot
+export const ANGLE = 52;              // release angle in degrees
+export const SPIN = 13;               // backspin in rad/s
+export const PICKUP_S = 0.32;
+export const MOVE_S = 1.05;
+export const LIFT_S = 0.35;           // the ball rises from the chest to the set point
 
 type Phase = 'intro' | 'shoot' | 'move' | 'wait' | 'between';
 
@@ -178,6 +178,7 @@ export class PlayScene extends ArcadeScene {
     this.hintText = txt(this, 360, 1258, '', { size: 22, color: '#cfc6e6' }).setDepth(92);
 
     this.setupInput();
+    showKeyHelp(this, { bottom: 330 });   // desktop: the keys once, over the court (main.ts keyHelp)
     this.cam.set(camFor(SPOTS[0]).pos, camFor(SPOTS[0]).look);
     this.startRound();
   }

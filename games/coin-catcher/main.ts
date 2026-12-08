@@ -1,6 +1,8 @@
-import { launch, loadAudio, loadCharacter, kenney, CHARACTER_FRAME, type GameMeta } from '@core';
+import { launch, loadAudio, loadCharacter, kenney, type GameMeta } from '@core';
 import meta from './game.json';
-import { PlayScene, HERO_SCALE } from './PlayScene';
+import { PlayScene } from './PlayScene';
+import { attractMeadow } from './demo';
+import { COIN_THEME } from './theme';
 
 const P = 'platformer/png/';
 
@@ -38,23 +40,18 @@ launch({
     loadAudio(l, 'low', J + 'general-sounds/alarms/low-health-alarms/sfx-lowhealth-alarmloop5');
     loadAudio(l, 'level', J + 'general-sounds/fanfares/sfx-sounds-fanfare3');
   },
-  menuDecor(scene) {
-    const { width, height } = scene.scale;
-    scene.add.image(width / 2, height / 2, 'cc-bg').setDisplaySize(height, height).setAlpha(0.35);
-    for (let i = 0; i < 6; i++) scene.add.image(48 + i * 125, height - 30, 'cc-grass').setScale(0.75).setAlpha(0.6);
-    const items = ['cc-coin-gold', 'cc-gem-blue', 'cc-coin-silver', 'cc-gem-red', 'cc-coin-gold', 'cc-bomb'];
-    items.forEach((k, i) => {
-      const img = scene.add.image(70 + i * 116, height * 0.08 + (i % 2) * 50, k).setScale(0.6);
-      scene.tweens.add({ targets: img, y: img.y + 24, duration: 700 + i * 90, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    });
-    const a = scene.add.image(width * 0.18, height - 110, 'cc-hero-walk1').setOrigin(0.5, CHARACTER_FRAME.originY).setScale(HERO_SCALE * 0.97);
-    scene.tweens.add({ targets: a, x: width * 0.82, duration: 2600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut', onYoyo: () => a.setFlipX(true), onRepeat: () => a.setFlipX(false) });
-    let f = 0;
-    scene.time.addEvent({ delay: 140, loop: true, callback: () => a.setTexture(++f % 2 ? 'cc-hero-walk2' : 'cc-hero-walk1') });
-  },
+  // the live backdrop: a bot runs the player's character under the real rain behind the menu (demo.ts)
+  menuDecor: attractMeadow,
+  // a treasure picnic: a gold-coin PLAY, meadow-ground buttons, a wicker frame, the picnic cloth (theme.ts)
+  menuTheme: COIN_THEME,
+  // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
+  keyHelp: [
+    { keys: ['Left Right', 'A D'], label: 'kh_run' },
+    { keys: ['Esc', 'P'], label: 'kh_pause' },
+  ],
   scenes: [PlayScene],
   strings: {
-    tr: { magnet: 'MIKNATIS!', life: '+1 CAN', boom: 'BUM!', stickHint: 'Joystick ile koş', keysHint: '< Ok tuşları >', bombs: 'BOMBA YAĞMURU!' },
-    en: { magnet: 'MAGNET!', life: '+1 LIFE', boom: 'BOOM!', stickHint: 'Run with the joystick', keysHint: '< Arrow keys >', bombs: 'BOMB RAIN!' },
+    tr: { magnet: 'MIKNATIS!', life: '+1 CAN', boom: 'BUM!', stickHint: 'Joystick ile koş', kh_run: 'Sağa sola koş', bombs: 'BOMBA YAĞMURU!' },
+    en: { magnet: 'MAGNET!', life: '+1 LIFE', boom: 'BOOM!', stickHint: 'Run with the joystick', kh_run: 'Run left and right', bombs: 'BOMB RAIN!' },
   },
 });

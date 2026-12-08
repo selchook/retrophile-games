@@ -1,7 +1,8 @@
 import { launch, kenney, loadAudio, type GameMeta } from '@core';
 import meta from './game.json';
 import { PlayScene } from './PlayScene';
-import { menuScene } from './menu';
+import { blasterDemo } from './demo';
+import { BLASTER_THEME } from './theme';
 
 const SS = 'space-shooter/png/';
 
@@ -46,12 +47,16 @@ launch({
     loadAudio(l, 'die', J + 'explosions/medium-length/sfx-exp-medium3');
     loadAudio(l, 'wave', J + 'general-sounds/fanfares/sfx-sounds-fanfare3');
   },
-  menuDecor(scene) {
-    menuScene(scene);
-  },
+  // the attract mode: a bot flies the real game behind the menu (demo.ts)
+  menuDecor: blasterDemo,
+  menuTheme: BLASTER_THEME,
+  keyHelp: [
+    { keys: ['Up Down Left Right', 'W A S D'], label: 'kh_move' },
+    { keys: ['Esc', 'P'], label: 'kh_pause' },
+  ],
   scenes: [PlayScene],
   strings: {
-    tr: { pBolt: 'ÇİFT ATIŞ', pShield: 'KALKAN' },
-    en: { pBolt: 'DOUBLE SHOT', pShield: 'SHIELD' },
+    tr: { pBolt: 'ÇİFT ATIŞ', pShield: 'KALKAN', kh_move: 'Gemiyi uçur (ateş otomatik)' },
+    en: { pBolt: 'DOUBLE SHOT', pShield: 'SHIELD', kh_move: 'Fly the ship (fires by itself)' },
   },
 });

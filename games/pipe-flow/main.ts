@@ -1,6 +1,8 @@
 import { launch, kenney, loadAudio, type GameMeta } from '@core';
 import meta from './game.json';
 import { PlayScene } from './PlayScene';
+import { pipeDemo } from './demo';
+import { PIPE_THEME } from './theme';
 
 const P = 'puzzle2/png/pipes/';
 
@@ -32,32 +34,30 @@ launch({
     loadAudio(l, 'tick', J + 'general-sounds/high-pitched-sounds/sfx-sounds-high1');
     loadAudio(l, 'move', J + 'general-sounds/menu-sounds/sfx-menu-move3');
   },
-  menuDecor(scene) {
-    const { width, height } = scene.scale;
-    const s = 0.5;
-    const row: Array<[string, number]> = [['water-straight', 90], ['water-elbow', 180], ['green-elbow', 0], ['green-straight', 90], ['grey-tee', 90], ['grey-cross', 0]];
-    row.forEach(([k, ang], i) => {
-      const c = scene.add.container(width / 2 - 275 + i * 110, height * 0.085).setScale(s).setAngle(ang);
-      const kind = k.split('-')[1];
-      const off = kind === 'elbow' ? [30, 30] : kind === 'tee' ? [0, 30] : [0, 0];
-      c.add(scene.add.image(off[0], off[1], 'pf-' + k));
-      if (i === 3) scene.tweens.add({ targets: c, angle: ang + 90, duration: 300, yoyo: true, repeat: -1, hold: 900, repeatDelay: 900 });
-    });
-    const big = scene.add.container(width / 2, height * 0.82).setScale(0.6);
-    big.add(scene.add.image(0, 0, 'pf-water-cross'));
-    scene.tweens.add({ targets: big, angle: 360, duration: 6000, repeat: -1 });
-  },
+  // the live backdrop: the real grid solving itself (demo.ts)
+  menuDecor: pipeDemo,
+  menuTheme: PIPE_THEME,
+  // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
+  keyHelp: [
+    { keys: ['Up Down Left Right', 'W A S D'], label: 'kh_move' },
+    { keys: ['Space', 'Z'], label: 'kh_turn' },
+    { keys: ['X'], label: 'kh_back' },
+    { keys: ['F', 'Enter'], label: 'kh_flow' },
+    { keys: ['Esc'], label: 'kh_pause' },
+  ],
   scenes: [PlayScene],
   strings: {
     tr: {
-      flowIn: 'SU GELİYOR: {s}', flowing: 'SU AKIYOR!', openNow: 'SUYU AÇ', connected: 'BAĞLANDI!', leak: 'SIZINTI!',
+      flowIn: 'SU GELİYOR: {s}', flowing: 'SU AKIYOR!', connected: 'BAĞLANDI!', leak: 'SIZINTI!',
       drained: 'TAMAM!', blocked: 'SU TIKANDI!', earlyBonus: 'ERKEN BONUSU', pipes: 'BORU',
       earlyPending: 'GİDERE VARINCA +{n} ERKEN BONUSU', earlyLost: 'ERKEN BONUSU KAÇTI',
+      kh_move: 'Boru seç', kh_turn: 'Saat yönünde çevir', kh_back: 'Ters yöne çevir', kh_flow: 'Suyu hemen aç (bonus)',
     },
     en: {
-      flowIn: 'WATER IN: {s}', flowing: 'WATER FLOWING!', openNow: 'FLOW NOW', connected: 'CONNECTED!', leak: 'LEAK!',
+      flowIn: 'WATER IN: {s}', flowing: 'WATER FLOWING!', connected: 'CONNECTED!', leak: 'LEAK!',
       drained: 'DONE!', blocked: 'WATER BLOCKED!', earlyBonus: 'EARLY BONUS', pipes: 'PIPES',
       earlyPending: 'EARLY BONUS +{n} AT THE DRAIN', earlyLost: 'EARLY BONUS LOST',
+      kh_move: 'Pick a pipe', kh_turn: 'Turn clockwise', kh_back: 'Turn back', kh_flow: 'Open the water now (bonus)',
     },
   },
 });

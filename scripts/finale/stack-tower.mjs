@@ -1,5 +1,5 @@
 // Stack Tower is endless: the only ending is the third complete miss (miss() -> endGame at
-// games/stack-tower/PlayScene.ts:255). A 26-floor tower is built with the game's own drop() (each
+// games/stack-tower/PlayScene.ts:231). A 26-floor tower is built with the game's own drop() (each
 // block let go close over the one below, some perfect, most trimmed), then on the last life the
 // player taps Space while the sliding block is clear of the tower: it misses and falls.
 export default {

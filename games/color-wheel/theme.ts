@@ -1,10 +1,10 @@
 // Color Wheel's menu theme (src/core/menu-theme.ts): Bungee, the wheel at the centre of a storm of
 // dots. Every button is a segment cut from the wheel's band: a flat, bold face in its colour that
 // curves like the ring, a white highlight arc along its outer edge, a heavy dark outline and the
-// colour's symbol at both ends (PLAY is the red circle segment, the rest the blue square one); a
-// press drops it towards the centre. The track is the dark core, the board a slice of the turning
-// rays. Round the screen, dots in the ring's colours ride their faint guide lines in towards the
-// middle, with a little five-colour wheel in each corner; the how-to is written on a dark card
+// colour's symbol at both ends (PLAY is the green diamond segment, the rest the purple plus one); a
+// press drops it towards the centre. The track is the dark core, the board a purple-tinted slice of the
+// turning rays, rimmed purple and lit green along its top. Round the screen, dots in the ring's colours ride their faint guide lines in towards the
+// middle, with a little five-colour wheel in each corner; the how-to is written on a purple-tinted card
 // lit by rays from its top edge, where a ring segment sits, and the emblem is the wheel itself with
 // dots flying in from every side. Everything is painted once on a canvas under the Ayvago intro.
 import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
@@ -12,7 +12,7 @@ import { BUNGEE } from '@core/fonts/bungee';
 import { PALETTE } from './symbols';
 
 const RED = PALETTE[0], BLUE = PALETTE[1], YELLOW = PALETTE[2], GREEN = PALETTE[3], PURPLE = PALETTE[4];
-const DEEP = 0x15112a, CORE = 0x1c1830;
+const DEEP = 0x15112a, CORE = 0x1c1830, CARD = 0x2a1a4e;
 const INK = '#0c0a18';
 const TAU = Math.PI * 2;
 
@@ -110,7 +110,11 @@ const segmentPainter: SkinPainter = (c, kind, w, h, o) => {
     const body = rounded(0, 0, w, h, sunk ? h / 2 : 24);
     c.save();
     c.shadowColor = 'rgba(0,0,0,0.6)'; c.shadowBlur = sunk ? 4 : 16; c.shadowOffsetY = sunk ? 1 : 6;
-    c.fillStyle = rgba(sunk ? 0x0c0a18 : CORE, 0.95); c.fill(body);
+    if (sunk) { c.fillStyle = rgba(0x0c0a18, 0.95); c.fill(body); } else {
+      const g = c.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, rgba(shadeColor(CARD, 0.12), 0.96)); g.addColorStop(1, rgba(shadeColor(CARD, -0.35), 0.96));
+      c.fillStyle = g; c.fill(body);
+    }
     c.restore();
     if (!sunk) {
       // a slice of the turning rays
@@ -123,7 +127,15 @@ const segmentPainter: SkinPainter = (c, kind, w, h, o) => {
       c.restore();
     }
     c.lineWidth = 3; c.strokeStyle = sunk ? 'rgba(255,255,255,0.18)' : 'rgba(0,0,0,0.6)'; c.stroke(body);
-    if (!sunk) { c.lineWidth = 1.5; c.strokeStyle = 'rgba(255,255,255,0.2)'; c.stroke(rounded(3, 3, w - 6, h - 6, 21)); }
+    if (!sunk) {
+      // the card's trim: a purple band inside the outline, lit green along the top like a matched segment
+      c.lineWidth = 3; c.strokeStyle = rgba(PURPLE, 0.75); c.stroke(rounded(3.5, 3.5, w - 7, h - 7, 21));
+      c.save(); c.clip(body);
+      const lit = c.createLinearGradient(0, 0, w, 0);
+      lit.addColorStop(0, rgba(GREEN, 0)); lit.addColorStop(0.5, rgba(GREEN, 0.9)); lit.addColorStop(1, rgba(GREEN, 0));
+      c.fillStyle = lit; c.fillRect(24, 3, w - 48, 4);
+      c.restore();
+    }
     return;
   }
   const col = off ? 0x4a4466 : on ? 0xffffff : o.color;
@@ -170,7 +182,7 @@ const rayCard: NotesPainter = (c, w, h) => {
   const shape = rounded(0, 0, w, h, 24);
   c.save();
   c.shadowColor = 'rgba(0,0,0,0.65)'; c.shadowBlur = 18; c.shadowOffsetY = 6;
-  c.fillStyle = rgba(CORE, 0.8); c.fill(shape);
+  c.fillStyle = rgba(CARD, 0.8); c.fill(shape);
   c.restore();
   c.save(); c.clip(shape);
   for (let i = 0; i < 11; i++) {
@@ -183,7 +195,7 @@ const rayCard: NotesPainter = (c, w, h) => {
   cols.forEach((col, i) => { c.fillStyle = rgba(col); c.fill(rounded(40 + i * segW + 3, h - 10, segW - 6, 6, 3)); });
   c.restore();
   c.lineWidth = 4; c.strokeStyle = 'rgba(0,0,0,0.65)'; c.stroke(shape);
-  c.lineWidth = 2; c.strokeStyle = 'rgba(255,255,255,0.22)'; c.stroke(rounded(4, 4, w - 8, h - 8, 20));
+  c.lineWidth = 2.5; c.strokeStyle = rgba(PURPLE, 0.7); c.stroke(rounded(4, 4, w - 8, h - 8, 20));
   // a segment of the ring on the top edge, its colours meeting there
   const R = 70, cx = w / 2, cy = 52;
   [RED, BLUE, YELLOW].forEach((col, i) => {
@@ -248,7 +260,7 @@ export const WHEEL_THEME: MenuTheme = {
   font: BUNGEE,
   fontScale: 0.92,
   palette: {
-    primary: RED, secondary: BLUE, board: CORE, trim: 0xffd23f,
+    primary: GREEN, secondary: PURPLE, board: CARD, trim: 0xffd23f,
     label: '#ffffff', labelStroke: INK, muted: '#a69fc4', accent: '#ffd23f',
     heading: '#ffd23f', body: '#efeaff', icon: 0xffffff, shade: DEEP,
   },

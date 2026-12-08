@@ -122,7 +122,7 @@ character.
   would shorten the road ahead and change the difficulty.
 - **Menu theme** (`theme.ts`, version 1.1): a synthwave highway at dusk in Racing Sans One. Buttons are
   the road's blocks seen head-on (front face in the colour, the lighter top face, a dark outline, the
-  glint and the colour's symbol at both ends: PLAY is the red circle block, the others the blue square
+  glint and the colour's symbol at both ends: PLAY is the neon pink circle block, the others the cyan diamond
   block); plates and tracks are asphalt with lane lines. The pink and cyan kerb runs round the screen
   with a striped sun in each corner; the how-to is a synthwave grid card with a glowing horizon and a
   sun on its top edge; the emblem is the sun setting over the road with a ball rolling at a row of

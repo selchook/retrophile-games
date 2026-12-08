@@ -1,8 +1,9 @@
 // Color Road's menu theme (src/core/menu-theme.ts): Racing Sans One, a synthwave highway at dusk.
 // Every button is one of the road's blocks seen head-on: a front face in its colour with the
 // lighter top face above it, a dark outline, the white glint and its symbol at both ends (PLAY is
-// the red circle block, the rest the blue square block), a press pushes it into the road. The track
-// is a strip of asphalt with the lane lines, the board a slab of the night road. Round the screen
+// the neon pink circle block, the rest the cyan diamond block), a press pushes it into the road. The track
+// is a strip of asphalt with the lane lines, the board a slab of the night road
+// trimmed with a pink neon edge and the kerb along its foot. Round the screen
 // runs the pink and cyan kerb with a striped sun in each corner; the how-to is written on the
 // synthwave grid running to a glowing horizon, and the emblem is the sun setting over the road
 // with a ball rolling at a row of blocks. Everything is painted once on a canvas under the intro.
@@ -82,7 +83,19 @@ const blockPainter: SkinPainter = (c, kind, w, h, o) => {
       c.fillStyle = g; c.fillRect(0, 0, w, h);
     }
     c.restore();
-    c.lineWidth = 2; c.strokeStyle = sunk ? 'rgba(69,220,242,0.45)' : 'rgba(255,79,163,0.55)'; c.stroke(body);
+    if (sunk) {
+      c.lineWidth = 2; c.strokeStyle = 'rgba(69,220,242,0.45)'; c.stroke(body);
+      return;
+    }
+    // the card's trim: a pink neon edge, a thin cyan line inside it and the kerb along its foot
+    c.save(); c.clip(body);
+    for (let x = 0, i = 0; x < w; x += 34, i++) { c.fillStyle = rgba(i % 2 ? PINK : CYAN, 0.9); c.fillRect(x, h - 9, 34, 9); }
+    c.restore();
+    c.save();
+    c.shadowColor = rgba(PINK, 0.9); c.shadowBlur = 8;
+    c.lineWidth = 2.5; c.strokeStyle = rgba(PINK, 0.85); c.stroke(rounded(1.5, 1.5, w - 3, h - 3, 17));
+    c.restore();
+    c.lineWidth = 1.5; c.strokeStyle = rgba(CYAN, 0.35); c.stroke(rounded(6, 6, w - 12, h - 17, 13));
     return;
   }
   const col = off ? 0x4a4466 : o.color;
@@ -240,7 +253,7 @@ export const ROAD_THEME: MenuTheme = {
   font: RACING_SANS_ONE,
   fontScale: 1.05,
   palette: {
-    primary: RED, secondary: BLUE, board: ASPHALT, trim: 0xffd83a,
+    primary: PINK, secondary: CYAN, board: ASPHALT, trim: 0xffd83a,
     label: '#ffffff', labelStroke: INK, muted: '#b3a6d9', accent: '#ffd83a',
     heading: '#45dcf2', body: '#f1ecff', icon: 0xffffff, shade: NIGHT,
   },

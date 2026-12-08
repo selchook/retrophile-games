@@ -129,7 +129,8 @@ players miss once the fifth colour and the pairs arrive (waves 4–8), giving ro
   ring, dots and background are one view class (`games/color-wheel/wheel.ts`) shared by play and the
   menu backdrop.
 - **Menu theme** (`WHEEL_THEME`, `games/color-wheel/theme.ts`): a prize-wheel arcade look in Bungee:
-  green and purple, buttons drawn as curved segments of a colour ring, a frame of dots on dashed
+  green and purple, buttons drawn as curved segments of a colour ring (PLAY the green segment,
+  the others purple), purple-tinted cards rimmed in purple, a frame of dots on dashed
   guide lines with a small wheel in each corner, a ray-burst notes card, and a logo emblem of a
   segmented wheel with its "x2" multiplier.
 - **Attract mode** (`menuDecor`, `games/color-wheel/demo.ts`): behind the menu a bot plays the real

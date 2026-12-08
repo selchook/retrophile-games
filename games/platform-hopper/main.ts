@@ -1,7 +1,8 @@
 import { launch, kenney, loadAudio, loadSfx, loadCharacter, type GameMeta } from '@core';
 import meta from './game.json';
 import { PlayScene } from './PlayScene';
-import { HERO_SCALE, HERO_ORIGIN_Y } from './hero';
+import { attractLevels } from './demo';
+import { HOPPER_THEME } from './theme';
 
 const P = 'platformer/png/';
 
@@ -44,23 +45,19 @@ launch({
     loadSfx(l, 'win', 'jingles/audio/8-bit_jingles/jingles_nes04');
     loadAudio(l, 'start', J + 'general-sounds/menu-sounds/sfx-menu-select5');
   },
-  menuDecor(scene) {
-    const { width, height } = scene.scale;
-    scene.add.image(0, height, 'bg-grass').setOrigin(0, 1).setScale(1.25).setAlpha(0.9);
-    for (let i = 0; i < 20; i++) scene.add.image(32 + i * 64, height - 32, i === 0 ? 'g-left' : i === 19 ? 'g-right' : 'g-mid').setScale(0.5);
-    const hero = scene.add.image(150, height - 64 - 64, 'pc-stand').setOrigin(0.5, HERO_ORIGIN_Y).setScale(HERO_SCALE);
-    scene.tweens.add({ targets: hero, y: hero.y - 90, duration: 420, yoyo: true, repeat: -1, ease: 'Quad.easeOut', repeatDelay: 500 });
-    scene.add.image(width - 160, height - 96, 'flag-1').setScale(0.5);
-    const slime = scene.add.image(width - 320, height - 96, 'e-slime').setScale(0.5);
-    scene.tweens.add({ targets: slime, x: width - 460, duration: 2000, yoyo: true, repeat: -1, onYoyo: () => slime.setFlipX(true), onRepeat: () => slime.setFlipX(false) });
-    for (let i = 0; i < 3; i++) {
-      const g = scene.add.image(310 + i * 70, height - 200, ['gem-blue', 'gem-green', 'gem-red'][i]).setScale(0.45);
-      scene.tweens.add({ targets: g, y: g.y - 12, duration: 600, yoyo: true, repeat: -1, delay: i * 150, ease: 'Sine.easeInOut' });
-    }
-  },
+  // the attract mode: a bot plays the real levels behind the menu (demo.ts)
+  menuDecor: attractLevels,
+  // a sunny meadow: a gem-gold PLAY, grass-topped ground-block buttons, a grass frame (theme.ts)
+  menuTheme: HOPPER_THEME,
+  // the keyboard controls (desktop): the menu's how-to, the pause strip and the first level's keys
+  keyHelp: [
+    { keys: ['Left Right', 'A D'], label: 'kh_run' },
+    { keys: ['Space', 'Up'], label: 'kh_jump' },
+    { keys: ['Esc', 'P'], label: 'kh_pause' },
+  ],
   scenes: [PlayScene],
   strings: {
-    tr: { gems: 'MÜCEVHER', collectAll: 'Tüm mücevherleri topla, sonra bayrağa koş!', flagUp: 'BAYRAK AÇIK!' },
-    en: { gems: 'GEMS', collectAll: 'Collect every gem, then run to the flag!', flagUp: 'FLAG IS UP!' },
+    tr: { gems: 'MÜCEVHER', collectAll: 'Tüm mücevherleri topla, sonra bayrağa koş!', flagUp: 'BAYRAK AÇIK!', kh_run: 'Koş', kh_jump: 'Zıpla' },
+    en: { gems: 'GEMS', collectAll: 'Collect every gem, then run to the flag!', flagUp: 'FLAG IS UP!', kh_run: 'Run', kh_jump: 'Jump' },
   },
 });

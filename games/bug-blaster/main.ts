@@ -1,6 +1,8 @@
 import { launch, loadAudio, type GameMeta } from '@core';
 import meta from './game.json';
-import { PlayScene, makeTextures, PALETTES } from './PlayScene';
+import { PlayScene } from './PlayScene';
+import { bugDemo } from './demo';
+import { BUG_THEME } from './theme';
 
 const J = 'oga/junkala-sfx/';
 
@@ -30,23 +32,16 @@ launch({
     loadAudio(l, 'oneup', J + 'general-sounds/positive-sounds/sfx-sounds-powerup12');
     loadAudio(l, 'repair', J + 'general-sounds/coins/sfx-coin-single3');
   },
-  menuDecor(scene) {
-    makeTextures(scene);
-    const { width, height } = scene.scale;
-    const pal = PALETTES[0];
-    for (let i = 0; i < 9; i++) {
-      const x = width / 2 + 200 - i * 46, y = height * 0.86 + Math.sin(i * 0.9) * 18;
-      const s = scene.add.image(x, y, i === 0 ? 'head' : 'seg').setTint(pal.seg).setScale(1.1);
-      scene.tweens.add({ targets: s, y: y - 14, duration: 500, yoyo: true, repeat: -1, delay: i * 80, ease: 'Sine.easeInOut' });
-    }
-    for (const [x, y] of [[0.12, 0.08], [0.85, 0.12], [0.3, 0.06], [0.08, 0.78], [0.62, 0.9]]) {
-      scene.add.image(width * x, height * y, 'mush0').setTint(pal.mush).setScale(1.3);
-    }
-    scene.add.image(width * 0.8, height * 0.79, 'spider').setScale(1.3);
-  },
+  // the attract mode: a bot plays the real game behind the menu (demo.ts)
+  menuDecor: bugDemo,
+  menuTheme: BUG_THEME,
+  keyHelp: [
+    { keys: ['Up Down Left Right', 'W A S D'], label: 'kh_move' },
+    { keys: ['Esc', 'P'], label: 'kh_pause' },
+  ],
   scenes: [PlayScene],
   strings: {
-    tr: { oneUp: '+1 CAN', waveN: 'DALGA {n}', repair: 'ONARIM' },
-    en: { oneUp: '1UP!', waveN: 'WAVE {n}', repair: 'REPAIR' },
+    tr: { oneUp: '+1 CAN', waveN: 'DALGA {n}', repair: 'ONARIM', kh_move: 'Nişancıyı yönet (ateş otomatik)' },
+    en: { oneUp: '1UP!', waveN: 'WAVE {n}', repair: 'REPAIR', kh_move: 'Move the wand (fires by itself)' },
   },
 });

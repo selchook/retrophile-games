@@ -11252,8 +11252,8 @@
           "tr": "Ok tuşları ya da WASD daireyi uçurur; ışın için Boşluk, Z ya da Enter'ı basılı tut. Esc ya da P duraklatır."
         },
         "touch": {
-          "en": "Touch the left half of the screen and drag to fly with a floating joystick; hold the A button on the right to beam.",
-          "tr": "Ekranın sol yarısına dokunup sürükleyerek beliren joystick ile uç; ışın için sağdaki A düğmesini basılı tut."
+          "en": "Touch the left half of the screen and drag to fly with a floating joystick; hold the beam button on the right (an arrow into a tray) to beam.",
+          "tr": "Ekranın sol yarısına dokunup sürükleyerek beliren joystick ile uç; hayvanları çekmek için sağdaki ışın düğmesini (tepsiye inen ok) basılı tut."
         }
       },
       "tips": [

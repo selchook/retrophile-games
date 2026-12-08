@@ -37,19 +37,21 @@ beat the best score (metres + coins × 10).
 ## Controls
 
 - **Touch:** hold a finger anywhere (not on a button) to thrust, lift it to fall
-  (`PlayScene.ts:89-91`). No on-screen buttons besides pause.
-- **Keyboard:** hold Space, Z, Enter (the `A` input) or ↑ / W to thrust (`PlayScene.ts:308`).
-  Esc / P pause.
+  (`PlayScene.ts:75-77`). No on-screen buttons besides pause.
+- **Keyboard:** hold Space, Z, Enter (the `A` input) or ↑ / W to thrust (`PlayScene.ts:296`).
+  Esc / P pause. The keys are listed as key caps (`keyHelp`, `main.ts:39-42`) in the menu's HOW TO
+  PLAY card and the pause strip, and along the bottom of the first round on a desktop
+  (`showKeyHelp`, `PlayScene.ts:96`).
 - **Gamepad:** house mapping (A = Space).
 
 ## Rules and mechanics
 
-- **Corridor:** 1280×720, ceiling at y 92, floor at y 636 (`art.ts:6-7`). The hero stays at x 270.
+- **Corridor:** 1280×720, ceiling at y 92, floor at y 636 (`art.ts:6-7`). The hero stays at x 270 (`art.ts:10`).
 - **Physics:** gravity 2100 px/s², thrust 4300 px/s², vertical speed clamped to −620…+900 px/s
-  (`PlayScene.ts:6-9`).
-- **Speed:** `min(1050, 430 + 0.26 × metres)` px/s, 40 px = 1 m (`PlayScene.ts:318`, `10`).
+  (`art.ts:11-14`).
+- **Speed:** `min(1050, 430 + 0.26 × metres)` px/s, 40 px = 1 m (`PlayScene.ts:306`, `art.ts:15`).
 - **Chunks:** the next obstacle comes after a gap of `max(260, 560 - 0.18 × m)` px ±20%
-  (`PlayScene.ts:137-138`). Each chunk is chosen by one roll (`PlayScene.ts:123-131`):
+  (`PlayScene.ts:125-126`). Each chunk is chosen by one roll (`PlayScene.ts:111-119`):
   - below 60 m, or 28% of the time: a coin pattern (7 shapes: lines, blocks, diamond, heart, V);
   - from 450 m, a further 17%: a spinning zapper, length `min(340, 200 + 0.05 m)`, turning at
     `min(150, 60 + 0.03 m)` °/s;
@@ -57,27 +59,27 @@ beat the best score (metres + coins × 10).
     `max(170, 260 - 0.03 m)` px and three coins in it;
   - otherwise a single zapper, vertical, flat or diagonal, length `min(380, 170 + 0.09 m)` ±15%,
     with a row of six coins around it 55% of the time.
-- **Zapper hit:** the hero's centre within 34 px of the beam between the orbs (`PlayScene.ts:395`).
-- **Missiles:** from 120 m (`PlayScene.ts:369`). A warning icon on the right edge follows the hero's
+- **Zapper hit:** the hero's centre within 34 px of the beam between the orbs (`PlayScene.ts:380`).
+- **Missiles:** from 120 m (`PlayScene.ts:357`). A warning icon on the right edge follows the hero's
   height for 1.1 s, locks, flashes fast for 0.45 s, then a missile flies in at speed + 760 px/s
-  along the locked line (`PlayScene.ts:211-230`, `425-437`). One missile per salvo, 1–2 from 800 m,
+  along the locked line (`PlayScene.ts:199-219`, `411-422`). One missile per salvo, 1–2 from 800 m,
   1–3 from 1600 m (each extra one 0.35 s later and 120 px apart). The first salvo comes 9 s after
-  120 m; after that every `max(2.4, 8 - 0.003 m)` s × 0.8–1.25 (`PlayScene.ts:219`).
+  120 m; after that every `max(2.4, 8 - 0.003 m)` s × 0.8–1.25 (`PlayScene.ts:207`).
 - **Shield:** a blue gem, 6% chance per chunk from 150 m while no shield is held
-  (`PlayScene.ts:133-136`). It absorbs one hit and leaves 1.4 s of invulnerability (`PlayScene.ts:236-244`).
+  (`PlayScene.ts:121-124`). It absorbs one hit and leaves 1.4 s of invulnerability (`PlayScene.ts:224-232`).
 - **Crash:** without a shield the hero is flung up (−520 px/s), spins and bounces while the corridor
-  slows to a stop, then the round ends (`PlayScene.ts:246-266`, `310-316`).
+  slows to a stop, then the round ends (`PlayScene.ts:234-254`, `298-304`).
 
 ## How a round ends
 
 - **Loss:** a zapper or missile hit without a shield. After 1.8 s of crash animation (or 0.9 s once
   the hero lies still on the floor) the round ends with the title "CRASHED!" / "ÇARPTIN!", no `win`
-  flag (`games/jetpack-rush/PlayScene.ts:315`).
+  flag (`games/jetpack-rush/PlayScene.ts:303`).
 - **Win:** none. This is the only `endGame` call; the run is endless.
 - **Other:** quitting from the pause menu.
-- **Ads:** `ads: { continue }` is enabled (`main.ts:13`). One rewarded continue per run: the hero gets
+- **Ads:** `ads: { continue }` is enabled (`main.ts:14`). One rewarded continue per run: the hero gets
   up with 3 s of invulnerability, zappers just ahead, missiles and warnings are cleared and the next
-  salvo waits at least 5 s (`PlayScene.ts:273-293`). No score doubling.
+  salvo waits at least 5 s (`PlayScene.ts:261-281`). No score doubling.
 
 ## Progression and difficulty
 
@@ -89,7 +91,7 @@ saved progress besides the best score.
 
 ## Scoring and records
 
-`score = floor(metres) + 10 × coins`, set every frame while alive (`PlayScene.ts:459`). The HUD shows
+`score = floor(metres) + 10 × coins`, set every frame while alive (`PlayScene.ts:444`). The HUD shows
 metres in the centre and COINS on the right. The final score is sent in GHA_END and kept as the best;
 higher is better.
 
@@ -99,7 +101,7 @@ Solo only.
 
 ## Content
 
-One generated corridor; seven handcrafted coin patterns (`PlayScene.ts:23-31`). All obstacles are
+One generated corridor; seven handcrafted coin patterns (`art.ts:19-27`). All obstacles are
 procedurally placed.
 
 ## Session length
@@ -111,11 +113,27 @@ gates, spinners and double missiles arrive.
 ## Presentation
 
 2D, modern style (genres arcade / action), landscape. The hero is the player's platform character
-(`loadCharacter`, poses walk1/walk2/jump/fall/hit, `main.ts:17`) with a code-drawn jetpack; lab wall,
+(`loadCharacter`, poses walk1/walk2/jump/fall/hit, `main.ts:18`) with a code-drawn jetpack; lab wall,
 floor, orbs, missiles and the warning icon are generated textures (`art.ts`); coins and the gem are
 Kenney platformer items. Flame and missile-trail particles, jittering lightning beams, flashes,
 shake and milestone banners. Sounds from Junkala SFX (engine loop that follows the thrust, alarms,
 explosions, coins) and a Kenney tick. Core music.
+
+**Menu (1.1).** A themed menu (`theme.ts`, `main.ts:37`): the lab corridor in Russo One. PLAY is
+a hazard-yellow blast-door plate with warning stripes at both ends, the other buttons are the
+corridor's riveted steel wall panels, hover and the chosen segment glow in the shield's cyan; hazard
+tape runs round the screen with a zapper orb in each corner, the how-to sits on the wall's green lab
+monitor and the logo's emblem is the jetpack with its flames under a zapper beam. The pause and
+result screens wear the same monitor card and plates. Behind the menu runs an attract mode
+(`demo.ts`, `main.ts:35`): a bot flies the player's character down the real corridor from 700 m
+(the Play scene's textures, chunks, speed formula, missile salvos and hit tests, from `art.ts`),
+choosing every 70 ms the hold pattern that keeps furthest from the beams and missiles over the
+next second. It plays no sound, never touches the score, the best or the platform, restarts at
+700 m after a crash and stops with the menu. The corridor art, the beam drawing, the hit test and
+the flight constants live in `art.ts`, shared by both.
+
+**Orientation.** Landscape only: the corridor's height, the climb and fall speeds, the gate gaps and
+the missile warning time are tuned for the 1280×720 frame; a tall frame would change every reach.
 
 ## Open questions and issues
 

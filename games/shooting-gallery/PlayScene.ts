@@ -1,50 +1,17 @@
 import Phaser from 'phaser';
-import { ArcadeScene, Controls, burst, shake, flash, popup, t, txt, rng } from '@core';
+import { ArcadeScene, Controls, burst, shake, flash, popup, t, txt, rng, hudChip, showKeyHelp, type HudChip } from '@core';
+import { Stall, W, H, COUNTER, type Item } from './stall';
 
-const W = 1280, H = 720;
-const COUNTER = 640;          // top of the wooden counter (tap = reload)
 const MAX_AMMO = 6;
 const ROUND_TIME = 30;
-const TOP_ROUND = 8;          // rows (and the bullseye share) stop speeding up here: x1.98
-
-type Kind = { key: string; pts: number; scale: number; gold?: boolean; duck: boolean };
-const DUCKS: Kind[] = [
-  { key: 'duck_brown', pts: 10, scale: 0.95, duck: true },
-  { key: 'duck_white', pts: 15, scale: 0.9, duck: true },
-  { key: 'duck_yellow', pts: 20, scale: 0.85, duck: true },
-  { key: 'duck_target_brown', pts: 30, scale: 0.85, duck: true },
-  { key: 'duck_target_white', pts: 30, scale: 0.85, duck: true },
-];
-const GOLD: Kind = { key: 'duck_target_yellow', pts: 25, scale: 0.85, gold: true, duck: true };
-const TARGETS: Kind[] = [
-  { key: 'target_red1', pts: 20, scale: 0.7, duck: false },
-  { key: 'target_red2', pts: 25, scale: 0.62, duck: false },
-  { key: 'target_red3', pts: 30, scale: 0.55, duck: false },
-];
-const BULLSEYE: Kind = { key: 'target_colored', pts: 60, scale: 0.42, duck: false };
-
-interface Row { top: number; dir: number; speed: number; gap: number; dist: number; water: boolean; targets: boolean; depth: number; }
-interface Item {
-  c: Phaser.GameObjects.Container;
-  img: Phaser.GameObjects.Image;
-  kind: Kind;
-  row: Row;
-  hit: boolean;
-  extra: number;    // extra speed factor (bullseye runs faster)
-  hide: number;     // pop-down timer (later rounds)
-  dip: number;      // current pop-down offset
-  t: number;
-}
 
 export class PlayScene extends ArcadeScene {
   private controls!: Controls;
-  private rows: Row[] = [];
-  private items: Item[] = [];
+  private stall!: Stall;
   private cross!: Phaser.GameObjects.Image;
   private rifle!: Phaser.GameObjects.Image;
   private ammoIcons: Phaser.GameObjects.Image[] = [];
-  private reloadText!: Phaser.GameObjects.Text;
-  private waters: Phaser.GameObjects.TileSprite[] = [];
+  private ammoChip!: HudChip;
   private ammo = MAX_AMMO;
   private reloading = 0;
   private round = 1;
@@ -59,46 +26,21 @@ export class PlayScene extends ArcadeScene {
   private keyR?: Phaser.Input.Keyboard.Key;
 
   createGame(): void {
-    this.items = []; this.ammoIcons = []; this.waters = [];
+    this.ammoIcons = [];
     this.ammo = MAX_AMMO; this.reloading = 0; this.round = 1; this.roundScore = 0;
     this.quota = this.quotaFor(1); this.timeLeft = ROUND_TIME; this.running = false;
     this.streak = 0; this.shots = 0; this.hits = 0; this.lastTick = 0;
 
-    // --- stall scenery (back to front)
-    this.add.tileSprite(0, 0, W, H, 'bg_blue').setOrigin(0).setTileScale(1);
-    for (let i = 0; i < 5; i++) {
-      const cl = this.add.image(rng.int(0, W), rng.int(110, 190), rng.pick(['cloud1', 'cloud2'])).setAlpha(0.95);
-      this.tweens.add({ targets: cl, x: cl.x + 120, duration: rng.int(9000, 15000), yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    }
-    for (const x of [150, 420, 880, 1130]) this.add.image(x, 340, rng.pick(['tree_oak', 'tree_pine'])).setOrigin(0.5, 1).setScale(0.8).setDepth(1);
-    this.rows = [
-      { top: 300, dir: 1, speed: 110, gap: 250, dist: 9999, water: false, targets: true, depth: 10 },
-      { top: 450, dir: -1, speed: 150, gap: 230, dist: 9999, water: false, targets: false, depth: 20 },
-      { top: 590, dir: 1, speed: 190, gap: 220, dist: 9999, water: true, targets: false, depth: 30 },
-    ];
-    this.add.tileSprite(0, 300, W, 200, 'grass1').setOrigin(0).setDepth(15);
-    this.add.tileSprite(0, 450, W, 216, 'grass2').setOrigin(0).setDepth(25);
-    this.waters.push(this.add.tileSprite(0, 580, W, 224, 'water2').setOrigin(0).setDepth(33).setTileScale(1));
-    this.waters.push(this.add.tileSprite(0, 600, W, 224, 'water1').setOrigin(0).setDepth(35));
-    // counter, curtains
-    this.add.tileSprite(0, COUNTER, W, H - COUNTER, 'bg_wood').setOrigin(0).setDepth(40);
-    this.add.rectangle(0, COUNTER, W, 8, 0x5a3418).setOrigin(0).setDepth(41);
-    this.add.image(0, 0, 'curtain').setOrigin(0.25, 0).setDepth(45).setScale(1, 1.55);
-    this.add.image(W, 0, 'curtain').setOrigin(0.25, 0).setFlipX(true).setDepth(45).setScale(1, 1.55).setOrigin(0.75, 0);
-    this.add.tileSprite(0, 0, W, 80, 'curtain_straight').setOrigin(0).setDepth(46);
-    for (let x = 160; x < W; x += 320) this.add.image(x, 70, 'curtain_top').setOrigin(0.5, 0).setScale(0.8).setDepth(46);
-
-    // pre-fill rows so the stall isn't empty at the start
-    for (const r of this.rows) {
-      for (let x = r.dir > 0 ? W - 100 : 100; x > -100 && x < W + 100; x -= r.dir * (r.gap + rng.int(-40, 60))) this.spawn(r, x);
-      r.dist = 0;
-    }
+    // --- the stall and its three rows (stall.ts, shared with the menu's attract-mode demo),
+    // pre-filled so it isn't empty at the start
+    this.stall = new Stall(this);
+    this.stall.round = this.round;
+    this.stall.prefill();
 
     // --- HUD on the counter
-    for (let i = 0; i < MAX_AMMO; i++) {
-      this.ammoIcons.push(this.add.image(46 + i * 30, 680, 'icon_bullet_gold_long').setDepth(50));
-    }
-    this.reloadText = txt(this, 330, 680, t('reload'), { title: true, size: 20, color: '#ffd23f' }).setDepth(50);
+    // the magazine in a chip on the counter: RELOAD and a gold or empty shell per round
+    for (let i = 0; i < MAX_AMMO; i++) this.ammoIcons.push(this.add.image(0, 0, 'icon_bullet_gold_long').setScale(0.72));
+    this.ammoChip = hudChip(this, 24, 680, { text: t('reload'), color: '#ffd23f', items: this.ammoIcons, depth: 50 });
     this.rifle = this.add.image(W / 2, H + 130, 'rifle').setOrigin(0.5, 0.9).setDepth(55).setScale(0.9);
     this.cross = this.add.image(W / 2, 360, 'crosshair_red_large').setDepth(60).setScale(1.3);
 
@@ -117,6 +59,7 @@ export class PlayScene extends ArcadeScene {
 
     this.updateHud();
     this.countdown();
+    showKeyHelp(this);
   }
 
   private quotaFor(r: number): number {
@@ -141,28 +84,7 @@ export class PlayScene extends ArcadeScene {
     this.hud.setCenter(`${t('round')} ${this.round}  ${t('time')} ${s}`);
     this.hud.setRight(`${this.roundScore}/${this.quota}`);
     this.ammoIcons.forEach((ic, i) => ic.setTexture(i < this.ammo ? 'icon_bullet_gold_long' : 'icon_bullet_empty_long'));
-    this.reloadText.setColor(this.ammo === 0 ? '#ec3013' : '#ffd23f');
-  }
-
-  private pickKind(row: Row): Kind {
-    if (row.targets) {
-      if (this.round >= 2 && rng.chance(0.12 + Math.min(this.round, TOP_ROUND) * 0.02)) return BULLSEYE;
-      return rng.pick(TARGETS);
-    }
-    if (rng.chance(0.07)) return GOLD;
-    return rng.pick(DUCKS);
-  }
-
-  private spawn(row: Row, x: number): void {
-    const kind = this.pickKind(row);
-    const c = this.add.container(x, row.top).setDepth(row.depth);
-    const stickY = row.water ? -20 : -70;
-    const stick = this.add.image(0, stickY, this.round >= 3 && rng.chance(0.4) ? 'stick_metal' : 'stick_wood').setOrigin(0.5, 0);
-    const img = this.add.image(0, stickY - (kind.duck ? 40 : 46) * kind.scale, kind.key).setScale(kind.scale);
-    if (kind.duck && row.dir < 0) img.setFlipX(true);
-    if (row.water) stick.setVisible(false);
-    c.add([stick, img]);
-    this.items.push({ c, img, kind, row, hit: false, extra: kind === BULLSEYE ? 1.6 : 1, hide: rng.int(20, 60) / 10, dip: 0, t: rng.int(0, 100) / 10 });
+    this.ammoChip.setTextColor(this.ammo === 0 ? '#ec3013' : '#ffd23f');
   }
 
   private startReload(): void {
@@ -188,17 +110,8 @@ export class PlayScene extends ArcadeScene {
     this.tweens.add({ targets: this.cross, scale: 1.7, duration: 60, yoyo: true });
     shake(this, 0.003, 60);
     const x = this.cross.x, y = this.cross.y;
-    // front rows first (water > middle > back)
-    const order = [...this.items].filter((i) => !i.hit).sort((a, b) => b.row.depth - a.row.depth);
-    let target: Item | null = null;
-    for (const it of order) {
-      const wx = it.c.x + it.img.x, wy = it.c.y + it.img.y;
-      const r = it.img.displayWidth * 0.46;
-      // targets hidden behind the grass/water can't be hit
-      if (wy > it.row.top + 10) continue;
-      if (Phaser.Math.Distance.Between(x, y, wx, wy) < r && y < (it.row.water ? it.row.top + 30 : it.row.top)) { target = it; break; }
-    }
-    // blocked by grass/water in front?
+    // front rows first (water > middle > back); nothing is hit through the grass or water
+    const target = this.stall.hitTest(x, y);
     if (target) this.hitItem(target, x, y);
     else {
       this.streak = 0;
@@ -212,7 +125,6 @@ export class PlayScene extends ArcadeScene {
   }
 
   private hitItem(it: Item, x: number, y: number): void {
-    it.hit = true;
     this.hits++;
     this.streak++;
     const mult = Math.min(4, 1 + Math.floor(this.streak / 4));
@@ -224,20 +136,14 @@ export class PlayScene extends ArcadeScene {
     this.sfxAt(it.kind.duck ? rng.pick(['quack', 'quack2']) : rng.pick(['ding', 'ding2']), x, { volume: it.kind.duck ? 0.5 : 0.35 });
     if (multUp) this.time.delayedCall(90, () => this.sfx('combo', { volume: 0.5, rate: 0.9 + mult * 0.08 }));
     burst(this, x, y, it.kind.duck ? [0xffd23f, 0xffffff, 0x8b5a2b] : [0xec3013, 0xffffff], 18, 260);
-    const hole = this.add.image(x - it.c.x, y - it.c.y, 'shot_brown_small');
-    it.c.add(hole);
     if (it.kind.gold) {
       this.timeLeft += 3;
       this.sfxAt('bonus', x, { volume: 0.6 });
       flash(this, 0xffd23f, 120);
       popup(this, x, y - 90, '+3s', '#5dff7a', 30);
     }
-    // flip to the back side, then drop behind the scenery
-    this.tweens.add({
-      targets: it.img, scaleX: 0, duration: 90, yoyo: true,
-      onYoyo: () => { it.img.setTexture(it.kind.duck ? 'duck_back' : 'target_back'); hole.setVisible(false); },
-    });
-    this.tweens.add({ targets: it.c, y: it.c.y + 230, delay: 260, duration: 320, ease: 'Back.easeIn', onComplete: () => it.c.destroy() });
+    // a bullet hole, then it flips to the back side and drops behind the scenery
+    this.stall.knockDown(it, x, y);
     if (this.roundScore >= this.quota && this.roundScore - pts < this.quota) {
       popup(this, W / 2, 250, t('roundClear'), '#5dff7a', 30);
       this.sfx('quota', { volume: 0.55 });
@@ -293,31 +199,9 @@ export class PlayScene extends ArcadeScene {
       if (this.reloading <= 0) { this.reloading = 0; this.ammo = MAX_AMMO; this.sfx('reloaded', { volume: 0.5 }); this.updateHud(); }
     }
 
-    // water waves
-    this.waters[0].tilePositionX += 30 * dt;
-    this.waters[1].tilePositionX -= 45 * dt;
-
-    // rows
-    const mult = 1 + (Math.min(this.round, TOP_ROUND) - 1) * 0.14;
-    for (const r of this.rows) {
-      const step = r.speed * mult * dt;
-      r.dist += step;
-      if (r.dist >= r.gap) { r.dist = -rng.int(0, 80); this.spawn(r, r.dir > 0 ? -90 : W + 90); }
-    }
-    for (const it of this.items) {
-      if (!it.c.active) continue;
-      it.t += dt;
-      if (!it.hit) it.c.x += it.row.dir * it.row.speed * mult * it.extra * dt;
-      if (it.row.water) it.img.y = -38 * it.kind.scale + Math.sin(it.t * 4) * 6;
-      if (it.kind.duck && !it.row.water && !it.hit) it.img.setAngle(Math.sin(it.t * 6) * 5);
-      // later rounds: back-row targets pop down behind the grass
-      if (this.round >= 3 && it.row.targets && !it.hit) {
-        it.hide -= dt;
-        if (it.hide <= 0) { it.hide = rng.int(25, 50) / 10; this.tweens.add({ targets: it.c, y: it.row.top + 150, duration: 220, yoyo: true, hold: 700 }); }
-      }
-      if ((it.row.dir > 0 && it.c.x > W + 120) || (it.row.dir < 0 && it.c.x < -120)) it.c.destroy();
-    }
-    this.items = this.items.filter((i) => i.c.active);
+    // the water and the rows at this round's pace (stall.ts)
+    this.stall.round = this.round;
+    this.stall.step(dt);
 
     // round clock
     if (this.running) {

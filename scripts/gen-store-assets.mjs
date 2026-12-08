@@ -1474,9 +1474,52 @@ const CARD = {
       p.interval = 1000 / 5;
     }`,
   },
-  // mid-run with coins in the air (the runner often falls soon after, so the frame is not "live")
-  'pixel-runner': { pick: 2 },
-  'rope-swing': { pick: 2 },
+  // Pixel Runner's cards show a run well under way: the stage moves it to 900 m with a few dozen
+  // coins, turns hurts off (a fall drops the runner back on the next ledge through the game's own
+  // respawn()) and keeps it jumping and double-jumping through its own press() / release(), so the
+  // runner flies high over the course, clear of the card's logo.
+  'pixel-runner': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      await wait(1200);
+      p.meters = 900; p.nextMilestone = 1000; p.coinCount = 37; p.setScore(1830); p.updateHud();
+      p.hurt = (fell) => { if (fell) p.respawn(false); };
+      p.events.on('preupdate', () => {
+        if (p.grounded) { p.release(); p.press(); }
+        else if (p.vy > 0 && p.jumps < 2 && p.py > 400) { p.release(); p.press(); }
+      });
+      await wait(1500);
+    }`,
+  },
+  // Rope Swing's card shows a swing: some 620 m into a run, a stand-in for the player holds the
+  // rope over each pit and spike bed and lets go past the hook (a fall puts the hero back on the
+  // next ledge), so the captures catch the hero on the rope.
+  'rope-swing': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      for (let i = 0; i < 50 && !p.started; i++) await wait(100);
+      p.die = () => {};
+      p.startX = p.px - 620 * 50; p.coinCount = 14;
+      const bad = (x) => {
+        const g = p.grounds.find((o) => x >= o.x && x <= o.x + o.w);
+        return !g || (g.spikeB > g.spikeA && x > g.spikeA - 40 && x < g.spikeB + 40);
+      };
+      p.inputHeld = () => {
+        if (p.attached) return p.px < p.ax + 50;
+        if (p.grounded) return bad(p.px + 90) || bad(p.px + 170);
+        return p.vy > 200 && bad(p.px + 40);
+      };
+      p.events.on('preupdate', () => {
+        if (p.py > 640 && !p.attached) {
+          const g = p.grounds.find((o) => o.x > p.px - 40 && o.w > 200);
+          if (g) { p.px = g.x + 40; p.py = g.top - 46; p.vy = 0; p.grounded = true; }
+        }
+      });
+      await wait(400);
+    }`,
+  },
   // Simon Says' cards show a long round being answered instead of round 1: the stage lets the game
   // play a round-7 sequence through its own playSequence, then presses three right notes through its
   // own input, lights the fourth pad and holds that moment (the answer ring part drained).
@@ -1851,6 +1894,119 @@ const CARD = {
       p.placeBonus();
       p.drawSnake(); p.updatePanels();
       await wait(400);
+    }`,
+  },
+  // Platform Hopper's cards show the last level in play instead of level 1's empty opening: the stage
+  // loads level 10 (the gauntlet: bee, saw, slime, fly, spikes and lava) through the game's own
+  // loadLevel(), takes its first gem through collectGem() and keeps the hero hopping on the middle
+  // platform, clear of the card's logo; deaths are switched off for the capture.
+  'platform-hopper': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      p.die = () => {};
+      p.level = 9; p.setScore(11840); p.loadLevel();
+      for (let i = 0; i < 50 && p.state !== 'play'; i++) await wait(100);
+      p.collectGem(p.gems[0]);
+      const pb = p.player.body;
+      pb.reset(860, 380);
+      p.events.on('preupdate', () => {
+        if (pb.blocked.down) pb.setVelocityY(-800);
+        pb.setVelocityX(Math.max(-200, Math.min(200, (860 - p.player.x) * 2)));
+        p.player.setFlipX(pb.velocity.x < 0);
+      });
+      await wait(600);
+    }`,
+  },
+  // Jetpack Rush's cards show the corridor at speed: past the opening hint the stage moves the run to
+  // 920 m, strings zappers (one spinning) and a coin pattern ahead through the game's own addZap() and
+  // spawnCoins(), queues a missile warning and keeps the hero hovering in the upper half by toggling
+  // the thrust, clear of the card's logo; hits are switched off for the capture.
+  'jetpack-rush': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      await wait(3700);
+      p.hit = () => {};
+      p.dist = 920 * 40; p.coins = 41; p.updateHud();
+      p.addZap(640, 250, 280, Math.PI / 4);
+      p.addZap(1060, 440, 300, 0.6, 1.4);
+      p.spawnCoins(780, 470);
+      p.queueMissiles();
+      p.events.on('preupdate', () => { p.pointerHeld = p.hy > 280; });
+      await wait(400);
+    }`,
+  },
+  // UFO Abduction: the default run left the saucer at the top with the beam off, so the stage
+  // brings it down over an animal in the middle of the field and holds the beam (the Space key of
+  // the game's own controls) while the frames are taken, the hazards held back so the saucer is not
+  // knocked out of it: the beam and the animals lifting in it.
+  'ufo-abduction': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      await wait(2300);
+      const a = p.animals.filter((a) => a.mode === 'walk' && a.img.x > 160 && a.img.x < 560).sort((x, y) => y.kind.pts - x.kind.pts)[0] ?? p.animals[0];
+      p.ufo.setPosition(a.img.x, 600); p.vx = 0; p.vy = 0;
+      a.vx *= 0.3;
+      p.missileCd = 99; p.planeCd = 99;
+      p.controls.keys.space.isDown = true;
+      setTimeout(() => { p.controls.keys.space.isDown = false; }, 6000);
+    }`,
+    pick: 1,
+  },
+  // City Defender: the random clicks of the default run blew up empty sky (no trails, score 0), so
+  // the stage sends a wave-6 salvo down and, while the frames are taken, keeps a few more warheads
+  // coming and fires an interceptor ahead of the lowest one every 0.4 s: the frames show the red
+  // trails, the fireballs and the chains they set off.
+  'shooting-gallery': {
+    // a round under way with shots landing: on the game's own clock (software WebGL runs it slower
+    // than the page's), the crosshair snaps to a duck or target clear of the card's logo and
+    // fires every 500 ms while the rows are well stocked
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      await wait(2600);
+      p.time.addEvent({ delay: 500, repeat: 40, callback: () => {
+        if (p.isOver) return;
+        p.ammo = 6; p.reloading = 0;
+        if (p.stall.items.filter((i) => !i.hit).length < 12) return;
+        const all = p.stall.items.filter((i) => !i.hit && i.c.x > 460 && i.c.x < 1100);
+        const it = all[Math.floor(Math.random() * all.length)];
+        if (!it) return;
+        p.cross.setPosition(it.c.x + it.img.x, it.c.y + it.img.y); p.fire();
+      } });
+      await wait(1200);
+    }`,
+  },
+  'city-defender': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      await wait(1700);
+      p.wave = 6; p.updateHud();
+      for (let i = 0; i < 7; i++) p.spawnMissile();
+      await wait(1800);
+      let n = 0;
+      const id = setInterval(() => {
+        if (++n > 14 || p.isOver) { clearInterval(id); return; }
+        if (n % 2) p.spawnMissile();
+        const m = p.missiles.filter((m) => m.y > 300).sort((a, b) => b.y - a.y)[0];
+        if (m) { const x = m.x + m.vx * 0.7, y = m.y + m.vy * 0.7; p.cross.setPosition(x, y); p.launch(x, y); }
+      }, 400);
+    }`,
+    pick: 1,
+  },
+  // Bug Blaster: the default frames caught the WAVE 1 banner with the centipede still on the top
+  // row, so once the banner is gone the stage walks the centipede down into the mushrooms (the
+  // game's own grid clock catches up the skipped ticks) and sends the spider in.
+  'bug-blaster': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      await wait(1700);
+      p.acc += p.stepT * 140;
+      p.spiderCd = 0.3;
     }`,
   },
 };

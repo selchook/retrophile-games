@@ -1,26 +1,28 @@
 import Phaser from 'phaser';
 import { ArcadeScene, Controls, burst, shake, flash, popup, loc, t, txt, rng, StickDir, type Dir4, isLandscape, showKeyHelp } from '@core';
 import {
-  MAZE, COLS, ROWS, TUNNEL_ROW, OUTSIDE, HOUSE_Y, FRUIT_CELL, FRUITS, GHOST_COLORS, DIRS, NONE, type Dir, type Mover,
-  CELL, OX, OY, setLayout, cx, cy, px, makeTextures, drawFloor, drawWalls, drawMuncher, dirIndex, isOpen, stepMover, ghostTarget,
+  MAZE, COLS, ROWS, TUNNEL_ROW, OUTSIDE, HOUSE_Y, FIND_CELL, CREATURE_COLORS, DIRS, NONE, type Dir, type Mover,
+  CELL, OX, OY, setLayout, cx, cy, tex, makeTextures, drawMine, setMineLit, makeChip, makeGlow, makeRobot, drawRobot, drawCreature,
+  type RobotView, isOpen, stepMover, creatureTarget,
 } from './maze';
 
-const FRUIT_PTS = [100, 300, 500, 700, 1000, 2000, 3000, 5000];
+const FIND_PTS = [100, 300, 500, 700, 1000, 2000, 3000, 5000];
+const FINDS = 8;
 const STICK_DIRS: Record<Dir4, Dir> = { up: DIRS[0], left: DIRS[1], down: DIRS[2], right: DIRS[3] };
 
-type GState = 'house' | 'leaving' | 'active' | 'eaten' | 'entering';
-interface Ghost extends Mover {
-  id: number; state: GState; scared: boolean; release: number; homeX: number;
-  body: Phaser.GameObjects.Image; eyes: Phaser.GameObjects.Image;
+type CState = 'house' | 'leaving' | 'active' | 'stunned' | 'entering';
+interface Creature extends Mover {
+  id: number; state: CState; scared: boolean; release: number; homeX: number;
+  sprite: Phaser.GameObjects.Image;
 }
 type Phase = 'ready' | 'play' | 'freeze' | 'dying' | 'clear';
 
 export class PlayScene extends ArcadeScene {
-  private walls!: Phaser.GameObjects.Graphics;
-  private pac!: Phaser.GameObjects.Graphics;
-  private dots = new Map<string, Phaser.GameObjects.Arc>();
-  private pellets = new Map<string, Phaser.GameObjects.Arc>();
-  private ghosts: Ghost[] = [];
+  private mine!: Phaser.GameObjects.Image;
+  private bot!: RobotView;
+  private chips = new Map<string, Phaser.GameObjects.Image>();
+  private glows = new Map<string, Phaser.GameObjects.Image>();
+  private creatures: Creature[] = [];
   private me: Mover = { x: 9, y: 15, dx: 0, dy: 0 };
   private want: Dir = NONE;
   private facing: Dir = { x: -1, y: 0 };
@@ -28,18 +30,18 @@ export class PlayScene extends ArcadeScene {
   private phaseT = 0;
   private level = 1;
   private lives = 3;
-  private totalDots = 0;
-  private eatenDots = 0;
-  private fright = 0;
-  private ghostChain = 0;
+  private totalOre = 0;
+  private eatenOre = 0;
+  private panic = 0;
+  private stunChain = 0;
   private modeIdx = 0;
   private modeT = 0;
   private lifeT = 0;
-  private mouth = 0;
-  private wakaT = 0;
-  private fruit: Phaser.GameObjects.Image | null = null;
-  private fruitT = 0;
-  private fruitsShown = 0;
+  private spin = 0;
+  private chipT = 0;
+  private find: Phaser.GameObjects.Image | null = null;
+  private findT = 0;
+  private findsShown = 0;
   private extraGiven = false;
   private banner!: Phaser.GameObjects.Text;
   private levelIcons: Phaser.GameObjects.Image[] = [];
@@ -49,21 +51,17 @@ export class PlayScene extends ArcadeScene {
   createGame(): void {
     setLayout();
     makeTextures(this);
-    this.textures.get('onebit').setFilter(Phaser.Textures.FilterMode.NEAREST);
-    this.dots = new Map(); this.pellets = new Map(); this.ghosts = []; this.levelIcons = [];
-    this.level = 1; this.lives = 3; this.fright = 0; this.ghostChain = 0; this.extraGiven = false;
-    this.fruit = null; this.fruitT = 0; this.want = NONE; this.mouth = 0; this.wakaT = 0;
+    this.chips = new Map(); this.glows = new Map(); this.creatures = []; this.levelIcons = [];
+    this.level = 1; this.lives = 3; this.panic = 0; this.stunChain = 0; this.extraGiven = false;
+    this.find = null; this.findT = 0; this.want = NONE; this.spin = 0; this.chipT = 0;
 
-    drawFloor(this);
-    this.walls = this.add.graphics();
-    this.drawWalls(0x3a5bff, 0x0b0b40);
-    this.pac = this.add.graphics().setDepth(5);
+    this.mine = drawMine(this);
+    this.bot = makeRobot(this, 5);
     for (let i = 0; i < 4; i++) {
-      const body = this.add.image(0, 0, 'mm-ghost0').setDepth(6).setScale(CELL / 32 * 1.05);
-      const eyes = this.add.image(0, 0, 'mm-eyes1').setDepth(7).setScale(CELL / 32 * 1.05);
-      this.ghosts.push({ id: i, x: 0, y: 0, dx: 0, dy: 0, state: 'house', scared: false, release: 0, homeX: 9, body, eyes });
+      const sprite = this.add.image(0, 0, tex(`cr${i}_0`)).setDepth(6);
+      this.creatures.push({ id: i, x: 0, y: 0, dx: 0, dy: 0, state: 'house', scared: false, release: 0, homeX: 9, sprite });
     }
-    this.banner = txt(this, cx(9), cy(11), '', { title: true, size: 26, color: '#ffd23f' }).setDepth(20);
+    this.banner = txt(this, cx(9), cy(11), '', { title: true, size: 26, color: '#ffc83a' }).setDepth(20).setStroke('#120a06', 8);
 
     this.bindInput();
     this.startLevel(true);
@@ -73,31 +71,29 @@ export class PlayScene extends ArcadeScene {
   // ---------- setup ----------
 
   private startLevel(first: boolean): void {
-    for (const d of this.dots.values()) d.destroy();
-    for (const p of this.pellets.values()) { this.tweens.killTweensOf(p); p.destroy(); }
-    this.dots.clear(); this.pellets.clear();
-    this.totalDots = 0; this.eatenDots = 0; this.fruitsShown = 0;
+    for (const d of this.chips.values()) { this.tweens.killTweensOf(d); d.destroy(); }
+    for (const p of this.glows.values()) { this.tweens.killTweensOf(p); p.destroy(); }
+    this.chips.clear(); this.glows.clear();
+    this.totalOre = 0; this.eatenOre = 0; this.findsShown = 0;
     for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
       const ch = MAZE[r][c];
       if (ch === '.') {
-        const d = this.add.circle(cx(c), cy(r), px(4), 0xffe0b0).setDepth(2);
+        const d = makeChip(this, c, r, 2);
         if (!first) { d.setScale(0); this.tweens.add({ targets: d, scale: 1, duration: 250, delay: (r + c) * 12 }); }
-        this.dots.set(`${c},${r}`, d); this.totalDots++;
+        this.chips.set(`${c},${r}`, d); this.totalOre++;
       } else if (ch === 'o') {
-        const p = this.add.circle(cx(c), cy(r), px(11), 0xffe0b0).setDepth(2);
-        this.tweens.add({ targets: p, scale: 0.6, duration: 260, yoyo: true, repeat: -1 });
-        this.pellets.set(`${c},${r}`, p); this.totalDots++;
+        this.glows.set(`${c},${r}`, makeGlow(this, c, r, 2)); this.totalOre++;
       }
     }
     this.levelIcons.forEach((i) => i.destroy());
     this.levelIcons = [];
-    // the level fruit: a row bottom right in portrait, a column in the right side panel in landscape
+    // the level finds: a row bottom right in portrait, a column in the right side panel in landscape
     const land = isLandscape();
     for (let i = 0; i < Math.min(this.level, 6); i++) {
       const lv = this.level - i;
-      const x = land ? OX + COLS * CELL + (this.scale.width - OX - COLS * CELL) / 2 : 680 - i * 44;
-      const y = land ? OY + ROWS * CELL - 30 - i * 50 : 1236;
-      this.levelIcons.push(this.add.image(x, y, 'onebit', FRUITS[(lv - 1) % FRUITS.length]).setScale(2.2).setDepth(5));
+      const x = land ? OX + COLS * CELL + (this.scale.width - OX - COLS * CELL) / 2 : 676 - i * 54;
+      const y = land ? OY + ROWS * CELL - 30 - i * 54 : 1230;
+      this.levelIcons.push(this.add.image(x, y, tex(`find${(lv - 1) % FINDS}`)).setScale(50 / (CELL * 1.1 + 4)).setDepth(5));
     }
     this.updateHud();
     this.resetActors();
@@ -106,19 +102,19 @@ export class PlayScene extends ArcadeScene {
   private resetActors(): void {
     this.me = { x: 9, y: 15, dx: 0, dy: 0 };
     this.want = NONE; this.facing = { x: -1, y: 0 };
-    this.fright = 0; this.ghostChain = 0; this.modeIdx = 0; this.modeT = 0; this.lifeT = 0;
+    this.panic = 0; this.stunChain = 0; this.modeIdx = 0; this.modeT = 0; this.lifeT = 0;
     const releases = [0, 1, Math.max(1.5, 5 - this.level * 0.5), Math.max(2.5, 9 - this.level)];
     const homes = [9, 8, 9, 10];
-    this.ghosts.forEach((g, i) => {
+    this.creatures.forEach((g, i) => {
       g.state = i === 0 ? 'active' : 'house';
       g.homeX = homes[i];
       g.x = i === 0 ? OUTSIDE.x : homes[i]; g.y = i === 0 ? OUTSIDE.y : HOUSE_Y;
       g.dx = i === 0 ? -1 : 0; g.dy = 0;
       g.scared = false; g.release = releases[i];
-      g.body.setVisible(true).setAlpha(1); g.eyes.setVisible(true);
+      g.sprite.setVisible(true).setAlpha(1);
     });
-    if (this.fruit) { this.fruit.destroy(); this.fruit = null; }
-    this.setPhase('ready', this.level === 1 && this.lives === 3 && this.eatenDots === 0 ? 2.2 : 1.6);
+    if (this.find) { this.tweens.killTweensOf(this.find); this.find.destroy(); this.find = null; }
+    this.setPhase('ready', this.level === 1 && this.lives === 3 && this.eatenOre === 0 ? 2.2 : 1.6);
     this.banner.setText(t('ready')).setVisible(true).setScale(0.3);
     this.tweens.add({ targets: this.banner, scale: 1, duration: 350, ease: 'Back.easeOut' });
     this.sfx('ready', { volume: 0.55, exact: true });
@@ -136,34 +132,13 @@ export class PlayScene extends ArcadeScene {
 
   // ---------- drawing ----------
 
-  private drawWalls(outer: number, inner: number): void {
-    drawWalls(this.walls, outer, inner);
-  }
-
   private drawActors(): void {
-    const g = this.pac;
-    g.clear();
-    if (this.phase !== 'dying' || this.phaseT > 0) {
-      let open = 0.08 + Math.abs(Math.sin(this.mouth)) * 0.62;
-      if (this.phase === 'dying') open = Phaser.Math.Clamp(Math.PI * (1 - this.phaseT / 1.4), 0.1, Math.PI);
-      drawMuncher(g, this.me.x, this.me.y, this.facing, open);
-    }
-    const flashing = this.fright > 0 && this.fright < 2 && Math.floor(this.fright * 6) % 2 === 0;
-    for (const gh of this.ghosts) {
-      const x = cx(gh.x), y = cy(gh.y);
-      const frame = Math.floor(this.elapsed * 8 + gh.id) % 2;
-      gh.body.setPosition(x, y).setTexture(`mm-ghost${frame}`);
-      gh.eyes.setPosition(x, y);
-      if (gh.state === 'eaten' || gh.state === 'entering') {
-        gh.body.setVisible(false);
-        gh.eyes.setTexture(`mm-eyes${dirIndex(gh)}`);
-      } else if (gh.scared) {
-        gh.body.setVisible(true).setTint(flashing ? 0xffffff : 0x2a3bff);
-        gh.eyes.setTexture(flashing ? 'mm-scared2' : 'mm-scared');
-      } else {
-        gh.body.setVisible(true).setTint(GHOST_COLORS[gh.id]);
-        gh.eyes.setTexture(`mm-eyes${dirIndex(gh)}`);
-      }
+    const dying = this.phase === 'dying' ? Phaser.Math.Clamp(1 - this.phaseT / 1.4, 0, 1) : 0;
+    this.bot.body.setVisible(this.phase !== 'dying' || this.phaseT > 0);
+    drawRobot(this.bot, this.me.x, this.me.y, this.facing, this.spin, dying);
+    for (const g of this.creatures) {
+      const look = g.state === 'stunned' || g.state === 'entering' ? 'stunned' : g.scared ? (this.panic < 2 ? 'waking' : 'scared') : 'hunt';
+      drawCreature(g.sprite, g.id, g.x, g.y, g.dx, this.elapsed, look);
     }
   }
 
@@ -177,10 +152,10 @@ export class PlayScene extends ArcadeScene {
     this.controls = new Controls(this, { joystick: true });
     this.stick = new StickDir(this.controls);
     if (this.controls.touchUi) {
-      // under the maze in portrait, in the left side panel in landscape
+      // under the mine in portrait, in the left side panel in landscape
       const land = isLandscape();
       txt(this, land ? OX / 2 : 360, land ? OY + (ROWS * CELL) / 2 : 1040, loc({ tr: 'Ekrana bas ve sürükle: yön ver', en: 'Touch and drag to steer' }),
-        { size: 26, color: '#3a5bff', wrap: land ? OX - 60 : 680 }).setAlpha(0.8);
+        { size: 26, color: '#d8a868', wrap: land ? OX - 60 : 680 }).setAlpha(0.85);
     }
   }
 
@@ -211,7 +186,7 @@ export class PlayScene extends ArcadeScene {
     stepMover(m, dist, choose, door);
   }
 
-  private choosePac = (m: Mover): void => {
+  private chooseRobot = (m: Mover): void => {
     if ((this.want.x || this.want.y) && this.open(m.x + this.want.x, m.y + this.want.y)) {
       if (m.dx !== this.want.x || m.dy !== this.want.y) this.sfx('turn', { volume: 0.12 });
       m.dx = this.want.x; m.dy = this.want.y;
@@ -219,20 +194,20 @@ export class PlayScene extends ArcadeScene {
     if (m.dx || m.dy) this.facing = { x: m.dx, y: m.dy };
   };
 
-  private ghostTarget(g: Ghost): Dir {
+  private creatureTarget(g: Creature): Dir {
     const scatter = this.modeIdx % 2 === 0 && this.modeIdx < 7;
-    return ghostTarget(g.id, g.state === 'eaten', g.x, g.y, this.me, this.facing, this.ghosts[0], scatter, this.dotsLeft());
+    return creatureTarget(g.id, g.state === 'stunned', g.x, g.y, this.me, this.facing, this.creatures[0], scatter, this.oreLeft());
   }
 
-  private chooseGhost = (m: Mover): void => {
-    const g = m as Ghost;
-    if (g.state === 'eaten' && g.x === OUTSIDE.x && g.y === OUTSIDE.y) { g.state = 'entering'; g.dx = 0; g.dy = 0; return; }
+  private chooseCreature = (m: Mover): void => {
+    const g = m as Creature;
+    if (g.state === 'stunned' && g.x === OUTSIDE.x && g.y === OUTSIDE.y) { g.state = 'entering'; g.dx = 0; g.dy = 0; return; }
     const opts = DIRS.filter((d) => !(d.x === -g.dx && d.y === -g.dy && (g.dx || g.dy)) && this.open(g.x + d.x, g.y + d.y));
     if (!opts.length) { g.dx = -g.dx; g.dy = -g.dy; return; }
     let pick: Dir;
     if (g.scared && g.state === 'active') pick = rng.pick(opts);
     else {
-      const tg = this.ghostTarget(g);
+      const tg = this.creatureTarget(g);
       pick = opts[0];
       let best = Infinity;
       for (const d of opts) {
@@ -245,21 +220,21 @@ export class PlayScene extends ArcadeScene {
 
   // ---------- rules ----------
 
-  private dotsLeft(): number {
-    return this.totalDots - this.eatenDots;
+  private oreLeft(): number {
+    return this.totalOre - this.eatenOre;
   }
 
-  private pacSpeed(): number {
-    return Math.min(8.4, 6 + (this.level - 1) * 0.3) + (this.fright > 0 ? 0.4 : 0);
+  private robotSpeed(): number {
+    return Math.min(8.4, 6 + (this.level - 1) * 0.3) + (this.panic > 0 ? 0.4 : 0);
   }
 
-  private ghostSpeed(g: Ghost): number {
-    if (g.state === 'eaten' || g.state === 'entering') return 13;
+  private creatureSpeed(g: Creature): number {
+    if (g.state === 'stunned' || g.state === 'entering') return 13;
     if (g.state === 'house' || g.state === 'leaving') return 3;
     if (g.y === TUNNEL_ROW && (g.x < 4 || g.x > 14)) return 3;
     if (g.scared) return 3.4 + this.level * 0.05;
     let s = Math.min(8.6, 5.5 + (this.level - 1) * 0.38);
-    if (g.id === 0 && this.dotsLeft() < 20) s *= 1.1;
+    if (g.id === 0 && this.oreLeft() < 20) s *= 1.1;
     return s;
   }
 
@@ -268,54 +243,56 @@ export class PlayScene extends ArcadeScene {
   }
 
   private reverseActive(): void {
-    for (const g of this.ghosts) if (g.state === 'active') { g.dx = -g.dx; g.dy = -g.dy; }
+    for (const g of this.creatures) if (g.state === 'active') { g.dx = -g.dx; g.dy = -g.dy; }
   }
 
-  private eatAt(c: number, r: number): void {
+  private collectAt(c: number, r: number): void {
     const key = `${c},${r}`;
-    const d = this.dots.get(key);
+    const d = this.chips.get(key);
     if (d) {
-      d.destroy(); this.dots.delete(key); this.eatenDots++;
+      this.tweens.killTweensOf(d); d.destroy(); this.chips.delete(key); this.eatenOre++;
       this.addScore(10);
-      if (this.wakaT <= 0) { this.sfx(this.eatenDots % 2 ? 'waka2' : 'waka', { volume: 0.3, exact: true }); this.wakaT = 0.09; }
+      if (this.chipT <= 0) { this.sfx('chip', { volume: 0.22 }); this.chipT = 0.09; }
     }
-    const p = this.pellets.get(key);
+    const p = this.glows.get(key);
     if (p) {
-      this.tweens.killTweensOf(p); p.destroy(); this.pellets.delete(key); this.eatenDots++;
+      this.tweens.killTweensOf(p); p.destroy(); this.glows.delete(key); this.eatenOre++;
       this.addScore(50, cx(c), cy(r) - 20);
-      this.sfx('pellet', { volume: 0.65 });
-      flash(this, 0x2a3bff, 120);
-      burst(this, cx(c), cy(r), [0xffe0b0, 0x3a5bff], 18, 220);
-      this.fright = Math.max(1.5, 7 - this.level * 0.7);
-      this.ghostChain = 0;
-      for (const g of this.ghosts) if (g.state !== 'eaten' && g.state !== 'entering') g.scared = true;
+      this.sfx('flare', { volume: 0.65 });
+      flash(this, 0xb8fff4, 140);
+      burst(this, cx(c), cy(r), [0xffffff, 0xb8fff4, 0x3fe0c8], 22, 240);
+      this.panic = Math.max(1.5, 7 - this.level * 0.7);
+      this.stunChain = 0;
+      for (const g of this.creatures) if (g.state !== 'stunned' && g.state !== 'entering') g.scared = true;
       this.reverseActive();
     }
-    if ((d || p) && (this.eatenDots === 50 || this.eatenDots === 120) && !this.fruit && this.fruitsShown < 2) this.spawnFruit();
+    if ((d || p) && (this.eatenOre === 50 || this.eatenOre === 120) && !this.find && this.findsShown < 2) this.spawnFind();
     if (this.extraGiven === false && this.score >= 10000) {
       this.extraGiven = true; this.lives++; this.updateHud();
       this.sfx('life', { volume: 0.75 }); popup(this, cx(9), cy(13), t('extraLife'), '#5dff7a', 26);
     }
-    if ((d || p) && this.dotsLeft() <= 0) this.levelClear();
+    if ((d || p) && this.oreLeft() <= 0) this.levelClear();
   }
 
-  private spawnFruit(): void {
-    this.fruitsShown++;
-    const lv = (this.level - 1) % FRUITS.length;
-    this.fruit = this.add.image(cx(FRUIT_CELL.x), cy(FRUIT_CELL.y), 'onebit', FRUITS[lv]).setScale(0).setDepth(4);
-    this.tweens.add({ targets: this.fruit, scale: 2.3, duration: 300, ease: 'Back.easeOut' });
-    this.fruitT = 9;
+  private spawnFind(): void {
+    this.findsShown++;
+    const lv = (this.level - 1) % FINDS;
+    const f = this.add.image(cx(FIND_CELL.x), cy(FIND_CELL.y), tex(`find${lv}`)).setScale(0).setDepth(4);
+    this.find = f;
+    this.tweens.add({ targets: f, scale: 1, duration: 300, ease: 'Back.easeOut' });
+    this.tweens.add({ targets: f, y: f.y - 4, duration: 500, yoyo: true, repeat: -1, ease: 'Sine.easeInOut', delay: 300 });
+    this.findT = 9;
   }
 
   private levelClear(): void {
     this.setPhase('clear', 2.2);
-    if (this.fruit) { this.fruit.destroy(); this.fruit = null; }
+    if (this.find) { this.tweens.killTweensOf(this.find); this.find.destroy(); this.find = null; }
     this.sfx('clear', { volume: 0.75 });
     this.banner.setText(t('levelClear')).setVisible(true).setScale(0.3);
     this.tweens.add({ targets: this.banner, scale: 1, duration: 350, ease: 'Back.easeOut' });
-    for (const g of this.ghosts) { g.body.setVisible(false); g.eyes.setVisible(false); }
+    for (const g of this.creatures) g.sprite.setVisible(false);
     let n = 0;
-    this.time.addEvent({ delay: 220, repeat: 7, callback: () => this.drawWalls(n++ % 2 ? 0x3a5bff : 0xffffff, 0x0b0b40) });
+    this.time.addEvent({ delay: 220, repeat: 7, callback: () => setMineLit(this.mine, n++ % 2 === 0) });
     this.addScore(this.level * 250, cx(9), cy(9));
   }
 
@@ -324,31 +301,31 @@ export class PlayScene extends ArcadeScene {
     this.sfx('die', { volume: 0.7, exact: true });
     shake(this, 0.015, 300);
     flash(this, 0xec3013, 150);
-    for (const g of this.ghosts) { g.body.setVisible(false); g.eyes.setVisible(false); }
+    for (const g of this.creatures) g.sprite.setVisible(false);
   }
 
   private afterDeath(): void {
-    burst(this, cx(this.me.x), cy(this.me.y), [0xffd23f, 0xffffff], 30, 300);
+    burst(this, cx(this.me.x), cy(this.me.y), [0xf2762e, 0xe4e9f0, 0xffe27a], 30, 300);
     this.lives--;
     this.updateHud();
     if (this.lives <= 0) {
-      this.pac.clear();
+      this.bot.body.setVisible(false); this.bot.lamp.setVisible(false);
       this.endGame();
       return;
     }
     this.resetActors();
   }
 
-  private eatGhost(g: Ghost): void {
-    this.ghostChain++;
-    const pts = 200 * 2 ** Math.min(3, this.ghostChain - 1);
-    g.scared = false; g.state = 'eaten';
-    burst(this, cx(g.x), cy(g.y), [0x2a3bff, 0xffffff, GHOST_COLORS[g.id]], 26, 320);
+  private stunCreature(g: Creature): void {
+    this.stunChain++;
+    const pts = 200 * 2 ** Math.min(3, this.stunChain - 1);
+    g.scared = false; g.state = 'stunned';
+    burst(this, cx(g.x), cy(g.y), [0x8d8f94, 0xffe27a, CREATURE_COLORS[g.id]], 26, 320);
     shake(this, 0.008, 120);
-    this.sfxAt('eatghost', cx(g.x), { volume: 0.65, rate: 1 + (Math.min(4, this.ghostChain) - 1) * 0.12 });
+    this.sfxAt('bonk', cx(g.x), { volume: 0.7, rate: 1 + (Math.min(4, this.stunChain) - 1) * 0.12 });
     this.addScore(pts, cx(g.x), cy(g.y));
     this.setPhase('freeze', 0.45);
-    // snap eyes to the grid so the pathing stays exact
+    // snap the pebble to the grid so the pathing stays exact
     g.x = Math.round(g.x) % COLS; g.y = Math.round(g.y);
     g.dx = 0; g.dy = 0;
   }
@@ -358,7 +335,7 @@ export class PlayScene extends ArcadeScene {
   updateGame(_time: number, delta: number): void {
     this.readStick(delta);
     const dt = delta / 1000;
-    this.wakaT -= dt;
+    this.chipT -= dt;
     if (this.phase !== 'play') {
       this.phaseT -= dt;
       if (this.phase === 'dying') { this.drawActors(); }
@@ -368,7 +345,7 @@ export class PlayScene extends ArcadeScene {
       else if (this.phase === 'dying') { this.afterDeath(); return; }
       else if (this.phase === 'clear') {
         this.level++;
-        this.drawWalls(0x3a5bff, 0x0b0b40);
+        setMineLit(this.mine, false);
         this.banner.setVisible(false);
         this.startLevel(false);
         return;
@@ -376,12 +353,12 @@ export class PlayScene extends ArcadeScene {
     }
 
     this.lifeT += dt;
-    // scatter/chase schedule pauses while ghosts are frightened
-    if (this.fright > 0) {
-      const wasLong = this.fright >= 2;
-      this.fright -= dt;
-      if (wasLong && this.fright < 2 && this.fright > 0) this.sfx('unfright', { volume: 0.4 });
-      if (this.fright <= 0) { this.fright = 0; for (const g of this.ghosts) g.scared = false; }
+    // scatter/chase schedule pauses while the creatures panic
+    if (this.panic > 0) {
+      const wasLong = this.panic >= 2;
+      this.panic -= dt;
+      if (wasLong && this.panic < 2 && this.panic > 0) this.sfx('wake', { volume: 0.4 });
+      if (this.panic <= 0) { this.panic = 0; for (const g of this.creatures) g.scared = false; }
     } else {
       const sch = this.schedule();
       if (this.modeIdx < sch.length) {
@@ -390,31 +367,32 @@ export class PlayScene extends ArcadeScene {
       }
     }
 
-    // muncher
+    // robot
     const moving = this.me.dx || this.me.dy;
-    this.step(this.me, this.pacSpeed() * dt, this.choosePac);
-    if (moving || this.me.dx || this.me.dy) this.mouth += dt * 16;
-    this.eatAt(Math.round(this.me.x) % COLS, Math.round(this.me.y));
+    this.step(this.me, this.robotSpeed() * dt, this.chooseRobot);
+    if (moving || this.me.dx || this.me.dy) this.spin += dt * 16;
+    this.collectAt(Math.round(this.me.x) % COLS, Math.round(this.me.y));
     if (this.phase !== 'play') { this.drawActors(); return; }
 
-    // fruit
-    if (this.fruit) {
-      this.fruitT -= dt;
-      if (Math.abs(this.me.x - FRUIT_CELL.x) < 0.5 && Math.abs(this.me.y - FRUIT_CELL.y) < 0.5) {
-        const pts = FRUIT_PTS[Math.min(FRUIT_PTS.length - 1, this.level - 1)];
-        this.addScore(pts, this.fruit.x, this.fruit.y - 20);
-        this.sfxAt('fruit', this.fruit.x, { volume: 0.6 });
-        burst(this, this.fruit.x, this.fruit.y, [0xff3b3b, 0x5dff7a, 0xffd23f], 20, 260);
-        this.fruit.destroy(); this.fruit = null;
-      } else if (this.fruitT <= 0) {
-        const f = this.fruit; this.fruit = null;
-        this.tweens.add({ targets: f, scale: 0, duration: 200, onComplete: () => f.destroy() });
+    // bonus find
+    if (this.find) {
+      this.findT -= dt;
+      if (Math.abs(this.me.x - FIND_CELL.x) < 0.5 && Math.abs(this.me.y - FIND_CELL.y) < 0.5) {
+        const pts = FIND_PTS[Math.min(FIND_PTS.length - 1, this.level - 1)];
+        this.addScore(pts, this.find.x, this.find.y - 20);
+        this.sfxAt('find', this.find.x, { volume: 0.6 });
+        burst(this, this.find.x, this.find.y, [0xffc83a, 0xff3d5e, 0xbdf6ff], 20, 260);
+        this.tweens.killTweensOf(this.find); this.find.destroy(); this.find = null;
+      } else if (this.findT <= 0) {
+        const f = this.find; this.find = null;
+        this.tweens.killTweensOf(f);
+        this.tweens.add({ targets: f, scale: 0, duration: 200, onComplete: () => { if (f.active) f.destroy(); } });
       }
     }
 
-    // ghosts
-    for (const g of this.ghosts) {
-      const sp = this.ghostSpeed(g) * dt;
+    // creatures
+    for (const g of this.creatures) {
+      const sp = this.creatureSpeed(g) * dt;
       switch (g.state) {
         case 'house':
           g.y = HOUSE_Y + Math.sin(this.elapsed * 6 + g.id) * 0.25;
@@ -435,15 +413,15 @@ export class PlayScene extends ArcadeScene {
           g.y = Math.min(HOUSE_Y, g.y + sp);
           if (g.y >= HOUSE_Y) { g.state = 'leaving'; g.scared = false; g.release = 0; }
           break;
-        case 'eaten':
-          this.step(g, sp, this.chooseGhost, false);
+        case 'stunned':
+          this.step(g, sp, this.chooseCreature, false);
           break;
         default:
-          this.step(g, sp, this.chooseGhost);
+          this.step(g, sp, this.chooseCreature);
       }
       const sameTile = Math.round(g.x) % COLS === Math.round(this.me.x) % COLS && Math.round(g.y) === Math.round(this.me.y);
       if (g.state === 'active' && (sameTile || Math.hypot(g.x - this.me.x, g.y - this.me.y) < 0.65)) {
-        if (g.scared) this.eatGhost(g);
+        if (g.scared) this.stunCreature(g);
         else { this.die(); break; }
       }
     }

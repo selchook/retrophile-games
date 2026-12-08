@@ -2,32 +2,21 @@ import Phaser from 'phaser';
 import {
   ArcadeScene, Button, burst, flash, shake, net, t, txt, popup, COLORS, upper, currentGame,
   quickChat, isModalOpen, openPlayerCard, isPlayerCardOpen, portraitKey, avatar, lifetimeRows, recordMatch,
-  playerCharacter, peerCharacter, otherCharacters, isCharacterId, isEasy, hudChip, HudChip,
+  playerCharacter, peerCharacter, otherCharacters, isCharacterId, isEasy, hudChip, HudChip, showKeyHelp,
   type QuickChat, type CharacterId,
 } from '@core';
 import {
-  analyse, botDiscard, botTakesDiscard, deal, faceOf, findFinish, makeTiles, rng, winKind, BOT_EASY, BOT_NORMAL,
+  analyse, botDiscard, deal, faceOf, findFinish, makeTiles, rng, winKind, BOT_EASY, BOT_NORMAL,
   type BotSkill, type Finish, type Tile, type WinKind,
 } from './logic';
-import { TILE_H, TILE_W, makeRack, makeTable, makeTiles as makeTileArt, tileKey } from './art';
+import { TILE_H, TILE_W, tileKey } from './art';
+import {
+  W, SLOT, SLOTS, ROW_Y, RACK_X0, PILE, IND, MID, SEAT_POS, CORNER, SEAT_COL, SEAT_HEX, BOT_DELAY,
+  arc, botDraw, botThrow, cornerTiles, drawCentre, drawCornerFrames, drawFelt, seatFan, slotPos, sortedIds,
+} from './table';
 import { NETWORK_REASONS, readRack, readView, sameEntry, type RefEntry, type RefRack, type RefView, type RefWin } from './referee-view';
 
-// ---------- layout (landscape 1280 × 720) ----------
-const W = 1280;
-const SLOT = 76;
-const SLOTS = 14;                       // per rack row
-const ROW_Y = [566, 660];
-const RACK_X0 = W / 2 - (SLOTS * SLOT) / 2 + SLOT / 2;
-const PILE = { x: 586, y: 296 };
-const IND = { x: 694, y: 296 };
-const MID = { x: 640, y: 296 };
-/** Where each relative seat sits: 0 me (bottom), 1 right, 2 top, 3 left. */
-const SEAT_POS = [{ x: 640, y: 520 }, { x: 1180, y: 282 }, { x: 640, y: 128 }, { x: 100, y: 282 }];
-/** Discard corner between relative seat r and the next one. */
-const CORNER = [{ x: 1086, y: 440 }, { x: 1086, y: 176 }, { x: 194, y: 176 }, { x: 194, y: 440 }];
-/** Seat colours by relative seat (me, right, top, left): avatar rings, HUD chips, cards. */
-const SEAT_COL = [0x3ec7e6, 0xff7a6b, 0xffc83d, 0xb18cff];
-const SEAT_HEX = ['#3ec7e6', '#ff7a6b', '#ffc83d', '#b18cff'];
+// ---------- layout (landscape 1280 × 720): the table's own in table.ts ----------
 const AVATAR = 78;
 const HUD_Y = 36;
 /** Widest the turn hint may be: the discard piles on the left and right sit at its height. */
@@ -38,7 +27,6 @@ const CHIP_X = [640 - 78 - 8 - CHIP_W * 1.5, 640 - 78 - CHIP_W / 2, 640 + 78 + C
 const PILL = { x: CHIP_X[0] - CHIP_W / 2 - 12, w: (CHIP_X[3] - CHIP_X[0]) + CHIP_W + 24 };
 /** Hands per match: solo and rooms; an online table plays its settings' number (5 or 11). */
 const HANDS_PER_MATCH = 5;
-const BOT_DELAY = [650, 1150];
 /**
  * Online: a human's turn (a table's settings say 15, 30 or 60 s); when it runs out their own game
  * plays the turn for them.
@@ -216,9 +204,7 @@ export class PlayScene extends ArcadeScene {
   createGame(): void {
     this.tiles = makeTiles();
     this.easy = isEasy();
-    makeTileArt(this, '"Fredoka", "Nunito", sans-serif');
-    this.add.image(0, 0, makeTable(this, W, 720)).setOrigin(0).setDepth(-10);
-    this.add.image(W / 2, (ROW_Y[0] + ROW_Y[1]) / 2 + 2, makeRack(this, SLOTS * SLOT + 36, 196)).setDepth(-5);
+    drawFelt(this);
 
     // seats: the platform's table (protocol 2.3), a two-player room, or me and three bots
     const mine = playerCharacter();
@@ -313,6 +299,8 @@ export class PlayScene extends ArcadeScene {
     if (this.ref) this.refBegin();
     else if (sync) this.applySync(sync);
     else this.startHand();
+    // the keyboard controls, the first time on a desktop: over the rack's lower shelf, for a few seconds
+    showKeyHelp(this, { maxW: 1040, bottom: 16 });
     // a friendly hello from one of the bots, now and then
     if (!net.active) this.time.delayedCall(1600, () => this.chat.botSay(1 + Math.floor(Math.random() * 3), 'hello', 0.4));
   }
@@ -340,7 +328,7 @@ export class PlayScene extends ArcadeScene {
     return this.turn === this.me && !this.away.has(this.me) && !this.yielded;
   }
   private slotPos(i: number): { x: number; y: number } {
-    return { x: RACK_X0 + (i % SLOTS) * SLOT, y: ROW_Y[Math.floor(i / SLOTS)] };
+    return slotPos(i);
   }
   private seatAnchor(seat: number): { x: number; y: number; dir: 'up' | 'down' | 'left' | 'right' } {
     const r = this.rel(seat);
@@ -358,12 +346,12 @@ export class PlayScene extends ArcadeScene {
 
   // ---------- table ----------
   private buildTable(): void {
-    // centre pile and indicator
-    for (let i = 0; i < 4; i++) this.add.image(PILE.x - i * 1.5, PILE.y - i * 2.5, 'ok-t-back').setDepth(1);
-    this.pileImg = this.add.image(PILE.x - 6, PILE.y - 10, 'ok-t-back').setDepth(2).setInteractive({ useHandCursor: true });
+    // centre pile and indicator (table.ts)
+    const centre = drawCentre(this);
+    this.pileImg = centre.pileImg.setInteractive({ useHandCursor: true });
     // the tiles left in the pile, and the indicator's caption beside it, in small chips
     this.pileText = hudChip(this, PILE.x - 4, PILE.y + 60, { align: 'center', size: 20, height: 34, depth: 3 });
-    this.indImg = this.add.image(IND.x, IND.y, 'ok-t-back').setDepth(2).setAngle(8);
+    this.indImg = centre.indImg;
     hudChip(this, IND.x + 4, IND.y + 60, { align: 'center', text: t('indicator'), size: 20, height: 34, color: '#ffe8a3', depth: 3 });
     // tap to draw, or drag the tile onto the rack (see startPull)
     this.pileImg.on('pointerdown', (p: Phaser.Input.Pointer) => this.startPull('draw', p));
@@ -374,7 +362,8 @@ export class PlayScene extends ArcadeScene {
       const seat = (this.me + r) % 4;
       const p = SEAT_POS[r];
       const s = this.seats[seat];
-      const backs = this.add.container(p.x, p.y).setDepth(3);
+      // a little fan of face-down tiles beside the avatar (table.ts)
+      const backs = seatFan(this, r);
       const av = avatar(this, p.x, p.y, AVATAR, { portrait: s.portrait, color: SEAT_COL[r], name: s.name, ring: SEAT_COL[r] }).setDepth(5);
       const plate = this.add.graphics().setDepth(5);
       const name = txt(this, p.x, p.y + 64, '', { size: 22, color: '#ffffff' }).setDepth(6);
@@ -387,11 +376,6 @@ export class PlayScene extends ArcadeScene {
       if (r === 2) note.setPosition(p.x + 54, p.y + 8).setOrigin(0, 0.5).setAlign('left');
       if (r === 0) { av.setVisible(false); name.setVisible(false); count.setVisible(false); }
       else {
-        // a little fan of face-down tiles beside the avatar
-        for (let k = 0; k < 5; k++) backs.add(this.add.image((k - 2) * 12, -8, 'ok-t-back').setScale(0.42).setAngle((k - 2) * 9).setAlpha(0.95));
-        if (r === 1) backs.setPosition(p.x - 70, p.y + 4).setAngle(-90);
-        else if (r === 3) backs.setPosition(p.x + 70, p.y + 4).setAngle(90);
-        else backs.setPosition(p.x - 110, p.y + 4);
         name.setText(s.name.length > 12 ? s.name.slice(0, 11) + '…' : s.name);
         const w = name.width + (s.bot ? 64 : 28);
         plate.fillStyle(0x0b1020, 0.62).fillRoundedRect(p.x - w / 2, p.y + 48, w, 34, 17);
@@ -407,11 +391,7 @@ export class PlayScene extends ArcadeScene {
       this.seatUi.push({ avatar: av, note, plate, name, count, countBg, backs });
     }
     // the discard corners
-    for (let r = 0; r < 4; r++) {
-      const c = CORNER[r];
-      const g = this.add.graphics().setDepth(0);
-      g.lineStyle(2, SEAT_COL[r], 0.28).strokeRoundedRect(c.x - TILE_W / 2 - 6, c.y - TILE_H / 2 - 6, TILE_W + 12, TILE_H + 12, 10);
-    }
+    drawCornerFrames(this);
     const take = this.add.zone(CORNER[3].x, CORNER[3].y, TILE_W + 30, TILE_H + 30).setInteractive({ useHandCursor: true });
     take.on('pointerdown', (p: Phaser.Input.Pointer) => this.startPull('take', p));
 
@@ -578,18 +558,14 @@ export class PlayScene extends ArcadeScene {
     const skill = this.ai();
     // online, a bot standing in for a player who left is marked as the host's move
     const x = net.active && !this.seats[seat].bot ? 2 as const : undefined;
+    // the bots' choice (table.ts, shared with the menu's live table)
     if (this.phase === 'draw') {
       const top = this.discards[this.prev(seat)].at(-1);
-      if (top !== undefined && botTakesDiscard(hand, top, this.tiles, this.okey, skill, this.rand)) this.doAct({ s: seat, a: 'take', n: this.log.length, x });
-      else this.doAct({ s: seat, a: 'draw', n: this.log.length, x });
+      this.doAct({ s: seat, a: botDraw(hand, top, this.tiles, this.okey, skill, this.rand), n: this.log.length, x });
       return;
     }
-    // findFinish scores every finish, so a spare okey is always the tile thrown; an Easy bot
-    // mostly passes up that finish and plays on (the okey then usually ends in a plain finish)
-    const fin = findFinish(hand, this.tiles, this.okey);
-    const passUp = fin?.withOkey && skill.okeyFinish < 1 && this.rand() >= skill.okeyFinish;
-    if (fin && !passUp) { this.doAct({ s: seat, a: 'finish', id: fin.discard, n: this.log.length, x }); return; }
-    this.doAct({ s: seat, a: 'discard', id: botDiscard(hand, this.tiles, this.okey, this.rand, skill), n: this.log.length, x });
+    const move = botThrow(hand, this.tiles, this.okey, skill, this.rand);
+    this.doAct({ s: seat, a: move.a, id: move.id, n: this.log.length, x });
   }
 
   /** Applies an action here and tells the other players. */
@@ -654,17 +630,7 @@ export class PlayScene extends ArcadeScene {
    * the object goes away on the way (a tile just drawn can be thrown before it lands).
    */
   private arc(obj: Phaser.GameObjects.Image, to: { x: number; y: number }, ms: number, lift: number, extra: (f: number) => void, done: () => void): void {
-    const sx = obj.x, sy = obj.y;
-    const tween = this.tweens.addCounter({
-      from: 0, to: 1, duration: ms, ease: 'Cubic.easeInOut',
-      onUpdate: (tw) => {
-        if (!obj.scene) { tween.stop(); return; }
-        const f = tw.getValue() ?? 0;
-        obj.setPosition(sx + (to.x - sx) * f, sy + (to.y - sy) * f - Math.sin(f * Math.PI) * lift);
-        extra(f);
-      },
-      onComplete: () => { if (obj.scene) done(); },
-    });
+    arc(this, obj, to, ms, lift, extra, done);
   }
 
   private animateDraw(seat: number, id: number, fromCorner: number | null): void {
@@ -750,15 +716,10 @@ export class PlayScene extends ArcadeScene {
     this.cornerImgs[r] = null;
     this.cornerUnder[r] = null;
     if (top === undefined) return;
-    const c = CORNER[r];
-    // a hint of the tiles underneath
-    if (pile.length > 1) {
-      const under = pile[pile.length - 2];
-      this.cornerUnder[r] = this.add.image(c.x + 4, c.y + 5, tileKey(this.tiles[under])).setDepth(5).setScale(0.88).setAngle((under % 7) - 3).setTint(0xb8b0a0);
-    }
-    const img = this.add.image(c.x, c.y, tileKey(this.tiles[top])).setDepth(6).setScale(0.9).setAngle((top % 7) - 3);
-    if (faceOf(this.tiles[top], this.okey).wild) img.setTint(0xfff1c4);
-    this.cornerImgs[r] = img;
+    // the top tile and a hint of the tiles underneath (table.ts)
+    const c = cornerTiles(this, r, pile, this.tiles, this.okey);
+    this.cornerUnder[r] = c.under;
+    this.cornerImgs[r] = c.top;
   }
 
   // ---------- my rack ----------
@@ -981,19 +942,7 @@ export class PlayScene extends ArcadeScene {
   }
 
   private sortedIds(ids: number[], how: 'runs' | 'pairs'): number[] {
-    const face = (id: number) => faceOf(this.tiles[id], this.okey);
-    if (how === 'pairs') {
-      return [...ids].sort((a, b) => {
-        const fa = face(a), fb = face(b);
-        return Number(fa.wild) - Number(fb.wild) || fa.num - fb.num || fa.color - fb.color;
-      });
-    }
-    // groups first (as the analyser finds them), then loose tiles by colour and number
-    const a = analyse(ids, this.tiles, this.okey);
-    const loose = [...a.loose].sort((x, y) => face(x).color - face(y).color || face(x).num - face(y).num);
-    const out: number[] = [];
-    for (const g of a.groups) out.push(...g);
-    return [...out, ...loose];
+    return sortedIds(ids, this.tiles, this.okey, how);
   }
 
   private sortRack(how: 'runs' | 'pairs'): void {

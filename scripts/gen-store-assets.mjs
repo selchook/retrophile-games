@@ -1393,6 +1393,29 @@ const CARD = {
       await wait(2500);
     }`,
   },
+  // Okey's cards show a hand well under way: the stage plays the player's turns (draw from the
+  // middle, sort the rack, throw the last loose tile) while the bots play theirs, and stops on a
+  // bot's turn once every discard corner has tiles, the player's rack sorted into runs and sets.
+  okey: {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      for (let i = 0; i < 400 && !p.isOver && p.phase !== 'over'; i++) {
+        const filled = p.discards.filter((d) => d.length).length;
+        if (filled >= 4 && p.turn !== p.me && p.pile.length <= 42) break;
+        if (p.turn === p.me && p.phase === 'draw') { p.humanDraw('draw'); await wait(600); }
+        else if (p.turn === p.me && p.phase === 'discard') {
+          p.sortRack('runs');
+          await wait(250);
+          const ids = p.rack.filter((x) => x !== null);
+          p.select(ids[ids.length - 1]);
+          p.humanDiscard();
+        }
+        await wait(150);
+      }
+      p.sortRack('runs');
+    }`,
+  },
 };
 // Steps of the scripted play (see the capture loop) after which a card candidate is taken.
 const CAPTURES = [7, 11, 15, 19, 23];

@@ -1,6 +1,7 @@
 // Retro Snake is endless: a run ends when the head runs into the body or a rock (or, in WALLS mode,
 // the border). The default mode is CLASSIC, where the snake wraps round the edges
-// (games/retro-snake/GDD.md).
+// (games/retro-snake/GDD.md). The staged cells fit the field in both shapes (17 x 26 portrait,
+// 26 x 17 landscape).
 export default {
   cases: [{
     id: 'lose',

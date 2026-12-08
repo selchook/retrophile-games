@@ -1,6 +1,8 @@
 import { launch, loadAudio, type GameMeta } from '@core';
 import meta from './game.json';
-import { PlayScene, blockColor } from './PlayScene';
+import { PlayScene } from './PlayScene';
+import { attractTower } from './demo';
+import { TOWER_THEME } from './theme';
 
 launch({
   meta: meta as GameMeta,
@@ -21,20 +23,18 @@ launch({
     loadAudio(l, 'crash', J + 'explosions/shortest/sfx-exp-shortest-hard7');
     loadAudio(l, 'level', J + 'general-sounds/fanfares/sfx-sounds-fanfare3');
   },
-  menuDecor(scene) {
-    const { width, height } = scene.scale;
-    for (const [x, dir] of [[96, 1], [width - 96, -1]] as const) {
-      for (let i = 0; i < 6; i++) {
-        const w = 130 - i * 9;
-        const b = scene.add.rectangle(x + Math.sin(i * 1.7) * 6 * dir, height - 150 - i * 34, w, 32, blockColor(i * 2)).setStrokeStyle(3, 0x000000, 0.35);
-        b.setAlpha(0).setY(b.y - 40);
-        scene.tweens.add({ targets: b, alpha: 1, y: b.y + 40, duration: 300, ease: 'Bounce.easeOut', delay: 90 * i + (dir < 0 ? 45 : 0) });
-      }
-    }
-  },
+  // the live backdrop: a bot stacks the real tower behind the menu (demo.ts)
+  menuDecor: attractTower,
+  // a rainbow tower in a sunset sky: block buttons, a brick frame, the sky how-to card (theme.ts)
+  menuTheme: TOWER_THEME,
+  // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
+  keyHelp: [
+    { keys: ['Space', 'Enter'], label: 'kh_drop' },
+    { keys: ['Esc', 'P'], label: 'kh_pause' },
+  ],
   scenes: [PlayScene],
   strings: {
-    tr: { perfect: 'KUSURSUZ!', grow: 'BÜYÜDÜ!', floor: 'KAT', tapDrop: 'Bırakmak için dokun', down: 'KULE YIKILDI!' },
-    en: { perfect: 'PERFECT!', grow: 'REGROW!', floor: 'FLOOR', tapDrop: 'Tap to drop', down: 'TOWER DOWN!' },
+    tr: { perfect: 'KUSURSUZ!', grow: 'BÜYÜDÜ!', floor: 'KAT', tapDrop: 'Bırakmak için dokun', down: 'KULE YIKILDI!', kh_drop: 'Bloğu bırak' },
+    en: { perfect: 'PERFECT!', grow: 'REGROW!', floor: 'FLOOR', tapDrop: 'Tap to drop', down: 'TOWER DOWN!', kh_drop: 'Drop the block' },
   },
 });

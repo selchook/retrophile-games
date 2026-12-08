@@ -1,20 +1,15 @@
 import Phaser from 'phaser';
-import { ArcadeScene, Controls, burst, shake, flash, popup, txt, t, rng, isEasy } from '@core';
+import { ArcadeScene, Controls, burst, shake, flash, popup, txt, t, rng, isEasy, showKeyHelp } from '@core';
 import { BankedShip } from './BankedShip';
+import {
+  COLS, ROWS, SPX, SPY, ROW_KEYS, ROW_PTS, ROW_TINT, CELL, BW, BH, PLAYER_Y, BUNKER_Y, GROUND_Y, MARCH_RATES,
+  type Bunker, addGround, addStarfield, buildBunkers, drawBunker, makeShip,
+} from './field';
 
 type Img = Phaser.GameObjects.Image;
 
 interface Alien { img: Img; row: number; col: number; alive: boolean }
 interface Bullet { img: Img; vy: number }
-interface Bunker { x: number; y: number; cells: Uint8Array; g: Phaser.GameObjects.Graphics }
-
-const COLS = 8, ROWS = 5, SPX = 72, SPY = 62;
-const ROW_KEYS = [['alien-red1', 'alien-red5'], ['alien-blue3', 'alien-blue2'], ['alien-blue3', 'alien-blue2'], ['alien-green2', 'alien-green3'], ['alien-green2', 'alien-green3']];
-const ROW_PTS = [30, 20, 20, 10, 10];
-const ROW_TINT = [0xec7a2c, 0x3e9ec4, 0x3e9ec4, 0x6fa35a, 0x6fa35a];
-const CELL = 8, BW = 15, BH = 10;
-const PLAYER_Y = 1110, BUNKER_Y = 950, GROUND_Y = 1165;
-const MARCH_RATES = [0.62, 0.56, 0.5, 0.45];
 /**
  * Normal and Easy (practice). Easy: two more lives, a fleet that marches 25% slower, bombs 40%
  * rarer and 25% slower, a ramp at half speed and an extra life (up to 6) after every second level.
@@ -67,20 +62,15 @@ export class PlayScene extends ArcadeScene {
       this.events.off(Phaser.Scenes.Events.RESUME, onResume);
     });
 
-    for (let i = 0; i < 70; i++) {
-      const s = this.add.image(rng.int(0, width), rng.int(0, GROUND_Y), 'star').setScale(0.06 + Math.random() * 0.18).setAlpha(0.2 + Math.random() * 0.45);
-      if (i % 5 === 0) this.tweens.add({ targets: s, alpha: 0.05, duration: rng.int(500, 1500), yoyo: true, repeat: -1 });
-    }
-    this.add.rectangle(0, GROUND_Y, width, 4, 0x5dff7a).setOrigin(0).setAlpha(0.8);
-
-    this.player = new BankedShip(this, width / 2, PLAYER_Y, 'player', {
-      scale: 0.62, depth: 10, fullSpeed: 380, trailLife: 150, flameKeys: ['flame1', 'flame2'], trailTints: [0x7fd8ff, 0x3ea8ff, 0xd8f6ff],
-      flames: [{ x: 0, y: 35, s: 1.2 }, { x: -33, y: 26, s: 0.55 }, { x: 33, y: 26, s: 0.55 }],
-    });
+    // the playfield (field.ts, shared with the menu's attract-mode demo): stars, ground, the ship
+    addStarfield(this, 0);
+    addGround(this, 0);
+    this.player = makeShip(this, width / 2, 10);
     // Touch: floating stick on the left half, A (fire) on the right. Keyboard: arrows + Space.
-    this.controls = new Controls(this, { joystick: true, buttons: ['A'] });
+    this.controls = new Controls(this, { joystick: true, buttons: ['A'], buttonIcons: { A: 'fire' } });
     this.updateLives();
     this.nextLevel();
+    showKeyHelp(this);
   }
 
   /** How hard the current level plays (equals the level number in Normal). */
@@ -119,28 +109,7 @@ export class PlayScene extends ArcadeScene {
 
   private buildBunkers(): void {
     for (const b of this.bunkers) b.g.destroy();
-    this.bunkers = [];
-    const { width } = this.scale;
-    for (let i = 0; i < 4; i++) {
-      const cx = width * (0.15 + i * 0.233);
-      const cells = new Uint8Array(BW * BH);
-      for (let y = 0; y < BH; y++) for (let x = 0; x < BW; x++) {
-        const corner = (y === 0 && (x < 3 || x > BW - 4)) || (y === 1 && (x < 2 || x > BW - 3)) || (y === 2 && (x < 1 || x > BW - 2));
-        const arch = y >= 6 && x >= 4 && x <= BW - 5 && !(y === 6 && (x === 4 || x === BW - 5));
-        cells[y * BW + x] = corner || arch ? 0 : 1;
-      }
-      const b: Bunker = { x: cx - (BW * CELL) / 2, y: BUNKER_Y, cells, g: this.add.graphics().setDepth(4) };
-      this.bunkers.push(b);
-      this.drawBunker(b);
-    }
-  }
-
-  private drawBunker(b: Bunker): void {
-    b.g.clear();
-    for (let y = 0; y < BH; y++) for (let x = 0; x < BW; x++) {
-      if (!b.cells[y * BW + x]) continue;
-      b.g.fillStyle(y < 2 ? 0x8dff9f : 0x5dff7a).fillRect(b.x + x * CELL, b.y + y * CELL, CELL, CELL);
-    }
+    this.bunkers = buildBunkers(this, 4);
   }
 
   /** Erodes the bunker at (x, y) if a cell is there; returns true on a hit. */
@@ -153,7 +122,7 @@ export class PlayScene extends ArcadeScene {
         if (nx < 0 || ny < 0 || nx >= BW || ny >= BH) continue;
         if (dx * dx + dy * dy <= radius * radius + 1 && (dx === 0 && dy === 0 || rng.chance(0.7))) b.cells[ny * BW + nx] = 0;
       }
-      this.drawBunker(b);
+      drawBunker(b);
       burst(this, x, y, [0x5dff7a, 0x2a8a3a], 6, 120);
       this.sfxAt('chip', x, { volume: 0.3 });
       return true;
@@ -299,7 +268,7 @@ export class PlayScene extends ArcadeScene {
             const px = b.x + x * CELL + 4, py = b.y + y * CELL + 4;
             if (b.cells[y * BW + x] && Math.abs(px - a.img.x) < 26 && Math.abs(py - a.img.y) < 22) { b.cells[y * BW + x] = 0; changed = true; }
           }
-          if (changed) this.drawBunker(b);
+          if (changed) drawBunker(b);
         }
       }
       if (a.img.y + 20 >= PLAYER_Y - 24) this.invaded();

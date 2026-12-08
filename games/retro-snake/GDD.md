@@ -2,7 +2,7 @@
 slug: retro-snake
 title: { en: Retro Snake, tr: Retro Yılan }
 engine: phaser
-orientation: portrait
+orientation: adaptive
 structure: endless
 modes: [solo]
 win: none
@@ -18,7 +18,7 @@ issues: 0
 
 ## Pitch
 
-The classic grid snake on a 17 × 26 checkerboard: eat fruit to grow, grab the timed golden crown,
+The classic grid snake on a 442-cell checkerboard (17 × 26 standing on phones, 26 × 17 lying on desktops): eat fruit to grow, grab the timed golden crown,
 and keep your head off your own tail while the snake speeds up and rocks pile onto the field.
 
 ## Goal
@@ -37,43 +37,47 @@ is a higher best score; WALLS mode is the high-score mode because it doubles eve
 ## Controls
 
 - **Keyboard:** arrow keys or WASD turn the snake. Up to three turns are queued and taken one per
-  step; a turn straight back or in the current direction is ignored. On the mode chooser ↑/↓ (or W/S)
-  switch the mode and Space / Enter start. Esc or P pauses.
+  step; a turn straight back or in the current direction is ignored. On the mode chooser ↑/↓ (or W/S;
+  in landscape also ←/→ and A/D) switch the mode and Space / Enter start. Esc or P pauses. Desktop
+  shows the keys as key caps (`keyHelp` in `main.ts`): in the menu's HOW TO PLAY card, along the
+  bottom of the pause screen and once over the first round (`showKeyHelp`, `PlayScene.ts:144`).
 - **Touch:** `Controls` with `joystick: true` and `StickDir`: touch anywhere and drag for a floating
   stick; every new stick direction queues a turn. The mode chooser has two big buttons.
 - **Gamepad:** house mapping (D-pad / stick as arrows, A as Space).
 
 ## Rules and mechanics
 
-- **Field:** 17 columns × 26 rows of 40 px cells (`PlayScene.ts:9`), drawn under the HUD row.
-- **Snake:** starts four segments long at row 13 heading right. It moves one cell per step; a step
+- **Field:** the same 442 cells in either shape (`fieldLayout()`, `field.ts:34`): portrait 17 columns ×
+  26 rows of 40 px cells under the HUD row; landscape 26 columns × 17 rows of 32 px cells between the
+  side panels. Speeds are in cells per step, so the shape does not change the difficulty.
+- **Snake:** starts four segments long on the middle row (13 in portrait, 8 in landscape) heading right. It moves one cell per step; a step
   takes 0.16 s at level 1. A move into a cell the tail is about to leave is allowed.
 - **Modes:** CLASSIC wraps around the edges; WALLS kills on the red border and doubles all points
-  (`PlayScene.ts:276`). The last mode played is remembered for the session (module variable
+  (`PlayScene.ts:282`). The last mode played is remembered for the session (module variable
   `lastMode`, not saved to storage).
 - **Fruit:** one at a time on a random free cell more than 3 cells (Manhattan) from the head, drawn
   from five onebit food frames (apple, pear, carrot, meat, cheese). Eating it adds 2 segments.
 - **Golden crown (bonus):** spawns after every 5th fruit if none is on the board
-  (`PlayScene.ts:286`), never on the outer ring, and lives 7 s (`PlayScene.ts:169`). A HUD chip in the
+  (`PlayScene.ts:292`), never on the outer ring, and lives 7 s (`PlayScene.ts:197`). A HUD chip in the
   top right shows a shrinking bar that turns red and the crown blinks in the last 2 s. Eating it
   adds 3 segments, flashes the screen and pops "BONUS!".
-- **Levels:** every 6th fruit (`PlayScene.ts:287`) raises the level; the step time becomes
-  `max(0.06, 0.16 − (level − 1) × 0.012)` s (`PlayScene.ts:304`), so it bottoms out at level 10.
-- **Rocks:** from level 3 each level-up drops 2 rocks, from level 6 on 3 rocks (`PlayScene.ts:308`),
+- **Levels:** every 6th fruit (`PlayScene.ts:293`) raises the level; the step time becomes
+  `max(0.06, 0.16 − (level − 1) × 0.012)` s (`PlayScene.ts:311`), so it bottoms out at level 10.
+- **Rocks:** from level 3 each level-up drops 2 rocks, from level 6 on 3 rocks (`PlayScene.ts:315`),
   never on the outer ring and never on the cells the head is about to cross: the six cells straight
   ahead and the six along any turns already queued, wrapping in CLASSIC (`pathAhead()`,
-  `PlayScene.ts:213`). A rock is re-rolled up to 20 times, then taken from the cells that are still
-  safe; when none is left it is not dropped (`addRocks()`, `PlayScene.ts:185`). Rocks stay for the
+  `PlayScene.ts:242`). A rock is re-rolled up to 20 times, then taken from the cells that are still
+  safe; when none is left it is not dropped (`addRocks()`, `PlayScene.ts:213`). Rocks stay for the
   rest of the round.
 - **Lives:** one. There is no shield, no continue and no power-up beyond the crown.
 
 ## How a round ends
 
 - **Loss (WALLS border):** the head leaves the field in WALLS mode → `die()`
-  (`PlayScene.ts:269`).
-- **Loss (body or rock):** the head enters a body cell or a rock (`PlayScene.ts:272`).
+  (`PlayScene.ts:275`).
+- **Loss (body or rock):** the head enters a body cell or a rock (`PlayScene.ts:278`).
 - Both go through `die()`, which crumbles the snake segment by segment and calls
-  `endGame({ delay })` at `games/retro-snake/PlayScene.ts:326` with no `win` and no title: the result
+  `endGame({ delay })` at `games/retro-snake/PlayScene.ts:333` with no `win` and no title: the result
   screen shows **GAME OVER** / **OYUN BİTTİ**.
 - **Win:** none. The game is endless and has no win condition; `win: true` is never passed.
 - **Other:** Retry or Menu from the pause overlay abandon the round without a result screen or
@@ -115,9 +119,27 @@ from self-collision once the snake is 60+ segments long.
 
 2D, retro genre (Press Start 2P / Pixelify Sans), dark green checkerboard, a snake drawn as rounded
 rectangles in a light-to-dark green gradient with eyes, Kenney onebit food and crown sprites, drawn
-brown rocks. Juice: pop-in tweens, bursts on eating, screen flash on the crown, shake and segment-by-
-segment crumble on death, an eating sound that climbs a major scale. Sounds are from
-`oga/junkala-sfx`. Fixed portrait (720 × 1280); it does not use the player's platform character.
+brown rocks. The field (layout, floor, border, rocks, snake) lives in `field.ts`, shared by the Play
+scene and the menu. Juice: pop-in tweens, bursts on eating, screen flash on the crown, shake and
+segment-by-segment crumble on death, an eating sound that climbs a major scale. Sounds are from
+`oga/junkala-sfx`. It does not use the player's platform character.
+
+- **Orientation:** adaptive. Landscape 1280 × 720 on desktops and tablets (the field on its side in
+  the middle; the side panels hold a LENGTH chip and a SPEED chip whose six pips fill with the fruit
+  eaten towards the next speed-up), portrait 720 × 1280 on phones (the field standing, the mode chip
+  under it). `?orient=portrait|landscape` forces one. The mode chooser puts its two keys side by side
+  in landscape and stacked in portrait.
+- **Menu theme** (`theme.ts`, version 1.1): a green-phosphor arcade cabinet. Press Start 2P with the
+  house's Turkish capitals, a lime pixel logo with a gold rim over a coiled pixel snake flicking its
+  tongue at an apple, buttons that are snake bodies (stepped pixel corners, hard bevels, segment
+  seams, a scale checker; big ones end in a head with eyes and a tongue), a pixel snake slithering
+  round the screen with an apple in each corner, the how-to on a checkerboard LCD in a moss bezel.
+  The pause and result screens, the HUD chips and the in-game mode chooser wear it too.
+- **Menu backdrop** (`demo.ts`): attract mode. A real snake runs on the real field in the Play
+  scene's layout, steered by a bot that takes the shortest safe path to the crown or fruit (falling
+  back to the move with the most room); it opens mid-round (14–22 segments, level 3–5 with its rocks,
+  sometimes in WALLS) and deals a new round quietly when it crashes or passes 70 segments. No sound,
+  score or platform calls; it stops with the menu.
 
 ## Open questions and issues
 

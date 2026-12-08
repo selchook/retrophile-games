@@ -231,6 +231,25 @@ function iconHtml(m, play) {
 // The picks below were chosen by eye on the November 2026 run (frames without a round-start,
 // "wrong" or game-over banner); check them when the cards are regenerated.
 const CARD = {
+  // Bomb Maze's cards show blasts: once the bots are loose the stage sets off a bomb (range 3) on
+  // a free cell away from every bomber every quarter second, so every frame catches flame crosses
+  // and breaking crates.
+  'bomb-maze': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      await wait(1400);
+      const tick = setInterval(() => {
+        if (p.isOver || !p.scene.isActive()) return clearInterval(tick);
+        for (let k = 0; k < 40; k++) {
+          const x = 1 + Math.floor(Math.random() * 11), y = 1 + Math.floor(Math.random() * 13), i = y * 13 + x;
+          if (p.grid[i] || p.bombAt[i] || p.actors.some((a) => a.alive && Math.abs(x - a.cx) + Math.abs(y - a.cy) < 4)) continue;
+          const who = { player: false, cx: x, cy: y, moving: false, placed: 0, maxBombs: 9, alive: true, range: 3 };
+          if (p.dropBomb(who)) { p.bombs[p.bombs.length - 1].t = 0.3; break; }
+        }
+      }, 260);
+    }`,
+  },
   // a 3D tip-off that runs slowly in software WebGL: wait for the ball to be in play
   'blacktop-kings': { wait: 30000 },
   // Air Hockey's card shows a live rally: the default capture caught the serve (a still puck) or
@@ -657,6 +676,95 @@ const CARD = {
       p.tray = [p.makePiece([[0, 0]], 0), p.makePiece([[0, 0], [1, 0], [0, 1]], 1), p.makePiece([[0, 0], [1, 0], [2, 0]], 2)];
       p.place(p.tray[0], 2, 4);
       await new Promise((r) => setTimeout(r, 160));
+    }`,
+  },
+  // Gem Match's cards show a later level going off instead of a quiet opening board: the stage
+  // loads level 4 through the game's own loader, fills the bar halfway, sets a line gem and a bomb
+  // into the group the game's own next move clears, plays that swap and holds the frame as the
+  // beam, the bomb and the bursts light up.
+  'gem-match': {
+    stage: `async () => {
+      const p = window.__ayvago.game.scene.getScene('Play');
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const until = async (f) => { for (let i = 0; i < 100 && !f(); i++) await wait(50); };
+      p.level = 3; p.setScore(3240); p.startLevel();
+      await wait(300);
+      await until(() => !p.busy);
+      await wait(900);
+      p.levelScore = 640; p.updateUi();
+      const [a, b] = p.findMove();
+      const ga = p.g[a.r][a.c], gb = p.g[b.r][b.c];
+      p.g[a.r][a.c] = gb; p.g[b.r][b.c] = ga;
+      const cells = p.findGroups()[0].cells.map((k) => k.split(',').map(Number));
+      p.g[a.r][a.c] = ga; p.g[b.r][b.c] = gb;
+      const own = (r, c) => (r === a.r && c === a.c) || (r === b.r && c === b.c);
+      const free = cells.filter(([r, c]) => !own(r, c));
+      if (free[0]) p.setSpecial(p.g[free[0][0]][free[0][1]], free[0][0] === free[free.length - 1][0] ? 'v' : 'h');
+      if (free[1]) p.setSpecial(p.g[free[1][0]][free[1][1]], 'bomb');
+      await wait(400);
+      p.trySwap(a, b);
+      await wait(330);
+      p.tweens.pauseAll();
+    }`,
+  },
+  // Tile Triple's cards show a busy level 5 instead of the small first board: the stage builds it
+  // through the game's own level setup, takes a run of tiles through the game's own pick (pairs
+  // first, as a player would), leaves a few in the tray and holds the frame as a triple bursts.
+  'pipe-flow': {
+    stage: `async () => {
+      const p = window.__ayvago.game.scene.getScene('Play');
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      // a level-4 grid laid right, the water halfway down its route (the flow frozen there)
+      p.level = 4; p.setScore(1840); p.buildLevel();
+      await wait(1300);
+      for (let i = 0; i < p.cells.length; i++) { p.cells[i].r = p.solution[i]; p.cells[i].c.setAngle(p.solution[i] * 90); }
+      p.refreshLinks(false);
+      await wait(400);
+      p.startFlow(true);
+      const route = p.cells.filter((c, i) => p.cells[i].green.visible).length;
+      for (let k = 0; k < 60 && p.cells.filter((c) => c.filled).length < Math.max(4, Math.floor(route * 0.55)); k++) await wait(100);
+      p.flowStep = 1e9;
+      await wait(500);
+      p.tweens.pauseAll();
+    }`,
+  },
+  'sokoban': {
+    stage: `async () => {
+      const p = window.__ayvago.game.scene.getScene('Play');
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      // level 12 (four crates round four targets) well under way: the first 21 steps of its shortest
+      // solution walked through the game's own step, two crates already green on their targets
+      p.level = 11; p.setScore(4860); p.loadLevel();
+      await wait(900);
+      const D = { u: 'up', d: 'down', l: 'left', r: 'right' };
+      for (const ch of 'lllurrdlldrdrururuurd') { p.tryStep(D[ch]); await wait(150); }
+      await wait(400);
+      p.tweens.pauseAll();
+    }`,
+  },
+  'tile-triple': {
+    stage: `async () => {
+      const p = window.__ayvago.game.scene.getScene('Play');
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      p.level = 5; p.setScore(2860); p.buildLevel();
+      await wait(1900);
+      const inTray = (ty) => p.tray.filter((x) => x.type === ty).length;
+      const choose = (wantTriple) => {
+        const free = p.tiles.filter((x) => x.onBoard && x.free);
+        const f = (ty) => free.filter((x) => x.type === ty).length;
+        let best = null, bs = -Infinity;
+        for (const tl of free) {
+          const n = inTray(tl.type);
+          const s = (n === 2 ? (wantTriple ? 100 : -50) : 0) + (n + f(tl.type) >= 3 ? 30 : 0) + f(tl.type) * 2 + Math.random();
+          if (s > bs) { bs = s; best = tl; }
+        }
+        return best;
+      };
+      for (let i = 0; i < 12; i++) { const tl = choose(i % 3 === 2); if (!tl || p.tray.length >= 5) break; p.pick(tl); await wait(330); }
+      while (p.tray.length < 4) { const tl = choose(false); if (!tl) break; p.pick(tl); await wait(330); }
+      const tl = choose(true);
+      if (tl) { p.pick(tl); await wait(470); }
+      p.tweens.pauseAll();
     }`,
   },
   'water-sort': {
@@ -1269,7 +1377,30 @@ const CARD = {
       await sleep(600);
     }`,
   },
-  'fruit-slash': { pick: 3 },
+  // Fruit Slash's cards show a fruit frenzy being sliced instead of the empty board under the opening
+  // hint: the stage waits for the hint to fade, throws wave 12 (a frenzy) through the game's own
+  // launchWave() and keeps slicing the fruit near the top of their arcs through its own slice(), the
+  // blade's trail drawn across each cut; misses are switched off for the capture so the run goes on.
+  'fruit-slash': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      await wait(3900);
+      p.miss = () => {};
+      for (const it of [...p.items]) p.removeItem(it);
+      p.setScore(2480);
+      p.wave = 11; p.launchWave();
+      setInterval(() => {
+        if (p.dead || !p.scene.isActive()) return;
+        const f = p.items.filter((it) => it.kind && it.vy > -420 && it.img.y < 900 && it.img.y > 200);
+        if (!f.length) return;
+        const it = f[0], ang = -0.5 + Math.random(), now = p.time.now;
+        p.trail = [-1, -0.5, 0, 0.5, 1].map((k, i) => ({ x: it.img.x + Math.cos(ang) * 130 * k, y: it.img.y + Math.sin(ang) * 130 * k, t: now - 90 + i * 22 }));
+        p.slice(it, ang);
+      }, 360);
+      await wait(1000);
+    }`,
+  },
   // Golden Podium's cards (adaptive: the same stage in both runs) show the 100 m in full flight:
   // the event card is closed as READY does, and after the gun the player's LEFT / RIGHT are
   // tapped in rhythm, so the field races down the track under the crowd (not the card, which
@@ -1292,10 +1423,61 @@ const CARD = {
       await sleep(3500);
     }`,
   },
-  'light-cycles': { pick: 4 },
+  // Light Cycles' cards show a duel well under way instead of the countdown on an empty grid: the
+  // stage gives the rival a sharper brain, rides the player's cycle with a simple look-ahead through
+  // the arena's own turn queue until both trails are long, then slows the ticks for the captures.
+  'light-cycles': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      for (let i = 0; i < 100 && p.phase !== 'run'; i++) await wait(100);
+      p.ai = () => ({ level: 2, lapse: 0, speed: 10 });
+      p.tune = { ...p.tune, lapse: 0 };
+      p.pts = [1, 1]; p.round = 3; p.setScore(640); p.updateHud();
+      const a = p.arena, step = a.step.bind(a), DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];
+      a.step = () => {
+        const c = a.cycles[0];
+        const run = (d) => { let n = 0; while (n < 14 && a.free(c.x + DX[d] * (n + 1), c.y + DY[d] * (n + 1))) n++; return n; };
+        if (c.alive && !c.q.length) {
+          const fwd = run(c.d), l = (c.d + 3) % 4, r = (c.d + 1) % 4;
+          if (fwd < 3 || Math.random() < 0.07) { const best = run(l) >= run(r) ? l : r; if (run(best) > fwd) a.turn(0, best); }
+        }
+        return step();
+      };
+      for (let i = 0; i < 120 && p.phase === 'run' && p.tickNo < 75; i++) await wait(100);
+      p.interval = 1000 / 5;
+    }`,
+  },
   // mid-run with coins in the air (the runner often falls soon after, so the frame is not "live")
   'pixel-runner': { pick: 2 },
   'rope-swing': { pick: 2 },
+  // Retro Snake's cards show a run well under way instead of a four-segment snake on an empty
+  // field: the stage picks CLASSIC, coils a long snake through the game's own state, drops a few
+  // rocks and the golden crown, and slows the steps so the head glides to the fruit in front of it
+  // across the captures. Both orientations (the layout is the game's).
+  'retro-snake': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      p.start('classic');
+      await wait(300);
+      const L = p.L, m = L.startRow, cells = [];
+      for (let x = 2; x <= 10; x++) cells.push({ x, y: m + 1 });
+      for (let x = 10; x >= 2; x--) cells.push({ x, y: m });
+      for (let x = 2; x <= 12; x++) cells.push({ x, y: m - 1 });
+      p.snake = cells.reverse(); p.dir = { x: 1, y: 0 }; p.queue = []; p.grow = 0;
+      p.rocks = [[0.2, 0.2], [0.7, 0.15], [0.55, 0.8], [0.85, 0.7], [0.15, 0.85], [0.9, 0.3]]
+        .map(([fx, fy]) => ({ x: Math.floor(fx * L.cols), y: Math.floor(fy * L.rows) }));
+      p.drawRocks();
+      p.level = 5; p.eaten = 26; p.interval = 0.6; p.setScore(1460); p.updateHud();
+      p.foodCell = { x: 15, y: m - 1 };
+      const f = p.cellPos(p.foodCell);
+      p.food.setPosition(f.x, f.y);
+      p.placeBonus();
+      p.drawSnake(); p.updatePanels();
+      await wait(400);
+    }`,
+  },
   'simon-says': { pick: 1 },
   // Snow Express's card shows a busy evening village: a Holiday Rush on the frozen-lake board,
   // the autopilot well into the run (several trains out, five cabins lit, the fairy lights on),
@@ -1372,7 +1554,34 @@ const CARD = {
       await wait(1500);
     }`,
   },
-  'whack-a-mole': { pick: 3 },
+  // Stack Tower's cards show a tall tower instead of the first floors: the stage drops 18 blocks
+  // through the game's own drop() (some perfect, most trimmed a little), so the sky has turned lilac
+  // and the next block slides over a rainbow tower.
+  'stack-tower': {
+    stage: `async () => {
+      const p = window.__ayvago.game.scene.getScene('Play');
+      for (let k = 0; k < 18; k++) {
+        const top = p.stack[p.stack.length - 1];
+        p.armT = 0;
+        p.cur.x = top.x + (k % 3 === 0 ? 2 : (k % 2 ? 9 : -8));
+        p.drop();
+      }
+      await new Promise((r) => setTimeout(r, 900));
+    }`,
+  },
+  // Whack-a-Mole's cards show a busy round instead of round 1's lone critter: the stage waits for
+  // GO!, moves the run to round 6 (its pop rate, four critters up at once) with a target under way,
+  // and pops three critters through the game's own pop().
+  'whack-a-mole': {
+    stage: `async () => {
+      const p = window.__ayvago.game.scene.getScene('Play');
+      while (!p.playing) await new Promise((r) => setTimeout(r, 100));
+      p.round = 6; p.quota = 30; p.hits = 17; p.combo = 7; p.setScore(2160); p.updateHud();
+      for (let i = 0; i < 3; i++) p.pop();
+      await new Promise((r) => setTimeout(r, 250));
+    }`,
+    pick: 3,
+  },
   // Memory Match's cards show a board mid-game instead of level 1's peek: the stage deals level 4
   // through the game's own level setup, waits for play, finds four pairs through the game's own taps
   // (green cards) and turns one more card face up. Both orientations.
@@ -1466,6 +1675,62 @@ const CARD = {
       await wait(2500);
       for (const tok of p.solution().slice(0, 18)) { p.playToken(tok); await wait(200); }
       await wait(2500);
+    }`,
+  },  // Pinball's card shows the ball in play among the pop bumpers: the default capture caught the
+  // ball resting on the plunger (or a tilt), so once the first ball is served the stage fires it
+  // into the bumpers at the top of the table and lets the real physics bounce it around.
+  pinball: {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      for (let i = 0; i < 100 && !(p.inPlay && !p.picker); i++) await wait(100);
+      p.saveArmed = false;
+      const b = p.world.ball;
+      b.x = 300; b.y = 470; b.vx = 700; b.vy = -500;
+      p.camY = 0;
+    }`,
+  },  // Tower Defense's card shows a battle: the default capture caught the quiet build phase before
+  // wave 1, so the stage builds a mixed defence beside the road through the game's own actAt() and
+  // upgrade(), calls wave 7 early and waits until its soldiers, tanks and planes are under fire.
+  'tower-defense': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      p.gold = 5000;
+      const cells = [[2, 2], [4, 2], [4, 5], [5, 7], [7, 3], [8, 5], [10, 2], [10, 5], [11, 7], [2, 0], [5, 0], [8, 0]];
+      cells.forEach(([c, r], i) => {
+        p.selType = i % 3; p.selTower = null;
+        p.actAt(c, r, false);
+        if (i % 4 === 0) { p.selTower = p.towers.find((t) => t.c === c && t.r === r) ?? null; p.upgrade(); }
+      });
+      p.selTower = null;
+      p.wave = 6; p.nextQueue = p.buildWave(7);
+      p.startWave(true);
+      p.gold = 235; p.refreshUi();
+      for (let i = 0; i < 200 && p.enemies.length < 9; i++) await wait(100);
+    }`,
+  },
+  // Okey's cards show a hand well under way: the stage plays the player's turns (draw from the
+  // middle, sort the rack, throw the last loose tile) while the bots play theirs, and stops on a
+  // bot's turn once every discard corner has tiles, the player's rack sorted into runs and sets.
+  okey: {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      for (let i = 0; i < 400 && !p.isOver && p.phase !== 'over'; i++) {
+        const filled = p.discards.filter((d) => d.length).length;
+        if (filled >= 4 && p.turn !== p.me && p.pile.length <= 42) break;
+        if (p.turn === p.me && p.phase === 'draw') { p.humanDraw('draw'); await wait(600); }
+        else if (p.turn === p.me && p.phase === 'discard') {
+          p.sortRack('runs');
+          await wait(250);
+          const ids = p.rack.filter((x) => x !== null);
+          p.select(ids[ids.length - 1]);
+          p.humanDiscard();
+        }
+        await wait(150);
+      }
+      p.sortRack('runs');
     }`,
   },
 };

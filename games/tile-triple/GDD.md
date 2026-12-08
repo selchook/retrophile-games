@@ -2,7 +2,7 @@
 slug: tile-triple
 title: { en: Tile Triple, tr: Üçlü Taş }
 engine: phaser
-orientation: portrait
+orientation: adaptive
 structure: endless
 modes: [solo]
 win: none
@@ -35,21 +35,24 @@ high score.
 
 ## Controls
 
-- **Touch / mouse:** tap a free tile; tap UNDO / SHUFFLE buttons at the bottom (they show the count left).
+- **Touch / mouse:** tap a free tile; tap the round UNDO (curved arrow) and SHUFFLE (two arrows) faces;
+  the counts left sit in chips under them (portrait: under the tray; landscape: right of the board).
 - **Keyboard:** arrows move a cursor between free tiles, Space / Enter / Z picks, U / X / Backspace undo,
-  S / C shuffle (`games/tile-triple/PlayScene.ts:281-298`). Esc / P pause.
+  S / C shuffle (`games/tile-triple/PlayScene.ts:206-223`). Esc / P pause. On desktops the keys are shown
+  as key caps (`keyHelp`, `main.ts`) in the menu's HOW TO PLAY card and on the pause screen, and once at
+  the first round (`showKeyHelp`, `PlayScene.ts:87`).
 - **Gamepad:** house mapping (D-pad cursor, A picks, B = X undoes).
 
 ## Rules and mechanics
 
-- **Tray:** 7 slots (`PlayScene.ts:16`); a picked tile is inserted beside tiles of its type; the first
-  three alike clear (`PlayScene.ts:335-370`). If the tray holds 7 after a pick, the run is lost.
+- **Tray:** 7 slots (`logic.ts:7`); a picked tile is inserted beside tiles of its type; the first
+  three alike clear (`PlayScene.ts:285-322`). If the tray holds 7 after a pick, the run is lost.
 - **Free tiles:** a tile is free when no tile on a higher layer overlaps it; a blocked pick shakes the
   tile.
 - **Undo:** puts the most recent tile still in the tray back on the board. 3 at the start; **Shuffle:**
   re-deals the animals among the tiles still on the board, 2 at the start. Each cleared level adds one of
-  each, capped at 5 (`PlayScene.ts:478-480`).
-- **Board generation** (`PlayScene.ts:117-200`), level L:
+  each, capped at 5 (`PlayScene.ts:431-432`).
+- **Board generation** (`generateLevel`, `logic.ts:32-78`, called from `PlayScene.ts:111`), level L:
   - base `min(5 + floor(L / 3), 7)` columns × `min(5 + floor(L / 2), 7)` rows, `min(2 + floor((L − 1) / 2), 5)`
     layers, each layer half a tile inside the one below, mirrored left-right;
   - tiles kept with chance `max(0.68, 0.9 − 0.02L)`, trimmed to a multiple of 3;
@@ -60,10 +63,10 @@ high score.
 
 ## How a round ends
 
-- **Loss:** `games/tile-triple/PlayScene.ts:461` — `endGame({ title: t('trayFull'), delay: 1200 })` from
-  `lose()`, called when the tray reaches 7 tiles after a pick (`PlayScene.ts:366`). Title **TRAY FULL! /
+- **Loss:** `games/tile-triple/PlayScene.ts:412` — `endGame({ title: t('trayFull'), delay: 1200 })` from
+  `lose()`, called when the tray reaches 7 tiles after a pick (`PlayScene.ts:317`). Title **TRAY FULL! /
   TEPSİ DOLDU!**, `win` false.
-- **Win:** none; a cleared board leads to the next level (`levelClear`, `PlayScene.ts:464-483`).
+- **Win:** none; a cleared board leads to the next level (`levelClear`, `PlayScene.ts:415-435`).
 - **Other:** pause menu RETRY / MENU.
 - **Ads:** no `ads` option in `games/tile-triple/main.ts`.
 
@@ -78,9 +81,9 @@ runs.
 
 ## Scoring and records
 
-+5 per pick (`PlayScene.ts:349`); per triple `(30 + 10 × level) × min(combo, 5)`, where the combo rises
-when triples clear within 3.5 s of each other (`PlayScene.ts:398-401`); `200 × level` for an empty board
-(`PlayScene.ts:468`). The run total is the GHA_END score and the best; higher is better.
++5 per pick (`PlayScene.ts:300`); per triple `(30 + 10 × level) × min(combo, 5)`, where the combo rises
+when triples clear within 3.5 s of each other (`PlayScene.ts:349-352`); `200 × level` for an empty board
+(`PlayScene.ts:419`). The run total is the GHA_END score and the best; higher is better.
 
 ## Modes
 
@@ -88,7 +91,7 @@ Solo only.
 
 ## Content
 
-Generated boards; 14 Kenney round animal faces (`ANIMALS`, `PlayScene.ts:5`) on a drawn tile face.
+Generated boards; 14 Kenney round animal faces (`ANIMALS`, `logic.ts:6`) on a drawn tile face.
 
 ## Session length
 
@@ -97,10 +100,30 @@ lose somewhere in levels 5–10: 5–15 minutes.
 
 ## Presentation
 
-2D, modern style, fixed portrait. Wooden tray, cream tiles with a 6 px lift per layer, tiles bouncing in
-on deal, bursts in each animal's colour, shake on triples, a pick tone that climbs as the tray fills and a
-warning at six tiles, flashes on clear and loss. Kenney animals, `oga/junkala-sfx` sounds. No platform
-character.
+2D, modern style, **adaptive orientation** (`game.json`): landscape 1280×720 on desktops and tablets,
+portrait 720×1280 on phones (`?orient=` forces one). The layout lives in `board.ts` (`layout()`):
+- **Portrait:** the tiles-left bar under the HUD, the board (88 × 96 px tiles), the tray, and the UNDO and
+  SHUFFLE faces with their count chips at the bottom.
+- **Landscape:** the board in the middle at 72 % size with the tray under it, a TILES LEFT chip and bar in
+  the left column (and the first round's key caps on desktops), the UNDO and SHUFFLE faces with their
+  chips in the right column.
+
+The felt table, the tiles, the tray and their positions are drawn by `board.ts`, shared by the Play scene
+and the menu's backdrop; the level generator and the cover rule are in `logic.ts`.
+
+Green felt with a pool of light and a trail of paw prints, a wooden tray, cream tiles with a 6 px lift per
+layer, tiles bouncing in on deal, bursts in each animal's colour, shake on triples, a pick tone that
+climbs as the tray fills and a warning at six tiles, flashes on clear and loss. Kenney animals,
+`oga/junkala-sfx` sounds. No platform character.
+
+**Menu** (1.1): the game's own tiles as a theme (`theme.ts`): the title in Spicy Rice over three stacked
+tiles (a chick on a frog and a pig), buttons drawn as coloured tiles on a wooden lip (PLAY orange, the rest
+plum), the switches in the tray's wooden groove, a line of little cream tiles round the screen with a
+chick tile in each corner, the how-to on a big cream tile; the pause and result screens wear the same card.
+Behind the menu the real board plays itself (`main.ts` `menuDecor`): a bot takes a free tile every 0.7 s
+(one completing a triple first, then the animal with the most free copies), triples clear in the tray,
+and an emptied board or a full tray deals the next level (3 to 8). It opens with a third of the board
+taken, plays no sound and touches no score.
 
 ## Open questions and issues
 

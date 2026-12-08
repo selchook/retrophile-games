@@ -1281,6 +1281,18 @@ const CARD = {
     }`,
   },
   'space-blaster': { pick: 2 },
+  // Bug Blaster: the default frames caught the WAVE 1 banner with the centipede still on the top
+  // row, so once the banner is gone the stage walks the centipede down into the mushrooms (the
+  // game's own grid clock catches up the skipped ticks) and sends the spider in.
+  'bug-blaster': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      await wait(1700);
+      p.acc += p.stepT * 140;
+      p.spiderCd = 0.3;
+    }`,
+  },
   // Wall Race's cards show a game in full swing: the default run opens on a bare board (the pawns
   // still dropping in), so the stage sets a mid-game position with six hedges from both players
   // (the game's own stage() hook), shows the player's shortest path and a green hedge ghost.

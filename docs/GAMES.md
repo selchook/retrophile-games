@@ -174,7 +174,7 @@ Columns: slug · EN title / TR title · concept · suggested assets (`public/ass
 | retro-snake | Retro Snake / Retro Yılan | grid snake, speed up, bonus fruit timer, walls mode | onebit / micro-roguelike or drawn | P |
 | block-drop | Block Drop / Blok Düşür | Tetris-like: 7 pieces, hold, ghost, levels, line clears | puzzle (element squares) | P |
 | maze-muncher | Maze Muncher / Labirent Yiyici | Pac-Man-like maze, dots, power pellets, 4 ghosts with different AI | micro-roguelike / drawn | P |
-| bug-blaster | Bug Blaster / Böcek Avcısı | Centipede-like: segmented bug weaves down through mushrooms, spider | pixel-platformer / drawn | P |
+| bug-blaster | Bug Blaster / Böcek Avcısı | Centipede-like: segmented bug weaves down through mushrooms, spider; a themed night-garden cabinet menu with an attract-mode bot playing behind it (1.2) | pixel-platformer / drawn | P |
 
 ## Batch C — one-button & casual arcade
 | slug | title | concept | assets | o |

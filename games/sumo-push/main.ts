@@ -1,6 +1,8 @@
 import { launch, loadAudio, loadSfx, type GameMeta } from '@core';
 import meta from './game.json';
-import { PlayScene, makeSumoTextures } from './PlayScene';
+import { PlayScene } from './PlayScene';
+import { attractBout } from './demo';
+import { SUMO_THEME } from './theme';
 
 launch({
   meta: meta as GameMeta,
@@ -24,30 +26,25 @@ launch({
     loadAudio(l, 'win', J + 'general-sounds/fanfares/sfx-sounds-fanfare1');
     loadAudio(l, 'lose', J + 'general-sounds/negative-sounds/sfx-sounds-negative1');
   },
-  menuDecor(scene) {
-    makeSumoTextures(scene);
-    const { width, height } = scene.scale;
-    const cy = height * 0.855;
-    const g = scene.add.graphics();
-    g.fillStyle(0xe6cf9a).fillCircle(width / 2, cy, 86);
-    g.lineStyle(10, 0xcdb060).strokeCircle(width / 2, cy, 90);
-    const a = scene.add.image(width / 2 - 38, cy, 'sm-red').setDisplaySize(84, 84);
-    const b = scene.add.image(width / 2 + 38, cy, 'sm-blue').setDisplaySize(84, 84).setRotation(Math.PI);
-    scene.tweens.add({ targets: a, x: a.x + 14, duration: 380, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    scene.tweens.add({ targets: b, x: b.x + 14, duration: 380, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-  },
+  menuDecor: attractBout,
+  menuTheme: SUMO_THEME,
+  keyHelp: [
+    { keys: ['Up Down Left Right', 'W A S D'], label: 'kh_move' },
+    { keys: ['Space', 'Z'], label: 'kh_dash' },
+    { keys: ['Esc', 'P'], label: 'kh_pause' },
+  ],
   scenes: [PlayScene],
   strings: {
     tr: {
-      cpu: 'RAKİP', dash: 'HÜCUM', bout: '{n}. TUR', boutWin: 'DIŞARI İTTİN!', boutLose: 'DIŞARIDASIN!',
+      cpu: 'RAKİP', kh_move: 'Yürü', kh_dash: 'Hücum', bout: '{n}. TUR', boutWin: 'DIŞARI İTTİN!', boutLose: 'DIŞARIDASIN!',
       shrink: 'Halka daralıyor!', nextRival: 'YENİ RAKİP', matchLost: 'MAÇI KAYBETTİN',
-      rival: 'Rakip: {name}', keysHint: 'Oklar: yürü · Boşluk: hücum',
+      rival: 'Rakip: {name}',
       d0: 'Çaylak', d1: 'Acemi Pehlivan', d2: 'Pehlivan', d3: 'Usta', d4: 'Şampiyon', d5: 'Yokozuna',
     },
     en: {
-      cpu: 'CPU', dash: 'DASH', bout: 'BOUT {n}', boutWin: 'PUSHED OUT!', boutLose: "YOU'RE OUT!",
+      cpu: 'CPU', kh_move: 'Move', kh_dash: 'Dash', bout: 'BOUT {n}', boutWin: 'PUSHED OUT!', boutLose: "YOU'RE OUT!",
       shrink: 'The ring is shrinking!', nextRival: 'NEW RIVAL', matchLost: 'MATCH LOST',
-      rival: 'Rival: {name}', keysHint: 'Arrows: move · Space: dash',
+      rival: 'Rival: {name}',
       d0: 'Rookie', d1: 'Novice', d2: 'Wrestler', d3: 'Master', d4: 'Champion', d5: 'Yokozuna',
     },
   },

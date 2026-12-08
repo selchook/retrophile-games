@@ -331,7 +331,7 @@ Same rules as batch J: a full solo mode against an AI and an online mode (`"mult
 | color-wheel | Color Wheel / Renk Çarkı | a ring of colour segments in the middle: dots fly in from all sides, rotate the ring (tap halves, drag or arrows) so each dot hits its colour; waves get faster and denser | drawn | P |
 | color-bounce | Color Bounce / Renkli Zıplama | the ball bounces up a tower of coloured bars: tap to change its colour before it lands, matching bars bounce it on, a wrong one breaks the run; moving and splitting bars | drawn | P |
 | paint-roll | Paint Roll / Boya Yuvarla | swipe a paint ball that slides until a wall, colouring every tile it crosses; fill the whole maze; generated solvable levels that grow, move count stars | drawn | P |
-| orbit-hop | Orbit Hop / Yörünge Atlayışı | the ship circles a planet: tap to launch straight ahead and catch the next planet's orbit; miss and drift into space; comets and shrinking orbits, distance score | drawn + space-shooter | P |
+| orbit-hop | Orbit Hop / Yörünge Atlayışı | the ship circles a planet: tap to launch straight ahead and catch the next planet's orbit; miss and drift into space; comets and shrinking orbits, distance score; a little-solar-system menu theme (planet-pill buttons, dotted-orbit frame with ringed planets, night-sky how-to card) with a bot hopping the real ship behind it, key caps on desktop (1.1; portrait kept: hop gaps, launch speed and off-screen limits are tuned for the tall column) | drawn + space-shooter | P |
 
 ## Tito's Tank — artillery duel (from the owner's `selchook/tito-multiplayer`)
 | slug | title | concept | assets | o |

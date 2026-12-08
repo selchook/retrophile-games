@@ -4,6 +4,8 @@ import { cometPath } from './comet';
 import {
   type Planet, CAPTURE, SHIP_HIT, CAM_OFFSET, orbitSpeed, launchSpeed, makeTextures, makeStarfield, makePlanet, paintRing, swingPlanet, heading,
 } from './space';
+import { type FieldFrame, framePlay } from './frame';
+import { type SidePanels, buildPanels, panelUpdate, panelCatch, scrollSides } from './panels';
 
 interface Comet {
   img: Phaser.GameObjects.Image;
@@ -43,8 +45,14 @@ export class PlayScene extends ArcadeScene {
   private warnRing = 0;
   private made = 0;
   private camY = 0;             // where the camera is heading (it eases there after a catch)
+  private frame!: FieldFrame;
+  private panels: SidePanels | null = null;
 
   createGame(): void {
+    // the 720 x 1280 sky: the whole screen on a phone, framed between side panels in landscape
+    // (frame.ts); the pieces fixed to the field's view (stars, hint, level banner, red flash) are
+    // tagged `field` so the field's camera draws them
+    this.frame = framePlay(this);
     this.planets = []; this.comets = []; this.pickups = [];
     this.mode = 'orbit'; this.left = null; this.ang = -Math.PI / 2; this.dir = 1; this.vx = 0; this.vy = 0;
     this.reached = 0; this.stars = 0; this.level = 1; this.started = false; this.cometTimer = 4; this.flyTime = 0;
@@ -52,6 +60,9 @@ export class PlayScene extends ArcadeScene {
     this.cameras.main.setScroll(0, 0);
     makeTextures(this);
     ({ far: this.far, near: this.near } = makeStarfield(this));
+    this.far.setData('field', true);
+    this.near.setData('field', true);
+    this.panels = this.frame.land ? buildPanels(this, this.frame) : null;
 
     this.addPlanet(360, 900);
     while (this.planets.length < 6) this.addPlanet();
@@ -66,11 +77,11 @@ export class PlayScene extends ArcadeScene {
     this.ship = this.add.image(0, 0, 'oh-ship').setScale(0.52).setDepth(20);
     this.placeOnOrbit();
 
-    this.hint = txt(this, 360, 1150, t('hint'), { size: 30, wrap: 640 }).setScrollFactor(0).setDepth(50);
+    this.hint = txt(this, 360, 1150, t('hint'), { size: 30, wrap: 640 }).setScrollFactor(0).setDepth(50).setData('field', true);
     this.tweens.add({ targets: this.hint, alpha: 0.4, duration: 650, yoyo: true, repeat: -1 });
 
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
-      if (p.x > 600 && p.y < 130) return;
+      if (p.x > this.scale.width - 120 && p.y < 130) return;   // the pause button (screen corner)
       this.launch();
     });
     for (const k of ['SPACE', 'UP', 'W', 'Z']) {
@@ -83,6 +94,7 @@ export class PlayScene extends ArcadeScene {
 
   private updateHud(): void {
     this.hud.setRight(`${t('planets')} ${this.reached}`);
+    if (this.panels) panelUpdate(this.panels, this.level, this.reached, this.stars);
   }
 
   // ---------- planets ----------
@@ -167,13 +179,14 @@ export class PlayScene extends ArcadeScene {
       this.addScore(pts, p.x, p.y - p.orbit - 40);
       if (perfect) popup(this, p.x, p.y - p.orbit - 90, t('perfect'), '#5dff7a', 20);
       // the label names the hop: 2 planets on DOUBLE, 3 TRIPLE, more MEGA with the count
+      if (this.panels) panelCatch(this.panels, perfect, jumped);
       if (jumped > 1) popup(this, p.x, p.y + p.orbit + 30, jumped === 2 ? t('skip') : jumped === 3 ? t('skip3') : t('skipN', { n: jumped }), '#ff4fa3', 20);
       this.sfxAt('catch', p.x, { volume: 0.55, exact: true, rate: 1 + Math.min(8, this.reached % 9) * 0.04 });
       const lvl = 1 + Math.floor(this.reached / 6);
       if (lvl > this.level) {
         this.level = lvl;
         this.sfx('level', { volume: 0.55, exact: true });
-        const b = txt(this, 360, 330, `${t('level')} ${lvl}`, { title: true, size: 44, color: '#ffd23f' }).setScrollFactor(0).setDepth(60).setScale(0.3);
+        const b = txt(this, 360, 330, `${t('level')} ${lvl}`, { title: true, size: 44, color: '#ffd23f' }).setScrollFactor(0).setDepth(60).setScale(0.3).setData('field', true);
         this.tweens.add({ targets: b, scale: 1, duration: 350, ease: 'Back.easeOut' });
         this.tweens.add({ targets: b, alpha: 0, delay: 1000, duration: 400, onComplete: () => b.destroy() });
       }
@@ -215,6 +228,7 @@ export class PlayScene extends ArcadeScene {
     const cam = this.cameras.main;
     this.far.tilePositionY = cam.scrollY * 0.15;
     this.near.tilePositionY = cam.scrollY * 0.4;
+    if (this.panels) scrollSides(this.panels.sides, cam.scrollY);
 
     for (const p of this.planets) {
       swingPlanet(p, this.clock);
@@ -271,6 +285,7 @@ export class PlayScene extends ArcadeScene {
         s.taken = true;
         this.stars++;
         this.addScore(5, s.img.x, s.img.y - 30);
+        this.updateHud();
         this.sfxAt('star', s.img.x, { volume: 0.5 });
         burst(this, s.img.x, s.img.y, [0xffd23f, 0xffffff], 16, 260);
         this.tweens.killTweensOf(s.img);
@@ -364,7 +379,7 @@ export class PlayScene extends ArcadeScene {
   }
 
   private flashRed(): void {
-    const r = this.add.rectangle(0, 0, 720, 1280, 0xec3013, 0.35).setOrigin(0).setScrollFactor(0).setDepth(8000);
+    const r = this.add.rectangle(0, 0, 720, 1280, 0xec3013, 0.35).setOrigin(0).setScrollFactor(0).setDepth(8000).setData('field', true);
     this.tweens.add({ targets: r, alpha: 0, duration: 320, onComplete: () => r.destroy() });
   }
 }

@@ -2,7 +2,7 @@
 slug: hoop-shot
 title: { en: Hoop Shot, tr: Basket Atışı }
 engine: phaser
-orientation: portrait
+orientation: adaptive
 structure: endless
 modes: [solo]
 win: none
@@ -37,10 +37,12 @@ the shot clock runs out. The run is endless; the aim over runs is a higher score
 
 ## Controls
 
-- **Touch / mouse:** hold anywhere (except the pause corner, x > 600 and y < 130) to charge, slide
-  sideways to aim (0.014° per px, ±6°), lift to shoot (`games/hoop-shot/PlayScene.ts:195-207`).
+- **Touch / mouse:** hold anywhere (except the pause corner, the top-right 120 × 130 px) to charge,
+  slide sideways to aim (0.014° per px of the picture, ±6°; in landscape the slide is measured
+  through the camera's zoom, so the same aim takes the same distance in picture units), lift to shoot
+  (`games/hoop-shot/PlayScene.ts:217-231`).
 - **Keyboard:** hold Space, ↑, W or Z to charge, release to shoot; ← → or A / D aim at 4°/s
-  (`PlayScene.ts:187-194,410-412`). Esc / P pause.
+  (`PlayScene.ts:209-216,433-435`). Esc / P pause.
 - **Gamepad:** house mapping (A = Space charges, D-pad aims).
 
 ## Rules and mechanics
@@ -53,9 +55,9 @@ the shot clock runs out. The run is endless; the aim over runs is a higher score
   shorter one catches the front rim, a longer one still drops or banks in), so `MAKE_CENTRE` = 0.45 %
   (`sim.ts:162`) puts a meter of 0.7 in the middle of that window: it scores from about −0.75 % to
   +0.75 % around a perfect release. The meter is a triangle wave 0 → 1 → 0; the green band is
-  ±`0.034 × 0.12 / spread` around 0.7 (`PlayScene.ts:491-493`), ±0.41 % of the speed, so all of it
+  ±`0.034 × 0.12 / spread` around 0.7 (`PlayScene.ts:514-516`), ±0.41 % of the speed, so all of it
   scores with the aim on. A 3D ball sim handles rim, backboard, net and floor bounces.
-- **Round rules** (`PlayScene.ts:43-58`), round n, k = n − 1. Rounds 1–3 tighten fast; from round 4
+- **Round rules** (`PlayScene.ts:46-61`), round n, k = n − 1. Rounds 1–3 tighten fast; from round 4
   the clock, target and meter move one notch a round until round 9, then hold:
   - clock `k ≤ 2 ? 62 − 6k : max(46, 50 − (k − 2))` s: 62, 56, 50, 49, 48, 47, then 46 from round 7
   - target `k ≤ 2 ? 9 + 3k : min(21, 15 + (k − 2))`: 9, 12, 15, 16, 17, 18, 19, 20, then 21 from round 9
@@ -64,19 +66,19 @@ the shot clock runs out. The run is endless; the aim over runs is a higher score
     0.76, 0.74, then 0.72 from round 8
   - spread `min(0.17, 0.12 + 0.025k)`: 0.12, 0.145, then 0.17 from round 3 (the green band narrows
     with it); aim sway `min(1.25, 0.35 + 0.45k)`°: 0.35, 0.8, then 1.25 from round 3.
-- **Aiming help** (`PlayScene.ts:695-706`): the full arc for the first two spots of round 1, a short stub
+- **Aiming help** (`PlayScene.ts:718-729`): the full arc for the first two spots of round 1, a short stub
   for the rest of round 1 and the first spot of round 2, nothing after. A rim marker turns green when
   the aim is within 0.6°.
 - **Miss calls:** AIR BALL!, RIM OUT! (power right, aim off), SHORT! / LONG!.
 - **Buzzer:** at 0 s the ball in hand is dropped and the round ends once the balls in the air land
-  (`PlayScene.ts:356-362,479`).
+  (`PlayScene.ts:380-386,502`).
 
 ## How a round ends
 
-- **Loss:** `games/hoop-shot/PlayScene.ts:337` — `endGame({ title: timeLeft <= 0 ? t('timeUp') : t('out'),
+- **Loss:** `games/hoop-shot/PlayScene.ts:361` — `endGame({ title: timeLeft <= 0 ? t('timeUp') : t('out'),
   delay: 1500 })` when a round ends with points below the target. Title **TIME'S UP! / SÜRE BİTTİ!**
   if the clock ran out, otherwise **KNOCKED OUT! / ELENDİN!**; `win` false.
-- **Win:** none. Passing a round (`PlayScene.ts:325-332`) shows YOU ADVANCE! and starts the next round;
+- **Win:** none. Passing a round (`PlayScene.ts:349-356`) shows YOU ADVANCE! and starts the next round;
   the run is endless and only ends in a loss.
 - **Other:** pause menu RETRY / MENU.
 - **Ads:** no `ads` option in `games/hoop-shot/main.ts`; no continue, no double.
@@ -105,9 +107,9 @@ points, so rounds 5+ could not be passed. Nothing carries over between runs; no 
 
 ## Scoring and records
 
-Per make (`PlayScene.ts:518-564`): 100 (200 money ball), +50 for a swish (no rim, no board), and from the
+Per make (`PlayScene.ts:541-587`): 100 (200 money ball), +50 for a swish (no rim, no board), and from the
 third make in a row +25 × (streak − 2), capped at +150. A perfect rack (5/5) adds 250. A passed round
-adds 20 per second left (`PlayScene.ts:326`). The run total is the GHA_END score and the best; higher
+adds 20 per second left (`PlayScene.ts:350`). The run total is the GHA_END score and the best; higher
 is better. Target points (the 9–26 count) only decide passing, not the score.
 
 ## Modes
@@ -126,9 +128,17 @@ shooter can keep going, since the rounds stop getting harder at round 9.
 
 ## Presentation
 
-Portrait only (720 x 1280): the camera stands at each spot looking up at a hoop high in a tall frame,
-and the meter, the aim sway and the round targets were tuned with that view; a landscape frame would
-shrink the hoop and change how hard the shots read, so the game keeps its fixed orientation.
+**Orientation: adaptive** (portrait 720 × 1280 on phones, landscape 1280 × 720 on desktops and
+tablets; `games/hoop-shot/frame.ts`). The camera's picture keeps its size in game units in both: the
+same 720 × 1280 projection, focal length, spots, hoop, ball physics, meter, aim sway and round
+targets. Portrait shows it 1:1 exactly as before. Landscape frames the picture from under the roof to
+the rack (y 110–1280) at the screen's height (zoom 0.62) in the middle, and the arena is drawn wider
+than the picture with the same camera (`WIDE_X0`–`WIDE_X1`, `arenaTexture` in `view.ts`), so the
+stands, ad boards and court run on to the screen's edges: scenery only, the shot is the same. The
+main camera zooms; a second, unzoomed camera draws the HUD (clock and rack dots left, the points
+right), the spot name, the banners, the hint line and the power meter, which stands right of the
+picture at full size. The hoop is drawn smaller on screen than in portrait (the whole picture is),
+but every distance, speed and window the player times is the same.
 
 **Menu** (`theme.ts`, `HOOP_THEME`): Bungee, a three-point night in the arena. The buttons are
 basketball leather (PLAY: the ball's pebbled orange with its black seams) or the home team's plum
@@ -141,16 +151,17 @@ scene's arena, lights, hoop, net, ball sprite and `stepBall` physics, from the P
 each spot): five balls near the green band from a spot (most go in, some rim out), then the camera
 glides to the next spot, round the arc and back. It opens with a shot in the air, never touches the
 score, the best, the platform or the sound, sits at depth -100 and below under the theme's vignette
-and stops with the menu. On desktop the keys are listed as key caps in the menu's HOW TO PLAY card and
+and stops with the menu. In landscape it is framed as in play (`frameMenuField`: a court camera
+under the menu's own, the arena drawn wide). On desktop the keys are listed as key caps in the menu's HOW TO PLAY card and
 along the bottom of the pause screen (`keyHelp`, `main.ts:41-45`), and once over the court when the
-first round starts (`showKeyHelp`, `PlayScene.ts:181`).
+first round starts (`showKeyHelp`, `PlayScene.ts:203`; in landscape on the stands left of the court).
 
-**Play:** 2D with a hand-rolled 3D projection, modern style, fixed portrait. The ball is the project owner's
+**Play:** 2D with a hand-rolled 3D projection, modern style. The ball is the project owner's
 basketball model, rendered by `tools/build-ball-sprite.mjs` into a 32-frame spin sheet (and a gold sheet
 for the money ball) under the fixed highlight and rim shadow of `hs-shade`; in flight the sprite turns its
 axis onto the spin axis the camera sees and steps through the sheet as fast as the ball spins, so a
-shot's 13 rad/s backspin shows its face rolling back down towards the shooter (`view.ts:360-368`,
-`PlayScene.ts:425-432`). Arena lights, beams and varnish
+shot's 13 rad/s backspin shows its face rolling back down towards the shooter (`view.ts:376-384`,
+`PlayScene.ts:448-455`). Arena lights, beams and varnish
 reflections, crowd camera flashes, a fiery trail on a hot streak, net stretch and sway, rim glow,
 swish rings, bursts, screen flashes and shake; LED shot clock in a HUD chip with rack dots. Kenney
 impact sounds and `oga/junkala-sfx`. No platform character.

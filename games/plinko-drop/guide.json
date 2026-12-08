@@ -98,8 +98,8 @@
         "tr": "Telefonda çalışır mı?"
       },
       "a": {
-        "en": "Yes. The board is built for a portrait screen and the whole game is played with one finger.",
-        "tr": "Evet. Tahta dikey ekrana göre tasarlanmıştır ve oyunun tamamı tek parmakla oynanır."
+        "en": "Yes. On a phone the board fills the portrait screen and the whole game is played with one finger. On a computer or tablet the same board stands in the middle of a landscape screen with the scores beside it.",
+        "tr": "Evet. Telefonda tahta dikey ekranı doldurur ve oyunun tamamı tek parmakla oynanır. Bilgisayarda ve tablette aynı tahta yatay ekranın ortasında durur, puanlar yanında görünür."
       }
     }
   ]

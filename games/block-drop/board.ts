@@ -9,6 +9,15 @@ export const W = 10, H = 22, HIDDEN = 2;            // 20 visible rows + 2 spawn
 export const CELL = 46, BX = 24, BY = 100 - HIDDEN * CELL;
 export const TOP = BY + HIDDEN * CELL;               // top edge of the visible well
 export const ADD = Phaser.BlendModes.ADD;
+/** The whole field in world units: the portrait screen; landscape frames the well (frame.ts). */
+export const FIELD_W = 720, FIELD_H = 1280;
+/**
+ * The region landscape frames: the well with its glowing rim (`bx` is its left edge) and a band
+ * above it for the HUD's level badge; 1080 high, so the well shows at 2/3 of its size.
+ */
+export function wellRegion(bx: number): { x: number; y: number; w: number; h: number } {
+  return { x: bx + (W * CELL) / 2 - 260, y: -30, w: 520, h: 1080 };
+}
 
 export interface PieceDef { name: string; tex: string; tint?: number; box: number; cells: Array<[number, number]> }
 export const PIECES: PieceDef[] = [
@@ -194,13 +203,25 @@ export class WellView {
     });
   }
 
+  /**
+   * Landscape: the backdrop fills the whole screen instead of the field, painted at the screen's
+   * size and drawn by the zoomed field camera behind the framed well (`zoom`, centred on cx, cy).
+   */
+  private land: { w: number; h: number } | null = null;
+  frameBackdrop(zoom: number, cx: number, cy: number): void {
+    const { width, height } = this.scene.scale;
+    this.land = { w: width, h: height };
+    this.bg.setTexture(makeBackdrop(this.scene, this.theme, width, height)).setOrigin(0.5).setPosition(cx, cy).setScale(1 / zoom);
+  }
+
   /** Moves the backdrop and the rim to colour theme `i` (every level does in play). */
   applyTheme(i: number): void {
     const k = i % THEMES.length;
     if (k === this.theme) return;
     this.theme = k;
-    const old = this.scene.add.image(0, 0, this.bg.texture.key).setOrigin(0).setDepth(this.d(-9.5));
-    this.bg.setTexture(makeBackdrop(this.scene, k));
+    const bg = this.bg;
+    const old = this.scene.add.image(bg.x, bg.y, bg.texture.key).setOrigin(bg.originX, bg.originY).setScale(bg.scaleX, bg.scaleY).setDepth(this.d(-9.5));
+    this.bg.setTexture(this.land ? makeBackdrop(this.scene, k, this.land.w, this.land.h) : makeBackdrop(this.scene, k));
     this.scene.tweens.add({ targets: old, alpha: 0, duration: 900, onComplete: () => old.destroy() });
     this.rim.setTint(THEMES[k].rim);
     this.scene.tweens.add({ targets: this.rim, alpha: { from: 0.2, to: 1 }, duration: 500, ease: 'Quad.easeOut' });

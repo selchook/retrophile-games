@@ -2,7 +2,7 @@
 slug: cave-copter
 title: { en: Cave Copter, tr: Mağara Helikopteri }
 engine: phaser
-orientation: portrait
+orientation: adaptive
 structure: endless
 modes: [solo]
 win: none
@@ -33,22 +33,22 @@ grab stars on the way → survive into the next zone.
 ## Controls
 
 - **Touch:** hold a finger anywhere on the screen to climb, lift it to drop. The top-right
-  130×130 px corner (pause button) does not count as a press (`PlayScene.ts:53-56`). There are no
-  on-screen buttons; `Controls` is built without a joystick or buttons (`PlayScene.ts:52`).
+  130×130 px corner (pause button) does not count as a press (`PlayScene.ts:62-65`); in landscape the side panels count
+  too. There are no on-screen buttons; `Controls` is built without a joystick or buttons (`PlayScene.ts:59`).
 - **Keyboard:** Space, Z or Enter (the `Controls` A button) or ↑ / W hold to climb
-  (`PlayScene.ts:121`). Esc or P pauses. On desktop the keys are drawn as key caps (`keyHelp`,
+  (`PlayScene.ts:139`). Esc or P pauses. On desktop the keys are drawn as key caps (`keyHelp`,
   `main.ts:35-38`) in the menu's how-to card and the pause strip, and along the bottom of the first
-  round (`showKeyHelp`, `PlayScene.ts:62`).
+  round (`showKeyHelp`, `PlayScene.ts:71`).
 - **Gamepad:** house mapping (A = Space climbs, Start pauses).
 
 ## Rules and mechanics
 
-- **Field:** fixed portrait 720×1280. The helicopter sits at screen x = 180 and the cave scrolls
+- **Field:** 720×1280 world units in both orientations (`cave.ts:9`). The helicopter sits at screen x = 180 and the cave scrolls
   past it. The cave is built from 24 px slices, each with a ceiling and floor height
   (`cave.ts:132-180`, generated ahead of the scroll in `Cave.scrollTo`). The ceiling never rises above y = 110 (HUD band).
-- **Start:** the copter hovers with "HOLD TO FLY UP" until the first press (`PlayScene.ts:125-135`).
+- **Start:** the copter hovers with "HOLD TO FLY UP" until the first press (`PlayScene.ts:143-153`).
 - **Flight physics:** holding accelerates upward at 2,100 px/s², releasing pulls down at 1,500 px/s²;
-  vertical speed is clamped to −620…+720 px/s (`cave.ts:30`, `PlayScene.ts:138-139`). The copter tilts with its
+  vertical speed is clamped to −620…+720 px/s (`cave.ts:30`, `PlayScene.ts:156-157`). The copter tilts with its
   vertical speed.
 - **Cave shape:** the gap starts at 820 px and eases towards `max(minGap, 820 − 0.035·x)` where
   `minGap = max(280, 340 − 0.001·x)` (x in px). The centre line picks a new random target every
@@ -62,22 +62,22 @@ grab stars on the way → survive into the next zone.
   thin out from about 4,000 m, and once the tunnel is at its 280 px floor (6,000 m) only about one
   spike in ten is tall enough to be placed. Collision is a triangle 62% of the 86 px drawn width.
 - **Stars:** one every 500–900 px, at mid-tunnel ±60 px, skipped if a spike is within 120 px.
-  Pickup radius 52 px; +25 points (`cave.ts:168-177`, `PlayScene.ts:184-197`).
+  Pickup radius 52 px; +25 points (`cave.ts:168-177`, `PlayScene.ts:204-218`).
 - **Hits:** seven sample points on the copter outline (rotated with it) are tested against the
-  walls and spikes every frame (`cave.ts:203-217`, `PlayScene.ts:202-204`). A hit costs one of 3 HP, flashes and shakes
+  walls and spikes every frame (`cave.ts:203-217`, `PlayScene.ts:222-225`). A hit costs one of 3 HP, flashes and shakes
   the screen and knocks the copter away from the surface (vy 260 down from the ceiling, −420 up from
   the floor). For 2.2 s after a hit the copter blinks, cannot be hurt, and the walls push it back
-  (40 px margin) instead of hurting it (`PlayScene.ts:93-104`, `:141-147`). At 1 HP a low-health
+  (40 px margin) instead of hurting it (`PlayScene.ts:111-122`, `:160-165`). At 1 HP a low-health
   alarm plays once.
 - **Zones:** every 4,000 px (400 m) a new zone starts: a "ZONE n" banner, a fanfare, +100 points and
   a new palette. Five biomes cycle: brown rock, mossy green, ice, snow, red/lava
-  (`cave.ts:21-27`, `PlayScene.ts:159-171`).
+  (`cave.ts:21-27`, `PlayScene.ts:177-192`).
 
 ## How a round ends
 
 - **Win:** none. The game has no win condition; `endGame` is never called with `win: true`.
 - **Loss:** the third hit (HP reaches 0) calls `crash()`, which plays the crash animation and
-  calls `this.endGame({ delay: 1000 })` — `games/cave-copter/PlayScene.ts:116`. No `win`, no title,
+  calls `this.endGame({ delay: 1000 })` — `games/cave-copter/PlayScene.ts:134`. No `win`, no title,
   so the result screen shows the core "GAME OVER" / "OYUN BİTTİ".
 - **Other:** quitting from the pause menu (MENU or RETRY) leaves without a result screen. There is
   no timer.
@@ -101,7 +101,7 @@ There is no Easy/Normal switch (no `difficulty` in the definition) and no menu o
 ## Scoring and records
 
 Score = `floor(distance px / 10)` metres + bonus, where bonus is +25 per star and +100 per new zone
-(`PlayScene.ts:164-165`, `:176-178`, `:188-189`). The HUD centre shows metres, the score chip shows
+(`PlayScene.ts:183`, `:195-198`, `:208`). The HUD centre shows metres (in landscape the left panel's DIST chip), the score chip shows
 the total, the lives chip shows HP. Higher is better; the final score goes to GHA_END and the best.
 
 ## Modes
@@ -122,7 +122,7 @@ runs end between 500 and 2,500 m.
 
 ## Presentation
 
-2D, retro style (genres include `retro`: Press Start 2P / Pixelify Sans, scanlines), fixed portrait.
+2D, retro style (genres include `retro`: Press Start 2P / Pixelify Sans, scanlines), adaptive (portrait on phones, landscape on desktops and tablets; see Orientation).
 Kenney Tappy Plane rock and star art (`kenney/tappy-plane`), code-drawn helicopter and cave walls
 with an edge line per biome, a tinted parallax layer, exhaust puffs while climbing. Sounds from
 `oga/junkala-sfx`: coins for stars, explosions for hits and the crash, a fanfare per zone, a looping
@@ -146,8 +146,23 @@ outline) lives in `cave.ts`, shared by the Play scene and the menu's attract mod
   new flight starts quietly somewhere in the first five zones. It opens mid-cave, sits at depth
   −200…−180 under the theme's vignette, never touches the score, best, sound or platform, and stops
   with the menu.
-- **Orientation:** stays portrait. The tunnel gap (820 → 280 px), the ceiling band and the scroll
-  speed are tuned for the tall 720×1280 field; in landscape the same gap would fill the screen.
+- **Orientation:** adaptive since 1.2 (owner request). The tunnel gap (820 → 280 px), the ceiling
+  band, the spike spacing and the scroll speed are tuned for the tall 720×1280 field, so the field
+  never changes shape: the cave is generated and tested in `cave.ts`'s `W` × `H` in both shapes, and
+  the copter sees the same 540 px ahead.
+  - **Portrait (phones):** the field fills the screen exactly as before 1.2 (same HUD, same menu).
+  - **Landscape (desktops, tablets):** the cave is framed (`frame.ts` `framePlay`): the main camera
+    draws it scaled to the screen height (0.5625, 405×720 px) in the middle with an ink-and-ember
+    frame; a second camera draws everything fixed to the screen (HUD chips, hearts, pause button,
+    scanlines, key help) unscaled. Hit, crash and zone flashes are drawn inside the cave
+    (`PlayScene.ts:101-105`). The side panels (`panels.ts`) stand on the cave's back rocks in the
+    zone's colours, drifting with the scroll: on the left the score and DIST chips and the zone card
+    (clay, moss, ice, snow, lava: the current zone marked, a bar filling towards the next +100); on
+    the right the hearts, the BEST chip and the flight card (speed in m/s with a bar to the top
+    speed, stars picked up, bonus so far). They only show what the run already tracks.
+  - **Menu backdrop (landscape):** the attract flight keeps the same field on a camera of its own
+    (`frame.ts` `frameDemo`), drawn under the menu's camera in the middle, the back rocks continuing
+    dimmed on both sides.
 
 ## Open questions and issues
 

@@ -28,7 +28,14 @@ export function makeLanderTexture(scene: Phaser.Scene): void {
   g.destroy();
 }
 
-export interface SkyOptions { stars: number; top: number; bottom: number; planetX: number; planetY: number; planetScale: number }
+/**
+ * The sky: `stars` scattered from x0 to x1 (default the field's 0..W) and top to bottom, and the planet.
+ * Landscape scatters them over the crater walls beside the field too.
+ */
+export interface SkyOptions { stars: number; top: number; bottom: number; planetX: number; planetY: number; planetScale: number; x0?: number; x1?: number }
+
+/** How far the crater walls reach beyond the field on each side (landscape shows them; portrait does not). */
+export const WALL_REACH = 620;
 
 export class MoonView {
   readonly lander: Phaser.GameObjects.Image;
@@ -42,7 +49,7 @@ export class MoonView {
     makeLanderTexture(scene);
     const d = (n: number) => base + n;
     for (let i = 0; i < sky.stars; i++) {
-      this.put(scene.add.image(rng.int(0, W), rng.int(sky.top, sky.bottom), 'star').setScale(0.05 + Math.random() * 0.16).setAlpha(0.2 + Math.random() * 0.5).setDepth(d(0)));
+      this.put(scene.add.image(rng.int(sky.x0 ?? 0, sky.x1 ?? W), rng.int(sky.top, sky.bottom), 'star').setScale(0.05 + Math.random() * 0.16).setAlpha(0.2 + Math.random() * 0.5).setDepth(d(0)));
     }
     this.put(scene.add.image(sky.planetX, sky.planetY, 'planet').setScale(sky.planetScale).setTint(0x8fb4ff).setAlpha(0.8).setDepth(d(0)));
     this.terrainG = this.put(scene.add.graphics().setDepth(d(2)));
@@ -79,6 +86,7 @@ export class MoonView {
       const cy = pts[i] + 40 + r() * 140, cw = 20 + r() * 40, ch = 8 + r() * 12;
       if (cy + ch / 2 < bottom) g.fillStyle(0x23232c).fillEllipse(x, cy, cw, ch);
     }
+    this.drawWalls(pts, level, bottom);
     for (const l of this.padLabels) l.destroy();
     this.padLabels = [];
     for (const p of pads) {
@@ -86,6 +94,52 @@ export class MoonView {
       g.fillStyle(0xffd23f).fillRect(p.x0, p.y - 10, 4, 10).fillRect(p.x1 - 4, p.y - 10, 4, 10);
       const lbl = this.put(txt(this.scene, (p.x0 + p.x1) / 2, p.y + 26, `x${p.mult}`, { title: true, size: 18, color: '#5dff7a' }).setDepth(this.base + 3));
       this.padLabels.push(lbl);
+    }
+  }
+
+  /**
+   * The crater walls beyond the field's edges, where the module bounces off: a cliff rising from the
+   * terrain's last height at x = 0 and x = W out of the top of the view, then a jagged rim falling
+   * away outwards. Pure scenery outside the playfield (nothing collides with it); landscape shows it
+   * beside the field, portrait's view ends at the field's edges.
+   */
+  private drawWalls(pts: number[], level: number, bottom: number): void {
+    const g = this.terrainG, r = rng.seeded(level * 1543 + 7);
+    /** A rim line outwards from the edge: `base(d)` plus jagged noise, every STEP px. */
+    const line = (edge: number, side: number, base: (d: number) => number, jag: number): Array<{ x: number; y: number }> => {
+      const out: Array<{ x: number; y: number }> = [];
+      for (let d = 0; d <= WALL_REACH + 40; d += STEP) out.push({ x: edge + side * d, y: base(d) + (d < 24 ? 0 : (r() - 0.5) * jag) });
+      return out;
+    };
+    const poly = (edge: number, side: number, rim: Array<{ x: number; y: number }>, foot: number, col: number): void => {
+      g.fillStyle(col).beginPath().moveTo(edge, bottom).lineTo(edge, foot);
+      for (const p of rim) g.lineTo(p.x, p.y);
+      g.lineTo(rim[rim.length - 1].x, bottom).closePath().fillPath();
+    };
+    for (const side of [-1, 1] as const) {
+      const edge = side < 0 ? 0 : W, foot = side < 0 ? pts[0] : pts[pts.length - 1];
+      // a far range behind, then the crater's own rim: a sheer cliff at the field's edge, out of the
+      // top of the view, falling away in jagged terraces
+      const far = line(edge, side, (d) => 150 + 260 * (1 - Math.exp(-d / 260)), 70);
+      poly(edge, side, far, -60, 0x1b1b23);
+      const rim = line(edge, side, (d) => (d < 30 ? -80 : 70 + 520 * (1 - Math.exp(-(d - 30) / 240))), 46);
+      poly(edge, side, rim, foot, 0x2c2c36);
+      // strata: lighter bands following the rim lower down, and craters
+      for (const [dy, col] of [[110, 0x313140], [260, 0x282832], [430, 0x313140]] as const) {
+        g.lineStyle(6, col).beginPath();
+        rim.slice(3).forEach((p, i) => (i ? g.lineTo(p.x, p.y + dy) : g.moveTo(p.x, p.y + dy)));
+        g.strokePath();
+      }
+      for (let k = 0; k < 16; k++) {
+        const d = 50 + r() * (WALL_REACH - 60), i = Math.round(d / STEP);
+        const top = rim[Math.min(rim.length - 1, i)].y, cy = top + 60 + r() * 700;
+        g.fillStyle(0x23232c).fillEllipse(edge + side * d, cy, 22 + r() * 44, 8 + r() * 14);
+      }
+      // the lit rim and the cliff's face
+      g.lineStyle(4, 0x9a9aa8).beginPath().moveTo(edge, foot);
+      for (const p of rim) g.lineTo(p.x, p.y);
+      g.strokePath();
+      g.fillStyle(0x3a3a46).fillRect(side < 0 ? edge - 8 : edge, -80, 8, foot + 80);
     }
   }
 

@@ -2,10 +2,18 @@ import Phaser from 'phaser';
 import { ArcadeScene, burst, shake, flash, popup, t, txt, hudChip, HudChip, TouchFace, showKeyHelp } from '@core';
 import { THEMES, makeGlass } from './art';
 import {
-  W, H, HIDDEN, CELL, BX, BY, ADD, PIECES, SHAPES, COLORS_FX, WellView, emptyGrid, fits, srsRotate, fullRows, type Active,
+  W, H, HIDDEN, CELL, BX, BY, ADD, PIECES, SHAPES, COLORS_FX, WellView, emptyGrid, fits, srsRotate, fullRows, wellRegion, type Active,
 } from './board';
+import { FieldFrame } from './frame';
 
 const PANEL_X = 602;
+
+/**
+ * Where the side panel's pieces sit. Portrait: in the field, right of the well (as before 1.3).
+ * Landscape: on the screen camera, HOLD in the left panel and NEXT with the LINES chip in the right.
+ */
+interface Panel { holdX: number; nextX: number; top: number; nextTop: number; linesY: number; screen: boolean }
+const PORTRAIT_PANEL: Panel = { holdX: PANEL_X, nextX: PANEL_X, top: 146, nextTop: 318, linesY: 730, screen: false };
 
 type Phase = 'play' | 'clearing' | 'spawn';
 type Act = 'left' | 'right' | 'down';
@@ -41,6 +49,9 @@ export class PlayScene extends ArcadeScene {
   private view!: WellView;
   private dangerGlow!: Phaser.GameObjects.Image;
   private faces: TouchFace[] = [];
+  /** Landscape: the well framed in the middle of the screen, the panels beside it (frame.ts). */
+  private frame!: FieldFrame;
+  private panel: Panel = PORTRAIT_PANEL;
 
   createGame(): void {
     this.grid = []; this.cells = []; this.pieceImgs = []; this.ghostImgs = []; this.nextImgs = []; this.holdImgs = [];
@@ -51,13 +62,23 @@ export class PlayScene extends ArcadeScene {
     this.held = { left: null, right: null, down: null };
     this.touchHeld = { left: false, right: false, down: false };
 
+    // adaptive: portrait shows the 720 × 1280 field as the screen; landscape frames the well (and a
+    // band above it for the level badge) in the middle at 2/3 (frame.ts), the night fills the screen
+    const region = wellRegion(BX);
+    this.frame = new FieldFrame(this, region);
+    const land = this.frame.land, side = this.frame.screen.x;
+    this.panel = land
+      ? { holdX: side / 2, nextX: this.scale.width - side / 2, top: 146, nextTop: 146, linesY: 556, screen: true }
+      : PORTRAIT_PANEL;
     this.view = new WellView(this);
+    if (land) this.view.frameBackdrop(this.frame.zoom, region.x + region.w / 2, region.y + region.h / 2);
     this.grid = emptyGrid();
     this.cells = this.view.cells;
     this.pieceImgs = this.view.pieceImgs;
     this.dangerGlow = this.view.dangerGlow;
-    for (let i = 0; i < 12; i++) this.nextImgs.push(this.add.image(0, 0, 'sq-grey').setDepth(3).setVisible(false));
-    for (let i = 0; i < 4; i++) this.holdImgs.push(this.add.image(0, 0, 'sq-grey').setDepth(3).setVisible(false));
+    const sf = this.panel.screen ? 0 : 1;
+    for (let i = 0; i < 12; i++) this.nextImgs.push(this.add.image(0, 0, 'sq-grey').setDepth(3).setVisible(false).setScrollFactor(sf));
+    for (let i = 0; i < 4; i++) this.holdImgs.push(this.add.image(0, 0, 'sq-grey').setDepth(3).setVisible(false).setScrollFactor(sf));
 
     this.buildPanel();
     this.buildButtons();
@@ -66,8 +87,9 @@ export class PlayScene extends ArcadeScene {
     for (let i = 0; i < 4; i++) this.queue.push(this.fromBag());
     this.updateHud();
     this.spawn();
-    // the keyboard controls, once per desktop browser, under the well (no touch buttons there)
-    showKeyHelp(this, { bottom: 40 });
+    // the keyboard controls, once per desktop browser, under the well (no touch buttons there);
+    // landscape: at the foot of the left panel
+    showKeyHelp(this, land ? { x: side / 2, maxW: side - 40, bottom: 40 } : { bottom: 40 });
   }
 
   // ---------- layout ----------
@@ -76,26 +98,30 @@ export class PlayScene extends ArcadeScene {
   private py(y: number): number { return this.view.py(y); }
 
   private buildPanel(): void {
-    const box = (y: number, h: number) => this.add.image(PANEL_X, y + h / 2, makeGlass(this, 192, h)).setDepth(-0.5);
-    txt(this, PANEL_X, 128, t('hold'), { title: true, size: 18, color: '#ff4fa3' });
-    box(146, 120);
-    const holdZone = this.add.zone(PANEL_X, 206, 192, 150).setInteractive();
+    const P = this.panel, sf = P.screen ? 0 : 1;
+    const box = (x: number, y: number, h: number) => this.add.image(x, y + h / 2, makeGlass(this, 192, h)).setDepth(-0.5).setScrollFactor(sf);
+    txt(this, P.holdX, P.top - 18, t('hold'), { title: true, size: 18, color: '#ff4fa3' }).setScrollFactor(sf);
+    box(P.holdX, P.top, 120);
+    const holdZone = this.add.zone(P.holdX, P.top + 60, 192, 150).setScrollFactor(sf).setInteractive();
     holdZone.on('pointerdown', () => this.hold());
-    txt(this, PANEL_X, 300, t('next'), { title: true, size: 18, color: '#3ee6ff' });
-    box(318, 360);
+    txt(this, P.nextX, P.nextTop - 18, t('next'), { title: true, size: 18, color: '#3ee6ff' }).setScrollFactor(sf);
+    box(P.nextX, P.nextTop, 360);
     // the level is the HUD's flag chip; the cleared lines get a chip of their own under NEXT
-    this.linesChip = hudChip(this, PANEL_X, 730, { align: 'center', label: t('lines'), text: '0', size: 24, minWidth: 192, height: 56, accent: 0x5dff7a });
+    this.linesChip = hudChip(this, P.nextX, P.linesY, { align: 'center', label: t('lines'), text: '0', size: 24, minWidth: 192, height: 56, accent: 0x5dff7a });
   }
 
   /**
    * Six round touch faces under the well (touch devices only; a keyboard plays without them): left,
    * right and soft drop (held, with auto-repeat), hold (the house swap icon), hard drop and rotate.
-   * The soft drop is the house arrow turned down, the rotation the house round arrow.
+   * The soft drop is the house arrow turned down, the rotation the house round arrow. Landscape:
+   * on the screen camera, the moves (left, right, soft drop) at the foot of the left panel and hold,
+   * hard drop and rotate at the foot of the right one.
    */
   private buildButtons(): void {
     this.faces = [];
     if (!this.sys.game.device.input.touch) return;
-    const y = 1150, r = 52, step = 116;
+    const land = this.panel.screen;
+    const y = land ? 650 : 1150, r = 52, step = 116;
     const specs: Array<{ icon: 'left' | 'right' | 'swap' | 'drop' | 'recover'; color?: number; turn?: number; down?: () => void; act?: Act }> = [
       { icon: 'left', act: 'left' },
       { icon: 'right', act: 'right' },
@@ -106,12 +132,12 @@ export class PlayScene extends ArcadeScene {
     ];
     const x0 = 360 - ((specs.length - 1) * step) / 2;
     specs.forEach((s, i) => {
-      const x = x0 + i * step;
+      const x = land ? (i < 3 ? this.panel.holdX : this.panel.nextX) + ((i % 3) - 1) * step : x0 + i * step;
       const face = new TouchFace(this, x, y, { icon: s.icon, color: s.color, radius: r, depth: 20 });
       if (s.turn) face.root.setAngle(s.turn);
       this.faces.push(face);
-      // a generous tap area: the whole column under the well
-      const hit = this.add.zone(x, y, step - 4, 150).setInteractive();
+      // a generous tap area: the whole column under the well (landscape: round the button, on screen)
+      const hit = this.add.zone(x, y, step - 4, 150).setScrollFactor(land ? 0 : 1).setInteractive();
       const press = () => {
         face.setHeld(true);
         if (s.act) { this.touchHeld[s.act] = true; this.held[s.act] = null; } else s.down?.();
@@ -144,15 +170,23 @@ export class PlayScene extends ArcadeScene {
     kb.on('keydown-SHIFT', () => this.hold());
   }
 
+  /**
+   * Gestures on the well: drag to move and soft drop, flick down to hard drop, flick up to hold, tap
+   * to rotate. Landscape: the pointer maps through the well's zoom into field units first, so every
+   * distance is measured in cells as in portrait; a touch beside the well (the panels) is no gesture.
+   */
   private bindGestures(): void {
     const top = BY + HIDDEN * CELL, bottom = top + (H - HIDDEN) * CELL;
-    this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
-      if (p.x > BX + W * CELL + 8 || p.y < top - 8 || p.y > bottom + 8) { this.drag = null; return; }
+    const land = this.frame.land;
+    this.input.on('pointerdown', (ptr: Phaser.Input.Pointer) => {
+      const p = this.frame.toField(ptr);
+      if (p.x > BX + W * CELL + 8 || p.y < top - 8 || p.y > bottom + 8 || (land && p.x < BX - 8)) { this.drag = null; return; }
       this.drag = { x: p.x, y: p.y, t: this.time.now, mx: p.x, my: p.y, moved: false };
     });
-    this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
+    this.input.on('pointermove', (ptr: Phaser.Input.Pointer) => {
       const d = this.drag;
-      if (!d || !p.isDown || this.phase !== 'play') return;
+      if (!d || !ptr.isDown || this.phase !== 'play') return;
+      const p = this.frame.toField(ptr);
       while (p.x - d.mx > CELL * 0.8) { d.mx += CELL * 0.8; this.shift(1); d.moved = true; }
       while (d.mx - p.x > CELL * 0.8) { d.mx -= CELL * 0.8; this.shift(-1); d.moved = true; }
       while (p.y - d.my > CELL) {
@@ -160,10 +194,11 @@ export class PlayScene extends ArcadeScene {
         if (this.softDrop()) this.addScore(1);
       }
     });
-    this.input.on('pointerup', (p: Phaser.Input.Pointer) => {
+    this.input.on('pointerup', (ptr: Phaser.Input.Pointer) => {
       const d = this.drag;
       this.drag = null;
       if (!d) return;
+      const p = this.frame.toField(ptr);
       const dt = this.time.now - d.t, dx = p.x - d.x, dy = p.y - d.y;
       if (dt < 260 && dy > 110 && Math.abs(dy) > Math.abs(dx)) this.hardDrop();
       else if (dt < 300 && dy < -90 && Math.abs(dy) > Math.abs(dx)) this.hold();
@@ -273,7 +308,7 @@ export class PlayScene extends ArcadeScene {
     this.active = null;
     if (prev >= 0) this.spawn(prev); else this.spawn();
     this.renderPreviews();
-    burst(this, PANEL_X, 206, COLORS_FX[this.holdP], 10, 160);
+    this.onPanel(() => burst(this, this.panel.holdX, this.panel.top + 60, COLORS_FX[this.holdP], 10, 160));
   }
 
   private touchLock(): void {
@@ -336,11 +371,17 @@ export class PlayScene extends ArcadeScene {
     const label = t(['', 'single', 'double', 'triple', 'tetris'][n]);
     const extra = b2b ? `\n${t('b2b')}` : this.combo > 0 ? `\n${t('combo')} x${this.combo}` : '';
     const big = quad || b2b || this.combo >= 2;
-    const msg = txt(this, BX + W * CELL / 2, midY + 20, label + extra, { title: true, size: quad ? 34 : 26, color: quad ? '#ffd23f' : '#3ee6ff' }).setDepth(50).setScale(0.3);
-    this.tweens.add({ targets: msg, scale: 1, duration: 260, ease: 'Back.easeOut' });
+    const msg = txt(this, BX + W * CELL / 2, midY + 20, label + extra, { title: true, size: quad ? 34 : 26, color: quad ? '#ffd23f' : '#3ee6ff' }).setDepth(50);
+    // landscape: the banner keeps its portrait screen size (scaled against the zoom), inside the well
+    const k = this.frame.land ? Math.min(1 / this.frame.zoom, (W * CELL) / Math.max(1, msg.width)) : 1;
+    msg.setScale(0.3 * k);
+    // landscape: the screen ends at the framed region's foot, so a banner low in the well rises to fit
+    const by = this.frame.land ? Math.min(midY + 20, this.frame.region.y + this.frame.region.h - (msg.height * k) / 2 - 12) : midY + 20;
+    msg.setY(by);
+    this.tweens.add({ targets: msg, scale: k, duration: 260, ease: 'Back.easeOut' });
     this.tweens.add({ targets: msg, alpha: 0, y: midY - 60, delay: 700, duration: 400, onComplete: () => msg.destroy() });
     if (big) {
-      const rib = this.add.image(BX + W * CELL / 2, midY + 20, 'bd-ribbon').setDisplaySize(W * CELL + 16, extra ? 130 : 96)
+      const rib = this.add.image(BX + W * CELL / 2, by, 'bd-ribbon').setDisplaySize(W * CELL + 16, (extra ? 130 : 96) * k)
         .setTint(quad ? 0xffd23f : 0x3ee6ff).setDepth(49);
       const sy = rib.scaleY;
       rib.scaleY = 0;
@@ -363,7 +404,7 @@ export class PlayScene extends ArcadeScene {
       this.time.delayedCall(350, () => {
         this.sfx('levelup', { volume: 0.65 });
         flash(this, THEMES[(this.level - 1) % THEMES.length].rim, 200);
-        popup(this, BX + W * CELL / 2, 520, t('levelUp'), '#ff4fa3', 30);
+        this.popAt(BX + W * CELL / 2, 520, t('levelUp'), '#ff4fa3', 30);
         this.view.applyTheme(this.level - 1);
       });
     }
@@ -417,6 +458,31 @@ export class PlayScene extends ArcadeScene {
     this.view.render(this.grid, this.active);
   }
 
+  /** Runs `fn` and puts what it made (a burst) on the screen camera when the panels are there. */
+  private onPanel(fn: () => void): void {
+    const mark = this.children.list.length;
+    fn();
+    if (!this.panel.screen) return;
+    for (const o of this.children.list.slice(mark)) (o as unknown as Phaser.GameObjects.Components.ScrollFactor).setScrollFactor?.(0);
+  }
+
+  /**
+   * The core's floating popup at a field point. Landscape: drawn on the screen camera over that
+   * point at its portrait size (text in the field would shrink with the zoom).
+   */
+  private popAt(x: number, y: number, s: string, color = '#ffd23f', size = 28): void {
+    if (!this.frame.land) { popup(this, x, y, s, color, size); return; }
+    const p = this.frame.toScreen(x, y);
+    this.onPanel(() => popup(this, p.x, p.y, s, color, size));
+  }
+
+  addScore(n: number, x?: number, y?: number): void {
+    if (x === undefined || y === undefined || !this.frame?.land) { super.addScore(n, x, y); return; }
+    if (this.isOver) return;
+    super.addScore(n);
+    if (n !== 0) this.popAt(x, y, (n > 0 ? '+' : '') + n);
+  }
+
   private drawMini(imgs: Phaser.GameObjects.Image[], p: number, cx: number, cy: number, size: number): void {
     const cells = SHAPES[p][0];
     const xs = cells.map((c) => c[0]), ys = cells.map((c) => c[1]);
@@ -430,9 +496,10 @@ export class PlayScene extends ArcadeScene {
   }
 
   private renderPreviews(): void {
-    for (let i = 0; i < 3; i++) this.drawMini(this.nextImgs.slice(i * 4, i * 4 + 4), this.queue[i], PANEL_X, 384 + i * 116, i === 0 ? 38 : 30);
+    const P = this.panel;
+    for (let i = 0; i < 3; i++) this.drawMini(this.nextImgs.slice(i * 4, i * 4 + 4), this.queue[i], P.nextX, P.nextTop + 66 + i * 116, i === 0 ? 38 : 30);
     if (this.holdP >= 0) {
-      this.drawMini(this.holdImgs, this.holdP, PANEL_X, 206, 36);
+      this.drawMini(this.holdImgs, this.holdP, P.holdX, P.top + 60, 36);
       for (const im of this.holdImgs) im.setAlpha(this.holdUsed ? 0.4 : 1);
     }
   }

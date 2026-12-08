@@ -68,19 +68,29 @@ export function makeBall(scene: Phaser.Scene): void {
 const SHIRTS = ['#ec3013', '#f3f2f2', '#2d6cdf', '#ffd23f', '#1f9d55', '#ff4fa3', '#3a3f5a', '#f39c12', '#e8e8e8'];
 const SKINS = ['#f5d0a9', '#e0ac69', '#c68642', '#8d5524', '#ffdbac'];
 
-/** The stadium in perspective: night sky, floodlights, crowd tiers, ad boards, striped grass, lines. */
-export function paintStadium(c: CanvasRenderingContext2D): void {
+/**
+ * Landscape paints the stadium past the pitch's sides and a little above it (frame.ts), from WIDE_X0
+ * to WIDE_X1 and from -WIDE_TOP: more stands, ad boards and grass beside the same goal. Scenery only.
+ */
+export const WIDE_X0 = -780, WIDE_X1 = 1500, WIDE_TOP = 40;
+
+/**
+ * The stadium in perspective: night sky, floodlights, crowd tiers, ad boards, striped grass, lines.
+ * x0..x1 and `top` widen it for landscape; the default is the portrait picture exactly.
+ */
+export function paintStadium(c: CanvasRenderingContext2D, x0 = 0, x1 = 720, top = 0): void {
+  const w = x1 - x0;
   const R = rng.seeded(7);
   const pick = <T,>(a: T[]): T => a[Math.floor(R() * a.length)];
   // sky
   let g = c.createLinearGradient(0, 0, 0, 300);
   g.addColorStop(0, '#060a16'); g.addColorStop(1, '#17233f');
-  c.fillStyle = g; c.fillRect(0, 0, 720, 340);
+  c.fillStyle = g; c.fillRect(x0, -top, w, 340 + top);
   // stands: rows of spectators, darker towards the back
   for (let row = 0, y = 116; y < 292; y += 12, row++) {
     c.fillStyle = row % 4 === 3 ? '#0c1122' : '#141a30';
-    c.fillRect(0, y - 6, 720, 12);
-    for (let x = (row % 2) * 7 + 3; x < 724; x += 14) {
+    c.fillRect(x0, y - 6, w, 12);
+    for (let x = x0 + (row % 2) * 7 + 3; x < x1 + 4; x += 14) {
       if (R() < 0.06) continue;                       // an empty seat
       c.fillStyle = pick(SHIRTS);
       c.beginPath(); c.roundRect(x - 5, y, 10, 7, 3); c.fill();
@@ -88,13 +98,13 @@ export function paintStadium(c: CanvasRenderingContext2D): void {
       c.beginPath(); c.arc(x, y - 2, 4, 0, Math.PI * 2); c.fill();
     }
     c.fillStyle = `rgba(6,10,22,${0.62 * (1 - (y - 116) / 176)})`;
-    c.fillRect(0, y - 7, 720, 14);
+    c.fillRect(x0, y - 7, w, 14);
   }
   // floodlights and their glow
-  for (const lx of [36, 684]) {
+  for (const lx of x0 < 0 ? [-430, 36, 684, 1150] : [36, 684]) {
     const r = c.createRadialGradient(lx, 110, 0, lx, 110, 260);
     r.addColorStop(0, 'rgba(255,250,215,0.5)'); r.addColorStop(0.18, 'rgba(255,250,215,0.16)'); r.addColorStop(1, 'rgba(255,250,215,0)');
-    c.fillStyle = r; c.fillRect(0, 0, 720, 420);
+    c.fillStyle = r; c.fillRect(x0, 0, w, 420);
     c.fillStyle = '#273150';
     c.beginPath(); c.roundRect(lx - 26, 92, 52, 38, 6); c.fill();
     for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) {
@@ -102,28 +112,29 @@ export function paintStadium(c: CanvasRenderingContext2D): void {
     }
   }
   // ad boards
-  c.fillStyle = '#0b0e1a'; c.fillRect(0, 294, 720, 40);
+  c.fillStyle = '#0b0e1a'; c.fillRect(x0, 294, w, 40);
   const boards = ['#ec3013', '#2d6cdf', '#1f9d55', '#ec3013', '#2d6cdf', '#1f9d55'];
-  boards.forEach((col, i) => {
+  for (let i = Math.floor(x0 / 120); i < Math.ceil(x1 / 120); i++) {
+    const col = boards[((i % 6) + 6) % 6];
     const x = i * 120 + 4;
     const b = c.createLinearGradient(0, 300, 0, 327);
     b.addColorStop(0, col); b.addColorStop(1, '#000000');
     c.globalAlpha = 0.9; c.fillStyle = b; c.beginPath(); c.roundRect(x, 299, 112, 28, 5); c.fill(); c.globalAlpha = 1;
-  });
+  }
   // grass: perspective stripes, darker far away
   g = c.createLinearGradient(0, 334, 0, 1280);
   g.addColorStop(0, '#24803a'); g.addColorStop(1, '#3fb24f');
-  c.fillStyle = g; c.fillRect(0, 334, 720, 946);
+  c.fillStyle = g; c.fillRect(x0, 334, w, 946);
   let y = 334, h = 18, i = 0;
-  while (y < 1280) { if (i++ % 2) { c.fillStyle = 'rgba(255,255,255,0.06)'; c.fillRect(0, y, 720, h); } y += h; h *= 1.16; }
+  while (y < 1280) { if (i++ % 2) { c.fillStyle = 'rgba(255,255,255,0.06)'; c.fillRect(x0, y, w, h); } y += h; h *= 1.16; }
   // goal shadow on the grass
   c.fillStyle = 'rgba(0,0,0,0.18)';
   c.beginPath(); c.ellipse(SPOT_X, GB + 8, 290, 16, 0, 0, Math.PI * 2); c.fill();
   // lines: goal line, goal area, penalty spot, edge of the box behind the kicker
   c.strokeStyle = 'rgba(255,255,255,0.88)'; c.lineCap = 'round';
-  c.lineWidth = 4; c.beginPath(); c.moveTo(0, GB); c.lineTo(720, GB); c.stroke();
+  c.lineWidth = 4; c.beginPath(); c.moveTo(x0, GB); c.lineTo(x1, GB); c.stroke();
   c.lineWidth = 5; c.beginPath(); c.moveTo(66, GB); c.lineTo(36, 650); c.lineTo(684, 650); c.lineTo(654, GB); c.stroke();
-  c.lineWidth = 8; c.beginPath(); c.moveTo(0, 1236); c.lineTo(720, 1236); c.stroke();
+  c.lineWidth = 8; c.beginPath(); c.moveTo(x0, 1236); c.lineTo(x1, 1236); c.stroke();
   c.fillStyle = 'rgba(255,255,255,0.92)'; c.beginPath(); c.ellipse(SPOT_X, SPOT_Y + BALL_R, 20, 7, 0, 0, Math.PI * 2); c.fill();
 }
 
@@ -135,6 +146,25 @@ export function stadiumKey(scene: Phaser.Scene): string {
     if (tex) { paintStadium(tex.getContext()); tex.refresh(); }
   }
   return KEY;
+}
+
+/**
+ * The stadium as the scene shows it, at depth `depth`: the portrait picture at (0, 0), or in
+ * landscape the wide painting (WIDE_X0..WIDE_X1, from -WIDE_TOP).
+ */
+export function addStadium(scene: Phaser.Scene, depth: number, wide: boolean): void {
+  if (!wide) { scene.add.image(0, 0, stadiumKey(scene)).setOrigin(0).setDepth(depth); return; }
+  const KEY = 'pk-stadium-wide';
+  if (!scene.textures.exists(KEY)) {
+    const tex = scene.textures.createCanvas(KEY, WIDE_X1 - WIDE_X0, 1280 + WIDE_TOP);
+    if (tex) {
+      const c = tex.getContext();
+      c.translate(-WIDE_X0, WIDE_TOP);
+      paintStadium(c, WIDE_X0, WIDE_X1, WIDE_TOP);
+      tex.refresh();
+    }
+  }
+  scene.add.image(WIDE_X0, -WIDE_TOP, KEY).setOrigin(0).setDepth(depth);
 }
 
 /** Where the ball bulges the net: a point on the back net and its strength (0 to 1). */

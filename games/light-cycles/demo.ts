@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import { ensurePixel, rng } from '@core';
 import { Arena, COLS, DX, DY, aiDir, makeObstacles } from './arena';
+import { menuFieldCamera } from './frame';
+import { FIELD_REGION, paintSides } from './sides';
 import { CELL, X0, Y0, ME, RIVAL_COLORS, type RiderView, makeTextures, drawFloor, drawWalls, paintSegment, makeRider, placeRider } from './view';
 
 // The menu's live backdrop: an arcade cabinet's attract mode. Two light cycles duel on the real
@@ -17,6 +19,16 @@ const HEAD_START = 70;     // ticks simulated at once when a round opens
 export function cyclesDemo(scene: Phaser.Scene): void {
   makeTextures(scene);
   const px = ensurePixel(scene);
+  // landscape: the arena framed as in the Play scene, by a camera of its own, on the same grid
+  const view = menuFieldCamera(scene, FIELD_REGION, -50);
+  if (view.land) {
+    const key = 'lc-sides-menu';
+    if (!scene.textures.exists(key)) {
+      const tex = scene.textures.createCanvas(key, scene.scale.width, scene.scale.height);
+      if (tex) { paintSides(tex.getContext(), tex.width, tex.height, view.screen, RIVAL_COLORS[0], false); tex.refresh(); }
+    }
+    scene.add.image(FIELD_REGION.w / 2, FIELD_REGION.h / 2, key).setScale(1 / view.zoom).setDepth(D - 10);
+  }
   drawFloor(scene.add.graphics().setDepth(D - 6));
   const walls = scene.add.graphics().setDepth(D - 5);
   const views: RiderView[] = [makeRider(scene, D - 4), makeRider(scene, D - 4)];

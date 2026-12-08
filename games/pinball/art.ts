@@ -738,3 +738,35 @@ export function makeButton(scene: Phaser.Scene, w: number, h: number): string {
   });
   return key;
 }
+
+// ------------------------------------------------------------------ landscape cabinet
+
+/**
+ * Landscape only: the cabinet round the framed table, painted once on a screen-sized canvas: the
+ * backbox's night purple fading to black, a faint LED dot grid, a neon tube down each side of the
+ * table (cyan left, pink right) and the chrome side rails on the table's edges. The table's own
+ * rectangle is left clear (the table camera draws it), so the canvas can sit on top.
+ */
+export function paintCabinet(c: Ctx, w: number, h: number, field: { x: number; y: number; w: number; h: number }): void {
+  const g = c.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, '#1d1046'); g.addColorStop(0.55, '#110a2c'); g.addColorStop(1, '#07040f');
+  c.fillStyle = g; c.fillRect(0, 0, w, h);
+  c.strokeStyle = 'rgba(255,255,255,0.025)'; c.lineWidth = 2;
+  for (let x = -h; x < w; x += 12) { c.beginPath(); c.moveTo(x, h); c.lineTo(x + h, 0); c.stroke(); }
+  c.fillStyle = 'rgba(255,181,77,0.05)';
+  for (let y = 6; y < h; y += 12) for (let x = 6; x < w; x += 12) c.fillRect(x - 1, y - 1, 2, 2);
+  const L = field.x, R = field.x + field.w;
+  for (const [x, col] of [[L - 26, '62,230,255'], [R + 26, '255,79,163']] as const) {
+    const tube = c.createLinearGradient(x - 40, 0, x + 40, 0);
+    tube.addColorStop(0, `rgba(${col},0)`); tube.addColorStop(0.5, `rgba(${col},0.28)`); tube.addColorStop(1, `rgba(${col},0)`);
+    c.fillStyle = tube; c.fillRect(x - 40, 0, 80, h);
+    c.fillStyle = `rgba(${col},0.9)`; c.fillRect(x - 2, 0, 4, h);
+    c.fillStyle = 'rgba(255,255,255,0.8)'; c.fillRect(x - 0.5, 0, 1, h);
+  }
+  for (const x of [L - 12, R]) {
+    const rail = c.createLinearGradient(x, 0, x + 12, 0);
+    rail.addColorStop(0, '#4b515d'); rail.addColorStop(0.45, '#eef2f7'); rail.addColorStop(1, '#3a3f4a');
+    c.fillStyle = rail; c.fillRect(x, 0, 12, h);
+  }
+  c.clearRect(field.x, field.y, field.w, field.h);
+}

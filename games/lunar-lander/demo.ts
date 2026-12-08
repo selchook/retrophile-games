@@ -1,11 +1,12 @@
 import Phaser from 'phaser';
-import { ensurePixel, rng } from '@core';
+import { ensurePixel, isLandscape, rng } from '@core';
 import {
   BOTTOM_TERRAIN, FOOT_Y, FUEL_MAX, PERFECT_FUEL, W, contact, crashFuelFor, gravityFor, groundAt, judge, makeTerrain, refuelFor,
   safeNow, spawnCraft, stepCraft, windFor, type Craft, type Pad,
 } from './sim';
 import { choosePad, fly, type PilotState } from './pilot';
-import { MoonView } from './view';
+import { WORLD_VIEW } from './frame';
+import { MoonView, WALL_REACH } from './view';
 
 // The menu's live backdrop, an arcade cabinet's attract mode: the real moon (view.ts and sim.ts:
 // the Play scene's terrain, pads, gravity, wind, fuel and landing rules) with an autopilot at the
@@ -22,16 +23,31 @@ const LIFT = 120;
  * Whether a pad shows on the portrait menu (screen px): in the open band between PLAY and the how-to
  * card, or beside PLAY. The attract mode deals levels with such a pad and the bot lands there.
  */
-const shown = (p: Pad): boolean => {
+const shownPortrait = (p: Pad): boolean => {
   const y = p.y - LIFT;
   return (y > 705 && y < 795) || (y > 480 && y < 795 && (p.x1 < 150 || p.x0 > 570));
+};
+/** Landscape frames the field as the Play scene does (frame.ts): WORLD_VIEW at the screen's height, centred. */
+const ZOOM_L = 720 / WORLD_VIEW.h;
+const OFF_L = { x: 640 - (WORLD_VIEW.x + WORLD_VIEW.w / 2) * ZOOM_L, y: 360 - (WORLD_VIEW.y + WORLD_VIEW.h / 2) * ZOOM_L };
+/** Whether a pad shows on the landscape menu: in the band between the how-to card and the bottom row, clear of the logo. */
+const shownLandscape = (p: Pad): boolean => {
+  const y = OFF_L.y + p.y * ZOOM_L, x0 = OFF_L.x + p.x0 * ZOOM_L, x1 = OFF_L.x + p.x1 * ZOOM_L;
+  return y > 574 && y < 620 && (x1 < 520 || x0 > 760);
 };
 const SUB = 1 / 60;
 
 export function lunarDemo(scene: Phaser.Scene): void {
   const { height } = scene.scale;
-  const layer = scene.add.container(0, -LIFT).setDepth(-100);
-  const view = new MoonView(scene, BASE, { stars: 80, top: LIFT, bottom: BOTTOM_TERRAIN, planetX: W * 0.84, planetY: LIFT + 120, planetScale: 1 }, layer);
+  // portrait: the field 1:1, lifted so the surface shows between PLAY and the how-to card;
+  // landscape: the field framed as in play, the crater walls beside it
+  const wide = isLandscape(), shown = wide ? shownLandscape : shownPortrait;
+  const layer = wide
+    ? scene.add.container(OFF_L.x, OFF_L.y).setScale(ZOOM_L).setDepth(-100)
+    : scene.add.container(0, -LIFT).setDepth(-100);
+  const view = new MoonView(scene, BASE, wide
+    ? { stars: 200, top: -60, bottom: BOTTOM_TERRAIN, planetX: W * 0.84, planetY: LIFT + 120, planetScale: 1, x0: -WALL_REACH, x1: W + WALL_REACH }
+    : { stars: 80, top: LIFT, bottom: BOTTOM_TERRAIN, planetX: W * 0.84, planetY: LIFT + 120, planetScale: 1 }, layer);
   const px = ensurePixel(scene);
   const spark = view.put(scene.add.particles(0, 0, px, {
     speed: { min: 60, max: 300 }, angle: { min: 200, max: 340 }, lifespan: { min: 300, max: 700 }, scale: { start: 2.2, end: 0 },
@@ -43,8 +59,9 @@ export function lunarDemo(scene: Phaser.Scene): void {
   }).setDepth(BASE + 12));
   // the ground fades into space above the menu's bottom row
   const fade = view.put(scene.add.graphics().setDepth(BASE + 4));
-  fade.fillGradientStyle(0x05050c, 0x05050c, 0x05050c, 0x05050c, 0, 0, 1, 1).fillRect(0, BOTTOM_TERRAIN, W, 110);
-  fade.fillStyle(0x05050c).fillRect(0, BOTTOM_TERRAIN + 110, W, 600);
+  const fx0 = wide ? -WALL_REACH - 40 : 0, fw = wide ? W + 2 * (WALL_REACH + 40) : W;
+  fade.fillGradientStyle(0x05050c, 0x05050c, 0x05050c, 0x05050c, 0, 0, 1, 1).fillRect(fx0, BOTTOM_TERRAIN, fw, 110);
+  fade.fillStyle(0x05050c).fillRect(fx0, BOTTOM_TERRAIN + 110, fw, 600);
   const glow = view.put(scene.add.rectangle(0, 0, 10, 10, 0x5dff7a, 0.35).setDepth(BASE + 1).setVisible(false));
 
   const craft: Craft = { x: W / 2, y: 196, vx: 0, vy: 0, ang: 0, fuel: FUEL_MAX };
@@ -69,7 +86,7 @@ export function lunarDemo(scene: Phaser.Scene): void {
       ({ pts, pads } = makeTerrain(level));
       if (pads.some(shown)) break;
     }
-    view.drawTerrain(pts, pads, level, height);
+    view.drawTerrain(pts, pads, level, wide ? BOTTOM_TERRAIN + 400 : height);
     glow.setVisible(false);
   };
 

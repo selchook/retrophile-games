@@ -2,7 +2,7 @@
 slug: sky-jumper
 title: { en: Sky Jumper, tr: Gök Zıplayıcı }
 engine: phaser
-orientation: portrait
+orientation: adaptive
 structure: endless
 modes: [solo]
 win: none
@@ -34,22 +34,23 @@ One round: climb as high as possible and collect bonuses on the way. Many rounds
 
 ## Controls
 
-- **Touch:** a floating joystick anywhere on the screen (core `Controls` with `joystick: true`);
-  sideways speed scales with how far it is pushed (`PlayScene.ts:59`, `:110`).
+- **Touch:** a floating joystick anywhere on the screen (core `Controls` with `joystick: true`;
+  in landscape the side panels count too); sideways speed scales with how far it is pushed
+  (`PlayScene.ts:66`, `:126`).
 - **Keyboard:** ← → or A / D. Esc / P pause (core). On desktop the keys are drawn as key caps
   (`keyHelp`, `main.ts:56-59`) in the menu's how-to card and the pause strip, and along the bottom
-  of the first round (`showKeyHelp`, `PlayScene.ts:64`).
+  of the first round (`showKeyHelp`, `PlayScene.ts:71`).
 - A hint ("Steer with the joystick" or "< Arrow keys >") shows for 2.2 s at the start.
 
 ## Rules and mechanics
 
 - **Hero:** the platform character (`loadCharacter`, poses `jump`, `fall`, `hit`), 88 px tall. Gravity
   1850 px/s², bounce speed 1060 px/s (about a 303 px / 30 m hop), max fall 1300 px/s, sideways
-  speed up to 620 px/s with smoothing (`course.ts:33-36`). Leaving one side of the screen enters the
+  speed up to 620 px/s with smoothing (`course.ts:34-37`). Leaving one side of the screen enters the
   other. Height is counted at 10 px per metre.
-- **Start:** the ground bounces the hero back up until it has climbed 60 m (`PlayScene.ts:134`).
-- **Platforms** (`generate`, `course.ts:98`): one per step, gap `110+90d` to `160+110d` px, where
-  `d` rises from 0 to 1 over the first 3000 m (`course.ts:88`).
+- **Start:** the ground bounces the hero back up until it has climbed 60 m (`PlayScene.ts:150`).
+- **Platforms** (`generate`, `course.ts:99`): one per step, gap `110+90d` to `160+110d` px, where
+  `d` rises from 0 to 1 over the first 3000 m (`course.ts:89`).
   - normal: bounce.
   - moving (wood): `12% + 38%·d` of steps; slide at 90 to `120+160d` px/s, bouncing off the sides.
   - breaking (cracked): extra decoys between steps, `15% + 30%·d` of steps; they crumble and give no
@@ -58,9 +59,9 @@ One round: climb as high as possible and collect bonuses on the way. Many rounds
 - **Items on a step's platform:**
   - spring, 8%: bounce at 1750 px/s with a spin (`SPRING_V`).
   - jetpack, `1.2% + 2%·d`, only above 300 m: 2.6 s of flight at 1500 px/s, then 700 px/s; it smashes
-    any monster it hits, spiked balls included (`PlayScene.ts:175`).
+    any monster it hits, spiked balls included (`PlayScene.ts:191`).
   - carrot, 22% (15% of them golden): +20 / +100.
-- **Monsters** above 150 m, `4% + 10%·d` per step (`course.ts:126`): flyman (sways ±110 px),
+- **Monsters** above 150 m, `4% + 10%·d` per step (`course.ts:127`): flyman (sways ±110 px),
   wingman (crosses the whole screen), spiked ball (static, spinning). Falling onto a flyman or wingman
   from above stomps it (+50, a 1.1× bounce); any other touch, and any touch of a spiked ball, is
   CAUGHT!.
@@ -69,10 +70,10 @@ One round: climb as high as possible and collect bonuses on the way. Many rounds
 ## How a round ends
 
 - **Loss, fell:** the hero drops 60 px below the bottom of the view.
-  `games/sky-jumper/PlayScene.ts:225` calls `die('fell')`, which ends at `PlayScene.ts:101` with
+  `games/sky-jumper/PlayScene.ts:241` calls `die('fell')`, which ends at `PlayScene.ts:117` with
   `endGame({ delay: 1200, title: t('fell') })`: "YOU FELL!" / "DÜŞTÜN!".
-- **Loss, caught:** a monster touch that is not a stomp, `PlayScene.ts:179` → `die('ouch')` →
-  `PlayScene.ts:101`: "CAUGHT!" / "YAKALANDIN!".
+- **Loss, caught:** a monster touch that is not a stomp, `PlayScene.ts:195` → `die('ouch')` →
+  `PlayScene.ts:117`: "CAUGHT!" / "YAKALANDIN!".
 - **Win:** none; the climb is endless and `win: true` is never passed.
 - **Other:** quitting from the pause menu.
 - **Ads:** no `ads` entry in `main.ts`; no continue and no doubled reward.
@@ -86,9 +87,9 @@ best score.
 
 ## Scoring and records
 
-Score = metres climbed (highest point) + bonus (`PlayScene.ts:82`). Bonus: carrot 20, golden carrot
+Score = metres climbed (highest point) + bonus (`PlayScene.ts:91`). Bonus: carrot 20, golden carrot
 100, monster 50 (stomp or jetpack), every 500 m mark 50 with a banner. Higher is better; the HUD
-shows the score and the metres in the centre chip.
+shows the score and the metres in the centre chip (in landscape the left panel's ALT chip).
 
 ## Modes
 
@@ -106,7 +107,7 @@ between 500 and 2000 m: 1–3 minutes.
 
 ## Presentation
 
-2D, portrait 720×1280, Kenney Jumper pack art over parallax hills, a sky that darkens with height and
+2D, adaptive (portrait on phones, landscape on desktops and tablets; see Orientation), a 720×1280 field, Kenney Jumper pack art over parallax hills, a sky that darkens with height and
 a starfield. Squash on every bounce, spring spin, jetpack flames, crumbling platforms, bursts and
 popups, shake and a red flash on death. Sounds from `oga/junkala-sfx`. Uses the player's platform
 character with its own jump, fall and hit poses.
@@ -129,9 +130,25 @@ mode.
   monster. A new climb starts quietly at 100–1,700 m after a fall, a catch or 900 m of climbing. The
   course scrolls in a container (the menu's camera stays still); it sits at depth −240…−180 under
   the theme's vignette, never touches the score, best, sound or platform, and stops with the menu.
-- **Orientation:** stays portrait. The platform gaps, the 303 px hop, the steering speed and the
-  screen wrap are tuned for the narrow 720 px column; a wide field would change how far a jump can
-  reach sideways.
+- **Orientation:** adaptive since 1.2 (owner request). The platform gaps, the 303 px hop, the
+  steering speed and the screen wrap are tuned for the narrow 720 px column and the 1280 px view
+  (how far ahead the next platforms show, how far the hero may drop before it is lost), so the field
+  never changes shape: the course, the wrap and the view use `frame.ts`'s 720 × 1280 (`FW` / `FH`)
+  in both shapes.
+  - **Portrait (phones):** the field fills the screen exactly as before 1.2 (same HUD, joystick, menu).
+  - **Landscape (desktops, tablets):** the sky is framed (`frame.ts` `framePlay`): the main camera,
+    still scrolling upward with the hero, draws it scaled to the screen height (0.5625, 405×720 px)
+    in the middle with a navy-and-white frame; a second camera draws everything fixed to the screen
+    (HUD chips, pause button, the joystick, the steering hint, key help) unscaled. The starfield is
+    part of the field; the fall and jetpack flashes are drawn inside it (`PlayScene.ts:95-99`). The
+    side panels (`panels.ts`) are the same sky, a shade deeper, darkening with the altitude, with
+    its stars and slow clouds: on the left the score and ALT chips and the next-mark card (the next
+    500 m mark, a gauge of the climb towards it, its +50); on the right the BEST chip and the bonus
+    card (carrot +20, golden carrot +100, monster +50, the jetpack's burn left while it flies). They
+    only show what the run already tracks. The joystick works anywhere on the screen.
+  - **Menu backdrop (landscape):** the attract climb keeps the same field on a camera of its own
+    (`frame.ts` `frameDemo`), drawn under the menu's camera in the middle, the deeper sky on both
+    sides.
 
 ## Open questions and issues
 

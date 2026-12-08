@@ -174,7 +174,7 @@ const minePainter: SkinPainter = (c, kind, w, h, o) => {
 };
 
 /** A slab of cave rock: stepped corners, an ink outline, grain, a clay rim and an ember line along the top. */
-function slab(c: CanvasRenderingContext2D, w: number, h: number, seed = 11): void {
+export function slab(c: CanvasRenderingContext2D, w: number, h: number, seed = 11): void {
   c.fillStyle = 'rgba(0,0,0,0.6)'; c.fill(chamfer(6, 10, w, h, 18));
   c.fillStyle = INK; c.fill(chamfer(0, 0, w, h, 18));
   c.fillStyle = rgba(CLAY); c.fill(chamfer(4, 4, w - 8, h - 8, 16));

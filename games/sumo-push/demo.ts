@@ -2,6 +2,8 @@ import Phaser from 'phaser';
 import {
   CX, CY, R0, RMIN, WR, DASH_CD, RED, BLUE, type Body, type In, makeSumoTextures, drawDohyo, driveBody, collideBodies, rivalInput,
 } from './dohyo';
+import { menuFieldCamera } from './frame';
+import { FIELD_REGION, paintSides } from './sides';
 
 // The menu's live backdrop, an arcade cabinet's attract mode: two bots wrestle on the real dohyo
 // (dohyo.ts: the Play scene's hall, platform, ring, wrestlers, movement, contact and the rival's AI,
@@ -20,6 +22,16 @@ interface Bot extends Body {
 
 export function attractBout(scene: Phaser.Scene): void {
   makeSumoTextures(scene);
+  // landscape: the dohyo framed as in the Play scene, by a camera of its own, in the same hall
+  const view = menuFieldCamera(scene, FIELD_REGION, -50);
+  if (view.land) {
+    const key = 'sm-sides';
+    if (!scene.textures.exists(key)) {
+      const tex = scene.textures.createCanvas(key, scene.scale.width, scene.scale.height);
+      if (tex) { paintSides(tex.getContext(), tex.width, tex.height, view.screen); tex.refresh(); }
+    }
+    scene.add.image(FIELD_REGION.x + FIELD_REGION.w / 2, FIELD_REGION.y + FIELD_REGION.h / 2, key).setScale(1 / view.zoom).setDepth(D - 20);
+  }
   scene.add.image(0, 0, 'sm-hall').setOrigin(0).setDepth(D - 8);
   scene.add.image(CX, CY, 'sm-plat').setDisplaySize(R0 * 2 + 90, R0 * 2 + 90).setDepth(D - 7);
   const ringG = scene.add.graphics().setDepth(D - 6);

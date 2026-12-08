@@ -1731,7 +1731,7 @@ export const ARCADE_GAMES: SeedGame[] = [
     tags: ['traffic', 'racer', 'retro'],
     orientation: 'portrait',
     input: ['touch', 'keyboard', 'mouse'],
-    version: '1.1.0',
+    version: '1.2.0',
     addedAt: '2026-10-28',
   }),
   arcadeGame({

@@ -200,7 +200,7 @@ Columns: slug · EN title / TR title · concept · suggested assets (`public/ass
 | zombie-survivor | Zombie Survivor / Zombi Hayatta Kalma | twin-stick survival, auto-aim option, weapon upgrades, waves | topdown-shooter | L |
 | pirate-cove | Pirate Cove / Korsan Koyu | 3D pirate naval arcade: sail levels, port and starboard broadsides with reload, dodge red landing rings, 10 mission waves (patrol, treasure before the storm, forts, escort, Ghost Galleon), loot, cove repairs; 1.1: landscape | pirate-kit (3D) | L |
 | pixel-runner | Pixel Runner / Piksel Koşucu | endless runner: jump/double-jump, gaps, enemies, coins, speed ramps | pixel-platformer (pixelArt) | L |
-| traffic-racer | Traffic Racer / Trafik Yarışçısı | lane-dodge highway racing on the shared car steering, BOOST (double points) and BRAKE, near-miss combos, fuel/coins | racing | P |
+| traffic-racer | Traffic Racer / Trafik Yarışçısı | lane-dodge highway racing on the shared car steering, BOOST (double points) and BRAKE, near-miss combos, fuel/coins; a retro motorway menu theme (pixel road-sign buttons, hazard-stripe frame with cones, blue information-sign how-to card) with a bot driving the real car through the real traffic behind it, key caps on desktop (1.2; portrait kept: lane widths, traffic spacing and the reaction distance to the car are tuned for the tall road) | racing | P |
 | road-crosser | Road Crosser / Yol Geçidi | Frogger: cross roads and rivers (logs), reach homes, levels | animals, racing | P |
 | shooting-gallery | Shooting Gallery / Atış Poligonu | tap moving duck/target rows, bullets & reload, timed rounds | shooting-gallery | L |
 

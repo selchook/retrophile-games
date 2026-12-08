@@ -27,8 +27,8 @@
       "tr": "← → ya da A / D kaydırır, ↓ ya da S yavaşça indirir, ↑, W ya da X saat yönünde, Z ya da Q ters yönde döndürür, Boşluk bırakır, C ya da Shift saklar. Esc ya da P duraklatır."
     },
     "touch": {
-      "en": "Six buttons under the well, or gestures on the board: drag sideways to move, drag down to soft-drop, tap to rotate, flick down to hard-drop, flick up to hold.",
-      "tr": "Kuyunun altındaki altı düğmeyi ya da tahtadaki hareketleri kullan: yana sürükle kaydır, aşağı sürükle indir, dokun döndür, aşağı hızlıca kaydır bırak, yukarı kaydır sakla."
+      "en": "Six buttons under the well (on a tablet held sideways, three on each side of it), or gestures on the board: drag sideways to move, drag down to soft-drop, tap to rotate, flick down to hard-drop, flick up to hold.",
+      "tr": "Kuyunun altındaki altı düğmeyi (yan tutulan tablette kuyunun iki yanında üçer düğme) ya da tahtadaki hareketleri kullan: yana sürükle kaydır, aşağı sürükle indir, dokun döndür, aşağı hızlıca kaydır bırak, yukarı kaydır sakla."
     },
     "mouse": {
       "en": "Drag on the board as with a finger: sideways moves, down soft-drops, a click rotates, a flick down hard-drops, a flick up holds. Clicking the HOLD box also holds.",

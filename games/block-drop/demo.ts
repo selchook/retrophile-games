@@ -8,8 +8,9 @@
 // sound, no platform calls; every depth sits under the menu's vignette (-50).
 import Phaser from 'phaser';
 import {
-  W, H, HIDDEN, CELL, SHAPES, COLORS_FX, ADD, WellView, emptyGrid, fits, srsRotate, landingY, fullRows, type Active, type Grid,
+  W, H, HIDDEN, CELL, SHAPES, COLORS_FX, ADD, FIELD_W, WellView, emptyGrid, fits, srsRotate, landingY, fullRows, wellRegion, type Active, type Grid,
 } from './board';
+import { menuFieldCamera } from './frame';
 
 const BASE = -160;
 const TICK = 60;
@@ -70,8 +71,12 @@ function choose(g: Grid, p: number, loose: number): Move | null {
 }
 
 export function blockDropDemo(scene: Phaser.Scene): void {
-  // the well centred on the portrait screen (play puts it left of its side panel, which the menu does not show)
-  const view = new WellView(scene, (scene.scale.width - W * CELL) / 2, BASE);
+  // the well centred on the portrait screen (play puts it left of its side panel, which the menu does not show);
+  // landscape frames it as the Play scene does, by a camera of its own, the night filling the screen
+  const bx = (FIELD_W - W * CELL) / 2, region = wellRegion(bx);
+  const frame = menuFieldCamera(scene, region, -50);
+  const view = new WellView(scene, bx, BASE);
+  if (frame.land) view.frameBackdrop(frame.zoom, region.x + region.w / 2, region.y + region.h / 2);
   const grid = emptyGrid();
   let bag: number[] = [];
   let a: Active | null = null;

@@ -231,10 +231,11 @@ export const ARCADE_GAMES: SeedGame[] = [
     category: 'puzzle',
     categories: ['puzzle', 'retro', 'arcade'],
     tags: ['block', 'drop', 'retro'],
-    orientation: 'portrait',
+    orientation: 'any',
     input: ['touch', 'keyboard', 'gamepad', 'mouse'],
-    version: '1.2.0',
+    version: '1.3.0',
     addedAt: '2026-10-28',
+    portraitCards: true,
   }),
   arcadeGame({
     slug: 'bomb-maze',

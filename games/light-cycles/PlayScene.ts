@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import { ArcadeScene, Controls, burst, shake, flash, popup, txt, t, rng, net, upper, StickDir, isEasy, type Dir4, hudChip, hudText, HudChip, HUD_MARGIN, HUD_ROW2_Y, showKeyHelp } from '@core';
 import { Arena, COLS, ROWS, DX, DY, aiDir, makeObstacles } from './arena';
+import { FieldFrame } from './frame';
+import { FIELD_REGION, paintSides } from './sides';
 import { CELL, X0, Y0, FH, ME, OPP, RIVAL_COLORS, type RiderView, makeTextures, drawFloor, drawWalls, paintSegment, makeRider, placeRider } from './view';
 
 const STICK_DIR: Record<Dir4, number> = { up: 0, right: 1, down: 2, left: 3 };
@@ -51,6 +53,8 @@ export class PlayScene extends ArcadeScene {
   private aimDir = 0;
   private aimAt = 0;
   tune = TUNING.normal;
+  /** Landscape: the arena framed in the middle of the screen, the HUD beside it (frame.ts). */
+  private frame!: FieldFrame;
 
   createGame(): void {
     this.online = net.active;
@@ -63,6 +67,11 @@ export class PlayScene extends ArcadeScene {
     this.aimDir = 0; this.aimAt = 0;
     this.cameras.main.setBackgroundColor('#05040f');
     makeTextures(this);
+    // adaptive: portrait shows the 720 × 1280 view as the screen; landscape frames the same view
+    // (the arena under the round badge) in the middle at 0.5625, the match score beside it
+    this.frame = new FieldFrame(this, FIELD_REGION);
+    const land = this.frame.land, side = this.frame.screen.x, sw = this.scale.width;
+    this.frame.backdrop(`lc-sides-${this.online ? 'on' : 'solo'}`, (c, w, h, f) => paintSides(c, w, h, f, OPP));
 
     // the neon floor and the riders (view.ts, shared with the menu's attract-mode demo)
     drawFloor(this.add.graphics());
@@ -75,16 +84,18 @@ export class PlayScene extends ArcadeScene {
       this.pips[0].push(this.add.circle(0, 0, 9).setStrokeStyle(3, ME).setData('chipWidth', 18));
       this.pips[1].push(this.add.circle(0, 0, 9).setStrokeStyle(3, OPP).setData('chipWidth', 18));
     }
+    // (landscape: under the score in the left panel, and under the rival count in the right one)
     hudChip(this, HUD_MARGIN, HUD_ROW2_Y, { text: t('you'), color: '#3ee6ff', size: 16, items: this.pips[0] });
     this.oppName = hudText(this, name, 16, '#ff8a2a');
-    this.oppChip = hudChip(this, 720 - HUD_MARGIN, HUD_ROW2_Y, { align: 'right', items: [...[...this.pips[1]].reverse(), this.oppName] });
+    this.oppChip = hudChip(this, (land ? sw : 720) - HUD_MARGIN, HUD_ROW2_Y, { align: 'right', items: [...[...this.pips[1]].reverse(), this.oppName] });
     this.banner = txt(this, 360, Y0 + FH / 2, '', { title: true, size: 54, strokeThickness: 10 }).setDepth(40).setVisible(false);
 
     this.setupInput();
     if (this.online) this.setupNet();
     this.updateHud();
     if (this.host) this.time.delayedCall(400, () => this.startRound());
-    showKeyHelp(this);
+    // desktop: the keys along the bottom, once (main.ts keyHelp); landscape: under the right panel
+    showKeyHelp(this, land ? { x: sw - side / 2, maxW: side - 40, bottom: 40 } : {});
   }
 
   // ------------------------------------------------------------------ input

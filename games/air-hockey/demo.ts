@@ -2,6 +2,8 @@ import Phaser from 'phaser';
 import {
   L, R, T, B, MID, CR, GOAL_L, GOAL_R, POST_R, PUCK_R, MAL_R, RED, BLUE, GOLD, VIOLET, tableKey, makeHockeyTextures,
 } from './table';
+import { menuField, adoptInto } from './frame';
+import { FIELD_REGION, paintSides } from './sides';
 import { MAX_PUCK, FRICTION, WALL_E, WALL_SLIDE, MALLET_E, MIN_HIT, STEP_PX } from './PlayScene';
 
 // The menu's live backdrop, an arcade cabinet's attract mode: two bots play on the real table
@@ -20,6 +22,17 @@ const D = -100;
 
 export function attractTable(scene: Phaser.Scene): void {
   makeHockeyTextures(scene);
+  // landscape: the table framed as in the Play scene (frame.ts), on the arena floor
+  const field = menuField(scene, FIELD_REGION, D - 6);
+  if (field.land) {
+    const key = 'ah-sides-menu';
+    if (!scene.textures.exists(key)) {
+      const tex = scene.textures.createCanvas(key, scene.scale.width, scene.scale.height);
+      if (tex) { paintSides(tex.getContext(), tex.width, tex.height, field.screen, RED, BLUE, false); tex.refresh(); }
+    }
+    scene.add.image(0, 0, key).setOrigin(0).setDepth(D - 8);
+  }
+  const mark = scene.children.list.length;
   scene.add.image(0, 0, tableKey(scene, RED, BLUE)).setOrigin(0).setDepth(D - 6);
   const lo = scene.add.graphics().setDepth(D - 5);
   const hi = scene.add.graphics().setDepth(D - 1);
@@ -248,6 +261,7 @@ export function attractTable(scene: Phaser.Scene): void {
     }
   };
 
+  adoptInto(scene, field.root, mark);
   render(0);
   scene.events.on(Phaser.Scenes.Events.UPDATE, update);
   scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => scene.events.off(Phaser.Scenes.Events.UPDATE, update));

@@ -37,66 +37,77 @@ function rr(c: Ctx, x: number, y: number, w: number, h: number, r: number): void
 
 /**
  * Night arcade backdrop: violet sky with stars and nebulae, a synthwave grid floor under the
- * paddle and, when `frame` is given, a glowing neon frame around the playfield.
+ * paddle and, when `frame` is given, a glowing neon frame around the playfield. Without `sky`
+ * (landscape, over a screen-wide sky) only the neon frame is painted.
  */
-export function makeBackdrop(scene: Phaser.Scene, key: string, w: number, h: number, frame?: { l: number; r: number; t: number }): void {
+export function makeBackdrop(scene: Phaser.Scene, key: string, w: number, h: number, frame?: { l: number; r: number; t: number }, sky = true): void {
   make(scene, key, w, h, (c) => {
-    const g = c.createLinearGradient(0, 0, 0, h);
-    g.addColorStop(0, '#150d33'); g.addColorStop(0.55, '#0c0822'); g.addColorStop(1, '#1d0b2c');
-    c.fillStyle = g; c.fillRect(0, 0, w, h);
-    const rnd = seeded(12);
-    for (const col of ['#5b3cff', '#2aa7e0', '#ff4fa3', '#8b5cff']) {
-      const x = rnd() * w, y = rnd() * h * 0.6, r = 200 + rnd() * 240;
-      const b = c.createRadialGradient(x, y, 0, x, y, r);
-      b.addColorStop(0, col + '2a'); b.addColorStop(1, col + '00');
-      c.fillStyle = b; c.fillRect(0, 0, w, h);
-    }
-    for (let i = 0; i < 170; i++) {
-      const x = rnd() * w, y = rnd() * h * 0.72, s = rnd() < 0.85 ? 2 : 3;
-      c.fillStyle = `rgba(255,255,255,${0.15 + rnd() * 0.55})`;
-      c.fillRect(Math.round(x), Math.round(y), s, s);
-    }
-    // synthwave floor
-    const hy = Math.round(h * 0.7);
-    const fg = c.createLinearGradient(0, hy, 0, h);
-    fg.addColorStop(0, 'rgba(255,79,163,0.10)'); fg.addColorStop(1, 'rgba(139,92,255,0.18)');
-    c.fillStyle = fg; c.fillRect(0, hy, w, h - hy);
-    c.strokeStyle = 'rgba(255,79,163,0.28)'; c.lineWidth = 2;
-    for (let i = 0; i < 14; i++) {
-      const t = i / 14, y = hy + (h - hy) * t * t;
-      c.globalAlpha = 0.35 + t * 0.65;
-      c.beginPath(); c.moveTo(0, Math.round(y) + 0.5); c.lineTo(w, Math.round(y) + 0.5); c.stroke();
-    }
-    c.globalAlpha = 1;
-    c.strokeStyle = 'rgba(139,92,255,0.3)';
-    for (let i = -12; i <= 12; i++) {
-      c.beginPath(); c.moveTo(w / 2 + i * 22, hy); c.lineTo(w / 2 + i * 150, h); c.stroke();
-    }
-    const hz = c.createLinearGradient(0, hy - 30, 0, hy + 30);
-    hz.addColorStop(0, 'rgba(255,79,163,0)'); hz.addColorStop(0.5, 'rgba(255,79,163,0.35)'); hz.addColorStop(1, 'rgba(255,79,163,0)');
-    c.fillStyle = hz; c.fillRect(0, hy - 30, w, 60);
+    if (sky) paintSky(c, w, h);
     if (!frame) return;
-    // top bar band
-    c.fillStyle = 'rgba(5,3,14,0.75)'; c.fillRect(0, 0, w, frame.t - 10);
-    // neon frame: a soft glow, a bright tube and a thin inner line
-    const x0 = frame.l - 4, x1 = frame.r + 4, y0 = frame.t - 4;
-    const tube = (width: number, style: string, blur: number) => {
-      c.save(); c.shadowColor = '#8b5cff'; c.shadowBlur = blur;
-      c.strokeStyle = style; c.lineWidth = width; c.lineJoin = 'round';
-      c.beginPath(); c.moveTo(x0, h + 10); c.lineTo(x0, y0); c.lineTo(x1, y0); c.lineTo(x1, h + 10); c.stroke();
-      c.restore();
-    };
-    tube(10, 'rgba(139,92,255,0.35)', 24);
-    tube(5, '#a98bff', 12);
-    tube(2, '#e6dcff', 0);
-    c.strokeStyle = 'rgba(62,230,255,0.35)'; c.lineWidth = 1.5;
-    c.beginPath(); c.moveTo(x0 + 7, h); c.lineTo(x0 + 7, y0 + 7); c.lineTo(x1 - 7, y0 + 7); c.lineTo(x1 - 7, h); c.stroke();
-    for (const [x, y] of [[x0, y0], [x1, y0]]) {
-      c.fillStyle = '#ff4fa3'; c.save(); c.shadowColor = '#ff4fa3'; c.shadowBlur = 14;
-      c.beginPath(); c.arc(x, y, 7, 0, Math.PI * 2); c.fill(); c.restore();
-      c.fillStyle = '#ffd0e8'; c.beginPath(); c.arc(x - 2, y - 2, 2.5, 0, Math.PI * 2); c.fill();
+    if (sky) {
+      // top bar band
+      c.fillStyle = 'rgba(5,3,14,0.75)'; c.fillRect(0, 0, w, frame.t - 10);
     }
+    paintFrame(c, h, frame);
   });
+}
+
+function paintSky(c: CanvasRenderingContext2D, w: number, h: number): void {
+  const g = c.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, '#150d33'); g.addColorStop(0.55, '#0c0822'); g.addColorStop(1, '#1d0b2c');
+  c.fillStyle = g; c.fillRect(0, 0, w, h);
+  const rnd = seeded(12);
+  for (const col of ['#5b3cff', '#2aa7e0', '#ff4fa3', '#8b5cff']) {
+    const x = rnd() * w, y = rnd() * h * 0.6, r = 200 + rnd() * 240;
+    const b = c.createRadialGradient(x, y, 0, x, y, r);
+    b.addColorStop(0, col + '2a'); b.addColorStop(1, col + '00');
+    c.fillStyle = b; c.fillRect(0, 0, w, h);
+  }
+  for (let i = 0; i < 170; i++) {
+    const x = rnd() * w, y = rnd() * h * 0.72, s = rnd() < 0.85 ? 2 : 3;
+    c.fillStyle = `rgba(255,255,255,${0.15 + rnd() * 0.55})`;
+    c.fillRect(Math.round(x), Math.round(y), s, s);
+  }
+  // synthwave floor
+  const hy = Math.round(h * 0.7);
+  const fg = c.createLinearGradient(0, hy, 0, h);
+  fg.addColorStop(0, 'rgba(255,79,163,0.10)'); fg.addColorStop(1, 'rgba(139,92,255,0.18)');
+  c.fillStyle = fg; c.fillRect(0, hy, w, h - hy);
+  c.strokeStyle = 'rgba(255,79,163,0.28)'; c.lineWidth = 2;
+  for (let i = 0; i < 14; i++) {
+    const t = i / 14, y = hy + (h - hy) * t * t;
+    c.globalAlpha = 0.35 + t * 0.65;
+    c.beginPath(); c.moveTo(0, Math.round(y) + 0.5); c.lineTo(w, Math.round(y) + 0.5); c.stroke();
+  }
+  c.globalAlpha = 1;
+  c.strokeStyle = 'rgba(139,92,255,0.3)';
+  for (let i = -12; i <= 12; i++) {
+    c.beginPath(); c.moveTo(w / 2 + i * 22, hy); c.lineTo(w / 2 + i * 150, h); c.stroke();
+  }
+  const hz = c.createLinearGradient(0, hy - 30, 0, hy + 30);
+  hz.addColorStop(0, 'rgba(255,79,163,0)'); hz.addColorStop(0.5, 'rgba(255,79,163,0.35)'); hz.addColorStop(1, 'rgba(255,79,163,0)');
+  c.fillStyle = hz; c.fillRect(0, hy - 30, w, 60);
+}
+
+function paintFrame(c: CanvasRenderingContext2D, h: number, frame: { l: number; r: number; t: number }): void {
+  // neon frame: a soft glow, a bright tube and a thin inner line
+  const x0 = frame.l - 4, x1 = frame.r + 4, y0 = frame.t - 4;
+  const tube = (width: number, style: string, blur: number) => {
+    c.save(); c.shadowColor = '#8b5cff'; c.shadowBlur = blur;
+    c.strokeStyle = style; c.lineWidth = width; c.lineJoin = 'round';
+    c.beginPath(); c.moveTo(x0, h + 10); c.lineTo(x0, y0); c.lineTo(x1, y0); c.lineTo(x1, h + 10); c.stroke();
+    c.restore();
+  };
+  tube(10, 'rgba(139,92,255,0.35)', 24);
+  tube(5, '#a98bff', 12);
+  tube(2, '#e6dcff', 0);
+  c.strokeStyle = 'rgba(62,230,255,0.35)'; c.lineWidth = 1.5;
+  c.beginPath(); c.moveTo(x0 + 7, h); c.lineTo(x0 + 7, y0 + 7); c.lineTo(x1 - 7, y0 + 7); c.lineTo(x1 - 7, h); c.stroke();
+  for (const [x, y] of [[x0, y0], [x1, y0]]) {
+    c.fillStyle = '#ff4fa3'; c.save(); c.shadowColor = '#ff4fa3'; c.shadowBlur = 14;
+    c.beginPath(); c.arc(x, y, 7, 0, Math.PI * 2); c.fill(); c.restore();
+    c.fillStyle = '#ffd0e8'; c.beginPath(); c.arc(x - 2, y - 2, 2.5, 0, Math.PI * 2); c.fill();
+  }
 }
 
 export function makeFx(scene: Phaser.Scene): void {

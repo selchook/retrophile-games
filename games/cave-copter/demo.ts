@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import { ensurePixel } from '@core';
-import { Cave, H, HX, ZONE_LEN, LIFT, SINK, VY_MIN, VY_MAX, speedAt, makeHeli, makePuffs, spinRotor } from './cave';
+import { frameDemo, sidePanels } from './frame';
+import { panelLook } from './panels';
+import { makeTextures, Cave, H, HX, ZONE_LEN, LIFT, SINK, VY_MIN, VY_MAX, speedAt, makeHeli, makePuffs, spinRotor } from './cave';
 
 // The menu's live backdrop, an arcade cabinet's attract mode: a bot flies the real helicopter through
 // the real cave (cave.ts: the Play scene's generator, walls, spikes, stars, zone colours, lift and
@@ -9,12 +11,17 @@ import { Cave, H, HX, ZONE_LEN, LIFT, SINK, VY_MIN, VY_MAX, speedAt, makeHeli, m
 // so it weaves through most of the cave and now and then scrapes a wall; then the copter tumbles
 // and a new flight starts quietly somewhere else in the cave (a different zone, a narrower tunnel).
 // It opens mid-cave, never touches the score, the best, the platform or the sound, sits at depth
-// -200 to -180 (under the menu theme's vignette at -50) and stops with the menu.
+// -200 to -180 (under the menu theme's vignette at -50) and stops with the menu. The cave keeps its
+// 720 x 1280 field: full screen on a phone, framed in the middle of a landscape screen on its own
+// camera, the back rocks continuing dimmed on both sides (frame.ts).
 
 const D = -200;
 const LOOK = 230;
 
 export function attractCave(scene: Phaser.Scene): void {
+  const frame = frameDemo(scene, D, D + 40, '#1a110c');
+  makeTextures(scene);
+  const side = frame.land ? sidePanels(scene, frame, D - 100, panelLook(0)) : [];
   const cave = new Cave(scene, D);
   const puffs = makePuffs(scene, D);
   const { heli, rotor } = makeHeli(scene, HX, H / 2, D);
@@ -28,6 +35,7 @@ export function attractCave(scene: Phaser.Scene): void {
   /** A new flight somewhere in the first five zones, the copter in the middle of the tunnel. */
   const start = (): void => {
     cave.restart(Phaser.Math.Between(0, 19) * 1000 + 600);
+    for (const s of side) s.setTint(panelLook(cave.zone).tint);
     const w = cave.wallAt(HX + cave.camX);
     hy = (w.top + w.bot) / 2; vy = 0;
     scene.tweens.killTweensOf(heli);
@@ -80,7 +88,8 @@ export function attractCave(scene: Phaser.Scene): void {
 
     cave.scrollTo(cave.camX + speedAt(cave.camX) * dt);
     const z = Math.floor(cave.camX / ZONE_LEN);
-    if (z !== cave.zone) { cave.zone = z; cave.paintZone(); }
+    if (z !== cave.zone) { cave.zone = z; cave.paintZone(); for (const s of side) s.setTint(panelLook(z).tint); }
+    for (const s of side) s.tilePositionX = cave.camX * 0.3 / s.tileScaleX + s.x / s.tileScaleX;
     cave.stars = cave.stars.filter((s) => {
       if (s.x - cave.camX < -60 || Phaser.Math.Distance.Between(s.img.x, s.y, HX, hy) < 52) {
         if (s.x - cave.camX >= -60) { sparks.setParticleTint(0xffd23f); sparks.explode(14, s.img.x, s.y); }

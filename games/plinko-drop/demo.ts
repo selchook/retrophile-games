@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { warmText, fpopup } from './fasttext';
 import { BoardView } from './board';
+import { frameMenuField } from './frame';
 import { Round, boardConfig, L, R, SLOT_W, FLOOR, type SimEvent } from './sim';
 
 // The menu's live backdrop, an arcade cabinet's attract mode: the real board (board.ts and sim.ts:
@@ -16,6 +17,8 @@ const BASE = -200;
 
 export function plinkoDemo(scene: Phaser.Scene): void {
   warmText(scene, [[20, true], [22, true], [24, true], [26, true], [28, true], [34, true]]);
+  // landscape: the board framed as in play, on a field camera under the menu (frame.ts)
+  frameMenuField(scene, '#140f2a');
   const view = new BoardView(scene, BASE);
   let n = 2 + Math.floor(Math.random() * 6);
   let r = new Round(boardConfig(n, 0, Math.random));

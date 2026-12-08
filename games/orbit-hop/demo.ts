@@ -4,6 +4,8 @@ import { cometPath } from './comet';
 import {
   type Planet, CAPTURE, SHIP_HIT, orbitSpeed, launchSpeed, makeTextures, makeStarfield, makePlanet, paintRing, swingPlanet, heading,
 } from './space';
+import { frameDemo } from './frame';
+import { spaceSides, scrollSides } from './panels';
 
 // The menu's live backdrop, an arcade cabinet's attract mode: a bot hops the real ship from planet to
 // planet (space.ts: the Play scene's planets, orbits, red shrinking orbits, moving planets, stars,
@@ -14,7 +16,9 @@ import {
 // quietly further up the climb. Space scrolls in a container (the menu's camera stays still); the
 // ship and its flame are placed on the screen each frame. It opens mid-climb, never touches the
 // score, the best, the platform or the sound, sits at depth -220 to -180 (under the menu theme's
-// vignette at -50) and stops with the menu.
+// vignette at -50) and stops with the menu. Space keeps its 720 x 1280 field: full screen on a phone,
+// framed in the middle of a landscape screen on its own camera, deep space and its stars on both
+// sides (frame.ts, panels.ts).
 
 const D = -200;
 // the caught planet sits lower than in play (CAM_OFFSET 860), in the open band between the menu's
@@ -26,6 +30,8 @@ interface Rock { img: Phaser.GameObjects.Image; vx: number; vy: number }
 
 export function attractOrbit(scene: Phaser.Scene): void {
   makeTextures(scene);
+  const frame = frameDemo(scene, D - 25, D + 25, '#070614');
+  const sides = frame.land ? spaceSides(scene, frame, D - 150) : null;
   const { far, near } = makeStarfield(scene, D);
   const world = scene.add.container(0, 0).setDepth(D);
   const flame = scene.add.particles(0, 0, ensurePixel(scene), {
@@ -162,6 +168,7 @@ export function attractOrbit(scene: Phaser.Scene): void {
     world.y = -view.y;
     far.tilePositionY = view.y * 0.15;
     near.tilePositionY = view.y * 0.4;
+    if (sides) scrollSides(sides, view.y);
     for (const p of planets) {
       swingPlanet(p, clock);
       if (p.kind === 'shrink') paintRing(p, clock, p === cur && mode !== 'dead');

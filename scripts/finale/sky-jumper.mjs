@@ -15,7 +15,8 @@ export default {
     run: async (t) => {
       await highClimb(t);
       await t.play((p) => {
-        const cam = p.cameras.main, h = p.scale.height, w = p.scale.width;
+        // the 720 x 1280 field in both orientations (landscape frames it: games/sky-jumper/frame.ts)
+        const cam = p.cameras.main, h = 1280, w = 720;
         // falling fast near the bottom edge, over open sky (no platform under it)
         const below = p.plats.filter((q) => q.img.active && q.img.y > cam.scrollY + h - 260);
         let x = w / 2;

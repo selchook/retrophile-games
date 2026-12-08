@@ -2,6 +2,8 @@ import Phaser from 'phaser';
 import { ensurePixel, rng } from '@core';
 import { L, R, TOP_GOAL, BOT_GOAL, ME_Y, AI_Y, PW, PH, BALL_R, drawTable, makePieces, predictX } from './table';
 import { AI } from './PlayScene';
+import { menuField, adoptInto } from './frame';
+import { FIELD_REGION, paintSides } from './sides';
 
 // The menu's live backdrop: an arcade cabinet's attract mode. Two CPU paddles rally on the real
 // table (table.ts: the Play scene's grid, walls, paddles, ball, glows and trail, where it puts
@@ -16,9 +18,19 @@ const D = -100, MID = 640;
 interface Side { pad: Phaser.GameObjects.Image; glow: Phaser.GameObjects.Image; y: number; dir: number; tier: number; target: number; think: number; err: number; vel: number }
 
 export function pongDemo(scene: Phaser.Scene): void {
-  const { height } = scene.scale;
   const px = ensurePixel(scene);
-  drawTable(scene.add.graphics().setDepth(D - 10), MID, height);
+  // landscape: the table framed as in the Play scene (frame.ts), on the same cabinet floor
+  const field = menuField(scene, FIELD_REGION, D - 10);
+  if (field.land) {
+    const key = 'np-sides-menu';
+    if (!scene.textures.exists(key)) {
+      const tex = scene.textures.createCanvas(key, scene.scale.width, scene.scale.height);
+      if (tex) { paintSides(tex.getContext(), tex.width, tex.height, field.screen, MID); tex.refresh(); }
+    }
+    scene.add.image(0, 0, key).setOrigin(0).setDepth(D - 12);
+  }
+  const mark = scene.children.list.length;
+  drawTable(scene.add.graphics().setDepth(D - 10), MID, 1280);
   const v = makePieces(scene, MID, D - 8);
   // top = the pink CPU (hits down), bottom = the cyan paddle (hits up)
   const sides: Side[] = [
@@ -34,6 +46,7 @@ export function pongDemo(scene: Phaser.Scene): void {
       speed: { min: sp * 0.3, max: sp }, angle: { min: 0, max: 360 }, scale: { start: 2.2, end: 0 },
       lifespan: { min: 200, max: 550 }, tint, emitting: false,
     }).setDepth(D + 5);
+    field.root.add(em);
     em.explode(n);
     scene.time.delayedCall(700, () => em.destroy());
   };
@@ -114,6 +127,7 @@ export function pongDemo(scene: Phaser.Scene): void {
     v.trail.emitParticleAt(ball.x, ball.y);
   };
 
+  adoptInto(scene, field.root, mark);
   // mid-rally: the ball already flying up the table at rally speed
   serve(rng.chance(0.5) ? -1 : 1, rng.int(480, 800));
   speed = 720; vx *= 720 / 580; vy *= 720 / 580;

@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
-import { ArcadeScene, Controls, burst, shake, flash, popup, t, txt, rng, isEasy } from '@core';
+import { ArcadeScene, Controls, burst, shake, flash, popup, t, txt, rng, isEasy, showKeyHelp } from '@core';
 import { BankedShip } from './BankedShip';
-import { makeFx, makeNebula, makePlanet, makeStars } from './art';
+import { SHIP_Y, SpaceView, makeShip } from './field';
 
 type Body = Phaser.Types.Physics.Arcade.ImageWithDynamicBody;
 const ADD = Phaser.BlendModes.ADD;
@@ -25,8 +25,7 @@ export class PlayScene extends ArcadeScene {
   private enemyShots!: Phaser.Physics.Arcade.Group;
   private enemies!: Phaser.Physics.Arcade.Group;
   private items!: Phaser.Physics.Arcade.Group;
-  private layers: { ts: Phaser.GameObjects.TileSprite; speed: number }[] = [];
-  private planet!: Phaser.GameObjects.Image;
+  private space!: SpaceView;
   private warp = 1;
   private timers!: Phaser.GameObjects.Graphics;
   private timerIcons: Phaser.GameObjects.Image[] = [];
@@ -48,17 +47,10 @@ export class PlayScene extends ArcadeScene {
     this.lives = this.tune.lives; this.wave = 0; this.pending = 0; this.fireCd = 0; this.spawnCd = 1.2;
     this.doubleShot = 0; this.shield = 0; this.invuln = 0;
 
-    // parallax space: nebula, a far planet now and then, two star layers
-    makeFx(this); makeNebula(this, width, height); makePlanet(this);
-    makeStars(this, 'sb-stars-far', width, height, 260, false, 3);
-    makeStars(this, 'sb-stars-near', width, height, 90, true, 9);
+    // parallax space (field.ts, shared with the menu's attract-mode demo): nebula, a far planet
+    // now and then, two star layers
+    this.space = new SpaceView(this, -10);
     this.warp = 1; this.hurtT = 0; this.timerIcons = [];
-    this.layers = [
-      { ts: this.add.tileSprite(0, 0, width, height, 'sb-nebula').setOrigin(0).setDepth(-10), speed: 14 },
-      { ts: this.add.tileSprite(0, 0, width, height, 'sb-stars-far').setOrigin(0).setDepth(-8), speed: 60 },
-      { ts: this.add.tileSprite(0, 0, width, height, 'sb-stars-near').setOrigin(0).setDepth(-7), speed: 190 },
-    ];
-    this.planet = this.add.image(width * 0.75, -200, 'sb-planet').setDepth(-9).setAlpha(0.85);
     this.vig = this.add.image(width / 2, height / 2, 'sb-vig').setDisplaySize(width, height).setDepth(50).setAlpha(0);
     this.timers = this.add.graphics().setDepth(9000);
     for (const k of ['pu-bolt', 'pu-shield']) this.timerIcons.push(this.add.image(0, 0, k).setScale(0.55).setDepth(9001).setVisible(false));
@@ -68,13 +60,10 @@ export class PlayScene extends ArcadeScene {
     this.enemies = this.physics.add.group();
     this.items = this.physics.add.group();
 
-    this.ship = this.physics.add.image(width / 2, height * 0.82, 'ship').setDepth(10) as Body;
+    this.ship = this.physics.add.image(width / 2, height * SHIP_Y, 'ship').setDepth(10) as Body;
     this.ship.setCollideWorldBounds(true).body.setSize(70, 50);
     this.ship.setVisible(false);
-    this.bank = new BankedShip(this, this.ship.x, this.ship.y, 'ship', {
-      depth: 10, flameKeys: ['flame1', 'flame2'], trailTints: [0xffb347, 0xff6a3d, 0xffe08a],
-      flames: [{ x: 0, y: 34, s: 1.15 }, { x: -25, y: 24, s: 0.6 }, { x: 25, y: 24, s: 0.6 }],
-    });
+    this.bank = makeShip(this, this.ship.x, this.ship.y, 10);
     this.shieldFx = this.add.image(0, 0, 'shield').setDepth(11).setVisible(false).setScale(0.9);
 
     // Touch: floating stick anywhere (fire is automatic, so no buttons). Keyboard: arrows/WASD.
@@ -87,6 +76,7 @@ export class PlayScene extends ArcadeScene {
 
     this.updateHud();
     this.nextWave();
+    showKeyHelp(this);
   }
 
   private updateHud(): void {
@@ -295,7 +285,7 @@ export class PlayScene extends ArcadeScene {
    */
   revive(): void {
     const { width, height } = this.scale;
-    this.ship.setPosition(width / 2, height * 0.82);
+    this.ship.setPosition(width / 2, height * SHIP_Y);
     for (const b of this.enemyShots.getChildren().slice() as Body[]) b.destroy();
     for (const e of this.enemies.getChildren().slice() as Body[]) {
       if (e.y > height * 0.3) this.killEnemy(e, false);
@@ -314,9 +304,7 @@ export class PlayScene extends ArcadeScene {
     const dt = delta / 1000;
     const { width, height } = this.scale;
     const c = this.controls;
-    for (const l of this.layers) l.ts.tilePositionY -= l.speed * this.warp * dt;
-    this.planet.y += 9 * this.warp * dt;
-    if (this.planet.y > height + 160) { this.planet.setPosition(rng.int(80, width - 80), -900 - rng.int(0, 1200)).setScale(rng.int(50, 110) / 100).setFlipX(rng.chance(0.5)); }
+    this.space.scroll(dt, this.warp);
     this.hurtT = Math.max(0, this.hurtT - dt * 1.5);
     this.vig.setAlpha(Math.max(this.hurtT, this.lives === 1 && !this.isOver ? 0.18 + 0.1 * Math.sin(this.time.now / 180) : 0));
     this.drawTimers();

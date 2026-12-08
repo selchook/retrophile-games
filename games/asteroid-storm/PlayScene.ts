@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
-import { ArcadeScene, Controls, burst, shake, flash, popup, txt, t, rng, ensurePixel, isEasy } from '@core';
-import { makeFx, makeNebula, makePlanet, makeStars } from './art';
+import { ArcadeScene, Controls, burst, shake, flash, popup, txt, t, rng, isEasy, showKeyHelp } from '@core';
+import { ROCK, ROCK_TINT, SHIP_R, SpaceView, makeShipView, steerShipView, wrapAround, type ShipView } from './field';
 
 type Img = Phaser.GameObjects.Image;
 
@@ -8,14 +8,6 @@ interface Rock { img: Img; vx: number; vy: number; r: number; size: number; spin
 interface Shot { img: Img; vx: number; vy: number; life: number }
 interface Ufo { img: Img; small: boolean; vx: number; t: number; y0: number; fireCd: number; r: number }
 
-// per size: radius, score, display scale, texture keys
-const ROCK = [
-  { r: 52, pts: 20, scale: 1.15, keys: ['rock0-1', 'rock0-2', 'rock0-3', 'rock0-4'] },
-  { r: 28, pts: 50, scale: 1.35, keys: ['rock1-1', 'rock1-2'] },
-  { r: 17, pts: 100, scale: 1.3, keys: ['rock2-1', 'rock2-2'] },
-];
-const SHIP_R = 22;
-const PAD = 60;            // wrap margin outside the screen
 /**
  * Normal and Easy (practice). Easy: two more lives, slower rocks, a ramp at half speed, an extra
  * life every 5000 points instead of 10000, UFOs from wave 3 that fire 60% slower, and a longer
@@ -27,7 +19,6 @@ const TUNING = {
   easy: { lives: 5, speed: 0.7, ramp: 0.5, extraLife: 5000, ufoWave: 3, ufoFire: 1.6, shield: 3.5 },
 };
 const ADD = Phaser.BlendModes.ADD;
-const ROCK_TINT = [0xb0b0b8, 0x9a9aa6, 0x8a8a96];
 
 export class PlayScene extends ArcadeScene {
   private controls!: Controls;
@@ -36,8 +27,8 @@ export class PlayScene extends ArcadeScene {
   private shieldFx!: Img;
   private trail!: Phaser.GameObjects.Particles.ParticleEmitter;
   private keys!: Record<string, Phaser.Input.Keyboard.Key>;
-  private layers: { ts: Phaser.GameObjects.TileSprite; speed: number }[] = [];
-  private planet!: Img;
+  private space!: SpaceView;
+  private view!: ShipView;
   private engine!: Img;
   private vig!: Img;
   private hurtT = 0;
@@ -69,39 +60,23 @@ export class PlayScene extends ArcadeScene {
     this.lives = this.tune.lives; this.wave = 0; this.alive = true; this.respawnIn = 0; this.invuln = 2;
     this.fireCd = 0; this.hyperCd = 0; this.waveCd = 0; this.ufoCd = 18; this.nextLife = this.tune.extraLife; this.beat = 0;
 
-    // deep space: a drifting nebula, two star layers, a far planet and a few twinkling stars
-    makeFx(this); makeNebula(this, width, height); makePlanet(this);
-    makeStars(this, 'as-stars-far', width, height, 240, false, 5);
-    makeStars(this, 'as-stars-near', width, height, 70, true, 13);
-    this.layers = [
-      { ts: this.add.tileSprite(0, 0, width, height, 'as-nebula').setOrigin(0).setDepth(-10), speed: 6 },
-      { ts: this.add.tileSprite(0, 0, width, height, 'as-stars-far').setOrigin(0).setDepth(-8), speed: 12 },
-      { ts: this.add.tileSprite(0, 0, width, height, 'as-stars-near').setOrigin(0).setDepth(-7), speed: 26 },
-    ];
-    this.planet = this.add.image(width * 0.2, height * 0.3, 'as-planet').setDepth(-9).setAlpha(0.7).setScale(0.75);
-    for (let i = 0; i < 10; i++) {
-      const s = this.add.image(rng.int(0, width), rng.int(0, height), 'star').setScale(0.12 + Math.random() * 0.2).setAlpha(0).setDepth(-6);
-      this.tweens.add({ targets: s, alpha: 0.9, duration: rng.int(500, 1200), yoyo: true, repeat: -1, delay: rng.int(0, 3000), repeatDelay: rng.int(800, 4000) });
-    }
+    // deep space and the ship (field.ts, shared with the menu's attract-mode demo)
+    this.space = new SpaceView(this, -10);
     this.hurtT = 0;
     this.vig = this.add.image(width / 2, height / 2, 'as-vig').setDisplaySize(width, height).setDepth(50).setAlpha(0);
 
-    this.trail = this.add.particles(0, 0, ensurePixel(this), {
-      speed: { min: 40, max: 120 }, lifespan: 380, scale: { start: 1.6, end: 0 }, tint: [0xffd23f, 0xff7b00, 0xec3013],
-      frequency: 22, emitting: false,
-    }).setDepth(8);
-    this.flame = this.add.image(0, 0, 'flame').setDepth(9).setVisible(false);
-    this.engine = this.add.image(0, 0, 'as-glow').setBlendMode(ADD).setTint(0xff9a3d).setScale(0.5).setDepth(8).setVisible(false);
-    this.ship = this.add.image(width / 2, height / 2, 'ship').setScale(0.7).setDepth(10);
+    this.view = makeShipView(this, width / 2, height / 2, 10);
+    ({ ship: this.ship, flame: this.flame, engine: this.engine, trail: this.trail } = this.view);
     this.shieldFx = this.add.image(0, 0, 'shield').setScale(0.55).setDepth(11).setAlpha(0.7).setVisible(false);
 
-    this.controls = new Controls(this, { joystick: true, buttons: ['A', 'B'] });
+    this.controls = new Controls(this, { joystick: true, buttons: ['A', 'B'], buttonIcons: { A: 'fire', B: 'dodge' } });
     const kb = this.input.keyboard!;
     const K = Phaser.Input.Keyboard.KeyCodes;
     this.keys = { l: kb.addKey(K.LEFT), r: kb.addKey(K.RIGHT), u: kb.addKey(K.UP), a: kb.addKey(K.A), d: kb.addKey(K.D), w: kb.addKey(K.W) };
 
     this.updateHud();
     this.nextWave();
+    showKeyHelp(this);
   }
 
   private updateHud(): void {
@@ -314,9 +289,7 @@ export class PlayScene extends ArcadeScene {
   }
 
   private wrap(o: Img): void {
-    const { width, height } = this.scale;
-    if (o.x < -PAD) o.x += width + PAD * 2; else if (o.x > width + PAD) o.x -= width + PAD * 2;
-    if (o.y < -PAD) o.y += height + PAD * 2; else if (o.y > height + PAD) o.y -= height + PAD * 2;
+    wrapAround(o, this.scale.width, this.scale.height);
   }
 
   private steer(dt: number): boolean {
@@ -343,9 +316,7 @@ export class PlayScene extends ArcadeScene {
     const { width, height } = this.scale;
     const c = this.controls;
     this.fireCd -= dt; this.hyperCd -= dt; this.invuln = Math.max(0, this.invuln - dt);
-    for (const l of this.layers) { l.ts.tilePositionY -= l.speed * dt; l.ts.tilePositionX += l.speed * 0.4 * dt; }
-    this.planet.y += 3 * dt; this.planet.x += 1.2 * dt;
-    if (this.planet.y > height + 160) this.planet.setPosition(rng.int(80, width - 80), -160);
+    this.space.scroll(dt);
     this.hurtT = Math.max(0, this.hurtT - dt * 1.5);
     this.vig.setAlpha(0.75 * Math.max(this.hurtT, this.lives === 1 && this.alive && !this.isOver ? 0.16 + 0.1 * Math.sin(this.time.now / 180) : 0));
 
@@ -362,13 +333,8 @@ export class PlayScene extends ArcadeScene {
       this.vx *= drag; this.vy *= drag;
       this.ship.x += this.vx * dt; this.ship.y += this.vy * dt;
       this.wrap(this.ship);
-      this.ship.setRotation(this.heading + Math.PI / 2);
       this.ship.setAlpha(this.invuln > 0 ? (Math.floor(this.elapsed * 12) % 2 ? 0.35 : 1) : 1);
-      const bx = this.ship.x - Math.cos(this.heading) * 32, by = this.ship.y - Math.sin(this.heading) * 32;
-      this.flame.setVisible(thrust).setPosition(bx, by).setRotation(this.heading + Math.PI / 2).setScale(1, 0.8 + Math.random() * 0.6);
-      this.engine.setVisible(thrust).setPosition(bx, by).setScale(0.45 + Math.random() * 0.15);
-      this.trail.setPosition(bx, by);
-      this.trail.emitting = thrust;
+      steerShipView(this.view, this.heading, thrust);
       this.shieldFx.setVisible(this.invuln > 0).setPosition(this.ship.x, this.ship.y);
 
       if (c.justA() || (c.a && this.fireCd <= 0)) { this.fire(); this.fireCd = 0.24; }
@@ -449,7 +415,7 @@ export class PlayScene extends ArcadeScene {
       this.beat = Phaser.Math.Clamp(0.25 + this.rocks.length * 0.05, 0.3, 1.0);
       this.sfx('beat', { volume: 0.1, rate: 0.5, exact: true });
       // the space pulses with the heartbeat
-      for (const l of this.layers.slice(1)) this.tweens.add({ targets: l.ts, alpha: { from: 1, to: 0.7 }, duration: 120, yoyo: true });
+      for (const l of this.space.layers.slice(1)) this.tweens.add({ targets: l.ts, alpha: { from: 1, to: 0.7 }, duration: 120, yoyo: true });
     }
     if (this.rocks.length === 0 && !this.ufo) {
       if (this.waveCd <= 0) {

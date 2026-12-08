@@ -1,50 +1,9 @@
 import { launch, loadAudio, loadSfx, type GameMeta } from '@core';
-import Phaser from 'phaser';
 import meta from './game.json';
 import { PlayScene } from './PlayScene';
-import { makeHockeyTextures, GOLD, RED, BLUE } from './table';
 import { warmText } from './fasttext';
-
-/** Menu decor: a puck glides back and forth between two mallets on a strip of glossy table. */
-function menuRink(scene: Phaser.Scene): void {
-  makeHockeyTextures(scene);
-  const { width, height } = scene.scale;
-  const y = height - 152, x0 = 150, x1 = width - 150;
-  const g = scene.add.graphics();
-  g.fillStyle(0x13205a, 0.55).fillRoundedRect(96, y - 46, width - 192, 92, 46);
-  g.lineStyle(4, 0x8b5cff, 0.8).strokeRoundedRect(96, y - 46, width - 192, 92, 46);
-  g.lineStyle(3, 0xff4fa3, 0.55).lineBetween(width / 2, y - 44, width / 2, y + 44).strokeCircle(width / 2, y, 26);
-  g.fillStyle(0xffffff, 0.06).fillRoundedRect(110, y - 40, width - 220, 26, 13);
-  const left = scene.add.image(x0, y, 'ah-mallet-red').setScale(0.66);
-  const right = scene.add.image(x1, y, 'ah-mallet-blue').setScale(0.66);
-  const trail = scene.add.particles(0, 0, 'ah-dot', {
-    speed: 0, lifespan: 320, scale: { start: 1.1, end: 0 }, alpha: { start: 0.5, end: 0 }, frequency: 16,
-    tint: GOLD, blendMode: Phaser.BlendModes.ADD,
-  });
-  const puck = scene.add.image(x0 + 52, y, 'ah-puck').setScale(0.66);
-  trail.startFollow(puck);
-  const reach = 52;
-  let toRight = true;
-  const stroke = () => {
-    const from = toRight ? left : right, to = toRight ? right : left;
-    const col = toRight ? RED : BLUE;
-    // the striking mallet jabs, then the puck glides over with the air table's slow fade-out
-    scene.tweens.add({ targets: from, x: from.x + (toRight ? 18 : -18), scale: 0.76, duration: 90, yoyo: true, ease: 'Quad.easeOut' });
-    const burst = scene.add.particles(puck.x, puck.y, 'ah-dot', {
-      speed: { min: 60, max: 220 }, lifespan: 360, scale: { start: 0.6, end: 0 }, tint: [col, 0xffffff],
-      blendMode: Phaser.BlendModes.ADD, emitting: false,
-    });
-    burst.explode(10);
-    scene.time.delayedCall(500, () => burst.destroy());
-    const targetY = y + Phaser.Math.Between(-14, 14);
-    scene.tweens.add({ targets: to, y: targetY, duration: 600, ease: 'Sine.easeInOut' });
-    scene.tweens.add({
-      targets: puck, x: to.x + (toRight ? -reach : reach), y: targetY, duration: 820, ease: 'Quad.easeOut',
-      onComplete: () => { toRight = !toRight; stroke(); },
-    });
-  };
-  scene.time.delayedCall(300, stroke);
-}
+import { attractTable } from './demo';
+import { HOCKEY_THEME } from './theme';
 
 launch({
   meta: meta as GameMeta,
@@ -69,10 +28,18 @@ launch({
     loadAudio(l, 'win', J + 'fanfares/sfx-sounds-fanfare1');
     loadAudio(l, 'boom', 'oga/junkala-sfx/explosions/short/sfx-exp-short-hard2');
   },
+  // the live backdrop: two bots rally on the real table behind the menu (demo.ts)
   menuDecor(scene) {
     warmText(scene, [[14, true], [15, true], [20, true], [22, true], [24, true], [26, true], [30, true], [64, true], [96, true]]);
-    menuRink(scene);
+    attractTable(scene);
   },
+  // the neon air table: rail-framed buttons, a mallet smashing the puck behind the logo (theme.ts)
+  menuTheme: HOCKEY_THEME,
+  // the keyboard controls (desktop): the menu's how-to, the pause strip and the first match's keys
+  keyHelp: [
+    { keys: ['Up Down Left Right', 'W A S D'], label: 'kh_move' },
+    { keys: ['Esc', 'P'], label: 'kh_pause' },
+  ],
   scenes: [PlayScene],
   strings: {
     tr: {
@@ -80,12 +47,14 @@ launch({
       power: 'SERT ŞUT +{n}', bank: 'BANTTAN GOL! +60', matchPoint: 'MAÇ SAYISI', save: 'KURTARIŞ! +15',
       lvl: 'SEVİYE {n}', aiUp: 'RAKİP GÜÇLENDİ: SEVİYE {n}', replay: 'TEKRAR',
       pwBig: 'DEV RAKET!', pwFast: 'HIZLI PAK!', pwMulti: 'ÇİFT PAK!',
+      kh_move: 'Raketi sür',
     },
     en: {
       goal: 'GOAL!', concede: 'CONCEDED!', firstTo: 'FIRST TO 7', firstToWin: 'FIRST TO 7 WINS', you: 'YOU', cpu: 'CPU',
       power: 'POWER SHOT +{n}', bank: 'BANK SHOT! +60', matchPoint: 'MATCH POINT', save: 'SAVE! +15',
       lvl: 'LEVEL {n}', aiUp: 'CPU LEVEL UP: {n}', replay: 'REPLAY',
       pwBig: 'BIG MALLET!', pwFast: 'FAST PUCK!', pwMulti: 'MULTI-PUCK!',
+      kh_move: 'Move the mallet',
     },
   },
 });

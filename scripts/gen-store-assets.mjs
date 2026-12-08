@@ -1218,6 +1218,28 @@ const CARD = {
     }`,
   },
   'light-cycles': { pick: 4 },
+  // Platform Hopper's cards show the last level in play instead of level 1's empty opening: the stage
+  // loads level 10 (the gauntlet: bee, saw, slime, fly, spikes and lava) through the game's own
+  // loadLevel(), takes its first gem through collectGem() and keeps the hero hopping on the middle
+  // platform, clear of the card's logo; deaths are switched off for the capture.
+  'platform-hopper': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      p.die = () => {};
+      p.level = 9; p.setScore(11840); p.loadLevel();
+      for (let i = 0; i < 50 && p.state !== 'play'; i++) await wait(100);
+      p.collectGem(p.gems[0]);
+      const pb = p.player.body;
+      pb.reset(860, 380);
+      p.events.on('preupdate', () => {
+        if (pb.blocked.down) pb.setVelocityY(-800);
+        pb.setVelocityX(Math.max(-200, Math.min(200, (860 - p.player.x) * 2)));
+        p.player.setFlipX(pb.velocity.x < 0);
+      });
+      await wait(600);
+    }`,
+  },
   // Jetpack Rush's cards show the corridor at speed: past the opening hint the stage moves the run to
   // 920 m, strings zappers (one spinning) and a coin pattern ahead through the game's own addZap() and
   // spawnCoins(), queues a missile warning and keeps the hero hovering in the upper half by toggling

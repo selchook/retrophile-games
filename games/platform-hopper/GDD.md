@@ -38,19 +38,22 @@ more lives left for a higher best score.
 
 - **Touch:** `Controls` with a floating stick on the left half (analog: a small push walks, a full
   push runs) and an A button on the right (house jump icon) to jump; hold for height.
-- **Keyboard:** ← → / A D run; Space, Z, Enter, ↑ or W jump (held jump = higher). Esc or P pauses.
+- **Keyboard:** ← → / A D run; Space, Z, Enter, ↑ or W jump (held jump = higher, `PlayScene.ts:281`).
+  Esc or P pauses. The keys are listed as key caps (`keyHelp`, `main.ts:53-57`) in the menu's HOW TO
+  PLAY card and the pause strip, and along the bottom of the first level on a desktop
+  (`showKeyHelp`, `PlayScene.ts:78`).
 - **Gamepad:** house mapping (stick / D-pad run, A jumps).
 - Pushing the stick up does not jump.
 
 ## Rules and mechanics
 
-- **Physics** (`PlayScene.ts:7`): run speed 300 px/s with 2400 px/s² acceleration (70 % in the air),
+- **Physics** (`view.ts:10`): run speed 300 px/s with 2400 px/s² acceleration (70 % in the air),
   gravity 1800, jump −800 px/s, cut to −320 when jump is released early, spring −1290 (not cut),
   0.1 s coyote time, 0.13 s jump buffer.
 - **Tiles:** 20 × 11 grid of 64 px tiles (`levels.ts`): ground, one-way platforms (jump through
   from below), spikes, lava, springs, gems, flag, start, and a 3-tile moving platform that slides 8
   tiles right and back at 110 px/s.
-- **Enemies** (`spawnEnemy()`, `PlayScene.ts:218`):
+- **Enemies** (`spawnEnemy()`, `PlayScene.ts:159`; speeds `view.ts:21`):
   - slime (70 px/s) and snail (40 px/s) walk and turn at walls and ledges;
   - saw (140 px/s) patrols the same way, spins and cannot be stomped;
   - fly (120 px/s) flies ±4 tiles horizontally with a bob;
@@ -66,11 +69,11 @@ more lives left for a higher best score.
 ## How a round ends
 
 - **Win:** the flag of level 10 is touched → `winLevel()` adds `lives × 1000` and calls
-  `endGame({ win: true, delay: 300 })` at `games/platform-hopper/PlayScene.ts:314`. The result screen
+  `endGame({ win: true, delay: 300 })` at `games/platform-hopper/PlayScene.ts:255`. The result screen
   shows **YOU WIN!** / **KAZANDIN!**. Reachable: every level is clearable; the player must clear all
   ten levels while losing at most two lives.
 - **Loss:** the third life is lost → `die()` calls `endGame({ delay: 0 })` at
-  `games/platform-hopper/PlayScene.ts:292` after the 1.3 s fall animation. No title: **GAME OVER** /
+  `games/platform-hopper/PlayScene.ts:233` after the 1.3 s fall animation. No title: **GAME OVER** /
   **OYUN BİTTİ**.
 - **Other:** Retry / Menu from the pause overlay abandon the run without GHA_END. No time limit.
 - **Ads:** `main.ts` has no `ads` block: no continue, no 2× reward.
@@ -86,8 +89,8 @@ runs except the best score; there is no Easy / Normal switch and no level select
 ## Scoring and records
 
 - Gem 100; stomp `100 × chain` (100, 200, 300 … in one airborne chain).
-- Level clear `300 + 10 × max(0, round(60 − seconds on the level))` (`PlayScene.ts:302`).
-- End bonus `1000 × lives left` on finishing level 10 (`PlayScene.ts:313`).
+- Level clear `300 + 10 × max(0, round(60 − seconds on the level))` (`PlayScene.ts:243`).
+- End bonus `1000 × lives left` on finishing level 10 (`PlayScene.ts:254`).
 - The total is the GHA_END score and the best; higher is better. A won run always outscores a lost
   run that reached the same level, because of the end bonus.
 
@@ -111,7 +114,27 @@ per death. A failed run usually ends between levels 6 and 10, after 2–5 minute
 player's platform character (`loadCharacter`, poses stand / walk1 / walk2 / jump / hit), sized and
 boxed like the original alien (`hero.ts`). Juice: dust bursts on jump and landing, gem bursts with a
 rising pitch, flag pop, stomp shake and squash, red flash and fall-off spin on death, confetti and a
-jingle on level clear. Sounds from `oga/junkala-sfx` and a Kenney jingle. Fixed landscape.
+jingle on level clear. Sounds from `oga/junkala-sfx` and a Kenney jingle.
+
+**Menu (1.1).** A themed menu (`theme.ts`, `main.ts:51`): a sunny meadow from the game's own tiles,
+in Grandstander. PLAY is a cut blue gem (facets round a smooth table, a sparkle), the other buttons
+are blocks of the levels' ground (a scalloped grass cap over zigzag dirt), hover glows in gem gold; a
+strip of grass-topped ground runs round the screen with a gem in each corner, the how-to hangs on a
+wooden signboard and the logo's emblem is the raised flag on a grass block with gems round it and a
+slime. The pause and result screens wear the same signboard and blocks. Behind the menu runs an
+attract mode (`demo.ts`, `main.ts:49`): a bot plays the real levels in turn from a random one (the
+tiles, hazards, springs, gems, flag, moving platform and enemies drawn by `view.ts` at the Play
+scene's places, lifted 128 px: the two empty rows under the HUD go off the top, so the ground shows
+above the how-to card). It moves by the Play scene's numbers (run, acceleration, jump and cut, coyote
+time, jump buffer, springs, stomps, the enemies' patrols) in a light fixed-step simulation of the
+level's cells, no physics world, and searches it ahead (0.15 s moves, at most 10 ms a search) for a
+route to the nearest gem that ends standing, then to the raised flag. It plays no sound, never
+touches the score, the best or the platform, goes on to the next level after a clear or a fall and
+stops with the menu. The level drawing, the enemies' textures and speeds and the movement numbers
+live in `view.ts`, shared by both.
+
+**Orientation.** Landscape only: every level is a hand-made 20 × 11 tile screen sized for the
+1280×720 frame, with jumps and gaps tuned to it.
 
 ## Open questions and issues
 

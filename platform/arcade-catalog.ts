@@ -865,7 +865,7 @@ export const ARCADE_GAMES: SeedGame[] = [
     tags: ['lunar', 'lander', 'retro'],
     orientation: 'portrait',
     input: ['touch', 'keyboard', 'mouse'],
-    version: '1.0.3',
+    version: '1.1.0',
   }),
   arcadeGame({
     slug: 'mangala',

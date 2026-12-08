@@ -37,40 +37,41 @@ so the score rewards risk. Across runs: a higher best score.
 ## Controls
 
 - **Keyboard:** ← → / A D rotate (140°/s); ↑, W, Space, Z or Enter fire the engine. Esc / P pause
-  (`games/lunar-lander/PlayScene.ts:101-103,294-298`).
+  (`games/lunar-lander/PlayScene.ts:49-52,177-184`); the keys are listed in `keyHelp`
+  (`games/lunar-lander/main.ts`) and shown as key caps when play first starts (`PlayScene.ts:52`).
 - **Touch:** a floating stick on the left half rotates (analog, a small push turns slowly; pushing up does
   not thrust) and an A button on the right fires the engine (`Controls` with `joystick` and `buttons: ['A']`).
 - **Gamepad:** house mapping (stick / D-pad rotate, A thrusts).
 
 ## Rules and mechanics
 
-- **Physics** (`PlayScene.ts:288-313`): thrust 150 px/s² along the module's axis; gravity
-  `min(95, 52 + 5 × level)` px/s²; from level 3 a constant wind of `±min(32, 7 × (level − 2))` px/s²
-  (`PlayScene.ts:118-127`). The module bounces off the side walls (×−0.4) and cannot rise above y = 90.
-- **Fuel** (`PlayScene.ts:16-22,249,276`): 1000 units, 65 a second of thrust (about 15 s full). It
+- **Physics** (`games/lunar-lander/sim.ts:76-98`, called from `PlayScene.ts:184`): thrust 150 px/s² along
+  the module's axis; gravity `min(95, 52 + 5 × level)` px/s²; from level 3 a constant wind of
+  `±min(32, 7 × (level − 2))` px/s² (`sim.ts:33-34`, `PlayScene.ts:67-78`). The module bounces off the side walls (×−0.4) and cannot rise above y = 90.
+- **Fuel** (`sim.ts:17,23-29,89`, `PlayScene.ts:136,163`): 1000 units, 65 a second of thrust (about 15 s full). It
   carries over between levels. A landing refuels with the level's gravity,
   `max(300, round(0.47 × gravity) × 10)`: 300 on levels 1–2, 310 at level 3, 340 / 360 / 390 / 410 / 430
   at levels 4–8 and 450 from level 9; a PERFECT adds 150 (450 on levels 1–2, 600 from level 9). The
   tank never holds more than 1000. After a crash it is topped up to at least
   `max(400, round(0.6 × gravity) × 10)`: 400 on levels 1–3, 430 / 460 / 490 / 520 / 550 at levels 4–8,
   570 from level 9. LOW FUEL! below 150; at 0 the engine stops.
-- **Safe landing** (`PlayScene.ts:10,233-241`): both feet within a pad (8 px tolerance each side),
+- **Safe landing** (`sim.ts:16,116-129`, `PlayScene.ts:124-128`): both feet within a pad (8 px tolerance each side),
   vertical speed < 60 px/s, horizontal < 40 px/s, tilt < 12°. The HUD shows speeds halved (safe below
   30 and 20). A PERFECT needs vy < 25, |vx| < 12, tilt < 4°. Failure reasons: NOT A PAD, TOO FAST,
   TILTED; the body touching ground is a crash with no reason.
-- **Terrain** (`PlayScene.ts:129-155`): heights every 24 px between y 720 and 1000, roughness
+- **Terrain** (`sim.ts:36-62`): heights every 24 px between y 720 and 1000, roughness
   `30 + min(50, 6 × level)`. Pads: levels 1–2 widths 7 / 5 / 4 cells at ×2 / ×3 / ×5; from level 3
   6 / 4 / 3 at ×2 / ×4 / ×6; from level 6 the ×6 pad is dropped. All pads shrink by
   `max(0.55, 1 − 0.06 × (level − 1))`, never under 3 cells (72 px), and the ×2 pad never under
-  `MIN_SAFE_PAD` = 4 cells (96 px, `PlayScene.ts:15,137`). The feet span 70 px and get 8 px of grace a
+  `MIN_SAFE_PAD` = 4 cells (96 px, `sim.ts:22,45`). The feet span 70 px and get 8 px of grace a
   side, so the module's centre may land within ±21 px of a 96 px pad's centre and ±9 px of a 72 px one.
   Widths in cells: levels 1–2 ×2 7, ×3 5, ×5 4; ×2 5 at levels 3–5 and 4 from level 6 (without the
   floor it would drop to 3 from level 8); ×4 4 at level 3 and 3 from level 4; ×6 3 at levels 3–5.
-- **Lives:** 3; a crash respawns at the top of the same level (`PlayScene.ts:261-278`).
+- **Lives:** 3; a crash respawns at the top of the same level (`PlayScene.ts:148-165`).
 
 ## How a round ends
 
-- **Loss:** `games/lunar-lander/PlayScene.ts:275` — `endGame({ delay: 1600 })` when the third crash takes
+- **Loss:** `games/lunar-lander/PlayScene.ts:162` — `endGame({ delay: 1600 })` when the third crash takes
   the last life. No title override, so **GAME OVER / OYUN BİTTİ**; `win` false.
 - **Win:** none; every landing leads to a new level, the run is endless.
 - **Other:** pause menu RETRY / MENU. Running out of fuel does not end the run by itself; the module
@@ -84,7 +85,7 @@ at level 7) and shrinks the pads; the best pad disappears at level 6. The ×4 pa
 at level 4; the ×2 pad reaches its 96 px floor at level 6 and stays there. From level 9 the rules stop
 changing: gravity 95, wind ±32, roughness 80, a 96 px ×2 pad (±21 px for the module's centre) and a
 72 px ×4 pad (±9 px). A simulation of the landing (`PlayScene.ts` physics, terrain and landing rules at
-60 fps) with an autopilot lands on the 96 px pad at that setting 95 % of the time when it acts every
+60 fps, now `sim.ts`) with an autopilot lands on the 96 px pad at that setting 95 % of the time when it acts every
 frame, 78 % when it decides every 0.1 s on a 0.15 s old view with a 4 px aiming error, and 55 % at
 0.15 s / 0.25 s / 7 px (69 %, 45 % and 29 % on a 72 px pad). The refuel grows with gravity, so the
 fuel economy holds at every level: the same autopilots burn about 220–260 fuel a landing at level 1,
@@ -99,7 +100,7 @@ tank). The crash top-up of 570 at gravity 95 lands 88 %, 74 % and 51 % of next t
 
 ## Scoring and records
 
-Landing: `50 × multiplier × (2 if PERFECT) + 25 × level` (`PlayScene.ts:246-248`). The run total is the
+Landing: `50 × multiplier × (2 if PERFECT) + 25 × level` (`sim.ts:127,132`, `PlayScene.ts:134`). The run total is the
 GHA_END score and the best; higher is better. Example: PERFECT on ×6 at level 5 = 725.
 
 ## Modes
@@ -108,8 +109,10 @@ Solo only.
 
 ## Content
 
-Procedural terrain per level (`buildTerrain`), one module drawn with Graphics (`makeLanderTexture`),
-Kenney space-shooter flame, stars and a planet.
+Procedural terrain per level (`makeTerrain` in `sim.ts`), one module drawn with Graphics
+(`makeLanderTexture` in `view.ts`), Kenney space-shooter flame, stars and a planet. The rules of a
+descent (terrain, physics, contact probes, landing verdict) are `sim.ts`, the drawing of the sky,
+terrain and module is `view.ts`; both are shared by the Play scene and the menu's attract mode.
 
 ## Session length
 
@@ -123,6 +126,20 @@ and since a clean landing pays back its fuel, their runs end in crashes, not wit
 particles, dust when thrusting near the ground, landing bursts and green flash, big explosion, shake
 and red flash on a crash, a looping engine sound, a low-fuel alarm. Sounds from `oga/junkala-sfx` and
 Kenney impacts. No platform character.
+
+**Menu** (`theme.ts`, `demo.ts`, `pilot.ts`): a 1979 lunar-module arcade cabinet in Press Start 2P.
+Hard-edged pixel hull plates with stepped corners (PLAY in crinkled gold foil, the rest riveted
+slate; a green landing-light rim on hover, amber on the chosen segment), runway lights round the
+screen with a pixel Earth in each corner, the how-to on a telemetry screen (black glass, a faint
+phosphor grid, a ridge with a lit pad along its foot) between amber brackets, and a pixel module
+firing over a lit pad behind the gold logo; the pause and result cards and the HUD chips wear the
+same look. Behind the menu runs an attract mode: the real terrain, physics and landing rules with an
+autopilot (`pilot.ts`: picks a pad, clears the ridges, leans into the wind with a pulsed engine,
+stands up just before the feet touch; about nine landings in ten). A landing refuels it and fades to
+the next level, a crash costs one of three lives; after the third or past level 9 it starts over a
+few levels in. The surface is lifted 120 px and fades out above the bottom row, and the demo deals
+levels with a pad in view (between PLAY and the how-to card or beside PLAY). It opens mid-descent;
+no sound, score, best or platform calls.
 
 ## Open questions and issues
 

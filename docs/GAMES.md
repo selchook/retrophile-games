@@ -162,7 +162,7 @@ Columns: slug · EN title / TR title · concept · suggested assets (`public/ass
 | asteroid-storm | Asteroid Storm / Göktaşı Fırtınası | Asteroids: rotate/thrust/shoot, screen wrap, rocks split, UFO bonus | space-shooter (meteors, ships, ufo) | P |
 | alien-invaders | Alien Invaders / Uzaylı İstilası | Space Invaders: marching formation, bunkers that erode, mystery UFO, speeds up | space-shooter enemies, alien-ufo | P |
 | city-defender | City Defender / Şehir Savunması | Missile Command: tap to detonate interceptors, protect 6 cities, waves | space-shooter lasers/effects + drawn cities | P |
-| lunar-lander | Lunar Lander / Ay İnişi | thrust/rotate, land softly on scored pads, fuel, procedural terrain per level | space-shooter ship/effects | P |
+| lunar-lander | Lunar Lander / Ay İnişi | thrust/rotate, land softly on scored pads, fuel, procedural terrain per level; a retro lunar-module cabinet menu theme (pixel hull plates in gold foil and slate, runway lights, a telemetry screen) with an autopilot landing the real module behind it, key caps on desktop (1.1; portrait kept: the terrain band, gravity, wind and fuel are tuned for the tall field) | space-shooter ship/effects | P |
 | ufo-abduction | UFO Abduction / UFO Kaçırma | steer UFO, hold beam to lift animals for points, dodge missiles & jets | alien-ufo, animals | P |
 | star-squadron | Star Squadron / Yıldız Filosu | 3D vertical shooter with roguelite power cards: sectors of waves and multi-part bosses, a 1-of-3 card offer after every wave, banked and picked whenever the player likes, Bomb / Shield / Overdrive powers, a talent board between runs (done) | space-kit, planets, sfx-sci-fi | P |
 

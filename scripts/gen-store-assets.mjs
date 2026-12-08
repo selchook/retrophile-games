@@ -309,6 +309,21 @@ const CARD = {
       }
     }`,
   },
+  // Lunar Lander's cards show the module on its final approach: the stage brings up level 2 (no wind)
+  // through the game's own level setup, sets the module low over the wide x2 pad, upright, and holds
+  // the engine in pulses (a stand-in for the Up key) so it sinks at about 6 px/s, flame, exhaust and dust
+  // on, the speed chips green.
+  'lunar-lander': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      p.level = 1; p.setScore(250); p.nextLevel();
+      await wait(1900);
+      const pad = [...p.pads].sort((a, b) => b.x1 - b.x0 - (a.x1 - a.x0))[0];
+      Object.assign(p.craft, { x: (pad.x0 + pad.x1) / 2 - 6, y: pad.y - 120, vx: 3, vy: 20, ang: 0, fuel: 740 });
+      p.upKeys = [{ get isDown() { return p.craft.vy > 6; } }];
+    }`,
+  },
   // Nine Men's Morris' cards show a game well under way: the stage sets both sides' stones on the
   // board (a few still in hand) and plays the player's stone that closes a mill through the game's
   // own input path, so the frames show the gold mill, the MILL! chip and the rival's stones ringed

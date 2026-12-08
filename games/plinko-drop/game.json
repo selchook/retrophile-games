@@ -4,9 +4,9 @@
   "description": { "tr": "Topları değişen çivi tahtalarından aşağı bırak! Altın, ağır, bölünen ve hayalet toplarla çarpanlı ceplere nişan al, kombo yap, her tahtada üç yıldız topla.", "en": "Drop balls through ever-changing peg boards! Aim golden, heavy, splitting and ghost balls at multiplier pockets, chain combos and earn three stars on every board." },
   "howTo": { "tr": "Sürükleyip bırak ya da ok tuşlarıyla nişan al, Boşluk ile topu bırak. Toplar bitmeden tahtanın hedef puanına ulaş.", "en": "Drag and release, or aim with the arrow keys and drop with Space. Reach the board's goal before your balls run out." },
   "genres": ["casual", "arcade"],
-  "orientation": "portrait",
+  "orientation": "adaptive",
   "controls": ["touch", "keyboard"],
-  "version": "1.2.0",
+  "version": "1.3.0",
   "credits": ["Art: Kenney (CC0) — kenney.nl", "Sound effects: Juhani Junkala (CC0) — opengameart.org"],
   "platform": { "addedAt": "2026-10-28" }
 }

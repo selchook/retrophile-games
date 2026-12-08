@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { ArcadeScene, Controls, burst, shake, t, hudChip, hudText, HudChip, HUD_ROW2_Y, HUD_MARGIN, showKeyHelp } from '@core';
+import { ArcadeScene, Controls, burst, shake, t, hudChip, hudText, HudChip, HUD_ROW2_Y, HUD_MARGIN, HUD_CHIP_H, HUD_GAP, showKeyHelp } from '@core';
+import { FieldFrame } from './frame';
 import { ftxt, fpopup, freshTextCanvases, softFlash } from './fasttext';
 import { BALL_LOOK } from './textures';
 import { BoardView, ACCENT, SLOT_COLORS } from './board';
@@ -11,6 +12,8 @@ import {
 /** HUD row 2: the next balls, the combo and the goal with its bar (BAR_W wide, three stars on it). */
 const BAR_W = 136, STAR_S = 24;
 const HINT_Y = 1230;
+/** Landscape: banners and the board-clear card drawn on the screen camera at this scale (the board is at 0.68). */
+const OVERLAY_SCALE = 0.85;
 const BAR_FULL = STAR_AT[2];
 /** Pentatonic steps for the peg pings: deeper rows ring higher. */
 const NOTES = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
@@ -30,6 +33,8 @@ export class PlayScene extends ArcadeScene {
 
   /** The board on screen (board.ts, shared with the menu's attract mode). */
   private view!: BoardView;
+  /** Portrait 1:1, or landscape's framing of the board (frame.ts). */
+  private frame!: FieldFrame;
   private barG!: Phaser.GameObjects.Graphics;
   private nextIcons: Phaser.GameObjects.Image[] = [];
   private nextChip!: HudChip;
@@ -46,6 +51,11 @@ export class PlayScene extends ArcadeScene {
     this.shownScore = 0; this.starsLit = 0;
     this.nextIcons = []; this.starIcons = [];
 
+    // portrait shows the board 1:1; landscape frames it at the screen's height with the HUD on a
+    // second, unzoomed camera beside it (frame.ts)
+    this.frame = new FieldFrame(this);
+    const land = this.frame.land;
+    const { width } = this.scale;
     // the backdrop, the glass panel, the pockets, the gate and the dropper
     this.view = new BoardView(this, 0);
     this.barG = this.add.graphics();
@@ -57,24 +67,37 @@ export class PlayScene extends ArcadeScene {
       this.nextIcons.push(this.add.image(0, 0, 'pk-ball-normal').setDisplaySize(sz, sz).setData('size', sz).setData('chipWidth', sz));
     }
     this.comboText = hudText(this, '', 19, '#ff9f1c').setVisible(false);
-    this.nextChip = hudChip(this, HUD_MARGIN, HUD_ROW2_Y, { label: t('nextBalls'), items: [...this.nextIcons, this.comboText] });
+    // landscape: a column of chips left of the board (score, board, next) and right of it (balls, goal)
+    const ROW3_Y = HUD_ROW2_Y + HUD_CHIP_H + HUD_GAP + 10;
+    this.nextChip = hudChip(this, HUD_MARGIN, land ? ROW3_Y : HUD_ROW2_Y, { label: t('nextBalls'), items: [...this.nextIcons, this.comboText] });
     for (let s = 0; s < 3; s++) {
       const x = -BAR_W / 2 + (BAR_W * STAR_AT[s]) / BAR_FULL;
       this.starIcons.push(this.add.image(x, 0, 'pk-star-off').setDisplaySize(STAR_S, STAR_S));
     }
     const bar = this.add.container(0, 0, [this.barG, ...this.starIcons]).setData('chipWidth', BAR_W + STAR_S / 2);
-    this.goalText = hudChip(this, 720 - HUD_MARGIN, HUD_ROW2_Y, { align: 'right', label: t('goal'), text: '0/0', size: 20, color: '#ffd23f', items: [bar] });
-    this.hintText = ftxt(this, 360, HINT_Y, t('hint'), { size: 24, color: '#b9b4d6', wrap: 680 }).setDepth(10);
+    this.goalText = hudChip(this, (land ? width : 720) - HUD_MARGIN, HUD_ROW2_Y, { align: 'right', label: t('goal'), text: '0/0', size: 20, color: '#ffd23f', items: [bar] });
+    // the hint line: under the board in portrait, under the chips on the left in landscape
+    this.hintText = land
+      ? ftxt(this, 200, ROW3_Y + 70, t('hint'), { size: 24, color: '#b9b4d6', wrap: 340 }).setDepth(10).setScrollFactor(0).setOrigin(0.5, 0)
+      : ftxt(this, 360, HINT_Y, t('hint'), { size: 24, color: '#b9b4d6', wrap: 680 }).setDepth(10);
+    if (land) {
+      // the board number (the HUD's flag chip) leaves the top centre, which would sit over the
+      // dropper, for the second row on the left
+      const hud = this.hud, layout = hud.layout.bind(hud);
+      hud.layout = () => { layout(); hud.levelChip.setAnchor(HUD_MARGIN, HUD_ROW2_Y, 'left'); };
+    }
 
     this.controls = new Controls(this);
     for (const k of ['SPACE', 'Z', 'ENTER', 'DOWN', 'S']) this.input.keyboard?.on(`keydown-${k}`, () => this.drop());
+    // the drag aims in the board's world x (landscape: through the field camera's zoom)
+    const worldX = (p: Phaser.Input.Pointer): number => this.cameras.main.getWorldPoint(p.x, p.y).x;
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
-      if (p.x > 590 && p.y < 140) return;                 // pause button
+      if (p.x > width - 130 && p.y < 140) return;         // pause button
       this.aiming = true;
-      this.dropX = this.clampDrop(p.x);
+      this.dropX = this.clampDrop(worldX(p));
     });
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
-      if (this.aiming && p.isDown) this.dropX = this.clampDrop(p.x);
+      if (this.aiming && p.isDown) this.dropX = this.clampDrop(worldX(p));
     });
     this.input.on('pointerup', () => {
       if (!this.aiming) return;
@@ -82,7 +105,8 @@ export class PlayScene extends ArcadeScene {
       this.drop();
     });
 
-    showKeyHelp(this, { bottom: 24 });   // desktop: the keys once, over the hint line (main.ts keyHelp)
+    // desktop: the keys once (main.ts keyHelp), over the hint line; in landscape right of the board
+    showKeyHelp(this, land ? { x: width - 200, maxW: 360, bottom: 40 } : { bottom: 24 });
     this.startBoard();
   }
 
@@ -147,16 +171,35 @@ export class PlayScene extends ArcadeScene {
     }
   }
 
+  /**
+   * Landscape: a group on the screen camera over world point (wx, wy), so a card or banner made in
+   * world coordinates shows at OVERLAY_SCALE (bigger than the zoomed board) over the same spot.
+   * Portrait: null, and the pieces stay in the world 1:1 as always.
+   */
+  private overlay(wx: number, wy: number, depth: number): Phaser.GameObjects.Container | null {
+    if (!this.frame.land) return null;
+    const at = this.frame.toScreen(wx, wy);
+    return this.add.container(at.x, at.y).setScrollFactor(0).setDepth(depth).setScale(OVERLAY_SCALE);
+  }
+
+  /** Puts a world-placed piece into the overlay group (relative to its anchor), if there is one. */
+  private inGroup<T extends Phaser.GameObjects.GameObject & { x: number; y: number }>(grp: Phaser.GameObjects.Container | null, o: T, wx: number, wy: number): T {
+    if (grp) { o.x -= wx; o.y -= wy; grp.add(o); }
+    return o;
+  }
+
   private clearCard(stars: number, bonus: number): void {
     const objs: Phaser.GameObjects.GameObject[] = [];
-    const g = this.add.graphics().setDepth(50);
+    const grp = this.overlay(360, 605, 50);
+    const put = <T extends Phaser.GameObjects.GameObject & { x: number; y: number }>(o: T): T => this.inGroup(grp, o, 360, 605);
+    const g = put(this.add.graphics().setDepth(50));
     g.fillStyle(0x0b0820, 0.9).fillRoundedRect(110, 440, 500, 330, 30);
     g.lineStyle(5, this.accent(), 1).strokeRoundedRect(110, 440, 500, 330, 30);
     objs.push(g);
-    objs.push(ftxt(this, 360, 495, t('boardClear'), { title: true, size: 38, color: '#5dff7a', strokeThickness: 8 }).setDepth(51));
+    objs.push(put(ftxt(this, 360, 495, t('boardClear'), { title: true, size: 38, color: '#5dff7a', strokeThickness: 8 }).setDepth(51)));
     for (let s = 0; s < 3; s++) {
       const on = s < stars;
-      const img = this.add.image(250 + s * 110, 595, on ? 'pk-star' : 'pk-star-off').setDisplaySize(84, 84).setDepth(51);
+      const img = put(this.add.image(250 + s * 110, 595, on ? 'pk-star' : 'pk-star-off').setDisplaySize(84, 84).setDepth(51));
       const base = img.scale;
       img.setScale(0);
       objs.push(img);
@@ -165,42 +208,46 @@ export class PlayScene extends ArcadeScene {
         onStart: () => {
           if (!on) return;
           this.sfx('star', { volume: 0.7, rate: 1 + s * 0.2 });
-          burst(this, img.x, img.y, [0xffd23f, 0xffffff], 16, 260);
+          // the burst is in the world: in landscape, the world point under the star on the screen camera
+          const m = img.getWorldTransformMatrix(), at = grp ? this.cameras.main.getWorldPoint(m.tx, m.ty) : img;
+          burst(this, at.x, at.y, [0xffd23f, 0xffffff], 16, 260);
         },
       });
     }
-    const b = ftxt(this, 360, 680, t('bonus', { n: bonus }), { title: true, size: 28, color: '#ffd23f' }).setDepth(51).setAlpha(0);
+    const b = put(ftxt(this, 360, 680, t('bonus', { n: bonus }), { title: true, size: 28, color: '#ffd23f' }).setDepth(51).setAlpha(0));
     objs.push(b);
     this.tweens.add({ targets: b, alpha: 1, duration: 300, delay: 1100 });
     if (stars === 3) {
-      const c = ftxt(this, 360, 728, t('carry'), { title: true, size: 20, color: '#3ee6ff' }).setDepth(51).setAlpha(0);
+      const c = put(ftxt(this, 360, 728, t('carry'), { title: true, size: 20, color: '#3ee6ff' }).setDepth(51).setAlpha(0));
       objs.push(c);
       this.tweens.add({ targets: c, alpha: 1, duration: 300, delay: 1300 });
     }
     const all = objs as unknown as Phaser.GameObjects.Components.Alpha[];
     this.tweens.add({
       targets: all, alpha: 0, delay: 2250, duration: 300,
-      onComplete: () => objs.forEach((o) => o.destroy()),
+      onComplete: () => { objs.forEach((o) => o.destroy()); grp?.destroy(); },
     });
   }
 
   private banner(main: string, color: string, subs: string[] = [], hold = 1250): void {
     // a dark glass strip behind the text keeps it readable over the pegs
     const h = 110 + subs.length * 44;
-    const back = this.add.graphics().setDepth(39).setAlpha(0);
+    const grp = this.overlay(360, 538, 40);
+    const put = <T extends Phaser.GameObjects.GameObject & { x: number; y: number }>(o: T): T => this.inGroup(grp, o, 360, 538);
+    const back = put(this.add.graphics().setDepth(39).setAlpha(0));
     back.fillStyle(0x0b0820, 0.82).fillRoundedRect(70, 480, 580, h, 26);
     back.lineStyle(4, this.accent(), 0.9).strokeRoundedRect(70, 480, 580, h, 26);
     this.tweens.add({ targets: back, alpha: 1, duration: 200 });
-    const a = ftxt(this, 360, 538, main, { title: true, size: 46, color, strokeThickness: 9, wrap: 560 }).setDepth(40).setScale(0.2);
+    const a = put(ftxt(this, 360, 538, main, { title: true, size: 46, color, strokeThickness: 9, wrap: 560 }).setDepth(40).setScale(0.2));
     const parts: Array<Phaser.GameObjects.Text | Phaser.GameObjects.Graphics> = [back, a];
     subs.forEach((s, k) => {
-      const b = ftxt(this, 360, 604 + k * 44, s, { title: true, size: k === 0 ? 28 : 22, color: k === 0 ? '#ffffff' : '#3ee6ff', strokeThickness: 6, wrap: 560 })
-        .setDepth(40).setAlpha(0);
+      const b = put(ftxt(this, 360, 604 + k * 44, s, { title: true, size: k === 0 ? 28 : 22, color: k === 0 ? '#ffffff' : '#3ee6ff', strokeThickness: 6, wrap: 560 })
+        .setDepth(40).setAlpha(0));
       this.tweens.add({ targets: b, alpha: 1, duration: 220, delay: 120 + k * 100 });
       parts.push(b);
     });
     this.tweens.add({ targets: a, scale: 1, duration: 340, ease: 'Back.easeOut' });
-    this.tweens.add({ targets: parts, alpha: 0, delay: hold, duration: 300, onComplete: () => parts.forEach((p) => p.destroy()) });
+    this.tweens.add({ targets: parts, alpha: 0, delay: hold, duration: 300, onComplete: () => { parts.forEach((p) => p.destroy()); grp?.destroy(); } });
   }
 
   private updateHud(): void {
@@ -349,7 +396,9 @@ export class PlayScene extends ArcadeScene {
     this.tweens.add({ targets: img, scale: base, duration: 380, ease: 'Back.easeOut' });
     this.sfx('star', { volume: 0.7, rate: 1 + s * 0.2 });
     const m = img.getWorldTransformMatrix();   // the star sits in the goal chip
-    burst(this, m.tx, m.ty, [0xffd23f, 0xffffff], 18, 220);
+    // the burst is in the world: in landscape, the world point under the chip on the screen camera
+    const at = this.frame.land ? this.cameras.main.getWorldPoint(m.tx, m.ty) : { x: m.tx, y: m.ty };
+    burst(this, at.x, at.y, [0xffd23f, 0xffffff], 18, 220);
   }
 
   private landFx(b: Ball, i: number): void {
@@ -391,9 +440,10 @@ export class PlayScene extends ArcadeScene {
     this.sfx('allgold', { volume: 0.6 });
     shake(this, 0.016, 380);
     softFlash(this, 0xffd23f, 260, 0.3);
-    const txt = ftxt(this, 360, 470, t('jackpot'), { title: true, size: 56, color: '#ffd23f', strokeThickness: 10, wrap: 680 }).setDepth(45).setScale(0.2);
+    const grp = this.overlay(360, 470, 45);
+    const txt = this.inGroup(grp, ftxt(this, 360, 470, t('jackpot'), { title: true, size: 56, color: '#ffd23f', strokeThickness: 10, wrap: 680 }).setDepth(45).setScale(0.2), 360, 470);
     this.tweens.add({ targets: txt, scale: 1, angle: { from: -8, to: 0 }, duration: 420, ease: 'Back.easeOut' });
-    this.tweens.add({ targets: txt, alpha: 0, y: 430, delay: 1200, duration: 350, onComplete: () => txt.destroy() });
+    this.tweens.add({ targets: txt, alpha: 0, y: txt.y - 40, delay: 1200, duration: 350, onComplete: () => { txt.destroy(); grp?.destroy(); } });
     const em = this.add.particles(0, 0, 'spark', {
       x: { min: 60, max: 660 }, y: -20, speedY: { min: 300, max: 620 }, speedX: { min: -80, max: 80 },
       scale: { start: 0.14, end: 0.04 }, rotate: { min: 0, max: 360 }, lifespan: 1700, quantity: 3, frequency: 30,

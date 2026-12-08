@@ -1312,7 +1312,19 @@ const CARD = {
       await new Promise((r) => setTimeout(r, 900));
     }`,
   },
-  'whack-a-mole': { pick: 3 },
+  // Whack-a-Mole's cards show a busy round instead of round 1's lone critter: the stage waits for
+  // GO!, moves the run to round 6 (its pop rate, four critters up at once) with a target under way,
+  // and pops three critters through the game's own pop().
+  'whack-a-mole': {
+    stage: `async () => {
+      const p = window.__ayvago.game.scene.getScene('Play');
+      while (!p.playing) await new Promise((r) => setTimeout(r, 100));
+      p.round = 6; p.quota = 30; p.hits = 17; p.combo = 7; p.setScore(2160); p.updateHud();
+      for (let i = 0; i < 3; i++) p.pop();
+      await new Promise((r) => setTimeout(r, 250));
+    }`,
+    pick: 3,
+  },
   // Memory Match's cards show a board mid-game instead of level 1's peek: the stage deals level 4
   // through the game's own level setup, waits for play, finds four pairs through the game's own taps
   // (green cards) and turns one more card face up. Both orientations.

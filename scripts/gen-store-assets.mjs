@@ -1237,8 +1237,24 @@ const CARD = {
       await wait(400);
     }`,
   },
-  // mid-run with coins in the air (the runner often falls soon after, so the frame is not "live")
-  'pixel-runner': { pick: 2 },
+  // Pixel Runner's cards show a run well under way: the stage moves it to 900 m with a few dozen
+  // coins, turns hurts off (a fall drops the runner back on the next ledge through the game's own
+  // respawn()) and keeps it jumping and double-jumping through its own press() / release(), so the
+  // runner flies high over the course, clear of the card's logo.
+  'pixel-runner': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      await wait(1200);
+      p.meters = 900; p.nextMilestone = 1000; p.coinCount = 37; p.setScore(1830); p.updateHud();
+      p.hurt = (fell) => { if (fell) p.respawn(false); };
+      p.events.on('preupdate', () => {
+        if (p.grounded) { p.release(); p.press(); }
+        else if (p.vy > 0 && p.jumps < 2 && p.py > 400) { p.release(); p.press(); }
+      });
+      await wait(1500);
+    }`,
+  },
   'rope-swing': { pick: 2 },
   'simon-says': { pick: 1 },
   // Snow Express's card shows a busy evening village: a Holiday Rush on the frozen-lake board,

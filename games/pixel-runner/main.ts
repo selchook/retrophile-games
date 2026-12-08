@@ -1,6 +1,8 @@
-import { launch, kenney, loadAudio, loadCharacter, CHARACTER_FRAME, Phaser, type GameMeta } from '@core';
+import { launch, kenney, loadAudio, loadCharacter, Phaser, type GameMeta } from '@core';
 import meta from './game.json';
-import { PlayScene, F, HERO_SCALE } from './PlayScene';
+import { PlayScene } from './PlayScene';
+import { attractRun } from './demo';
+import { RUNNER_THEME } from './theme';
 
 launch({
   meta: meta as GameMeta,
@@ -35,24 +37,19 @@ launch({
     loadAudio(l, 'milestone', J + 'general-sounds/positive-sounds/sfx-sounds-powerup8');
     loadAudio(l, 'faster', J + 'general-sounds/positive-sounds/sfx-sounds-powerup12');
   },
-  menuDecor(scene) {
-    const { width, height } = scene.scale;
-    scene.add.tileSprite(0, height - 300, width, 252, 'ppbg', 0).setOrigin(0).setTileScale(4).setAlpha(0.7);
-    scene.add.tileSprite(0, height - 200, width, 252, 'ppbg', 1).setOrigin(0).setTileScale(4).setAlpha(0.5);
-    scene.add.tileSprite(0, height - 63, width, 63, 'pp', F.top).setOrigin(0).setTileScale(3);
-    scene.cameras.main.setBackgroundColor('#1d2a3a');
-    const runner = scene.add.sprite(140, height - 63, 'pc-walk1').setOrigin(0.5, CHARACTER_FRAME.originY).setScale(HERO_SCALE * 1.3);
-    let f = 0;
-    scene.time.addEvent({ delay: 110, loop: true, callback: () => runner.setTexture(++f % 2 ? 'pc-walk2' : 'pc-walk1') });
-    scene.tweens.add({ targets: runner, x: width - 140, duration: 5200, yoyo: true, repeat: -1, onYoyo: () => runner.setFlipX(true), onRepeat: () => runner.setFlipX(false) });
-    for (let i = 0; i < 5; i++) {
-      const c = scene.add.image(300 + i * 160, height - 110, 'pp', F.coin).setScale(3);
-      scene.tweens.add({ targets: c, scaleX: 0.4, duration: 300, yoyo: true, repeat: -1, delay: i * 90 });
-    }
-  },
+  // the attract mode: a bot runs the real generated run behind the menu (demo.ts)
+  menuDecor: attractRun,
+  // a pixel-platformer arcade cabinet: a gold bonus-block PLAY, grass-and-dirt block buttons (theme.ts)
+  menuTheme: RUNNER_THEME,
+  // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
+  keyHelp: [
+    { keys: ['Space', 'Up'], label: 'kh_jump' },
+    { keys: ['Down'], label: 'kh_drop' },
+    { keys: ['Esc', 'P'], label: 'kh_pause' },
+  ],
   scenes: [PlayScene],
   strings: {
-    tr: { meters: '{n} m', stomp: 'EZDİN!', fell: 'DÜŞTÜN!', faster: 'HIZLANIYOR!' },
-    en: { meters: '{n} m', stomp: 'STOMP!', fell: 'YOU FELL!', faster: 'SPEEDING UP!' },
+    tr: { meters: '{n} m', stomp: 'EZDİN!', fell: 'DÜŞTÜN!', faster: 'HIZLANIYOR!', kh_jump: 'Zıpla · havada çift zıpla', kh_drop: 'Hızlı in' },
+    en: { meters: '{n} m', stomp: 'STOMP!', fell: 'YOU FELL!', faster: 'SPEEDING UP!', kh_jump: 'Jump · double-jump in mid-air', kh_drop: 'Drop fast' },
   },
 });

@@ -1,81 +1,47 @@
 import Phaser from 'phaser';
-import { ArcadeScene, burst, shake, popup, txt, t, rng, ensurePixel } from '@core';
+import { ArcadeScene, burst, shake, popup, txt, t, rng, ensurePixel, showKeyHelp } from '@core';
 import { PALETTE, makeSymbols, softFlash, banner } from './symbols';
-
-const GAP = 235;            // vertical distance between bars
-const BAR_H = 34;
-const BALL_R = 26;
-const SEG_W = 112;          // segment width of a moving strip
-const START_Y = 1060;
-const LAND_GRACE = BALL_R * 0.7;   // px either side of the ball centre that still count on landing
-
-type Kind = 'pad' | 'solid' | 'split' | 'strip' | 'fade';
-
-interface Bar {
-  idx: number;
-  kind: Kind;
-  x: number;                // centre
-  y: number;                // top surface
-  w: number;
-  cols: number[];
-  lx: number;               // where the ball lands on it (world x)
-  phase: number;            // strip offset
-  speed: number;            // strip px/s
-  split: number;            // split boundary offset from the centre
-  amp: number;              // split boundary swing
-  cap: number;              // fade: cap width now
-  capRate: number;          // fade: px per second while the ball flies to this bar
-  g: Phaser.GameObjects.Graphics;
-  syms: Phaser.GameObjects.Image[];
-  done: boolean;
-}
+import { Tower, Sky, drawBall, coloursFor, flightFor, BALL_R, ARC, type Bar } from './tower';
 
 export class PlayScene extends ArcadeScene {
-  private bars: Bar[] = [];
+  private tower!: Tower;
+  private sky!: Sky;
   private ball!: Phaser.GameObjects.Container;
   private ballG!: Phaser.GameObjects.Graphics;
   private ballSym!: Phaser.GameObjects.Image;
   private trail!: Phaser.GameObjects.Particles.ParticleEmitter;
-  private bg!: Phaser.GameObjects.Graphics;
-  private stars!: Phaser.GameObjects.TileSprite;
   private hint!: Phaser.GameObjects.Text;
   private strip: Phaser.GameObjects.Container[] = [];
   private colour = 0;
   private k = 3;               // colours in play
-  private cur = 0;             // index of the bar the ball is leaving / standing on
   private flying = false;
   private started = false;
   private dead = false;
   private u = 0;
   private flight = 0.95;
   private from = { x: 0, y: 0 };
-  private clock = 0;
   private height = 0;
+
+  /** The tower's bars (read by the finale recipe and the store-art stage). */
+  get bars(): Bar[] { return this.tower.bars; }
+  /** Index of the bar the ball is leaving / standing on. */
+  get cur(): number { return this.tower.cur; }
+  set cur(v: number) { this.tower.cur = v; }
 
   createGame(): void {
     makeSymbols(this);
     ensurePixel(this);
-    this.bars = []; this.strip = [];
-    this.k = 3; this.cur = 0; this.flying = false; this.started = false; this.dead = false;
-    this.u = 0; this.flight = 0.95; this.clock = 0; this.height = 0;
+    this.strip = [];
+    this.k = 3; this.flying = false; this.started = false; this.dead = false;
+    this.u = 0; this.flight = 0.95; this.height = 0;
     this.cameras.main.setScroll(0, 0);
 
-    if (!this.textures.exists('cb-stars')) {
-      const g = this.make.graphics({ x: 0, y: 0 }, false);
-      for (let i = 0; i < 70; i++) {
-        g.fillStyle(0xffffff, rng.int(10, 40) / 100);
-        const s = rng.chance(0.2) ? 4 : 2;
-        g.fillRect(rng.int(0, 254), rng.int(0, 254), s, s);
-      }
-      g.generateTexture('cb-stars', 256, 256);
-      g.destroy();
-    }
-    this.bg = this.add.graphics().setScrollFactor(0).setDepth(-20);
-    this.stars = this.add.tileSprite(0, 0, 720, 1280, 'cb-stars').setOrigin(0).setScrollFactor(0).setDepth(-19);
+    this.sky = new Sky(this, -20);
+    this.tower = new Tower(this, 10);
 
     // first bars
-    this.addBar('pad');
-    while (this.bars.length < 8) this.addBar();
+    this.tower.addBar('pad');
+    while (this.bars.length < 8) this.tower.addBar();
     this.colour = this.bars[1].cols[0];
 
     const p = this.bars[0];
@@ -92,7 +58,11 @@ export class PlayScene extends ArcadeScene {
     // colour order strip (bottom): shows the cycle and the current colour
     this.buildStrip();
 
-    this.hint = txt(this, 360, 1145, t('hint'), { size: 26, wrap: 640 }).setScrollFactor(0).setDepth(50);
+    // the touch hint, two short lines between the start pad and the colour strip (desktops get
+    // the key caps instead, once: showKeyHelp)
+    const keys = showKeyHelp(this, { bottom: 112 });
+    const touch = this.sys.game.device.input.touch;
+    this.hint = txt(this, 360, 1136, t(touch ? 'hint' : 'hintKeys'), { size: 23, wrap: 660 }).setScrollFactor(0).setDepth(50).setVisible(!keys);
     this.tweens.add({ targets: this.hint, alpha: 0.4, duration: 650, yoyo: true, repeat: -1 });
 
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
@@ -105,165 +75,9 @@ export class PlayScene extends ArcadeScene {
     this.hud.setRight(`${t('height')} 0`);
   }
 
-  // ---------- bars ----------
-  private addBar(force?: Kind): void {
-    const idx = this.bars.length;
-    const prev = this.bars[idx - 1];
-    const y = START_Y - idx * GAP;
-    const w = force === 'pad' ? 220 : Math.max(210, 330 - idx * 2.2);
-    let x = 360;
-    if (prev) {
-      for (let tries = 0; tries < 20; tries++) {
-        x = rng.int(Math.ceil(w / 2) + 20, Math.floor(720 - w / 2 - 20));
-        if (Math.abs(x - prev.x) > 110) break;
-      }
-    }
-    const k = idx >= 45 ? 5 : idx >= 18 ? 4 : 3;
-    const pool = rng.shuffle([...Array(k).keys()]);
-    let kind: Kind = force ?? 'solid';
-    if (!force && idx > 2) {
-      const kinds: Kind[] = ['solid'];
-      if (idx >= 7) kinds.push('split', 'split');
-      if (idx >= 13) kinds.push('strip', 'strip');
-      if (idx >= 22) kinds.push('fade', 'fade');
-      if (idx >= 32) kinds.push('strip', 'split');
-      kind = idx >= 7 && prev.kind === 'solid' && rng.chance(0.5) ? rng.pick(kinds.filter((q) => q !== 'solid')) : rng.pick(kinds);
-    }
-    const g = this.add.graphics().setDepth(10);
-    const bar: Bar = {
-      idx, kind, x, y, w, cols: [], lx: x, phase: rng.int(0, 999), speed: 0, split: 0, amp: 0, cap: 0, capRate: 0,
-      g, syms: [], done: false,
-    };
-    switch (kind) {
-      case 'pad': bar.cols = [-1]; break;
-      case 'solid': bar.cols = [pool[0]]; bar.lx = x + rng.int(-50, 50); break;
-      case 'split': {
-        bar.cols = [pool[0], pool[1]];
-        bar.split = rng.int(-30, 30);
-        bar.amp = idx >= 30 && rng.chance(0.6) ? rng.int(40, 70) : 0;
-        bar.lx = x + bar.split + (rng.chance(0.5) ? -1 : 1) * rng.int(28, 60);
-        break;
-      }
-      case 'strip': {
-        bar.cols = pool.slice(0, Math.min(k, 4));
-        bar.speed = (rng.chance(0.5) ? 1 : -1) * Math.min(260, 110 + idx * 3);
-        bar.lx = x + rng.int(-40, 40);
-        break;
-      }
-      case 'fade': {
-        bar.cols = [pool[0], pool[1]];
-        bar.cap = w;
-        bar.lx = x;
-        break;
-      }
-    }
-    const nSyms = kind === 'strip' ? Math.ceil(w / SEG_W) + 2 : kind === 'pad' ? 0 : 3;
-    for (let i = 0; i < nSyms; i++) bar.syms.push(this.add.image(x, y + BAR_H / 2, 'sym-0').setScale(0.42).setDepth(11));
-    g.setAlpha(0);
-    this.tweens.add({ targets: g, alpha: 1, duration: 300 });
-    this.bars.push(bar);
-    this.drawBar(bar);
-  }
-
-  /** Colour index at world x on this bar right now (-1 = pad, -2 = nothing). */
-  private colourAt(b: Bar, x: number): number {
-    const dx = x - b.x;
-    if (Math.abs(dx) > b.w / 2 + BALL_R * 0.6) return -2;
-    switch (b.kind) {
-      case 'pad': return -1;
-      case 'solid': return b.cols[0];
-      case 'split': return dx < this.splitAt(b) ? b.cols[0] : b.cols[1];
-      case 'strip': {
-        const n = b.cols.length;
-        const i = Math.floor((dx + b.w / 2 + b.phase) / SEG_W);
-        return b.cols[((i % n) + n) % n];
-      }
-      case 'fade': return Math.abs(dx) < b.cap / 2 ? b.cols[0] : b.cols[1];
-    }
-    return -2;
-  }
-
-  private splitAt(b: Bar): number {
-    return b.split + b.amp * Math.sin(this.clock * 2.2 + b.idx);
-  }
-
-  private drawBar(b: Bar): void {
-    const g = b.g;
-    if (!g.active) return;      // recycled below the view (its landing tween may still be running)
-    g.clear();
-    const x0 = b.x - b.w / 2, y = b.y, w = b.w;
-    g.fillStyle(0x000000, 0.45).fillRoundedRect(x0 + 4, y + 8, w, BAR_H, 10);
-    const syms = b.syms;
-    const place = (i: number, sx: number, col: number, on = true) => {
-      const s = syms[i];
-      if (!s) return;
-      s.setVisible(on && col >= 0);
-      if (col >= 0) s.setTexture(`sym-${col}`).setPosition(sx, y + BAR_H / 2).setAlpha(b.done ? 0.5 : 1);
-    };
-    switch (b.kind) {
-      case 'pad':
-        g.fillStyle(0xd8d4f0, 1).fillRoundedRect(x0, y, w, BAR_H, 10);
-        break;
-      case 'solid':
-        g.fillStyle(PALETTE[b.cols[0]], 1).fillRoundedRect(x0, y, w, BAR_H, 10);
-        [-0.32, 0, 0.32].forEach((f, i) => place(i, b.x + f * w, b.cols[0]));
-        break;
-      case 'split': {
-        const s = b.x + this.splitAt(b);
-        g.fillStyle(PALETTE[b.cols[0]], 1).fillRoundedRect(x0, y, s - x0, BAR_H, { tl: 10, bl: 10, tr: 0, br: 0 });
-        g.fillStyle(PALETTE[b.cols[1]], 1).fillRoundedRect(s, y, x0 + w - s, BAR_H, { tl: 0, bl: 0, tr: 10, br: 10 });
-        g.fillStyle(0x000000, 0.7).fillRect(s - 2, y, 4, BAR_H);
-        place(0, (x0 + s) / 2, b.cols[0], s - x0 > 44);
-        place(1, (s + x0 + w) / 2, b.cols[1], x0 + w - s > 44);
-        place(2, 0, -1, false);
-        break;
-      }
-      case 'strip': {
-        const n = b.cols.length;
-        const off = ((b.phase % SEG_W) + SEG_W) % SEG_W;
-        const first = Math.floor(b.phase / SEG_W);
-        let si = 0;
-        for (let sx = x0 - off, i = first; sx < x0 + w; sx += SEG_W, i++) {
-          const a = Math.max(x0, sx), e = Math.min(x0 + w, sx + SEG_W);
-          const col = b.cols[((i % n) + n) % n];
-          g.fillStyle(PALETTE[col], 1).fillRect(a, y, e - a, BAR_H);
-          g.fillStyle(0x000000, 0.6).fillRect(e - 2, y, 2, BAR_H);
-          const cx = sx + SEG_W / 2;
-          place(si++, cx, col, cx > x0 + 16 && cx < x0 + w - 16);
-        }
-        for (; si < syms.length; si++) syms[si].setVisible(false);
-        g.lineStyle(3, 0xffffff, 0.6).strokeRoundedRect(x0, y, w, BAR_H, 6);
-        break;
-      }
-      case 'fade': {
-        g.fillStyle(PALETTE[b.cols[1]], 1).fillRoundedRect(x0, y, w, BAR_H, 10);
-        if (b.cap > 2) {
-          g.fillStyle(0x000000, 0.6).fillRect(b.x - b.cap / 2 - 3, y - 4, b.cap + 6, BAR_H + 8);
-          g.fillStyle(PALETTE[b.cols[0]], 1).fillRect(b.x - b.cap / 2, y - 4, b.cap, BAR_H + 8);
-        }
-        place(0, b.x, b.cap > 50 ? b.cols[0] : b.cols[1]);
-        place(1, x0 + 26, b.cols[1], b.cap < w - 70);
-        place(2, x0 + w - 26, b.cols[1], b.cap < w - 70);
-        break;
-      }
-    }
-    g.fillStyle(0xffffff, 0.25).fillRect(x0 + 10, y + 4, w - 20, 4);
-    // landing marker for the bar the ball is heading to
-    if (!b.done && b.idx === this.cur + 1 && b.kind !== 'pad') {
-      const bob = Math.sin(this.clock * 8) * 4;
-      g.fillStyle(0xffffff, 0.95).fillTriangle(b.lx - 12, y - 30 + bob, b.lx + 12, y - 30 + bob, b.lx, y - 12 + bob);
-      g.lineStyle(3, 0x000000, 0.8).strokeTriangle(b.lx - 12, y - 30 + bob, b.lx + 12, y - 30 + bob, b.lx, y - 12 + bob);
-    }
-  }
-
   // ---------- ball ----------
   private drawBall(): void {
-    const g = this.ballG;
-    g.clear();
-    g.fillStyle(PALETTE[this.colour], 1).fillCircle(0, 0, BALL_R);
-    g.lineStyle(5, 0xffffff, 0.95).strokeCircle(0, 0, BALL_R);
-    g.fillStyle(0xffffff, 0.35).fillCircle(-9, -10, 8);
-    this.ballSym.setTexture(`sym-${this.colour}`);
+    drawBall(this.ballG, this.ballSym, this.colour);
   }
 
   private buildStrip(): void {
@@ -318,7 +132,7 @@ export class PlayScene extends ArcadeScene {
     this.from = { x: b.lx, y: b.y - BALL_R };
     this.u = 0;
     this.flying = true;
-    this.flight = Math.max(0.58, 0.95 - this.cur * 0.0085);
+    this.flight = flightFor(this.cur);
     const next = this.bars[this.cur + 1];
     if (next.kind === 'fade') {
       // the cap either vanishes mid-flight or lasts past the landing: watch it shrink
@@ -331,49 +145,30 @@ export class PlayScene extends ArcadeScene {
   // ---------- update ----------
   updateGame(_time: number, delta: number): void {
     const dt = delta / 1000;
-    this.clock += dt;
     const cam = this.cameras.main;
-
-    for (const b of this.bars) {
-      if (b.kind === 'strip' && !b.done) b.phase += b.speed * dt;
-      if (b.kind === 'fade' && this.flying && b.idx === this.cur + 1) b.cap = Math.max(0, b.cap - b.capRate * dt);
-      if (b.y > cam.scrollY - 60 && b.y < cam.scrollY + 1340) this.drawBar(b);
-    }
+    this.tower.step(dt, this.flying, cam.scrollY);
 
     if (this.dead) return;
     if (!this.started) {
-      this.ball.y = this.bars[0].y - BALL_R - Math.abs(Math.sin(this.clock * 4)) * 26;
+      this.ball.y = this.bars[0].y - BALL_R - Math.abs(Math.sin(this.tower.clock * 4)) * 26;
     } else if (this.flying) {
       this.u = Math.min(1, this.u + dt / this.flight);
       const to = this.bars[this.cur + 1];
       const tx = to.lx, ty = to.y - BALL_R;
       const u = this.u;
       this.ball.x = this.from.x + (tx - this.from.x) * u;
-      this.ball.y = this.from.y + (ty - this.from.y) * u - 165 * Math.sin(Math.PI * u);
+      this.ball.y = this.from.y + (ty - this.from.y) * u - ARC * Math.sin(Math.PI * u);
       if (this.u >= 1) this.land(to);
     }
 
     const target = this.ball.y - 820;
     if (target < cam.scrollY) cam.scrollY += (target - cam.scrollY) * Math.min(1, dt * 6);
-    this.stars.tilePositionY = cam.scrollY * 0.3;
-    this.drawBg(cam.scrollY);
+    // the sky darkens and shifts hue as the tower grows
+    this.sky.draw(cam.scrollY);
 
     // recycle bars below the screen, build above
-    while (this.bars.length - this.cur < 8) this.addBar();
-    for (const b of this.bars) {
-      if (!b.g.active || b.y < cam.scrollY + 1400) continue;
-      b.g.destroy();
-      b.syms.forEach((s) => s.destroy());
-    }
-  }
-
-  private drawBg(scroll: number): void {
-    // the sky darkens and shifts hue as the tower grows
-    const hue = (0.72 + -scroll / 40000) % 1;
-    const top = Phaser.Display.Color.HSVToRGB(hue, 0.55, 0.16).color;
-    const bot = Phaser.Display.Color.HSVToRGB((hue + 0.08) % 1, 0.5, 0.3).color;
-    this.bg.clear();
-    this.bg.fillGradientStyle(top, top, bot, bot, 1).fillRect(0, 0, 720, 1280);
+    while (this.bars.length - this.cur < 8) this.tower.addBar();
+    this.tower.recycle(cam.scrollY);
   }
 
   private land(b: Bar): void {
@@ -383,7 +178,7 @@ export class PlayScene extends ArcadeScene {
     // footprint, so a strip edge sliding past the marker at the very moment of landing is not a
     // coin flip.
     const x = this.ball.x;
-    const col = [x, x - LAND_GRACE, x + LAND_GRACE].map((px) => this.colourAt(b, px)).includes(this.colour) ? this.colour : this.colourAt(b, x);
+    const col = this.tower.landColour(b, x, this.colour);
     if (col !== this.colour) {
       this.die(b);
       return;
@@ -397,11 +192,11 @@ export class PlayScene extends ArcadeScene {
     this.sfxAt('bounce', this.ball.x, { volume: 0.45, exact: true, rate: 1 + (this.height % 10) * 0.04 });
     this.tweens.add({ targets: this.ball, scaleX: 1.35, scaleY: 0.7, duration: 70, yoyo: true });
     const yb = b.y;
-    this.tweens.add({ targets: b, y: yb + 10, duration: 70, yoyo: true, onUpdate: () => this.drawBar(b) });
+    this.tweens.add({ targets: b, y: yb + 10, duration: 70, yoyo: true, onUpdate: () => this.tower.drawBar(b) });
 
     // colours join in as the tower grows
     const want = this.bars[b.idx + 1]?.cols.reduce((m, c) => Math.max(m, c + 1), this.k) ?? this.k;
-    const nk = b.idx + 1 >= 45 ? 5 : b.idx + 1 >= 18 ? 4 : 3;
+    const nk = coloursFor(b.idx + 1);
     if (Math.max(want, nk) > this.k) {
       this.k = Math.max(want, nk);
       this.buildStrip();

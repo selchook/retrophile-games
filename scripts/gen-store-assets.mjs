@@ -248,7 +248,24 @@ const CARD = {
     // frame 1: the puck streaking at the CPU's goal (later frames reach the goal and its replay)
     pick: 1,
   },
-  'color-bounce': { pick: 2 },
+  // Color Bounce's card shows a climb in progress: random taps soon end the run and its result
+  // screen's MENU sent the old capture back to the menu, so the stage starts the climb and a small
+  // in-page bot steps the ball's colour to the one under the landing marker (the game's own press
+  // and landing rules), and the frames show the ball hopping up the tower.
+  'color-bounce': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      p.press(1);
+      const id = setInterval(() => {
+        if (p.dead || p.isOver || !p.flying) return;
+        const to = p.bars[p.cur + 1], left = (1 - p.u) * p.flight;
+        for (let c = 0; c < p.k; c++) if (p.tower.landColour(to, to.lx, c, Math.max(0, left)) === c) { if (p.colour !== c) p.press(1); break; }
+      }, 110);
+      p.events.once('shutdown', () => clearInterval(id));
+      await wait(3000);
+    }`,
+  },
   // Nine Men's Morris' cards show a game well under way: the stage sets both sides' stones on the
   // board (a few still in hand) and plays the player's stone that closes a mill through the game's
   // own input path, so the frames show the gold mill, the MILL! chip and the rival's stones ringed
@@ -738,7 +755,6 @@ const CARD = {
       await sleep(900);
     }`,
   },
-  'color-bounce': { pick: 2 },
   // Mud Rally's cards show a race under way from the classic overview (the whole arena, the
   // trucks spread round the track): the first-race hints are dropped, the grid's countdown is
   // skipped and the player's truck drives on the rivals' autopilot. Both orientations.

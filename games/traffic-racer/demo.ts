@@ -4,6 +4,8 @@ import {
   Highway, LANE_X, LANES, ROAD_L, ROAD_R, PY, PW, PH, MAX_SPEED, STEER_V, STEER_FOLLOW, BOOST_SPEED, BRAKE_SPEED,
   TUNING, cruiseSpeed, type Thing,
 } from './highway';
+import { menuFrame, sidePanels } from './frame';
+import { paintRoadside } from './sides';
 
 // The menu's live backdrop, attract mode: a bot drives the real car down the real highway
 // (highway.ts: the Play scene's road, traffic, spawn timing, signalled lane changes, coins, fuel
@@ -17,17 +19,22 @@ import {
 // crashes (or past level 9) the road clears and it starts again quietly at another level. It opens
 // mid-run (traffic already on the road), never touches the score, the best, the platform or the
 // sound, sits at depth -300 to -290 (under the menu theme's vignette at -50) and stops with the menu.
-// Only the playfield is drawn: no fuel gauge or speed readout.
+// Only the playfield is drawn: no fuel gauge or speed readout. Landscape (desktops, tablets): the
+// road is framed in the middle of the screen as in play (frame.ts), with the roadside beside it.
 
 const D = -300;
 /**
- * The car's line on the screen: the Play scene's PY (960) would put it behind the menu's how-to
- * sign, so the demo drives 135 px lower, between that sign and the menu's bottom row. Every
- * distance the bot and the hits measure is from this line, as the Play scene's are from PY.
+ * The car's line on the screen: in portrait the Play scene's PY (960) would put it behind the
+ * menu's how-to sign, so the demo drives 135 px lower, between that sign and the menu's bottom
+ * row; the framed road of landscape shows it at PY. Every distance the bot and the hits measure is
+ * from this line, as the Play scene's are from PY.
  */
-const CY = PY + 135;
+let CY = PY + 135;
 
 export function attractRoad(scene: Phaser.Scene): void {
+  const frame = menuFrame(scene);
+  CY = frame.land ? PY : PY + 135;
+  if (frame.land) sidePanels(scene, 'tr-sides-menu', frame.screen, -400, paintRoadside(scene, frame.zoom, false)).setData('screen', true);
   const tu = isEasy() ? TUNING.easy : TUNING.normal;
   const road = new Highway(scene, D);
   const marksG = scene.add.graphics().setDepth(D + 0.5);

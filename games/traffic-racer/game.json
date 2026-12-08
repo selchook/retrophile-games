@@ -4,9 +4,9 @@
   "description": {"tr": "Yoğun otoyolda arabaların arasından sıyrıl! Kıl payı geçişlerle kombo yap, turboyla puanını ikiye katla ama benzinin daha hızlı biter. Altın ve benzin bidonu topla, gidebildiğin kadar uzağa git.", "en": "Weave through busy highway traffic! Chain near misses for combos, hit the boost to double your points while it drinks your fuel, grab coins and fuel cans and drive as far as you can."},
   "howTo": {"tr": "Dokunmatik: direksiyonu menüden seç (oklar, direksiyon simidi ya da eğim); sağda turbo ve fren pedalları. Klavye: ← → direksiyon, ↑ ya da Boşluk turbo, ↓ fren.", "en": "Touch: pick the steering on the menu (arrows, a wheel or tilt); the boost and brake pedals are on the right. Keys: ← → steer, ↑ or Space boost, ↓ brake."},
   "genres": ["arcade", "action", "retro"],
-  "orientation": "portrait",
+  "orientation": "adaptive",
   "controls": ["touch", "keyboard"],
-  "version": "1.2.1",
+  "version": "1.3.0",
   "credits": ["Art: Kenney (CC0) — kenney.nl", "Sound effects: Juhani Junkala (CC0) — opengameart.org"],
   "platform": {"addedAt": "2026-10-28"}
 }

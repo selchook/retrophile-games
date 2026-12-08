@@ -1,9 +1,9 @@
 import Phaser from 'phaser';
-import { t } from '@core';
+import { isLandscape, t } from '@core';
 import { ftxt } from './fasttext';
 import { BALL_LOOK, paintTextures } from './textures';
 import {
-  L, W, SLOTS, SLOT_W, DIV_TOP, FLOOR, DROP_Y, PEG_TOP, GHOST_Y, BUMP_R,
+  L, R, W, SLOTS, SLOT_W, DIV_TOP, FLOOR, DROP_Y, PEG_TOP, GHOST_Y, BUMP_R,
   type Ball, type BallKind, type BoardKind, type Peg, type Bar, type Spinner, type Round,
 } from './sim';
 
@@ -36,6 +36,9 @@ export class BoardView {
   private readonly trailG: Phaser.GameObjects.Graphics;
   private readonly fxG: Phaser.GameObjects.Graphics;
   private readonly gateText: Phaser.GameObjects.Text;
+  /** Landscape only: the marquee bulbs chasing down both sides of the glass (null in portrait). */
+  private readonly bulbG: Phaser.GameObjects.Graphics | null = null;
+  private bulbStep = -1;
   private boardObjs: Phaser.GameObjects.GameObject[] = [];
   private pegImgs = new Map<number, Phaser.GameObjects.Image>();
   private pegGlows = new Map<number, Phaser.GameObjects.Image>();
@@ -56,6 +59,14 @@ export class BoardView {
     paintTextures(scene);
     // painted backdrop, coloured glow per board, glass panel
     scene.add.image(0, 0, 'pk-bg').setOrigin(0).setDepth(d(-20));
+    // landscape frames the board with room beside it (frame.ts): the night backdrop runs on,
+    // mirrored so it meets the board's own seamlessly, and marquee bulbs chase down both sides of
+    // the glass. Scenery only; the board is the same.
+    if (isLandscape()) {
+      scene.add.image(0, 0, 'pk-bg').setOrigin(1, 0).setFlipX(true).setDepth(d(-20));
+      scene.add.image(720, 0, 'pk-bg').setOrigin(0).setFlipX(true).setDepth(d(-20));
+      this.bulbG = scene.add.graphics().setDepth(d(-9));
+    }
     this.glowBg = scene.add.image(360, 640, 'pk-glow').setDisplaySize(1300, 1300).setAlpha(0.22).setDepth(d(-19))
       .setBlendMode(Phaser.BlendModes.ADD);
     scene.tweens.add({ targets: this.glowBg, y: 600, scale: this.glowBg.scale * 1.08, duration: 4200, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
@@ -167,6 +178,25 @@ export class BoardView {
       b.fillStyle(0xe8e4ff, 1).fillRoundedRect(L + i * SLOT_W - 4, DIV_TOP, 8, FLOOR - DIV_TOP, 4);
     }
     b.fillStyle(acc, 1).fillRoundedRect(L - 6, FLOOR, W + 12, 10, 5);
+  }
+
+  /** Landscape: a column of bulbs either side of the glass, a lit wave chasing down them (4 steps a second). */
+  private drawBulbs(): void {
+    const g = this.bulbG;
+    if (!g) return;
+    const step = Math.floor(this.t * 4);
+    if (step === this.bulbStep) return;
+    this.bulbStep = step;
+    g.clear();
+    const cols = [0xff4fa3, 0xffd23f, 0xffffff];
+    for (const x of [L - 32, R + 32]) {
+      for (let k = 0, y = PANEL_Y + 18; y < PANEL_Y + PANEL_H - 10; y += 38, k++) {
+        const lit = (k - step) % 3 === 0, c = cols[k % 3];
+        g.fillStyle(c, lit ? 0.3 : 0.08).fillCircle(x, y, 11);
+        g.fillStyle(lit ? c : 0x3a2f66, 1).fillCircle(x, y, 5.5);
+        if (lit) g.fillStyle(0xffffff, 0.9).fillCircle(x - 1.5, y - 1.5, 2);
+      }
+    }
   }
 
   /** Paints pocket `i` for what it holds (points, +1 ball, zero). */
@@ -283,6 +313,7 @@ export class BoardView {
    */
   sync(r: Round, dt: number, dropX: number, still: boolean, guide: boolean): void {
     this.t += dt;
+    this.drawBulbs();
     const bob = Math.sin(this.t * 4) * 3;
     this.dropper.setPosition(dropX, DROP_Y - 30);
     this.holder.setPosition(dropX, DROP_Y + (still ? 0 : bob));

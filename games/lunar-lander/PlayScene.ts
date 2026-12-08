@@ -1,16 +1,19 @@
 import Phaser from 'phaser';
-import { ArcadeScene, Controls, burst, shake, flash, popup, txt, t, hudChip, showKeyHelp, HudChip, HUD_MARGIN, HUD_GAP, HUD_ROW2_Y } from '@core';
+import { ArcadeScene, Controls, burst, shake, flash, popup, txt, t, hudChip, showKeyHelp, HudChip, HUD_MARGIN, HUD_GAP, HUD_ROW2_Y, HUD_CHIP_H } from '@core';
 import {
   BOTTOM_TERRAIN, FOOT_Y, FUEL_MAX, PERFECT_FUEL, W, contact, crashFuelFor, gravityFor, groundAt, judge, landingPoints, makeTerrain,
   refuelFor, safeNow, spawnCraft, stepCraft, windFor, type Craft, type Pad,
 } from './sim';
-import { MoonView } from './view';
+import { FieldFrame } from './frame';
+import { MoonView, WALL_REACH } from './view';
 
 const GAUGE_W = 120;   // fuel gauge in its HUD chip
+const H_WORLD = 1280;  // the field's world height (portrait's screen)
 
 export class PlayScene extends ArcadeScene {
   private controls!: Controls;
   private view!: MoonView;
+  private frame!: FieldFrame;
   private gauge!: Phaser.GameObjects.Graphics;
   private fuelChip!: HudChip;
   private hChip!: HudChip;
@@ -34,8 +37,15 @@ export class PlayScene extends ArcadeScene {
     this.craft = { x: W / 2, y: 160, vx: 0, vy: 0, ang: 0, fuel: FUEL_MAX };
     this.lives = 3; this.level = 0; this.flying = false; this.warnCd = 0;
 
+    // portrait shows the field 1:1; landscape frames it at the screen's height between the crater
+    // walls, with the HUD on a second, unzoomed camera (frame.ts)
+    this.frame = new FieldFrame(this);
+    const land = this.frame.land;
+
     // the sky, the terrain and the module (view.ts, shared with the menu's attract mode)
-    this.view = new MoonView(this, 0, { stars: 110, top: 60, bottom: BOTTOM_TERRAIN, planetX: width * 0.8, planetY: 240, planetScale: 1.1 });
+    this.view = new MoonView(this, 0, land
+      ? { stars: 220, top: -60, bottom: BOTTOM_TERRAIN, planetX: W * 0.8, planetY: 240, planetScale: 1.1, x0: -WALL_REACH, x1: W + WALL_REACH }
+      : { stars: 110, top: 60, bottom: BOTTOM_TERRAIN, planetX: width * 0.8, planetY: 240, planetScale: 1.1 });
 
     // second HUD row: fuel (gauge and number) on the left, horizontal and vertical speed on the
     // right, green while safe to land. The wind (from level 3) sits in a chip on the ground.
@@ -43,13 +53,17 @@ export class PlayScene extends ArcadeScene {
     this.fuelChip = hudChip(this, HUD_MARGIN, HUD_ROW2_Y, { label: t('fuel'), text: String(FUEL_MAX), items: [this.gauge] });
     this.vChip = hudChip(this, width - HUD_MARGIN, HUD_ROW2_Y, { align: 'right', label: t('vspeed'), text: '0', minWidth: 150 });
     this.hChip = hudChip(this, this.vChip.left - HUD_GAP, HUD_ROW2_Y, { align: 'right', label: t('hspeed'), text: '0', minWidth: 150 });
-    this.windChip = hudChip(this, width / 2, height - 52, { align: 'center', label: t('wind'), text: '', color: '#3ee6ff' }).setVisible(false);
+    // the wind: on the ground under the field in portrait, under the fuel on the left wall in landscape
+    this.windChip = (land
+      ? hudChip(this, HUD_MARGIN, HUD_ROW2_Y + HUD_CHIP_H + HUD_GAP, { label: t('wind'), text: '', color: '#3ee6ff' })
+      : hudChip(this, width / 2, height - 52, { align: 'center', label: t('wind'), text: '', color: '#3ee6ff' })).setVisible(false);
 
     // touch: floating stick on the left half rotates (analog), the engine button (A, a bolt) on the right thrusts
     this.controls = new Controls(this, { joystick: true, buttons: ['A'], buttonIcons: { A: 'boost' } });
     const kb = this.input.keyboard!, K = Phaser.Input.Keyboard.KeyCodes;
     this.upKeys = [kb.addKey(K.UP, true, false), kb.addKey(K.W, true, false)];
-    showKeyHelp(this, { bottom: 120 });
+    // the key caps: over the rock under the field in portrait, on the left crater wall in landscape
+    showKeyHelp(this, land ? { x: 200, maxW: 340, bottom: 40 } : { bottom: 120 });
 
     this.thrustSnd = undefined;
     if (this.cache.audio.exists('thrust')) this.thrustSnd = this.sound.add('thrust', { loop: true, volume: 0.3, rate: 0.85 });
@@ -73,7 +87,7 @@ export class PlayScene extends ArcadeScene {
     // terrain and pads (sim.ts makeTerrain): narrower pads pay more, every level shrinks them
     const { pts, pads } = makeTerrain(this.level);
     this.pts = pts; this.pads = pads;
-    this.view.drawTerrain(pts, pads, this.level);
+    this.view.drawTerrain(pts, pads, this.level, this.frame.land ? H_WORLD + 200 : undefined);
     this.spawn();
     this.banner(`${t('level')} ${this.level}`, '#ffd23f');
   }
@@ -88,11 +102,16 @@ export class PlayScene extends ArcadeScene {
   // ---------- helpers ----------
   private banner(s: string, color: string, sub?: string): void {
     const { width, height } = this.scale;
-    const b = txt(this, width / 2, height * 0.33, s, { title: true, size: 36, color, wrap: width - 60 }).setDepth(7000).setScale(0.3);
+    // portrait: a third of the way down the field. Landscape: the same spot of the field, drawn on
+    // the screen camera at full size (frame.ts)
+    const land = this.frame.land, at = land ? this.frame.toScreen(W / 2, H_WORLD * 0.33) : { x: width / 2, y: height * 0.33 };
+    const b = txt(this, at.x, at.y, s, { title: true, size: 36, color, wrap: (land ? 640 : width) - 60 }).setDepth(7000).setScale(0.3);
+    if (land) b.setScrollFactor(0);
     this.tweens.add({ targets: b, scale: 1, duration: 350, ease: 'Back.easeOut' });
     this.tweens.add({ targets: b, alpha: 0, delay: 1400, duration: 400, onComplete: () => b.destroy() });
     if (sub) {
-      const s2 = txt(this, width / 2, height * 0.33 + 60, sub, { size: 30, color: '#f3f2f2' }).setDepth(7000).setAlpha(0);
+      const s2 = txt(this, at.x, at.y + 60, sub, { size: 30, color: '#f3f2f2' }).setDepth(7000).setAlpha(0);
+      if (land) s2.setScrollFactor(0);
       this.tweens.add({ targets: s2, alpha: 1, duration: 200, delay: 200, hold: 1200, yoyo: true, onComplete: () => s2.destroy() });
     }
   }

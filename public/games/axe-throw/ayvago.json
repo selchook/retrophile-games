@@ -20,7 +20,7 @@
     "retro"
   ],
   "entry": "https://ayvago-games-nine.vercel.app/games/axe-throw/",
-  "orientation": "portrait",
+  "orientation": "any",
   "input": [
     "touch",
     "keyboard",
@@ -60,10 +60,18 @@
       "en": "/games/axe-throw/ayvago/card-1280x720.webp",
       "tr": "/games/axe-throw/ayvago/card-tr-1280x720.webp"
     },
+    "cardPortrait": {
+      "en": "/games/axe-throw/ayvago/card-portrait-360x640.webp",
+      "tr": "/games/axe-throw/ayvago/card-portrait-tr-360x640.webp"
+    },
+    "cardPortrait2x": {
+      "en": "/games/axe-throw/ayvago/card-portrait-720x1280.webp",
+      "tr": "/games/axe-throw/ayvago/card-portrait-tr-720x1280.webp"
+    },
     "logo": {
       "en": "/games/axe-throw/ayvago/logo-en.png",
       "tr": "/games/axe-throw/ayvago/logo-tr.png"
     }
   },
-  "version": "1.1.0"
+  "version": "1.2.0"
 }

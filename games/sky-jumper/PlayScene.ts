@@ -1,36 +1,9 @@
 import Phaser from 'phaser';
-import { ArcadeScene, Controls, burst, shake, flash, popup, txt, t, rng } from '@core';
+import { ArcadeScene, Controls, burst, shake, flash, popup, txt, t, rng, showKeyHelp } from '@core';
+import {
+  type Plat, type Enemy, type Item, Course, HILLS, GRAVITY, JUMP_V, SPRING_V, MOVE_SPEED, PLAT_W, SKY, skyColor, starAlpha, makeStarTexture, makeHills,
+} from './course';
 import { HERO_SCALE, HERO_ORIGIN_Y } from './hero';
-
-export const BIOMES = ['grass', 'sand', 'stone', 'snow', 'cake'];
-
-type Kind = 'normal' | 'move' | 'break';
-interface Plat {
-  img: Phaser.GameObjects.Image;
-  kind: Kind;
-  vx: number;
-  spring?: Phaser.GameObjects.Image;
-  dead: boolean;
-}
-interface Enemy {
-  img: Phaser.GameObjects.Image;
-  kind: 'flyman' | 'spikeball' | 'wingman';
-  x0: number;
-  t: number;
-  dead: boolean;
-}
-interface Item {
-  img: Phaser.GameObjects.Image;
-  kind: 'carrot' | 'gold' | 'jet';
-  plat?: Plat;
-}
-
-const GRAVITY = 1850;
-const JUMP_V = -1060;
-const SPRING_V = -1750;
-const MOVE_SPEED = 620;
-const PLAT_W = 120;
-const SKY = [0x7cc8ef, 0x5aa5e0, 0x3a62b8, 0x22246b, 0x0d0a26];
 
 export class PlayScene extends ArcadeScene {
   private controls!: Controls;
@@ -39,38 +12,36 @@ export class PlayScene extends ArcadeScene {
   private flames!: Phaser.GameObjects.Particles.ParticleEmitter;
   private stars!: Phaser.GameObjects.TileSprite;
   private hills: Phaser.GameObjects.Image[] = [];
-  private plats: Plat[] = [];
-  private enemies: Enemy[] = [];
-  private items: Item[] = [];
+  private course!: Course;
   private vx = 0;
   private vy = 0;
-  private startY = 0;
   private topY = 0;          // highest y reached (smallest)
-  private lastPlatY = 0;
   private bonus = 0;
   private jet = 0;
   private milestone = 0;
   private dying = false;
 
+  // the course's lists and heights (the finale recipe reads and sets them here)
+  get plats(): Plat[] { return this.course.plats; }
+  get enemies(): Enemy[] { return this.course.enemies; }
+  get items(): Item[] { return this.course.items; }
+  get startY(): number { return this.course.startY; }
+  set startY(v: number) { this.course.startY = v; }
+  get lastPlatY(): number { return this.course.lastPlatY; }
+  set lastPlatY(v: number) { this.course.lastPlatY = v; }
+
   createGame(): void {
     const { width, height } = this.scale;
-    this.plats = []; this.enemies = []; this.items = []; this.hills = [];
+    this.course = new Course(this);
+    this.hills = [];
     this.vx = 0; this.vy = JUMP_V; this.bonus = 0; this.jet = 0; this.milestone = 0; this.dying = false;
     this.cameras.main.setScroll(0, 0).setBackgroundColor(SKY[0]);
 
     // starfield that fades in with altitude
-    if (!this.textures.exists('sj-stars')) {
-      const g = this.make.graphics({ x: 0, y: 0 }, false);
-      for (let i = 0; i < 70; i++) { g.fillStyle(0xffffff, rng.int(40, 100) / 100); g.fillRect(rng.int(0, 255), rng.int(0, 255), rng.chance(0.2) ? 4 : 2, rng.chance(0.2) ? 4 : 2); }
-      g.generateTexture('sj-stars', 256, 256); g.destroy();
-    }
+    makeStarTexture(this);
     this.stars = this.add.tileSprite(0, 0, width, height, 'sj-stars').setOrigin(0).setScrollFactor(0).setAlpha(0).setDepth(-10);
-    [['bg2', 0.08], ['bg3', 0.18], ['bg4', 0.35]].forEach(([k, sf], i) => {
-      // only the hill band near the bottom of each 2048px layer is drawn (cheap on software renderers)
-      const img = this.add.image(width / 2, height + 260 + i * 60, k as string).setOrigin(0.5, 1).setScale(0.75).setScrollFactor(1, sf as number).setDepth(-5 + i);
-      img.setCrop(544, 700, 960, 1348);
-      this.hills.push(img);
-    });
+    this.hills = makeHills(this);
+    this.hills.forEach((img, i) => img.setScrollFactor(1, HILLS[i][1]));
 
     // starting ground
     for (const x of [width * 0.25, width * 0.75]) this.add.image(x, height - 40, 'ground').setScale(0.95, 0.9);
@@ -89,68 +60,17 @@ export class PlayScene extends ArcadeScene {
     const hint = txt(this, width / 2, height * 0.6, t(this.controls.touchUi ? 'steer' : 'steerKeys'), { size: 40, color: '#ffffff' }).setScrollFactor(0).setDepth(50);
     this.tweens.add({ targets: hint, alpha: 0, delay: 2200, duration: 600, onComplete: () => hint.destroy() });
     this.updateHud();
-  }
-
-  private difficulty(): number {
-    return Phaser.Math.Clamp((this.startY - this.lastPlatY) / 30000, 0, 1);   // 0..1 over 3000 m
-  }
-
-  private biomeKey(): string {
-    const alt = (this.startY - this.lastPlatY) / 10;
-    return BIOMES[Math.min(BIOMES.length - 1, Math.floor(alt / 700))];
+    // desktop: the keys along the bottom, the first time a round starts on this browser
+    showKeyHelp(this);
   }
 
   /** Builds platforms (and enemies/items) up to a bit above the camera. */
   private generate(): void {
-    const { width } = this.scale;
-    const limit = this.cameras.main.scrollY - 500;
-    while (this.lastPlatY > limit) {
-      const d = this.difficulty();
-      const gap = rng.int(110 + d * 90, 160 + d * 110);
-      this.lastPlatY -= gap;
-      const y = this.lastPlatY;
-      const r = Math.random();
-      const kind: Kind = r < 0.12 + d * 0.38 ? 'move' : 'normal';
-      const p = this.addPlat(rng.int(70, width - 70), y, kind);
-      // springs, collectibles, power-ups on solid platforms
-      if (rng.chance(0.08)) {
-        p.spring = this.add.image(p.img.x, y - 22, 'spring').setOrigin(0.5, 1).setScale(0.42).setDepth(9);
-      } else if (rng.chance(0.012 + d * 0.02) && y < this.startY - 3000) {
-        this.items.push({ img: this.add.image(p.img.x, y - 60, 'pu-jet').setScale(0.75).setDepth(12), kind: 'jet', plat: p });
-      } else if (rng.chance(0.22)) {
-        const gold = rng.chance(0.15);
-        const it = this.add.image(p.img.x + rng.int(-30, 30), y - 70, gold ? 'carrot-gold' : 'carrot').setScale(0.55).setDepth(12);
-        this.tweens.add({ targets: it, y: it.y - 12, duration: 500, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-        this.items.push({ img: it, kind: gold ? 'gold' : 'carrot', plat: p });
-      }
-      // decoy breaking platforms between steps
-      if (rng.chance(0.15 + d * 0.3)) {
-        let x = rng.int(70, width - 70);
-        if (Math.abs(x - p.img.x) < 160) x = (x + width / 2) % (width - 140) + 70;
-        this.addPlat(x, y + gap / 2, 'break');
-      }
-      // enemies after a calm start
-      if (y < this.startY - 1500 && rng.chance(0.04 + d * 0.1)) this.addEnemy(y - gap / 2, p.img.x);
-    }
+    this.course.generate(this.cameras.main.scrollY - 500);
   }
 
-  private addPlat(x: number, y: number, kind: Kind): Plat {
-    const b = this.biomeKey();
-    const key = kind === 'move' ? 'plat-wood' : kind === 'break' ? `plat-${b}-broken` : `plat-${b}`;
-    const img = this.add.image(x, y, key).setScale(0.6).setDepth(8);
-    const p: Plat = { img, kind, vx: kind === 'move' ? rng.pick([-1, 1]) * rng.int(90, 120 + this.difficulty() * 160) : 0, dead: false };
-    this.plats.push(p);
-    return p;
-  }
-
-  private addEnemy(y: number, avoidX: number): void {
-    const { width } = this.scale;
-    const kind = rng.pick(['flyman', 'spikeball', 'wingman'] as const);
-    let x = avoidX < width / 2 ? rng.int(width / 2 + 60, width - 80) : rng.int(80, width / 2 - 60);
-    if (kind === 'wingman') x = width / 2;
-    const img = this.add.image(x, y, kind).setScale(kind === 'wingman' ? 0.45 : 0.5).setDepth(15);
-    if (kind === 'spikeball') this.tweens.add({ targets: img, angle: 360, duration: 3000, repeat: -1 });
-    this.enemies.push({ img, kind, x0: x, t: rng.int(0, 100) / 10, dead: false });
+  addEnemy(y: number, avoidX: number): void {
+    this.course.addEnemy(y, avoidX);
   }
 
   private altitude(): number {
@@ -220,11 +140,7 @@ export class PlayScene extends ArcadeScene {
     // platforms
     for (const p of this.plats) {
       if (p.dead) continue;
-      if (p.vx) {
-        p.img.x += p.vx * dt;
-        if (p.img.x < 70 || p.img.x > width - 70) { p.vx *= -1; p.img.x = Phaser.Math.Clamp(p.img.x, 70, width - 70); }
-        if (p.spring) p.spring.x = p.img.x;
-      }
+      this.course.movePlat(p, dt);
       if (this.dying || this.vy <= 0 || this.jet > 0) continue;
       const top = p.img.y - 24;
       if (prevFeet <= top + 4 && feet >= top && Math.abs(this.player.x - p.img.x) < PLAT_W / 2 + 22) {
@@ -252,9 +168,7 @@ export class PlayScene extends ArcadeScene {
     // enemies
     for (const e of this.enemies) {
       if (e.dead) continue;
-      e.t += dt;
-      if (e.kind === 'flyman') { e.img.x = e.x0 + Math.sin(e.t * 2) * 110; e.img.setTexture(Math.floor(e.t * 8) % 2 ? 'flyman' : 'flyman2'); }
-      if (e.kind === 'wingman') { e.img.x = width / 2 + Math.sin(e.t * 1.2) * (width / 2 - 80); e.img.setTexture(Math.floor(e.t * 6) % 2 ? 'wingman' : 'wingman2'); e.img.setFlipX(Math.cos(e.t * 1.2) < 0); }
+      this.course.flyEnemy(e, dt);
       if (this.dying) continue;
       const dx = this.player.x - e.img.x, dy = this.player.y - e.img.y;
       if (Math.abs(dx) < 50 && Math.abs(dy) < 60) {
@@ -300,12 +214,8 @@ export class PlayScene extends ArcadeScene {
     this.updateHud();
 
     // sky colour + stars by altitude
-    const k = Phaser.Math.Clamp(this.altitude() / 1000, 0, SKY.length - 1.001);
-    const i = Math.floor(k);
-    const c = Phaser.Display.Color.Interpolate.ColorWithColor(
-      Phaser.Display.Color.ValueToColor(SKY[i]), Phaser.Display.Color.ValueToColor(SKY[i + 1]), 100, (k - i) * 100);
-    cam.setBackgroundColor(Phaser.Display.Color.GetColor(c.r, c.g, c.b));
-    this.stars.setAlpha(Phaser.Math.Clamp((this.altitude() - 1500) / 1500, 0, 0.9));
+    cam.setBackgroundColor(skyColor(this.altitude()));
+    this.stars.setAlpha(starAlpha(this.altitude()));
     this.stars.tilePositionY = cam.scrollY * 0.05;
     for (const h of this.hills) if (h.visible && h.y - cam.scrollY * h.scrollFactorY - 1011 > height) h.setVisible(false);
 
@@ -326,22 +236,6 @@ export class PlayScene extends ArcadeScene {
   }
 
   private cleanup(): void {
-    const bottom = this.cameras.main.scrollY + this.scale.height + 200;
-    this.plats = this.plats.filter((p) => {
-      if (p.img.y < bottom && !(p.dead && !p.img.active)) return true;
-      if (p.img.active && !p.dead) p.img.destroy();
-      p.spring?.destroy();
-      return false;
-    });
-    this.enemies = this.enemies.filter((e) => {
-      if (e.img.y < bottom && e.img.active) return true;
-      if (!e.dead) e.img.destroy();
-      return false;
-    });
-    this.items = this.items.filter((it) => {
-      if (it.img.active && it.img.y < bottom) return true;
-      it.img.destroy();
-      return false;
-    });
+    this.course.cleanup(this.cameras.main.scrollY + this.scale.height + 200);
   }
 }

@@ -166,9 +166,9 @@ Columns: slug · EN title / TR title · concept · suggested assets (`public/ass
 | space-blaster | Space Blaster / Uzay Avcısı | vertical shooter, waves, power-ups (reference game, done); a themed shmup-cabinet menu with an attract-mode bot flying behind it (1.3) | space-shooter | P |
 | asteroid-storm | Asteroid Storm / Göktaşı Fırtınası | Asteroids: rotate/thrust/shoot, screen wrap, rocks split, UFO bonus; a themed vector-monitor menu with an attract-mode bot flying behind it (1.3) | space-shooter (meteors, ships, ufo) | P |
 | alien-invaders | Alien Invaders / Uzaylı İstilası | Space Invaders: marching formation, bunkers that erode, mystery UFO, speeds up; a themed arcade-cabinet menu with an attract-mode bot playing behind it (1.2) | space-shooter enemies, alien-ufo | P |
-| city-defender | City Defender / Şehir Savunması | Missile Command: tap to detonate interceptors, protect 6 cities, waves | space-shooter lasers/effects + drawn cities | P |
+| city-defender | City Defender / Şehir Savunması | Missile Command: tap to detonate interceptors, protect 6 cities, waves; a themed amber command-console menu with an attract-mode bot defending behind it (1.2) | space-shooter lasers/effects + drawn cities | P |
 | lunar-lander | Lunar Lander / Ay İnişi | thrust/rotate, land softly on scored pads, fuel, procedural terrain per level | space-shooter ship/effects | P |
-| ufo-abduction | UFO Abduction / UFO Kaçırma | steer UFO, hold beam to lift animals for points, dodge missiles & jets | alien-ufo, animals | P |
+| ufo-abduction | UFO Abduction / UFO Kaçırma | steer UFO, hold beam to lift animals for points, dodge missiles & jets; a themed B-movie saucer menu with an attract-mode bot beaming animals behind it (1.1) | alien-ufo, animals | P |
 | star-squadron | Star Squadron / Yıldız Filosu | 3D vertical shooter with roguelite power cards: sectors of waves and multi-part bosses, a 1-of-3 card offer after every wave, banked and picked whenever the player likes, Bomb / Shield / Overdrive powers, a talent board between runs (done) | space-kit, planets, sfx-sci-fi | P |
 
 ## Batch B — arcade classics
@@ -179,7 +179,7 @@ Columns: slug · EN title / TR title · concept · suggested assets (`public/ass
 | retro-snake | Retro Snake / Retro Yılan | grid snake, speed up, bonus fruit timer, walls mode; a themed green-phosphor cabinet menu with an attract-mode bot snake behind it, adaptive (the field lies on its side in landscape) (1.1) | onebit / micro-roguelike or drawn | A |
 | block-drop | Block Drop / Blok Düşür | Tetris-like: 7 pieces, hold, ghost, levels, line clears | puzzle (element squares) | P |
 | maze-muncher | Maze Muncher / Labirent Yiyici | Pac-Man-like maze, dots, power pellets, 4 ghosts with different AI; a themed maze-chase cabinet menu with an attract-mode bot playing behind it, adaptive (1.1) | micro-roguelike / drawn | A |
-| bug-blaster | Bug Blaster / Böcek Avcısı | Centipede-like: segmented bug weaves down through mushrooms, spider | pixel-platformer / drawn | P |
+| bug-blaster | Bug Blaster / Böcek Avcısı | Centipede-like: segmented bug weaves down through mushrooms, spider; a themed night-garden cabinet menu with an attract-mode bot playing behind it (1.2) | pixel-platformer / drawn | P |
 
 ## Batch C — one-button & casual arcade
 | slug | title | concept | assets | o |
@@ -207,7 +207,7 @@ Columns: slug · EN title / TR title · concept · suggested assets (`public/ass
 | pixel-runner | Pixel Runner / Piksel Koşucu | endless runner: jump/double-jump, gaps, enemies, coins, speed ramps | pixel-platformer (pixelArt) | L |
 | traffic-racer | Traffic Racer / Trafik Yarışçısı | lane-dodge highway racing on the shared car steering, BOOST (double points) and BRAKE, near-miss combos, fuel/coins; a retro motorway menu theme (an orange roadworks arrow-board PLAY, blue information-sign buttons, hazard-stripe frame with cones, blue information-sign how-to card) with a bot driving the real car through the real traffic behind it, key caps on desktop (1.2; portrait kept: lane widths, traffic spacing and the reaction distance to the car are tuned for the tall road) | racing | P |
 | road-crosser | Road Crosser / Yol Geçidi | Frogger: cross roads and rivers (logs), reach homes, levels | animals, racing | P |
-| shooting-gallery | Shooting Gallery / Atış Poligonu | tap moving duck/target rows, bullets & reload, timed rounds | shooting-gallery | L |
+| shooting-gallery | Shooting Gallery / Atış Poligonu | tap moving duck/target rows, bullets & reload, timed rounds; a themed fairground-stall menu with an attract-mode bot shooting behind it (1.1) | shooting-gallery | L |
 
 ## Batch E — more action
 | slug | title | concept | assets | o |

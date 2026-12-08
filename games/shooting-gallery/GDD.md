@@ -37,39 +37,42 @@ that falls short. Over many rounds: a higher best score.
 ## Controls
 
 - **Touch:** tap a target to shoot at that spot (the crosshair jumps there); tap the wooden
-  counter at the bottom (y ≥ 640) to reload (`PlayScene.ts:111-116`).
+  counter at the bottom (y ≥ 640) to reload (`PlayScene.ts:53-58`). No on-screen buttons: the whole
+  stall is the trigger.
 - **Mouse:** the crosshair follows the mouse; click to shoot, click the counter to reload.
 - **Keyboard:** arrow keys or W A S D move the crosshair at 900 px/s; Space, Z or Enter fire;
-  R, X or Shift reload; Esc or P pauses (`PlayScene.ts:279-284`).
+  R, X or Shift reload; Esc or P pauses (`PlayScene.ts:184-190`). The keys are listed in the
+  menu's HOW TO PLAY box and the pause strip, and shown briefly when play first starts (`keyHelp`
+  in `main.ts`, `showKeyHelp` at `PlayScene.ts:61`).
 - **Gamepad:** house mapping (stick aims, A fires, B reloads).
 
 ## Rules and mechanics
 
-- **Stall:** 1280 × 720 landscape. Three rows (`PlayScene.ts:74-78`): back row (y 300) of round
+- **Stall:** 1280 × 720 landscape. Three rows (`stall.ts:62-66`): back row (y 300) of round
   targets moving right at 110 px/s, middle row (y 450) of ducks moving left at 150 px/s, front water
   row (y 590) of bobbing ducks moving right at 190 px/s. New items spawn every 220–250 px.
-- **Items** (`PlayScene.ts:11-24`): brown duck 10, white 15, yellow 20, target-painted ducks 30,
+- **Items** (`stall.ts:16-30`): brown duck 10, white 15, yellow 20, target-painted ducks 30,
   gold duck 25 (7% of ducks, adds 3 s to the clock), red targets 20 / 25 / 30, bullseye 60
   (back row from round 2, chance `0.12 + 0.02 × min(round, 8)`, so 16% … 28%, moves 1.6× faster;
-  `PlayScene.ts:149`).
+  `stall.ts:91`, `stall.ts:108`).
 - **Shooting:** a shot hits the item in the nearest row whose circle (46% of its width) contains the
   crosshair and whose visible part (above the grass or water line) is under it
-  (`PlayScene.ts:192-200`). A hit flips the item and drops it; a miss leaves a hole and resets the
+  (`stall.ts:111-122`). A hit flips the item and drops it; a miss leaves a hole and resets the
   streak.
 - **Ammo:** 6 shots. Reload takes 0.9 s and refills progressively; an empty rifle reloads by itself
   0.25 s after the last shot, and a dry fire says "EMPTY!" and starts a reload
-  (`PlayScene.ts:168-184`, `PlayScene.ts:210`).
+  (`PlayScene.ts:90-123`, `PlayScene.ts:193-200`).
 - **Round clock:** 30 s, ticks in the last 5 s. Reaching the goal mid-round shows "ROUND CLEAR!" but
   the round keeps running until the clock hits zero.
 - **Round 3+:** back-row targets pop down behind the grass every 2.5–5 s for about 1.1 s
-  (`PlayScene.ts:314-317`), and some sticks turn metal (cosmetic).
+  (`stall.ts:152-156`), and some sticks turn metal (cosmetic).
 
 ## How a round ends
 
 - **Loss:** the clock reaches zero with the round's points below the goal:
-  `endGame({ title: t('timeUp'), delay: 900 })` at `games/shooting-gallery/PlayScene.ts:271`.
+  `endGame({ title: t('timeUp'), delay: 900 })` at `games/shooting-gallery/PlayScene.ts:177`.
   No `win`, so `win = false`; the result screen title is "TIME UP" / "SÜRE BİTTİ".
-- **Win:** none. A met goal (`PlayScene.ts:249-268`) adds the accuracy bonus and starts the next
+- **Win:** none. A met goal (`PlayScene.ts:155-173`) adds the accuracy bonus and starts the next
   round after 2 s; rounds never run out. The game is endless.
 - **Other:** quitting from the pause menu returns to the menu without a result screen.
 
@@ -77,9 +80,9 @@ Rewarded ads: no `ads` option in `main.ts`, so no continue and no 2× offer.
 
 ## Progression and difficulty
 
-- Goal per round: `180 + 110 × (round − 1)`: 180, 290, 400, 510 ... (`PlayScene.ts:122-124`).
-- All rows move `1 + 0.14 × (min(round, 8) − 1)` times faster (`PlayScene.ts:301`): ×1.14 in
-  round 2 … ×1.98 from round 8 on (`TOP_ROUND`, `PlayScene.ts:8`). The cap keeps the late rounds
+- Goal per round: `180 + 110 × (round − 1)`: 180, 290, 400, 510 ... (`PlayScene.ts:65-67`).
+- All rows move `1 + 0.14 × (min(round, 8) − 1)` times faster (`stall.ts:140`): ×1.14 in
+  round 2 … ×1.98 from round 8 on (`TOP_ROUND`, `stall.ts:14`). The cap keeps the late rounds
   fair to aim at on a phone (the front ducks top out near 380 px/s, the bullseye near 350 px/s), and
   because items spawn by distance it also caps how many targets a round brings (about 100 in 30 s).
   From round 8 the goal is the only ramp: each round asks for 110 more points from the same
@@ -91,8 +94,8 @@ Rewarded ads: no `ads` option in `main.ts`, so no continue and no 2× offer.
 ## Scoring and records
 
 - Hit: item points × `min(4, 1 + floor(streak / 4))`: x2 from the 4th hit in a row, x3 from the 8th,
-  x4 from the 12th; a miss resets the streak (`PlayScene.ts:218-220`).
-- Cleared round: `round(hit% × 100) × round` accuracy bonus (`PlayScene.ts:250-252`); it counts
+  x4 from the 12th; a miss resets the streak (`PlayScene.ts:129-130`, `PlayScene.ts:117`).
+- Cleared round: `round(hit% × 100) × round` accuracy bonus (`PlayScene.ts:156-157`); it counts
   toward the total score but not toward the next goal.
 
 The run total is the score sent to ayvago.com, higher is better.
@@ -103,7 +106,9 @@ Solo only.
 
 ## Content
 
-One stall scene; items are random draws from the tables in `PlayScene.ts:11-24`. Art: the Kenney
+One stall scene; items are random draws from the tables in `stall.ts:16-30`. The stall itself
+(scenery, rows, spawning, hit test, knock-down) lives in `stall.ts`, shared by the Play scene and
+the menu's attract mode. Art: the Kenney
 Shooting Gallery pack (stall, curtains, water, ducks, targets, rifle, crosshair, bullet icons).
 
 ## Session length
@@ -117,7 +122,26 @@ after 3–6 minutes; streak shooters go further.
 2D landscape, modern style. Kenney Shooting Gallery art with drifting clouds, scrolling water, a
 rifle that tracks and recoils, flip-and-drop hit animation, bullet holes, bursts and small shake.
 Audio: Junkala gunshots, reload and dry-fire sounds, Kenney bell and plate impacts for hits, a
-ticking clock, NES jingle on a cleared round. No platform character.
+ticking clock, NES jingle on a cleared round. HUD chips for SCORE, ROUND/TIME, the round's
+points/goal and the magazine (RELOAD with a gold or empty shell per round, `PlayScene.ts:41-43`).
+No platform character.
+
+- **Orientation:** fixed landscape. The three rows run across a wide stall, and their speeds, the
+  spawn gaps (220–250 px) and how long an item stays in reach are tuned for its 1280 px width; a
+  portrait screen would cut each item's time in view roughly in half, so the game stays landscape.
+- **Menu theme** (`theme.ts`, `menuTheme` in `main.ts`): a fairground shooting stall at night in
+  Sancreek. A gold circus-type logo with a red rim over a duck on its stick in front of a bullseye,
+  the red crosshair on the target's bullet hole; buttons are marquee signs ringed with warm light
+  bulbs (PLAY the curtain's velvet red, the rest the counter's wood); a striped red-and-cream awning
+  with a scalloped edge round the screen and a bullseye in each corner; the how-to is a cream prize
+  poster tacked to a wooden board. The pause and result screens (title "TIME UP" / "SÜRE BİTTİ" on
+  the lose overlay) and the HUD chips (small wooden plaques with a gold line) wear the same look.
+- **Menu backdrop** (`demo.ts`, `menuDecor`): an attract mode. The real stall (`stall.ts`) at a
+  round 2–4 already under way, its rows moving and spawning at that round's pace with bullseyes,
+  metal sticks and pop-downs. A bot glides the crosshair to the best target in reach, leads it,
+  fires and reloads after six shots; hits flip and drop as in play, misses leave a hole. Every 30 s
+  the next round's pace takes over, and after round 6 it starts again at round 2. No sound, score,
+  best or platform calls; everything sits below the menu's vignette and stops with the menu.
 
 ## Open questions and issues
 

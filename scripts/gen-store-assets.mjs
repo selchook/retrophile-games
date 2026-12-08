@@ -1277,7 +1277,34 @@ const CARD = {
       await wait(1500);
     }`,
   },
-  'rope-swing': { pick: 2 },
+  // Rope Swing's card shows a swing: some 620 m into a run, a stand-in for the player holds the
+  // rope over each pit and spike bed and lets go past the hook (a fall puts the hero back on the
+  // next ledge), so the captures catch the hero on the rope.
+  'rope-swing': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      for (let i = 0; i < 50 && !p.started; i++) await wait(100);
+      p.die = () => {};
+      p.startX = p.px - 620 * 50; p.coinCount = 14;
+      const bad = (x) => {
+        const g = p.grounds.find((o) => x >= o.x && x <= o.x + o.w);
+        return !g || (g.spikeB > g.spikeA && x > g.spikeA - 40 && x < g.spikeB + 40);
+      };
+      p.inputHeld = () => {
+        if (p.attached) return p.px < p.ax + 50;
+        if (p.grounded) return bad(p.px + 90) || bad(p.px + 170);
+        return p.vy > 200 && bad(p.px + 40);
+      };
+      p.events.on('preupdate', () => {
+        if (p.py > 640 && !p.attached) {
+          const g = p.grounds.find((o) => o.x > p.px - 40 && o.w > 200);
+          if (g) { p.px = g.x + 40; p.py = g.top - 46; p.vy = 0; p.grounded = true; }
+        }
+      });
+      await wait(400);
+    }`,
+  },
   'simon-says': { pick: 1 },
   // Snow Express's card shows a busy evening village: a Holiday Rush on the frozen-lake board,
   // the autopilot well into the run (several trains out, five cabins lit, the fairy lights on),

@@ -311,7 +311,7 @@ Same rules as batch J: a full solo mode against an AI and an online mode (`"mult
 |---|---|---|---|---|
 | water-sort | Water Sort / Su Sıralama | pour coloured layers between tubes until each tube holds one colour; generated solvable levels that grow, undo, extra empty tube as a help; a themed lab-glass menu with the real tubes sorting themselves behind it (1.1) | drawn | A |
 | pinball | Pinball / Tilt | five tall scrolling tables (Neon Nights, Deep Blue, Jungle Ruins, Fire Forge, Star Gate), each with its own ramps, orbits, spinners, saucers, cannon, vortex, wormhole, drop banks and upper flippers; a table's target score opens the next, opened tables can be picked; missions and jackpots, dot-matrix display, tilt; left/right keys or screen halves | drawn + particles | P |
-| rope-swing | Rope Swing / İp Salıncağı | hold to fire a rope at the ceiling and swing, release to fly; distance score, coins, gaps and spikes, speed ramps; the hero is the player's character | characters + pixel-platformer | L |
+| rope-swing | Rope Swing / İp Salıncağı | hold to fire a rope at the ceiling and swing, release to fly; distance score, coins, gaps and spikes, speed ramps; the hero is the player's character; a climbing-gear menu theme (rope-lashed coin-gold PLAY, ceiling-rock buttons, rope frame with hook rings, cave-slate how-to) with a bot swinging through a real run behind it, key caps on desktop (1.1; landscape kept: rope reach, pit widths and run speeds are tuned for a wide view ahead) | characters + pixel-platformer | L |
 
 ## Batch N — wave 5 two-player (online + vs AI)
 Same rules as batch J: a full solo mode against an AI and an online mode (`"multiplayer": true`). Round 1 starts with the host, later rounds with `net.starter` / `net.myTurnFirst`.

@@ -36,40 +36,44 @@ match. Many rounds: a higher best score.
 ## Controls
 
 - **Touch:** a floating joystick on the screen (core `Controls`, `joystick: true`) and one round
-  button on the right labelled DASH / HÜCUM with a cooldown ring (`PlayScene.ts:191`).
+  button on the right with the house dash icon (`buttonIcons: { A: 'dash' }`) and a cooldown ring round
+  the wrestler (`PlayScene.ts:122`).
 - **Keyboard:** arrows / WASD move; Space, Z or Enter dash (core A button). Esc / P pause (solo only).
+  The keys are listed in `keyHelp` (`main.ts`): the menu's HOW TO PLAY card, the pause strip and a
+  strip under the ring when play first starts (`showKeyHelp`).
 - A dash goes in the held direction, or straight ahead when nothing is held.
 
 ## Rules and mechanics
 
-Constants at `PlayScene.ts:5–15`:
+Constants at `dohyo.ts:9–14` and `PlayScene.ts:9–13`; the movement, contact and AI are in `dohyo.ts`,
+shared with the menu's backdrop bout:
 
 - **Ring:** radius 300 px, shrinking from 5 s after GO at 6 px/s down to 150 px (reached after 30 s).
   A wrestler is out when its centre is more than `ring + 0.2 × 44` px from the middle; if both are
-  out the one further out loses (`PlayScene.ts:485`).
+  out the one further out loses (`PlayScene.ts:350`).
 - **Wrestlers:** radius 44 px, acceleration 2100 px/s², top walking speed 330 px/s, damping 4.2/s.
 - **Dash:** 980 px/s for 0.22 s, then a 1.5 s cooldown. A dashing wrestler counts as 2.6× heavier in
   collisions, adds 240 px/s of extra shove and its dash ends on contact (`collide`,
-  `PlayScene.ts:357`). Restitution 1.35. The simulation runs 4 sub-steps per frame.
+  `dohyo.ts:137`). Restitution 1.35. The simulation runs 4 sub-steps per frame.
 - **Dash advantage:** at GO the other side's dash needs 1 s to charge. The player has it in the first
   bout (online: the room's starter); afterwards the winner of the last bout keeps it
-  (`PlayScene.ts:276`).
-- **AI** (`think`, `PlayScene.ts:406`): skill `s` from 0 to 1. Below 0.35 it walks straight at the
+  (`PlayScene.ts:327`).
+- **AI** (`rivalInput`, `dohyo.ts:160`): skill `s` from 0 to 1. Below 0.35 it walks straight at the
   player and dashes at random; from 0.35 it gets on the centre side to push outwards, stays off the
   rope, and dashes when lined up (more often with skill); from 0.5 it avoids dashes that would carry
   it out; from 0.6 it escape-dashes sideways along the rope. It re-decides every
   `(0.22 − 0.15·s) × think` seconds, with random wobble `(1 − s) × 0.5`, at `(0.7 + 0.3·s) × power` push.
-- **Skill per rival** (`TUNING`, `PlayScene.ts:35`): Normal `0.25 + 0.15 × rank`, capped at 1
+- **Skill per rival** (`TUNING`, `PlayScene.ts:31`): Normal `0.25 + 0.15 × rank`, capped at 1
   (Rookie 0.25, Novice 0.40, Wrestler 0.55, Master 0.70, Champion 0.85, Yokozuna 1.0). Easy
   `0.15 + 0.075 × rank`, capped at 0.6, thinks 1.6× slower and pushes at 85%.
 
 ## How a round ends
 
-- **Solo, a lost match:** `games/sumo-push/PlayScene.ts:311`,
+- **Solo, a lost match:** `games/sumo-push/PlayScene.ts:240`,
   `endGame({ title: t('matchLost'), delay: 1600 })`, no `win`: "MATCH LOST" / "MAÇI KAYBETTİN".
-  A won match never ends the run: it brings the next rival (`PlayScene.ts:315`). After Yokozuna the
+  A won match never ends the run: it brings the next rival (`PlayScene.ts:244`). After Yokozuna the
   name stays Yokozuna and the skill stays at its cap, so solo has no win state.
-- **Online, match decided:** `games/sumo-push/PlayScene.ts:305`,
+- **Online, match decided:** `games/sumo-push/PlayScene.ts:234`,
   `endGame({ win, title: win ? 'YOU WIN!' : 'YOU LOSE', delay: 1600 })`, `win: true` for three bout
   wins.
 - **Online, opponent leaves:** core, `win: true`, "Your opponent left" (`src/core/ArcadeScene.ts:95`).
@@ -85,9 +89,9 @@ Nothing but the best score is saved.
 
 ## Scoring and records
 
-- Solo bout win: `100 × (rank + 1) + 5 × max(0, round(20 − bout seconds))` (`PlayScene.ts:279`).
-- Solo match win: `300 × (rank + 1)` (`PlayScene.ts:315`).
-- Online: the score is set to `100 × bouts won`, plus 300 for the match winner (`PlayScene.ts:302`).
+- Solo bout win: `100 × (rank + 1) + 5 × max(0, round(20 − bout seconds))` (`PlayScene.ts:208`).
+- Solo match win: `300 × (rank + 1)` (`PlayScene.ts:244`).
+- Online: the score is set to `100 × bouts won`, plus 300 for the match winner (`PlayScene.ts:231`).
 - Higher is better. The HUD shows a chip per side with three pips for bout wins, the bout number and
   the rival's rank.
 
@@ -101,8 +105,21 @@ Nothing but the best score is saved.
 
 ## Content
 
-One ring, six rival ranks. All art is drawn in code (`makeSumoTextures`, `PlayScene.ts:40`): the two
+One ring, six rival ranks. All art is drawn in code (`makeSumoTextures`, `dohyo.ts:23`): the two
 wrestlers, the clay platform, the crowd.
+
+## Presentation
+
+- **Menu theme** (`theme.ts`, `SUMO_THEME`): Spicy Rice in a sumo hall. PLAY is red lacquer, the
+  other buttons indigo banner cloth, each bound in the ring's straw rope; the rope runs round the
+  screen with a purple roof tassel in each corner; the how-to is a banzuke sheet (cream washi, red
+  rules, a seal); the logo carries the referee's gunbai fan. The pause and result cards use the same
+  skin.
+- **Live backdrop** (`demo.ts`, `attractBout`): two bots wrestle on the real dohyo with the game's
+  own movement, contact, rival AI and shrinking ring; after a push-out they return to their marks.
+  No sound, no score; it opens mid-bout and stops with the menu.
+- Fixed portrait (720×1280): the ring, the crowd and the rival's tuning are laid out for a tall
+  screen with the HUD above and the thumb controls below the ring.
 
 ## Session length
 

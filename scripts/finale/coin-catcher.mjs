@@ -1,5 +1,5 @@
 // Coin Catcher is endless: the only ending is the last life lost to a caught bomb
-// (games/coin-catcher/PlayScene.ts:300).
+// (games/coin-catcher/PlayScene.ts:274).
 export default {
   cases: [{
     id: 'lose',

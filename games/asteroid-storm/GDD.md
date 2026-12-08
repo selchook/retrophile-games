@@ -36,16 +36,19 @@ extra lives every 10,000 points (5,000 on Easy) keeping good runs going.
 ## Controls
 
 - **Keyboard:** ← → or A / D turn (4.6 rad/s), ↑ or W thrusts, Space / Z / Enter fires (hold to
-  auto-fire every 0.24 s), X or Shift jumps to hyperspace. Esc or P pauses.
+  auto-fire every 0.24 s), X or Shift jumps to hyperspace. Esc or P pauses. On desktop the keys
+  are shown as key caps (`keyHelp` in `main.ts`): in the menu's HOW TO PLAY card, along the bottom
+  of the pause screen and once over the first round (`showKeyHelp`, `PlayScene.ts:79`).
 - **Touch:** a floating joystick on the left half points the ship where you push it (turning up to
-  8 rad/s); pushed past 70 % and roughly lined up it also thrusts. A fires, B jumps to hyperspace
-  (core `Controls` with `buttons: ['A', 'B']`).
+  8 rad/s); pushed past 70 % and roughly lined up it also thrusts. On the right, the red house FIRE
+  icon (a crosshair) fires and the blue DODGE icon (a swerving arrow) jumps to hyperspace (core
+  `Controls` with `buttons: ['A', 'B'], buttonIcons: { A: 'fire', B: 'dodge' }`, `PlayScene.ts:72`).
 - Gamepad: core mapping (stick, A fires, B hyperspace).
 
 ## Rules and mechanics
 
 - **Ship:** thrust 520 px/s², top speed 480 px/s, drag (speed × 0.55 per second), wraps at the edges.
-- **Shots:** up to six in the air (`PlayScene.ts:221`), 820 px/s plus the ship's speed, 0.85 s life
+- **Shots:** up to six in the air (`PlayScene.ts:196`), 820 px/s plus the ship's speed, 0.85 s life
   (`:226`); they wrap too.
 - **Rocks:** radius 52 / 28 / 17. A wave spawns `min(3 + floor(lvl), 11)` large rocks along the edges,
   at least 260 px from the ship (`:165`). Speed `(60 + 45 × size + 9 × lvl) × random 0.7–1.3`
@@ -59,12 +62,12 @@ extra lives every 10,000 points (5,000 on Easy) keeping good runs going.
 - **Death:** touching a rock (the rock still breaks and scores, `:441`), a UFO (it dies and scores,
   `:443`) or a UFO shot. The ship respawns in the centre after 1.6 s with a shield (2.5 s; Easy 3.5 s).
 - **Extra life:** every 10,000 points (Easy 5,000), EXTRA LIFE! banner. Checked after every rock or
-  UFO destroyed (`checkExtraLife`, `PlayScene.ts:207`) and 1 s after a wave-clear bonus (`:461`).
+  UFO destroyed (`checkExtraLife`, `PlayScene.ts:185`) and 1 s after a wave-clear bonus (`:427`).
 - A heartbeat tone speeds up as the rocks thin out; a red vignette pulses on the last life.
 
 ## How a round ends
 
-- **Loss:** the last life lost: `endGame({ delay: 1200 })` at `games/asteroid-storm/PlayScene.ts:268`.
+- **Loss:** the last life lost: `endGame({ delay: 1200 })` at `games/asteroid-storm/PlayScene.ts:243`.
   No `win` and no title: the result screen shows the core "GAME OVER" heading.
 - **Win:** none. Waves never end.
 - **Other:** quitting from the pause menu. A wave does not end while a UFO is still on screen; it
@@ -75,14 +78,14 @@ extra lives every 10,000 points (5,000 on Easy) keeping good runs going.
 
 - Within a run, `lvl = 1 + (wave − 1) × ramp` drives rock count (cap 11 from wave 8 on Normal) and
   rock speed (+9 px/s per wave, no cap). Small UFOs get more frequent and more accurate.
-- **Easy / Normal** (`difficulty: true`, `TUNING` at `PlayScene.ts:25-28`): Easy has 5 lives, rocks at
+- **Easy / Normal** (`difficulty: true`, `TUNING` at `PlayScene.ts:17-20`): Easy has 5 lives, rocks at
   70 % speed, half the ramp, an extra life every 5,000, UFOs from wave 3 firing 1.6× slower, a 3.5 s
   shield. Easy runs are practice: the core keeps them off the best and the platform leaderboard.
 - No saved progress.
 
 ## Scoring and records
 
-- Large rock 20, medium 50, small 100 (`PlayScene.ts:12-16`, paid at `:196`).
+- Large rock 20, medium 50, small 100 (`ROCK`, `field.ts:13-17`, paid at `PlayScene.ts:171`).
 - Big UFO 200, small UFO 1,000 (`:302`).
 - Wave clear: 100 × wave (`:457`).
 - The run total is the score sent in GHA_END; the best counts Normal runs only. Higher is better.
@@ -94,7 +97,8 @@ Solo, Easy or Normal.
 ## Content
 
 Endless generated waves. Kenney Space Shooter ship, lasers, meteors (grey big/med/small), UFOs and
-shield; nebula, planet and star layers drawn in `art.ts`.
+shield; nebula, planet and star layers drawn in `art.ts`. The drifting space, the rock table, the
+edge wrap and the ship with its exhaust live in `field.ts`, shared by the Play scene and the menu.
 
 ## Session length
 
@@ -107,8 +111,26 @@ a minute. With 3 lives plus an extra one around 10,000 points an average player 
 2D, retro style (the `retro` genre: Press Start 2P titles, Pixelify Sans body, CRT scanlines unless the platform draws its own).
 Parallax nebula and stars, glow sprites with additive blending, rocks that break into cropped pieces,
 dust and shock rings, a ribbon banner for waves, a hurt vignette. Junkala lasers, explosions, alarm
-and portal sounds, a heartbeat tone. The menu shows the ship circling and firing at rocks
-(`menu.ts`). No platform character.
+and portal sounds, a heartbeat tone. No platform character. The HUD chips are little vector
+read-outs (the theme's `hud`).
+
+- **Orientation:** fixed portrait (720×1280). The wrap-around field's size sets how long rocks take
+  to cross and how far a respawn is from the edges; a landscape field would change the difficulty.
+- **Menu theme** (`theme.ts`, `menuTheme` in `main.ts`): a vector-monitor cabinet. Press Start 2P
+  (with the house's full-height Turkish İ, Ö, Ü), an ice-blue pixel logo with an orange rim over an
+  emblem of a rock cracking under the blue ship's laser; long hexagonal plates with the vector
+  monitor's double line (PLAY the ship's blue, the rest graphite, amber hover rim, cyan rim on the
+  chosen switch segment); a drift of jagged pixel rocks round the screen with a boulder in each
+  corner; the how-to on black glass between amber corner brackets. The pause and result screens
+  wear the same card and border.
+- **Live backdrop** (`demo.ts`, `menuDecor`): the attract mode. Real rocks with the Play scene's
+  sizes, speeds and splits drift and wrap through the real space, the big UFO crosses and fires,
+  and a bot flies the ship: it jumps through hyperspace (or turns away and burns) when a rock is
+  about to hit, otherwise turns on the nearest rock with a little lead and fires, and thrusts back
+  home when it drifts out. Its home is a little below the middle (the menu has PLAY in the middle).
+  It opens mid-wave with some rocks already broken, loops waves 2–7 and starts over quietly after
+  three lost ships. No sound, score, best or platform calls; everything sits at depth −120 to −95,
+  under the menu's vignette, and stops with the menu.
 
 ## Open questions and issues
 

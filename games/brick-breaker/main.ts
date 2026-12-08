@@ -2,7 +2,8 @@ import { launch, loadAudio, loadSfx, kenney, type GameMeta } from '@core';
 import meta from './game.json';
 import { PlayScene } from './PlayScene';
 import { BRICK_COLORS } from './levels';
-import { menuScene } from './menu';
+import { breakerDemo } from './demo';
+import { BREAKER_THEME } from './theme';
 
 const P = 'puzzle2/png/';
 
@@ -39,15 +40,20 @@ launch({
     loadAudio(l, 'low', J + 'general-sounds/alarms/low-health-alarms/sfx-lowhealth-alarmloop5');
     loadSfx(l, 'clear', 'jingles/audio/8-bit_jingles/jingles_nes05');
   },
-  menuDecor(scene) {
-    menuScene(scene);
-  },
+  // the attract mode: a bot plays a real level behind the menu (demo.ts)
+  menuDecor: breakerDemo,
+  menuTheme: BREAKER_THEME,
+  keyHelp: [
+    { keys: ['Left Right', 'A D'], label: 'kh_move' },
+    { keys: ['Space', 'Up'], label: 'kh_launch' },
+    { keys: ['Esc', 'P'], label: 'kh_pause' },
+  ],
   scenes: [PlayScene],
   strings: {
-    tr: { launch: 'Fırlatmak için dokun', wide: 'GENİŞ RAKET', multi: 'ÇOKLU TOP', slow: 'YAVAŞ TOP', life: '+1 CAN', fast: 'HIZLANDI!',
+    tr: { launch: 'Fırlatmak için dokun', wide: 'GENİŞ RAKET', multi: 'ÇOKLU TOP', slow: 'YAVAŞ TOP', life: '+1 CAN', fast: 'HIZLANDI!', kh_move: 'Raketi kaydır', kh_launch: 'Topu fırlat',
       lv1: 'Gökkuşağı', lv2: 'Piramit', lv3: 'Dama Tahtası', lv4: 'İstilacı', lv5: 'Kalp', lv6: 'Kapılar', lv7: 'Elmas', lv8: 'Sütunlar', lv9: 'Kale', lv10: 'Çekirdek',
     },
-    en: { launch: 'Tap to launch', wide: 'WIDE PADDLE', multi: 'MULTIBALL', slow: 'SLOW BALL', life: '+1 LIFE', fast: 'SPEED UP!',
+    en: { launch: 'Tap to launch', wide: 'WIDE PADDLE', multi: 'MULTIBALL', slow: 'SLOW BALL', life: '+1 LIFE', fast: 'SPEED UP!', kh_move: 'Move the paddle', kh_launch: 'Launch the ball',
       lv1: 'Rainbow', lv2: 'Pyramid', lv3: 'Checkerboard', lv4: 'Invader', lv5: 'Heart', lv6: 'Gates', lv7: 'Diamond', lv8: 'Columns', lv9: 'Fortress', lv10: 'The Core',
     },
   },

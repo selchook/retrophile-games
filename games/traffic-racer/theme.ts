@@ -1,16 +1,17 @@
 // Traffic Racer's menu theme (src/core/menu-theme.ts): the motorway in the game's retro look
 // (Press Start 2P with the house's full-height Turkish İ, Ö and Ü in front of it) and the road's
-// own colours: the motorway signs' green and blue, the lane paint's white and yellow, the asphalt
-// and the player's red car. The buttons are pixel motorway signs: a sign face in its colour inside
-// a reflective white border line, two grey posts showing under a wide sign and bolts in its
-// corners (PLAY motorway green, the rest information blue). The switches sit in a strip of
-// asphalt with a dashed lane line, the screen is framed by black-and-yellow hazard stripes with a
-// traffic cone in each corner, the how-to is a big blue information sign, and the emblem is the
-// red car on its lane in a yellow warning diamond. Hard edges, no blur: every piece is painted once
-// on a canvas under the Ayvago intro; nothing here runs in play.
+// own colours: roadworks orange, the information signs' blue, the lane paint's white and yellow,
+// the asphalt and the player's red car. The main button (PLAY, RESUME, RETRY) is an orange
+// roadworks arrow board pointed at both ends, with a white reflective border, black chevrons and
+// amber lamps; the other buttons are blue information signs with a reflective border line, bolts
+// and, under a wide one, two grey posts. The switches sit in a strip of asphalt with a dashed lane
+// line, the screen is framed by black-and-yellow hazard stripes with a traffic cone in each
+// corner, the how-to is a big blue information sign, and the emblem is the red car on its lane in
+// a yellow warning diamond. Hard edges, no blur: every piece is painted once on a canvas under the
+// Ayvago intro; nothing here runs in play.
 import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
 
-const GREEN = 0x1f8a46, BLUE = 0x1f58b8, YELLOW = 0xffcf1f, WHITE = 0xf4f6f0, ASPHALT = 0x2a2c33, RED = 0xe0302a;
+const ORANGE = 0xf26a10, BLUE = 0x1f58b8, YELLOW = 0xffcf1f, WHITE = 0xf4f6f0, ASPHALT = 0x2a2c33, RED = 0xe0302a;
 const INK = '#0a0b0e';
 
 const rgba = (c: number, a = 1): string => `rgba(${(c >> 16) & 255},${(c >> 8) & 255},${c & 255},${a})`;
@@ -23,6 +24,23 @@ function stepRect(c: CanvasRenderingContext2D, x: number, y: number, w: number, 
   c.fillRect(x + k, y, w - 2 * k, h);
   c.fillRect(x, y + k, w, h - 2 * k);
   c.fillRect(x + s, y + s, w - 2 * s, h - 2 * s);
+}
+
+/**
+ * A roadworks arrow board: a long sign whose two ends come to a point, drawn in `step` px stairs so
+ * the slopes stay pixel-hard. `a` is how far each point reaches in from the end.
+ */
+function arrowBoard(x: number, y: number, w: number, h: number, a: number, step: number): Path2D {
+  const p = new Path2D();
+  const n = Math.max(1, Math.round(h / 2 / step)), sy = h / 2 / n, sx = a / n;
+  p.moveTo(x + a, y); p.lineTo(x + w - a, y);
+  for (let i = 1; i <= n; i++) { p.lineTo(x + w - a + sx * (i - 1), y + sy * i); p.lineTo(x + w - a + sx * i, y + sy * i); }
+  for (let i = n - 1; i >= 0; i--) { p.lineTo(x + w - a + sx * (i + 1), y + h - sy * i); p.lineTo(x + w - a + sx * i, y + h - sy * i); }
+  p.lineTo(x + a, y + h);
+  for (let i = 1; i <= n; i++) { p.lineTo(x + a - sx * (i - 1), y + h - sy * i); p.lineTo(x + a - sx * i, y + h - sy * i); }
+  for (let i = n - 1; i >= 0; i--) { p.lineTo(x + a - sx * (i + 1), y + sy * i); p.lineTo(x + a - sx * i, y + sy * i); }
+  p.closePath();
+  return p;
 }
 
 type Cell = [number, number, number, number, string];
@@ -63,8 +81,8 @@ function bolt(c: CanvasRenderingContext2D, x: number, y: number, s: number): voi
 // ------------------------------------------------------------------ the skin
 
 /**
- * A motorway sign: a face in the piece's colour inside a white reflective border line, an ink
- * outline, a hard shine across the top, bolts in the corners and, on a wide sign, two grey posts
+ * An information sign (every piece but the main button): a face in the piece's colour inside a
+ * white reflective border line, an ink outline, a hard shine across the top, bolts in the corners and, on a wide sign, two grey posts
  * showing underneath. A press sinks it; hover lights an amber reflector rim, the chosen switch
  * segment a white one; a disabled sign is weathered grey. The track is asphalt with a dashed lane
  * line; boards (and the plate under the Ayvago logo) are dark asphalt with a yellow edge line.
@@ -83,6 +101,7 @@ const signPainter: SkinPainter = (c, kind, w, h, o) => {
     return;
   }
   if (kind === 'board' || (kind === 'plate' && o.color === o.palette.board)) { asphaltPanel(c, w, h); return; }
+  if (kind === 'button' && !off && o.color === o.palette.primary) { roadworksBoard(c, w, h, o.color, down, over, on); return; }
   const col = off ? 0x5a6066 : o.color;
   const dy = down ? 3 : 0;
   const posts = kind === 'button' && w >= 240 && h >= 70;
@@ -118,6 +137,62 @@ const signPainter: SkinPainter = (c, kind, w, h, o) => {
     c.fillRect(-2 - t, dy + k, t, h - 2 * k); c.fillRect(w + 2, dy + k, t, h - 2 * k);
   }
 };
+
+/**
+ * The main button (PLAY, RESUME, RETRY): an orange roadworks arrow board pointed at both ends, a
+ * white reflective border following its outline, a black chevron pointing outwards in each end,
+ * amber lamps on top and two posts under a wide one. A press sinks it; hover lights an amber rim,
+ * a chosen one a white rim.
+ */
+function roadworksBoard(c: CanvasRenderingContext2D, w: number, h: number, col: number, down: boolean, over: boolean, on: boolean): void {
+  const dy = down ? 3 : 0;
+  const a = Math.round(Math.min(h * 0.42, w * 0.12));
+  const step = Math.max(3, Math.round(h / 16));
+  if (w >= 240 && h >= 70) {
+    for (const px of [w * 0.28 - 6, w * 0.72 - 6]) {
+      c.fillStyle = INK; c.fillRect(px - 2, h - 6, 16, 20);
+      c.fillStyle = '#8a929c'; c.fillRect(px, h - 6, 12, 18);
+      c.fillStyle = '#c4cad2'; c.fillRect(px, h - 6, 4, 18);
+    }
+  }
+  c.fillStyle = 'rgba(0,0,0,0.55)'; c.fill(arrowBoard(4, 7, w, h, a, step));
+  c.fillStyle = INK; c.fill(arrowBoard(-3, dy - 3, w + 6, h + 6, a + 2, step));
+  const face = arrowBoard(0, dy, w, h, a, step);
+  c.fillStyle = rgba(down ? shadeColor(col, -0.2) : col); c.fill(face);
+  c.save(); c.clip(face);
+  c.fillStyle = rgba(shadeColor(col, -0.2)); c.fillRect(0, dy + h * 0.58, w, h * 0.42);
+  c.fillStyle = 'rgba(255,255,255,0.2)'; c.fillRect(0, dy + 3, w, Math.max(2, Math.round(h * 0.1)));
+  c.restore();
+  // the white reflective border, a few px inside the outline
+  const b = Math.max(5, Math.round(h * 0.09));
+  c.lineWidth = h < 60 ? 2 : 3; c.strokeStyle = rgba(WHITE);
+  c.stroke(arrowBoard(b, dy + b, w - 2 * b, h - 2 * b, Math.max(2, a - b * 0.5), step));
+  // black chevrons pointing out at both ends
+  if (h >= 56) {
+    const ch = Math.round(h * 0.34), cw = Math.round(ch * 0.45), t = Math.max(4, Math.round(h * 0.07));
+    const chevron = (x: number, dir: number): void => {
+      const p = new Path2D(), cy = dy + h / 2;
+      p.moveTo(x, cy - ch / 2); p.lineTo(x + t, cy - ch / 2); p.lineTo(x + t + dir * cw, cy); p.lineTo(x + t, cy + ch / 2);
+      p.lineTo(x, cy + ch / 2); p.lineTo(x + dir * cw, cy); p.closePath();
+      c.fillStyle = '#16171c'; c.fill(p);
+    };
+    // one chevron in each pointed end, its tip just inside the reflective border, clear of the label
+    chevron(w - b - 10 - t - cw, 1);
+    chevron(b + 10 + cw, -1);
+  }
+  // two amber lamps on top of a wide board
+  if (w >= 240 && h >= 70) {
+    for (const lx of [a + 10, w - a - 24]) {
+      c.fillStyle = INK; c.fillRect(lx - 2, dy - 12, 18, 12);
+      c.fillStyle = '#ffb21f'; c.fillRect(lx, dy - 10, 14, 9);
+      c.fillStyle = '#fff2b0'; c.fillRect(lx + 2, dy - 9, 5, 3);
+    }
+  }
+  if (over || on) {
+    c.lineWidth = 5; c.strokeStyle = rgba(over ? YELLOW : WHITE);
+    c.stroke(arrowBoard(-7, dy - 7, w + 14, h + 14, a + 4, step));
+  }
+}
 
 /** Dark asphalt with a yellow edge line and a little grit: boards and the Ayvago logo's plate. */
 function asphaltPanel(c: CanvasRenderingContext2D, w: number, h: number): void {
@@ -214,7 +289,7 @@ export const RACER_THEME: MenuTheme = {
   font: 'Ayvago Pixel TR", "Press Start 2P',
   fontScale: 0.66,
   palette: {
-    primary: GREEN, secondary: BLUE, board: 0x1d1f25, trim: YELLOW,
+    primary: ORANGE, secondary: BLUE, board: 0x1d1f25, trim: YELLOW,
     label: '#ffffff', labelStroke: INK, muted: '#9aa7b8', accent: '#ffcf1f',
     heading: '#ffcf1f', body: '#ffffff', icon: 0xffffff, shade: 0x07090c,
   },
@@ -223,7 +298,7 @@ export const RACER_THEME: MenuTheme = {
     outline: '#101116',
     outlineWidth: 0.12,
     rim: '#f4f6f0',
-    depth: '#145c2f',
+    depth: '#7a2410',
     bevel: false,
     shadow: 'rgba(0,0,0,0.6)',
     size: 104,

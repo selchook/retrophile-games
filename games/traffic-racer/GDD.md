@@ -122,9 +122,10 @@ helper (`fasttext.ts`).
 
 ## Menu
 
-The core menu in the game's own retro theme (`theme.ts`, `RACER_THEME`): pixel motorway signs as
-buttons (PLAY motorway green, the rest information blue, a white reflective border line, corner
-bolts and two posts under the wide ones; an amber reflector rim on hover), the Easy / Normal switch in
+The core menu in the game's own retro theme (`theme.ts`, `RACER_THEME`): PLAY, RESUME and RETRY on an
+orange roadworks arrow board pointed at both ends (a white reflective border, a black chevron in
+each end, amber lamps on top, two posts), the other buttons blue information signs (a white
+reflective border line, corner bolts); an amber reflector rim on hover, the Easy / Normal switch in
 a strip of asphalt with a dashed lane line, black-and-yellow hazard stripes round the screen with a
 traffic cone in each corner, the how-to (and the pause and result cards) on a big blue information
 sign, the title in yellow road paint over the red car in a warning diamond, dark asphalt under the

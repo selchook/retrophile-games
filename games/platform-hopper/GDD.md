@@ -37,7 +37,8 @@ more lives left for a higher best score.
 ## Controls
 
 - **Touch:** `Controls` with a floating stick on the left half (analog: a small push walks, a full
-  push runs) and an A button on the right (house jump icon) to jump; hold for height.
+  push runs) and the jump button on the right, the house `jump` icon (an up arrow on a blue disc, 70%
+  opaque at rest, solid while held; `buttonIcons: { A: 'jump' }`, `PlayScene.ts:73`); hold it for height.
 - **Keyboard:** ← → / A D run; Space, Z, Enter, ↑ or W jump (held jump = higher, `PlayScene.ts:281`).
   Esc or P pauses. The keys are listed as key caps (`keyHelp`, `main.ts:53-57`) in the menu's HOW TO
   PLAY card and the pause strip, and along the bottom of the first level on a desktop

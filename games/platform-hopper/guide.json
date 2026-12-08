@@ -27,8 +27,8 @@
       "tr": "← → ya da A / D koşturur. Boşluk, Z, Enter, ↑ ya da W zıplatır; daha yüksek zıplamak için basılı tut. Esc ya da P duraklatır."
     },
     "touch": {
-      "en": "Drag on the left half of the screen to move: a small push walks, a full push runs. The A button on the right jumps; hold it for height.",
-      "tr": "Hareket etmek için ekranın sol yarısında sürükle: hafif itiş yürütür, sonuna kadar itiş koşturur. Sağdaki A düğmesi zıplatır; yükseklik için basılı tut."
+      "en": "Drag on the left half of the screen to move: a small push walks, a full push runs. The jump button on the right (an up arrow) jumps; hold it for height.",
+      "tr": "Hareket etmek için ekranın sol yarısında sürükle: hafif itiş yürütür, sonuna kadar itiş koşturur. Sağdaki zıplama düğmesi (yukarı ok) zıplatır; yükseklik için basılı tut."
     }
   },
   "tips": [

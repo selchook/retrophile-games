@@ -9,8 +9,8 @@
     "en": "Hop through ten handmade levels: collect the gems, dodge slimes, snails, bees and saws, then reach the flag. Stomp enemies from above!"
   },
   "howTo": {
-    "tr": "Joystick ile koş, A ile zıpla; klavyede ok tuşları/WASD ve Boşluk. Önce tüm mücevherleri topla, sonra bayrağa dokun.",
-    "en": "Run with the joystick and jump with A, or use the arrow keys/WASD and Space. Collect every gem first, then touch the flag."
+    "tr": "Joystick ile koş, sağdaki yukarı ok düğmesiyle zıpla; klavyede ok tuşları/WASD ve Boşluk. Önce tüm mücevherleri topla, sonra bayrağa dokun.",
+    "en": "Run with the joystick and jump with the up-arrow button on the right, or use the arrow keys/WASD and Space. Collect every gem first, then touch the flag."
   },
   "genres": [
     "action",
@@ -22,7 +22,7 @@
     "touch",
     "keyboard"
   ],
-  "version": "1.1.0",
+  "version": "1.1.1",
   "credits": [
     "Art & audio: Kenney (CC0) — kenney.nl"
   ],

@@ -69,8 +69,8 @@ export class PlayScene extends ArcadeScene {
     this.physics.add.collider(this.enemyGroup, this.oneways, undefined, walkerOnly);
 
 
-    // touch: floating stick on the left half runs left/right (analog), A on the right jumps
-    this.controls = new Controls(this, { joystick: true, buttons: ['A'] });
+    // touch: floating stick on the left half runs left/right (analog), the jump button (A) on the right jumps
+    this.controls = new Controls(this, { joystick: true, buttons: ['A'], buttonIcons: { A: 'jump' } });
     const kb = this.input.keyboard!, K = Phaser.Input.Keyboard.KeyCodes;
     this.upKeys = [kb.addKey(K.UP, true, false), kb.addKey(K.W, true, false)];
     this.loadLevel();

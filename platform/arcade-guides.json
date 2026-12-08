@@ -11998,8 +11998,8 @@
           "tr": "WASD ya da ok tuşları hareket ettirir; Boşluk, Z ya da Enter ateş eder. X ya da Shift OTO-NİŞAN'ı açıp kapatır; kapalıyken yürüdüğün yöne ateş edersin. Güçlendirmeyi 1, 2 ya da 3 ile veya ← → ve Enter ile seç. Esc ya da P duraklatır."
         },
         "touch": {
-          "en": "Drag on the left half to move. Touch the right half to fire toward that spot, then drag like a second stick to turn your aim. The B button switches AUTO-AIM.",
-          "tr": "Hareket için sol yarıda sürükle. Sağ yarıya dokununca o noktaya ateş edersin; sonra ikinci bir çubuk gibi sürükleyerek nişanı çevir. B düğmesi OTO-NİŞAN'ı açıp kapatır."
+          "en": "Drag on the left half to move. Touch the right half to fire toward that spot, then drag like a second stick to turn your aim. The crosshair button at the bottom right switches AUTO-AIM on and off.",
+          "tr": "Hareket için sol yarıda sürükle. Sağ yarıya dokununca o noktaya ateş edersin; sonra ikinci bir çubuk gibi sürükleyerek nişanı çevir. Sağ alttaki nişangâh düğmesi OTO-NİŞAN'ı açıp kapatır."
         },
         "mouse": {
           "en": "Hold the left button to aim at the pointer and fire; let go to hand aiming back to AUTO-AIM.",

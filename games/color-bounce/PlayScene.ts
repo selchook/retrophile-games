@@ -2,6 +2,8 @@ import Phaser from 'phaser';
 import { ArcadeScene, burst, shake, popup, txt, t, rng, ensurePixel, showKeyHelp } from '@core';
 import { PALETTE, makeSymbols, softFlash, banner } from './symbols';
 import { Tower, Sky, drawBall, coloursFor, flightFor, BALL_R, ARC, type Bar } from './tower';
+import { type FieldFrame, framePlay, toField } from './frame';
+import { type SidePanels, buildPanels, panelClimb } from './panels';
 
 export class PlayScene extends ArcadeScene {
   private tower!: Tower;
@@ -21,6 +23,8 @@ export class PlayScene extends ArcadeScene {
   private flight = 0.95;
   private from = { x: 0, y: 0 };
   private height = 0;
+  private frame!: FieldFrame;
+  private panels: SidePanels | null = null;
 
   /** The tower's bars (read by the finale recipe and the store-art stage). */
   get bars(): Bar[] { return this.tower.bars; }
@@ -29,6 +33,9 @@ export class PlayScene extends ArcadeScene {
   set cur(v: number) { this.tower.cur = v; }
 
   createGame(): void {
+    // the 720 x 1280 field: the whole screen on a phone, framed between side panels in landscape (frame.ts)
+    this.frame = framePlay(this);
+    this.panels = null;
     makeSymbols(this);
     ensurePixel(this);
     this.strip = [];
@@ -55,19 +62,28 @@ export class PlayScene extends ArcadeScene {
       scale: { start: 4, end: 0 }, alpha: { start: 0.55, end: 0 }, tint: PALETTE[this.colour],
     }).setDepth(19);
 
-    // colour order strip (bottom): shows the cycle and the current colour
+    // colour order strip (bottom; in landscape in the right panel): shows the cycle and the current colour
+    if (this.frame.land) {
+      this.panels = buildPanels(this, this.frame);
+      panelClimb(this.panels, 0);
+    }
     this.buildStrip();
 
     // the touch hint, two short lines between the start pad and the colour strip (desktops get
     // the key caps instead, once: showKeyHelp)
-    const keys = showKeyHelp(this, { bottom: 112 });
+    const land = this.frame.land;
+    const keys = showKeyHelp(this, land ? {} : { bottom: 112 });
     const touch = this.sys.game.device.input.touch;
-    this.hint = txt(this, 360, 1136, t(touch ? 'hint' : 'hintKeys'), { size: 23, wrap: 660 }).setScrollFactor(0).setDepth(50).setVisible(!keys);
+    this.hint = (land
+      // landscape: on the screen camera at full size, along the foot of the screen
+      ? txt(this, this.scale.width / 2, this.scale.height - 40, t(touch ? 'hint' : 'hintKeys'), { size: 24, wrap: 1180 })
+      : txt(this, 360, 1136, t(touch ? 'hint' : 'hintKeys'), { size: 23, wrap: 660 })).setScrollFactor(0).setDepth(50).setVisible(!keys);
     this.tweens.add({ targets: this.hint, alpha: 0.4, duration: 650, yoyo: true, repeat: -1 });
 
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
-      if (p.x > 600 && p.y < 130) return;
-      this.press(p.x < 360 ? -1 : 1);
+      if (p.x > this.scale.width - 120 && p.y < 130) return;     // pause button (screen corner)
+      // the half is read in field units (in landscape a side panel counts as its half)
+      this.press(toField(this.frame, p).x < 360 ? -1 : 1);
     });
     const kb = this.input.keyboard;
     for (const key of ['LEFT', 'A', 'DOWN', 'S']) kb?.on(`keydown-${key}`, () => this.press(-1));
@@ -83,17 +99,18 @@ export class PlayScene extends ArcadeScene {
   private buildStrip(): void {
     this.strip.forEach((c) => c.destroy());
     this.strip = [];
-    const n = this.k, gap = 96;
+    const n = this.k, at = this.panels?.strip;
+    const gap = at ? 62 : 96, sx = at ? at.x : 360, sy = at ? at.y : 1205;
     for (let i = 0; i < n; i++) {
-      const c = this.add.container(360 + (i - (n - 1) / 2) * gap, 1205).setScrollFactor(0).setDepth(60);
+      const c = this.add.container(sx + (i - (n - 1) / 2) * gap, sy).setScrollFactor(0).setDepth(60);
       const g = this.add.graphics();
       g.fillStyle(PALETTE[i], 1).fillCircle(0, 0, 26).lineStyle(4, 0x000000, 0.8).strokeCircle(0, 0, 26);
       c.add([g, this.add.image(0, 0, `sym-${i}`).setScale(0.4)]);
       this.strip.push(c);
     }
-    // arrows on both sides: left half = previous, right half = next
+    // arrows on both sides: left half = previous, right half = next (in landscape under the strip)
     for (const s of [-1, 1]) {
-      const g = this.add.graphics({ x: 360 + s * ((n - 1) / 2 * gap + 80), y: 1205 }).setScrollFactor(0).setDepth(60);
+      const g = this.add.graphics(at ? { x: sx + s * 70, y: at.arrowsY } : { x: 360 + s * ((n - 1) / 2 * gap + 80), y: 1205 }).setScrollFactor(0).setDepth(60);
       g.fillStyle(0xffffff, 0.6).fillTriangle(s * 18, 0, -s * 10, -18, -s * 10, 18);
       this.strip.push(g as unknown as Phaser.GameObjects.Container);
     }
@@ -147,6 +164,7 @@ export class PlayScene extends ArcadeScene {
     const dt = delta / 1000;
     const cam = this.cameras.main;
     this.tower.step(dt, this.flying, cam.scrollY);
+    this.panels?.sides.draw(cam.scrollY);
 
     if (this.dead) return;
     if (!this.started) {
@@ -188,6 +206,7 @@ export class PlayScene extends ArcadeScene {
     this.height = b.idx;
     this.addScore(10);
     this.hud.setRight(`${t('height')} ${this.height}`);
+    if (this.panels) panelClimb(this.panels, this.height);
     burst(this, this.ball.x, b.y, [PALETTE[col], 0xffffff], 16, 240);
     this.sfxAt('bounce', this.ball.x, { volume: 0.45, exact: true, rate: 1 + (this.height % 10) * 0.04 });
     this.tweens.add({ targets: this.ball, scaleX: 1.35, scaleY: 0.7, duration: 70, yoyo: true });
@@ -200,17 +219,22 @@ export class PlayScene extends ArcadeScene {
     if (Math.max(want, nk) > this.k) {
       this.k = Math.max(want, nk);
       this.buildStrip();
-      banner(this, 360, t('newColour'), '#5dff7a', 30);
+      banner(this, this.bannerY(360), t('newColour'), '#5dff7a', 30);
       this.sfx('newcol', { volume: 0.6 });
     }
     if (this.height > 0 && this.height % 10 === 0) {
       this.addScore(50);
       popup(this, this.ball.x, this.ball.y - 70, `+50`, '#5dff7a');
-      banner(this, 300, `${this.height * 10} ${t('metres')}`);
+      banner(this, this.bannerY(300), `${this.height * 10} ${t('metres')}`);
       this.sfx('milestone', { volume: 0.55, exact: true });
       softFlash(this, 0xffffff, 80, 0.2);
     }
     this.launch();
+  }
+
+  /** A banner's screen height: where it sits over the field, the text at full size (landscape). */
+  private bannerY(y: number): number {
+    return this.frame.y + y * this.frame.zoom;
   }
 
   private die(b: Bar): void {

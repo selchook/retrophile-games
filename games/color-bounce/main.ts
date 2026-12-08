@@ -38,12 +38,16 @@ launch({
       hintKeys: 'Topun rengini değiştirmek için sol / sağ oka bas. Aynı renk ve şekle düş!',
       kh_prev: 'Önceki renk', kh_next: 'Sonraki renk',
       wrong: 'YANLIŞ RENK!', newColour: 'YENİ RENK!', height: 'KAT', metres: 'METRE',
+      climb: 'TIRMANIŞ', climbHint: 'Her 10 katta, yani her 100 metrede +50 puan.',
+      ballColour: 'TOPUN RENGİ', stripHint: 'Sol taraf: önceki renk. Sağ taraf: sonraki renk.',
     },
     en: {
       hint: 'Tap the left / right half to change the ball colour. Land on the matching colour and symbol!',
       hintKeys: 'Press Left / Right to change the ball colour. Land on the matching colour and symbol!',
       kh_prev: 'Previous colour', kh_next: 'Next colour',
       wrong: 'WRONG COLOUR!', newColour: 'NEW COLOUR!', height: 'FLOOR', metres: 'METRES',
+      climb: 'CLIMB', climbHint: '+50 points every 10 floors, every 100 metres.',
+      ballColour: 'BALL COLOUR', stripHint: 'Left side: previous colour. Right side: next colour.',
     },
   },
 });

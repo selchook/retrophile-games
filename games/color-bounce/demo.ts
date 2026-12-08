@@ -2,6 +2,8 @@ import Phaser from 'phaser';
 import { rng, ensurePixel } from '@core';
 import { PALETTE, makeSymbols } from './symbols';
 import { Tower, Sky, drawBall, coloursFor, flightFor, BALL_R, ARC, type Bar } from './tower';
+import { frameDemo } from './frame';
+import { duskSides } from './panels';
 
 // The menu's live backdrop, an arcade cabinet's attract mode: a bot climbs the real tower (the
 // Play scene's bars, ball, trail and sky from tower.ts, at the Play scene's place on screen). It
@@ -10,6 +12,8 @@ import { Tower, Sky, drawBall, coloursFor, flightFor, BALL_R, ARC, type Bar } fr
 // ball shatters; the tower then starts again quietly. It never touches the score, the best, the
 // platform or the sound. It opens high up the tower (split and sliding bars already in play), sits
 // at depth -95 and below, under the menu theme's vignette (-50), and stops with the menu.
+// It keeps the 720 x 1280 field: full screen on a phone, framed in the middle of a landscape screen
+// on a camera of its own, with the dusk sky going on at both sides (frame.ts).
 
 const D = -100;
 const FOLLOW = 820;          // the ball's height on screen while the view follows it (as in play)
@@ -23,6 +27,9 @@ export function attractTower(scene: Phaser.Scene): void {
     g.destroy();
   }
   const sky = new Sky(scene, D - 12);
+  const frame = frameDemo(scene, D - 12, D + 5, '#1a1230');
+  const sides = frame.land ? duskSides(scene, frame, D - 200) : null;
+  const drawSky = (y: number): void => { sky.draw(y); sides?.draw(y); };
   let tower = new Tower(scene, D - 6);
   const ballG = scene.add.graphics();
   const ballSym = scene.add.image(0, 0, 'sym-0').setScale(0.5);
@@ -146,7 +153,7 @@ export function attractTower(scene: Phaser.Scene): void {
     if (dead > 0) {
       dead -= dt;
       if (dead <= 0) reset();
-      sky.draw(scroll);
+      drawSky(scroll);
       return;
     }
     u = Math.min(1, u + dt / flight);
@@ -171,13 +178,13 @@ export function attractTower(scene: Phaser.Scene): void {
     ball.setPosition(bx, by - scroll);
     const want = by - FOLLOW;
     if (want < scroll) scroll += (want - scroll) * Math.min(1, dt * 6);
-    sky.draw(scroll);
+    drawSky(scroll);
     while (bars().length - tower.cur < 8) tower.addBar();
     tower.recycle(scroll);
   };
 
   reset();
-  sky.draw(scroll);
+  drawSky(scroll);
   scene.events.on(Phaser.Scenes.Events.UPDATE, update);
   scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
     scene.events.off(Phaser.Scenes.Events.UPDATE, update);

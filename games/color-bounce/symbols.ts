@@ -61,10 +61,12 @@ export function makeSymbols(scene: Phaser.Scene): void {
   }
 }
 
-/** Screen flash that never fully covers the view. */
+/**
+ * Flash over the 720 x 1280 field that never fully covers the view (the whole screen on a phone,
+ * the framed field in landscape: frame.ts).
+ */
 export function softFlash(scene: Phaser.Scene, color: number, ms = 120, alpha = 0.35): void {
-  const { width, height } = scene.scale;
-  const r = scene.add.rectangle(0, 0, width, height, color, alpha).setOrigin(0).setScrollFactor(0).setDepth(8000);
+  const r = scene.add.rectangle(0, 0, 720, 1280, color, alpha).setOrigin(0).setScrollFactor(0).setDepth(8000).setData('field', true);
   scene.tweens.add({ targets: r, alpha: 0, duration: ms * 2, onComplete: () => r.destroy() });
 }
 

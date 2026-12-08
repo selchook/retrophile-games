@@ -1,6 +1,8 @@
 import { launch, loadAudio, kenney, type GameMeta } from '@core';
 import meta from './game.json';
-import { PlayScene, makeTextures } from './PlayScene';
+import { PlayScene } from './PlayScene';
+import { defenderDemo } from './demo';
+import { DEFENDER_THEME } from './theme';
 
 const SS = 'space-shooter/png/';
 
@@ -36,20 +38,17 @@ launch({
     loadAudio(l, 'bonus', J + 'general-sounds/positive-sounds/sfx-sounds-powerup16');
     loadAudio(l, 'split', J + 'weapons/lasers/sfx-wpn-laser4');
   },
-  menuDecor(scene) {
-    makeTextures(scene);
-    const { width, height } = scene.scale;
-    for (let i = 0; i < 60; i++) scene.add.image(Math.random() * width, Math.random() * height * 0.7, 'star').setScale(0.08 + Math.random() * 0.2).setAlpha(0.3 + Math.random() * 0.4);
-    const g = scene.add.graphics();
-    g.fillStyle(0x2b1d0e).fillRect(0, height * 0.9, width, height * 0.1);
-    for (const x of [0.2, 0.35, 0.65, 0.8]) scene.add.image(width * x, height * 0.9, 'city').setOrigin(0.5, 1);
-    g.lineStyle(4, 0xec3013, 0.9);
-    for (const [x0, x1] of [[0.1, 0.35], [0.6, 0.2], [0.9, 0.7]]) g.lineBetween(width * x0, 0, width * x1, height * 0.12);
-    for (const x of [0.35, 0.2, 0.7]) scene.add.circle(width * x, height * 0.12, 26, 0xffd23f, 0.85);
-  },
+  // the attract mode: a bot defends the cities behind the menu (demo.ts)
+  menuDecor: defenderDemo,
+  menuTheme: DEFENDER_THEME,
+  keyHelp: [
+    { keys: ['Up Down Left Right', 'W A S D'], label: 'kh_aim' },
+    { keys: ['Space', 'Z'], label: 'kh_fire' },
+    { keys: ['Esc', 'P'], label: 'kh_pause' },
+  ],
   scenes: [PlayScene],
   strings: {
-    tr: { cities: 'ŞEHİR', ammo: 'MERMİ', bonusCity: 'BONUS ŞEHİR!', out: 'BİTTİ', low: 'AZ', fallen: 'ŞEHİRLER DÜŞTÜ' },
-    en: { cities: 'CITIES', ammo: 'AMMO', bonusCity: 'BONUS CITY!', out: 'OUT', low: 'LOW', fallen: 'CITIES FALLEN' },
+    tr: { cities: 'ŞEHİR', ammo: 'MERMİ', bonusCity: 'BONUS ŞEHİR!', out: 'BİTTİ', low: 'AZ', fallen: 'ŞEHİRLER DÜŞTÜ', kh_aim: 'Nişangâhı taşı', kh_fire: 'Önleyici füze at' },
+    en: { cities: 'CITIES', ammo: 'AMMO', bonusCity: 'BONUS CITY!', out: 'OUT', low: 'LOW', fallen: 'CITIES FALLEN', kh_aim: 'Move the crosshair', kh_fire: 'Launch an interceptor' },
   },
 });

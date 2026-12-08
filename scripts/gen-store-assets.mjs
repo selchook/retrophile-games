@@ -1281,6 +1281,28 @@ const CARD = {
     }`,
   },
   'space-blaster': { pick: 2 },
+  // City Defender: the random clicks of the default run blew up empty sky (no trails, score 0), so
+  // the stage sends a wave-6 salvo down and, while the frames are taken, keeps a few more warheads
+  // coming and fires an interceptor ahead of the lowest one every 0.4 s: the frames show the red
+  // trails, the fireballs and the chains they set off.
+  'city-defender': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      await wait(1700);
+      p.wave = 6; p.updateHud();
+      for (let i = 0; i < 7; i++) p.spawnMissile();
+      await wait(1800);
+      let n = 0;
+      const id = setInterval(() => {
+        if (++n > 14 || p.isOver) { clearInterval(id); return; }
+        if (n % 2) p.spawnMissile();
+        const m = p.missiles.filter((m) => m.y > 300).sort((a, b) => b.y - a.y)[0];
+        if (m) { const x = m.x + m.vx * 0.7, y = m.y + m.vy * 0.7; p.cross.setPosition(x, y); p.launch(x, y); }
+      }, 400);
+    }`,
+    pick: 1,
+  },
   // Bug Blaster: the default frames caught the WAVE 1 banner with the centipede still on the top
   // row, so once the banner is gone the stage walks the centipede down into the mushrooms (the
   // game's own grid clock catches up the skipped ticks) and sends the spider in.

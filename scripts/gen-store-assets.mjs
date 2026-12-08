@@ -267,7 +267,107 @@ const CARD = {
     // frame 1: the puck streaking at the CPU's goal (later frames reach the goal and its replay)
     pick: 1,
   },
-  'color-bounce': { pick: 2 },
+  // Color Gate's card shows the ball on its way through the gates: random taps lost the lives in
+  // the first ring, so the stage hops like the menu's bot (demo.ts): near the top of each hop it
+  // plays the next half second forward against the turning rings and sliding bars (the course's
+  // own wrongAt) and hops when its colour will meet its colour, through the game's own hop().
+  'color-gate': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      const PAL = [0x3ee6ff, 0xff4fa3, 0xffd23f, 0x8b5cff];
+      const clear = (hop, secs) => {
+        let y = p.ball.y, v = hop ? -650 : p.vy;
+        const scroll = p.cameras.main.scrollY;
+        for (let t = 0; t < secs; t += 1 / 60) {
+          v = Math.min(v + 1750 / 60, 1100); y += v / 60;
+          if (y - scroll > 1130) return false;
+          for (const g of p.course.gates) if (Math.abs(y - g.y) < 300 && p.course.wrongAt(g, 360, y, PAL[p.colorIdx], t)) return false;
+        }
+        return true;
+      };
+      let last = 0;
+      p.hop();
+      const id = setInterval(() => {
+        if (p.dead || p.isOver || p.vy < -60 || Date.now() - last < 160) return;
+        if (clear(true, 0.5) || !clear(false, 0.14)) { p.hop(); last = Date.now(); }
+      }, 30);
+      p.events.once('shutdown', () => clearInterval(id));
+      await wait(2500);
+    }`,
+  },
+  // Color Road's card shows a run under way: random steering soon rolled into a wrong block, so the
+  // stage starts a few levels in (four lanes, a faster road) and slides the ball towards a lane of
+  // its own colour before each row, like the menu's bot (demo.ts); the rows, gates, smashes and
+  // colour switches are the game's own.
+  'color-road': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      p.tweens.killTweensOf(p.hint); p.hint.setAlpha(0);
+      p.level = 4; p.speed = 4.4; p.passedRows = 36; p.updateHud();
+      const LW = 290;
+      const id = setInterval(() => {
+        if (p.dead || p.isOver) return;
+        const row = p.rows.filter((r) => !r.done && r.z > 1).sort((a, b) => a.z - b.z)[0];
+        if (!row) return;
+        let c = p.colour;
+        for (const g of p.gates.filter((q) => !q.done && q.z > 1 && q.z < row.z)) c = g.cols[0];
+        const gate = p.gates.find((q) => !q.done && q.z > 1 && q.z < row.z);
+        let lane = row.cells.findIndex((v) => v === c);
+        if (lane < 0) lane = row.cells.findIndex((v) => v === 99 || v === -1);
+        if (lane < 0) return;
+        let x = -LW + ((lane + 0.5) * 2 * LW) / row.n;
+        if (gate && gate.cols.length === 2) x = Math.min(x, -40);
+        p.bx += Math.max(-26, Math.min(26, x - p.bx));
+      }, 30);
+      p.events.once('shutdown', () => clearInterval(id));
+      await wait(2000);
+    }`,
+  },
+  // Color Wheel's card shows a wave in full flow: random taps soon turned a wrong colour to the
+  // first dot, so the stage plays a few waves in (five colours, pairs and rainbows) and taps the
+  // ring round through the game's own step() to the colour of the dot that lands first, like the
+  // menu's bot (demo.ts).
+  'color-wheel': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      for (let i = 0; i < 60 && p.state !== 'play'; i++) await wait(100);
+      p.tweens.killTweensOf(p.hint); p.hint.setVisible(false);
+      while (p.wave < 4) p.nextWave();
+      const id = setInterval(() => {
+        if (p.state === 'dead' || p.isOver) return;
+        const next = p.dots.filter((d) => d.col >= 0).sort((a, b) => (a.dist - 163) / a.speed - (b.dist - 163) / b.speed)[0];
+        if (!next) return;
+        const step = p.stepDeg, k = p.cols.indexOf(next.col);
+        let r = Math.round((next.ang - (k + 0.5) * step) / step) * step;
+        while (r - p.rot > 180) r -= 360;
+        while (p.rot - r > 180) r += 360;
+        if (Math.abs(r - p.rot) > 1) p.step(Math.sign(r - p.rot));
+      }, 100);
+      p.events.once('shutdown', () => clearInterval(id));
+      await wait(3500);
+    }`,
+  },
+  // Color Bounce's card shows a climb in progress: random taps soon end the run and its result
+  // screen's MENU sent the old capture back to the menu, so the stage starts the climb and a small
+  // in-page bot steps the ball's colour to the one under the landing marker (the game's own press
+  // and landing rules), and the frames show the ball hopping up the tower.
+  'color-bounce': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      p.press(1);
+      const id = setInterval(() => {
+        if (p.dead || p.isOver || !p.flying) return;
+        const to = p.bars[p.cur + 1], left = (1 - p.u) * p.flight;
+        for (let c = 0; c < p.k; c++) if (p.tower.landColour(to, to.lx, c, Math.max(0, left)) === c) { if (p.colour !== c) p.press(1); break; }
+      }, 110);
+      p.events.once('shutdown', () => clearInterval(id));
+      await wait(3000);
+    }`,
+  },
   // Nine Men's Morris' cards show a game well under way: the stage sets both sides' stones on the
   // board (a few still in hand) and plays the player's stone that closes a mill through the game's
   // own input path, so the frames show the gold mill, the MILL! chip and the rival's stones ringed
@@ -846,7 +946,6 @@ const CARD = {
       await sleep(900);
     }`,
   },
-  'color-bounce': { pick: 2 },
   // Mud Rally's cards show a race under way from the classic overview (the whole arena, the
   // trucks spread round the track): the first-race hints are dropped, the grid's countdown is
   // skipped and the player's truck drives on the rivals' autopilot. Both orientations.
@@ -1506,6 +1605,78 @@ const CARD = {
     }`,
   },
   'space-blaster': { pick: 2 },
+  // UFO Abduction: the default run left the saucer at the top with the beam off, so the stage
+  // brings it down over an animal in the middle of the field and holds the beam (the Space key of
+  // the game's own controls) while the frames are taken, the hazards held back so the saucer is not
+  // knocked out of it: the beam and the animals lifting in it.
+  'ufo-abduction': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      await wait(2300);
+      const a = p.animals.filter((a) => a.mode === 'walk' && a.img.x > 160 && a.img.x < 560).sort((x, y) => y.kind.pts - x.kind.pts)[0] ?? p.animals[0];
+      p.ufo.setPosition(a.img.x, 600); p.vx = 0; p.vy = 0;
+      a.vx *= 0.3;
+      p.missileCd = 99; p.planeCd = 99;
+      p.controls.keys.space.isDown = true;
+      setTimeout(() => { p.controls.keys.space.isDown = false; }, 6000);
+    }`,
+    pick: 1,
+  },
+  // City Defender: the random clicks of the default run blew up empty sky (no trails, score 0), so
+  // the stage sends a wave-6 salvo down and, while the frames are taken, keeps a few more warheads
+  // coming and fires an interceptor ahead of the lowest one every 0.4 s: the frames show the red
+  // trails, the fireballs and the chains they set off.
+  'shooting-gallery': {
+    // a round under way with shots landing: on the game's own clock (software WebGL runs it slower
+    // than the page's), the crosshair snaps to a duck or target clear of the card's logo and
+    // fires every 500 ms while the rows are well stocked
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      await wait(2600);
+      p.time.addEvent({ delay: 500, repeat: 40, callback: () => {
+        if (p.isOver) return;
+        p.ammo = 6; p.reloading = 0;
+        if (p.stall.items.filter((i) => !i.hit).length < 12) return;
+        const all = p.stall.items.filter((i) => !i.hit && i.c.x > 460 && i.c.x < 1100);
+        const it = all[Math.floor(Math.random() * all.length)];
+        if (!it) return;
+        p.cross.setPosition(it.c.x + it.img.x, it.c.y + it.img.y); p.fire();
+      } });
+      await wait(1200);
+    }`,
+  },
+  'city-defender': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      await wait(1700);
+      p.wave = 6; p.updateHud();
+      for (let i = 0; i < 7; i++) p.spawnMissile();
+      await wait(1800);
+      let n = 0;
+      const id = setInterval(() => {
+        if (++n > 14 || p.isOver) { clearInterval(id); return; }
+        if (n % 2) p.spawnMissile();
+        const m = p.missiles.filter((m) => m.y > 300).sort((a, b) => b.y - a.y)[0];
+        if (m) { const x = m.x + m.vx * 0.7, y = m.y + m.vy * 0.7; p.cross.setPosition(x, y); p.launch(x, y); }
+      }, 400);
+    }`,
+    pick: 1,
+  },
+  // Bug Blaster: the default frames caught the WAVE 1 banner with the centipede still on the top
+  // row, so once the banner is gone the stage walks the centipede down into the mushrooms (the
+  // game's own grid clock catches up the skipped ticks) and sends the spider in.
+  'bug-blaster': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      await wait(1700);
+      p.acc += p.stepT * 140;
+      p.spiderCd = 0.3;
+    }`,
+  },
   // Wall Race's cards show a game in full swing: the default run opens on a bare board (the pawns
   // still dropping in), so the stage sets a mid-game position with six hedges from both players
   // (the game's own stage() hook), shows the player's shortest path and a green hedge ghost.
@@ -1676,6 +1847,45 @@ const CARD = {
       p.startWave(true);
       p.gold = 235; p.refreshUi();
       for (let i = 0; i < 200 && p.enemies.length < 9; i++) await wait(100);
+    }`,
+  },
+  // Tappy Plane's cards show a flight well under way instead of the first fall: the stage moves the
+  // run 14 gaps in, takes off and flies the plane with a small autopilot through the game's own
+  // tapInput (a flap whenever it would sink below the next gap's middle), so spires and a star fill
+  // the frame.
+  'tappy-plane': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      p.gaps = 14; p.updateHud(); p.setScore(165);
+      p.tapInput();
+      setInterval(() => {
+        if (p.state !== 'fly') return;
+        const o = p.obstacles.find((q) => !q.passed);
+        const tg = o && o.x - p.plane.x < 560 ? o.gapY + 40 : p.scale.height / 2;
+        if (p.plane.y + p.vy * 0.07 > tg && p.vy > -150) p.tapInput();
+      }, 30);
+      await wait(3500);
+    }`,
+  },
+  // Cave Copter's cards show a flight deep in the ice zone instead of the first metres: the stage
+  // takes off, moves the run 840 m in and flies the copter with a small autopilot through the
+  // game's own hold input (it aims for the tunnel's middle or a spike's free side ahead).
+  'cave-copter': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      p.touching = true;
+      await wait(150);
+      p.camX += 8400; p.bonus = 275; p.invuln = 2;
+      setInterval(() => {
+        const c = p.cave, w = c.wallAt(410 + c.camX);
+        let tg = (w.top + w.bot) / 2;
+        const s = c.spikes.find((q) => q.x - c.camX > 110 && q.x - c.camX < 600);
+        if (s) { const ws = c.wallAt(s.x); tg = s.fromTop ? (s.tip + ws.bot) / 2 : (s.tip + ws.top) / 2; }
+        p.touching = p.hy + p.vy * 0.22 > tg;
+      }, 20);
+      await wait(3500);
     }`,
   },
   // Okey's cards show a hand well under way: the stage plays the player's turns (draw from the

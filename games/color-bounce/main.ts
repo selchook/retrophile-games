@@ -1,8 +1,8 @@
-import Phaser from 'phaser';
 import { launch, loadAudio, loadSfx, type GameMeta } from '@core';
 import meta from './game.json';
 import { PlayScene } from './PlayScene';
-import { PALETTE, makeSymbols } from './symbols';
+import { attractTower } from './demo';
+import { BOUNCE_THEME } from './theme';
 
 const J = 'oga/junkala-sfx/';
 
@@ -21,48 +21,28 @@ launch({
     loadAudio(l, 'wrong', J + 'general-sounds/negative-sounds/sfx-sounds-damage2');
     loadSfx(l, 'shatter', 'sfx-impact/audio/impactglass_heavy_001');
   },
-  menuDecor(scene) {
-    makeSymbols(scene);
-    const { width, height } = scene.scale;
-    // a little tower of bars with a bouncing ball
-    const bars = [[width / 2 - 120, height * 0.92, 0], [width / 2 + 110, height * 0.85, 1], [width / 2 - 60, height * 0.78, 2]] as const;
-    for (const [x, y, c] of bars) {
-      scene.add.rectangle(x, y, 170, 26, PALETTE[c]).setStrokeStyle(3, 0x000000, 0.6);
-      scene.add.image(x, y, `sym-${c}`).setScale(0.34);
-    }
-    const ball = scene.add.container(bars[0][0], bars[0][1] - 40);
-    const g = scene.add.graphics();
-    ball.add([g, scene.add.image(0, 0, 'sym-0').setScale(0.36)]);
-    let step = 0;
-    const paint = (c: number) => {
-      g.clear().fillStyle(PALETTE[c], 1).fillCircle(0, 0, 20).lineStyle(4, 0xffffff, 1).strokeCircle(0, 0, 20);
-      (ball.list[1] as Phaser.GameObjects.Image).setTexture(`sym-${c}`);
-    };
-    paint(0);
-    const hop = () => {
-      const from = bars[step % 3], to = bars[(step + 1) % 3];
-      step++;
-      scene.tweens.addCounter({
-        from: 0, to: 1, duration: 650,
-        onUpdate: (tw) => {
-          const u = tw.getValue() ?? 0;
-          ball.x = from[0] + (to[0] - from[0]) * u;
-          ball.y = from[1] - 34 + (to[1] - from[1]) * u - 90 * Math.sin(Math.PI * u);
-          if (u > 0.5) paint(to[2]);
-        },
-        onComplete: hop,
-      });
-    };
-    hop();
-  },
+  // the live backdrop: a bot climbs the real tower behind the menu (demo.ts)
+  menuDecor: attractTower,
+  // the candy tower at dusk: bar buttons with symbol studs, a strip frame, the ball's hop (theme.ts)
+  menuTheme: BOUNCE_THEME,
+  // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
+  keyHelp: [
+    { keys: ['Left', 'A'], label: 'kh_prev' },
+    { keys: ['Right', 'D', 'Space'], label: 'kh_next' },
+    { keys: ['Esc', 'P'], label: 'kh_pause' },
+  ],
   scenes: [PlayScene],
   strings: {
     tr: {
       hint: 'Topun rengini değiştirmek için sol / sağ yarıya dokun. Aynı renk ve şekle düş!',
+      hintKeys: 'Topun rengini değiştirmek için sol / sağ oka bas. Aynı renk ve şekle düş!',
+      kh_prev: 'Önceki renk', kh_next: 'Sonraki renk',
       wrong: 'YANLIŞ RENK!', newColour: 'YENİ RENK!', height: 'KAT', metres: 'METRE',
     },
     en: {
       hint: 'Tap the left / right half to change the ball colour. Land on the matching colour and symbol!',
+      hintKeys: 'Press Left / Right to change the ball colour. Land on the matching colour and symbol!',
+      kh_prev: 'Previous colour', kh_next: 'Next colour',
       wrong: 'WRONG COLOUR!', newColour: 'NEW COLOUR!', height: 'FLOOR', metres: 'METRES',
     },
   },

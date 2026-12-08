@@ -1,7 +1,9 @@
 import { launch, kenney, loadAudio, loadCharacter, type GameMeta } from '@core';
 import meta from './game.json';
-import { PlayScene, BIOMES } from './PlayScene';
-import { HERO_SCALE, HERO_ORIGIN_Y } from './hero';
+import { PlayScene } from './PlayScene';
+import { BIOMES } from './course';
+import { attractClimb } from './demo';
+import { SKY_THEME } from './theme';
 
 const J = 'jumper/png/';
 
@@ -46,19 +48,18 @@ launch({
     loadAudio(l, 'jet', S + 'weapons/grenade-whistles/sfx-wpn-missilelaunch');
     loadAudio(l, 'milestone', S + 'general-sounds/fanfares/sfx-sounds-fanfare1');
   },
-  menuDecor(scene) {
-    const { width, height } = scene.scale;
-    scene.add.image(width / 2, height + 200, 'bg3').setOrigin(0.5, 1).setScale(0.8).setAlpha(0.7);
-    scene.add.image(width * 0.25, height * 0.9, 'plat-grass').setScale(0.7);
-    scene.add.image(width * 0.75, height * 0.78, 'plat-wood').setScale(0.7);
-    const b = scene.add.image(width * 0.25, height * 0.83, 'pc-jump').setOrigin(0.5, HERO_ORIGIN_Y).setScale(HERO_SCALE * 1.1);
-    scene.tweens.add({ targets: b, y: b.y - 120, duration: 450, yoyo: true, repeat: -1, ease: 'Quad.easeOut' });
-    scene.add.image(width * 0.82, height * 0.1, 'wingman').setScale(0.5);
-    scene.add.image(width * 0.15, height * 0.32, 'carrot').setScale(0.7).setAngle(-20);
-  },
+  // the live backdrop: a bot climbs the real course with the player's character (demo.ts)
+  menuDecor: attractClimb,
+  // a breezy sky: floating-platform buttons, a cloud frame with springs, the cloud how-to card (theme.ts)
+  menuTheme: SKY_THEME,
+  // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
+  keyHelp: [
+    { keys: ['Left Right', 'A D'], label: 'kh_steer' },
+    { keys: ['Esc', 'P'], label: 'kh_pause' },
+  ],
   scenes: [PlayScene],
   strings: {
-    tr: { meters: 'm', steer: 'Joystick ile yönlen', steerKeys: '<  Ok tuşları  >', fell: 'DÜŞTÜN!', ouch: 'YAKALANDIN!' },
-    en: { meters: 'm', steer: 'Steer with the joystick', steerKeys: '<  Arrow keys  >', fell: 'YOU FELL!', ouch: 'CAUGHT!' },
+    tr: { meters: 'm', steer: 'Joystick ile yönlen', steerKeys: '<  Ok tuşları  >', fell: 'DÜŞTÜN!', ouch: 'YAKALANDIN!', kh_steer: 'Sağa sola yönlen' },
+    en: { meters: 'm', steer: 'Steer with the joystick', steerKeys: '<  Arrow keys  >', fell: 'YOU FELL!', ouch: 'CAUGHT!', kh_steer: 'Steer left and right' },
   },
 });

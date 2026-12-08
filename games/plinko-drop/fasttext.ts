@@ -28,9 +28,9 @@ export function ftxt(scene: Phaser.Scene, x: number, y: number, s: string, st: F
   return t;
 }
 
-/** Floating "+10" popup (cached metrics). */
-export function fpopup(scene: Phaser.Scene, x: number, y: number, s: string, color = '#ffd23f', size = 28): void {
-  const t = ftxt(scene, x, y, s, { title: true, size, color, strokeThickness: 5, shadow: false }).setDepth(6000);
+/** Floating "+10" popup (cached metrics); `depth` defaults to over the HUD's layer. */
+export function fpopup(scene: Phaser.Scene, x: number, y: number, s: string, color = '#ffd23f', size = 28, depth = 6000): void {
+  const t = ftxt(scene, x, y, s, { title: true, size, color, strokeThickness: 5, shadow: false }).setDepth(depth);
   scene.tweens.add({ targets: t, y: y - 70, alpha: 0, duration: 700, ease: 'Cubic.easeOut', onComplete: () => t.destroy() });
 }
 

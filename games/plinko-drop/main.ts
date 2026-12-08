@@ -1,88 +1,8 @@
-import Phaser from 'phaser';
 import { launch, kenney, loadAudio, type GameMeta } from '@core';
 import meta from './game.json';
 import { PlayScene } from './PlayScene';
-import { warmText } from './fasttext';
-import { paintTextures, BALL_LOOK } from './textures';
-import type { BallKind } from './sim';
-
-/** Menu decor: a small peg field at the bottom with balls bouncing through it. */
-function menuDecor(scene: Phaser.Scene): void {
-  warmText(scene, [[18, true], [20, true], [22, true], [24, true], [26, true], [28, true], [34, true], [38, true], [46, true], [56, true], [24, false]]);
-  paintTextures(scene);
-  const { width, height } = scene.scale;
-  scene.add.image(0, 0, 'pk-bg').setOrigin(0).setDisplaySize(width, height);
-  const glow = scene.add.image(width / 2, height * 0.25, 'pk-glow').setDisplaySize(900, 900).setTint(0x8b5cff).setAlpha(0.25)
-    .setBlendMode(Phaser.BlendModes.ADD);
-  scene.tweens.add({ targets: glow, alpha: 0.12, duration: 2600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-
-  // corner balls bobbing
-  const corner: Array<[number, number, BallKind, number]> = [[0.13, 0.085, 'gold', 64], [0.87, 0.085, 'normal', 56], [0.08, 0.2, 'split', 36], [0.92, 0.19, 'ghost', 40]];
-  corner.forEach(([fx, fy, kind, s], i) => {
-    const img = scene.add.image(width * fx, height * fy, `pk-ball-${kind}`).setDisplaySize(s, s);
-    scene.tweens.add({ targets: img, y: img.y - 14, angle: i % 2 ? -20 : 20, duration: 1300 + i * 230, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-  });
-
-  // mini board
-  const top = height * 0.79, rows = 4, gap = 64;
-  const pegs: Array<{ x: number; y: number; img: Phaser.GameObjects.Image; glow: Phaser.GameObjects.Image }> = [];
-  for (let r = 0; r < rows; r++) {
-    const odd = r % 2 === 1;
-    for (let c = 0; c < (odd ? 10 : 11); c++) {
-      const x = width / 2 - 320 + (odd ? gap / 2 : 0) + c * gap, y = top + r * 48;
-      const glowImg = scene.add.image(x, y, 'pk-glow').setDisplaySize(48, 48).setAlpha(0).setTint(0x3ee6ff).setBlendMode(Phaser.BlendModes.ADD);
-      pegs.push({ x, y, img: scene.add.image(x, y, 'pk-peg').setDisplaySize(26, 26), glow: glowImg });
-    }
-  }
-  interface MB { x: number; y: number; vx: number; vy: number; img: Phaser.GameObjects.Image; trail: number[]; col: number }
-  const balls: MB[] = [];
-  const trail = scene.add.graphics().setBlendMode(Phaser.BlendModes.ADD);
-  const kinds: BallKind[] = ['normal', 'normal', 'gold', 'split', 'normal', 'ghost', 'heavy'];
-  let spawnT = 0, k = 0;
-  const BR = 12, PR = 7;
-  const step = (_t: number, delta: number) => {
-    const dt = Math.min(delta, 50) / 1000;
-    spawnT -= dt;
-    if (spawnT <= 0 && balls.length < 7) {
-      spawnT = 0.7;
-      const kind = kinds[k++ % kinds.length];
-      const img = scene.add.image(width / 2 + (Math.random() - 0.5) * 520, top - 34, `pk-ball-${kind}`).setDisplaySize(BR * 2.2, BR * 2.2).setAlpha(0);
-      scene.tweens.add({ targets: img, alpha: 1, duration: 200 });
-      balls.push({ x: img.x, y: img.y, vx: (Math.random() - 0.5) * 60, vy: 0, img, trail: [], col: BALL_LOOK[kind].trail });
-    }
-    trail.clear();
-    for (let i = balls.length - 1; i >= 0; i--) {
-      const b = balls[i];
-      for (let s = 0; s < 3; s++) {
-        const h = dt / 3;
-        b.vy += 1500 * h;
-        b.x += b.vx * h; b.y += b.vy * h;
-        for (const p of pegs) {
-          const dx = b.x - p.x, dy = b.y - p.y, d = Math.hypot(dx, dy);
-          if (d > 0 && d < BR + PR) {
-            const nx = dx / d, ny = dy / d;
-            b.x = p.x + nx * (BR + PR); b.y = p.y + ny * (BR + PR);
-            const vn = b.vx * nx + b.vy * ny;
-            if (vn < 0) {
-              b.vx -= 1.35 * vn * nx + (Math.random() - 0.5) * 20; b.vy -= 1.35 * vn * ny;
-              p.glow.setAlpha(0.9);
-              scene.tweens.add({ targets: p.glow, alpha: 0, duration: 380 });
-            }
-          }
-        }
-      }
-      b.img.setPosition(b.x, b.y);
-      b.img.rotation += b.vx * dt * 0.03;
-      b.trail.push(b.x, b.y);
-      if (b.trail.length > 16) b.trail.splice(0, 2);
-      const n = b.trail.length / 2;
-      for (let j = 0; j < n - 1; j++) trail.fillStyle(b.col, ((j + 1) / n) * 0.3).fillCircle(b.trail[j * 2], b.trail[j * 2 + 1], BR * (0.3 + (0.6 * (j + 1)) / n));
-      if (b.y > height + 30 || b.x < -30 || b.x > width + 30) { b.img.destroy(); balls.splice(i, 1); }
-    }
-  };
-  scene.events.on(Phaser.Scenes.Events.UPDATE, step);
-  scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => scene.events.off(Phaser.Scenes.Events.UPDATE, step));
-}
+import { plinkoDemo } from './demo';
+import { PLINKO_THEME } from './theme';
 
 launch({
   meta: meta as GameMeta,
@@ -111,7 +31,16 @@ launch({
     loadAudio(l, 'fail', J + 'negative-sounds/sfx-sounds-negative2');
     loadAudio(l, 'zero', J + 'negative-sounds/sfx-sounds-error3');
   },
-  menuDecor,
+  // the attract mode: a bot drops balls on the real board behind the menu (demo.ts, board.ts)
+  menuDecor: plinkoDemo,
+  // a prize-show peg board: marquee buttons and bulbs, the board's night glass (theme.ts)
+  menuTheme: PLINKO_THEME,
+  // the keyboard controls (desktop): the menu's how-to, the pause strip and the first board's keys
+  keyHelp: [
+    { keys: ['Left Right', 'A D'], label: 'kh_aim' },
+    { keys: ['Space', 'Down', 'Enter'], label: 'kh_drop' },
+    { keys: ['Esc', 'P'], label: 'kh_pause' },
+  ],
   scenes: [PlayScene],
   strings: {
     tr: {
@@ -127,6 +56,7 @@ launch({
       desc_ghost: 'HAYALET TOP: üst sıraların içinden geçer',
       desc_split: 'BÖLÜNEN TOP: ilk çarpışmada üçe ayrılır',
       desc_heavy: 'AĞIR TOP: ilk 3 çiviyi kırıp geçer',
+      kh_aim: 'Bırakıcıyı kaydır', kh_drop: 'Topu bırak',
     },
     en: {
       board: 'BOARD', goal: 'GOAL', balls: 'BALLS', nextBalls: 'NEXT',
@@ -141,6 +71,7 @@ launch({
       desc_ghost: 'GHOST BALL: passes through the top rows',
       desc_split: 'SPLIT BALL: splits into three on its first hit',
       desc_heavy: 'HEAVY BALL: smashes through its first 3 pegs',
+      kh_aim: 'Move the dropper', kh_drop: 'Drop the ball',
     },
   },
 });

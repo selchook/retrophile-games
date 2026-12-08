@@ -227,7 +227,7 @@ Columns: slug · EN title / TR title · concept · suggested assets (`public/ass
 | penalty-kick | Penalty Kick / Penaltı Atışı | swipe/aim shot vs keeper, curve, rounds, then keeper mode | sports | P |
 | ~~mini-golf~~ | Mini Golf / Mini Golf (off the platform 2026-11-13, moved to `wip/`) | top-down drag-to-putt, 9 holes with walls/water/bumpers, par | sports + drawn | P |
 | putt-park | Putt Park / Golf Parkı | 3D mini golf: 18 holes on two courses (meadow, castle), drag-back putting, ramps, jumps, windmill, tunnels, movers, par scoring | minigolf-kit + nature-kit (3D) | P |
-| plinko-drop | Plinko Drop / Plinko | drop balls through pegs (matter physics) into scoring slots, limited balls | puzzle2 balls | P |
+| plinko-drop | Plinko Drop / Plinko | drop balls through pegs (matter physics) into scoring slots, limited balls; a prize-show menu theme (marquee buttons and bulbs, the board's night glass) with a bot dropping balls on the real board behind it, key caps on desktop (1.2; portrait kept: the peg rows, pockets and ball physics are balanced for the tall board) | puzzle2 balls | P |
 | ~~bowling-strike~~ | Bowling Strike / Bowling (off the platform 2026-11-13, moved to `wip/`) | aim + power + spin, 10 frames with real scoring | sports + drawn | P |
 | strike-alley | Strike Alley / Strike Salonu | 3D ten-pin bowling in a neon alley: slide-and-flick (or keys and a power meter) throws with hook, skid/hook/roll ball physics on an oil pattern that wears, rigid-body pins, real 10-frame scoring, replays and call-outs; the bowler is the player's platform character as a rigged Kenney Mini Character | mini-characters (3D) + procedural alley | P |
 | air-hockey | Air Hockey / Hava Hokeyi | vs AI, first to 7, physics puck | drawn | P |

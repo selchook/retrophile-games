@@ -377,12 +377,13 @@ holds.
     MANUAL, a burst for STUN, an arrow let go for DROP, a spring under an up arrow for LAUNCH (plunger)
     a knocked machine with shake marks for NUDGE, a ball flying off with speed lines for KICK
     (a shot at goal), and for card and board games a curved arrow for UNDO, a bulb for HINT, a flag
-    for GIVE UP and a fast-forward for AUTO FINISH. The symbol sits on a solid disc (or a
+    for GIVE UP, a fast-forward for AUTO FINISH and an arrow round a play triangle for RESTART
+    (play the level again). The symbol sits on a solid disc (or a
     rounded pedal) in the colour that says what the button does: green drives, red stops, orange
     boosts, amber lights, blue shows the way and moves, violet picks up and drops, teal resets,
     slate for the camera and the horn, crimson hits, cyan dodges, indigo dashes, gold for a
     special, lime stuns, orange-red launches, purple nudges, tangerine kicks; violet undoes,
-    blue hints, brick gives up and amber finishes by itself.
+    blue hints, brick gives up, amber finishes by itself and pink starts the level over.
   - Use `AyvagoTouchButton.Create(parent, AyvagoTouchIcon.Gas, size, position)`: it draws exactly
     that, at **70% opacity at rest** (`AyvagoTouchIcons.RestAlpha`) and solid, slightly smaller,
     while held, with multi-touch and thumb sliding. The icons are the same drawings as the Phaser

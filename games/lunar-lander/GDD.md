@@ -40,7 +40,9 @@ so the score rewards risk. Across runs: a higher best score.
   (`games/lunar-lander/PlayScene.ts:49-52,177-184`); the keys are listed in `keyHelp`
   (`games/lunar-lander/main.ts`) and shown as key caps when play first starts (`PlayScene.ts:52`).
 - **Touch:** a floating stick on the left half rotates (analog, a small push turns slowly; pushing up does
-  not thrust) and an A button on the right fires the engine (`Controls` with `joystick` and `buttons: ['A']`).
+  not thrust) and the engine button on the right, the house `boost` icon (a bolt on an orange disc, 70% opaque
+  at rest, solid while held), fires the engine (`Controls` with `joystick`, `buttons: ['A']` and
+  `buttonIcons: { A: 'boost' }`, `PlayScene.ts:49`).
 - **Gamepad:** house mapping (stick / D-pad rotate, A thrusts).
 
 ## Rules and mechanics

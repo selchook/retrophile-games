@@ -37,8 +37,8 @@ all 60 levels, collect 180 stars and raise the best score.
 
 - **Touch:** a floating stick anywhere on the screen; a flick rolls the ball (`PlayScene.ts:93`).
   Three house-icon buttons (`TouchFace`, `PlayScene.ts:240-258`): UNDO (curved arrow), RESTART
-  (reset arrow) and LEVELS (map), in a row under the maze in portrait and a column right of it in
-  landscape; mouse clicks work on them too. Tapping a level tile on the select screen starts it.
+  (the house's `restart` icon, an arrow round a play triangle) and LEVELS (map), in a row under
+  the maze in portrait and a column right of it in landscape; mouse clicks work on them too. Tapping a level tile on the select screen starts it.
 - **Keyboard** (`PlayScene.ts:289-313`): arrows or WASD roll; Z or Backspace undo; R or X restart;
   L opens the level list. On the select screen the arrows move the focus (±1, and ±4 rows in
   portrait or ±5 in landscape) and Enter, Space or Z start the level. Esc or P pauses. The keys are

@@ -165,26 +165,3 @@ export function drawWall(scene: Phaser.Scene, L: Layout, depth: number): Phaser.
   }
   return scene.add.image(0, 0, k).setOrigin(0).setDepth(depth);
 }
-
-/** RESTART's glyph: a white arrow going round, on a transparent 128 px canvas. */
-export function restartArt(scene: Phaser.Scene): string {
-  const k = 'sk-restart-glyph';
-  if (scene.textures.exists(k)) return k;
-  const tex = scene.textures.createCanvas(k, 128, 128)!;
-  const c = tex.getContext();
-  const cx = 64, cy = 68, R = 38;
-  c.strokeStyle = '#ffffff'; c.fillStyle = '#ffffff'; c.lineWidth = 16; c.lineCap = 'butt';
-  const a0 = -Math.PI * 0.32, a1 = a0 - Math.PI * 1.55;
-  c.beginPath(); c.arc(cx, cy, R, a0, a1, true); c.stroke();
-  // the arrowhead at the open end, pointing along the turn
-  const ex = cx + Math.cos(a0) * R, ey = cy + Math.sin(a0) * R;
-  const t = a0 + Math.PI / 2;          // tangent, clockwise
-  const nx = Math.cos(a0), ny = Math.sin(a0);
-  c.beginPath();
-  c.moveTo(ex + nx * 22, ey + ny * 22);
-  c.lineTo(ex - nx * 22, ey - ny * 22);
-  c.lineTo(ex + Math.cos(t) * 26, ey + Math.sin(t) * 26);
-  c.closePath(); c.fill();
-  tex.refresh();
-  return k;
-}

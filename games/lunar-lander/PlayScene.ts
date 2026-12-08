@@ -45,8 +45,8 @@ export class PlayScene extends ArcadeScene {
     this.hChip = hudChip(this, this.vChip.left - HUD_GAP, HUD_ROW2_Y, { align: 'right', label: t('hspeed'), text: '0', minWidth: 150 });
     this.windChip = hudChip(this, width / 2, height - 52, { align: 'center', label: t('wind'), text: '', color: '#3ee6ff' }).setVisible(false);
 
-    // touch: floating stick on the left half rotates (analog), A on the right thrusts
-    this.controls = new Controls(this, { joystick: true, buttons: ['A'] });
+    // touch: floating stick on the left half rotates (analog), the engine button (A, a bolt) on the right thrusts
+    this.controls = new Controls(this, { joystick: true, buttons: ['A'], buttonIcons: { A: 'boost' } });
     const kb = this.input.keyboard!, K = Phaser.Input.Keyboard.KeyCodes;
     this.upKeys = [kb.addKey(K.UP, true, false), kb.addKey(K.W, true, false)];
     showKeyHelp(this, { bottom: 120 });

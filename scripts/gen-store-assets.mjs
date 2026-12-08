@@ -1280,6 +1280,22 @@ const CARD = {
       await wait(1200);
     }`,
   },
+  // Fish Frenzy: the default run's random keys left the fish small under the HUD with score 0, so
+  // the stage brings a level-3 round mid-growth: the fish grown in the middle of the reef, a school
+  // of small fish and a few red-glowing big ones about it, a shark on the way, a score on the board.
+  'fish-frenzy': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      await wait(1600);
+      const { width, height } = p.scale;
+      p.level = 3; p.reef.level = 3; p.target = 168; p.size = 112; p.applySize(); p.updateHud();
+      p.setScore(1460);
+      p.player.setPosition(width * 0.58, height * 0.5);
+      for (let i = 0; i < 7; i++) p.spawnFish(i < 5, width * (0.18 + i * 0.11));
+      p.sharkCd = 2.2;
+    }`,
+  },
   'space-blaster': { pick: 2 },
   // Wall Race's cards show a game in full swing: the default run opens on a bare board (the pawns
   // still dropping in), so the stage sets a mid-game position with six hedges from both players

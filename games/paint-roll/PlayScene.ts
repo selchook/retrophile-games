@@ -1,16 +1,14 @@
 import Phaser from 'phaser';
 import {
-  ArcadeScene, Button, Controls, burst, shake, txt, t, storage, COLORS, ensurePixel, StickDir, type Dir4,
-  hudChip, HudChip, HUD_ROW_Y, HUD_ROW2_Y, HUD_MARGIN,
+  ArcadeScene, Button, Controls, burst, shake, txt, t, storage, COLORS, StickDir, type Dir4,
+  hudChip, HudChip, HUD_ROW_Y, HUD_ROW2_Y, HUD_MARGIN, isLandscape, showKeyHelp, themeText, themeCard,
+  TouchFace, type TouchIcon,
 } from '@core';
 import { PALETTE, makeSymbols, softFlash, banner } from './symbols';
 import { generate, slide, DIRS, type Level } from './logic';
+import { BG, MazeView, boardArea, fitLevel } from './board';
 
 const LEVELS = 60;
-const BOARD_W = 660;
-const BOARD_TOP = 215;
-const BOARD_H = 880;
-const BTN_Y = 1185;
 const PER_PAGE = 20;
 const KEY_MAX = 'paint-roll:max';
 const KEY_STARS = 'paint-roll:stars';
@@ -18,12 +16,17 @@ const KEY_STARS = 'paint-roll:stars';
 const SET_LEN = 5;
 /** Points per second left on the level's bonus clock (the clock never ends the run). */
 const BONUS_PER_SEC = 2;
-/** Width of the bonus clock's bar in its HUD chip. */
-const BAR_W = 420;
 /** Stick direction to the slide direction index of `logic.ts` (right, left, down, up). */
 const STICK_DIR: Record<Dir4, number> = { right: 0, left: 1, down: 2, up: 3 };
 
 type Phase = 'select' | 'play' | 'clear';
+
+/** The level select's grid: 4 x 5 in portrait, 5 x 4 in landscape. */
+interface SelectGrid { cols: number; x: (c: number) => number; y: (r: number) => number; k: number }
+const SELECT: Record<'land' | 'port', SelectGrid> = {
+  port: { cols: 4, x: (c) => 360 + (c - 1.5) * 160, y: (r) => 310 + r * 160, k: 1 },
+  land: { cols: 5, x: (c) => 640 + (c - 2) * 150, y: (r) => 252 + r * 128, k: 0.84 },
+};
 
 interface Snapshot { pos: number; painted: number[]; moves: number }
 
@@ -31,9 +34,9 @@ export class PlayScene extends ArcadeScene {
   private phase: Phase = 'select';
   private level = 1;
   private lv!: Level;
-  private cell = 60;
-  private ox = 0;
-  private oy = 0;
+  private view!: MazeView;
+  private land = false;
+  private barW = 420;
   private pos = 0;
   private painted = new Set<number>();
   private moves = 0;
@@ -45,39 +48,45 @@ export class PlayScene extends ArcadeScene {
   private cleared = 0;          // levels cleared in this run (set)
   private gen = 0;              // bumps whenever the board is torn down: stale slide callbacks bail out
   private colour = 0;
-  private board!: Phaser.GameObjects.Container;
-  private paintRects = new Map<number, Phaser.GameObjects.Container>();
-  private ball!: Phaser.GameObjects.Container;
-  private trail!: Phaser.GameObjects.Particles.ParticleEmitter;
+  private faces: Array<{ face: TouchFace; zone: Phaser.GameObjects.Zone }> = [];
   private info!: HudChip;
   private setChip!: HudChip;
   private bonusChip!: HudChip;
   private timerBar!: Phaser.GameObjects.Graphics;
   private pips!: Phaser.GameObjects.Graphics;
-  private ui: Phaser.GameObjects.GameObject[] = [];
   private selectUi: Phaser.GameObjects.GameObject[] = [];
   private page = 0;
   private focus = 1;
   private focusRing?: Phaser.GameObjects.Rectangle;
   private controls!: Controls;
   private stick!: StickDir;
+  private keyHelpDone = false;
+
+  /** The view's paint tiles and ball (the finale recipe paints through these). */
+  private get paintRects(): Map<number, Phaser.GameObjects.Container> { return this.view.paintRects; }
+  private get ball(): Phaser.GameObjects.Container { return this.view.ball!; }
+  private get cell(): number { return this.view.cell; }
+  private get grid(): SelectGrid { return SELECT[this.land ? 'land' : 'port']; }
 
   createGame(): void {
     makeSymbols(this);
     this.phase = 'select'; this.level = 1; this.pos = 0; this.painted = new Set(); this.moves = 0;
     this.undoStack = []; this.sliding = false; this.queued = -1; this.timeLeft = 0; this.timeMax = 1; this.cleared = 0; this.gen++;
-    this.paintRects = new Map(); this.ui = []; this.selectUi = []; this.page = 0; this.focusRing = undefined;
+    this.selectUi = []; this.page = 0; this.focusRing = undefined; this.faces = [];
+    this.land = isLandscape();
+    const { width: W, height: H } = this.scale;
 
-    this.add.rectangle(0, 0, 720, 1280, 0x17122b).setOrigin(0).setDepth(-20);
-    this.board = this.add.container(0, 0).setDepth(5);
-    // HUD rows 2 and 3 (while a level is on): moves and par, the set's progress pips, and the
-    // bonus clock with its bar
+    this.add.rectangle(0, 0, W, H, BG).setOrigin(0).setDepth(-20);
+    this.view = new MazeView(this);
+    // HUD row 2 (and row 3 in portrait) while a level is on: moves and par, the set's progress
+    // pips, and the bonus clock with its bar (in landscape between the two on row 2)
+    this.barW = this.land ? 300 : 420;
     this.info = hudChip(this, HUD_MARGIN, HUD_ROW2_Y, { text: '' }).setVisible(false);
     this.pips = this.add.graphics().setData('chipWidth', SET_LEN * 26 + (SET_LEN - 1) * 12);
-    this.setChip = hudChip(this, 720 - HUD_MARGIN, HUD_ROW2_Y, { align: 'right', label: t('set'), items: [this.pips] }).setVisible(false);
-    this.timerBar = this.add.graphics().setData('chipWidth', BAR_W);
-    this.bonusChip = hudChip(this, 360, HUD_ROW2_Y + (HUD_ROW2_Y - HUD_ROW_Y), {
-      align: 'center', label: t('timeBonus'), text: '+0', color: '#5dff7a', minWidth: 720 - HUD_MARGIN * 2, items: [this.timerBar],
+    this.setChip = hudChip(this, W - HUD_MARGIN, HUD_ROW2_Y, { align: 'right', label: t('set'), items: [this.pips] }).setVisible(false);
+    this.timerBar = this.add.graphics().setData('chipWidth', this.barW);
+    this.bonusChip = hudChip(this, W / 2, this.land ? HUD_ROW2_Y : HUD_ROW2_Y + (HUD_ROW2_Y - HUD_ROW_Y), {
+      align: 'center', label: t('timeBonus'), text: '+0', color: '#5dff7a', minWidth: this.land ? 0 : W - HUD_MARGIN * 2, items: [this.timerBar],
     }).setVisible(false);
 
     // touch: the standard floating stick, anywhere on the screen; each flick sends the ball
@@ -94,8 +103,8 @@ export class PlayScene extends ArcadeScene {
   private showSelect(): void {
     this.phase = 'select';
     this.clearBoard();
-    this.ui.forEach((o) => o.destroy());
-    this.ui = [];
+    this.faces.forEach(({ face, zone }) => { face.root.destroy(); zone.destroy(); });
+    this.faces = [];
     for (const c of [this.info, this.setChip, this.bonusChip]) c.setVisible(false);
     this.hud.setRight('');
     const max = this.maxLevel();
@@ -110,20 +119,21 @@ export class PlayScene extends ArcadeScene {
     this.selectUi = [];
     const max = this.maxLevel();
     const stars = this.starsOf();
+    const G = this.grid, land = this.land;
+    const W = this.scale.width;
     const add = <T extends Phaser.GameObjects.GameObject>(o: T): T => { this.selectUi.push(o); return o; };
-    add(txt(this, 360, 150, t('chooseLevel'), { title: true, size: 32, color: '#ffd23f' }));
+    add(themeText(this, W / 2, land ? 118 : 148, t('chooseLevel'), { size: land ? 40 : 46, color: '#ffd23f' }));
     const total = stars.reduce((a, b) => a + (b || 0), 0);
-    add(this.add.image(300, 205, 'icon-star').setScale(0.45).setTint(0xffd23f));
-    add(txt(this, 330, 205, `${total} / ${LEVELS * 3}`, { size: 28 }).setOrigin(0, 0.5));
-    add(txt(this, 360, 1130, `${t('set')} ${this.cleared} / ${SET_LEN}`, { title: true, size: 18, color: '#ffd23f' }));
+    const starsY = land ? 172 : 212;
+    add(this.add.image(W / 2 - 60, starsY, 'icon-star').setScale(0.45).setTint(0xffd23f));
+    add(txt(this, W / 2 - 30, starsY, `${total} / ${LEVELS * 3}`, { size: 28 }).setOrigin(0, 0.5));
     for (let i = 0; i < PER_PAGE; i++) {
       const n = this.page * PER_PAGE + i + 1;
       if (n > LEVELS) break;
-      const c = i % 4, r = Math.floor(i / 4);
-      const x = 360 + (c - 1.5) * 160, y = 310 + r * 160;
+      const c = i % G.cols, r = Math.floor(i / G.cols);
       const open = n <= max;
       const col = PALETTE[(n - 1) % PALETTE.length];
-      const box = add(this.add.container(x, y));
+      const box = add(this.add.container(G.x(c), G.y(r)));
       const bg = this.add.rectangle(0, 0, 138, 138, open ? col : 0x2c2545).setStrokeStyle(5, 0x000000, 0.8);
       const shine = this.add.rectangle(0, -58, 118, 6, 0xffffff, open ? 0.35 : 0.08);
       const label = txt(this, 0, -14, String(n), { title: true, size: 30, color: open ? '#ffffff' : '#6b6488' });
@@ -138,22 +148,27 @@ export class PlayScene extends ArcadeScene {
         box.add(this.add.image(0, 40, 'icon-star').setScale(0.42).setTint(0x3a3352).setAlpha(0.5));
       }
       box.setScale(0);
-      this.tweens.add({ targets: box, scale: 1, duration: 260, delay: i * 18, ease: 'Back.easeOut' });
+      this.tweens.add({ targets: box, scale: G.k, duration: 260, delay: i * 18, ease: 'Back.easeOut' });
     }
-    this.focusRing = add(this.add.rectangle(0, 0, 156, 156).setStrokeStyle(6, 0xffffff).setDepth(10));
+    this.focusRing = add(this.add.rectangle(0, 0, 156 * G.k, 156 * G.k).setStrokeStyle(6, 0xffffff).setDepth(10));
     this.placeFocus();
     const pages = Math.ceil(LEVELS / PER_PAGE);
-    if (this.page > 0) add(new Button(this, 110, BTN_Y, '<', () => this.flip(-1), { width: 140, height: 90, color: 0x333344 }));
-    if (this.page < pages - 1) add(new Button(this, 610, BTN_Y, '>', () => this.flip(1), { width: 140, height: 90, color: 0x333344 }));
-    add(txt(this, 360, BTN_Y, `${this.page + 1} / ${pages}`, { title: true, size: 22, color: '#aab0d0' }));
-    add(txt(this, 360, 1080, t('selectHint'), { size: 24, color: '#aab0d0', wrap: 640 }));
+    // portrait: paging under the grid; landscape: a column each side of it
+    const prev: [number, number] = land ? [150, 380] : [110, 1185];
+    const next: [number, number] = land ? [1130, 380] : [610, 1185];
+    if (this.page > 0) add(new Button(this, prev[0], prev[1], '<', () => this.flip(-1), { width: 140, height: 90, color: 0x333344 }));
+    if (this.page < pages - 1) add(new Button(this, next[0], next[1], '>', () => this.flip(1), { width: 140, height: 90, color: 0x333344 }));
+    add(txt(this, land ? 1130 : 360, land ? 470 : 1185, `${this.page + 1} / ${pages}`, { title: true, size: 22, color: '#aab0d0' }));
+    add(themeText(this, land ? 150 : 360, land ? 470 : 1130, `${t('set')} ${this.cleared} / ${SET_LEN}`, { size: 26, color: '#ffd23f' }));
+    add(txt(this, land ? 150 : 360, land ? 580 : 1080, t('selectHint'), { size: land ? 20 : 24, color: '#aab0d0', wrap: land ? 230 : 640 }));
   }
 
   private placeFocus(): void {
     const i = this.focus - 1 - this.page * PER_PAGE;
     if (!this.focusRing) return;
-    const c = i % 4, r = Math.floor(i / 4);
-    this.focusRing.setPosition(360 + (c - 1.5) * 160, 310 + r * 160).setVisible(i >= 0 && i < PER_PAGE);
+    const G = this.grid;
+    const c = i % G.cols, r = Math.floor(i / G.cols);
+    this.focusRing.setPosition(G.x(c), G.y(r)).setVisible(i >= 0 && i < PER_PAGE);
     this.tweens.killTweensOf(this.focusRing);
     this.focusRing.setAlpha(1);
     this.tweens.add({ targets: this.focusRing, alpha: 0.4, duration: 500, yoyo: true, repeat: -1 });
@@ -183,74 +198,19 @@ export class PlayScene extends ArcadeScene {
 
   private clearBoard(): void {
     this.gen++;
-    if (this.ball) this.tweens.killTweensOf(this.ball);
     this.sliding = false;
     this.queued = -1;
-    this.board.removeAll(true);
-    this.paintRects.clear();
-    this.ball?.destroy();
-    this.trail?.destroy();
+    this.view.clear();
   }
 
   private buildLevel(): void {
     this.clearBoard();
-    this.lv = generate(this.level);
+    // a tall maze lies on its side in landscape when that makes its cells bigger (board.ts fitLevel)
+    const area = boardArea(this.land);
+    this.lv = fitLevel(generate(this.level), area);
     const lv = this.lv;
     this.colour = (this.level - 1) % PALETTE.length;
-    this.cell = Math.floor(Math.min(92, BOARD_W / lv.w, BOARD_H / lv.h));
-    this.ox = 360 - (lv.w * this.cell) / 2;
-    this.oy = BOARD_TOP + (BOARD_H - lv.h * this.cell) / 2;
-    const cs = this.cell;
-    const g = this.add.graphics();
-    this.board.add(g);
-    // floor + walls
-    g.fillStyle(0x000000, 0.4).fillRoundedRect(this.ox - 6, this.oy + 4, lv.w * cs + 12, lv.h * cs + 12, 14);
-    for (let y = 0; y < lv.h; y++) {
-      for (let x = 0; x < lv.w; x++) {
-        const i = y * lv.w + x, px = this.ox + x * cs, py = this.oy + y * cs;
-        if (lv.floor[i]) {
-          g.fillStyle(0x2a2346, 1).fillRect(px, py, cs, cs);
-          g.fillStyle(0x3a3260, 1).fillCircle(px + cs / 2, py + cs / 2, Math.max(3, cs * 0.07));
-        } else {
-          g.fillStyle(0x6c5fa8, 1).fillRect(px, py, cs, cs);
-          g.fillStyle(0x8f82cf, 1).fillRect(px, py, cs, cs * 0.18);
-          g.fillStyle(0x4a3f80, 1).fillRect(px, py + cs * 0.82, cs, cs * 0.18);
-          g.lineStyle(2, 0x2e2752, 1).strokeRect(px, py, cs, cs);
-        }
-      }
-    }
-    // paint overlays (hidden until painted)
-    lv.floor.forEach((f, i) => {
-      if (!f) return;
-      const { x, y } = this.cellXY(i);
-      const c = this.add.container(x, y).setVisible(false);
-      c.add([
-        this.add.rectangle(0, 0, cs - 4, cs - 4, PALETTE[this.colour]).setStrokeStyle(2, 0x000000, 0.25),
-        this.add.rectangle(0, -cs * 0.34, cs - 12, 4, 0xffffff, 0.3),
-        this.add.image(0, 0, `sym-${this.colour}`).setScale((cs / 64) * 0.42).setAlpha(0.55),
-      ]);
-      this.board.add(c);
-      this.paintRects.set(i, c);
-    });
-    this.board.setAlpha(0).setY(40);
-    this.tweens.add({ targets: this.board, alpha: 1, y: 0, duration: 320, ease: 'Cubic.easeOut' });
-
-    // ball
-    const { x, y } = this.cellXY(lv.start);
-    this.ball = this.add.container(x, y).setDepth(20);
-    const bg = this.add.graphics();
-    const r = cs * 0.36;
-    bg.fillStyle(0x000000, 0.4).fillCircle(3, 5, r);
-    bg.fillStyle(0xffffff, 1).fillCircle(0, 0, r);
-    bg.lineStyle(Math.max(4, cs * 0.08), PALETTE[this.colour], 1).strokeCircle(0, 0, r);
-    bg.lineStyle(2, 0x000000, 0.6).strokeCircle(0, 0, r + Math.max(2, cs * 0.04));
-    this.ball.add([bg, this.add.image(0, 0, `sym-${this.colour}`).setScale((cs / 64) * 0.5).setTint(PALETTE[this.colour])]);
-    this.ball.setScale(0);
-    this.tweens.add({ targets: this.ball, scale: 1, duration: 300, delay: 200, ease: 'Back.easeOut' });
-    this.trail = this.add.particles(0, 0, ensurePixel(this), {
-      follow: this.ball, lifespan: 260, frequency: 18, speed: { min: 0, max: 30 },
-      scale: { start: cs / 16, end: 0 }, alpha: { start: 0.5, end: 0 }, tint: PALETTE[this.colour], emitting: false,
-    }).setDepth(19);
+    this.view.build(lv, this.colour, area);
 
     this.pos = lv.start;
     this.painted = new Set([lv.start]);
@@ -265,16 +225,36 @@ export class PlayScene extends ArcadeScene {
     this.buildButtons();
     this.updateInfo();
     this.drawPips();
-    banner(this, 640, `${t('level')} ${this.level}`, '#ffd23f', 40);
+    banner(this, this.scale.height / 2, `${t('level')} ${this.level}`, '#ffd23f', 40);
+    if (!this.keyHelpDone) {
+      this.keyHelpDone = true;
+      // the keyboard controls (desktop), once per run: under the maze in portrait, beside it in landscape
+      showKeyHelp(this, this.land ? { x: 1180, maxW: 190, bottom: 40 } : { bottom: 160 });
+    }
   }
 
+  /**
+   * UNDO, RESTART and LEVELS: house-icon faces (a curved arrow, a reset, the map) in a row under
+   * the maze in portrait and a column right of it in landscape. Touch, mouse and keys (Z, R, L).
+   */
   private buildButtons(): void {
-    this.ui.forEach((o) => o.destroy());
-    this.ui = [
-      new Button(this, 130, BTN_Y, t('undo'), () => this.undo(), { width: 220, height: 92, size: 22, color: 0x2f6fd0 }),
-      new Button(this, 360, BTN_Y, t('restart'), () => this.restartLevel(), { width: 210, height: 92, size: 22, color: 0xd98a1a }),
-      new Button(this, 590, BTN_Y, t('levels'), () => this.toSelect(), { width: 220, height: 92, size: 22, color: 0x333344 }),
+    this.faces.forEach(({ face, zone }) => { face.root.destroy(); zone.destroy(); });
+    this.faces = [];
+    const defs: Array<[TouchIcon, number, () => void]> = [
+      ['undo', 0x2f6fd0, () => this.undo()],
+      ['recover', 0xd98a1a, () => this.restartLevel()],
+      ['map', 0x55508a, () => this.toSelect()],
     ];
+    defs.forEach(([icon, color, act], k) => {
+      const x = this.land ? 1180 : 360 + (k - 1) * 150, y = this.land ? 250 + k * 130 : 1185;
+      const r = this.land ? 50 : 56;
+      const face = new TouchFace(this, x, y, { icon, color, radius: r, depth: 40 });
+      const zone = this.add.zone(x, y, r * 2 + 16, r * 2 + 16).setInteractive({ useHandCursor: true }).setDepth(41);
+      zone.on('pointerdown', () => face.setHeld(true));
+      zone.on('pointerout', () => face.setHeld(false));
+      zone.on('pointerup', () => { face.setHeld(false); act(); });
+      this.faces.push({ face, zone });
+    });
   }
 
   /** Back to the level select from a level (the run and its score carry on). */
@@ -295,10 +275,7 @@ export class PlayScene extends ArcadeScene {
     }
   }
 
-  private cellXY(i: number): { x: number; y: number } {
-    const w = this.lv.w;
-    return { x: this.ox + (i % w) * this.cell + this.cell / 2, y: this.oy + Math.floor(i / w) * this.cell + this.cell / 2 };
-  }
+  private cellXY(i: number): { x: number; y: number } { return this.view.cellXY(i); }
 
   private updateInfo(): void {
     this.hud.setLevel(this.level);
@@ -315,7 +292,8 @@ export class PlayScene extends ArcadeScene {
     if (this.phase === 'select') {
       const max = this.maxLevel();
       if (dir !== undefined) {
-        const step = [1, -1, 4, -4][dir];
+        const cols = this.grid.cols;
+        const step = [1, -1, cols, -cols][dir];
         const nf = Phaser.Math.Clamp(this.focus + step, 1, max);
         if (nf === this.focus) return;
         this.focus = nf;
@@ -349,7 +327,7 @@ export class PlayScene extends ArcadeScene {
     this.moves++;
     this.updateInfo();
     this.sliding = true;
-    this.trail.start();
+    this.view.trail?.start();
     const to = this.cellXY(s.end);
     const [dx, dy] = DIRS[d];
     this.ball.setScale(dx ? 1.15 : 0.88, dy ? 1.15 : 0.88);
@@ -372,7 +350,7 @@ export class PlayScene extends ArcadeScene {
         s.path.forEach((c) => this.paint(c));
         this.pos = s.end;
         this.sliding = false;
-        this.trail.stop();
+        this.view.trail?.stop();
         this.ball.setScale(dx ? 0.8 : 1.2, dy ? 0.8 : 1.2);
         this.tweens.add({ targets: this.ball, scaleX: 1, scaleY: 1, duration: 120, ease: 'Back.easeOut' });
         this.cameras.main.shake(70, 0.003);
@@ -387,10 +365,8 @@ export class PlayScene extends ArcadeScene {
   private paint(i: number): void {
     if (this.painted.has(i)) return;
     this.painted.add(i);
-    const r = this.paintRects.get(i);
-    if (!r) return;
-    r.setVisible(true).setScale(0.3);
-    this.tweens.add({ targets: r, scale: 1, duration: 160, ease: 'Back.easeOut' });
+    if (!this.paintRects.has(i)) return;
+    this.view.paintTile(i);
     const frac = this.painted.size / this.lv.floorCount;
     this.sfx('paint', { volume: 0.3, exact: true, rate: 0.85 + frac * 0.7 });
   }
@@ -402,7 +378,7 @@ export class PlayScene extends ArcadeScene {
     this.pos = s.pos;
     this.moves = s.moves;
     this.painted = new Set(s.painted);
-    this.paintRects.forEach((r, i) => r.setVisible(this.painted.has(i)).setScale(1));
+    this.view.showPainted(this.painted);
     const { x, y } = this.cellXY(this.pos);
     this.tweens.add({ targets: this.ball, x, y, duration: 120, ease: 'Cubic.easeOut' });
     this.sfx('undo', { volume: 0.5 });
@@ -416,7 +392,7 @@ export class PlayScene extends ArcadeScene {
     this.pos = first.pos;
     this.moves = 0;
     this.painted = new Set(first.painted);
-    this.paintRects.forEach((r, i) => r.setVisible(this.painted.has(i)).setScale(1));
+    this.view.showPainted(this.painted);
     const { x, y } = this.cellXY(this.pos);
     this.ball.setPosition(x, y).setScale(0.3);
     this.tweens.add({ targets: this.ball, scale: 1, duration: 220, ease: 'Back.easeOut' });
@@ -443,16 +419,13 @@ export class PlayScene extends ArcadeScene {
     this.sfx('clear', { volume: 0.6, exact: true });
     softFlash(this, 0xffffff, 100, 0.25);
     shake(this, 0.008, 200);
-    this.paintRects.forEach((r, i) => {
-      const { x, y } = this.cellXY(i);
-      const d = Phaser.Math.Distance.Between(x, y, this.ball.x, this.ball.y);
-      this.tweens.add({ targets: r, scale: 1.18, duration: 120, delay: d * 0.6, yoyo: true });
-    });
+    this.view.wave();
     burst(this, this.ball.x, this.ball.y, [PALETTE[this.colour], 0xffffff, 0xffd23f], 50, 520);
 
-    const panel = this.add.container(360, 640).setDepth(60);
-    panel.add(this.add.rectangle(0, 0, 600, 380, 0x0e0d12, 0.88).setStrokeStyle(6, PALETTE[this.colour]));
-    panel.add(txt(this, 0, -110, t('levelClear'), { title: true, size: 32, color: '#5dff7a' }));
+    // the clear card: the theme's card (theme.ts cards) in the middle of the screen
+    const panel = this.add.container(this.scale.width / 2, this.scale.height / 2).setDepth(60);
+    panel.add(themeCard(this, 0, 0, 600, 380));
+    panel.add(themeText(this, 0, -112, t('levelClear'), { size: 44, color: '#7dff8a' }));
     for (let s = 0; s < 3; s++) {
       const st = this.add.image((s - 1) * 110, -10, 'icon-star').setScale(0).setTint(s < stars ? 0xffd23f : 0x3a3352);
       panel.add(st);
@@ -487,8 +460,9 @@ export class PlayScene extends ArcadeScene {
     const f = this.timeLeft / this.timeMax;
     const g = this.timerBar;
     g.clear();
-    g.fillStyle(0x000000, 0.35).fillRoundedRect(-BAR_W / 2, -11, BAR_W, 22, 11);
-    if (f > 0) g.fillStyle(f < 0.35 ? COLORS.yellow : COLORS.green, 1).fillRoundedRect(-BAR_W / 2 + 2, -9, Math.max(18, (BAR_W - 4) * f), 18, 9);
+    const bw = this.barW;
+    g.fillStyle(0x000000, 0.35).fillRoundedRect(-bw / 2, -11, bw, 22, 11);
+    if (f > 0) g.fillStyle(f < 0.35 ? COLORS.yellow : COLORS.green, 1).fillRoundedRect(-bw / 2 + 2, -9, Math.max(18, (bw - 4) * f), 18, 9);
     this.bonusChip.setText(`+${Math.ceil(this.timeLeft) * BONUS_PER_SEC}`).setTextColor(f > 0 ? '#5dff7a' : '#8a84a8');
   }
 }

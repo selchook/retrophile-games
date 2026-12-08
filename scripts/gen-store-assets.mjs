@@ -1245,6 +1245,24 @@ const CARD = {
   // Simon Says' cards show a long round being answered instead of round 1: the stage lets the game
   // play a round-7 sequence through its own playSequence, then presses three right notes through its
   // own input, lights the fourth pad and holds that moment (the answer ring part drained).
+  'paint-roll': {
+    // the run opens on the level select: stage a set in progress, level 13 (red paint) half painted, the ball mid-roll
+    stage: `async () => {
+      const p = window.__ayvago.game.scene.getScene('Play');
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const until = async (f) => { for (let i = 0; i < 200 && !f(); i++) await wait(50); };
+      await until(() => p.phase === 'select');
+      p.startLevel(13);
+      p.cleared = 2; p.setScore(1460); p.drawPips();
+      await wait(700);
+      const walk = p.lv.walk, n = Math.max(2, Math.floor(walk.length * 0.55));
+      for (let k = 0; k < n; k++) { p.move(walk[k]); await until(() => !p.sliding); await wait(80); }
+      p.timeLeft = p.timeMax * 0.62;
+      p.move(walk[n]);
+      await wait(110);
+      p.tweens.pauseAll();
+    }`,
+  },
   'simon-says': {
     stage: `async () => {
       const p = window.__ayvago.game.scene.getScene('Play');

@@ -1116,9 +1116,11 @@ export const ARCADE_GAMES: SeedGame[] = [
     category: 'puzzle',
     categories: ['puzzle', 'casual'],
     tags: ['paint', 'roll', 'retro'],
-    orientation: 'portrait',
+    orientation: 'any',
     input: ['touch', 'keyboard', 'mouse'],
+    version: '1.1.0',
     addedAt: '2026-11-04',
+    portraitCards: true,
   }),
   arcadeGame({
     slug: 'penalty-kick',

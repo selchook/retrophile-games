@@ -1,23 +1,20 @@
 import Phaser from 'phaser';
-import { ArcadeScene, Button, burst, shake, flash, popup, txt, t, getLang, upper, hudText } from '@core';
+import { ArcadeScene, Button, burst, shake, flash, popup, txt, t, getLang, upper, hudText, showKeyHelp } from '@core';
 import { makeArt, tileKey, INK, type Kind } from './art';
+import { COLS, ROWS, geo, drawBackdrop, drawBoard, tileView, paintTile, nextView, drawNextRing, type Geo } from './board';
 import {
   dictFor, findWords, fold, lengthMultiplier, LetterBag, valueOf, MIN_WORD, RARE,
   type Dict, type Found, type Lang,
 } from './letters';
 
-// ---------------------------------------------------------------- layout (720x1280)
-const W = 720;
-const COLS = 7;
-const ROWS = 9;
-const CELL = 92;
+// ---------------------------------------------------------------- layout
+// Set from board.ts's geo() when a round starts: portrait 720x1280 (the board under the HUD, the
+// word bubble and the buttons below it) or landscape 1280x720 (the board in the middle at 2/3 size,
+// the word bubble on the left, the buttons on the right).
+let G: Geo;
+let W = 720, CELL = 92, BX = 38, BY = 186, BOARD_H = ROWS * CELL, LANE_Y = BY - 46, PREVIEW_X = 360, PREVIEW_Y = BY + BOARD_H + 62;
+/** The tile inside its box, before the layout's scale. */
 const TILE = 86;
-const BX = (W - COLS * CELL) / 2;
-const BY = 186;
-const BOARD_H = ROWS * CELL;
-const LANE_Y = BY - 46;
-const PREVIEW_Y = BY + BOARD_H + 62;
-const BTN_Y = 1186;
 const LEVEL_BAR_W = 110;   // level progress, in the HUD's level chip after the badge
 
 const ACCENT = 0xff8a3d;
@@ -27,7 +24,7 @@ const GOLD = 0xffd23f;
 const HINT_TINT = 0x7df9ff;
 
 // ---------------------------------------------------------------- tuning
-const START_ROWS = 3;
+export const START_ROWS = 3;
 const START_SHUFFLES = 2;
 const START_HINTS = 2;
 const MAX_HELP = 5;
@@ -36,15 +33,15 @@ const COMBO_WINDOW = 6;
 /** Words this long earn a hint. */
 const LONG_WORD = 5;
 /** Fewer tiles than this on the board and the rain comes faster. */
-const SPARSE = 16;
+export const SPARSE = 16;
 /** Seconds between drops. */
-const dropInterval = (level: number): number => Math.max(0.75, 2.8 * Math.pow(0.87, level - 1));
+export const dropInterval = (level: number): number => Math.max(0.75, 2.8 * Math.pow(0.87, level - 1));
 /** Words to clear a level. */
-const wordsToNext = (level: number): number => 4 + level;
+export const wordsToNext = (level: number): number => 4 + level;
 /** Seconds a cracked tile lasts before it hardens into stone. */
-const crackLife = (level: number): number => Math.max(10, 20 - (level - 1));
+export const crackLife = (level: number): number => Math.max(10, 20 - (level - 1));
 /** Odds that a new tile is special. */
-function specialOdds(level: number): { gold: number; bomb: number; cracked: number } {
+export function specialOdds(level: number): { gold: number; bomb: number; cracked: number } {
   return {
     gold: Math.min(0.09, 0.03 + 0.006 * (level - 1)),
     bomb: level < 2 ? 0.012 : Math.min(0.07, 0.02 + 0.007 * (level - 2)),
@@ -161,7 +158,9 @@ export class PlayScene extends ArcadeScene {
     this.glows = [];
 
     makeArt(this);
-    this.drawBackdrop();
+    G = geo(this);
+    ({ W, CELL, BX, BY, BOARD_H, LANE_Y, PREVIEW_X, PREVIEW_Y } = G);
+    drawBackdrop(this, this.lang);
     this.buildBoardUi();
     this.buildButtons();
     this.hud.setLevel(1);
@@ -176,66 +175,20 @@ export class PlayScene extends ArcadeScene {
     this.fillStartBoard();
     this.pickNext(true);
     this.showPreview();
+    // desktop keys along the bottom of the left-hand space, clear of the board
+    showKeyHelp(this, G.land ? { x: PREVIEW_X, maxW: G.PREVIEW_W, bottom: 24 } : {});
   }
 
   // ---------------------------------------------------------------- scene art
 
-  private drawBackdrop(): void {
-    const H = this.scale.height;
-    const g = this.add.graphics().setDepth(-10);
-    g.fillGradientStyle(0x173a5e, 0x173a5e, 0x40235f, 0x40235f, 1).fillRect(0, 0, W, H);
-    // slow floating lights
-    for (let i = 0; i < 12; i++) {
-      const d = this.add.image(Math.random() * W, Math.random() * H, 'lr-dot').setDepth(-9)
-        .setScale(1 + Math.random() * 2.5).setAlpha(0.12 + Math.random() * 0.2)
-        .setTint(Phaser.Utils.Array.GetRandom([0xffffff, 0xffd6a5, 0xa0c4ff, 0xc3a6ff]));
-      this.tweens.add({ targets: d, y: d.y - 60 - Math.random() * 80, x: d.x + (Math.random() - 0.5) * 60, duration: 7000 + Math.random() * 6000, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    }
-    // faint letters drifting down like distant rain
-    const abc = this.lang === 'tr' ? 'ABCÇDEFGĞHIİKLMNOÖPRSŞTUÜVYZ' : 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-    for (let i = 0; i < 10; i++) {
-      const size = 50 + Math.random() * 70;
-      const glyph = txt(this, 30 + Math.random() * (W - 60), -100, abc[Math.floor(Math.random() * abc.length)], {
-        title: true, size: Math.round(size), color: '#ffffff', strokeThickness: 0, shadow: false,
-      }).setDepth(-9).setAlpha(0.05 + Math.random() * 0.04);
-      const duration = 22000 + Math.random() * 16000;
-      const tw = this.tweens.add({ targets: glyph, y: H + 100, angle: (Math.random() - 0.5) * 40, duration, repeat: -1 });
-      tw.seek(Math.random() * duration);
-    }
-  }
-
   private buildBoardUi(): void {
-    // glass panel with an empty slot for every cell (baked once: a live Graphics redraws every frame)
-    const PW = COLS * CELL + 28, PH = BOARD_H + 32;
-    if (!this.textures.exists('lr-board')) {
-      const g = this.make.graphics({ x: 0, y: 0 }, false);
-      g.fillStyle(0x000000, 0.18).fillRoundedRect(0, 4, PW, PH - 4, 30);
-      g.fillStyle(0x0b1020, 0.34).fillRoundedRect(0, 0, PW, PH - 4, 30);
-      g.lineStyle(2, 0xffffff, 0.12).strokeRoundedRect(1, 1, PW - 2, PH - 6, 30);
-      for (let c = 0; c < COLS; c++) {
-        for (let r = 0; r < ROWS; r++) {
-          g.fillStyle(0xffffff, 0.05).fillRoundedRect(14 + c * CELL + (CELL - TILE) / 2 + 2, 14 + r * CELL + (CELL - TILE) / 2 + 2, TILE - 4, TILE - 8, 18);
-        }
-      }
-      g.generateTexture('lr-board', PW, PH);
-      g.destroy();
-    }
-    this.add.image(BX - 14, BY - 14, 'lr-board').setOrigin(0).setDepth(0);
-    // danger glow behind each column
-    for (let c = 0; c < COLS; c++) {
-      this.glows.push(this.add.image(cellX(c), BY - 8, 'lr-colglow').setOrigin(0.5, 0).setDisplaySize(CELL - 2, BOARD_H * 0.75)
-        .setTint(BAD).setAlpha(0).setDepth(1).setBlendMode(Phaser.BlendModes.ADD));
-    }
+    // the glass board and the column glows (board.ts)
+    this.glows = drawBoard(this, G);
     this.lineG = this.add.graphics().setDepth(7);
 
     // the next tile waits above its column
-    this.nextRing = this.add.graphics();
-    const chev = this.add.image(0, 38, 'lr-chevron').setDisplaySize(24, 14).setAlpha(0.8);
-    this.nextBg = this.add.image(0, 0, 'lr-t-normal').setDisplaySize(56, 56);
-    this.nextLabel = txt(this, 0, -2, '', { title: true, size: 32, color: INK.normal, strokeThickness: 0, shadow: false });
-    this.nextAlert = txt(this, 0, 0, t('lookOut'), { title: true, size: 26, color: '#ff8fa3' }).setVisible(false);
-    this.nextBox = this.add.container(cellX(3), LANE_Y, [this.nextRing, chev, this.nextBg, this.nextLabel, this.nextAlert]).setDepth(8);
-    this.tweens.add({ targets: chev, y: 42, duration: 500, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    const nv = nextView(this, G);
+    this.nextBox = nv.box; this.nextRing = nv.ring; this.nextBg = nv.bg; this.nextLabel = nv.label; this.nextAlert = nv.alert;
 
     // level progress in the HUD's level chip, after the badge: a bar and the words found / needed
     this.levelBar = this.add.graphics().setData('chipWidth', LEVEL_BAR_W);
@@ -246,22 +199,22 @@ export class PlayScene extends ArcadeScene {
     this.previewG = this.add.graphics();
     this.previewText = txt(this, 0, 0, '', { title: true, size: 44, color: '#ffffff' });
     this.previewPts = txt(this, 0, 0, '', { title: true, size: 22, color: '#ffffff', strokeThickness: 0 });
-    this.previewHelp = txt(this, 0, 0, t('dragHint'), { size: 24, color: '#dfe6ff', wrap: W - 80 }).setAlpha(0.75);
-    this.preview = this.add.container(W / 2, PREVIEW_Y, [this.previewG, this.previewText, this.previewPts, this.previewHelp]).setDepth(10);
-    this.preview.setSize(560, 84).setInteractive({ useHandCursor: true });
+    this.previewHelp = txt(this, 0, 0, t('dragHint'), { size: 24, color: '#dfe6ff', wrap: G.PREVIEW_W }).setAlpha(0.75);
+    this.preview = this.add.container(PREVIEW_X, PREVIEW_Y, [this.previewG, this.previewText, this.previewPts, this.previewHelp]).setDepth(10);
+    this.preview.setSize(Math.min(560, G.PREVIEW_W), 84).setInteractive({ useHandCursor: true });
     this.preview.on('pointerup', () => {
       if (!this.dragging && this.chain.length) this.submit();
     });
   }
 
-  private roundButton(x: number, icon: string, color: number, onClick: () => void): [Phaser.GameObjects.Container, Phaser.GameObjects.Text] {
+  private roundButton({ x, y }: { x: number; y: number }, icon: string, color: number, onClick: () => void): [Phaser.GameObjects.Container, Phaser.GameObjects.Text] {
     const shadow = this.add.image(0, 6, 'lr-disc').setDisplaySize(100, 100).setTint(0x000000).setAlpha(0.25);
     const face = this.add.image(0, 0, 'lr-disc').setDisplaySize(96, 96).setTint(color);
     const sheen = this.add.image(0, -14, 'lr-disc').setDisplaySize(70, 40).setAlpha(0.18);
     const img = this.add.image(0, 0, icon).setDisplaySize(54, 54);
     const badgeBg = this.add.circle(34, -34, 21, BAD).setStrokeStyle(3, 0xffffff);
     const badge = txt(this, 34, -35, '', { title: true, size: 22, color: '#ffffff', strokeThickness: 0 });
-    const c = this.add.container(x, BTN_Y, [shadow, face, sheen, img, badgeBg, badge]).setDepth(10).setSize(104, 104).setInteractive({ useHandCursor: true });
+    const c = this.add.container(x, y, [shadow, face, sheen, img, badgeBg, badge]).setDepth(10).setSize(104, 104).setInteractive({ useHandCursor: true });
     c.on('pointerdown', () => this.tweens.add({ targets: c, scale: 0.92, duration: 70 }));
     c.on('pointerout', () => this.tweens.add({ targets: c, scale: 1, duration: 120 }));
     c.on('pointerup', () => {
@@ -272,9 +225,9 @@ export class PlayScene extends ArcadeScene {
   }
 
   private buildButtons(): void {
-    [this.shuffleBtn, this.shuffleBadge] = this.roundButton(96, 'lr-shuffle', 0x4361ee, () => this.useShuffle());
-    [this.hintBtn, this.hintBadge] = this.roundButton(W - 96, 'lr-bulb', 0xf4a261, () => this.useHint());
-    this.sendBtn = new Button(this, W / 2, BTN_Y, t('send'), () => this.submit(), { width: 300, height: 96, color: 0x2fbf71, size: 36 });
+    [this.shuffleBtn, this.shuffleBadge] = this.roundButton(G.SHUFFLE, 'lr-shuffle', 0x4361ee, () => this.useShuffle());
+    [this.hintBtn, this.hintBadge] = this.roundButton(G.HINT, 'lr-bulb', 0xf4a261, () => this.useHint());
+    this.sendBtn = new Button(this, G.SEND.x, G.SEND.y, t('send'), () => this.submit(), { width: G.SEND.w, height: 96, color: 0x2fbf71, size: 36 });
     this.sendBtn.setDepth(10);
     this.refreshButtons();
   }
@@ -330,14 +283,7 @@ export class PlayScene extends ArcadeScene {
   }
 
   private makeTile(ch: string, kind: Kind, c: number, r: number): Tile {
-    const shadow = this.add.image(0, 7, 'lr-shadow').setDisplaySize(TILE * 1.24, TILE * 1.24).setAlpha(0.6);
-    const ring = this.add.image(0, -2, 'lr-ring').setDisplaySize(TILE * 1.24, TILE * 1.24).setVisible(false);
-    const bg = this.add.image(0, 0, tileKey(kind)).setDisplaySize(TILE, TILE);
-    const label = txt(this, 0, -5, ch, { title: true, size: 48, color: INK[kind], strokeThickness: 0, shadow: false });
-    const val = txt(this, TILE / 2 - 15, TILE / 2 - 20, '', { size: 18, color: INK[kind], strokeThickness: 0, shadow: false });
-    val.setFontStyle('bold');
-    const timer = this.add.graphics();
-    const box = this.add.container(cellX(c), cellY(r), [shadow, ring, bg, label, val, timer]).setDepth(5);
+    const { box, bg, ring, label, val, timer } = tileView(this, G, ch, kind, cellX(c), cellY(r));
     const life = kind === 'cracked' ? crackLife(this.level) : 0;
     const tile: Tile = { ch, kind, c, r, box, bg, ring, label, val, timer, life, lifeMax: life, sel: false, hinted: false, dead: false };
     this.refreshTile(tile);
@@ -345,14 +291,7 @@ export class PlayScene extends ArcadeScene {
   }
 
   private refreshTile(tl: Tile): void {
-    const stone = tl.kind === 'stone';
-    tl.bg.setTexture(tileKey(tl.kind, tl.sel));
-    const ink = tl.sel && (tl.kind === 'normal' || tl.kind === 'cracked') ? INK.sel : INK[tl.kind];
-    tl.label.setText(stone ? '' : tl.ch).setColor(ink);
-    tl.val.setText(stone ? '' : String(valueOf(this.lang, tl.ch))).setColor(ink).setAlpha(0.75);
-    tl.ring.setVisible(tl.sel || tl.hinted).setTint(tl.sel ? 0xffd08a : HINT_TINT);
-    if (!tl.sel && !tl.hinted) tl.ring.setAlpha(1);
-    if (tl.kind !== 'cracked') tl.timer.clear();
+    paintTile(tl, this.lang, tl.ch, tl.kind, tl.sel, tl.hinted);
   }
 
   private settleScale(tl: Tile): void {
@@ -408,7 +347,7 @@ export class PlayScene extends ArcadeScene {
       targets: tl.box, scaleY: 0.84, scaleX: 1.12, y: tl.box.y + 4, duration: 70, yoyo: true, ease: 'Quad.easeOut',
       onComplete: () => this.settleScale(tl),
     });
-    burst(this, tl.box.x, tl.box.y + TILE / 2 - 6, [0xffffff, 0xdfe6ff], 4, 70);
+    burst(this, tl.box.x, tl.box.y + G.TILE / 2 - 6, [0xffffff, 0xdfe6ff], 4, 70);
   }
 
   /** A one-time caption the first time a special tile shows up. */
@@ -417,7 +356,7 @@ export class PlayScene extends ArcadeScene {
     this.seen.add(tl.kind);
     const key = { gold: 'introGold', bomb: 'introBomb', cracked: 'introCracked', stone: 'introStone' }[tl.kind];
     const y = Math.max(BY + 50, tl.box.y - 86);
-    const label = txt(this, W / 2, y, t(key), { size: 26, color: '#ffffff', strokeThickness: 0, wrap: W - 120 });
+    const label = txt(this, W / 2, y, t(key), { size: 26, color: '#ffffff', strokeThickness: 0, wrap: Math.min(W - 120, 600) });
     const w = label.width + 40, h = label.height + 22;
     const g = this.add.graphics();
     g.fillStyle(0x0b1020, 0.88).fillRoundedRect(-w / 2, -h / 2, w, h, h / 2);
@@ -516,8 +455,8 @@ export class PlayScene extends ArcadeScene {
     tl.box.setPosition(cellX(col), LANE_Y).setDepth(9);
     tl.bg.setTint(0xff9aa8);
     this.nextBox.setVisible(false);
-    this.tweens.add({ targets: tl.box, y: BY - 6, angle: 14, duration: 180, ease: 'Quad.easeIn', onComplete: () => {
-      this.tweens.add({ targets: tl.box, y: BY - 30, angle: -10, duration: 160, yoyo: true, ease: 'Sine.easeOut' });
+    this.tweens.add({ targets: tl.box, y: BY - 6 * G.K, angle: 14, duration: 180, ease: 'Quad.easeIn', onComplete: () => {
+      this.tweens.add({ targets: tl.box, y: BY - 30 * G.K, angle: -10, duration: 160, yoyo: true, ease: 'Sine.easeOut' });
     } });
     this.sfx('over');
     shake(this, 0.018, 450);
@@ -725,7 +664,7 @@ export class PlayScene extends ArcadeScene {
   }
 
   private nudgePreview(): void {
-    this.tweens.add({ targets: this.preview, x: W / 2 + 10, duration: 40, yoyo: true, repeat: 2, onComplete: () => this.preview.setX(W / 2) });
+    this.tweens.add({ targets: this.preview, x: PREVIEW_X + 10, duration: 40, yoyo: true, repeat: 2, onComplete: () => this.preview.setX(PREVIEW_X) });
   }
 
   /** Keeps a finished word in the bubble a moment, unless a new word is started. */
@@ -759,10 +698,10 @@ export class PlayScene extends ArcadeScene {
     this.clearChain();
     this.holdPreview(word, BAD);
     this.sfx('wrong', { volume: 0.7 });
-    popup(this, W / 2, PREVIEW_Y - 70, msg, '#ffb3c1', 26);
+    popup(this, PREVIEW_X, PREVIEW_Y - 70, msg, '#ffb3c1', 26);
     this.tweens.killTweensOf(this.preview);
-    this.preview.setX(W / 2);
-    this.tweens.add({ targets: this.preview, x: W / 2 + 14, duration: 45, yoyo: true, repeat: 3, onComplete: () => this.preview.setX(W / 2) });
+    this.preview.setX(PREVIEW_X);
+    this.tweens.add({ targets: this.preview, x: PREVIEW_X + 14, duration: 45, yoyo: true, repeat: 3, onComplete: () => this.preview.setX(PREVIEW_X) });
   }
 
   private goodWord(word: string, tiles: Tile[]): void {
@@ -994,7 +933,7 @@ export class PlayScene extends ArcadeScene {
     const found = findWords(this.letterGrid(), this.dict);
     if (!found.length) {
       this.sfx('deny');
-      popup(this, W / 2, PREVIEW_Y - 70, t('noWords'), '#ffd23f', 28);
+      popup(this, PREVIEW_X, PREVIEW_Y - 70, t('noWords'), '#ffd23f', 28);
       this.tweens.add({ targets: this.shuffleBtn, scale: 1.2, duration: 140, yoyo: true, repeat: 1 });
       return;
     }
@@ -1105,14 +1044,7 @@ export class PlayScene extends ArcadeScene {
     this.dropT += dt;
     const f = Phaser.Math.Clamp(this.dropT / interval, 0, 1);
     const full = this.cols[this.next.col].length >= ROWS;
-    const g = this.nextRing.clear();
-    g.lineStyle(5, 0x000000, 0.3).strokeCircle(0, 0, 38);
-    if (f > 0) {
-      g.lineStyle(5, full ? BAD : 0xffffff, full ? 1 : 0.8);
-      g.beginPath();
-      g.arc(0, 0, 38, -Math.PI / 2, -Math.PI / 2 + f * Math.PI * 2, false);
-      g.strokePath();
-    }
+    drawNextRing(this.nextRing, f, full);
     if (full) {
       this.nextBg.setTint(Math.sin(time * 0.02) > 0 ? 0xff8095 : 0xffffff);
       this.nextAlert.setScale(1 + 0.08 * Math.sin(time * 0.015));

@@ -1,7 +1,8 @@
 import { launch, loadAudio, type GameMeta } from '@core';
 import meta from './game.json';
 import { PlayScene } from './PlayScene';
-import { menuRain } from './art';
+import { attractRain } from './demo';
+import { RAIN_THEME } from './theme';
 
 launch({
   meta: meta as GameMeta,
@@ -28,7 +29,19 @@ launch({
     loadAudio(l, 'warn', G + 'simple-bleeps/sfx-sounds-blip10');
     loadAudio(l, 'over', G + 'negative-sounds/sfx-sounds-negative1');
   },
-  menuDecor: menuRain,
+  // the live backdrop: a bot spells real words from the word list on the real board (demo.ts)
+  menuDecor: attractRain,
+  // letter tiles in a rainy night: tile buttons with beaded drops, a raindrop string, the glass how-to card (theme.ts)
+  menuTheme: RAIN_THEME,
+  // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
+  keyHelp: [
+    { keys: ['A B C'], label: 'kh_type' },
+    { keys: ['Enter'], label: 'kh_send' },
+    { keys: ['Backspace'], label: 'kh_back' },
+    { keys: ['Space'], label: 'kh_shuffle' },
+    { keys: ['1'], label: 'kh_hint' },
+    { keys: ['Esc'], label: 'kh_pause' },
+  ],
   scenes: [PlayScene],
   strings: {
     tr: {
@@ -39,6 +52,7 @@ launch({
       introGold: 'ALTIN: kelime puanı ×2', introBomb: 'BOMBA: çevresini temizler',
       introCracked: 'ÇATLAK: çabuk kullan, yoksa taşa döner', introStone: 'TAŞ: yanında kelime kur',
       levelWords: '{n}/{m}',
+      kh_type: 'Harfleri yaz', kh_send: 'Gönder', kh_back: 'Harf sil', kh_shuffle: 'Karıştır', kh_hint: 'İpucu',
     },
     en: {
       send: 'SEND', boardFull: 'BOARD FULL!', dragHint: 'Drag across the letters or tap them one by one',
@@ -48,6 +62,7 @@ launch({
       introGold: 'GOLD: double word score', introBomb: 'BOMB: clears its neighbours',
       introCracked: 'CRACKED: use it soon or it turns to stone', introStone: 'STONE: spell a word next to it',
       levelWords: '{n}/{m}',
+      kh_type: 'Type the letters', kh_send: 'Send', kh_back: 'Delete a letter', kh_shuffle: 'Shuffle', kh_hint: 'Hint',
     },
   },
 });

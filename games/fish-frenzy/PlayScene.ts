@@ -1,41 +1,8 @@
 import Phaser from 'phaser';
-import { ArcadeScene, Controls, burst, shake, popup, txt, t, rng, hudChip, HUD_ROW2_Y } from '@core';
+import { ArcadeScene, Controls, burst, shake, txt, t, rng, hudChip, showKeyHelp, HUD_ROW2_Y } from '@core';
+import { Reef, buildSea, targetFor, PLAYER_W, SEA_TOP, SEA_BOTTOM, START_SIZE, MAX_LIVES, TOP_LEVEL, type Fish } from './reef';
 
 const GROW_W = 260;   // growth bar in the HUD
-
-/** Swimming species: texture key, fish tile number and the fish's visible width inside the 64px tile. */
-export const SPECIES = [
-  { key: 'ff-fish-green', tile: 73, w: 58 },
-  { key: 'ff-fish-pink', tile: 75, w: 44 },
-  { key: 'ff-fish-blue', tile: 77, w: 62 },
-  { key: 'ff-fish-red', tile: 79, w: 60 },
-];
-const PLAYER_W = 58;
-const PUFFER_W = 58;
-const SHARK_W = 236;
-
-const SEA_TOP = 70;
-const SEA_BOTTOM = 640;
-const START_SIZE = 56;
-const MAX_LIVES = 3;
-const TOP_LEVEL = 10;  // the reef stops getting meaner here
-
-type Kind = 'fish' | 'puffer' | 'shark';
-interface Fish {
-  img: Phaser.GameObjects.Image;
-  kind: Kind;
-  size: number;        // body length in px (what is compared with the player)
-  baseW: number;       // visible width of the texture at scale 1
-  vx: number;
-  vy: number;
-  t: number;
-  puffed: boolean;
-  chase: number;       // seconds of chasing left (sharks)
-  dead: boolean;
-  glow?: Phaser.GameObjects.Ellipse;
-  threat?: boolean;    // has glowed red at the player (a meal once the player outgrows it)
-}
-
 
 /** Screen flash that never fully covers the view (the core camera flash starts opaque). */
 function softFlash(scene: Phaser.Scene, color: number, ms = 120): void {
@@ -47,7 +14,7 @@ function softFlash(scene: Phaser.Scene, color: number, ms = 120): void {
 export class PlayScene extends ArcadeScene {
   private controls!: Controls;
   private player!: Phaser.GameObjects.Image;
-  private fish: Fish[] = [];
+  private reef!: Reef;
   private barFill!: Phaser.GameObjects.Graphics;
   private bubbles!: Phaser.GameObjects.Particles.ParticleEmitter;
   private size = START_SIZE;
@@ -65,12 +32,13 @@ export class PlayScene extends ArcadeScene {
 
   createGame(): void {
     const { width, height } = this.scale;
-    this.fish = [];
     this.size = START_SIZE; this.level = 1; this.lives = MAX_LIVES; this.vx = 0; this.vy = 0;
     this.invuln = 0; this.spawnCd = 0.5; this.sharkCd = 0; this.eatenCount = 0; this.transition = false; this.biggerAt = -99;
-    this.target = this.targetFor(1);
+    this.target = targetFor(1);
 
-    this.buildSea(width, height);
+    // the reef's scenery and fish (reef.ts, shared with the menu's attract-mode demo)
+    this.bubbles = buildSea(this);
+    this.reef = new Reef(this, { sfxAt: (k, x, o) => this.sfxAt(k, x, o), live: () => !this.isOver });
 
     this.player = this.add.image(width / 2, height / 2, 'ff-player').setDepth(20);
     this.applySize();
@@ -83,56 +51,19 @@ export class PlayScene extends ArcadeScene {
     this.controls = new Controls(this, { joystick: true });
 
     // a starting school of small fish so there's food right away
-    for (let i = 0; i < 5; i++) this.spawnFish(true, rng.int(100, width - 100));
+    for (let i = 0; i < 5; i++) this.reef.spawnFish(this.size, true, rng.int(100, width - 100));
     this.updateHud();
     this.banner(`${t('level')} 1`, '#ffd23f');
+    showKeyHelp(this);
   }
 
-  /** 136, 152 ... 200 at level 5, then 8 px more a level up to 240 at level 10. */
-  private targetFor(level: number): number {
-    return Math.min(200, 120 + level * 16) + 8 * Phaser.Math.Clamp(level - 5, 0, TOP_LEVEL - 5);
+  /** The finale recipe and tests spawn through the scene: a fish sized for the player. */
+  private spawnFish(small = false, atX?: number): void {
+    this.reef.spawnFish(this.size, small, atX);
   }
 
-  private buildSea(width: number, height: number): void {
-    if (!this.textures.exists('ff-shark')) {
-      const g = this.make.graphics({ x: 0, y: 0 }, false);
-      const body = 0x6f8aa3, dark = 0x4c6378, belly = 0xdfe8ef;
-      g.fillStyle(dark).fillTriangle(0, 8, 0, 104, 52, 58);                       // tail
-      g.fillStyle(dark).fillTriangle(104, 30, 140, 0, 150, 34);                    // dorsal fin
-      g.fillStyle(body).fillEllipse(130, 60, 212, 76);
-      g.fillStyle(belly).fillEllipse(150, 74, 150, 34);
-      g.fillStyle(body).fillRect(60, 40, 60, 24);
-      g.fillStyle(dark).fillTriangle(116, 76, 150, 74, 120, 106);                  // pectoral fin
-      g.fillStyle(0xffffff).fillCircle(196, 50, 8);
-      g.fillStyle(0x000000).fillCircle(198, 50, 5);
-      g.lineStyle(3, dark).lineBetween(160, 46, 156, 66).lineBetween(150, 46, 146, 66).lineBetween(140, 46, 136, 66);
-      g.lineStyle(3, 0x2b3a47).lineBetween(204, 72, 232, 66);
-      g.fillStyle(0xffffff).fillTriangle(206, 71, 210, 71, 208, 77).fillTriangle(214, 70, 218, 70, 216, 76).fillTriangle(222, 69, 226, 69, 224, 75);
-      g.generateTexture('ff-shark', 240, 110);
-      g.destroy();
-    }
-    const sea = this.add.graphics().setDepth(-20);
-    sea.fillGradientStyle(0x56c2ee, 0x56c2ee, 0x0b3560, 0x0b3560, 1).fillRect(0, 0, width, height);
-    // light rays
-    for (let i = 0; i < 5; i++) {
-      const ray = this.add.triangle(0, 0, 0, 0, 120, 0, 260, 620, 0xffffff, 0.06).setOrigin(0).setPosition(80 + i * 260, -10).setDepth(-19);
-      this.tweens.add({ targets: ray, alpha: 0.25, duration: 2000 + i * 400, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    }
-    // sand floor
-    for (let x = 32; x < width + 64; x += 64) {
-      this.add.image(x, height - 32, 'ff-sand' + rng.pick([2, 3, 4, 5, 6, 7, 8, 9])).setDepth(-5);
-    }
-    // seaweed, coral and rocks sway gently
-    const decos = [28, 29, 30, 32, 34, 48, 10, 11, 12, 14, 64, 65, 70, 47, 51, 82, 84, 86];
-    for (let x = 30; x < width; x += rng.int(70, 130)) {
-      const k = rng.pick(decos);
-      const d = this.add.image(x, height - 52, 'ff-deco' + k).setOrigin(0.5, 1).setScale(rng.int(12, 18) / 10).setDepth(-6);
-      if (k < 80) this.tweens.add({ targets: d, angle: rng.pick([-6, 6]), duration: rng.int(1200, 2000), yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    }
-    this.bubbles = this.add.particles(0, height - 50, 'ff-bubble', {
-      x: { min: 0, max: width }, speedY: { min: -60, max: -130 }, speedX: { min: -12, max: 12 },
-      scale: { min: 0.2, max: 0.55 }, alpha: { start: 0.7, end: 0 }, lifespan: 6000, frequency: 260,
-    }).setDepth(-4);
+  private get fish(): Fish[] {
+    return this.reef.fish;
   }
 
   private applySize(): void {
@@ -155,53 +86,10 @@ export class PlayScene extends ArcadeScene {
     this.tweens.add({ targets: b, alpha: 0, delay: 1000, duration: 400, onComplete: () => b.destroy() });
   }
 
-  // ---------- spawning ----------
-  private spawnFish(small = false, atX?: number): void {
-    const { width } = this.scale;
-    const lvl = this.level;
-    const p = this.size;
-    const bigShare = Math.min(0.5, 0.3 + lvl * 0.03);
-    const bigger = !small && rng.chance(bigShare);
-    let size = bigger ? p * rng.int(118, 200) / 100 : p * rng.int(35, 85) / 100;
-    size = Phaser.Math.Clamp(size, 26, 300);
-    const puffer = !bigger && lvl >= 2 && rng.chance(0.18);
-    const sp = rng.pick(SPECIES);
-    const fromLeft = rng.chance(0.5);
-    const x = atX ?? (fromLeft ? -size : width + size);
-    const y = rng.int(SEA_TOP + 40, SEA_BOTTOM - 20);
-    const img = this.add.image(x, y, puffer ? 'ff-puffer' : sp.key).setDepth(10).setAlpha(atX !== undefined ? 0 : 1);
-    if (atX !== undefined) this.tweens.add({ targets: img, alpha: 1, duration: 500 });
-    const baseW = puffer ? PUFFER_W : sp.w;
-    img.setScale(size / baseW);
-    const speed = (puffer ? 55 : 150 - Math.min(80, size * 0.3)) * (1 + 0.07 * (Math.min(lvl, TOP_LEVEL) - 1)) * rng.int(80, 125) / 100;
-    const dir = atX !== undefined ? (rng.chance(0.5) ? 1 : -1) : fromLeft ? 1 : -1;
-    img.setFlipX(dir < 0);
-    this.fish.push({ img, kind: puffer ? 'puffer' : 'fish', size, baseW, vx: speed * dir, vy: 0, t: rng.int(0, 100) / 10, puffed: false, chase: 0, dead: false });
-  }
-
-  private spawnShark(): void {
-    const { width } = this.scale;
-    const fromLeft = rng.chance(0.5);
-    const y = Phaser.Math.Clamp(this.player.y + rng.int(-80, 80), SEA_TOP + 60, SEA_BOTTOM - 40);
-    const size = Math.max(230, this.size * 2.1);
-    // warning arrow on the side it will come from
-    const wx = fromLeft ? 60 : width - 60;
-    const warn = txt(this, wx, y, '!', { title: true, size: 56, color: '#ec3013' }).setDepth(50);
-    const label = txt(this, wx + (fromLeft ? 120 : -120), y, t('shark'), { title: true, size: 18, color: '#ffffff' }).setDepth(50);
-    this.tweens.add({ targets: [warn, label], alpha: 0.2, duration: 160, yoyo: true, repeat: 3, onComplete: () => { warn.destroy(); label.destroy(); } });
-    this.sfxAt('warn', wx, { volume: 0.45 });
-    this.time.delayedCall(1100, () => {
-      if (this.isOver) return;
-      const img = this.add.image(fromLeft ? -size : width + size, y, 'ff-shark').setDepth(15).setScale(size / SHARK_W).setFlipX(!fromLeft);
-      const speed = Math.min(420, 250 + this.level * 18);
-      this.fish.push({ img, kind: 'shark', size, baseW: SHARK_W, vx: fromLeft ? speed : -speed, vy: 0, t: 0, puffed: false, chase: this.level >= 3 ? 1.6 : 0, dead: false });
-    });
-  }
-
   // ---------- update ----------
   updateGame(_time: number, delta: number): void {
     const dt = delta / 1000;
-    const { width, height } = this.scale;
+    const { width } = this.scale;
     this.invuln = Math.max(0, this.invuln - dt);
 
     // player movement
@@ -222,71 +110,24 @@ export class PlayScene extends ArcadeScene {
     this.spawnCd -= dt;
     const maxFish = 8 + Math.min(this.level, TOP_LEVEL);
     if (!this.transition && this.spawnCd <= 0) {
-      if (this.fish.filter((f) => f.kind !== 'shark').length < maxFish) {
-        // keep enough food around: if few edible fish exist, force a small one
-        const edible = this.fish.filter((f) => f.kind === 'fish' && f.size < this.size * 0.92).length;
-        this.spawnFish(edible < 3);
-      }
+      const n = this.reef.counts(this.size);
+      // keep enough food around: if few edible fish exist, force a small one
+      if (n.all < maxFish) this.spawnFish(n.edible < 3);
       this.spawnCd = Math.max(0.45, 1.3 - Math.min(this.level, TOP_LEVEL) * 0.08) * rng.int(70, 130) / 100;
     }
     if (this.level >= 2 && !this.transition) {
       this.sharkCd -= dt;
       if (this.sharkCd <= 0) {
-        this.spawnShark();
+        this.reef.spawnShark({ x: this.player.x, y: this.player.y, size: this.size });
         this.sharkCd = Math.max(5, 15 - this.level * 1.5) * rng.int(80, 120) / 100;
       }
     }
 
-    // fish behaviour + collisions
-    const px = this.player.x, py = this.player.y;
-    for (const f of this.fish) {
-      if (f.dead) continue;
-      f.t += dt;
-      const dx = f.img.x - px, dy = f.img.y - py;
-      const dist = Math.hypot(dx, dy);
-      if (f.kind === 'shark') {
-        if (f.chase > 0 && Math.sign(-dx) === Math.sign(f.vx)) {
-          f.chase -= dt;
-          f.vy += Phaser.Math.Clamp(-dy, -1, 1) * 260 * dt;
-          f.vy = Phaser.Math.Clamp(f.vy, -150, 150);
-        } else f.vy *= 0.97;
-      } else {
-        f.vy = Math.sin(f.t * 2) * 20;
-        // small fish flee when the player is close (level 2+)
-        if (this.level >= 2 && f.size < this.size * 0.92 && dist < 170) f.vy += Math.sign(dy || 1) * 110;
-        if (f.kind === 'puffer') {
-          const near = dist < 170;
-          if (near !== f.puffed) {
-            f.puffed = near;
-            if (near) this.sfxAt('puff', f.img.x, { volume: 0.3 });
-            this.tweens.add({ targets: f.img, scale: (f.size * (near ? 1.7 : 1)) / f.baseW, duration: 200, ease: 'Back.easeOut' });
-          }
-        }
-      }
-      f.img.x += f.vx * dt;
-      f.img.y = Phaser.Math.Clamp(f.img.y + f.vy * dt, SEA_TOP + 20, SEA_BOTTOM);
-      const eff = f.kind === 'puffer' && f.puffed ? f.size * 1.7 : f.size;
-      // danger tint: anything bigger than you glows reddish
-      const danger = eff > this.size * 1.08;
-      if (danger) {
-        f.threat = true;
-        if (!f.glow) f.glow = this.add.ellipse(0, 0, 100, 100, 0xff2a2a, 0.3).setStrokeStyle(4, 0xff4040, 0.9).setDepth(9);
-        f.glow.setPosition(f.img.x, f.img.y)
-          .setScale(f.img.displayWidth * 1.05 / 100, f.img.displayHeight * (f.kind === 'shark' ? 0.8 : 0.75) / 100)
-          .setAlpha(0.55 + Math.sin(f.t * 8) * 0.3).setVisible(true);
-      } else f.glow?.setVisible(false);
-      const reach = this.size * 0.36 + eff * (f.kind === 'shark' ? 0.3 : 0.36);
-      if (dist < reach && !this.transition) {
-        if (eff < this.size * 0.92) this.eat(f);
-        else if (danger) this.hurt(f);
-      }
-      if ((f.vx > 0 && f.img.x > width + f.size + 40) || (f.vx < 0 && f.img.x < -f.size - 40)) {
-        f.dead = true;
-        f.img.destroy();
-      }
-    }
-    for (const f of this.fish) if (f.dead) f.glow?.destroy();
-    this.fish = this.fish.filter((f) => !f.dead);
+    // fish behaviour + collisions: eat what is clearly smaller, get bitten by what glows red
+    this.reef.step(dt, { x: this.player.x, y: this.player.y, size: this.size }, this.transition, (f, eff, danger) => {
+      if (eff < this.size * 0.92) this.eat(f);
+      else if (danger) this.hurt(f);
+    });
   }
 
   private eat(f: Fish): void {
@@ -363,14 +204,12 @@ export class PlayScene extends ArcadeScene {
     this.banner(t('levelClear'), '#5dff7a');
     burst(this, this.player.x, this.player.y, [0xffd23f, 0x5dff7a, 0xffffff], 40, 420);
     // the sea clears: everyone else swims away fast
-    for (const f of this.fish) {
-      f.vx = (f.img.x < this.player.x ? -1 : 1) * 700;
-      f.img.setFlipX(f.vx < 0);
-    }
+    this.reef.scatter(this.player.x);
     this.time.delayedCall(1600, () => {
       if (this.isOver) return;
       this.level++;
-      this.target = this.targetFor(this.level);
+      this.reef.level = this.level;
+      this.target = targetFor(this.level);
       this.size = START_SIZE;
       this.tweens.add({ targets: this.player, scale: START_SIZE / PLAYER_W, duration: 400, ease: 'Back.easeOut' });
       this.sfx('grow', { volume: 0.45 });

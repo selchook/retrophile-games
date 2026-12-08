@@ -1,7 +1,5 @@
-// Painted textures for Letter Rain (canvas 2D: gradients, soft shadows) and the menu decor.
+// Painted textures for Letter Rain (canvas 2D: gradients, soft shadows).
 import Phaser from 'phaser';
-import { getLang, txt } from '@core';
-import { alphabet, type Lang } from './letters';
 
 export type Kind = 'normal' | 'gold' | 'bomb' | 'cracked' | 'stone';
 
@@ -203,46 +201,5 @@ export function makeArt(scene: Phaser.Scene): void {
   canvas('lr-chevron', 48, 28, (ctx) => {
     ctx.fillStyle = '#fff';
     ctx.beginPath(); ctx.moveTo(4, 4); ctx.lineTo(44, 4); ctx.lineTo(24, 26); ctx.closePath(); ctx.fill();
-  });
-}
-
-/** One painted letter tile as a container (used by the menu rain). */
-export function decorTile(scene: Phaser.Scene, x: number, y: number, ch: string, size: number, kind: Kind = 'normal'): Phaser.GameObjects.Container {
-  const shadow = scene.add.image(0, size * 0.07, 'lr-shadow').setDisplaySize(size * 1.24, size * 1.24).setAlpha(0.5);
-  const bg = scene.add.image(0, 0, tileKey(kind)).setDisplaySize(size, size);
-  const label = txt(scene, 0, -size * 0.04, ch, { title: true, size: Math.round(size * 0.56), color: INK[kind], strokeThickness: 0, shadow: false });
-  return scene.add.container(x, y, [shadow, bg, label]);
-}
-
-/** Menu decor: letter tiles raining softly behind the menu, and a little pile at the bottom. */
-export function menuRain(scene: Phaser.Scene): void {
-  makeArt(scene);
-  const { width, height } = scene.scale;
-  const lang = getLang() as Lang;
-  const abc = alphabet(lang).slice(0, 18);
-  const kinds: Kind[] = ['normal', 'normal', 'normal', 'normal', 'normal', 'gold', 'normal', 'bomb', 'cracked'];
-  const g = scene.add.graphics().setDepth(-20);
-  g.fillGradientStyle(0x173a5e, 0x173a5e, 0x40235f, 0x40235f, 1).fillRect(0, 0, width, height);
-
-  const drop = (startY?: number) => {
-    const size = Phaser.Math.Between(54, 92);
-    const x = Phaser.Math.Between(40, width - 40);
-    const tile = decorTile(scene, x, startY ?? -60, Phaser.Utils.Array.GetRandom(abc), size, Phaser.Utils.Array.GetRandom(kinds))
-      .setDepth(-10).setAlpha(0.14 + (size - 54) / 38 * 0.2).setAngle(Phaser.Math.Between(-14, 14));
-    const fall = (height + 120 - tile.y) / (60 + size * 0.9); // bigger = nearer = faster
-    scene.tweens.add({ targets: tile, y: height + 80, angle: tile.angle + Phaser.Math.Between(-30, 30), duration: fall * 1000, onComplete: () => tile.destroy() });
-  };
-  for (let i = 0; i < 9; i++) drop(Phaser.Math.Between(0, height));
-  scene.time.addEvent({ delay: 650, loop: true, callback: () => drop() });
-
-  // a word lying at the bottom of the menu
-  const word = lang === 'tr' ? 'YAĞMUR' : 'RAIN';
-  const size = 66, gap = 8;
-  const x0 = width / 2 - ((word.length - 1) * (size + gap)) / 2;
-  [...word].forEach((ch, i) => {
-    const t = decorTile(scene, x0 + i * (size + gap), height * 0.885, ch, size, i === 1 ? 'gold' : 'normal').setDepth(-5);
-    t.y -= 260;
-    t.setAlpha(0);
-    scene.tweens.add({ targets: t, y: t.y + 260, alpha: 1, duration: 520, delay: 250 + i * 110, ease: 'Bounce.easeOut' });
   });
 }

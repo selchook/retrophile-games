@@ -553,7 +553,7 @@ export const ARCADE_GAMES: SeedGame[] = [
     tags: ['fish', 'frenzy', 'retro'],
     orientation: 'landscape',
     input: ['touch', 'keyboard', 'mouse'],
-    version: '1.0.1',
+    version: '1.1.0',
     addedAt: '2026-10-28',
   }),
   arcadeGame({
@@ -795,9 +795,11 @@ export const ARCADE_GAMES: SeedGame[] = [
     category: 'word',
     categories: ['word', 'puzzle', 'arcade'],
     tags: ['letter', 'rain', 'retro'],
-    orientation: 'portrait',
+    orientation: 'any',
     input: ['touch', 'keyboard', 'mouse'],
+    version: '1.1.0',
     addedAt: '2026-11-07',
+    portraitCards: true,
   }),
   arcadeGame({
     slug: 'light-cycles',
@@ -1323,6 +1325,7 @@ export const ARCADE_GAMES: SeedGame[] = [
     tags: ['road', 'crosser', 'retro'],
     orientation: 'portrait',
     input: ['touch', 'keyboard', 'mouse'],
+    version: '1.1.0',
     addedAt: '2026-10-28',
   }),
   arcadeGame({

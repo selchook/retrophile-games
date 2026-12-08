@@ -3,11 +3,14 @@ import { ArcadeScene, burst, shake, flash, popup, t, txt, rng, hudChip, HudChip,
 import {
   type V3, type Ball, v3, add, mul, norm, dot, launch, stepBall, preview, SPOTS, BALL_R, RIM_Y, RIM_R,
 } from './sim';
-import { Cam, Arena, camFor, camBetween, drawHoop, placeBall, drawShadow, BALL_KEY, type NetState, type BallLook } from './view';
+import { Cam, Arena, camFor, camBetween, drawHoop, placeBall, drawShadow, arenaTexture, BALL_KEY, type NetState, type BallLook } from './view';
+import { FieldFrame } from './frame';
 import { makeHoopTextures, glass } from './fx';
 
 /** Width of the rack dots in the HUD (five spots of five balls). */
 const RACK_DOTS_W = 168;
+/** Landscape: the power meter's bottom centre on the screen, right of the picture. */
+const METER_LAND = { x: 900, y: 610 };
 
 /** Arena lights hanging over the court (world), and where each one points. */
 export const LIGHTS: [V3, V3][] = [
@@ -61,7 +64,10 @@ export class PlayScene extends ArcadeScene {
   private cam = new Cam();
   private arena!: Arena;
   private bg!: Phaser.GameObjects.Graphics;
-  private bgRT!: Phaser.GameObjects.RenderTexture;
+  /** Paints the arena for the camera into the baked texture (view.ts arenaTexture). */
+  private redrawArena!: (arena: Arena, g: Phaser.GameObjects.Graphics, cam: Cam) => void;
+  /** Portrait 1:1, or landscape's framing of the picture (frame.ts). */
+  private frame!: FieldFrame;
   private clockShown = '';
   private shadows!: Phaser.GameObjects.Graphics;
   private gBoard!: Phaser.GameObjects.Graphics;
@@ -132,12 +138,17 @@ export class PlayScene extends ArcadeScene {
     this.aim = 0; this.aimStart = 0; this.downX = 0; this.driftPhase = 0; this.driftW = 2.6; this.wasGreen = false; this.shotsTaken = 0;
     this.touchUi = this.sys.game.device.input.touch;
 
+    // portrait shows the picture 1:1; landscape frames it at the screen's height with the arena
+    // drawn on to the screen's edges, the HUD and texts on a second, unzoomed camera (frame.ts)
+    this.frame = new FieldFrame(this);
+    const land = this.frame.land;
+    const { width } = this.scale;
     makeHoopTextures(this);
     this.beams = []; this.lamps = []; this.sheens = []; this.shadePool = []; this.ballPool = []; this.flashT = 0;
     this.arena = new Arena();
     // the arena is baked into a texture and only redrawn when the camera moves
     this.bg = this.make.graphics({}, false);
-    this.bgRT = this.add.renderTexture(0, 0, 720, 1280).setOrigin(0).setDepth(0);
+    this.redrawArena = arenaTexture(this, 0, land).redraw;
     this.clockShown = '';
     this.shadows = this.add.graphics().setDepth(1);
     this.gBoard = this.add.graphics();
@@ -168,7 +179,7 @@ export class PlayScene extends ArcadeScene {
     this.rackDots = this.add.graphics().setData('chipWidth', RACK_DOTS_W);
     this.clockChip = hudChip(this, HUD_MARGIN, row, { text: '0:00', size: 30, color: '#ec3013', items: [this.rackDots] });
     this.clockChip.text.setShadow(0, 0, '#ff2a1a', 12, false, true);
-    this.ptsChip = hudChip(this, 720 - HUD_MARGIN, row, { align: 'right', label: t('ptsLabel'), text: '0/0', color: '#ffd23f' });
+    this.ptsChip = hudChip(this, (land ? width : 720) - HUD_MARGIN, row, { align: 'right', label: t('ptsLabel'), text: '0/0', color: '#ffd23f' });
     this.ptsChip.text.setShadow(0, 0, '#ffb020', 8, false, true);
     this.add.image(360, 1198, glass(this, 360, 80, '#9aa3b4')).setDepth(89);
     this.spotText = txt(this, 360, 760, '', { title: true, size: 28, color: '#f3f2f2' }).setDepth(92);
@@ -176,9 +187,20 @@ export class PlayScene extends ArcadeScene {
     this.banner = txt(this, 360, 560, '', { title: true, size: 40, color: '#ffd23f', wrap: 660 }).setDepth(95).setVisible(false);
     this.sub = txt(this, 360, 630, '', { size: 32, color: '#ffffff', wrap: 660 }).setDepth(95).setVisible(false);
     this.hintText = txt(this, 360, 1258, '', { size: 22, color: '#cfc6e6' }).setDepth(92);
+    if (land) {
+      // landscape: the spot name, the banner and the hint go on the screen camera at full size over
+      // the same spots of the picture, and the power meter stands right of the picture
+      for (const o of [this.spotText, this.bannerBg, this.banner, this.sub, this.hintText]) {
+        const at = this.frame.toScreen(o.x, o.y);
+        o.setPosition(at.x, at.y).setScrollFactor(0);
+      }
+      this.hintText.setY(Math.min(this.hintText.y, 706));
+      this.gMeter.setScrollFactor(0).setPosition(METER_LAND.x - 640, METER_LAND.y - 1060);
+    }
 
     this.setupInput();
-    showKeyHelp(this, { bottom: 330 });   // desktop: the keys once, over the court (main.ts keyHelp)
+    // desktop: the keys once (main.ts keyHelp), over the court; in landscape on the stands left of it
+    showKeyHelp(this, land ? { x: 200, maxW: 360, bottom: 60 } : { bottom: 330 });
     this.cam.set(camFor(SPOTS[0]).pos, camFor(SPOTS[0]).look);
     this.startRound();
   }
@@ -193,14 +215,16 @@ export class PlayScene extends ArcadeScene {
       kb.on(`keyup-${k}`, () => this.release());
     }
     // touch / mouse: hold anywhere to charge, slide sideways to aim, let go to shoot
+    // the slide is measured in the picture's units: in landscape through the camera's zoom
+    const zoom = this.frame.zoom;
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
-      if (p.x > 600 && p.y < 130) return;          // pause button
+      if (p.x > this.scale.width - 120 && p.y < 130) return;   // pause button
       this.downX = p.x;
       this.beginCharge();
     });
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
       if (!this.charging || !p.isDown) return;
-      this.aim = Phaser.Math.Clamp(this.aimStart + (p.x - this.downX) * 0.014, -6, 6);
+      this.aim = Phaser.Math.Clamp(this.aimStart + ((p.x - this.downX) / zoom) * 0.014, -6, 6);
     });
     this.input.on('pointerup', () => this.release());
     this.input.on('pointerupoutside', () => this.release());
@@ -387,8 +411,7 @@ export class PlayScene extends ArcadeScene {
       }
     }
     if (this.camDirty) {
-      this.arena.draw(this.bg, this.cam);
-      this.bgRT.clear().draw(this.bg);
+      this.redrawArena(this.arena, this.bg, this.cam);
       this.camDirty = false;
       this.placeLights();
     }

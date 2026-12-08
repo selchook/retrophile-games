@@ -791,9 +791,11 @@ export const ARCADE_GAMES: SeedGame[] = [
     category: 'word',
     categories: ['word', 'puzzle', 'arcade'],
     tags: ['letter', 'rain', 'retro'],
-    orientation: 'portrait',
+    orientation: 'any',
     input: ['touch', 'keyboard', 'mouse'],
+    version: '1.1.0',
     addedAt: '2026-11-07',
+    portraitCards: true,
   }),
   arcadeGame({
     slug: 'light-cycles',

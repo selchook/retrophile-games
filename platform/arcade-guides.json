@@ -4530,8 +4530,8 @@
           "tr": "Kelimeyi yazdığında oyun tahtada ona uyan yolu bulur. Enter gönderir, Backspace harf siler, Boşluk karıştırır, 1 ya da ? ipucu verir, Esc duraklatır. Türkçede C, G, I, O, S ve U tuşları Ç, Ğ, İ, Ö, Ş ve Ü'yü de seçer."
         },
         "touch": {
-          "en": "Swipe over the letters, or tap them in order and press SEND. The buttons under the board shuffle and give hints.",
-          "tr": "Harflerin üzerinde parmağını gezdir ya da sırayla dokunup GÖNDER'e bas. Tahtanın altındaki düğmeler karıştırır ve ipucu verir."
+          "en": "Swipe over the letters, or tap them in order and press SEND. The round buttons beside SEND shuffle and give hints.",
+          "tr": "Harflerin üzerinde parmağını gezdir ya da sırayla dokunup GÖNDER'e bas. GÖNDER'in yanındaki yuvarlak düğmeler karıştırır ve ipucu verir."
         },
         "mouse": {
           "en": "Hold the button and drag across the letters, or click them in order and click SEND.",

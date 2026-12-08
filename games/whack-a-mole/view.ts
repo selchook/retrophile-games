@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { FW, FH } from './frame';
 
 // The garden's view, shared by the Play scene and the menu's attract mode (demo.ts): the scenery,
 // the nine holes with their masked critters, the mallet and how a critter pops up. The rules (round
@@ -20,7 +21,8 @@ export const POP_MS = 170;
  * paints the grass as a rectangle for a scene whose camera has another colour.
  */
 export function buildScenery(scene: Phaser.Scene, base = 0, lawn = false): void {
-  const { width, height } = scene.scale;
+  // the field's own size in both orientations (frame.ts frames it in landscape)
+  const width = FW, height = FH;
   // the lawn (the Play scene paints it as its camera's background colour, GRASS)
   if (lawn) scene.add.rectangle(width / 2, height / 2, width, height, GRASS).setDepth(base - 11);
   scene.add.rectangle(width / 2, 140, width, 280, 0x9ed8f5).setDepth(base - 10);

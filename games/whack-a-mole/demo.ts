@@ -2,6 +2,8 @@ import Phaser from 'phaser';
 import {
   type Kind, ANIMALS, XS, YS, POP_MS, buildScenery, makeHole, makeMalletTexture, raiseCritter, lowerCritter, swingMallet,
 } from './view';
+import { menuFrame, sidePanels } from './frame';
+import { paintGarden } from './sides';
 
 // The menu's live backdrop, an arcade cabinet's attract mode: critters pop out of the real garden's
 // nine holes (the Play scene's scenery, holes, critter sprites, mallet, sparks and leaves, at the
@@ -9,7 +11,8 @@ import {
 // and a bot whacks them with the mallet after a human-like delay. It leaves the bombs alone and lets a
 // critter get away now and then. It never touches the score, the best, the platform or the sound,
 // opens with critters already up, sits at depth -100 and below, under the menu theme's vignette
-// (-50), and stops with the menu.
+// (-50), and stops with the menu. Landscape frames the garden in the middle as the Play scene
+// does (frame.ts), with the side lawns and the picket fences beside it.
 
 interface Spot { x: number; y: number; img: Phaser.GameObjects.Image; kind: Kind | null; up: boolean; t: number; fuse?: Phaser.GameObjects.Particles.ParticleEmitter }
 
@@ -23,6 +26,8 @@ const PACE = Math.max(0.32, 0.95 - 0.09 * (ROUND - 1));
 
 export function attractGarden(scene: Phaser.Scene): void {
   const base = D - 30;
+  const frame = menuFrame(scene);
+  if (frame.land) sidePanels(scene, 'wm-sides-menu', frame.screen, -160, paintGarden(scene, false)).setData('screen', true);
   buildScenery(scene, base, true);
   makeMalletTexture(scene);
   const spots: Spot[] = [];

@@ -8,19 +8,19 @@
 import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
 import { SHRIKHAND } from '@core/fonts/shrikhand';
 
-const GOLD = 0xf6c21c, DIRT = 0x9a6337, GRASS = 0x7ccf3a, WICKER = 0xb57538, WICKER_DK = 0x6b3e1f;
-const INK = '#3d200b';
+export const GOLD = 0xf6c21c, DIRT = 0x9a6337, GRASS = 0x7ccf3a, WICKER = 0xb57538, WICKER_DK = 0x6b3e1f;
+export const INK = '#3d200b';
 
-const rgba = (c: number, a = 1): string => `rgba(${(c >> 16) & 255},${(c >> 8) & 255},${c & 255},${a})`;
+export const rgba = (c: number, a = 1): string => `rgba(${(c >> 16) & 255},${(c >> 8) & 255},${c & 255},${a})`;
 
-function rounded(x: number, y: number, w: number, h: number, r: number): Path2D {
+export function rounded(x: number, y: number, w: number, h: number, r: number): Path2D {
   const p = new Path2D();
   p.roundRect(x, y, w, h, Math.max(0, Math.min(r, w / 2, h / 2)));
   return p;
 }
 
 /** A basket weave inside the current clip: over-under strands in two shades, `step` px a strand. */
-function weave(c: CanvasRenderingContext2D, w: number, h: number, step: number, light: number, dark: number): void {
+export function weave(c: CanvasRenderingContext2D, w: number, h: number, step: number, light: number, dark: number): void {
   c.fillStyle = rgba(dark); c.fillRect(0, 0, w, h);
   for (let y = 0, row = 0; y < h; y += step, row++) {
     for (let x = -step, col = 0; x < w + step; x += step * 2, col++) {
@@ -37,7 +37,7 @@ function weave(c: CanvasRenderingContext2D, w: number, h: number, step: number, 
 }
 
 /** The ground's grass cap: a wavy strip of grass with a lighter lip, `h` px deep. */
-function grassCap(c: CanvasRenderingContext2D, w: number, h: number, wave: number): void {
+export function grassCap(c: CanvasRenderingContext2D, w: number, h: number, wave: number): void {
   const p = new Path2D();
   p.moveTo(0, 0); p.lineTo(w, 0); p.lineTo(w, h * 0.7);
   const n = Math.max(3, Math.round(w / wave));
@@ -177,7 +177,7 @@ function gem(c: CanvasRenderingContext2D, x: number, y: number, r: number, col: 
 }
 
 /** A gold coin face-on: milled edge, stamped ring and a star in the middle, a shine. */
-function coinFace(c: CanvasRenderingContext2D, x: number, y: number, r: number, squash = 1): void {
+export function coinFace(c: CanvasRenderingContext2D, x: number, y: number, r: number, squash = 1): void {
   c.save();
   c.translate(x, y); c.scale(squash, 1);
   c.save();
@@ -236,7 +236,7 @@ const picnicCloth: NotesPainter = (c, w, h) => {
 };
 
 /** Round the screen: a woven wicker band (the basket's rim) with a gold coin in each corner. */
-const WICKER_BORDER: BorderStyle = {
+export const WICKER_BORDER: BorderStyle = {
   thick: 18,
   inset: 6,
   edge(c, len, thick) {

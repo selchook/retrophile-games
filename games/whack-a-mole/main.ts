@@ -46,7 +46,7 @@ launch({
   ],
   scenes: [PlayScene],
   strings: {
-    tr: { round: 'TUR', roundClear: 'TUR TAMAM!', timeUp: 'SÜRE DOLDU!', boom: 'BUM!', target: 'HEDEF', bonus: 'BONUS', kh_hole: 'O deliğe vur', kh_ring: 'Halkayı taşı, vur' },
-    en: { round: 'ROUND', roundClear: 'ROUND CLEAR!', timeUp: "TIME'S UP!", boom: 'BOOM!', target: 'TARGET', bonus: 'BONUS', kh_hole: 'Whack that hole', kh_ring: 'Move the ring, whack' },
+    tr: { round: 'TUR', roundClear: 'TUR TAMAM!', timeUp: 'SÜRE DOLDU!', boom: 'BUM!', target: 'HEDEF', bonus: 'BONUS', kh_hole: 'O deliğe vur', kh_ring: 'Halkayı taşı, vur', lgBomb: '−20, −1 can', lgCombo: '5 seri vuruş: ×2' },
+    en: { round: 'ROUND', roundClear: 'ROUND CLEAR!', timeUp: "TIME'S UP!", boom: 'BOOM!', target: 'TARGET', bonus: 'BONUS', kh_hole: 'Whack that hole', kh_ring: 'Move the ring, whack', lgBomb: '−20, −1 life', lgCombo: '5 in a row: ×2' },
   },
 });

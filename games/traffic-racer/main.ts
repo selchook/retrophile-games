@@ -61,12 +61,12 @@ launch({
     tr: {
       level: 'SEVİYE', near: 'KIL PAYI!', fuel: 'BENZİN', fuelUp: '+BENZİN', lowFuel: 'BENZİN AZ!', outOfFuel: 'BENZİN BİTTİ!', crash: 'KAZA!',
       kmh: 'KM/SA', km: 'KM', oil: 'YAĞ!', go: 'GAZLA!', combo: 'KOMBO',
-      kh_steer: 'Direksiyon', kh_boost: 'Turbo', kh_brake: 'Fren',
+      kh_steer: 'Direksiyon', kh_boost: 'Turbo', kh_brake: 'Fren', nextLevel: 'SONRAKİ SEVİYE',
     },
     en: {
       level: 'LEVEL', near: 'NEAR MISS!', fuel: 'FUEL', fuelUp: '+FUEL', lowFuel: 'LOW FUEL!', outOfFuel: 'OUT OF FUEL!', crash: 'CRASH!',
       kmh: 'KM/H', km: 'KM', oil: 'OIL!', go: 'GO!', combo: 'COMBO',
-      kh_steer: 'Steer', kh_boost: 'Boost', kh_brake: 'Brake',
+      kh_steer: 'Steer', kh_boost: 'Boost', kh_brake: 'Brake', nextLevel: 'NEXT LEVEL',
     },
   },
 });

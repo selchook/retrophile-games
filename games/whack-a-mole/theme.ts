@@ -8,10 +8,10 @@
 import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
 import { SPICY_RICE } from '@core/fonts/spicy-rice';
 
-const RED = 0xc0392b, YELLOW = 0xf1c40f, LAWN = 0x4f9a35, EARTH = 0x8a5a35, HOLE = 0x2a1a0e, WOOD = 0xd9a467;
-const INK = '#2a1606';
+export const RED = 0xc0392b, YELLOW = 0xf1c40f, LAWN = 0x4f9a35, EARTH = 0x8a5a35, HOLE = 0x2a1a0e, WOOD = 0xd9a467;
+export const INK = '#2a1606';
 
-const rgba = (c: number, a = 1): string => `rgba(${(c >> 16) & 255},${(c >> 8) & 255},${c & 255},${a})`;
+export const rgba = (c: number, a = 1): string => `rgba(${(c >> 16) & 255},${(c >> 8) & 255},${c & 255},${a})`;
 
 function rounded(x: number, y: number, w: number, h: number, r: number): Path2D {
   const p = new Path2D();
@@ -167,7 +167,7 @@ const gardenPainter: SkinPainter = (c, kind, w, h, o) => {
 };
 
 /** The how-to card: a wooden garden sign, three planks with nails, a tuft of grass at its foot. */
-const gardenSign: NotesPainter = (c, w, h) => {
+export const gardenSign: NotesPainter = (c, w, h) => {
   const shape = rounded(0, 0, w, h, 16);
   c.save();
   c.shadowColor = 'rgba(20,10,0,0.6)'; c.shadowBlur = 20; c.shadowOffsetY = 8;
@@ -201,7 +201,7 @@ const gardenSign: NotesPainter = (c, w, h) => {
 };
 
 /** Round the screen: a white picket fence, a mole peeking from a molehill in each corner. */
-const FENCE_BORDER: BorderStyle = {
+export const FENCE_BORDER: BorderStyle = {
   thick: 18,
   inset: 4,
   edge(c, len, thick) {

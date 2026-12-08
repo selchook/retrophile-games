@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { CHARACTER_FRAME } from '@core';
+import { FW } from './frame';
 
 // The meadow's view, shared by the Play scene and the menu's attract mode (demo.ts): the field
 // (sky, grass strip, dirt), the wicker basket texture and the falling items' sprites. The rules
@@ -21,7 +22,8 @@ export const GEM_COLORS = ['blue', 'green', 'red', 'yellow'] as const;
 
 /** The field behind the round: the meadow sky, the grass strip on the ground and the dirt below it. */
 export function drawField(scene: Phaser.Scene, depth: number): void {
-  const { width } = scene.scale;
+  // the field's own width in both orientations (frame.ts frames it in landscape)
+  const width = FW;
   scene.add.image(width / 2, GROUND_Y + 30 - 640, 'cc-bg').setDisplaySize(1280, 1280).setDepth(depth);
   for (let x = 48; x < width + 96; x += 96) scene.add.image(x, GROUND_Y + 48, 'cc-grass').setScale(0.75).setDepth(depth + 5);
   scene.add.rectangle(width / 2, GROUND_Y + 110, width, 120, 0xb07c4f).setDepth(depth + 4);

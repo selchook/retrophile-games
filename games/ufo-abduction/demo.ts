@@ -4,6 +4,8 @@ import {
   W, GROUND, TOP, BOTTOM, drawFarm, ensurePlaneAnim, makeTrail, makeAnimal, beamHalf, drawBeam, stepAnimal, stepMissile,
   type Animal, type Missile, type Plane,
 } from './field';
+import { menuFrame, sidePanels } from './frame';
+import { paintFarm } from './sides';
 
 // The menu's live backdrop: an arcade cabinet's attract mode. The real farm (field.ts, where the
 // Play scene puts it) at a level 2-4 already under way: animals of that level wander the grass,
@@ -13,7 +15,8 @@ import {
 // play), slips sideways from missiles and climbs or dives away from a plane's row. Levels go up
 // on the quota as in play; after the third hit the saucer blows up and a new run starts quietly.
 // No sound, no score, no platform calls; everything sits below the menu's vignette (depth -50)
-// and stops with the menu.
+// and stops with the menu. Landscape frames the farm in the middle as the Play scene does
+// (frame.ts), with the night farm and the hull bands beside it.
 
 const D = -100;
 const HOVER = BOTTOM - 40;
@@ -21,6 +24,8 @@ const HOVER = BOTTOM - 40;
 interface Pending { t: number; x: number; y: number; fromLeft: boolean; sign: Phaser.GameObjects.Image }
 
 export function ufoDemo(scene: Phaser.Scene): void {
+  const frame = menuFrame(scene);
+  if (frame.land) sidePanels(scene, 'ufo-sides-menu', frame.screen, -160, paintFarm(scene, false)).setData('screen', true);
   drawFarm(scene, D - 10);
   ensurePlaneAnim(scene);
   const beamG = scene.add.graphics().setDepth(D - 5);

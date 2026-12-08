@@ -11,15 +11,15 @@
 // Ayvago intro; nothing here runs in play.
 import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
 
-const ORANGE = 0xf26a10, BLUE = 0x1f58b8, YELLOW = 0xffcf1f, WHITE = 0xf4f6f0, ASPHALT = 0x2a2c33, RED = 0xe0302a;
-const INK = '#0a0b0e';
+export const ORANGE = 0xf26a10, BLUE = 0x1f58b8, YELLOW = 0xffcf1f, WHITE = 0xf4f6f0, ASPHALT = 0x2a2c33, RED = 0xe0302a;
+export const INK = '#0a0b0e';
 
-const rgba = (c: number, a = 1): string => `rgba(${(c >> 16) & 255},${(c >> 8) & 255},${c & 255},${a})`;
+export const rgba = (c: number, a = 1): string => `rgba(${(c >> 16) & 255},${(c >> 8) & 255},${c & 255},${a})`;
 
 // ------------------------------------------------------------------ pixel art
 
 /** A rectangle with its corners stepped by `k` px (a pixel rounded sign). */
-function stepRect(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, k: number): void {
+export function stepRect(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, k: number): void {
   const s = Math.max(1, Math.round(k / 2));
   c.fillRect(x + k, y, w - 2 * k, h);
   c.fillRect(x, y + k, w, h - 2 * k);
@@ -72,7 +72,7 @@ function pixelCone(c: CanvasRenderingContext2D, x: number, y: number, p: number)
 }
 
 /** A hex bolt (4 px cells). */
-function bolt(c: CanvasRenderingContext2D, x: number, y: number, s: number): void {
+export function bolt(c: CanvasRenderingContext2D, x: number, y: number, s: number): void {
   c.fillStyle = INK; c.fillRect(x - 1, y - 1, s + 2, s + 2);
   c.fillStyle = '#b8bec8'; c.fillRect(x, y, s, s);
   c.fillStyle = '#ffffff'; c.fillRect(x, y, Math.ceil(s / 2), Math.ceil(s / 2));
@@ -256,7 +256,7 @@ export function racerEmblem(c: CanvasRenderingContext2D, size: number): void {
 }
 
 /** Round the screen: black-and-yellow hazard stripes with a white line inside, a traffic cone (from above) in each corner. */
-const HAZARD: BorderStyle = {
+export const HAZARD: BorderStyle = {
   thick: 16,
   inset: 4,
   edge(c, len, thick) {

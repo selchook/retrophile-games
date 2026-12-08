@@ -634,6 +634,20 @@ const CARD = {
       p.tweens.pauseAll();
     }`,
   },
+  'sokoban': {
+    stage: `async () => {
+      const p = window.__ayvago.game.scene.getScene('Play');
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      // level 12 (four crates round four targets) well under way: the first 21 steps of its shortest
+      // solution walked through the game's own step, two crates already green on their targets
+      p.level = 11; p.setScore(4860); p.loadLevel();
+      await wait(900);
+      const D = { u: 'up', d: 'down', l: 'left', r: 'right' };
+      for (const ch of 'lllurrdlldrdrururuurd') { p.tryStep(D[ch]); await wait(150); }
+      await wait(400);
+      p.tweens.pauseAll();
+    }`,
+  },
   'tile-triple': {
     stage: `async () => {
       const p = window.__ayvago.game.scene.getScene('Play');

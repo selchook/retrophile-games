@@ -1512,9 +1512,10 @@ export const ARCADE_GAMES: SeedGame[] = [
     category: 'puzzle',
     categories: ['puzzle', 'retro', 'strategy'],
     tags: ['sokoban', 'retro'],
-    orientation: 'portrait',
+    orientation: 'any',
     input: ['touch', 'keyboard', 'mouse'],
-    version: '1.0.1',
+    version: '1.1.0',
+    portraitCards: true,
   }),
   arcadeGame({
     slug: 'solitaire',

@@ -38,7 +38,9 @@ launch({
   ],
   scenes: [PlayScene],
   strings: {
-    tr: { hold: 'YÜKSELMEK İÇİN BASILI TUT', zone: 'BÖLGE', zoneN: 'BÖLGE {n}', kh_climb: 'Basılı tut: yüksel' },
-    en: { hold: 'HOLD TO FLY UP', zone: 'ZONE', zoneN: 'ZONE {n}', kh_climb: 'Hold to climb' },
+    tr: { hold: 'YÜKSELMEK İÇİN BASILI TUT', zone: 'BÖLGE', zoneN: 'BÖLGE {n}', kh_climb: 'Basılı tut: yüksel',
+      dist: 'MESAFE', zones: 'BÖLGELER', zone0: 'KİL', zone1: 'YOSUN', zone2: 'BUZ', zone3: 'KAR', zone4: 'LAV', zoneBonus: 'Her 400 m: +100 puan', flight: 'UÇUŞ', speed: 'HIZ', stars: 'YILDIZ', bonus: 'EK PUAN' },
+    en: { hold: 'HOLD TO FLY UP', zone: 'ZONE', zoneN: 'ZONE {n}', kh_climb: 'Hold to climb',
+      dist: 'DIST', zones: 'ZONES', zone0: 'CLAY', zone1: 'MOSS', zone2: 'ICE', zone3: 'SNOW', zone4: 'LAVA', zoneBonus: 'Every 400 m: +100 points', flight: 'FLIGHT', speed: 'SPEED', stars: 'STARS', bonus: 'BONUS' },
   },
 });

@@ -331,10 +331,11 @@ export const ARCADE_GAMES: SeedGame[] = [
     category: 'arcade',
     categories: ['arcade', 'casual', 'retro'],
     tags: ['cave', 'copter', 'retro'],
-    orientation: 'portrait',
+    orientation: 'any',
     input: ['touch', 'keyboard', 'mouse'],
-    version: '1.1.0',
+    version: '1.2.0',
     addedAt: '2026-10-28',
+    portraitCards: true,
   }),
   arcadeGame({
     slug: 'city-defender',

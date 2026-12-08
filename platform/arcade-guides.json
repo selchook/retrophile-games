@@ -1587,8 +1587,8 @@
             "tr": "Skorum nasıl hesaplanıyor?"
           },
           "a": {
-            "en": "One point per metre flown, shown in the top bar, plus 25 for every star and 100 for every new zone you reach.",
-            "tr": "Uçtuğun her metre bir puandır ve üst çubukta görünür; buna her yıldız için 25, ulaştığın her yeni bölge için 100 puan eklenir."
+            "en": "One point per metre flown (the distance readout sits in the top bar on a phone and in the left panel on a wide screen), plus 25 for every star and 100 for every new zone you reach.",
+            "tr": "Uçtuğun her metre bir puandır (mesafe göstergesi telefonda üst çubukta, geniş ekranda sol panelde durur); buna her yıldız için 25, ulaştığın her yeni bölge için 100 puan eklenir."
           }
         },
         {

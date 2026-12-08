@@ -1,11 +1,11 @@
 import Phaser from 'phaser';
-import { ArcadeScene, burst, shake, flash, popup, t, txt, rng, loc, getLang, COLORS, hudChip, TouchFace, getBest, showKeyHelp } from '@core';
+import { ArcadeScene, burst, shake, flash, popup, t, txt, rng, loc, getLang, COLORS, hudChip, TouchFace, getBest, showKeyHelp, isLandscape } from '@core';
 import {
   World, Hit, Seg, Pt, W, TH, LANE_X, PLUNGER_Y, DRAIN_Y, LANES, LANE_Y, PIVOT_Y,
   ORBIT_L, ORBIT_R, ORBIT_BOT, step,
 } from './table';
 import { TABLES, TableDef, HoleDef, Mission, buildTable, bankTargets, targetOf, tuning } from './tables';
-import { makeTextures, paintCard, css } from './art';
+import { makeTextures, paintCard, paintCabinet, css } from './art';
 import { buildTableView, drawSlingsAndGuard, drawPlunger, hexColor, type BumperView, type InsertView } from './view';
 import { HOLD, pullBall, holeToCatch, holdBall, releaseBall, rampToRide, pathLengths, rideAdvance, rideExit, type Ride } from './motion';
 
@@ -18,6 +18,12 @@ const DMD_X = 298, DMD_Y = 58;
 const BAR_TOP = 1180;
 const SCROLL_MIN = -110, SCROLL_MAX = TH - BAR_TOP;
 const STORE_KEY = 'ayvago.pinball.tables';
+/**
+ * Landscape: the part of the table a portrait screen shows between the dot-matrix display and the
+ * control bar (camY + VIEW_TOP to camY + BAR_TOP), framed full height in the middle of the screen,
+ * so the player sees exactly as much of the table, and the same part of it, as on a phone.
+ */
+const VIEW_TOP = 110, VIEW_H = BAR_TOP - VIEW_TOP;
 const VALUE: Record<HoleDef['kind'], number> = { saucer: 1500, cannon: 1000, vortex: 2500, wormhole: 3000 };
 
 type Zone = 'L' | 'R' | 'P' | 'N' | null;
@@ -141,6 +147,13 @@ export class PlayScene extends ArcadeScene {
   private msgQ: string[] = [];
   private msgT = 0;
   private camY = SCROLL_MAX;
+  /** Landscape: the table camera's screen rectangle (portrait: null, the table is the screen). */
+  private view: { x: number; w: number; zoom: number } | null = null;
+  /** Landscape: where the readout chip's rows move to (portrait: 0, 0). */
+  private barDx = 0;
+  private barDy = 0;
+  /** The NUDGE and LAUNCH buttons' centres on the screen. */
+  private btnPos: Array<[number, number]> = [[NUDGE_X, BTN_Y], [LAUNCH_X, BTN_Y]];
 
   createGame(): void {
     makeTextures(this);
@@ -155,7 +168,8 @@ export class PlayScene extends ArcadeScene {
     // two thumbs plus the launch button; the pointers live on the game, so add them only once
     const pointers = this.input.manager.pointersTotal;
     if (pointers < 6) this.input.addPointer(6 - pointers);
-    this.cameras.main.setScroll(0, this.camY);
+    this.frameTable();
+    this.applyCamera();
     this.table = this.add.container(0, 0);
     this.buildOverlay();
     this.bindInput();
@@ -171,7 +185,70 @@ export class PlayScene extends ArcadeScene {
 
   /** The keyboard controls along the bottom, above the control bar, the first time play starts (desktop). */
   private showKeys(): void {
-    showKeyHelp(this, { bottom: 1280 - BAR_TOP + 24 });
+    // landscape: in the left panel, above the NUDGE button
+    const v = this.view;
+    showKeyHelp(this, v ? { x: v.x / 2, maxW: v.x - 40, bottom: this.scale.height - this.btnPos[0][1] + BTN_R + 24 } : { bottom: 1280 - BAR_TOP + 24 });
+  }
+
+  /**
+   * Adaptive: portrait shows the table as before (the main camera is the screen). Landscape: the
+   * main camera becomes the table's own viewport in the middle of the screen, zoomed so the
+   * portrait window (VIEW_H of table) fills the height, and a second, unzoomed camera draws every
+   * screen-fixed object (scroll factor 0: the display, the readouts, the buttons, the picker) on
+   * top; the cabinet is painted round the table on that camera.
+   */
+  private frameTable(): void {
+    const { width, height } = this.scale;
+    this.view = null; this.barDx = 0; this.barDy = 0;
+    this.btnPos = [[NUDGE_X, BTN_Y], [LAUNCH_X, BTN_Y]];
+    if (!isLandscape() || width <= height) return;
+    const w = Math.round((W * height) / VIEW_H), x = Math.round((width - w) / 2);
+    this.view = { x, w, zoom: w / W };
+    this.cameras.main.setViewport(x, 0, w, height).setZoom(w / W);
+    const ui = this.cameras.add(0, 0, width, height).setName('screen');
+    const main = this.cameras.main, routed = new WeakSet<object>();
+    const route = (): void => {
+      for (const o of this.children.list) {
+        if (routed.has(o)) continue;
+        routed.add(o);
+        if (((o as unknown as { scrollFactorX?: number }).scrollFactorX ?? 1) === 0) main.ignore(o); else ui.ignore(o);
+      }
+    };
+    this.events.on(Phaser.Scenes.Events.PRE_RENDER, route);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.events.off(Phaser.Scenes.Events.PRE_RENDER, route));
+    if (!this.textures.exists('pb-cabinet')) {
+      const tex = this.textures.createCanvas('pb-cabinet', width, height);
+      if (tex) { paintCabinet(tex.getContext(), width, height, { x, y: 0, w, h: height }); tex.refresh(); }
+    }
+    this.add.image(0, 0, 'pb-cabinet').setOrigin(0).setScrollFactor(0).setDepth(-1000);
+    // the readout chip at the top of the right panel, the buttons at the foot of the side panels
+    const rx = width - x / 2;
+    this.barDx = rx - 360; this.barDy = 210 - (BAR_TOP + 54);
+    this.btnPos = [[x / 2, height - 110], [rx, height - 110]];
+  }
+
+  /** The camera follows camY: portrait scrolls to it; landscape centres the portrait window. */
+  private applyCamera(): void {
+    const y = Math.round(this.camY);
+    if (this.view) this.cameras.main.centerOn(W / 2, y + VIEW_TOP + VIEW_H / 2);
+    else this.cameras.main.setScroll(0, y);
+  }
+
+  /** The core's flash; landscape: over the table only (the core's would cover the screen's corner). */
+  private flashTable(color: number, duration: number, alpha: number): void {
+    const v = this.view;
+    if (!v) { flash(this, color, duration, alpha); return; }
+    const r = this.add.rectangle(v.x, 0, v.w, this.scale.height, color, alpha).setOrigin(0).setScrollFactor(0).setDepth(9000);
+    this.tweens.add({ targets: r, alpha: 0, duration: Math.max(duration, 80), onComplete: () => r.destroy() });
+  }
+
+  /** The core's popup on the table; landscape: kept at its portrait screen size against the zoom. */
+  private popTable(x: number, y: number, s: string, color: string, size: number): void {
+    const mark = this.children.list.length;
+    popup(this, x, y, s, color, size);
+    if (!this.view) return;
+    const k = 1 / this.view.zoom;
+    for (const o of this.children.list.slice(mark)) (o as Phaser.GameObjects.Text).setScale?.(k);
   }
 
   // ================================================================ tables
@@ -231,30 +308,38 @@ export class PlayScene extends ArcadeScene {
   /** Fixed to the screen: the dot-matrix display at the top, the control bar at the bottom. */
   private buildOverlay(): void {
     const fix = <T extends Phaser.GameObjects.Components.ScrollFactor & Phaser.GameObjects.Components.Depth>(o: T, d: number): T => { o.setScrollFactor(0); o.setDepth(d); return o; };
-    fix(this.add.image(DMD_X, DMD_Y, 'pb-dmd'), 50);
+    // landscape: the display at the top of the left panel, scaled to its width (the text a little
+    // less, so it stays readable)
+    const v = this.view;
+    const ds = v ? Math.min(1, (v.x - 28) / 588) : 1, ts = v ? Math.min(1, ds * 1.2) : 1;
+    const dx = v ? v.x / 2 : DMD_X, dy = v ? 24 + (112 * ds) / 2 : DMD_Y;
+    const at = (y: number): number => dy + (y - DMD_Y) * ds;
+    fix(this.add.image(dx, dy, 'pb-dmd').setScale(ds), 50);
     const dmdText = (y: number, size: number) => {
-      const tx = txt(this, DMD_X, y, '', { title: true, size, color: '#ffb54d', strokeThickness: 0, shadow: false, align: 'center' });
+      const tx = txt(this, dx, at(y), '', { title: true, size, color: '#ffb54d', strokeThickness: 0, shadow: false, align: 'center' });
       tx.setShadow(0, 0, '#ff6a00', 12, false, true);
-      return fix(tx, 51);
+      return fix(tx, 51).setScale(ts);
     };
     this.dmdScore = dmdText(DMD_Y - 13, 34);
     this.dmdInfo = dmdText(DMD_Y + 27, 15);
     this.dmdMsg = dmdText(DMD_Y, 22).setLineSpacing(12).setVisible(false);
-    fix(this.add.image(DMD_X, DMD_Y - 1, 'pb-dmdgrid'), 52);
+    fix(this.add.image(dx, at(DMD_Y - 1), 'pb-dmdgrid').setScale(ds), 52);
 
-    fix(this.add.image(360, BAR_TOP + 56, 'pb-bar'), 50);
+    // landscape: no bar; the readouts sit at the top of the right panel (barDx, barDy)
+    if (!v) fix(this.add.image(360, BAR_TOP + 56, 'pb-bar'), 50);
     // the target and mission readouts between the buttons sit in a HUD chip
-    hudChip(this, 360, BAR_TOP + 54, { align: 'center', height: 88, minWidth: 344, depth: 50.5 });
+    hudChip(this, 360 + this.barDx, BAR_TOP + 54 + this.barDy, { align: 'center', height: 88, minWidth: 344, depth: 50.5 });
     this.barGfx = fix(this.add.graphics(), 51);
     for (let i = 0; i < 4; i++) {
-      const label = fix(txt(this, 202, 0, '', { title: true, size: 12, color: '#ffffff', strokeThickness: 3 }).setOrigin(0, 0.5), 52);
-      const value = fix(txt(this, 518, 0, '', { title: true, size: 12, color: '#ffffff', strokeThickness: 3 }).setOrigin(1, 0.5), 52);
+      const label = fix(txt(this, 202 + this.barDx, 0, '', { title: true, size: 12, color: '#ffffff', strokeThickness: 3 }).setOrigin(0, 0.5), 52);
+      const value = fix(txt(this, 518 + this.barDx, 0, '', { title: true, size: 12, color: '#ffffff', strokeThickness: 3 }).setOrigin(1, 0.5), 52);
       this.rows.push({ label, value, y: 0 });
     }
     // the house touch faces (icons, not words); their touch areas stay the wider BTN_W x BTN_H zones
-    for (const [x, icon] of [[NUDGE_X, 'nudge'], [LAUNCH_X, 'launch']] as const) {
-      this.btnFaces.push(new TouchFace(this, x, BTN_Y, { icon, radius: BTN_R, depth: 51 }));
-    }
+    // (landscape: at the foot of the side panels)
+    (['nudge', 'launch'] as const).forEach((icon, i) => {
+      this.btnFaces.push(new TouchFace(this, this.btnPos[i][0], this.btnPos[i][1], { icon, radius: BTN_R, depth: 51 }));
+    });
     this.btnGfx = fix(this.add.graphics(), 52);
   }
 
@@ -284,23 +369,34 @@ export class PlayScene extends ArcadeScene {
 
   // ================================================================ table picker
 
+  /**
+   * The table picker over the screen. Portrait: one column of cards. Landscape: the same cards in
+   * two columns (the fifth centred under them), the whole sheet at 0.8 over the full screen.
+   */
   private showPicker(unlocked: number): void {
-    const box = this.add.container(0, 0).setScrollFactor(0).setDepth(70);
-    box.add(this.add.rectangle(0, 0, W, 1280, 0x04030c, 0.88).setOrigin(0).setInteractive());
-    box.add(txt(this, W / 2, 150, t('pickTable'), { title: true, size: 34, color: '#ffd23f' }));
+    const v = this.view, { width, height } = this.scale;
+    const k = v ? 0.8 : 1;
+    const box = this.add.container(v ? width / 2 - (W / 2) * k : 0, v ? 40 - 80 * k : 0).setScrollFactor(0).setDepth(70).setScale(k);
+    box.add(v
+      ? this.add.rectangle(-box.x / k, -box.y / k, width / k, height / k, 0x04030c, 0.88).setOrigin(0).setInteractive()
+      : this.add.rectangle(0, 0, W, 1280, 0x04030c, 0.88).setOrigin(0).setInteractive());
+    box.add(txt(this, W / 2, v ? 115 : 150, t('pickTable'), { title: true, size: 34, color: '#ffd23f' }));
     this.pickCards = [];
     TABLES.forEach((def, i) => {
-      const y = 290 + i * 168, open = i < unlocked;
-      const card = this.add.image(W / 2, y, paintCard(this, def, i));
-      const name = txt(this, 196, y - 22, loc(def.title), { title: true, size: 22, color: def.theme.accent }).setOrigin(0, 0.5);
-      const info = txt(this, 196, y + 26, open ? `${t('target')} ${fmt(targetOf(def, 1))}` : t('locked'), { size: 22, color: open ? '#ffffff' : '#9a98a8' }).setOrigin(0, 0.5);
-      const num = txt(this, W - 90, y, `${i + 1}`, { title: true, size: 40, color: open ? '#ffffff' : '#55536a' });
+      // the card's centre (landscape: two columns, the odd one out centred)
+      const two = v && !(i === TABLES.length - 1 && i % 2 === 0);
+      const x = v ? (two ? W / 2 + (i % 2 ? 330 : -330) : W / 2) : W / 2;
+      const y = v ? 255 + Math.floor(i / 2) * 160 : 290 + i * 168, open = i < unlocked;
+      const card = this.add.image(x, y, paintCard(this, def, i));
+      const name = txt(this, x - 164, y - 22, loc(def.title), { title: true, size: 22, color: def.theme.accent }).setOrigin(0, 0.5);
+      const info = txt(this, x - 164, y + 26, open ? `${t('target')} ${fmt(targetOf(def, 1))}` : t('locked'), { size: 22, color: open ? '#ffffff' : '#9a98a8' }).setOrigin(0, 0.5);
+      const num = txt(this, x + 270, y, `${i + 1}`, { title: true, size: 40, color: open ? '#ffffff' : '#55536a' });
       box.add([card, name, info, num]);
-      if (!open) box.add(this.add.rectangle(W / 2, y, 584, 134, 0x000000, 0.55));
+      if (!open) box.add(this.add.rectangle(x, y, 584, 134, 0x000000, 0.55));
       else card.setInteractive({ useHandCursor: true }).on('pointerdown', () => this.choosePick(i));
       this.pickCards.push(card);
     });
-    box.add(txt(this, W / 2, 1150, t('pickHint'), { size: 22, color: '#b9b6cc' }));
+    box.add(txt(this, W / 2, v ? 745 : 1150, t('pickHint'), { size: 22, color: '#b9b6cc' }));
     // fixed to the screen, children included, so taps land on the cards whatever the camera's scroll
     box.each((o: Phaser.GameObjects.GameObject) => (o as unknown as Phaser.GameObjects.Components.ScrollFactor).setScrollFactor(0));
     this.picker = box;
@@ -376,7 +472,7 @@ export class PlayScene extends ArcadeScene {
 
   private layoutRows(): void {
     const n = this.missions.length + 1;
-    const gap = Math.min(28, 84 / n), y0 = 1232 - ((n - 1) * gap) / 2;
+    const gap = Math.min(28, 84 / n), y0 = 1232 + this.barDy - ((n - 1) * gap) / 2;
     this.rows.forEach((r, i) => {
       const on = i < n;
       r.label.setVisible(on); r.value.setVisible(on);
@@ -391,8 +487,8 @@ export class PlayScene extends ArcadeScene {
     const th = this.def.theme, g = this.barGfx;
     g.clear();
     const bar = (r: Row, f: number, color: number, done: boolean) => {
-      g.fillStyle(0xffffff, 0.07).fillRoundedRect(196, r.y - 10, 328, 20, 6);
-      if (f > 0) g.fillStyle(color, done ? 0.6 : 0.34).fillRoundedRect(196, r.y - 10, Math.max(12, 328 * f), 20, 6);
+      g.fillStyle(0xffffff, 0.07).fillRoundedRect(196 + this.barDx, r.y - 10, 328, 20, 6);
+      if (f > 0) g.fillStyle(color, done ? 0.6 : 0.34).fillRoundedRect(196 + this.barDx, r.y - 10, Math.max(12, 328 * f), 20, 6);
     };
     const tf = Math.min(1, this.tableScore / this.target);
     bar(this.rows[0], tf, hexColor(th.accent), tf >= 1);
@@ -437,10 +533,10 @@ export class PlayScene extends ArcadeScene {
     this.prog = {};
     this.sfx('bank', { volume: 0.75, exact: true });
     this.time.delayedCall(300, () => this.sfx('lanes', { volume: 0.6, exact: true }));
-    flash(this, hexColor(this.def.theme.glow), 220, 0.3);
+    this.flashTable(hexColor(this.def.theme.glow), 220, 0.3);
     shake(this, 0.01, 220);
     this.dmd(`${t('jackpot')}\n${fmt(value)}`);
-    popup(this, W / 2, this.camY + 600, `+${fmt(value)}`, this.def.theme.accent, 34);
+    this.popTable(W / 2, this.camY + 600, `+${fmt(value)}`, this.def.theme.accent, 34);
     this.gain(value);
   }
 
@@ -451,7 +547,7 @@ export class PlayScene extends ArcadeScene {
     const newlyOpen = next < TABLES.length && next + 1 > loadUnlocked() - 1;
     this.sfx('bank', { volume: 0.8, exact: true });
     this.time.delayedCall(350, () => this.sfx('lanes', { volume: 0.7, exact: true }));
-    flash(this, hexColor(this.def.theme.glow), 300, 0.4);
+    this.flashTable(hexColor(this.def.theme.glow), 300, 0.4);
     shake(this, 0.014, 300);
     this.msgQ = []; this.msgT = 0;
     this.dmd(t('tableClear'));
@@ -487,13 +583,17 @@ export class PlayScene extends ArcadeScene {
 
   // ================================================================ input
 
+  /**
+   * What a touch at screen point (x, y) presses: the pause corner, NUDGE, LAUNCH, else the flipper
+   * on that half of the screen (landscape: the same zones round the buttons in the side panels).
+   */
   private zoneAt(x: number, y: number): Zone {
-    if (x > W - 130 && y < 130) return null;                       // pause button
-    if (Math.abs(y - BTN_Y) <= BTN_H / 2 + 8) {
-      if (Math.abs(x - NUDGE_X) <= BTN_W / 2 + 8) return 'N';
-      if (Math.abs(x - LAUNCH_X) <= BTN_W / 2 + 8) return 'P';
-    }
-    return x < W / 2 ? 'L' : 'R';
+    const sw = this.scale.width;
+    if (x > sw - 130 && y < 130) return null;                      // pause button
+    const [[nx, ny], [lx, ly]] = this.btnPos;
+    if (Math.abs(y - ny) <= BTN_H / 2 + 8 && Math.abs(x - nx) <= BTN_W / 2 + 8) return 'N';
+    if (Math.abs(y - ly) <= BTN_H / 2 + 8 && Math.abs(x - lx) <= BTN_W / 2 + 8) return 'P';
+    return x < sw / 2 ? 'L' : 'R';
   }
 
   private readInput(): { left: boolean; right: boolean; plunger: boolean } {
@@ -536,7 +636,7 @@ export class PlayScene extends ArcadeScene {
     this.msgQ = []; this.msgT = 0;
     this.dmd(t('tilt')); this.dmd(t('tilt'));
     this.sfx('drain', { volume: 0.6 });
-    flash(this, COLORS.red, 300, 0.35);
+    this.flashTable(COLORS.red, 300, 0.35);
     for (const f of this.world.flippers) f.held = false;
   }
 
@@ -577,7 +677,7 @@ export class PlayScene extends ArcadeScene {
     }
     this.sfx('drain', { volume: 0.7 });
     shake(this, 0.014, 280);
-    flash(this, COLORS.red, 180, 0.25);
+    this.flashTable(COLORS.red, 180, 0.25);
     burst(this, Phaser.Math.Clamp(b.x, 200, 480), PIVOT_Y + 90, [COLORS.red, 0xffd23f], 24, 300);
     // end-of-ball bonus (lost to a tilt)
     const c = this.bc;
@@ -599,7 +699,7 @@ export class PlayScene extends ArcadeScene {
 
   private award(base: number, x: number, y: number, color = '#ffd23f'): void {
     const n = base * this.mult;
-    popup(this, x, y - 20, `+${n}`, color, n >= 1000 ? 26 : 18);
+    this.popTable(x, y - 20, `+${n}`, color, n >= 1000 ? 26 : 18);
     this.gain(n);
   }
 
@@ -686,7 +786,7 @@ export class PlayScene extends ArcadeScene {
     const [x, y] = pts[Math.floor(pts.length / 2)];
     this.sfx('bank', { volume: 0.7, exact: true });
     shake(this, 0.01, 220);
-    flash(this, this.def.theme.target, 150, 0.25);
+    this.flashTable(this.def.theme.target, 150, 0.25);
     this.dmd(t('bank'));
     this.bankTimers[bi] = 2.2;
     this.award(5000, x, y - 40, css(this.def.theme.target));
@@ -715,7 +815,7 @@ export class PlayScene extends ArcadeScene {
   private allLanes(): void {
     this.mult = Math.min(MAX_MULT, this.mult + 1);
     this.sfx('lanes', { volume: 0.7, exact: true });
-    flash(this, this.def.theme.lamp, 150, 0.25);
+    this.flashTable(this.def.theme.lamp, 150, 0.25);
     this.dmd(t('multUp', { n: this.mult }));
     this.updateDmd();
     this.lamps.forEach((l, i) => {
@@ -790,7 +890,7 @@ export class PlayScene extends ArcadeScene {
       this.sfx('launch', { volume: 0.5 });
       return;
     }
-    if (h.kind === 'cannon') { flash(this, 0xffd23f, 120, 0.25); shake(this, 0.012, 200); this.sfx('nudge', { volume: 0.6 }); }
+    if (h.kind === 'cannon') { this.flashTable(0xffd23f, 120, 0.25); shake(this, 0.012, 200); this.sfx('nudge', { volume: 0.6 }); }
     this.sfxAt('launch', h.x, { volume: 0.55 });
     burst(this, h.x, h.y, [0xffffff, th.lamp], 12, 240);
   }
@@ -1001,7 +1101,7 @@ export class PlayScene extends ArcadeScene {
     const focus = this.inPlay ? b.y : PLUNGER_Y;
     const target = Phaser.Math.Clamp(focus - 640, SCROLL_MIN, SCROLL_MAX);
     this.camY += (target - this.camY) * (1 - Math.exp(-dt * 7));
-    this.cameras.main.setScroll(0, Math.round(this.camY));
+    this.applyCamera();
 
     drawSlingsAndGuard(this.fxGfx, th, this.slingFlash, this.guard);
     const blink = (Math.sin(this.elapsed * 7) + 1) / 2;

@@ -1158,10 +1158,11 @@ export const ARCADE_GAMES: SeedGame[] = [
     category: 'arcade',
     categories: ['arcade', 'retro', 'action'],
     tags: ['pinball', 'retro'],
-    orientation: 'portrait',
+    orientation: 'any',
     input: ['touch', 'keyboard', 'mouse'],
-    version: '1.4.0',
+    version: '1.5.0',
     addedAt: '2026-10-30',
+    portraitCards: true,
   }),
   arcadeGame({
     slug: 'pipe-flow',

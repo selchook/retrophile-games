@@ -288,10 +288,11 @@ export const ARCADE_GAMES: SeedGame[] = [
     category: 'arcade',
     categories: ['arcade', 'retro', 'casual'],
     tags: ['brick', 'breaker', 'retro'],
-    orientation: 'portrait',
+    orientation: 'any',
     input: ['touch', 'keyboard', 'mouse'],
-    version: '1.2.0',
+    version: '1.3.0',
     featured: true,
+    portraitCards: true,
   }),
   arcadeGame({
     slug: 'bubble-pop',

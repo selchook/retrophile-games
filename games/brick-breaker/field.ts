@@ -11,6 +11,10 @@ import { makeBackdrop, makeFx } from './art';
 export const ADD = Phaser.BlendModes.ADD;
 export const DANGER_Y = 1196;
 export const FIELD_L = 16, FIELD_R = 704, FIELD_T = 146;   // the field starts below the second HUD row
+/** The whole field in world units: the portrait screen; landscape frames it (frame.ts). */
+export const FIELD_W = 720, FIELD_H = 1280;
+/** The framed region in landscape: the whole field (its top band keeps the level badge). */
+export const FIELD_REGION = { x: 0, y: 0, w: FIELD_W, h: FIELD_H };
 export const COLS = 10, CELL_W = 68, CELL_H = 34, BRICK_W = 64, BRICK_H = 30, GRID_X = 360 - (COLS * CELL_W) / 2 + CELL_W / 2, GRID_Y = 236;
 export const PADDLE_Y = 1150, PADDLE_H = 34, BALL_R = 13;
 export type Power = 'wide' | 'multi' | 'slow' | 'life';
@@ -22,16 +26,25 @@ export interface Brick { x: number; y: number; hp: number; max: number; color: s
 /**
  * The night arcade behind the field and a few twinkling stars. With `frame` (the Play scene) the
  * neon frame round the field and the dark band under the HUD are painted in; the menu's demo
- * leaves them out (the menu theme has its own border).
+ * leaves them out (the menu theme has its own border). With `land` (landscape, the field framed
+ * at `land.zoom`): one night sky fills the whole screen behind the field and the neon frame is
+ * drawn round the field in both scenes, without the HUD band.
  */
-export function addBackdrop(scene: Phaser.Scene, z: number, frame: boolean): void {
-  const { width, height } = scene.scale;
+export function addBackdrop(scene: Phaser.Scene, z: number, frame: boolean, land?: { zoom: number }): void {
   makeFx(scene);
-  const key = frame ? 'bk-bg' : 'bk-menu-bg';
-  makeBackdrop(scene, key, width, height, frame ? { l: FIELD_L, r: FIELD_R, t: FIELD_T } : undefined);
-  scene.add.image(0, 0, key).setOrigin(0).setDepth(z - 10);
+  if (land) {
+    const { width, height } = scene.scale;
+    makeBackdrop(scene, 'bk-land-bg', width, height);
+    scene.add.image(FIELD_W / 2, FIELD_H / 2, 'bk-land-bg').setScale(1 / land.zoom).setDepth(z - 11);
+    makeBackdrop(scene, 'bk-frame', FIELD_W, FIELD_H, { l: FIELD_L, r: FIELD_R, t: FIELD_T }, false);
+    scene.add.image(0, 0, 'bk-frame').setOrigin(0).setDepth(z - 10);
+  } else {
+    const key = frame ? 'bk-bg' : 'bk-menu-bg';
+    makeBackdrop(scene, key, FIELD_W, FIELD_H, frame ? { l: FIELD_L, r: FIELD_R, t: FIELD_T } : undefined);
+    scene.add.image(0, 0, key).setOrigin(0).setDepth(z - 10);
+  }
   for (let i = 0; i < 14; i++) {
-    const st = scene.add.image(rng.int(30, width - 30), rng.int(FIELD_T + 20, 860), 'spark').setScale(0.05).setBlendMode(ADD).setDepth(z - 9).setAlpha(0);
+    const st = scene.add.image(rng.int(30, FIELD_W - 30), rng.int(FIELD_T + 20, 860), 'spark').setScale(0.05).setBlendMode(ADD).setDepth(z - 9).setAlpha(0);
     scene.tweens.add({ targets: st, alpha: 0.8, scale: 0.09, duration: 700, delay: rng.int(0, 4000), yoyo: true, repeat: -1, repeatDelay: rng.int(1500, 5000) });
   }
 }

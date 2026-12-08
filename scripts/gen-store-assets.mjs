@@ -1242,7 +1242,25 @@ const CARD = {
   // mid-run with coins in the air (the runner often falls soon after, so the frame is not "live")
   'pixel-runner': { pick: 2 },
   'rope-swing': { pick: 2 },
-  'simon-says': { pick: 1 },
+  // Simon Says' cards show a long round being answered instead of round 1: the stage lets the game
+  // play a round-7 sequence through its own playSequence, then presses three right notes through its
+  // own input, lights the fourth pad and holds that moment (the answer ring part drained).
+  'simon-says': {
+    stage: `async () => {
+      const p = window.__ayvago.game.scene.getScene('Play');
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const until = async (f) => { for (let i = 0; i < 200 && !f(); i++) await wait(50); };
+      await until(() => p.state === 'input');
+      p.round = 7; p.seq = [0, 1, 3, 2, 1, 0, 2]; p.lives = 2; p.setScore(1180); p.updateHud();
+      p.playSequence();
+      await until(() => p.state === 'input');
+      for (const pad of p.seq.slice(0, 3)) { p.press(pad); await wait(260); }
+      p.timeMax = 1e6; p.timeLeft = 6.2e5;
+      p.press(p.seq[3]);
+      await wait(60);
+      p.tweens.pauseAll();
+    }`,
+  },
   // Snow Express's card shows a busy evening village: a Holiday Rush on the frozen-lake board,
   // the autopilot well into the run (several trains out, five cabins lit, the fairy lights on),
   // then slowed right down so every candidate frame keeps the trains on the tracks.

@@ -1404,9 +1404,10 @@ export const ARCADE_GAMES: SeedGame[] = [
     category: 'casual',
     categories: ['casual', 'puzzle', 'retro'],
     tags: ['simon', 'says', 'retro'],
-    orientation: 'portrait',
+    orientation: 'any',
     input: ['touch', 'keyboard', 'mouse'],
-    version: '1.0.1',
+    version: '1.1.0',
+    portraitCards: true,
   }),
   arcadeGame({
     slug: 'skull-isle',

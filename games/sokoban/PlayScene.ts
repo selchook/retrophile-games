@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { ArcadeScene, Button, Controls, TouchFace, burst, shake, flash, loc, t, txt, rng, StickDir, hudChip, HudChip, showKeyHelp } from '@core';
 import { LEVELS } from './levels';
-import { DIRS, layout, parseLevel, fitRoom, drawRoom, drawWall, restartArt, type Dir, type Layout } from './board';
+import { DIRS, layout, parseLevel, fitRoom, drawRoom, drawWall, type Dir, type Layout } from './board';
 
 interface Step { pr: number; pc: number; box?: { from: string; to: string } }
 
@@ -61,17 +61,17 @@ export class PlayScene extends ArcadeScene {
   // ---------- UI ----------
   private buildControls(): void {
     const L = this.L;
-    // UNDO (the house's curved arrow) and RESTART (an arrow going round, drawn here: the house set
-    // has no restart icon) as round touch faces; a press acts at once, as the old square buttons did
-    const face = (x: number, y: number, o: { icon?: 'undo'; texture?: string; color?: number }, onDown: () => void) => {
-      const f = new TouchFace(this, x, y, { ...o, radius: L.faceR, depth: 50 });
+    // UNDO (the house's curved arrow) and RESTART (the house's arrow round a play triangle) as
+    // round touch faces; a press acts at once, as the old square buttons did
+    const face = (x: number, y: number, icon: 'undo' | 'restart', onDown: () => void) => {
+      const f = new TouchFace(this, x, y, { icon, radius: L.faceR, depth: 50 });
       f.disc.setInteractive({ useHandCursor: true });
       f.disc.on('pointerdown', () => { f.setHeld(true); onDown(); });
       f.disc.on('pointerup', () => f.setHeld(false));
       f.disc.on('pointerout', () => f.setHeld(false));
     };
-    face(L.undoX, L.undoY, { icon: 'undo' }, () => this.undo());
-    face(L.restartX, L.restartY, { texture: restartArt(this), color: 0xc8501c }, () => this.restartLevel());
+    face(L.undoX, L.undoY, 'undo', () => this.undo());
+    face(L.restartX, L.restartY, 'restart', () => this.restartLevel());
     if (this.controls.touchUi) {
       txt(this, L.hintX, L.hintY, loc({ tr: 'Bas ve sürükle: yürü', en: 'Touch and drag: walk' }), { size: L.land ? 20 : 26, color: '#f3f2f2' }).setAlpha(0.6);
     }

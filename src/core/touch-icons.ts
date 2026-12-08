@@ -11,13 +11,13 @@ export type TouchIcon =
   | 'recover' | 'camera' | 'jump' | 'fire' | 'horn'
   | 'attack' | 'dodge' | 'dash' | 'slide' | 'special' | 'bomb' | 'swap' | 'use'
   | 'ally' | 'left' | 'right' | 'breathe' | 'stroke' | 'manual' | 'stun' | 'drop'
-  | 'launch' | 'nudge' | 'kick' | 'undo' | 'hint' | 'giveup' | 'auto';
+  | 'launch' | 'nudge' | 'kick' | 'undo' | 'hint' | 'giveup' | 'auto' | 'restart';
 
 export const TOUCH_ICONS: readonly TouchIcon[] = [
   'gas', 'brake', 'boost', 'lights', 'map', 'collect', 'recover', 'camera', 'jump', 'fire', 'horn',
   'attack', 'dodge', 'dash', 'slide', 'special', 'bomb', 'swap', 'use',
   'ally', 'left', 'right', 'breathe', 'stroke', 'manual', 'stun', 'drop',
-  'launch', 'nudge', 'kick', 'undo', 'hint', 'giveup', 'auto',
+  'launch', 'nudge', 'kick', 'undo', 'hint', 'giveup', 'auto', 'restart',
 ];
 
 /** A touch button's opacity at rest; it is solid (1) while held. */
@@ -28,8 +28,8 @@ export const TOUCH_REST_ALPHA = 0.7;
  * the way and moves (jump, left, right), violet picks up and drops, teal resets, slate for the
  * camera and the horn; crimson hits, cyan dodges, indigo dashes, gold for a special, lime stuns;
  * orange-red launches (a plunger), purple nudges, tangerine kicks (a shot at goal); in card and
- * puzzle games violet takes a move back, blue gives a hint, brick red gives up and amber finishes
- * by itself.
+ * puzzle games violet takes a move back, blue gives a hint, brick red gives up, amber finishes
+ * by itself and pink starts the level over.
  */
 export const TOUCH_COLORS: Record<TouchIcon, number> = {
   gas: 0x2fae5a,
@@ -66,6 +66,7 @@ export const TOUCH_COLORS: Record<TouchIcon, number> = {
   hint: 0x2a7fd4,
   giveup: 0x9a3b32,
   auto: 0xe08a00,
+  restart: 0xd6457f,
 };
 
 export function isTouchIcon(v: unknown): v is TouchIcon {
@@ -410,6 +411,20 @@ const GLYPHS: Record<TouchIcon, Glyph> = {
     line(g, u, 5, [[84, 18], [80, 22]]);
     line(g, u, 5, [[8, 42], [14, 42]]);
     line(g, u, 5, [[92, 42], [86, 42]]);
+  },
+  // restart, play the level again: an arrow going round a small play triangle
+  restart: (g, u) => {
+    const cx = 50, cy = 52, r = 34, a0 = -0.3 * Math.PI;
+    g.strokeStyle = '#ffffff';
+    g.lineWidth = 9 * u;
+    g.lineCap = 'round';
+    g.beginPath(); g.arc(cx * u, cy * u, r * u, a0 - 1.62 * Math.PI, a0); g.stroke();
+    // the arrowhead at the arc's end, pointing on round (clockwise)
+    const px = cx + r * Math.cos(a0), py = cy + r * Math.sin(a0);
+    const dx = -Math.sin(a0), dy = Math.cos(a0);
+    const nx = -dy, ny = dx;
+    poly(g, u, [[px + dx * 15, py + dy * 15], [px - dx * 5 + nx * 14, py - dy * 5 + ny * 14], [px - dx * 5 - nx * 14, py - dy * 5 - ny * 14]]);
+    poly(g, u, [[43, 40], [63, 52], [43, 64]]);
   },
   // give up: a white flag waving on its pole
   giveup: (g, u) => {

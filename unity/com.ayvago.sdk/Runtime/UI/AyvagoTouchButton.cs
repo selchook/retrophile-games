@@ -43,6 +43,7 @@ namespace Ayvago
         Hint,
         Giveup,
         Auto,
+        Restart,
     }
 
     /// <summary>
@@ -118,6 +119,7 @@ namespace Ayvago
                 case AyvagoTouchIcon.Hint: return AyvagoUI.Hex("#2a7fd4");
                 case AyvagoTouchIcon.Giveup: return AyvagoUI.Hex("#9a3b32");
                 case AyvagoTouchIcon.Auto: return AyvagoUI.Hex("#e08a00");
+                case AyvagoTouchIcon.Restart: return AyvagoUI.Hex("#d6457f");
                 default: return AyvagoUI.Hex("#4a5a78");
             }
         }

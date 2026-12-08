@@ -36,7 +36,10 @@ Move to keep the horde in front of you → the gun auto-fires at the nearest zom
 
 - **Touch:** a floating joystick on the left half moves (`PlayScene.ts:73`). Touching the right
   half fires towards that spot; dragging from there turns the aim like a second stick
-  (`PlayScene.ts:74-90`). The on-screen B button (bottom right) toggles AUTO-AIM.
+  (`PlayScene.ts:74-90`). The auto-aim button at the bottom right, the house `fire` icon (a crosshair
+  on a red disc, 70% opaque at rest, solid while held; `buttonIcons: { B: 'fire' }`, `PlayScene.ts:73`),
+  toggles AUTO-AIM; the bottom chip shows AUTO-AIM: ON / OFF (on a keyboard with `[X]` after it,
+  on touch without a key name; `PlayScene.ts:110-112`).
 - **Keyboard:** WASD / arrows move; Space, Z or Enter forces firing; X or Shift toggles AUTO-AIM.
   Esc or P pauses. The keys are listed as key caps in the menu's HOW TO PLAY card and the pause
   strip (`keyHelp`, `main.ts:49-54`) and shown once when play first starts on desktop

@@ -35,8 +35,9 @@ runs only; Easy runs are practice).
 
 ## Controls
 
-- **Touch:** a floating joystick on the left half; an on-screen `A` button fires; a tap on the right
-  half aims at that spot and fires (`PlayScene.ts:72-83`).
+- **Touch:** a floating joystick on the left half; the fire button at the bottom right, the house `fire`
+  icon (a crosshair on a red disc, 70% opaque at rest, solid while held; `buttonIcons: { A: 'fire' }`),
+  fires while held; a tap elsewhere on the right half aims at that spot and fires (`PlayScene.ts:72-83`).
 - **Keyboard:** arrows / WASD drive; hold Space, Z or Enter to fire at the locked target. Esc / P pause.
   The keys are listed as key caps (`keyHelp`, `main.ts:64-68`) in the menu's HOW TO PLAY card and the
   pause strip, and shown once along the bottom at the first round on a desktop (`showKeyHelp`,

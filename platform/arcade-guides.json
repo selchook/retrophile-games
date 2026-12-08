@@ -4964,8 +4964,8 @@
           "tr": "← → ya da A / D modülü döndürür. ↑, W, Boşluk, Z ya da Enter motoru ateşler. Esc ya da P duraklatır."
         },
         "touch": {
-          "en": "Drag on the left half of the screen for a stick that rotates the module (a small push turns it slowly), and hold the A button on the right to fire the engine. Pushing the stick up never burns fuel.",
-          "tr": "Ekranın sol yarısında sürükle: çıkan kumanda kolu modülü döndürür (hafif itiş yavaş döndürür). Motoru ateşlemek için sağdaki A düğmesini basılı tut. Kolu yukarı itmek yakıt harcamaz."
+          "en": "Drag on the left half of the screen for a stick that rotates the module (a small push turns it slowly), and hold the engine button on the right (a lightning bolt) to fire the engine. Pushing the stick up never burns fuel.",
+          "tr": "Ekranın sol yarısında sürükle: çıkan kumanda kolu modülü döndürür (hafif itiş yavaş döndürür). Motoru ateşlemek için sağdaki motor düğmesini (şimşek simgeli) basılı tut. Kolu yukarı itmek yakıt harcamaz."
         }
       },
       "tips": [
@@ -7278,8 +7278,8 @@
           "tr": "← → ya da A / D koşturur. Boşluk, Z, Enter, ↑ ya da W zıplatır; daha yüksek zıplamak için basılı tut. Esc ya da P duraklatır."
         },
         "touch": {
-          "en": "Drag on the left half of the screen to move: a small push walks, a full push runs. The A button on the right jumps; hold it for height.",
-          "tr": "Hareket etmek için ekranın sol yarısında sürükle: hafif itiş yürütür, sonuna kadar itiş koşturur. Sağdaki A düğmesi zıplatır; yükseklik için basılı tut."
+          "en": "Drag on the left half of the screen to move: a small push walks, a full push runs. The jump button on the right (an up arrow) jumps; hold it for height.",
+          "tr": "Hareket etmek için ekranın sol yarısında sürükle: hafif itiş yürütür, sonuna kadar itiş koşturur. Sağdaki zıplama düğmesi (yukarı ok) zıplatır; yükseklik için basılı tut."
         }
       },
       "tips": [
@@ -10262,8 +10262,8 @@
           "tr": "Ok tuşları ya da WASD tankı sürer; namlunun kilitlendiği hedefe ateş etmek için Boşluk, Z ya da Enter'ı basılı tut. Esc ya da P duraklatır."
         },
         "touch": {
-          "en": "Drag on the left half for a floating joystick. Hold the A button to fire, or tap anywhere on the right half to aim at that spot and fire.",
-          "tr": "Sol yarıda sürükleyince beliren joystick ile sür. Ateş için A düğmesini basılı tut ya da sağ yarıda bir noktaya dokunarak oraya nişan alıp ateş et."
+          "en": "Drag on the left half for a floating joystick. Hold the fire button (a crosshair) to fire, or tap anywhere on the right half to aim at that spot and fire.",
+          "tr": "Sol yarıda sürükleyince beliren joystick ile sür. Ateş için ateş düğmesini (nişangâh simgeli) basılı tut ya da sağ yarıda bir noktaya dokunarak oraya nişan alıp ateş et."
         },
         "mouse": {
           "en": "Click to aim at a spot and fire. Hold the button and the turret follows the pointer, firing as fast as it can.",
@@ -11998,8 +11998,8 @@
           "tr": "WASD ya da ok tuşları hareket ettirir; Boşluk, Z ya da Enter ateş eder. X ya da Shift OTO-NİŞAN'ı açıp kapatır; kapalıyken yürüdüğün yöne ateş edersin. Güçlendirmeyi 1, 2 ya da 3 ile veya ← → ve Enter ile seç. Esc ya da P duraklatır."
         },
         "touch": {
-          "en": "Drag on the left half to move. Touch the right half to fire toward that spot, then drag like a second stick to turn your aim. The B button switches AUTO-AIM.",
-          "tr": "Hareket için sol yarıda sürükle. Sağ yarıya dokununca o noktaya ateş edersin; sonra ikinci bir çubuk gibi sürükleyerek nişanı çevir. B düğmesi OTO-NİŞAN'ı açıp kapatır."
+          "en": "Drag on the left half to move. Touch the right half to fire toward that spot, then drag like a second stick to turn your aim. The crosshair button at the bottom right switches AUTO-AIM on and off.",
+          "tr": "Hareket için sol yarıda sürükle. Sağ yarıya dokununca o noktaya ateş edersin; sonra ikinci bir çubuk gibi sürükleyerek nişanı çevir. Sağ alttaki nişangâh düğmesi OTO-NİŞAN'ı açıp kapatır."
         },
         "mouse": {
           "en": "Hold the left button to aim at the pointer and fire; let go to hand aiming back to AUTO-AIM.",

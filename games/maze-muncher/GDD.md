@@ -37,24 +37,37 @@ up. Over many rounds: a higher best score.
 ## Controls
 
 - **Touch:** the house floating stick anywhere on screen; the held direction waits as the next turn
-  (`PlayScene.ts:147-169`). A "Touch and drag to steer" hint shows on touch devices (under the mine
+  (`PlayScene.ts:146-168`). A "Touch and drag to steer" hint shows on touch devices (under the mine
   in portrait, in the left side panel in landscape).
 - **Keyboard:** arrow keys or W A S D. The opposite direction reverses at once, even mid-tunnel
-  (`PlayScene.ts:171-176`). Esc or P pauses. Desktop shows the keys as key caps (`keyHelp` in
+  (`PlayScene.ts:170-175`). Esc or P pauses. Desktop shows the keys as key caps (`keyHelp` in
   `main.ts`): in the menu's HOW TO PLAY card, along the bottom of the pause screen and once over the
   first round (`showKeyHelp`).
 - **Gamepad:** house mapping (d-pad / stick).
 
 ## Rules and mechanics
 
-- **Mine:** one handmade 19 × 21 board (`maze.ts:16-38`), 36 px tiles in portrait and 30 px in
-  landscape (`setLayout()`, `maze.ts:60`; every speed is in tiles per second, so the tile size does
-  not change the difficulty), with a wrap-around rail tunnel on row 9, a den with a striped gate the
-  robot cannot pass, and a find spot below it.
-- **Digger robot:** starts at (9,15); speed `min(8.4, 6 + 0.3 × (level − 1))` tiles/s, +0.4 while the
-  creatures panic (`PlayScene.ts:227`). Lives: 3, plus one extra life once at 10,000 points
-  (`PlayScene.ts:270`).
-- **Creatures** (`PlayScene.ts:197-247`, targets in `creatureTarget()`, `maze.ts:387`), each with its
+- **Mine:** one handmade 19 × 21 board of its own (`MAZE`, `maze.ts:24-46`; version 1.3), 36 px
+  tiles in portrait and 30 px in landscape (`setLayout()`, `maze.ts:73`; every speed is in tiles per
+  second, so the tile size does not change the difficulty). It is no mirror image: a half turn about
+  the centre maps every tunnel onto another, so the two halves play alike without looking alike.
+  - **Den:** a lift cage off centre on the left (creatures inside at (3–5, 9)), behind a striped gate
+    at (4, 8) the robot cannot pass; the creatures come out at (4, 7), a crossing with ways left,
+    right and up (`DOOR`, `OUTSIDE`, `HOUSE_Y`, `HOMES`, `maze.ts:51-52`). Its twin bottom right is a
+    solid rock pillar.
+  - **Shafts:** three timbered shafts drop through the middle (columns 7, 9 and 11), joined by short
+    drifts; the bonus find appears at (9, 10), where the middle shaft meets the centre drift
+    (`FIND_CELL`, `maze.ts:55`).
+  - **Rails:** two short wrap-around rail tunnels, rows 4 and 16 (`TUNNEL_ROWS`, `maze.ts:49`): the
+    rail tiles (`=`) are columns 0–3 and 15–18 of those rows, and a creature moving along them
+    crawls at 3 tiles/s (`onRails()`, `maze.ts:373`).
+  - **Numbers:** 146 ore chips and 4 glow crystals, one per quarter, at (5, 1), (17, 6), (1, 14) and
+    (13, 19); 169 open tiles, 18 independent loops, no dead ends; the robot starts 16 steps from the
+    den's exit (1.2's board: 146 chips, 4 crystals, 21 loops, 14 steps, one rail tunnel on row 9).
+- **Digger robot:** starts at (14, 13) under the rock pillar (`START`, `maze.ts:54`); speed
+  `min(8.4, 6 + 0.3 × (level − 1))` tiles/s, +0.4 while the creatures panic (`PlayScene.ts:226`).
+  Lives: 3, plus one extra life once at 10,000 points (`PlayScene.ts:269`).
+- **Creatures** (`PlayScene.ts:196-246`, targets in `creatureTarget()`, `maze.ts:412`), each with its
   own target rule:
   - Bat (violet): targets the robot; starts outside the den. With fewer than 20 crystals left it
     never scatters and is 10% faster.
@@ -63,30 +76,30 @@ up. Over many rounds: a higher best score.
   - Worm (pale): chases while more than 6 tiles away, else heads for its corner.
   - Release from the den after 0 s (the bat is outside), 1 s, `max(1.5, 5 − 0.5 × level)` s and
     `max(2.5, 9 − level)` s.
-  - Speed `min(8.6, 5.5 + 0.38 × (level − 1))` tiles/s; 3 in the tunnel and in the den; a stunned
+  - Speed `min(8.6, 5.5 + 0.38 × (level − 1))` tiles/s; 3 on the rails and in the den; a stunned
     pebble rolls home at 13.
   - Scatter/chase schedule in seconds: level 1 `[7,20,7,20,5,20,5]`, levels 2–4 `[7,20,7,20,5,40,1]`,
     level 5+ `[5,20,5,20,5,40,1]`, then chase forever. Every switch reverses the creatures. The timer
     pauses while they panic.
 - **Glow crystal:** the creatures curl up into grey stone balls for `max(1.5, 7 − 0.7 × level)` s
-  (6.3 s on level 1, 1.5 s from level 8) (`PlayScene.ts:264`), reverse, wander randomly and slow to
+  (6.3 s on level 1, 1.5 s from level 8) (`PlayScene.ts:263`), reverse, wander randomly and slow to
   `3.4 + 0.05 × level`. In the last 2 s they flash back to their own colours (waking). A curled
   creature bumped is stunned: a pebble with dizzy stars rolls back to the den and it comes out
   normal.
 - **Bonus finds:** after 50 and 120 crystals collected in a level, for 9 s, worth
   100 / 300 / 500 / 700 / 1,000 / 2,000 / 3,000 / 5,000 by level (5,000 from level 8); one find
   per level: lantern, pickaxe, dynamite, ruby, gold nugget, cart of ore, diamond, golden idol
-  (`PlayScene.ts:9`, `art.ts:482`, `PlayScene.ts:277`, `PlayScene.ts:381`).
+  (`PlayScene.ts:9`, `art.ts:482`, `PlayScene.ts:276`, `PlayScene.ts:380`).
 - **Death:** a creature that is not curled up on the same tile or within 0.65 tiles costs a life;
-  everyone returns to the start, collected ore stays collected (`PlayScene.ts:299-317`).
+  everyone returns to the start, collected ore stays collected (`PlayScene.ts:298-316`).
 
 ## How a round ends
 
 - **Loss:** the robot is caught with no lives left: after the 1.4 s break-down animation,
-  `endGame()` at `games/maze-muncher/PlayScene.ts:313`. No `win`, so `win = false`; the title is
+  `endGame()` at `games/maze-muncher/PlayScene.ts:312`. No `win`, so `win = false`; the title is
   "GAME OVER" / "OYUN BİTTİ".
-- **Win:** none. Clearing the mine (`levelClear()`, `PlayScene.ts:287`) only makes the ore veins in
-  the rock blaze and refills the same mine for the next level (`PlayScene.ts:346-351`). The game is
+- **Win:** none. Clearing the mine (`levelClear()`, `PlayScene.ts:286`) only makes the ore veins in
+  the rock blaze and refills the same mine for the next level (`PlayScene.ts:345-350`). The game is
   endless.
 - **Other:** quitting from the pause menu returns to the menu without a result screen.
 
@@ -103,9 +116,9 @@ in landscape).
 
 ## Scoring and records
 
-- Ore crystal 10, glow crystal 50 (`PlayScene.ts:254`, `PlayScene.ts:260`).
-- Creatures stunned in one scare: 200, 400, 800, 1,600 (`PlayScene.ts:321`).
-- Finds: see above. Mine clear: 250 × level (`PlayScene.ts:296`).
+- Ore crystal 10, glow crystal 50 (`PlayScene.ts:253`, `PlayScene.ts:259`).
+- Creatures stunned in one scare: 200, 400, 800, 1,600 (`PlayScene.ts:320`).
+- Finds: see above. Mine clear: 250 × level (`PlayScene.ts:295`).
 
 The running total is the score sent to ayvago.com, higher is better.
 
@@ -115,7 +128,7 @@ Solo only, one difficulty.
 
 ## Content
 
-One handcrafted mine in `maze.ts:16-38`: 146 ore crystals and 4 glow crystals. All art is pixel art
+One handcrafted mine in `maze.ts:24-46`: 146 ore crystals and 4 glow crystals. All art is pixel art
 drawn in code (`art.ts`: 16 × 16 letter grids painted on canvases at the tile size): the robot, the
 four creatures (two frames each), their curled-stone form, the stunned pebble, the crystals and the
 eight finds.
@@ -127,9 +140,10 @@ At 6 tiles/s with creature detours a mine takes about 1.5–2 min. With three li
 
 ## Presentation
 
-2D top-down, retro arcade look in a mine (version 1.2 gave the game a look of its own): brown rock
-of rounded boulders with teal ore veins, timber shoring along every tunnel face with posts and nails,
-gravel floor, rails through the side tunnel, a straw-floored den behind a yellow-and-black gate. The
+2D top-down, retro arcade look in a mine (version 1.2 gave the game a look of its own, 1.3 a layout
+of its own): brown rock of rounded boulders with teal ore veins, timber shoring along every tunnel
+face with posts and nails, gravel floor, rails through the two wrap-around tunnels, a straw-floored
+lift cage of a den behind a yellow-and-black gate. The
 player is an orange digger robot with a turning drill, a glass cab and a head lamp that throws a warm
 light ahead; the creatures are a violet bat, a lime spider, a cobalt beetle and a pale worm; ore
 chips are small teal crystals, glow crystals pulse in their own light. Retro genre, so Press Start

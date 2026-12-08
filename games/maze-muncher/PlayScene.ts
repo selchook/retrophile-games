@@ -1,9 +1,9 @@
 import Phaser from 'phaser';
 import { ArcadeScene, Controls, burst, shake, flash, popup, loc, t, txt, rng, StickDir, type Dir4, isLandscape, showKeyHelp } from '@core';
 import {
-  MAZE, COLS, ROWS, TUNNEL_ROW, OUTSIDE, HOUSE_Y, FIND_CELL, CREATURE_COLORS, DIRS, NONE, type Dir, type Mover,
+  MAZE, COLS, ROWS, DOOR, OUTSIDE, HOUSE_Y, HOMES, START, FIND_CELL, CREATURE_COLORS, DIRS, NONE, type Dir, type Mover,
   CELL, OX, OY, setLayout, cx, cy, tex, makeTextures, drawMine, setMineLit, makeChip, makeGlow, makeRobot, drawRobot, drawCreature,
-  type RobotView, isOpen, stepMover, creatureTarget,
+  type RobotView, isOpen, onRails, stepMover, creatureTarget,
 } from './maze';
 
 const FIND_PTS = [100, 300, 500, 700, 1000, 2000, 3000, 5000];
@@ -23,7 +23,7 @@ export class PlayScene extends ArcadeScene {
   private chips = new Map<string, Phaser.GameObjects.Image>();
   private glows = new Map<string, Phaser.GameObjects.Image>();
   private creatures: Creature[] = [];
-  private me: Mover = { x: 9, y: 15, dx: 0, dy: 0 };
+  private me: Mover = { x: START.x, y: START.y, dx: 0, dy: 0 };
   private want: Dir = NONE;
   private facing: Dir = { x: -1, y: 0 };
   private phase: Phase = 'ready';
@@ -59,7 +59,7 @@ export class PlayScene extends ArcadeScene {
     this.bot = makeRobot(this, 5);
     for (let i = 0; i < 4; i++) {
       const sprite = this.add.image(0, 0, tex(`cr${i}_0`)).setDepth(6);
-      this.creatures.push({ id: i, x: 0, y: 0, dx: 0, dy: 0, state: 'house', scared: false, release: 0, homeX: 9, sprite });
+      this.creatures.push({ id: i, x: 0, y: 0, dx: 0, dy: 0, state: 'house', scared: false, release: 0, homeX: HOMES[i], sprite });
     }
     this.banner = txt(this, cx(9), cy(11), '', { title: true, size: 26, color: '#ffc83a' }).setDepth(20).setStroke('#120a06', 8);
 
@@ -100,15 +100,14 @@ export class PlayScene extends ArcadeScene {
   }
 
   private resetActors(): void {
-    this.me = { x: 9, y: 15, dx: 0, dy: 0 };
+    this.me = { x: START.x, y: START.y, dx: 0, dy: 0 };
     this.want = NONE; this.facing = { x: -1, y: 0 };
     this.panic = 0; this.stunChain = 0; this.modeIdx = 0; this.modeT = 0; this.lifeT = 0;
     const releases = [0, 1, Math.max(1.5, 5 - this.level * 0.5), Math.max(2.5, 9 - this.level)];
-    const homes = [9, 8, 9, 10];
     this.creatures.forEach((g, i) => {
       g.state = i === 0 ? 'active' : 'house';
-      g.homeX = homes[i];
-      g.x = i === 0 ? OUTSIDE.x : homes[i]; g.y = i === 0 ? OUTSIDE.y : HOUSE_Y;
+      g.homeX = HOMES[i];
+      g.x = i === 0 ? OUTSIDE.x : HOMES[i]; g.y = i === 0 ? OUTSIDE.y : HOUSE_Y;
       g.dx = i === 0 ? -1 : 0; g.dy = 0;
       g.scared = false; g.release = releases[i];
       g.sprite.setVisible(true).setAlpha(1);
@@ -231,7 +230,7 @@ export class PlayScene extends ArcadeScene {
   private creatureSpeed(g: Creature): number {
     if (g.state === 'stunned' || g.state === 'entering') return 13;
     if (g.state === 'house' || g.state === 'leaving') return 3;
-    if (g.y === TUNNEL_ROW && (g.x < 4 || g.x > 14)) return 3;
+    if (onRails(g)) return 3;
     if (g.scared) return 3.4 + this.level * 0.05;
     let s = Math.min(8.6, 5.5 + (this.level - 1) * 0.38);
     if (g.id === 0 && this.oreLeft() < 20) s *= 1.1;
@@ -399,12 +398,12 @@ export class PlayScene extends ArcadeScene {
           if (this.lifeT >= g.release) { g.state = 'leaving'; }
           break;
         case 'leaving':
-          if (Math.abs(g.x - 9) > 1e-3) {
-            g.dx = Math.sign(9 - g.x); g.dy = 0;
-            g.x += Phaser.Math.Clamp(9 - g.x, -sp, sp);
+          if (Math.abs(g.x - DOOR.x) > 1e-3) {
+            g.dx = Math.sign(DOOR.x - g.x); g.dy = 0;
+            g.x += Phaser.Math.Clamp(DOOR.x - g.x, -sp, sp);
             g.y += Phaser.Math.Clamp(HOUSE_Y - g.y, -sp, sp);
           } else {
-            g.x = 9; g.y -= sp; g.dx = 0; g.dy = -1;
+            g.x = DOOR.x; g.y -= sp; g.dx = 0; g.dy = -1;
             if (g.y <= OUTSIDE.y) { g.y = OUTSIDE.y; g.state = 'active'; g.dx = rng.chance(0.5) ? -1 : 1; g.dy = 0; }
           }
           break;

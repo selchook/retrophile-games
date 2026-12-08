@@ -2,15 +2,16 @@ import Phaser from 'phaser';
 import { ArcadeScene, burst, shake, popup, txt, t, rng, hudChip, HudChip, HUD_MARGIN, HUD_ROW2_Y, showKeyHelp } from '@core';
 import { RIGHTEOUS } from '@core/fonts/righteous';
 import { makeArt, glass } from './art';
+import { type FieldFrame, FW, FH, framePlay } from './frame';
+import { type SidePanels, buildPanels, panelLevel, panelColour, scrollSides } from './panels';
 import { Course, PALETTE, GRAVITY, HOP_V, BALL_R, LEVEL_EVERY, type Gate } from './gates';
 
 export { PALETTE };
 const MAX_LIVES = 3;
 
-/** Screen flash that never fully covers the view (the core camera flash starts opaque). */
+/** Field flash that never fully covers the view (the core camera flash starts opaque, and is screen-sized). */
 function softFlash(scene: Phaser.Scene, color: number, ms = 120): void {
-  const { width, height } = scene.scale;
-  const r = scene.add.rectangle(0, 0, width, height, color, 0.4).setOrigin(0).setScrollFactor(0).setDepth(8000);
+  const r = scene.add.rectangle(0, 0, FW, FH, color, 0.4).setOrigin(0).setScrollFactor(0).setDepth(8000).setData('field', true);
   scene.tweens.add({ targets: r, alpha: 0, duration: ms * 2, onComplete: () => r.destroy() });
 }
 
@@ -34,20 +35,25 @@ export class PlayScene extends ArcadeScene {
   private lives = MAX_LIVES;
   private invuln = 0;
   private restY = 0;          // where the ball waits before the first hop (start / respawn point)
+  private frame!: FieldFrame;
+  private panels: SidePanels | null = null;
 
   createGame(): void {
-    const { width, height } = this.scale;
+    // the 720 x 1280 field: the whole screen on a phone, framed between side panels in landscape (frame.ts)
+    const width = FW, height = FH;
+    this.frame = framePlay(this);
     this.vy = 0; this.started = false; this.dead = false;
     this.passed = 0; this.level = 1; this.stars = 0; this.clock = 0;
     this.lives = MAX_LIVES; this.invuln = 0;
     this.colorIdx = rng.int(0, 3);
     this.cameras.main.setScroll(0, 0);
+    this.panels = null;
 
     makeArt(this, PALETTE);
     // a night sky fixed to the screen and two star layers drifting at different speeds
-    this.add.image(0, 0, 'cg-sky').setOrigin(0).setScrollFactor(0).setDepth(-12);
-    this.bg = this.add.tileSprite(0, 0, width, height, 'cg-stars-far').setOrigin(0).setScrollFactor(0).setDepth(-11);
-    this.bgNear = this.add.tileSprite(0, 0, width, height, 'cg-stars-near').setOrigin(0).setScrollFactor(0).setDepth(-10);
+    this.add.image(0, 0, 'cg-sky').setOrigin(0).setScrollFactor(0).setDepth(-12).setData('field', true);
+    this.bg = this.add.tileSprite(0, 0, width, height, 'cg-stars-far').setOrigin(0).setScrollFactor(0).setDepth(-11).setData('field', true);
+    this.bgNear = this.add.tileSprite(0, 0, width, height, 'cg-stars-near').setOrigin(0).setScrollFactor(0).setDepth(-10).setData('field', true);
 
     const startY = height * 0.8;
     this.restY = startY;
@@ -66,19 +72,22 @@ export class PlayScene extends ArcadeScene {
     // desktops get the key caps once (showKeyHelp) and the keyboard wording of the hint
     const keys = showKeyHelp(this, { bottom: 40 });
     const touch = this.sys.game.device.input.touch;
-    this.hint = txt(this, width / 2, height * 0.9, t(touch ? 'tapHop' : 'keyHop'), { size: 34, color: '#f3f2f2' }).setScrollFactor(0).setDepth(50)
+    // the hint sits on the screen camera, at screen size, over the field's foot
+    const { width: SW, height: SH } = this.scale;
+    this.hint = txt(this, SW / 2, SH * 0.9, t(touch ? 'tapHop' : 'keyHop'), { size: 34, color: '#f3f2f2' }).setScrollFactor(0).setDepth(50)
       .setVisible(!keys);
     this.tweens.add({ targets: this.hint, alpha: 0.35, duration: 600, yoyo: true, repeat: -1 });
 
     // stars collected, in a chip on the second HUD row
     this.starChip = hudChip(this, HUD_MARGIN, HUD_ROW2_Y, { icon: 'cg-star', iconSize: 28, text: '0', color: '#ffd23f', minWidth: 96 });
+    if (this.frame.land) this.panels = buildPanels(this, this.frame, this.starChip, this.hud.levelChip.icon?.texture.key);
 
     this.course = new Course(this);
     this.course.lastY = startY - 60;
     this.course.fill(0);
 
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
-      if (p.x > width - 130 && p.y < 130) return;     // pause button
+      if (p.x > this.scale.width - 130 && p.y < 130) return;     // pause button (screen corner)
       this.hop();
     });
     for (const k of ['SPACE', 'UP', 'W', 'ENTER', 'Z']) {
@@ -88,7 +97,9 @@ export class PlayScene extends ArcadeScene {
   }
 
   private updateHud(): void {
-    this.hud.setLevel(this.level);
+    // landscape: the level sits in the left panel (the core's centre slot would cover the field)
+    if (this.panels) { panelLevel(this.panels, this.level, this.passed); panelColour(this.panels, this.colorIdx); }
+    else this.hud.setLevel(this.level);
     this.starChip.setText(this.stars);
     this.hud.setLives(this.lives, MAX_LIVES);
   }
@@ -110,7 +121,7 @@ export class PlayScene extends ArcadeScene {
   // ---------- update ----------
   updateGame(_time: number, delta: number): void {
     const dt = delta / 1000;
-    const { width, height } = this.scale;
+    const width = FW, height = FH;
     const cam = this.cameras.main;
     this.clock += dt;
     this.course.step(dt);
@@ -130,6 +141,7 @@ export class PlayScene extends ArcadeScene {
     if (target < cam.scrollY) cam.scrollY += (target - cam.scrollY) * Math.min(1, dt * 10);
     this.bg.tilePositionY = cam.scrollY * 0.18;
     this.bgNear.tilePositionY = cam.scrollY * 0.4;
+    if (this.panels) scrollSides(this.panels, cam.scrollY);
     this.ballGlow.setPosition(this.ball.x, this.ball.y).setVisible(this.ball.visible).setAlpha(0.5 * this.ball.alpha + Math.sin(this.clock * 6) * 0.08);
 
     if (this.started && this.ball.y - cam.scrollY > height + BALL_R) {
@@ -192,6 +204,7 @@ export class PlayScene extends ArcadeScene {
     this.ball.setTint(c);
     this.ballGlow.setTint(c);
     this.trail.particleTint = c;
+    if (this.panels) panelColour(this.panels, n);
     this.sfx('switch', { volume: 0.5 });
     burst(this, sw.x, sw.y, PALETTE, 24, 280);
     this.shock(sw.x, sw.y, c, 0.8);
@@ -204,15 +217,17 @@ export class PlayScene extends ArcadeScene {
   private passGate(gate: Gate): void {
     gate.passed = true;
     this.passed++;
+    if (this.panels) panelLevel(this.panels, this.level + (this.passed % LEVEL_EVERY === 0 ? 1 : 0), this.passed);
     if (this.passed % LEVEL_EVERY !== 0) this.sfx('pass', { volume: 0.25, exact: true, rate: 1 + (this.passed % LEVEL_EVERY) * 0.05 });
     for (const o of [...gate.rings.map((r) => r.g), ...gate.bars.map((b) => b.g)]) {
       this.tweens.add({ targets: o, alpha: 0.3, duration: 500 });
     }
     // a ring of light spreads from the gate
     const rr = gate.rings[0]?.r ?? 200;
-    this.shock(this.scale.width / 2, gate.rings.length ? gate.y : this.ball.y, PALETTE[this.colorIdx], rr / 110);
+    this.shock(FW / 2, gate.rings.length ? gate.y : this.ball.y, PALETTE[this.colorIdx], rr / 110);
     if (this.passed % LEVEL_EVERY === 0) {
       this.level++;
+      // the banner on the screen camera, at screen size over the field's upper part
       const { width, height } = this.scale;
       this.addScore(25 * this.level);
       this.sfx('level', { volume: 0.65, exact: true });
@@ -222,7 +237,7 @@ export class PlayScene extends ArcadeScene {
         .setFontFamily(`"${RIGHTEOUS}", sans-serif`).setScrollFactor(0).setDepth(60).setScale(0.3);
       this.tweens.add({ targets: [banner, pill], scale: 1, duration: 350, ease: 'Back.easeOut' });
       this.tweens.add({ targets: [banner, pill], alpha: 0, delay: 900, duration: 400, onComplete: () => { banner.destroy(); pill.destroy(); } });
-      popup(this, width / 2, this.ball.y + 60, `+${25 * this.level}`, '#5dff7a');
+      popup(this, FW / 2, this.ball.y + 60, `+${25 * this.level}`, '#5dff7a');
       this.updateHud();
     }
   }
@@ -253,7 +268,7 @@ export class PlayScene extends ArcadeScene {
   /** Put the ball back below the first gate it hasn't cleared yet; it waits for a tap. */
   private respawn(): void {
     if (this.isOver) return;
-    const { width, height } = this.scale;
+    const width = FW, height = FH;
     const gate = this.course.gates.find((g) => !g.passed);
     this.restY = gate ? gate.bottom + 70 : this.ball.y;
     const s0 = this.ballScale();

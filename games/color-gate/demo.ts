@@ -2,6 +2,8 @@ import Phaser from 'phaser';
 import { rng } from '@core';
 import { makeArt } from './art';
 import { Course, PALETTE, GRAVITY, HOP_V, BALL_R, type Gate } from './gates';
+import { frameDemo } from './frame';
+import { nightSides, scrollNight } from './panels';
 
 // The menu's live backdrop, an arcade cabinet's attract mode: a bot hops through the real course
 // (gates.ts builds and turns it, art.ts paints the sky, stars, ball and glows, all where the Play
@@ -11,6 +13,8 @@ import { Course, PALETTE, GRAVITY, HOP_V, BALL_R, type Gate } from './gates';
 // quietly. It never touches the score, lives, best, the platform or the sound. It opens a few
 // levels in, already hopping, sits in a container at depth -100 (under the menu theme's vignette
 // at -50) and stops with the menu.
+// The run keeps the 720 x 1280 field: full screen on a phone, framed in the middle of a landscape
+// screen on a camera of its own, with the dimmed night and the neon frame on both sides (frame.ts).
 
 const D = -100;
 const H = 1280;
@@ -18,6 +22,8 @@ const FOLLOW = H * 0.56;       // the camera keeps the ball this far down the sc
 
 export function attractCourse(scene: Phaser.Scene): void {
   makeArt(scene, PALETTE);
+  const frame = frameDemo(scene, D - 12, D + 1, '#14111f');
+  const sides = frame.land ? nightSides(scene, frame, D - 200) : null;
   scene.add.image(0, 0, 'cg-sky').setOrigin(0).setDepth(D - 12);
   const far = scene.add.tileSprite(0, 0, 720, H, 'cg-stars-far').setOrigin(0).setDepth(D - 11);
   const near = scene.add.tileSprite(0, 0, 720, H, 'cg-stars-near').setOrigin(0).setDepth(D - 10);
@@ -166,6 +172,7 @@ export function attractCourse(scene: Phaser.Scene): void {
     layer.y = -scroll; top.y = -scroll;
     far.tilePositionY = scroll * 0.18;
     near.tilePositionY = scroll * 0.4;
+    if (sides) scrollNight(sides, scroll);
     course.recycle(scroll + H + 400);
     course.fill(scroll);
   };

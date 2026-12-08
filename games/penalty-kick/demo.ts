@@ -1,9 +1,10 @@
 import Phaser from 'phaser';
-import { CHARACTER_FRAME } from '@core';
+import { CHARACTER_FRAME, isLandscape } from '@core';
 import {
   GL, GR, GT, GB, BL, BR, BT, BB, SPOT_X, SPOT_Y, STAND_Y, BALL_R, KEEPER_S, KEEPER_OY, KICKER_S, STRIKE_X, STRIKE_Y,
-  type NetHit, diveTarget, kickOutcome, makeBall, stadiumKey, drawGoalNet,
+  type NetHit, diveTarget, kickOutcome, makeBall, addStadium, drawGoalNet,
 } from './view';
+import { frameMenuField } from './frame';
 
 // The menu's live backdrop, an arcade cabinet's attract mode: a shoot-out that never ends, on the
 // real pitch (view.ts: the Play scene's stadium, goal, net and ball, at the Play scene's place).
@@ -17,7 +18,9 @@ const D = -100;
 
 export function attractShootout(scene: Phaser.Scene): void {
   makeBall(scene);
-  scene.add.image(0, 0, stadiumKey(scene)).setOrigin(0).setDepth(D - 12);
+  // landscape: framed like the Play scene, the stadium painted on to the screen's edges (frame.ts)
+  frameMenuField(scene, '#060a16');
+  addStadium(scene, D - 12, isLandscape());
   const crowd = scene.add.graphics().setDepth(D - 11);
   const netG = scene.add.graphics().setDepth(D - 10);
   const keeperShadow = scene.add.ellipse(SPOT_X, GB + 18, 110, 22, 0x000000, 0.3).setDepth(D - 8);

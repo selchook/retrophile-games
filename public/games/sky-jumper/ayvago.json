@@ -20,7 +20,7 @@
     "retro"
   ],
   "entry": "https://ayvago-games-nine.vercel.app/games/sky-jumper/",
-  "orientation": "portrait",
+  "orientation": "any",
   "input": [
     "touch",
     "keyboard",
@@ -60,10 +60,18 @@
       "en": "/games/sky-jumper/ayvago/card-1280x720.webp",
       "tr": "/games/sky-jumper/ayvago/card-tr-1280x720.webp"
     },
+    "cardPortrait": {
+      "en": "/games/sky-jumper/ayvago/card-portrait-360x640.webp",
+      "tr": "/games/sky-jumper/ayvago/card-portrait-tr-360x640.webp"
+    },
+    "cardPortrait2x": {
+      "en": "/games/sky-jumper/ayvago/card-portrait-720x1280.webp",
+      "tr": "/games/sky-jumper/ayvago/card-portrait-tr-720x1280.webp"
+    },
     "logo": {
       "en": "/games/sky-jumper/ayvago/logo-en.png",
       "tr": "/games/sky-jumper/ayvago/logo-tr.png"
     }
   },
-  "version": "1.1.0"
+  "version": "1.2.0"
 }

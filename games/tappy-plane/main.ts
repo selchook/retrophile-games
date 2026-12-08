@@ -49,7 +49,9 @@ launch({
   ],
   scenes: [PlayScene],
   strings: {
-    tr: { getReady: 'HAZIR OL', tapFly: 'Uçmak için dokun', bronze: 'BRONZ MADALYA!', silver: 'GÜMÜŞ MADALYA!', gold: 'ALTIN MADALYA!', gaps: 'GEÇİT', crashed: 'ÇAKILDIN!', kh_flap: 'Kanat çırp, yüksel' },
-    en: { getReady: 'GET READY', tapFly: 'Tap to fly', bronze: 'BRONZE MEDAL!', silver: 'SILVER MEDAL!', gold: 'GOLD MEDAL!', gaps: 'GAPS', crashed: 'CRASHED!', kh_flap: 'Flap up' },
+    tr: { getReady: 'HAZIR OL', tapFly: 'Uçmak için dokun', bronze: 'BRONZ MADALYA!', silver: 'GÜMÜŞ MADALYA!', gold: 'ALTIN MADALYA!', gaps: 'GEÇİT', crashed: 'ÇAKILDIN!', kh_flap: 'Kanat çırp, yüksel',
+      medals: 'MADALYALAR', route: 'ROTA', biome0: 'ÇAYIR', biome1: 'KANYON', biome2: 'KAR', biome3: 'BUZUL', every12: 'Her 12 geçitte yeni bölge' },
+    en: { getReady: 'GET READY', tapFly: 'Tap to fly', bronze: 'BRONZE MEDAL!', silver: 'SILVER MEDAL!', gold: 'GOLD MEDAL!', gaps: 'GAPS', crashed: 'CRASHED!', kh_flap: 'Flap up',
+      medals: 'MEDALS', route: 'ROUTE', biome0: 'MEADOW', biome1: 'CANYON', biome2: 'SNOW', biome3: 'GLACIER', every12: 'New zone every 12 gaps' },
   },
 });

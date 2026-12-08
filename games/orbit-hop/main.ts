@@ -38,10 +38,12 @@ launch({
     tr: {
       hint: 'Fırlamak için dokun ya da Boşluk tuşuna bas', planets: 'GEZEGEN', perfect: 'KUSURSUZ!', skip: 'ÇİFT ATLAYIŞ!', skip3: 'ÜÇLÜ ATLAYIŞ!', skipN: 'MEGA ATLAYIŞ! ×{n}',
       lost: 'UZAYDA KAYBOLDUN!', burned: 'YÖRÜNGE ÇÖKTÜ!', comet: 'KUYRUKLU YILDIZ!', kh_launch: 'Yörüngeden fırla',
+      orbitSpeed: 'Yörünge hızı', comets: 'Kuyruklu yıldızlar', cometsOn: 'VAR', cometsOff: '{n}. seviyede', log: 'UÇUŞ KAYDI', starsLog: 'Yıldız', perfectLog: 'Kusursuz', hopLog: 'Rekor atlayış',
     },
     en: {
       hint: 'Tap or press Space to launch', planets: 'PLANETS', perfect: 'PERFECT!', skip: 'DOUBLE HOP!', skip3: 'TRIPLE HOP!', skipN: 'MEGA HOP! ×{n}',
       lost: 'LOST IN SPACE!', burned: 'ORBIT COLLAPSED!', comet: 'COMET HIT!', kh_launch: 'Launch off the orbit',
+      orbitSpeed: 'Orbit speed', comets: 'Comets', cometsOn: 'ON', cometsOff: 'level {n}', log: 'FLIGHT LOG', starsLog: 'Stars', perfectLog: 'Perfect', hopLog: 'Longest hop',
     },
   },
 });

@@ -3,6 +3,8 @@ import {
   type Plat, Course, HILLS, GRAVITY, JUMP_V, SPRING_V, MOVE_SPEED, PLAT_W, FEET, skyColor, starAlpha, makeStarTexture, makeHills,
 } from './course';
 import { HERO_SCALE, HERO_ORIGIN_Y } from './hero';
+import { FW, FH, frameDemo } from './frame';
+import { skySides, paintSides } from './panels';
 
 // The menu's live backdrop, an arcade cabinet's attract mode: a bot climbs the real course with the
 // player's character (course.ts: the Play scene's platforms, springs, carrots, jetpacks, monsters,
@@ -12,12 +14,17 @@ import { HERO_SCALE, HERO_ORIGIN_Y } from './hero';
 // quietly at another altitude. The course scrolls in a container (the menu's camera stays still),
 // the hero and its jetpack flame are placed on the screen each frame. It opens mid-climb, never
 // touches the score, the best, the platform or the sound, sits at depth -240 to -180 (under the menu
-// theme's vignette at -50) and stops with the menu.
+// theme's vignette at -50) and stops with the menu. The climb keeps the 720 x 1280 field: full screen
+// on a phone, framed in the middle of a landscape screen on its own camera, the same sky (deeper,
+// with its stars and clouds) on both sides (frame.ts, panels.ts).
 
 const D = -200;
 
 export function attractClimb(scene: Phaser.Scene): void {
-  const { width, height } = scene.scale;
+  const width = FW, height = FH;
+  const frame = frameDemo(scene, D - 45, D + 25, '#7cc8ef');
+  makeStarTexture(scene);
+  const sides = frame.land ? skySides(scene, frame, D - 150) : null;
   const sky = scene.add.rectangle(0, 0, width, height, skyColor(0)).setOrigin(0).setDepth(D - 40);
   makeStarTexture(scene);
   const stars = scene.add.tileSprite(0, 0, width, height, 'sj-stars').setOrigin(0).setAlpha(0).setDepth(D - 30);
@@ -181,6 +188,7 @@ export function attractClimb(scene: Phaser.Scene): void {
     sky.fillColor = skyColor(a);
     stars.setAlpha(starAlpha(a));
     stars.tilePositionY = scroll * 0.05;
+    if (sides) paintSides(sides, a, scroll);
     hills.forEach((h, i) => {
       h.y = hillY[i] - scroll * HILLS[i][1];
       h.setVisible(h.y - 1011 < height);

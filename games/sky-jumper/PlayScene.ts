@@ -4,6 +4,8 @@ import {
   type Plat, type Enemy, type Item, Course, HILLS, GRAVITY, JUMP_V, SPRING_V, MOVE_SPEED, PLAT_W, SKY, skyColor, starAlpha, makeStarTexture, makeHills,
 } from './course';
 import { HERO_SCALE, HERO_ORIGIN_Y } from './hero';
+import { type FieldFrame, FW, FH, framePlay } from './frame';
+import { type SidePanels, buildPanels, panelUpdate } from './panels';
 
 export class PlayScene extends ArcadeScene {
   private controls!: Controls;
@@ -20,6 +22,8 @@ export class PlayScene extends ArcadeScene {
   private jet = 0;
   private milestone = 0;
   private dying = false;
+  private frame!: FieldFrame;
+  private panels: SidePanels | null = null;
 
   // the course's lists and heights (the finale recipe reads and sets them here)
   get plats(): Plat[] { return this.course.plats; }
@@ -31,7 +35,9 @@ export class PlayScene extends ArcadeScene {
   set lastPlatY(v: number) { this.course.lastPlatY = v; }
 
   createGame(): void {
-    const { width, height } = this.scale;
+    // the 720 x 1280 sky: the whole screen on a phone, framed between side panels in landscape (frame.ts)
+    const width = FW, height = FH;
+    this.frame = framePlay(this);
     this.course = new Course(this);
     this.hills = [];
     this.vx = 0; this.vy = JUMP_V; this.bonus = 0; this.jet = 0; this.milestone = 0; this.dying = false;
@@ -39,7 +45,7 @@ export class PlayScene extends ArcadeScene {
 
     // starfield that fades in with altitude
     makeStarTexture(this);
-    this.stars = this.add.tileSprite(0, 0, width, height, 'sj-stars').setOrigin(0).setScrollFactor(0).setAlpha(0).setDepth(-10);
+    this.stars = this.add.tileSprite(0, 0, width, height, 'sj-stars').setOrigin(0).setScrollFactor(0).setAlpha(0).setDepth(-10).setData('field', true);
     this.hills = makeHills(this);
     this.hills.forEach((img, i) => img.setScrollFactor(1, HILLS[i][1]));
 
@@ -54,10 +60,11 @@ export class PlayScene extends ArcadeScene {
     this.topY = this.startY;
     this.lastPlatY = height - 130;
     this.generate();
+    this.panels = this.frame.land ? buildPanels(this, this.frame) : null;
 
     // touch: floating joystick anywhere on the screen, read as analog axisX
     this.controls = new Controls(this, { joystick: true });
-    const hint = txt(this, width / 2, height * 0.6, t(this.controls.touchUi ? 'steer' : 'steerKeys'), { size: 40, color: '#ffffff' }).setScrollFactor(0).setDepth(50);
+    const hint = txt(this, this.scale.width / 2, this.scale.height * 0.6, t(this.controls.touchUi ? 'steer' : 'steerKeys'), { size: 40, color: '#ffffff' }).setScrollFactor(0).setDepth(50);
     this.tweens.add({ targets: hint, alpha: 0, delay: 2200, duration: 600, onComplete: () => hint.destroy() });
     this.updateHud();
     // desktop: the keys along the bottom, the first time a round starts on this browser
@@ -78,8 +85,17 @@ export class PlayScene extends ArcadeScene {
   }
 
   private updateHud(): void {
-    this.hud.setCenter(`${this.altitude()} ${t('meters')}`);
+    // landscape: the altitude sits in the left panel's chip instead of over the sky
+    if (this.panels) panelUpdate(this.panels, this.altitude(), this.jet, this.cameras.main.scrollY);
+    else this.hud.setCenter(`${this.altitude()} ${t('meters')}`);
     this.setScore(this.altitude() + this.bonus);
+  }
+
+  /** A flash over the sky (the core's flash covers the main camera's screen, unframed). */
+  private flashField(color: number, ms: number): void {
+    if (!this.frame.land) { flash(this, color, ms); return; }
+    const r = this.add.rectangle(0, 0, FW, FH, color, 0.45).setOrigin(0).setScrollFactor(0).setDepth(9000).setData('field', true);
+    this.tweens.add({ targets: r, alpha: 0, duration: Math.max(ms, 80), onComplete: () => r.destroy() });
   }
 
   private bounce(v: number, x: number, y: number): void {
@@ -95,7 +111,7 @@ export class PlayScene extends ArcadeScene {
     if (reason === 'fell') this.sfx('fall', { volume: 0.65 });
     else this.sfxAt('ouch', this.player.x, { volume: 0.75 });
     shake(this, 0.02, 300);
-    flash(this, 0xec3013, 150);
+    this.flashField(0xec3013, 150);
     this.player.setTexture('pc-hit');
     if (reason === 'ouch') { this.vy = -400; burst(this, this.player.x, this.player.y, [0xec3013, 0xffd23f], 30, 380); }
     this.endGame({ delay: 1200, title: t(reason) });
@@ -103,7 +119,7 @@ export class PlayScene extends ArcadeScene {
 
   updateGame(_time: number, delta: number): void {
     const dt = delta / 1000;
-    const { width, height } = this.scale;
+    const width = FW, height = FH;
     const cam = this.cameras.main;
 
     // steering: keys or the joystick (speed scales with the push)
@@ -188,7 +204,7 @@ export class PlayScene extends ArcadeScene {
       if (it.kind === 'jet') {
         this.jet = 2.6;
         this.sfxAt('jet', it.img.x, { volume: 0.6 });
-        flash(this, 0xffd23f, 120);
+        this.flashField(0xffd23f, 120);
       } else {
         const pts = it.kind === 'gold' ? 100 : 20;
         this.bonus += pts;
@@ -236,6 +252,6 @@ export class PlayScene extends ArcadeScene {
   }
 
   private cleanup(): void {
-    this.course.cleanup(this.cameras.main.scrollY + this.scale.height + 200);
+    this.course.cleanup(this.cameras.main.scrollY + FH + 200);
   }
 }

@@ -59,7 +59,9 @@ launch({
   ],
   scenes: [PlayScene],
   strings: {
-    tr: { meters: 'm', steer: 'Joystick ile yönlen', steerKeys: '<  Ok tuşları  >', fell: 'DÜŞTÜN!', ouch: 'YAKALANDIN!', kh_steer: 'Sağa sola yönlen' },
-    en: { meters: 'm', steer: 'Steer with the joystick', steerKeys: '<  Arrow keys  >', fell: 'YOU FELL!', ouch: 'CAUGHT!', kh_steer: 'Steer left and right' },
+    tr: { meters: 'm', steer: 'Joystick ile yönlen', steerKeys: '<  Ok tuşları  >', fell: 'DÜŞTÜN!', ouch: 'YAKALANDIN!', kh_steer: 'Sağa sola yönlen',
+      alt: 'İRTİFA', nextMark: 'SIRADAKİ HEDEF', markBonus: '+50 puan', everyMark: 'Her 500 metrede bir bonus', bonusTitle: 'BONUSLAR' },
+    en: { meters: 'm', steer: 'Steer with the joystick', steerKeys: '<  Arrow keys  >', fell: 'YOU FELL!', ouch: 'CAUGHT!', kh_steer: 'Steer left and right',
+      alt: 'ALT', nextMark: 'NEXT MARK', markBonus: '+50 points', everyMark: 'A bonus every 500 metres', bonusTitle: 'BONUSES' },
   },
 });

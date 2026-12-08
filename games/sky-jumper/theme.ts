@@ -52,7 +52,7 @@ function capWave(c: CanvasRenderingContext2D, w: number, y: number, amp: number,
 }
 
 /** A puffy cloud of round lobes along a base, `w` wide, its base at `y`. */
-function cloud(c: CanvasRenderingContext2D, x: number, y: number, w: number, fill: string): void {
+export function cloud(c: CanvasRenderingContext2D, x: number, y: number, w: number, fill: string): void {
   c.fillStyle = fill;
   const lobes = [[0.18, 0.28], [0.42, 0.4], [0.68, 0.32], [0.86, 0.2]];
   c.beginPath();
@@ -173,7 +173,7 @@ const platformPainter: SkinPainter = (c, kind, w, h, o) => {
 };
 
 /** The how-to card and the pause and result screens' card: a big white cloud, bumps on its top edge. */
-function cloudCard(c: CanvasRenderingContext2D, w: number, h: number): void {
+export function cloudCard(c: CanvasRenderingContext2D, w: number, h: number): void {
   // the body and the bumps along its top edge as one shape (low bumps, inside the canvas's room)
   const shape = rounded(0, 0, w, h, 34);
   const n = Math.max(3, Math.round(w / 90));

@@ -1,6 +1,8 @@
-import { launch, kenney, loadAudio, loadCharacter, playerCharacter, characterRig, CHARACTER_FRAME, Phaser, type GameMeta } from '@core';
+import { launch, kenney, loadAudio, loadCharacter, Phaser, type GameMeta } from '@core';
 import meta from './game.json';
-import { PlayScene, F, HERO_SCALE, hangGrip } from './PlayScene';
+import { PlayScene } from './PlayScene';
+import { attractCave } from './demo';
+import { ROPE_THEME } from './theme';
 
 const J = 'oga/junkala-sfx/';
 const M = J + 'movement/jumping-and-landing/';
@@ -33,42 +35,26 @@ launch({
     loadAudio(l, 'bonk', G + 'impacts/sfx-sounds-impact1');
     loadAudio(l, 'milestone', G + 'positive-sounds/sfx-sounds-powerup8');
   },
-  menuDecor(scene) {
-    const { width, height } = scene.scale;
-    scene.cameras.main.setBackgroundColor('#1d2a3a');
-    scene.add.tileSprite(0, height - 260, width, 189, 'ppbg', 0).setOrigin(0).setTileScale(3).setAlpha(0.5);
-    scene.add.tileSprite(0, height - 63, width, 63, 'pp', F.top).setOrigin(0).setTileScale(3);
-    scene.add.tileSprite(0, 0, width, 63, 'pp', F.rock).setOrigin(0).setTileScale(3).setAlpha(0.9);
-    // the hero hangs by one hand from a rope on the ceiling, left of the title
-    const ax = 190, ay = 63, len = 330;
-    const rope = scene.add.graphics();
-    const [hx, hy] = characterRig(playerCharacter()).hangHand;
-    const grip = hangGrip(playerCharacter(), HERO_SCALE * 1.3);
-    const hero = scene.add.image(0, 0, 'pc-hang').setScale(HERO_SCALE * 1.3)
-      .setOrigin(hx / CHARACTER_FRAME.width, hy / CHARACTER_FRAME.height);
-    const st = { a: -0.6 };
-    scene.tweens.add({
-      targets: st, a: 0.6, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.easeInOut',
-      onUpdate: () => {
-        const x = ax + Math.sin(st.a) * len, y = ay + Math.cos(st.a) * len;
-        rope.clear().lineStyle(5, 0x8b5a2b, 1).lineBetween(ax, ay, x, y);
-        hero.setPosition(x, y).setRotation(-st.a * 0.8 - grip.tilt * 0.45);
-      },
-    });
-    for (let i = 0; i < 5; i++) {
-      const c = scene.add.image(width - 290 + i * 50, height * 0.42 - Math.sin((i / 4) * Math.PI) * 50, 'pp', F.coin).setScale(3);
-      scene.tweens.add({ targets: c, scaleX: 0.5, duration: 300, yoyo: true, repeat: -1, delay: i * 90 });
-    }
-  },
+  // the attract mode: a bot plays a real run behind the menu (demo.ts)
+  menuDecor: attractCave,
+  // climbing gear: a rope-lashed coin-gold PLAY, ceiling-rock buttons, a rope frame (theme.ts)
+  menuTheme: ROPE_THEME,
+  // the keyboard controls (desktop): the menu's how-to, the pause strip and the first run's keys
+  keyHelp: [
+    { keys: ['Space', 'Up', 'W'], label: 'kh_rope' },
+    { keys: ['Esc', 'P'], label: 'kh_pause' },
+  ],
   scenes: [PlayScene],
   strings: {
     tr: {
       coins: 'ALTIN', meters: '{n} m', fell: 'DÜŞTÜN!', spiked: 'DİKENE TAKILDIN!', faster: 'HIZLANIYOR!', topSpeed: 'SON SÜRAT!',
       tutorial: 'Basılı tut: ip at · Bırak: uç', miss: 'TUTMADI!',
+      kh_rope: 'Basılı tut: ip at, sallan · Bırak: uç',
     },
     en: {
       coins: 'COINS', meters: '{n} m', fell: 'YOU FELL!', spiked: 'SPIKED!', faster: 'SPEEDING UP!', topSpeed: 'TOP SPEED!',
       tutorial: 'Hold: fire the rope · Release: fly', miss: 'MISSED!',
+      kh_rope: 'Hold: fire the rope and swing · Release: fly',
     },
   },
 });

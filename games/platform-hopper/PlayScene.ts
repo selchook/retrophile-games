@@ -1,18 +1,15 @@
 import Phaser from 'phaser';
-import { ArcadeScene, Controls, burst, shake, flash, popup, t, txt, rng } from '@core';
+import { ArcadeScene, Controls, burst, shake, flash, popup, t, txt, rng, showKeyHelp } from '@core';
 import { LEVELS } from './levels';
 import { HERO_SCALE, HERO_ORIGIN_Y, HERO_BODY } from './hero';
-
-const TS = 64, OY = 720 - 11 * TS, SC = 0.5;
-const RUN = 300, ACCEL = 2400, JUMP = -800, SPRING = -1290, CUT = -320;
-const BGS = ['bg-grass', 'bg-land', 'bg-shroom', 'bg-desert'];
-const GEMS = ['gem-blue', 'gem-green', 'gem-red', 'gem-yellow'];
+import {
+  TS, OY, SC, RUN, ACCEL, JUMP, SPRING, CUT, BGS, ENEMY_KEY, ENEMY_DEAD, ENEMY_SPEED, levelBg, solidAt, drawLevel, moverSprite,
+  type Kind, type Rect,
+} from './view';
 
 type Body = Phaser.Physics.Arcade.Body;
-type Kind = 's' | 'n' | 'w' | 'f' | 'b';
 interface Enemy { kind: Kind; spr: Phaser.Physics.Arcade.Sprite; dir: number; t: number; x0: number; y0: number; alive: boolean }
 interface Mover { obj: Phaser.GameObjects.TileSprite; min: number; max: number; dir: number }
-interface Rect { x: number; y: number; w: number; h: number }
 
 export class PlayScene extends ArcadeScene {
   private controls!: Controls;
@@ -77,19 +74,14 @@ export class PlayScene extends ArcadeScene {
     const kb = this.input.keyboard!, K = Phaser.Input.Keyboard.KeyCodes;
     this.upKeys = [kb.addKey(K.UP, true, false), kb.addKey(K.W, true, false)];
     this.loadLevel();
+    // desktop: the keys as key caps along the bottom, the first time (main.ts keyHelp)
+    showKeyHelp(this);
   }
 
   // ---------- level building ----------
 
-  private cell(c: number, r: number): string {
-    const rows = LEVELS[this.level];
-    if (r < 0 || r >= rows.length || c < 0 || c >= 20) return '.';
-    return rows[r][c];
-  }
-
   private solidAt(c: number, r: number): boolean {
-    const ch = this.cell(c, r);
-    return ch === '#' || ch === '=';
+    return solidAt(this.level, c, r);
   }
 
   private clearLevel(): void {
@@ -99,12 +91,6 @@ export class PlayScene extends ArcadeScene {
     this.enemyGroup.clear(true, true);
     this.levelObjs.forEach((o) => o.destroy());
     this.levelObjs = []; this.movers = []; this.enemies = []; this.hazards = []; this.springs = []; this.gems = [];
-  }
-
-  private img(x: number, y: number, key: string, depth = 5): Phaser.GameObjects.Image {
-    const im = this.add.image(x, y, key).setScale(SC).setDepth(depth);
-    this.levelObjs.push(im);
-    return im;
   }
 
   private zone(group: Phaser.Physics.Arcade.StaticGroup, x: number, y: number, w: number, h: number, oneWay = false): void {
@@ -120,11 +106,10 @@ export class PlayScene extends ArcadeScene {
   private loadLevel(): void {
     this.clearLevel();
     const rows = LEVELS[this.level];
-    this.bg.setTexture(BGS[Math.floor(this.level / 3) % BGS.length]);
-    this.gemsGot = 0; this.gemsTotal = 0; this.levelT = 0; this.stompChain = 0;
-    let start = { x: 100, y: 500 };
+    this.bg.setTexture(levelBg(this.level));
+    this.gemsGot = 0; this.levelT = 0; this.stompChain = 0;
+    // merged colliders for runs of ground / platforms
     for (let r = 0; r < rows.length; r++) {
-      // merged colliders for runs of ground / platforms
       for (const [ch, group, oneWay] of [['#', this.solids, false], ['=', this.oneways, true]] as const) {
         let c = 0;
         while (c < 20) {
@@ -134,69 +119,25 @@ export class PlayScene extends ArcadeScene {
           this.zone(group, c0 * TS, OY + r * TS, (c - c0) * TS, oneWay ? 34 : TS, oneWay);
         }
       }
-      for (let c = 0; c < 20; c++) {
-        const ch = rows[r][c];
-        const x = c * TS + TS / 2, y = OY + r * TS + TS / 2;
-        switch (ch) {
-          case '#': {
-            const above = this.cell(c, r - 1);
-            const open = (!this.solidAt(c, r - 1) || above === '=') && above !== '~' && above !== '^';
-            if (!open) { this.img(x, y, 'g-center'); break; }
-            const l = this.cell(c - 1, r) === '#', rr = this.cell(c + 1, r) === '#';
-            this.img(x, y, l && rr ? 'g-mid' : l ? 'g-right' : rr ? 'g-left' : 'g-single');
-            break;
-          }
-          case '=': {
-            const l = this.cell(c - 1, r) === '=', rr = this.cell(c + 1, r) === '=';
-            this.img(x, y, l && rr ? 'h-mid' : l ? 'h-right' : rr ? 'h-left' : 'h-single');
-            break;
-          }
-          case '^':
-            this.img(x, y, 'spikes');
-            this.hazards.push({ x: c * TS + 6, y: OY + r * TS + 40, w: TS - 12, h: 24 });
-            break;
-          case '~': {
-            const lv = this.img(x, y, 'lava-top', 4);
-            this.tweens.add({ targets: lv, y: y - 4, duration: 600 + (c % 3) * 120, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-            this.hazards.push({ x: c * TS, y: OY + r * TS + 28, w: TS, h: 36 });
-            break;
-          }
-          case 'S': {
-            const im = this.img(x, y, 'spring', 6);
-            this.springs.push({ r: { x: c * TS + 8, y: OY + r * TS + 32, w: TS - 16, h: 32 }, img: im });
-            break;
-          }
-          case 'G': {
-            const g = this.img(x, y - 4, GEMS[this.gemsTotal % GEMS.length], 8);
-            this.tweens.add({ targets: g, y: y - 14, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-            this.gems.push(g);
-            this.gemsTotal++;
-            break;
-          }
-          case 'F':
-            this.flag = this.img(x, y, 'flag-down', 6);
-            break;
-          case 'P':
-            start = { x, y: OY + (r + 1) * TS - 64 };
-            break;
-          case 'm': {
-            const obj = this.add.tileSprite(c * TS + TS * 1.5, y, TS * 3, TS, 'h-mid').setTileScale(SC).setDepth(6);
-            this.levelObjs.push(obj);
-            this.moverGroup.add(obj);
-            const b = obj.body as Body;
-            b.setSize(TS * 3, 34).setOffset(0, 0);
-            b.setAllowGravity(false).setImmovable(true).setFriction(1, 0);
-            b.checkCollision.down = false; b.checkCollision.left = false; b.checkCollision.right = false;
-            b.setVelocityX(110);
-            this.movers.push({ obj, min: obj.x, max: obj.x + TS * 8, dir: 1 });
-            break;
-          }
-          case 's': case 'n': case 'w': case 'f': case 'b':
-            this.spawnEnemy(ch, x, y);
-            break;
-        }
-      }
     }
+    // the tiles, spikes, lava, springs, gems and flag (view.ts), then the moving platforms and enemies
+    const art = drawLevel(this, this.level);
+    this.levelObjs.push(...art.objs);
+    this.hazards = art.hazards; this.springs = art.springs; this.gems = art.gems; this.flag = art.flag;
+    this.gemsTotal = art.gems.length;
+    const start = art.start;
+    for (const m of art.movers) {
+      const obj = moverSprite(this, m.c, m.y).setDepth(6);
+      this.levelObjs.push(obj);
+      this.moverGroup.add(obj);
+      const b = obj.body as Body;
+      b.setSize(TS * 3, 34).setOffset(0, 0);
+      b.setAllowGravity(false).setImmovable(true).setFriction(1, 0);
+      b.checkCollision.down = false; b.checkCollision.left = false; b.checkCollision.right = false;
+      b.setVelocityX(110);
+      this.movers.push({ obj, min: obj.x, max: obj.x + TS * 8, dir: 1 });
+    }
+    for (const e of art.enemies) this.spawnEnemy(e.kind, e.x, e.y);
     const pb = this.player.body as Body;
     pb.enable = true;
     this.player.setPosition(start.x, start.y).setTexture('pc-stand').setFlipX(false).setAngle(0).setAlpha(1).setVisible(true);
@@ -216,7 +157,7 @@ export class PlayScene extends ArcadeScene {
   }
 
   private spawnEnemy(kind: Kind, x: number, y: number): void {
-    const key = { s: 'e-slime', n: 'e-snail', w: 'e-saw', f: 'e-fly', b: 'e-bee' }[kind];
+    const key = ENEMY_KEY[kind];
     const spr = this.enemyGroup.create(x, y, key) as Phaser.Physics.Arcade.Sprite;
     spr.setScale(SC).setDepth(10);
     const b = spr.body as Body;
@@ -227,7 +168,7 @@ export class PlayScene extends ArcadeScene {
     const flying = kind === 'f' || kind === 'b';
     b.setAllowGravity(!flying);
     if (kind === 'w') { spr.setY(y); }
-    const speed = { s: 70, n: 40, w: 140, f: 120, b: 0 }[kind];
+    const speed = ENEMY_SPEED[kind];
     const e: Enemy = { kind, spr, dir: -1, t: 0, x0: x, y0: y, alive: true };
     b.setVelocityX(-speed);
     spr.setData('speed', speed);
@@ -419,7 +360,7 @@ export class PlayScene extends ArcadeScene {
     this.sfxAt('stomp', e.spr.x, { volume: 0.65, rate: 1 + Math.min(5, this.stompChain - 1) * 0.08 });
     shake(this, 0.006, 100);
     burst(this, e.spr.x, e.spr.y, [0xffffff, 0x5dff7a, 0xffd23f], 16, 260);
-    const dead = { s: 'e-slime-dead', n: 'e-snail-shell', w: 'e-saw', f: 'e-fly-dead', b: 'e-bee-dead' }[e.kind];
+    const dead = ENEMY_DEAD[e.kind];
     e.spr.setTexture(dead);
     const b = e.spr.body as Body;
     b.enable = false;

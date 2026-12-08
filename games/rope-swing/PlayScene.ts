@@ -1,44 +1,11 @@
 import Phaser from 'phaser';
+import { ArcadeScene, burst, shake, flash, popup, ensurePixel, showKeyHelp, t, txt, COLORS, playerCharacter } from '@core';
 import {
-  ArcadeScene, CHARACTER_FRAME, burst, shake, flash, popup, ensurePixel, t, txt, rng, COLORS, characterRig, playerCharacter, type CharacterId,
-} from '@core';
+  W, H, TOPS, HAND, SCREEN_X, FULL_M, HERO_SCALE, HERO_ORIGIN_Y, ROPE_DX, ROPE_DY, hangGrip, extendCourse, hookRope, letGo,
+  stepBody, heroPose, addScenery, groundArt, ceilArt, coinArt, drawRope, fistAt, S, T,
+} from './view';
 
-/** pixel-platformer tilemap_packed frames (21 px tiles, 30 per row). */
-export const F = {
-  topL: 121, top: 122, top2: 123, topR: 124, fill: 152,
-  rock: 332, rockEdge: 302, spike: 70, coin: 78,
-};
-
-const W = 1280, H = 720;
-const S = 3, T = 21 * S;                       // tile scale and size in world px
-const TOPS = [H - 2 * T, H - 3 * T];           // ground heights
-const CEILS = [T, 2 * T, 3 * T];               // ceiling bottoms
-const GRAV = 1900;
-const ROPE_ANGLE = Phaser.Math.DegToRad(52);   // fixed firing angle above the horizontal
-const ROPE_MAX = 720;
-const HAND = 46;                               // hand (rope point) above the feet
-const HEAD = 30;                               // head above the hand
-const HALF_W = 16;
-const SCREEN_X = 420;                          // hero's x on screen
-const MAX_V = 1050;                            // grows to 1500 with difficulty
-const HOOK_HOP = 420;                          // upward pop when the rope is fired from the ground
-const FULL_M = 1600;                           // metres to full difficulty (speed, pits, spikes)
-
-// The hero is the player's chosen character (pc-* textures), 76 px tall, anchored at the hand so
-// it can lean along the rope while swinging.
-export const HERO_SCALE = 76 / CHARACTER_FRAME.standHeight;
-const HERO_ORIGIN_Y = CHARACTER_FRAME.originY - HAND / (HERO_SCALE * CHARACTER_FRAME.height);
-
-/**
- * The fist of the `hang` pose, from the hero's anchor point (unrotated, facing right): the rope is
- * tied there. `tilt` is the angle of that fist from straight up: the body hangs under its hand, so
- * on the rope the hero leans back by part of it and the arm points up the rope.
- */
-export function hangGrip(id: CharacterId, scale = HERO_SCALE, originY = HERO_ORIGIN_Y): { x: number; y: number; tilt: number } {
-  const [hx, hy] = characterRig(id).hangHand;
-  const x = (hx - CHARACTER_FRAME.width / 2) * scale, y = (hy - originY * CHARACTER_FRAME.height) * scale;
-  return { x, y, tilt: Math.atan2(x, -y) };
-}
+// The course, the rope and the physics are shared with the menu's attract mode (view.ts).
 
 interface Ground { x: number; w: number; top: number; spikeA: number; spikeB: number; objs: Phaser.GameObjects.GameObject[] }
 interface Ceil { x: number; w: number; bottom: number; spikeA: number; spikeB: number; objs: Phaser.GameObjects.GameObject[] }
@@ -54,11 +21,12 @@ export class PlayScene extends ArcadeScene {
   private ceils: Ceil[] = [];
   private coins: Coin[] = [];
   private keys: Phaser.Input.Keyboard.Key[] = [];
-  private px = 0; private py = 0; private vx = 0; private vy = 0;
+  // the hero's Body (view.ts): public, so the shared rules move it in place
+  px = 0; py = 0; vx = 0; vy = 0;
+  grounded = true;
+  attached = false;
+  ax = 0; ay = 0; ropeLen = 0; ropeTarget = 0;
   private startX = 0;
-  private grounded = true;
-  private attached = false;
-  private ax = 0; private ay = 0; private ropeLen = 0; private ropeTarget = 0;
   private ropeShow = 0;                 // rope tip travel (0..1) for the firing animation
   private missRope: { x: number; y: number; t: number } | null = null;
   private held = false;
@@ -84,11 +52,7 @@ export class PlayScene extends ArcadeScene {
     this.cameras.main.setScroll(0, 0);
     this.grip = hangGrip(playerCharacter());
 
-    this.add.rectangle(0, 0, W, H, 0xd3f3f7).setOrigin(0).setScrollFactor(0).setDepth(-10);
-    this.bgFar = this.add.tileSprite(0, 250, W, 189, 'ppbg', 0).setOrigin(0).setTileScale(3).setScrollFactor(0).setDepth(-9);
-    this.bgNear = this.add.tileSprite(0, 400, W, 189, 'ppbg', 1).setOrigin(0).setTileScale(3).setScrollFactor(0).setDepth(-8).setAlpha(0.85);
-    const pit = this.add.graphics().setScrollFactor(0).setDepth(-7);
-    pit.fillGradientStyle(0x3d5a1a, 0x3d5a1a, 0x0b1206, 0x0b1206, 1).fillRect(0, 560, W, 160);
+    ({ bgFar: this.bgFar, bgNear: this.bgNear } = addScenery(this));
 
     // opening stretch: flat ground, solid ceiling, nothing to fear
     this.addGround(0, 26, TOPS[0], 0, 0);
@@ -116,6 +80,7 @@ export class PlayScene extends ArcadeScene {
 
     const kb = this.input.keyboard;
     if (kb) for (const k of ['SPACE', 'UP', 'W', 'Z', 'ENTER']) this.keys.push(kb.addKey(k, true));
+    showKeyHelp(this);
   }
 
   // ---------- world generation ----------
@@ -125,95 +90,28 @@ export class PlayScene extends ArcadeScene {
   }
 
   private addGround(x: number, tiles: number, top: number, spikeA: number, spikeB: number): Ground {
-    const objs: Phaser.GameObjects.GameObject[] = [];
-    const w = tiles * T;
-    objs.push(this.add.image(x, top, 'pp', F.topL).setOrigin(0).setScale(S).setDepth(5));
-    if (tiles > 2) objs.push(this.add.tileSprite(x + T, top, w - 2 * T, T, 'pp', F.top).setOrigin(0).setTileScale(S).setDepth(5));
-    objs.push(this.add.image(x + w - T, top, 'pp', F.topR).setOrigin(0).setScale(S).setDepth(5));
-    objs.push(this.add.tileSprite(x, top + T, w, H - top, 'pp', F.fill).setOrigin(0).setTileScale(S).setDepth(5));
-    for (let sx = spikeA; sx < spikeB; sx += T) objs.push(this.add.image(sx, top - T, 'pp', F.spike).setOrigin(0).setScale(S).setDepth(6));
-    const g: Ground = { x, w, top, spikeA, spikeB, objs };
+    const g: Ground = { x, w: tiles * T, top, spikeA, spikeB, objs: groundArt(this, x, tiles, top, spikeA, spikeB) };
     this.grounds.push(g);
     return g;
   }
 
   private addCeil(x: number, tiles: number, bottom: number, spikeA: number, spikeB: number): void {
-    const objs: Phaser.GameObjects.GameObject[] = [];
-    const w = tiles * T;
-    if (bottom > T) objs.push(this.add.tileSprite(x, 0, w, bottom - T, 'pp', F.rock).setOrigin(0).setTileScale(S).setDepth(5));
-    for (let i = 0; i < tiles; i++) objs.push(this.add.image(x + i * T, bottom - T, 'pp', F.rockEdge).setOrigin(0).setScale(S).setFlipY(true).setDepth(5));
-    for (let sx = spikeA; sx < spikeB; sx += T) objs.push(this.add.image(sx, bottom, 'pp', F.spike).setOrigin(0).setScale(S).setFlipY(true).setDepth(6));
-    this.ceils.push({ x, w, bottom, spikeA, spikeB, objs });
+    this.ceils.push({ x, w: tiles * T, bottom, spikeA, spikeB, objs: ceilArt(this, x, tiles, bottom, spikeA, spikeB) });
   }
 
   private addCoin(x: number, y: number): void {
-    const img = this.add.image(x, y, 'pp', F.coin).setScale(S).setDepth(8);
-    this.tweens.add({ targets: img, scaleX: 0.6, duration: 320, yoyo: true, repeat: -1, delay: rng.int(0, 300) });
-    this.coins.push({ img, x, y });
-  }
-
-  /** Is the ground solid and spike-free all the way from a to b? */
-  private safeGround(a: number, b: number): boolean {
-    for (let x = a; x <= b; x += 20) {
-      const g = this.groundAt(x);
-      if (!g || (x >= g.spikeA - 30 && x <= g.spikeB + 30)) return false;
-    }
-    return true;
+    this.coins.push({ img: coinArt(this, x, y), x, y });
   }
 
   private generate(): void {
-    const camRight = this.cameras.main.scrollX + W;
-    while (this.genX < camRight + 1800) {
-      const d = this.difficulty();
-      const last = this.grounds[this.grounds.length - 1];
-      const pitTiles = rng.int(2, 3 + Math.floor(d * 8));
-      const x = this.genX + pitTiles * T;
-      // coins along a swing over the pit
-      if (rng.chance(0.5)) {
-        const n = Math.min(5, Math.max(3, pitTiles));
-        for (let i = 0; i < n; i++) {
-          const k = (i + 0.5) / n;
-          this.addCoin(this.genX + k * pitTiles * T, Math.min(last.top, TOPS[1]) - 110 - Math.sin(k * Math.PI) * 120);
-        }
-      }
-      const tiles = rng.int(Math.max(3, 7 - Math.floor(d * 4)), 12 - Math.floor(d * 5));
-      const top = rng.pick(TOPS);
-      let spikeA = 0, spikeB = 0;
-      if (tiles >= 5 && rng.chance(0.2 + d * 0.45)) {
-        const len = rng.int(2, Math.min(tiles - 3, 2 + Math.floor(d * 5)));
-        const start = rng.int(2, tiles - len - 1);
-        spikeA = x + start * T; spikeB = spikeA + len * T;
-      }
-      this.addGround(x, tiles, top, spikeA, spikeB);
-      if (!spikeA && rng.chance(0.25)) for (let i = 0; i < 3; i++) this.addCoin(x + T + i * 56, top - 60);
-      if (spikeA) for (let i = 0; i < (spikeB - spikeA) / T; i++) this.addCoin(spikeA + T / 2 + i * T, top - 240);
-      this.genX = x + tiles * T;
-    }
-    // the ceiling follows a little behind the ground, so a gap in it can check the ground below
-    while (this.ceilX < this.genX - 400) {
-      const d = this.difficulty();
-      const tiles = rng.int(3, 8);
-      const bottom = this.ceilX < 20 * T ? CEILS[1] : rng.pick(CEILS);
-      let spikeA = 0, spikeB = 0;
-      if (bottom <= CEILS[1] && tiles >= 4 && this.ceilX > 30 * T && rng.chance(0.15 + d * 0.3)) {
-        spikeA = this.ceilX + rng.int(1, tiles - 3) * T; spikeB = spikeA + rng.int(1, 2) * T;
-      }
-      this.addCeil(this.ceilX, tiles, bottom, spikeA, spikeB);
-      this.ceilX += tiles * T;
-      // an open patch with nothing to hook on, only where the hero can run underneath
-      const gap = rng.int(2, 3) * T;
-      if (this.ceilX > 30 * T && rng.chance(0.15 + d * 0.2) && this.safeGround(this.ceilX - 260, this.ceilX + gap + 160)) this.ceilX += gap;
-    }
-  }
-
-  private groundAt(x: number): Ground | null {
-    for (const g of this.grounds) if (x >= g.x && x <= g.x + g.w) return g;
-    return null;
-  }
-
-  private ceilAt(x: number): Ceil | null {
-    for (const c of this.ceils) if (x >= c.x && x <= c.x + c.w) return c;
-    return null;
+    const gen = { genX: this.genX, ceilX: this.ceilX };
+    extendCourse(gen, this.cameras.main.scrollX + W + 1800, this.difficulty(), {
+      grounds: this.grounds,
+      ground: (x, tiles, top, a, b) => this.addGround(x, tiles, top, a, b),
+      ceil: (x, tiles, bottom, a, b) => this.addCeil(x, tiles, bottom, a, b),
+      coin: (x, y) => this.addCoin(x, y),
+    });
+    this.genX = gen.genX; this.ceilX = gen.ceilX;
   }
 
   private cleanup(): void {
@@ -240,49 +138,25 @@ export class PlayScene extends ArcadeScene {
   // ---------- rope ----------
 
   private fireRope(): void {
-    const dx = Math.cos(ROPE_ANGLE), dy = -Math.sin(ROPE_ANGLE);
-    for (let s = 20; s <= ROPE_MAX; s += 5) {
-      const x = this.px + dx * s, y = this.py + dy * s;
-      if (y < 0) break;
-      const c = this.ceilAt(x);
-      if (c && y <= c.bottom) {
-        this.attached = true;
-        this.ax = x; this.ay = c.bottom;
-        this.ropeLen = Math.hypot(this.ax - this.px, this.ay - this.py);
-        // reel in so the bottom of the swing clears the highest ground
-        this.ropeTarget = Math.max(140, Math.min(this.ropeLen * 0.8, TOPS[1] - 40 - HAND - this.ay));
-        // the hook bites: the hero keeps at least running speed along the swing
-        const rx = this.px - this.ax, ry = this.py - this.ay, d = Math.hypot(rx, ry) || 1;
-        const tx = -ry / d, ty = rx / d;
-        const along = this.vx * tx + this.vy * ty;
-        const want = Math.max(Math.abs(along), this.runSpeed * 1.15) * (along < -40 ? -1 : 1);
-        this.vx += tx * (want - along); this.vy += ty * (want - along);
-        // fired from the ground, the hook yanks the hero off it at once; without the hop the swing
-        // drags the feet along the ground for a third of the rope, straight into spikes ahead
-        if (this.grounded) this.vy = Math.min(this.vy, -HOOK_HOP);
-        this.ropeShow = 0;
-        this.grounded = false;
-        this.sfxAt('fire', this.px - this.cameras.main.scrollX, { volume: 0.4 });
-        this.time.delayedCall(70, () => {
-          if (this.attached) {
-            this.sfxAt('attach', this.ax - this.cameras.main.scrollX, { volume: 0.45 });
-            burst(this, this.ax, this.ay, [0xb0b8c0, 0xffffff], 6, 120);
-          }
-        });
-        return;
-      }
+    if (hookRope(this, this.ceils, this.runSpeed)) {
+      this.ropeShow = 0;
+      this.sfxAt('fire', this.px - this.cameras.main.scrollX, { volume: 0.4 });
+      this.time.delayedCall(70, () => {
+        if (this.attached) {
+          this.sfxAt('attach', this.ax - this.cameras.main.scrollX, { volume: 0.45 });
+          burst(this, this.ax, this.ay, [0xb0b8c0, 0xffffff], 6, 120);
+        }
+      });
+      return;
     }
     // nothing to hook on: the rope flies out and drops
-    this.missRope = { x: this.px + dx * 260, y: this.py + dy * 260, t: 0.25 };
+    this.missRope = { x: this.px + ROPE_DX * 260, y: this.py + ROPE_DY * 260, t: 0.25 };
     this.sfx('miss', { volume: 0.35 });
     popup(this, this.px + 60, this.py - 80, t('miss'), '#ff4fa3', 18);
   }
 
   private releaseRope(): void {
-    if (!this.attached) return;
-    this.attached = false;
-    if (this.vx > 0) { this.vx *= 1.05; this.vy *= 1.05; }
-    this.sfxAt('release', SCREEN_X, { volume: 0.4 });
+    if (letGo(this)) this.sfxAt('release', SCREEN_X, { volume: 0.4 });
   }
 
   // ---------- death ----------
@@ -383,82 +257,11 @@ export class PlayScene extends ArcadeScene {
   }
 
   private physics1(dt: number): void {
-    const prevFeet = this.py + HAND;
-    if (this.grounded && !this.attached) {
-      this.vx += (this.runSpeed - this.vx) * Math.min(1, 6 * dt);
-      this.vy = 0;
-      this.px += this.vx * dt;
-      const g = this.groundAt(this.px);
-      if (!g || g.top > prevFeet + 2) this.grounded = false;
-      else this.py = g.top - HAND;
-    } else {
-      this.vy += GRAV * dt;
-      if (this.attached) {
-        // reel in a little (a lift off the ground) and keep the swing going
-        this.ropeLen += Phaser.Math.Clamp(this.ropeTarget - this.ropeLen, -520 * dt, 520 * dt);
-        const rx = this.px - this.ax, ry = this.py - this.ay;
-        const d = Math.hypot(rx, ry) || 1;
-        const tx = -ry / d, ty = rx / d;                 // tangent (clockwise)
-        const along = this.vx * tx + this.vy * ty;
-        if (this.py > this.ay) {
-          const push = (220 + 200 * this.difficulty()) * Math.sign(along || 1) * dt;
-          this.vx += tx * push; this.vy += ty * push;
-        }
-      }
-      const sp = Math.hypot(this.vx, this.vy);
-      const maxV = MAX_V + 450 * this.difficulty();
-      if (sp > maxV) { this.vx *= maxV / sp; this.vy *= maxV / sp; }
-      this.px += this.vx * dt;
-      this.py += this.vy * dt;
-      if (this.attached) {
-        const rx = this.px - this.ax, ry = this.py - this.ay;
-        const d = Math.hypot(rx, ry);
-        if (d > this.ropeLen && d > 0) {
-          const nx = rx / d, ny = ry / d;
-          this.px = this.ax + nx * this.ropeLen;
-          this.py = this.ay + ny * this.ropeLen;
-          const out = this.vx * nx + this.vy * ny;
-          if (out > 0) { this.vx -= nx * out; this.vy -= ny * out; }
-        }
-      }
-    }
-
-    // ground: landing on top, steps and walls
-    const feet = this.py + HAND;
-    for (const g of this.grounds) {
-      if (this.px + HALF_W < g.x || this.px - HALF_W > g.x + g.w) continue;
-      if (feet < g.top) continue;
-      const inside = this.px >= g.x && this.px <= g.x + g.w;
-      if (prevFeet <= g.top + 4 && this.vy >= 0 && inside) {
-        this.py = g.top - HAND;
-        if (!this.grounded && !this.attached) this.land();
-        if (!this.attached) { this.grounded = true; this.vy = 0; }
-        else { this.vy = Math.min(this.vy, 0); }
-      } else if (feet - g.top < 34 && this.vy >= -50) {
-        this.py = g.top - HAND;                      // small step up
-      } else if (this.px < g.x + 10) {
-        this.px = g.x - HALF_W;                       // ran into the side: bounce off
-        if (this.vx > 0) this.vx = -this.vx * 0.25;
-        this.sfx('bonk', { volume: 0.4 });
-      }
-    }
-    // spikes on the ground
-    const g = this.groundAt(this.px);
-    if (g && g.spikeB > g.spikeA && this.px + HALF_W > g.spikeA + 8 && this.px - HALF_W < g.spikeB - 8 && this.py + HAND > g.top - 22) {
-      this.die(true);
-      return;
-    }
-    // ceiling: bump the head, spikes kill
-    const c = this.ceilAt(this.px);
-    if (c && this.py - HEAD < c.bottom) {
-      if (c.spikeB > c.spikeA && this.px > c.spikeA - 6 && this.px < c.spikeB + 6) { this.die(true); return; }
-      this.py = c.bottom + HEAD;
-      if (this.vy < 0) { this.vy = 0; this.sfx('bonk', { volume: 0.3 }); }
-    } else if (c && c.spikeB > c.spikeA && this.px > c.spikeA - 6 && this.px < c.spikeB + 6 && this.py - HEAD < c.bottom + 24) {
-      this.die(true);
-      return;
-    }
-    if (this.py > H + 80) this.die(false);
+    const end = stepBody(this, this.grounds, this.ceils, this.runSpeed, this.difficulty(), dt, (e) => {
+      if (e === 'land') this.land();
+      else this.sfx('bonk', { volume: e === 'wall' ? 0.4 : 0.3 });
+    });
+    if (end) this.die(end === 'spiked');
   }
 
   private land(): void {
@@ -480,16 +283,11 @@ export class PlayScene extends ArcadeScene {
     if (!this.dead) {
       let lean = 0;
       if (!this.started) this.hero.setTexture('pc-stand');
-      else if (this.grounded && !this.attached) {
-        this.hero.setTexture(Math.floor(this.animT * (6 + this.runSpeed / 60)) % 2 ? 'pc-walk2' : 'pc-walk1');
-        if (Math.floor(this.animT * 12) % 3 === 0) this.dust.emitParticleAt(this.px - 8, this.py + HAND, 1);
-      } else if (this.attached) {
-        // hanging from the rope by one hand: the arm follows the rope
-        this.hero.setTexture('pc-hang');
-        lean = Math.atan2(this.ax - this.px, this.py - this.ay) * 0.8 - this.grip.tilt * 0.45;
-      } else {
-        this.hero.setTexture(this.vy > 0 ? 'pc-fall' : 'pc-jump');
-        lean = Phaser.Math.Clamp(this.vy / 2400, -0.35, 0.35);
+      else {
+        const pose = heroPose(this, this.animT, this.runSpeed, this.grip.tilt);
+        this.hero.setTexture(pose.key);
+        lean = pose.lean;
+        if (this.grounded && !this.attached && Math.floor(this.animT * 12) % 3 === 0) this.dust.emitParticleAt(this.px - 8, this.py + HAND, 1);
       }
       this.lean += (lean - this.lean) * Math.min(1, 12 * dt);
       this.hero.setRotation(this.lean);
@@ -500,12 +298,8 @@ export class PlayScene extends ArcadeScene {
     if (this.attached && !this.dead) {
       this.ropeShow = Math.min(1, this.ropeShow + dt / 0.07);
       // tied to the fist of the hang pose, wherever the lean has turned it
-      const c = Math.cos(this.lean), sn = Math.sin(this.lean);
-      const hx = this.px + this.grip.x * c - this.grip.y * sn, hy = this.py + this.grip.x * sn + this.grip.y * c;
-      const ex = hx + (this.ax - hx) * this.ropeShow, ey = hy + (this.ay - hy) * this.ropeShow;
-      r.lineStyle(6, 0x4a2c12, 1).lineBetween(hx, hy, ex, ey);
-      r.lineStyle(3, 0xc8925a, 1).lineBetween(hx, hy, ex, ey);
-      if (this.ropeShow >= 1) r.fillStyle(0x9aa3ad, 1).fillCircle(this.ax, this.ay + 3, 7).fillStyle(0x4a4f56, 1).fillCircle(this.ax, this.ay + 3, 3);
+      const [hx, hy] = fistAt(this.px, this.py, this.lean, this.grip);
+      drawRope(r, hx, hy, hx + (this.ax - hx) * this.ropeShow, hy + (this.ay - hy) * this.ropeShow, this.ropeShow >= 1 ? { x: this.ax, y: this.ay } : null);
     } else if (this.missRope) {
       this.missRope.t -= dt;
       const k = Math.max(0, this.missRope.t / 0.25);

@@ -35,9 +35,11 @@ Run → time a jump over the next pit or spike → stomp a slime or bee for a bo
 ## Controls
 
 - **Touch:** tap anywhere to jump (the top-right 130 px corner is the pause button); keep the
-  finger down for a higher jump; tap again in the air for the double jump (`PlayScene.ts:147-151`).
+  finger down for a higher jump; tap again in the air for the double jump (`PlayScene.ts:92-96`).
 - **Keyboard:** Space, ↑, W or Z jumps (hold for height, key repeat ignored); ↓ or S in mid-air
-  drops fast (vertical speed at least 900 px/s) (`PlayScene.ts:141-146`). Esc or P pauses.
+  drops fast (vertical speed at least 900 px/s) (`PlayScene.ts:86-91`). Esc or P pauses. The
+  keys are listed as key caps (`keyHelp`, `main.ts:45-49`) in the menu's HOW TO PLAY card and the
+  pause strip, and along the bottom of the first round on a desktop (`showKeyHelp`, `PlayScene.ts:98`).
 - **Gamepad:** house mapping (A = Space jumps, Start pauses).
 
 ## Rules and mechanics
@@ -45,12 +47,12 @@ Run → time a jump over the next pit or spike → stomp a slime or bee for a bo
 - **Field:** fixed landscape 1280×720, pixel art at 3× (one tile = 63 px = 1 metre). The runner sits
   at screen x = 300 and the camera scrolls.
 - **Speed:** `380 + 560·(1 − e^(−t/75))` px/s by elapsed time: 380 at the start, ~690 after 1 min,
-  ~830 after 2 min, approaching 940 (`PlayScene.ts:383`).
-- **Jump** (`PlayScene.ts:51`, `:273-300`, `:398-431`): gravity 2,700 px/s²; jump −1,000 px/s,
+  ~830 after 2 min, approaching 940 (`PlayScene.ts:309`).
+- **Jump** (`view.ts:25`, `PlayScene.ts:199-226`, `:324-357`): gravity 2,700 px/s²; jump −1,000 px/s,
   double jump −900; while rising with the button held gravity is ×0.8; releasing cuts the rise to
   −380 px/s. One extra jump in the air; 0.09 s of coyote time after leaving a ledge; a press up to
   0.14 s before landing is buffered.
-- **Course generation** (`generate`, `PlayScene.ts:195-245`): ground ledges at three heights,
+- **Course generation** (`generate`, `PlayScene.ts:130-180`): ground ledges at three heights,
   neighbours differ by at most one step. Each ledge is preceded by a pit of 2 to
   `min(maxGap, 2 + floor(4d))` tiles, where `maxGap` is 85% of a single jump's reach at the current
   speed (max 7) and `d = min(1, metres / 2500)`. Ledges are `max(5, 9 − 4d)`…`14 − 4d` tiles long.
@@ -61,11 +63,11 @@ Run → time a jump over the next pit or spike → stomp a slime or bee for a bo
   patrol their ledge at 40–90 px/s, bees bob ±40 px, spikes are static.
 - **Stomps:** landing on a slime or bee from above kills it and bounces the runner (−650, or −900
   if the button is held), restoring the double jump. Each stomp before touching the ground scores
-  50 × the chain (50, 100, 150 …). Spikes cannot be stomped (`PlayScene.ts:517-530`).
+  50 × the chain (50, 100, 150 …). Spikes cannot be stomped (`PlayScene.ts:443-456`).
 - **Damage:** touching an enemy or spikes, or running into the face of a higher ledge, costs a
   heart, bounces the runner up (−650) and gives 1.6 s of invulnerability. Falling below y = 800
   costs a heart even while invulnerable and drops the runner back in 260 px above the next ground
-  ledge, clearing enemies within 4 tiles (`PlayScene.ts:313-336`).
+  ledge, clearing enemies within 4 tiles (`PlayScene.ts:239-262`).
 - **Pickups:** coins (+10, one count) in arcs over 60% of pits and rows on half the ledges; 18% of
   arcs have a gem at the top (+50, five counts).
 - **Milestones:** every 250 m a checkpoint flag, +100 and a chime; every 500 m also "SPEEDING UP!".
@@ -75,11 +77,11 @@ Run → time a jump over the next pit or spike → stomp a slime or bee for a bo
 
 - **Win:** none. The course is endless and `endGame` never passes `win: true`.
 - **Loss:** losing the last heart calls `die()`, which flips the runner off screen and calls
-  `this.endGame({ delay: 1300 })` — `games/pixel-runner/PlayScene.ts:344`. No title: "GAME OVER" /
+  `this.endGame({ delay: 1300 })` — `games/pixel-runner/PlayScene.ts:270`. No title: "GAME OVER" /
   "OYUN BİTTİ".
 - **Other:** RETRY or MENU from the pause overlay.
-- **Ads:** `ads: { continue }` is enabled (`main.ts:11`). The rewarded continue (`revive()`,
-  `PlayScene.ts:351-361`) drops the runner onto the next ground ledge with 1 heart and 2.5 s of
+- **Ads:** `ads: { continue }` is enabled (`main.ts:13`). The rewarded continue (`revive()`,
+  `PlayScene.ts:277-287`) drops the runner onto the next ground ledge with 1 heart and 2.5 s of
   invulnerability, clearing nearby enemies. No double-score offer.
 
 ## Progression and difficulty
@@ -91,7 +93,7 @@ except the best score.
 
 ## Scoring and records
 
-+1 per metre (`PlayScene.ts:389`), +100 per 250 m, +10 per coin, +50 per gem, +50 × chain per stomp.
++1 per metre (`PlayScene.ts:315`), +100 per 250 m, +10 per coin, +50 per gem, +50 × chain per stomp.
 Higher is better; the final score is sent in GHA_END and kept as the best. HUD: score chip, "n m"
 in the centre, a coin counter with a spinning coin on the right, three hearts, and the milestone
 bar.
@@ -120,6 +122,24 @@ filtering so the vector art stays smooth), with squash-and-stretch on jumps and 
 the double jump, dust, a ground shadow and speed lines once the run is fast. Sounds from
 `oga/junkala-sfx` (jumps, landings, coins rising in pitch, stomps, damage, falls, milestone
 chimes). Core music.
+
+**Menu (1.2).** A themed menu in the retro style (`theme.ts`, `main.ts:43`): a pixel-platformer
+arcade cabinet in Press Start 2P. PLAY is a gold bonus block with a hard pixel bevel and corner
+rivets, the other buttons are blocks of the run's ground (a grass cap over speckled dirt); a strip of
+grass-topped ground runs round the screen with a gold coin in each corner, the how-to sits on a pixel
+sky panel with a sun, clouds and grass, the logo's emblem is a jump over a pit (an arc of coins with a
+gem at its top, a slime, the flag) and the HUD chips are little night-sky panels with a grass line.
+The pause and result screens wear the same sky card and blocks. Behind the menu runs an attract mode
+(`demo.ts`, `main.ts:41`): a bot runs the player's character through the real generated run from
+500 m (the Play scene's sky, hills, tiles, coins, gems and foes from `view.ts`, its speed ramp,
+generation odds, jumps, stomps, bonks and falls), trying a few press-and-hold patterns 1.3 s ahead
+every 50 ms and keeping the one that stays alive and takes the most coins and stomps. The run is
+lifted 170 px so it shows above the menu's how-to card. It plays no sound, never touches the score,
+the best or the platform, starts again quietly when its third heart is lost and stops with the menu.
+The scenery, tiles, sprites and physics constants live in `view.ts`, shared by both.
+
+**Orientation.** Landscape only: the jump arcs, the gap widths (from the jump's reach at the current
+speed) and how far ahead the run can be read are tuned for the 1280×720 frame.
 
 ## Open questions and issues
 

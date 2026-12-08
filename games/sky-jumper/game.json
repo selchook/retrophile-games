@@ -4,8 +4,8 @@
   "description": { "tr": "Karakterini bulutların üstüne zıplat: yaylarla uç, jet sırt çantasıyla fırla, kırılan platformlardan ve yaratıklardan sakın.", "en": "Bounce your character up into the sky: ride springs, blast off with a jetpack and dodge breaking platforms and monsters." },
   "howTo": { "tr": "Joystick ya da sol/sağ ok tuşlarıyla yönlendir. Zıplama otomatik; düşmanların üstüne basabilirsin!", "en": "Steer with the joystick or the left/right arrow keys. Jumping is automatic; you can stomp on enemies!" },
   "genres": ["arcade", "casual"],
-  "orientation": "portrait",
+  "orientation": "adaptive",
   "controls": ["touch", "keyboard"],
-  "version": "1.1.0",
+  "version": "1.2.0",
   "credits": ["Art & audio: Kenney (CC0) — kenney.nl"]
 }

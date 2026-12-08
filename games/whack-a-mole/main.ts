@@ -1,6 +1,8 @@
 import { launch, kenney, loadAudio, type GameMeta } from '@core';
 import meta from './game.json';
 import { PlayScene, ANIMALS } from './PlayScene';
+import { attractGarden } from './demo';
+import { MOLE_THEME } from './theme';
 
 const F = 'foliage/png/default_size/';
 
@@ -32,24 +34,19 @@ launch({
     loadAudio(l, 'clear', J + 'general-sounds/fanfares/sfx-sounds-fanfare1');
     loadAudio(l, 'go', J + 'general-sounds/weird-sounds/sfx-sound-refereewhistle');
   },
-  menuDecor(scene) {
-    const { width, height } = scene.scale;
-    scene.add.rectangle(width / 2, 70, width, 140, 0x9ed8f5);
-    [['wm-f007', 60], ['wm-f010', 190], ['wm-f041', 560], ['wm-f007', 680]].forEach(([k, x]) => scene.add.image(x as number, 150, k as string).setOrigin(0.5, 1).setScale(0.7));
-    const xs = [150, 360, 570];
-    ['bear', 'rabbit', 'pig'].forEach((a, i) => {
-      const y = height - 150;
-      scene.add.ellipse(xs[i], y + 10, 190, 80, 0x8a5a35);
-      scene.add.ellipse(xs[i], y, 150, 52, 0x2a1a0e);
-      const img = scene.add.image(xs[i], y + 80, 'wm-' + a).setScale(0.75);
-      const m = scene.make.graphics({ x: 0, y: 0 }, false).fillRect(xs[i] - 120, y - 220, 240, 226);
-      img.setMask(m.createGeometryMask());
-      scene.tweens.add({ targets: img, y: y - 34, duration: 380, delay: i * 500, hold: 700, yoyo: true, repeat: -1, repeatDelay: 900, ease: 'Back.easeOut' });
-    });
-  },
+  // the live backdrop: critters pop up in the real garden and a bot whacks them behind the menu (demo.ts)
+  menuDecor: attractGarden,
+  // a garden fair's whacking booth: a mallet-head PLAY, lawn buttons, a picket fence, the garden sign (theme.ts)
+  menuTheme: MOLE_THEME,
+  // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
+  keyHelp: [
+    { keys: ['Q W E', 'A S D', 'Z X C', '1–9'], label: 'kh_hole' },
+    { keys: ['Up Down Left Right', 'Space'], label: 'kh_ring' },
+    { keys: ['Esc', 'P'], label: 'kh_pause' },
+  ],
   scenes: [PlayScene],
   strings: {
-    tr: { round: 'TUR', roundClear: 'TUR TAMAM!', timeUp: 'SÜRE DOLDU!', boom: 'BUM!', target: 'HEDEF', bonus: 'BONUS' },
-    en: { round: 'ROUND', roundClear: 'ROUND CLEAR!', timeUp: "TIME'S UP!", boom: 'BOOM!', target: 'TARGET', bonus: 'BONUS' },
+    tr: { round: 'TUR', roundClear: 'TUR TAMAM!', timeUp: 'SÜRE DOLDU!', boom: 'BUM!', target: 'HEDEF', bonus: 'BONUS', kh_hole: 'O deliğe vur', kh_ring: 'Halkayı taşı, vur' },
+    en: { round: 'ROUND', roundClear: 'ROUND CLEAR!', timeUp: "TIME'S UP!", boom: 'BOOM!', target: 'TARGET', bonus: 'BONUS', kh_hole: 'Whack that hole', kh_ring: 'Move the ring, whack' },
   },
 });

@@ -1,8 +1,11 @@
 import Phaser from 'phaser';
-import { ArcadeScene, burst, shake, popup, txt, t, rng, ensurePixel, hudChip, HudChip, HUD_ROW2_Y } from '@core';
+import { ArcadeScene, burst, shake, popup, txt, t, rng, ensurePixel, hudChip, HudChip, HUD_ROW2_Y, showKeyHelp } from '@core';
+import {
+  BLOCK_H, START_W, SLIDE_LIM, SKY, BASE_COLOR, blockColor, makeBlockView, skyColor, starAlpha, makeStarTexture, makeGround, baseY as plinthY,
+} from './view';
 
-const BLOCK_H = 56;
-const START_W = 420;
+export { blockColor };
+
 const MAX_W = 420;
 const PERFECT = 9;          // px tolerance for a perfect drop
 const GROW = 18;            // px regained per perfect drop once the streak is 3+
@@ -10,13 +13,6 @@ const FLOORS_PER_LEVEL = 10;
 const MAX_LIVES = 3;
 const MERCY_W = 160;       // after a miss the top block is rebuilt to at least this width
 const ARM_TIME = 0.35;      // a fresh block can't be dropped instantly (stops accidental double taps)
-const SKY = [0x7ec8f5, 0x9d92ee, 0xe98aa6, 0x6a3f9a, 0x251a52, 0x0b0820];
-
-/** Block colour for floor n: a slow hue walk so the tower looks like a rainbow. */
-export function blockColor(n: number): number {
-  const h = (0.02 + n * 0.031) % 1;
-  return Phaser.Display.Color.HSVToRGB(h, 0.62, 0.96).color as number;
-}
 
 interface Block {
   x: number;
@@ -60,16 +56,7 @@ export class PlayScene extends ArcadeScene {
     cam.setScroll(0, 0).setBackgroundColor(SKY[0]);
     ensurePixel(this);
 
-    if (!this.textures.exists('st-stars')) {
-      const g = this.make.graphics({ x: 0, y: 0 }, false);
-      for (let i = 0; i < 50; i++) {
-        g.fillStyle(0xffffff, rng.int(40, 100) / 100);
-        const s = rng.chance(0.2) ? 4 : 2;
-        g.fillRect(rng.int(0, 254), rng.int(0, 254), s, s);
-      }
-      g.generateTexture('st-stars', 256, 256);
-      g.destroy();
-    }
+    makeStarTexture(this);
     this.stars = this.add.tileSprite(0, 0, width, height, 'st-stars').setOrigin(0).setScrollFactor(0).setDepth(-20).setAlpha(0);
     for (let i = 0; i < 7; i++) {
       const cl = this.add.ellipse(rng.int(0, width), height - 300 - i * 420, rng.int(160, 260), rng.int(44, 70), 0xffffff, 0.35)
@@ -78,16 +65,15 @@ export class PlayScene extends ArcadeScene {
     }
 
     // ground + plinth
-    this.add.rectangle(width / 2, height - 40, width, 120, 0x2f6b3a).setDepth(-5);
-    this.add.rectangle(width / 2, height - 98, width, 10, 0x4caf50).setDepth(-5);
-    const baseY = height - 100 - BLOCK_H / 2;
-    const base = this.makeBlock(width / 2, baseY, START_W, 0x4b4b5c);
+    makeGround(this, -5);
+    const base = this.makeBlock(width / 2, plinthY(height), START_W, BASE_COLOR);
     this.stack.push(base);
 
     // the floor count: a big HUD chip under the top row
     this.bigNum = hudChip(this, width / 2, HUD_ROW2_Y + 14, { align: 'center', label: t('floor'), text: '0', size: 40, height: 64, minWidth: 150 });
     this.hint = txt(this, width / 2, 330, t('tapDrop'), { size: 34 }).setScrollFactor(0).setDepth(50);
     this.tweens.add({ targets: this.hint, alpha: 0.3, duration: 600, yoyo: true, repeat: -1 });
+    showKeyHelp(this);   // desktop: the keys once, along the bottom (main.ts keyHelp)
 
 
     this.spawnNext();
@@ -109,17 +95,7 @@ export class PlayScene extends ArcadeScene {
   }
 
   private makeBlock(x: number, y: number, w: number, color: number): Block {
-    const key = ensurePixel(this);
-    const col = Phaser.Display.Color.IntegerToColor(color);
-    const light = col.clone().lighten(18).color;
-    const dark = col.clone().darken(22).color;
-    const frameCol = col.clone().darken(42).color;
-    const c = this.add.container(x, y);
-    const frame = this.add.image(0, 0, key).setDisplaySize(w, BLOCK_H).setTint(frameCol);
-    const body = this.add.image(0, 0, key).setDisplaySize(Math.max(1, w - 8), BLOCK_H - 8).setTint(color);
-    const top = this.add.image(0, -BLOCK_H / 2 + 8, key).setDisplaySize(Math.max(1, w - 8), 8).setTint(light);
-    const bot = this.add.image(0, BLOCK_H / 2 - 8, key).setDisplaySize(Math.max(1, w - 8), 8).setTint(dark);
-    c.add([frame, body, top, bot]);
+    const c = makeBlockView(this, x, y, w, color);
     return { x, y, w, c };
   }
 
@@ -296,12 +272,8 @@ export class PlayScene extends ArcadeScene {
     const cam = this.cameras.main;
 
     // sky darkens as the tower climbs
-    const h = Math.min(SKY.length - 1.001, this.floors / 14);
-    const i = Math.floor(h), f = h - i;
-    const a = Phaser.Display.Color.IntegerToColor(SKY[i]), b = Phaser.Display.Color.IntegerToColor(SKY[i + 1]);
-    const mix = Phaser.Display.Color.Interpolate.ColorWithColor(a, b, 1, f);
-    cam.setBackgroundColor(Phaser.Display.Color.GetColor(mix.r, mix.g, mix.b));
-    this.stars.setAlpha(Math.min(1, Math.max(0, (this.floors - 20) / 30)));
+    cam.setBackgroundColor(skyColor(this.floors));
+    this.stars.setAlpha(starAlpha(this.floors));
     this.stars.tilePositionY = cam.scrollY * 0.2;
     for (const cl of this.clouds) {
       cl.x += 20 * dt * (cl.width > 210 ? 1 : 0.6);
@@ -313,7 +285,7 @@ export class PlayScene extends ArcadeScene {
     this.armT = Math.max(0, this.armT - dt);
     const cur = this.cur;
     cur.x += this.dir * this.speed * dt;
-    const lim = 330;
+    const lim = SLIDE_LIM;
     if (cur.x > width / 2 + lim) { cur.x = width / 2 + lim; this.dir = -1; }
     if (cur.x < width / 2 - lim) { cur.x = width / 2 - lim; this.dir = 1; }
     cur.c.x = cur.x;

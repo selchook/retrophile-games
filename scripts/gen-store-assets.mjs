@@ -1283,7 +1283,30 @@ const CARD = {
       await sleep(600);
     }`,
   },
-  'fruit-slash': { pick: 3 },
+  // Fruit Slash's cards show a fruit frenzy being sliced instead of the empty board under the opening
+  // hint: the stage waits for the hint to fade, throws wave 12 (a frenzy) through the game's own
+  // launchWave() and keeps slicing the fruit near the top of their arcs through its own slice(), the
+  // blade's trail drawn across each cut; misses are switched off for the capture so the run goes on.
+  'fruit-slash': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      await wait(3900);
+      p.miss = () => {};
+      for (const it of [...p.items]) p.removeItem(it);
+      p.setScore(2480);
+      p.wave = 11; p.launchWave();
+      setInterval(() => {
+        if (p.dead || !p.scene.isActive()) return;
+        const f = p.items.filter((it) => it.kind && it.vy > -420 && it.img.y < 900 && it.img.y > 200);
+        if (!f.length) return;
+        const it = f[0], ang = -0.5 + Math.random(), now = p.time.now;
+        p.trail = [-1, -0.5, 0, 0.5, 1].map((k, i) => ({ x: it.img.x + Math.cos(ang) * 130 * k, y: it.img.y + Math.sin(ang) * 130 * k, t: now - 90 + i * 22 }));
+        p.slice(it, ang);
+      }, 360);
+      await wait(1000);
+    }`,
+  },
   // Golden Podium's cards (adaptive: the same stage in both runs) show the 100 m in full flight:
   // the event card is closed as READY does, and after the gun the player's LEFT / RIGHT are
   // tapped in rhythm, so the field races down the track under the crowd (not the card, which
@@ -1386,7 +1409,34 @@ const CARD = {
       await wait(1500);
     }`,
   },
-  'whack-a-mole': { pick: 3 },
+  // Stack Tower's cards show a tall tower instead of the first floors: the stage drops 18 blocks
+  // through the game's own drop() (some perfect, most trimmed a little), so the sky has turned lilac
+  // and the next block slides over a rainbow tower.
+  'stack-tower': {
+    stage: `async () => {
+      const p = window.__ayvago.game.scene.getScene('Play');
+      for (let k = 0; k < 18; k++) {
+        const top = p.stack[p.stack.length - 1];
+        p.armT = 0;
+        p.cur.x = top.x + (k % 3 === 0 ? 2 : (k % 2 ? 9 : -8));
+        p.drop();
+      }
+      await new Promise((r) => setTimeout(r, 900));
+    }`,
+  },
+  // Whack-a-Mole's cards show a busy round instead of round 1's lone critter: the stage waits for
+  // GO!, moves the run to round 6 (its pop rate, four critters up at once) with a target under way,
+  // and pops three critters through the game's own pop().
+  'whack-a-mole': {
+    stage: `async () => {
+      const p = window.__ayvago.game.scene.getScene('Play');
+      while (!p.playing) await new Promise((r) => setTimeout(r, 100));
+      p.round = 6; p.quota = 30; p.hits = 17; p.combo = 7; p.setScore(2160); p.updateHud();
+      for (let i = 0; i < 3; i++) p.pop();
+      await new Promise((r) => setTimeout(r, 250));
+    }`,
+    pick: 3,
+  },
   // Memory Match's cards show a board mid-game instead of level 1's peek: the stage deals level 4
   // through the game's own level setup, waits for play, finds four pairs through the game's own taps
   // (green cards) and turns one more card face up. Both orientations.

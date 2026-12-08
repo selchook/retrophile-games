@@ -376,7 +376,7 @@ export const ARCADE_GAMES: SeedGame[] = [
     tags: ['coin', 'catcher', 'retro'],
     orientation: 'portrait',
     input: ['touch', 'keyboard', 'mouse'],
-    version: '1.0.2',
+    version: '1.1.0',
     addedAt: '2026-10-28',
   }),
   arcadeGame({
@@ -591,7 +591,7 @@ export const ARCADE_GAMES: SeedGame[] = [
     tags: ['fruit', 'slash', 'retro'],
     orientation: 'portrait',
     input: ['touch', 'keyboard', 'mouse'],
-    version: '1.0.1',
+    version: '1.1.0',
     addedAt: '2026-10-29',
   }),
   arcadeGame({
@@ -1559,7 +1559,7 @@ export const ARCADE_GAMES: SeedGame[] = [
     tags: ['stack', 'tower', 'retro'],
     orientation: 'portrait',
     input: ['touch', 'keyboard', 'mouse'],
-    version: '1.0.1',
+    version: '1.1.0',
     addedAt: '2026-10-28',
   }),
   arcadeGame({
@@ -1876,7 +1876,7 @@ export const ARCADE_GAMES: SeedGame[] = [
     tags: ['whack', 'mole', 'retro'],
     orientation: 'portrait',
     input: ['touch', 'keyboard', 'mouse'],
-    version: '1.0.1',
+    version: '1.1.0',
     addedAt: '2026-10-28',
   }),
   arcadeGame({

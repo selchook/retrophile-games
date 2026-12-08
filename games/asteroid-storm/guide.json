@@ -27,8 +27,8 @@
       "tr": "← → ya da A / D döndürür, ↑ ya da W itki verir; Boşluk, Z ya da Enter ateş eder, X ya da Shift hiperuzaya atlar. Esc ya da P duraklatır."
     },
     "touch": {
-      "en": "The stick on the left half points the ship where you push it; push it all the way out to thrust in that direction. A on the right fires, B jumps to hyperspace.",
-      "tr": "Sol yarıdaki çubuk gemiyi ittiğin yöne çevirir; sonuna kadar itersen o yöne itki verir. Sağdaki A ateş eder, B hiperuzaya atlar."
+      "en": "The stick on the left half points the ship where you push it; push it all the way out to thrust in that direction. On the right, the red button (a crosshair) fires and the blue one (a swerving arrow) jumps to hyperspace.",
+      "tr": "Sol yarıdaki çubuk gemiyi ittiğin yöne çevirir; sonuna kadar itersen o yöne itki verir. Sağdaki kırmızı düğme (nişangâh) ateş eder, mavi düğme (kıvrılan ok) hiperuzaya atlar."
     }
   },
   "tips": [

@@ -1,7 +1,10 @@
 import Phaser from 'phaser';
-import { ArcadeScene, CHARACTER_FRAME, Controls, burst, shake, popup, txt, t, rng, hudChip, HudChip, HUD_MARGIN, HUD_ROW2_Y } from '@core';
+import { ArcadeScene, CHARACTER_FRAME, Controls, burst, shake, popup, txt, t, rng, hudChip, HudChip, HUD_MARGIN, HUD_ROW2_Y, showKeyHelp } from '@core';
+import {
+  type Kind, GROUND_Y, BASKET_W, HERO_SCALE, HERO_FEET, BASKET_UP, RUN_SPEED, GEM_COLORS, drawField, makeBasketTexture, itemSprite,
+} from './view';
 
-type Kind = 'bronze' | 'silver' | 'gold' | 'gem' | 'star' | 'heart' | 'bomb';
+export { HERO_SCALE };
 interface Item {
   img: Phaser.GameObjects.Image;
   kind: Kind;
@@ -14,16 +17,8 @@ interface Item {
   done: boolean;
 }
 
-const GROUND_Y = 1168;
-const BASKET_W = 150;
 const MAX_LIVES = 3;
 const CATCHES_PER_LEVEL = 15;
-/** The hero (the player's character, cc-hero-* textures) stands 135 px tall, like the old sprite. */
-export const HERO_SCALE = 135 / CHARACTER_FRAME.standHeight;
-const HERO_FEET = GROUND_Y + 4;
-/** The basket rides on the head, this far above the feet, whatever the pose. */
-const BASKET_UP = 135 + 30;
-
 
 /** Screen flash that never fully covers the view (the core camera flash starts opaque). */
 function softFlash(scene: Phaser.Scene, color: number, ms = 120): void {
@@ -57,22 +52,8 @@ export class PlayScene extends ArcadeScene {
     this.lives = MAX_LIVES; this.level = 1; this.catches = 0; this.combo = 0;
     this.spawnCd = 1; this.magnet = 0; this.hurtT = 0; this.walkT = 0; this.rainT = 0;
 
-    this.add.image(width / 2, GROUND_Y + 30 - 640, 'cc-bg').setDisplaySize(1280, 1280).setDepth(-10);
-    for (let x = 48; x < width + 96; x += 96) this.add.image(x, GROUND_Y + 48, 'cc-grass').setScale(0.75).setDepth(-5);
-    this.add.rectangle(width / 2, GROUND_Y + 110, width, 120, 0xb07c4f).setDepth(-6);
-
-    if (!this.textures.exists('cc-basket')) {
-      const g = this.make.graphics({ x: 0, y: 0 }, false);
-      g.fillStyle(0x6b3e1f).fillRoundedRect(0, 4, 160, 16, 6);                 // rim
-      g.fillStyle(0xa8642e);
-      g.beginPath(); g.moveTo(8, 18); g.lineTo(152, 18); g.lineTo(134, 70); g.lineTo(26, 70); g.closePath(); g.fillPath();
-      g.lineStyle(4, 0x7a4520);
-      for (let i = 0; i < 5; i++) { g.lineBetween(30 + i * 25, 20, 36 + i * 22, 68); }
-      g.lineBetween(14, 36, 146, 36); g.lineBetween(20, 53, 140, 53);
-      g.fillStyle(0xc98a4a).fillRoundedRect(0, 0, 160, 10, 5);
-      g.generateTexture('cc-basket', 160, 74);
-      g.destroy();
-    }
+    drawField(this, -10);
+    makeBasketTexture(this);
 
     this.player = this.add.image(width / 2, HERO_FEET, 'cc-hero-front').setOrigin(0.5, CHARACTER_FRAME.originY).setScale(HERO_SCALE).setDepth(10);
     this.basket = this.add.image(width / 2, 0, 'cc-basket').setDepth(11);
@@ -86,8 +67,10 @@ export class PlayScene extends ArcadeScene {
     this.comboChip = hudChip(this, width - HUD_MARGIN, HUD_ROW2_Y, { align: 'right', label: t('combo'), text: '', color: '#ffd23f' }).setVisible(false);
     // touch: floating joystick anywhere on the screen, read as axisX
     this.controls = new Controls(this, { joystick: true });
-    this.hint = txt(this, width / 2, height * 0.62, t(this.controls.touchUi ? 'stickHint' : 'keysHint'), { size: 40 }).setDepth(50);
+    // touch: how to run, once at the start; desktop: the keys as key caps the first time (main.ts keyHelp)
+    this.hint = txt(this, width / 2, height * 0.62, this.controls.touchUi ? t('stickHint') : '', { size: 40 }).setDepth(50);
     this.tweens.add({ targets: this.hint, alpha: 0, delay: 1800, duration: 600 });
+    if (!this.controls.touchUi) showKeyHelp(this, { bottom: 480 });
 
     this.updateHud();
   }
@@ -124,19 +107,10 @@ export class PlayScene extends ArcadeScene {
     else if (rng.chance(0.08 + lvl * 0.01)) kind = 'gem';
     else kind = rng.pick<Kind>(['bronze', 'bronze', 'silver', 'silver', 'gold']);
 
-    const key = kind === 'gem' ? `cc-gem-${rng.pick(['blue', 'green', 'red', 'yellow'])}`
-      : kind === 'bomb' ? 'cc-bomb' : kind === 'star' ? 'cc-star' : kind === 'heart' ? 'cc-heart' : `cc-coin-${kind}`;
+    const gem = kind === 'gem' ? rng.pick(GEM_COLORS) : undefined;
     const value = { bronze: 5, silver: 10, gold: 20, gem: 50, star: 25, heart: 0, bomb: 0 }[kind];
     const px = x ?? rng.int(50, width - 50);
-    const img = this.add.image(px, -60, key).setDepth(8);
-    const scale = kind === 'bomb' ? 0.7 : kind === 'heart' ? 0.55 : kind === 'gem' ? 0.8 : 0.85;
-    img.setScale(0);
-    this.tweens.add({ targets: img, scale, duration: 200, ease: 'Back.easeOut' });
-    if (kind === 'bomb') img.setTint(0x4a4a5a);
-    if (kind === 'bronze' || kind === 'silver' || kind === 'gold') {
-      // coins spin
-      this.tweens.add({ targets: img, scaleX: { from: scale, to: 0.1 }, duration: 260, yoyo: true, repeat: -1, delay: 200 });
-    }
+    const img = itemSprite(this, kind, px, 8, gem);
     const speed = (Math.min(760, 250 + 42 * (lvl - 1)) + 120 * this.late()) * rng.int(88, 115) / 100;
     this.items.push({
       img, kind, value, vy: kind === 'star' || kind === 'heart' ? speed * 0.75 : speed, vx: 0, r: 30,
@@ -166,7 +140,7 @@ export class PlayScene extends ArcadeScene {
 
     // movement: keyboard or joystick axis; a half push already runs fast, a full push sprints
     const ax = this.controls.axisX;
-    const vx = Math.sign(ax) * Math.pow(Math.abs(ax), 0.7) * 820;
+    const vx = Math.sign(ax) * Math.pow(Math.abs(ax), 0.7) * RUN_SPEED;
     this.player.x = Phaser.Math.Clamp(this.player.x + vx * dt, 70, width - 70);
     if (this.hurtT > 0) this.player.setTexture('cc-hero-hit');
     else if (Math.abs(vx) > 30) {

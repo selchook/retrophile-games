@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { SHRIKHAND } from '@core/fonts/shrikhand';
 
 /**
  * Six colours, far apart in hue and lightness. Every colour also has its own symbol
@@ -67,10 +68,10 @@ export function softFlash(scene: Phaser.Scene, color: number, ms = 120, alpha = 
   scene.tweens.add({ targets: r, alpha: 0, duration: ms * 2, onComplete: () => r.destroy() });
 }
 
-/** Big banner text that pops in and fades (level / wave announcements). */
+/** Big banner text in the theme's face that pops in and fades (new colour, every 100 metres). */
 export function banner(scene: Phaser.Scene, y: number, s: string, color = '#ffd23f', size = 44): void {
   const t = scene.add.text(scene.scale.width / 2, y, s, {
-    fontFamily: '"Press Start 2P", monospace', fontSize: `${size}px`, color, stroke: '#000', strokeThickness: 10, align: 'center',
+    fontFamily: `"${SHRIKHAND}", sans-serif`, fontSize: `${Math.round(size * 1.35)}px`, color, stroke: '#1a1230', strokeThickness: 10, align: 'center',
   }).setOrigin(0.5).setScrollFactor(0).setDepth(7000).setScale(0.3);
   scene.tweens.add({ targets: t, scale: 1, duration: 350, ease: 'Back.easeOut' });
   scene.tweens.add({ targets: t, alpha: 0, delay: 1000, duration: 400, onComplete: () => t.destroy() });

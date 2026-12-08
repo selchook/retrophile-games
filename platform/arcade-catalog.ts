@@ -1146,7 +1146,7 @@ export const ARCADE_GAMES: SeedGame[] = [
     tags: ['pinball', 'retro'],
     orientation: 'portrait',
     input: ['touch', 'keyboard', 'mouse'],
-    version: '1.3.3',
+    version: '1.4.0',
     addedAt: '2026-10-30',
   }),
   arcadeGame({

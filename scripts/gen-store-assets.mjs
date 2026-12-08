@@ -1392,6 +1392,19 @@ const CARD = {
       for (const tok of p.solution().slice(0, 18)) { p.playToken(tok); await wait(200); }
       await wait(2500);
     }`,
+  },  // Pinball's card shows the ball in play among the pop bumpers: the default capture caught the
+  // ball resting on the plunger (or a tilt), so once the first ball is served the stage fires it
+  // into the bumpers at the top of the table and lets the real physics bounce it around.
+  pinball: {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      for (let i = 0; i < 100 && !(p.inPlay && !p.picker); i++) await wait(100);
+      p.saveArmed = false;
+      const b = p.world.ball;
+      b.x = 300; b.y = 470; b.vx = 700; b.vy = -500;
+      p.camY = 0;
+    }`,
   },
 };
 // Steps of the scripted play (see the capture loop) after which a card candidate is taken.

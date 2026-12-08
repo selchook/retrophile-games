@@ -306,7 +306,7 @@ export class PlayScene extends ArcadeScene {
     this.buttons.push([this.placeBtn, () => this.confirm()]);
     k++;
     if (!this.online) {
-      this.undoBtn = new TouchFace(this, spots[k][0], spots[k][1], { icon: 'recover', radius: r, depth: 9300 });
+      this.undoBtn = new TouchFace(this, spots[k][0], spots[k][1], { icon: 'undo', radius: r, depth: 9300 });
       this.buttons.push([this.undoBtn, () => this.undo()]);
       k++;
     }

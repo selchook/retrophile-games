@@ -42,8 +42,8 @@ next room.
   Esc pauses (solo). The menu's HOW TO PLAY box and `showKeyHelp` show the same keys
   (`games/twin-corridor/main.ts`, `keyHelp`).
 - **Touch:** drag on the left half of the screen for a step at a time (`StickDir`); house icons on
-  the right: USE (a hand) and SWAP (two arrows, solo only), and RECOVER (a round arrow): tap to undo,
-  hold 0.65 s to reset the room, with a filling ring (`PlayScene.ts:51`, `:619`, `:706`). The twin chip
+  the right: USE (a hand) and SWAP (two arrows, solo only), and UNDO (the house's curved undo arrow,
+  `PlayScene.ts:612`): tap to undo, hold 0.65 s to reset the room, with a filling ring (`PlayScene.ts:51`, `:619`, `:706`). The twin chip
   in the HUD also swaps on a tap. Online, a quick-chat button takes the SWAP button's place
   (`PlayScene.ts:635`).
 - **Gamepad:** the house mapping (stick / d-pad walk, A uses, Start pauses).

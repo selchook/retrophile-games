@@ -31,8 +31,8 @@
       "tr": "Ok tuşları ya da WASD yürür ve iter, Boşluk ya da E baktığın kolu veya aynayı kullanır, Q ya da Tab kardeş değiştirir, Z bir adımı geri alır, R odayı baştan kurar, Esc duraklatır."
     },
     "touch": {
-      "en": "Drag on the left half of the screen to step. On the right, the hand button uses a lever or mirror, the two-arrow button swaps twins and the round arrow undoes a step; hold it to reset the room.",
-      "tr": "Adım atmak için ekranın sol yarısında sürükle. Sağdaki el düğmesi kolu ya da aynayı kullanır, iki oklu düğme kardeş değiştirir, yuvarlak ok bir adımı geri alır; basılı tutarsan oda baştan kurulur."
+      "en": "Drag on the left half of the screen to step. On the right, the hand button uses a lever or mirror, the two-arrow button swaps twins and the curved arrow undoes a step; hold it to reset the room.",
+      "tr": "Adım atmak için ekranın sol yarısında sürükle. Sağdaki el düğmesi kolu ya da aynayı kullanır, iki oklu düğme kardeş değiştirir, kıvrık ok bir adımı geri alır; basılı tutarsan oda baştan kurulur."
     }
   },
   "tips": [

@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import {
   ArcadeScene, PEER_GRACE, burst, flash, shake, t, txt, rng, net, isEasy, showKeyHelp,
-  hudChip, hudText, HudChip, HUD_ROW_Y, HUD_CHIP_H, HUD_GAP,
+  hudChip, hudText, HudChip, HUD_ROW_Y, HUD_CHIP_H, HUD_GAP, TouchFace,
 } from '@core';
 import {
   WORLD_W, PAD, makeRound, fly, crater, tankPose, groundAt, aiAim, type Shot, type TreeSpec,
@@ -126,7 +126,8 @@ export class PlayScene extends ArcadeScene {
   private windG!: Phaser.GameObjects.Graphics;
   private turnG!: Phaser.GameObjects.Graphics;
   private aimText!: HudChip;
-  private fireText!: Phaser.GameObjects.Text;
+  /** The fire button's face (the house fire icon); its power ring is drawn in uiG. */
+  private fireFace!: TouchFace;
   private hint!: Phaser.GameObjects.Text;
   private edgeText!: Phaser.GameObjects.Text;
   private engine: Phaser.Sound.BaseSound | null = null;
@@ -766,7 +767,7 @@ export class PlayScene extends ArcadeScene {
     this.windG = this.add.graphics().setData('chipWidth', 70);
     this.windText = hudChip(this, MAP.x + MAP.w + 14 + HUD_GAP, MAP.y + MAP.h / 2, { text: '', size: 22, items: [this.windG] });
     this.aimText = hudChip(this, 28, 646, { text: '', size: 28, height: 56, minWidth: 288 });
-    this.fireText = ui(txt(this, FIRE_X, FIRE_Y, t('fire'), { title: true, size: 30, color: '#ffffff' }), 3) as Phaser.GameObjects.Text;
+    this.fireFace = new TouchFace(this, FIRE_X, FIRE_Y, { icon: 'fire', radius: FIRE_R, depth: UI + 0.5 });
     // whose turn it is (online with the turn clock's bar after it)
     this.turnG = this.add.graphics().setData('chipWidth', 80);
     this.turnText = hudChip(this, W / 2, TURN_Y, { align: 'center', text: '', size: 26, items: this.online ? [this.turnG] : [] }).setVisible(false);
@@ -807,12 +808,9 @@ export class PlayScene extends ArcadeScene {
     this.drawMeter(tk);
     const deg = tk.seat === 0 ? tk.deg : 180 - tk.deg;
     this.aimText.setText(`∠ ${Math.round(deg)}°   ⚡ ${shownPower}`);
-    // fire button with a power ring and the last shot's power tick
+    // fire button (a house icon face) with a power ring and the last shot's power tick
     const localCharge = this.charging && tk.local;
     const live = this.canControl() || localCharge;
-    g.fillStyle(0x000000, 0.3).fillCircle(FIRE_X + 3, FIRE_Y + 5, FIRE_R);
-    g.fillStyle(live ? 0xec3013 : 0x4a4f63, 1).fillCircle(FIRE_X, FIRE_Y, FIRE_R);
-    g.fillStyle(0xffffff, live ? 0.18 : 0.06).fillCircle(FIRE_X - 14, FIRE_Y - 18, FIRE_R * 0.55);
     g.lineStyle(10, 0xffffff, 0.15).strokeCircle(FIRE_X, FIRE_Y, FIRE_R + 12);
     const frac = localCharge ? (this.chargePower() - 10) / 90 : 0;
     if (frac > 0) {
@@ -823,7 +821,7 @@ export class PlayScene extends ArcadeScene {
       const a = -Math.PI / 2 + ((tk.lastPower - 10) / 90) * Math.PI * 2;
       g.lineStyle(4, 0xffffff, 0.9).lineBetween(FIRE_X + Math.cos(a) * (FIRE_R + 4), FIRE_Y + Math.sin(a) * (FIRE_R + 4), FIRE_X + Math.cos(a) * (FIRE_R + 20), FIRE_Y + Math.sin(a) * (FIRE_R + 20));
     }
-    this.fireText.setAlpha(live ? 1 : 0.45).setScale(localCharge ? 1.08 + Math.sin(this.time.now / 60) * 0.03 : 1);
+    this.fireFace.setAvailable(live).setHeld(localCharge);
     // online turn clock
     const tg = this.turnG.clear();
     if (this.online && (this.phase === 'aim' || this.phase === 'wait')) {

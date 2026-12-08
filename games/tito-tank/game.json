@@ -6,14 +6,14 @@
     "en": "Hit the tank behind the hills! Set your barrel, charge your power and read the wind. Every round the ground gets rougher and the gap wider. Play the computer or a friend online; first to three rounds wins."
   },
   "howTo": {
-    "tr": "Nişan için ekranı sürükle, tankını sürükleyerek kaydır, ATEŞ'e basılı tut ve bırak. Klavye: ↑↓ nişan, ←→ hareket, Boşluk basılı tut ve bırak.",
-    "en": "Drag the screen to aim, drag your tank to drive, hold FIRE and let go. Keys: ↑↓ aim, ←→ drive, hold Space and let go."
+    "tr": "Nişan için ekranı sürükle, tankını sürükleyerek kaydır, ateş düğmesini basılı tut ve bırak. Klavye: ↑↓ nişan, ←→ hareket, Boşluk basılı tut ve bırak.",
+    "en": "Drag the screen to aim, drag your tank to drive, hold the fire button and let go. Keys: ↑↓ aim, ←→ drive, hold Space and let go."
   },
   "genres": ["action", "strategy", "arcade"],
   "orientation": "landscape",
   "controls": ["touch", "keyboard"],
   "multiplayer": true,
-  "version": "1.2.0",
+  "version": "1.2.1",
   "credits": [
     "Based on Tito's Tank by selchook",
     "Characters & smoke: Kenney (CC0) — kenney.nl",

@@ -11,16 +11,16 @@
 // in play.
 import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
 
-const SIGN = 0x2e9e47, ASPHALT = 0x3b3b44, TAR = 0x24242b, LINE = 0xffd23f, RIVER = 0x2a7fd4;
-const GRASS = 0x4caf50, HEDGE = 0x1f6b2a, FROG = 0x5dc94a, RED = 0xec3013;
-const INK = '#0d1410';
+export const SIGN = 0x2e9e47, ASPHALT = 0x3b3b44, TAR = 0x24242b, LINE = 0xffd23f, RIVER = 0x2a7fd4;
+export const GRASS = 0x4caf50, HEDGE = 0x1f6b2a, FROG = 0x5dc94a, RED = 0xec3013;
+export const INK = '#0d1410';
 
-const rgba = (c: number, a = 1): string => `rgba(${(c >> 16) & 255},${(c >> 8) & 255},${c & 255},${a})`;
+export const rgba = (c: number, a = 1): string => `rgba(${(c >> 16) & 255},${(c >> 8) & 255},${c & 255},${a})`;
 
 // ------------------------------------------------------------------ pixel art
 
 /** A rectangle with stepped pixel corners of `k` px. */
-function chamfer(x: number, y: number, w: number, h: number, k: number): Path2D {
+export function chamfer(x: number, y: number, w: number, h: number, k: number): Path2D {
   const p = new Path2D(), s = k / 2;
   p.moveTo(x + k, y); p.lineTo(x + w - k, y); p.lineTo(x + w - k, y + s); p.lineTo(x + w - s, y + s); p.lineTo(x + w - s, y + k); p.lineTo(x + w, y + k);
   p.lineTo(x + w, y + h - k); p.lineTo(x + w - s, y + h - k); p.lineTo(x + w - s, y + h - s); p.lineTo(x + w - k, y + h - s); p.lineTo(x + w - k, y + h);
@@ -30,7 +30,7 @@ function chamfer(x: number, y: number, w: number, h: number, k: number): Path2D 
 }
 
 /** Draws rows of pixel cells: each character a colour from `pal` ('.' is empty). */
-function sprite(c: CanvasRenderingContext2D, rows: string[], x: number, y: number, p: number, pal: Record<string, string>): void {
+export function sprite(c: CanvasRenderingContext2D, rows: string[], x: number, y: number, p: number, pal: Record<string, string>): void {
   rows.forEach((r, j) => [...r].forEach((ch, i) => {
     const col = pal[ch];
     if (!col) return;
@@ -69,8 +69,8 @@ const CAR_ROWS = [
 const CAR_PAL = { k: INK, r: rgba(RED), b: '#9fd8ff', y: '#ffe680' };
 
 /** A small pixel tree of the hedge (8 x 8 cells). */
-const TREE_ROWS = ['..kkkk..', '.kggggk.', 'kgglgggk', 'kggggglk', 'kglggggk', '.kggggk.', '..kkkk..', '...kk...'];
-const TREE_PAL = { k: INK, g: rgba(0x2f8f3a), l: rgba(0x6fd36a) };
+export const TREE_ROWS = ['..kkkk..', '.kggggk.', 'kgglgggk', 'kggggglk', 'kglggggk', '.kggggk.', '..kkkk..', '...kk...'];
+export const TREE_PAL = { k: INK, g: rgba(0x2f8f3a), l: rgba(0x6fd36a) };
 
 /** Pixel speckle over a rectangle (seeded, so a size always looks the same). */
 function grain(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, seed: number, col: string, n: number): void {
@@ -169,7 +169,7 @@ const signPainter: SkinPainter = (c, kind, w, h, o) => {
 };
 
 /** A slab of asphalt: an ink outline, grain, yellow edge lines along the top and bottom. */
-function asphalt(c: CanvasRenderingContext2D, w: number, h: number, seed = 11): void {
+export function asphalt(c: CanvasRenderingContext2D, w: number, h: number, seed = 11): void {
   c.fillStyle = 'rgba(0,0,0,0.6)'; c.fill(chamfer(6, 10, w, h, 16));
   c.fillStyle = INK; c.fill(chamfer(0, 0, w, h, 16));
   const face = chamfer(4, 4, w - 8, h - 8, 14);
@@ -189,7 +189,7 @@ const roadCard: NotesPainter = (c, w, h) => {
 };
 
 /** Round the screen: a zebra crossing, a pixel traffic light in each corner. */
-const ZEBRA: BorderStyle = {
+export const ZEBRA: BorderStyle = {
   thick: 18,
   inset: 4,
   edge(c, len, thick) {

@@ -7950,8 +7950,8 @@
           "tr": "Dalan suaygırı solar ve yaklaşık bir saniye suyun altında kalır. Üstünde durduğun solmaya başlarsa hemen sonraki sıraya zıpla."
         },
         {
-          "en": "Logs drift toward the screen edge, and riding off it counts as falling in. Line up with your home while you ride, and hop off before the edge comes close.",
-          "tr": "Kütükler ekranın kenarına doğru sürüklenir ve kenardan taşınmak suya düşmek sayılır. Taşınırken yuvanla hizalan, kenar yaklaşmadan in."
+          "en": "Logs drift toward the edge of the field, and riding off it counts as falling in. Line up with your home while you ride, and hop off before the edge comes close.",
+          "tr": "Kütükler oyun alanının kenarına doğru sürüklenir ve kenardan taşınmak suya düşmek sayılır. Taşınırken yuvanla hizalan, kenar yaklaşmadan in."
         }
       ],
       "features": [
@@ -7989,8 +7989,8 @@
             "tr": "Hangi durumlar can götürür?"
           },
           "a": {
-            "en": "A vehicle, the water, being carried off the side of the screen, landing on the hedge or a filled home, and TIME'S UP! when the bar runs out. After the third life the game is over.",
-            "tr": "Bir araç, su, ekranın kenarından dışarı taşınmak, çitin ya da dolu bir yuvanın üstüne inmek ve çubuk bitince gelen SÜRE BİTTİ!. Üçüncü candan sonra oyun biter."
+            "en": "A vehicle, the water, being carried off the side of the field, landing on the hedge or a filled home, and TIME'S UP! when the bar runs out. After the third life the game is over.",
+            "tr": "Bir araç, su, oyun alanının kenarından dışarı taşınmak, çitin ya da dolu bir yuvanın üstüne inmek ve çubuk bitince gelen SÜRE BİTTİ!. Üçüncü candan sonra oyun biter."
           }
         },
         {

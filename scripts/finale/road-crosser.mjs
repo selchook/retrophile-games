@@ -1,5 +1,5 @@
 // Road Crosser is endless: the only ending is the last life lost (die() -> endGame at
-// games/road-crosser/PlayScene.ts:231). On the last life the frog hops onto the first road lane
+// games/road-crosser/PlayScene.ts:272). On the last life the frog hops onto the first road lane
 // just as a car comes down it; the update's hazard check runs it over.
 export default {
   cases: [{

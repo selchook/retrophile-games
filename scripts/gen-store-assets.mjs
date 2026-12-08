@@ -2075,6 +2075,23 @@ const CARD = {
       await wait(400);
     }`,
   },
+  // Road Crosser: the default run's random keys lost all three frogs before the cover frame (a
+  // result screen), so the stage moves the run to level 3 (its traffic through the game's own
+  // Traffic.setup) with two homes filled through reachHome() and puts the next frog on the grass
+  // median between the road and the river, where it waits safely while the frames are taken.
+  'road-crosser': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      await wait(400);
+      p.level = 3; p.traffic.setup(3, false); p.setScore(1460);
+      p.reachHome(1); p.reachHome(3);
+      await wait(700);
+      p.fr = 6; p.fx = 4.5 * 720 / 11; p.frog.setPosition(p.fx, 104 + 6 * 72 + 36);
+      p.updateHud();
+      await wait(600);
+    }`,
+  },
   // UFO Abduction: the default run left the saucer at the top with the beam off, so the stage
   // brings it down over an animal in the middle of the field and holds the beam (the Space key of
   // the game's own controls) while the frames are taken, the hazards held back so the saucer is not

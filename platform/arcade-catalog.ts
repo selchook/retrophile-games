@@ -1861,6 +1861,7 @@ export const ARCADE_GAMES: SeedGame[] = [
       { id: 'duel', title: { en: '2 Players', tr: '2 Oyuncu' } },
       { id: 'four', title: { en: '4 Players', tr: '4 Oyuncu' } },
     ],
+    version: '1.0.1',
     addedAt: '2026-12-07',
     portraitCards: true,
     multiplayer: true,

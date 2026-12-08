@@ -1,6 +1,8 @@
 import { launch, kenney, loadAudio, type GameMeta } from '@core';
 import meta from './game.json';
 import { PlayScene } from './PlayScene';
+import { arenaDemo } from './demo';
+import { ARENA_THEME } from './theme';
 
 const T = 'tanks/png/';
 const SS = 'space-shooter/png/';
@@ -54,19 +56,19 @@ launch({
     loadAudio(l, 'clear', J + 'general-sounds/fanfares/sfx-sounds-fanfare2');
     loadAudio(l, 'perfect', J + 'general-sounds/fanfares/sfx-sounds-fanfare1');
   },
-  menuDecor(scene) {
-    const { width, height } = scene.scale;
-    scene.add.tileSprite(0, 0, width, height, 'ground').setOrigin(0).setAlpha(0.25);
-    const deco = (x: number, y: number, c: string, rot: number) => {
-      scene.add.image(x, y, `tank-${c}`).setScale(1.6).setRotation(rot);
-      scene.add.image(x, y, `barrel-${c}`).setOrigin(0.5, 0.1).setScale(1.6).setRotation(rot);
-    };
-    deco(width * 0.12, height * 0.5, 'blue', -Math.PI / 2);
-    deco(width * 0.88, height * 0.5, 'red', Math.PI / 2);
-  },
+  // the attract mode: a bot drives the blue tank against a wave in the real arena (demo.ts)
+  menuDecor: arenaDemo,
+  // a desert war-games cabinet: armour-plate keys, a tread frame, the how-to on a map board (theme.ts)
+  menuTheme: ARENA_THEME,
+  // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
+  keyHelp: [
+    { keys: ['Up Down Left Right', 'W A S D'], label: 'kh_drive' },
+    { keys: ['Space', 'Z'], label: 'kh_fire' },
+    { keys: ['Esc', 'P'], label: 'kh_pause' },
+  ],
   scenes: [PlayScene],
   strings: {
-    tr: { perfect: 'KUSURSUZ!', waveClear: 'DALGA TAMAM', rapid: 'HIZLI ATIŞ', triple: 'ÜÇLÜ ATIŞ', shieldOn: 'KALKAN', repair: 'TAMİR' },
-    en: { perfect: 'PERFECT!', waveClear: 'WAVE CLEAR', rapid: 'RAPID FIRE', triple: 'TRIPLE SHOT', shieldOn: 'SHIELD', repair: 'REPAIR' },
+    tr: { perfect: 'KUSURSUZ!', waveClear: 'DALGA TAMAM', rapid: 'HIZLI ATIŞ', triple: 'ÜÇLÜ ATIŞ', shieldOn: 'KALKAN', repair: 'TAMİR', kh_drive: 'Tankı sür', kh_fire: 'Ateş et (namlu kilitlenir)' },
+    en: { perfect: 'PERFECT!', waveClear: 'WAVE CLEAR', rapid: 'RAPID FIRE', triple: 'TRIPLE SHOT', shieldOn: 'SHIELD', repair: 'REPAIR', kh_drive: 'Drive', kh_fire: 'Fire (the turret locks on)' },
   },
 });

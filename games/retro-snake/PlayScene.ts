@@ -1,14 +1,13 @@
 import Phaser from 'phaser';
-import { ArcadeScene, Button, Controls, COLORS, burst, shake, flash, popup, t, txt, rng, StickDir, type Dir4, hudChip, HudChip, HUD_ROW_Y, hudRightEdge } from '@core';
+import {
+  ArcadeScene, SkinButton, Controls, COLORS, burst, shake, flash, popup, t, rng, StickDir, type Dir4, hudChip, HudChip, HUD_ROW_Y,
+  hudRightEdge, isLandscape, showKeyHelp, themeText,
+} from '@core';
+import {
+  FOODS, BONUS_FRAME, UP, DOWN, LEFT, RIGHT, type Dir, type FieldLayout, fieldLayout, cellPos, drawFloor, drawBorder, drawRocks, drawSnake,
+} from './field';
 
-/** onebit frames: apple, pear, carrot, meat, cheese */
-export const FOODS = [897, 898, 994, 801, 802];
-const BONUS_FRAME = 140;  // golden crown
 const BONUS_W = 110;      // the bonus timer bar in its HUD chip
-
-const CELL = 40, COLS = 17, ROWS = 26, OX = 20, OY = 150;
-type Dir = { x: number; y: number };
-const UP: Dir = { x: 0, y: -1 }, DOWN: Dir = { x: 0, y: 1 }, LEFT: Dir = { x: -1, y: 0 }, RIGHT: Dir = { x: 1, y: 0 };
 const STICK_DIR: Record<Dir4, Dir> = { up: UP, down: DOWN, left: LEFT, right: RIGHT };
 type Mode = 'classic' | 'walls';
 let lastMode: Mode = 'classic';
@@ -39,6 +38,12 @@ export class PlayScene extends ArcadeScene {
   private controls!: Controls;
   private stick!: StickDir;
   private modeText!: HudChip;
+  private L!: FieldLayout;
+  private border!: Phaser.GameObjects.Graphics;
+  /** Landscape side panels: the snake's length and the fruit left to the next speed-up. */
+  private lenChip: HudChip | null = null;
+  private pips: Phaser.GameObjects.Rectangle[] = [];
+  private keysShown = false;
 
   createGame(): void {
     this.textures.get('onebit').setFilter(Phaser.Textures.FilterMode.NEAREST);
@@ -46,13 +51,13 @@ export class PlayScene extends ArcadeScene {
     this.dir = RIGHT; this.grow = 0; this.stepT = 0; this.interval = 0.16; this.level = 1; this.eaten = 0;
     this.started = false; this.dead = false; this.bonus = null; this.bonusT = 0;
     this.mode = lastMode;
+    this.L = fieldLayout();
+    this.lenChip = null; this.pips = []; this.keysShown = false;
+    const L = this.L;
 
-    // checkerboard field
-    const bg = this.add.graphics();
-    for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
-      bg.fillStyle((x + y) % 2 ? 0x16261a : 0x1b2e1f).fillRect(OX + x * CELL, OY + y * CELL, CELL, CELL);
-    }
-    this.add.graphics().setName('border');
+    // the checkerboard field (field.ts, shared with the menu's attract-mode demo)
+    drawFloor(this.add.graphics(), L);
+    this.border = this.add.graphics();
     this.rockGfx = this.add.graphics().setDepth(2);
     this.gfx = this.add.graphics().setDepth(3);
     // while a bonus crown is on the board: the crown and the time left to grab it, in the top
@@ -60,10 +65,11 @@ export class PlayScene extends ArcadeScene {
     this.bonusBar = this.add.graphics().setData('chipWidth', BONUS_W);
     this.bonusChip = hudChip(this, hudRightEdge(this), HUD_ROW_Y, { align: 'right', icon: 'onebit', iconFrame: BONUS_FRAME, iconSize: 36, items: [this.bonusBar] }).setVisible(false);
     // the mode (and its rule) in a chip under the field
-    this.modeText = hudChip(this, 360, 1236, { align: 'center', text: '', size: 14 }).setVisible(false);
-    this.food = this.add.image(0, 0, 'onebit', FOODS[0]).setScale(CELL / 16 * 0.9).setDepth(2).setVisible(false);
+    this.modeText = hudChip(this, this.scale.width / 2, L.chipY, { align: 'center', text: '', size: 14 }).setVisible(false);
+    this.food = this.add.image(0, 0, 'onebit', FOODS[0]).setScale(L.cell / 16 * 0.9).setDepth(2).setVisible(false);
+    if (isLandscape()) this.sidePanels();
 
-    for (let i = 0; i < 4; i++) this.snake.push({ x: 6 - i, y: 13 });
+    for (let i = 0; i < 4; i++) this.snake.push({ x: 6 - i, y: L.startRow });
     this.drawBorder();
     this.drawSnake();
     this.updateHud();
@@ -78,25 +84,46 @@ export class PlayScene extends ArcadeScene {
     this.stick = new StickDir(this.controls);
   }
 
+  /** Landscape: the side panels beside the field hold the snake's length and the speed-up pips. */
+  private sidePanels(): void {
+    const L = this.L, lx = L.ox / 2, rx = this.scale.width - L.ox / 2;
+    this.lenChip = hudChip(this, lx, 200, { align: 'center', label: t('length'), text: '4', minWidth: 170 }).setVisible(false);
+    for (let i = 0; i < 6; i++) this.pips.push(this.add.rectangle(0, 0, 9, 9, 0x9dff6a).setStrokeStyle(2, 0x9dff6a).setData('chipWidth', 9));
+    hudChip(this, rx, 200, { align: 'center', label: t('speedUp'), items: this.pips, minWidth: 170 });
+    this.updatePanels();
+  }
+
+  private updatePanels(): void {
+    if (!this.lenChip) return;
+    this.lenChip.setText(String(this.snake.length + this.grow));
+    const left = this.eaten % 6;
+    this.pips.forEach((p, i) => p.setFillStyle(0x9dff6a, i < left ? 1 : 0.12));
+  }
+
   private showChooser(): void {
-    const title = txt(this, 360, 380, t('choose'), { title: true, size: 34, color: '#ffd23f' }).setDepth(50);
-    const shade = this.add.rectangle(360, 640, 720, 1280, 0x000000, 0.55).setDepth(49);
-    const mk = (mode: Mode, y: number, color: number) => {
-      const b = new Button(this, 360, y, t(mode), () => this.start(mode), { width: 420, height: 110, color, size: 32 }).setDepth(51);
-      const info = txt(this, 360, y + 85, t(mode + 'Info'), { size: 26, color: '#f3f2f2' }).setDepth(51);
+    const { width: W, height: H } = this.scale;
+    const land = isLandscape();
+    const title = themeText(this, W / 2, land ? 190 : 380, t('choose'), { size: 46, color: '#ffd23f' }).setDepth(50);
+    const shade = this.add.rectangle(W / 2, H / 2, W, H, 0x000000, 0.55).setDepth(49);
+    const spot = (mode: Mode) => (land
+      ? { x: W / 2 + (mode === 'classic' ? -250 : 250), y: 370 }
+      : { x: W / 2, y: mode === 'classic' ? 560 : 800 });
+    const mk = (mode: Mode, color: number) => {
+      const p = spot(mode);
+      const b = new SkinButton(this, p.x, p.y, t(mode), () => this.start(mode), { width: 420, height: 110, color, size: 44, sfx: '' }).setDepth(51);
+      const info = themeText(this, p.x, p.y + 88, t(mode + 'Info'), { size: 28, color: '#e8ffd8' }).setDepth(51);
       return [b, info];
     };
-    const sel = this.add.rectangle(360, 0, 450, 140).setStrokeStyle(6, 0xffd23f).setDepth(50);
-    const [b1, i1] = mk('classic', 560, 0x2f9e44);
-    const [b2, i2] = mk('walls', 800, COLORS.red);
-    const place = () => sel.setY(this.mode === 'classic' ? 560 : 800);
+    const sel = this.add.rectangle(0, 0, 450, 140).setStrokeStyle(6, 0xffd23f).setDepth(50);
+    const [b1, i1] = mk('classic', 0x2f9e44);
+    const [b2, i2] = mk('walls', COLORS.red);
+    const place = () => { const p = spot(this.mode); sel.setPosition(p.x, p.y + 4); };
     place();
     this.tweens.add({ targets: sel, alpha: 0.3, duration: 400, yoyo: true, repeat: -1 });
     this.chooser = [title, shade, b1, i1, b2, i2, sel];
     const kb = this.input.keyboard;
     const toggle = () => { if (!this.started) { this.mode = this.mode === 'classic' ? 'walls' : 'classic'; place(); this.sfx('mode', { volume: 0.45 }); } };
-    kb?.on('keydown-UP', toggle); kb?.on('keydown-DOWN', toggle);
-    kb?.on('keydown-W', toggle); kb?.on('keydown-S', toggle);
+    for (const k of land ? ['LEFT', 'RIGHT', 'A', 'D', 'UP', 'DOWN', 'W', 'S'] : ['UP', 'DOWN', 'W', 'S']) kb?.on(`keydown-${k}`, toggle);
     const go = () => { if (!this.started) this.start(this.mode); };
     kb?.on('keydown-SPACE', go); kb?.on('keydown-ENTER', go);
   }
@@ -112,10 +139,13 @@ export class PlayScene extends ArcadeScene {
     this.drawBorder();
     this.sfx('go', { volume: 0.55 });
     this.placeFood();
+    this.lenChip?.setVisible(true);
+    this.updatePanels();
+    if (!this.keysShown) { this.keysShown = true; showKeyHelp(this); }
   }
 
   private cellPos(c: { x: number; y: number }): { x: number; y: number } {
-    return { x: OX + c.x * CELL + CELL / 2, y: OY + c.y * CELL + CELL / 2 };
+    return cellPos(this.L, c);
   }
 
   private updateHud(): void {
@@ -123,11 +153,8 @@ export class PlayScene extends ArcadeScene {
   }
 
   private drawBorder(): void {
-    const g = this.children.getByName('border') as Phaser.GameObjects.Graphics;
-    g.clear();
     const walls = this.mode === 'walls' && this.started;
-    g.lineStyle(walls ? 10 : 4, walls ? 0xec3013 : 0x3fbf3f, walls ? 1 : 0.5);
-    g.strokeRect(OX - 5, OY - 5, COLS * CELL + 10, ROWS * CELL + 10);
+    drawBorder(this.border, this.L, walls);
     this.modeText.setVisible(this.started).setText(`${t(this.mode)} · ${t(this.mode + 'Info')}`).setTextColor(walls ? '#ff7a5c' : '#9dff6a');
   }
 
@@ -145,6 +172,7 @@ export class PlayScene extends ArcadeScene {
 
   private freeCell(margin = 0): { x: number; y: number } {
     const h = this.snake[0];
+    const { cols: COLS, rows: ROWS } = this.L;
     for (let i = 0; i < 500; i++) {
       const x = rng.int(margin, COLS - 1 - margin), y = rng.int(margin, ROWS - 1 - margin);
       if (!this.occupied(x, y) && Math.abs(x - h.x) + Math.abs(y - h.y) > 3) return { x, y };
@@ -157,14 +185,14 @@ export class PlayScene extends ArcadeScene {
     this.foodCell = this.freeCell();
     const p = this.cellPos(this.foodCell);
     this.food.setFrame(rng.pick(FOODS)).setPosition(p.x, p.y).setVisible(true).setScale(0);
-    this.tweens.add({ targets: this.food, scale: (CELL / 16) * 1.15, duration: 300, ease: 'Back.easeOut' });
+    this.tweens.add({ targets: this.food, scale: (this.L.cell / 16) * 1.15, duration: 300, ease: 'Back.easeOut' });
   }
 
   private placeBonus(): void {
     this.bonusCell = this.freeCell(1);
     const p = this.cellPos(this.bonusCell);
     this.bonus = this.add.image(p.x, p.y, 'onebit', BONUS_FRAME).setDepth(2).setScale(0);
-    this.tweens.add({ targets: this.bonus, scale: (CELL / 16) * 1.05, duration: 300, ease: 'Back.easeOut' });
+    this.tweens.add({ targets: this.bonus, scale: (this.L.cell / 16) * 1.05, duration: 300, ease: 'Back.easeOut' });
     this.tweens.add({ targets: this.bonus, angle: { from: -12, to: 12 }, duration: 300, yoyo: true, repeat: -1 });
     this.bonusT = 7;
     this.bonusChip.setVisible(true).setScale(0.6);
@@ -193,6 +221,7 @@ export class PlayScene extends ArcadeScene {
       if (!clear(c) || this.occupied(c.x, c.y)) {
         // the random tries ran out: pick from every cell that is still safe, or drop no rock at all
         const h = this.snake[0], safe: { x: number; y: number }[] = [];
+        const { cols: COLS, rows: ROWS } = this.L;
         for (let y = 1; y < ROWS - 1; y++) for (let x = 1; x < COLS - 1; x++) {
           if (!this.occupied(x, y) && Math.abs(x - h.x) + Math.abs(y - h.y) > 3 && clear({ x, y })) safe.push({ x, y });
         }
@@ -212,6 +241,7 @@ export class PlayScene extends ArcadeScene {
    *  plus the six cells straight ahead in the current direction. */
   private pathAhead(): Set<string> {
     const cells = new Set<string>();
+    const { cols: COLS, rows: ROWS } = this.L;
     const walk = (dirs: Dir[]) => {
       let { x, y } = this.snake[0];
       let d = this.dir;
@@ -229,41 +259,17 @@ export class PlayScene extends ArcadeScene {
   }
 
   private drawRocks(): void {
-    const g = this.rockGfx.clear();
-    for (const r of this.rocks) {
-      const x = OX + r.x * CELL, y = OY + r.y * CELL;
-      g.fillStyle(0x5a4636).fillRect(x + 2, y + 2, CELL - 4, CELL - 4);
-      g.fillStyle(0x8c6e52).fillRect(x + 2, y + 2, CELL - 4, 8).fillRect(x + 2, y + 18, 16, 6).fillRect(x + 22, y + 18, 16, 6);
-      g.lineStyle(2, 0x2a1f17).strokeRect(x + 2, y + 2, CELL - 4, CELL - 4);
-    }
+    drawRocks(this.rockGfx, this.L, this.rocks);
   }
 
   private drawSnake(): void {
-    const g = this.gfx.clear();
-    const n = this.snake.length;
-    this.snake.forEach((s, i) => {
-      const x = OX + s.x * CELL, y = OY + s.y * CELL;
-      const k = i / Math.max(1, n - 1);
-      const col = Phaser.Display.Color.Interpolate.ColorWithColor(
-        Phaser.Display.Color.ValueToColor(0x9dff6a), Phaser.Display.Color.ValueToColor(0x1f7a2e), 100, Math.round(k * 100));
-      const inset = i === 0 ? 1 : 3 + Math.round(k * 4);
-      g.fillStyle(0x000000, 0.35).fillRoundedRect(x + inset + 3, y + inset + 4, CELL - inset * 2, CELL - inset * 2, 10);
-      g.fillStyle(Phaser.Display.Color.GetColor(col.r, col.g, col.b)).fillRoundedRect(x + inset, y + inset, CELL - inset * 2, CELL - inset * 2, i === 0 ? 12 : 9);
-    });
-    // eyes
-    const h = this.snake[0], d = this.queue[0] ?? this.dir;
-    const cx = OX + h.x * CELL + CELL / 2, cy = OY + h.y * CELL + CELL / 2;
-    const px = -d.y, py = d.x;
-    for (const s of [-1, 1]) {
-      const ex = cx + d.x * 7 + px * 9 * s, ey = cy + d.y * 7 + py * 9 * s;
-      g.fillStyle(0xffffff).fillCircle(ex, ey, 6);
-      g.fillStyle(0x000000).fillCircle(ex + d.x * 2, ey + d.y * 2, 3);
-    }
+    drawSnake(this.gfx, this.L, this.snake, this.queue[0] ?? this.dir);
   }
 
   private step(): void {
     if (this.queue.length) this.dir = this.queue.shift()!;
     const h = this.snake[0];
+    const { cols: COLS, rows: ROWS } = this.L;
     let nx = h.x + this.dir.x, ny = h.y + this.dir.y;
     if (this.mode === 'classic') { nx = (nx + COLS) % COLS; ny = (ny + ROWS) % ROWS; }
     else if (nx < 0 || ny < 0 || nx >= COLS || ny >= ROWS) { this.die(); return; }
@@ -297,6 +303,7 @@ export class PlayScene extends ArcadeScene {
       this.clearBonus();
     }
     this.drawSnake();
+    this.updatePanels();
   }
 
   private levelUp(): void {
@@ -304,7 +311,7 @@ export class PlayScene extends ArcadeScene {
     this.interval = Math.max(0.06, 0.16 - (this.level - 1) * 0.012);
     this.updateHud();
     this.sfx('level', { volume: 0.55 });
-    popup(this, 360, 640, t('faster'), '#3ee6ff', 30);
+    popup(this, this.scale.width / 2, this.scale.height / 2, t('faster'), '#3ee6ff', 30);
     if (this.level >= 3) this.addRocks(this.level >= 6 ? 3 : 2);
   }
 

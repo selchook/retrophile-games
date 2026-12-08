@@ -1,12 +1,13 @@
 import Phaser from 'phaser';
 import {
-  ArcadeScene, PEER_GRACE, burst, flash, shake, t, txt, rng, net, playerCharacter, CHARACTER_FRAME, isEasy,
+  ArcadeScene, PEER_GRACE, burst, flash, shake, t, txt, rng, net, isEasy, showKeyHelp,
   hudChip, hudText, HudChip, HUD_ROW_Y, HUD_CHIP_H, HUD_GAP,
 } from '@core';
 import {
   WORLD_W, PAD, makeRound, fly, crater, tankPose, groundAt, aiAim, type Shot, type TreeSpec,
 } from './world';
-import { makeArt, TEAM, BODY } from './art';
+import { makeArt, TEAM } from './art';
+import { drawSky, paintGroundCanvas, tankView, crewPose, placeTankView, treeImage, fellTree, puff, muzzleFlash, blast, wreckTank, drawTrail } from './view';
 
 const W = 1280, H = 720;
 const WIN = 3;                      // rounds to win the match
@@ -15,7 +16,6 @@ const TURN_TIME = 25;               // seconds per online turn before an automat
 const DRIVE = 80;                   // px per second
 const AIM_RATE = 55;                // degrees per second with the keys
 const UI = 1000;                    // UI objects sit at this depth or above, fixed to the screen
-const CREW_S = 0.34;                // commander scale in the hatch
 // kept clear of the screen's edges, which a rounded or cropped frame may hide
 const FIRE_X = 1162, FIRE_Y = 600, FIRE_R = 70;
 // the minimap sits in a chip under the scoreboard row (its centre line at MAP.y + MAP.h / 2)
@@ -35,15 +35,6 @@ const TUNING = {
 };
 
 export const CREW_POSES = ['stand', 'front', 'action1', 'action2', 'hit', 'cheer1', 'cheer2'] as const;
-
-/** The sky of each round: morning, afternoon, sunset, dusk, night (then again). */
-const SKIES = [
-  { top: 0x6fb7ff, bottom: 0xffe2b8, far: 0x9cbde0, near: 0x77a0c2, sun: [980, 140], sunGlow: 0xfff1b0, sunCore: 0xffffff, cloud: 0xffffff, cloudA: 1, stars: false, shade: [0x000000, 0] },
-  { top: 0x3f8fe0, bottom: 0xbfe3ff, far: 0x86acd6, near: 0x5f8db8, sun: [700, 90], sunGlow: 0xfff6d0, sunCore: 0xffffff, cloud: 0xffffff, cloudA: 1, stars: false, shade: [0x000000, 0] },
-  { top: 0x3b4a8f, bottom: 0xff9a62, far: 0x8a6f9e, near: 0x5f4f7f, sun: [300, 300], sunGlow: 0xffb070, sunCore: 0xfff0c0, cloud: 0xffc9b0, cloudA: 0.9, stars: false, shade: [0x7a2a10, 0.14] },
-  { top: 0x1f2a5a, bottom: 0xd9707a, far: 0x5a4f7a, near: 0x3d3a62, sun: [1040, 330], sunGlow: 0xff8a7a, sunCore: 0xffd0b0, cloud: 0xd8a0b0, cloudA: 0.7, stars: true, shade: [0x2a1440, 0.26] },
-  { top: 0x070d24, bottom: 0x2b3a6e, far: 0x26305a, near: 0x1b2347, sun: [900, 110], sunGlow: 0x9fb4ff, sunCore: 0xf2f4ff, cloud: 0x8090c0, cloudA: 0.45, stars: true, shade: [0x050a2a, 0.42] },
-] as const;
 
 type Phase = 'intro' | 'aim' | 'ai' | 'wait' | 'flight' | 'boom' | 'roundEnd' | 'done';
 
@@ -186,6 +177,8 @@ export class PlayScene extends ArcadeScene {
 
     this.buildUi();
     this.setupInput();
+    // desktop: the keys, once per browser, between the aim readout and the FIRE button
+    showKeyHelp(this, { maxW: 720 });
     this.startRound(this.online ? net.starter : 0);
     this.route();
   }
@@ -227,100 +220,24 @@ export class PlayScene extends ArcadeScene {
   }
 
   // ------------------------------------------------------------------ world drawing
-  /** Sky, sun or moon, mountains and clouds for the round's time of day (morning to night). */
+  /** Sky, sun or moon, mountains and clouds for the round's time of day (morning to night; view.ts). */
   private drawBackdrop(): void {
     for (const o of this.backdrop) o.destroy();
-    this.backdrop = [];
-    this.clouds = [];
-    const th = SKIES[this.round % SKIES.length];
-    const keep = <T extends Phaser.GameObjects.GameObject>(o: T): T => { this.backdrop.push(o); return o; };
-    // sky (screen-fixed but drawn by the world camera, behind everything)
-    const sky = keep(this.add.graphics().setScrollFactor(0).setDepth(0).setData('world', true));
-    sky.fillGradientStyle(th.top, th.top, th.bottom, th.bottom, 1).fillRect(-800, -700, W + 1600, H + 1400);
-    this.cameras.main.setBackgroundColor(th.top);
-    if (th.stars) {
-      if (!this.textures.exists('tt-stars')) {
-        const tex = this.textures.createCanvas('tt-stars', 1340, 450);
-        if (tex) {
-          const c = tex.getContext(), r = rng.seeded(5);
-          for (let i = 0; i < 140; i++) { c.fillStyle = `rgba(255,255,255,${0.3 + r() * 0.7})`; c.beginPath(); c.arc(r() * 1340, r() * 450, 0.4 + r() * 0.8, 0, Math.PI * 2); c.fill(); }
-          tex.refresh();
-        }
-      }
-      keep(this.add.image(-600, -500, 'tt-stars').setOrigin(0).setScale(2).setScrollFactor(0.05, 0).setDepth(0.2).setData('world', true));
-    }
-    keep(this.add.image(th.sun[0], th.sun[1], 'tt-glow').setScrollFactor(0).setDepth(0.5).setScale(3.2).setTint(th.sunGlow).setAlpha(0.75).setData('world', true));
-    keep(this.add.image(th.sun[0], th.sun[1], 'tt-glow').setScrollFactor(0).setDepth(0.6).setScale(0.9).setTint(th.sunCore).setData('world', true));
-    // two mountain ranges in parallax
-    const ranges: Array<[number, number, number, number]> = [[0.2, th.far, 330, 120], [0.45, th.near, 400, 90]];
-    ranges.forEach(([f, col, base, amp], i) => {
-      // painted at half resolution into a canvas (a Graphics polygon would be re-triangulated every frame)
-      const key = `tt-mtn${i}`;
-      if (this.textures.exists(key)) this.textures.remove(key);
-      const x0 = -1300, x1 = WORLD_W * f + W * 2.2, top = base - amp - 20, bottom = 900;
-      const tex = this.textures.createCanvas(key, Math.ceil((x1 - x0) / 2), Math.ceil((bottom - top) / 2));
-      if (!tex) return;
-      const c = tex.getContext();
-      const r = rng.seeded(11 + i);
-      c.fillStyle = '#' + col.toString(16).padStart(6, '0');
-      c.beginPath(); c.moveTo(0, (bottom - top) / 2);
-      let x = x0, y = base;
-      while (x < x1) { c.lineTo((x - x0) / 2, (y - top) / 2); x += 60 + r() * 90; y = base - r() * amp; }
-      c.lineTo((x1 - x0) / 2, (bottom - top) / 2); c.closePath(); c.fill();
-      tex.refresh();
-      keep(this.add.image(x0, top, key).setOrigin(0).setScale(2).setScrollFactor(f, 1).setDepth(1 + i));
-    });
-    for (let i = 0; i < 9; i++) {
-      const c = keep(this.add.image(rng.int(-200, WORLD_W), rng.int(-60, 170), 'tt-cloud').setScrollFactor(0.6, 1).setDepth(3)
-        .setScale(rng.int(50, 110) / 100).setAlpha((rng.int(55, 90) / 100) * th.cloudA).setTint(th.cloud));
-      this.clouds.push(c);
-    }
-    // evening and night light over the land and the tanks (the blasts stay bright above it)
-    if (th.shade[1] > 0) keep(this.add.rectangle(-800, -700, W + 1600, H + 1400, th.shade[0], th.shade[1]).setOrigin(0).setScrollFactor(0).setDepth(35).setData('world', true));
+    const sky = drawSky(this, this.round);
+    this.backdrop = sky.objs;
+    this.clouds = sky.clouds;
+    this.cameras.main.setBackgroundColor(sky.top);
   }
 
   /** Repaints the ground canvas from the heights: patterned soil, grass on the untouched surface, scorch in craters. */
   private paintGround(): void {
-    const c = this.groundTex.getContext();
-    const h = this.heights;
-    c.clearRect(0, 0, WORLD_W, H);
-    c.save();
-    c.beginPath(); c.moveTo(0, H);
-    for (let x = 0; x <= WORLD_W; x += 2) c.lineTo(x, h[x]);
-    c.lineTo(WORLD_W, H); c.closePath();
-    c.clip();
-    const pat = c.createPattern(this.dirt, 'repeat');
-    if (pat) { c.fillStyle = pat; c.fillRect(0, 0, WORLD_W, H); }
-    const shade = c.createLinearGradient(0, 230, 0, H);
-    shade.addColorStop(0, 'rgba(120,70,30,0.15)'); shade.addColorStop(1, 'rgba(30,15,5,0.55)');
-    c.fillStyle = shade; c.fillRect(0, 0, WORLD_W, H);
-    c.restore();
-    // grass band and scorched crater edges along the surface
-    const run = (on: number, style: string, width: number, dy: number) => {
-      c.strokeStyle = style; c.lineWidth = width; c.lineJoin = 'round'; c.lineCap = 'round';
-      let open = false;
-      c.beginPath();
-      for (let x = 0; x <= WORLD_W; x += 2) {
-        if (this.grass[x] === on) { if (!open) { c.moveTo(x, h[x] + dy); open = true; } else c.lineTo(x, h[x] + dy); } else open = false;
-      }
-      c.stroke();
-    };
-    run(1, '#3f9a3c', 12, 4);
-    run(1, '#69c45a', 5, 0);
-    run(0, 'rgba(70,42,22,0.55)', 9, 3);
-    run(0, 'rgba(35,20,10,0.6)', 3, 0);
+    paintGroundCanvas(this.groundTex.getContext(), this.heights, this.grass, this.dirt);
     this.groundTex.refresh();
     this.paintMap();
   }
 
   private makeTank(seat: 0 | 1, prefix: string, local: boolean, ai: boolean): Tank {
-    const c = this.add.container(0, 0).setDepth(20);
-    const barrel = this.add.image(0, -(BODY.groundY - BODY.pivotY), 'tt-barrel').setOrigin(0.06, 0.5);
-    const crew = this.add.image(0, 0, `${prefix}-stand`).setOrigin(0.5, 0).setScale(CREW_S).setFlipX(seat === 1);
-    crew.setCrop(0, 0, CHARACTER_FRAME.width, 100);
-    crew.setY(-(BODY.groundY - 14) - 100 * CREW_S);
-    const body = this.add.image(0, 0, `tt-tank${seat}`).setOrigin(0.5, BODY.groundY / BODY.h);
-    c.add([barrel, crew, body]);
+    const { c, body, barrel, crew } = tankView(this, seat, prefix);
     return {
       seat, x: 0, x0: 0, y: 0, rot: 0, deg: seat === 0 ? 45 : 135, shownDeg: seat === 0 ? 45 : 135,
       power: 60, lastPower: 0, alive: true, c, body, barrel, crew, prefix, local, ai, shots: 0, lastPath: null,
@@ -328,15 +245,12 @@ export class PlayScene extends ArcadeScene {
   }
 
   private crewPose(tk: Tank, pose: (typeof CREW_POSES)[number]): void {
-    tk.crew.setTexture(`${tk.prefix}-${pose}`).setFlipX(tk.seat === 1 && pose !== 'front');
-    tk.crew.setCrop(0, 0, CHARACTER_FRAME.width, 100);
+    crewPose(tk, pose);
   }
 
   private placeTank(tk: Tank): void {
-    const p = tankPose(this.heights, tk.x);
+    const p = placeTankView(tk, this.heights, tk.x, tk.shownDeg);
     tk.y = p.y; tk.rot = p.rot;
-    tk.c.setPosition(tk.x, tk.y).setRotation(tk.rot);
-    tk.barrel.setRotation(-(tk.shownDeg * Math.PI) / 180 - tk.rot);
   }
 
   // ------------------------------------------------------------------ rounds
@@ -351,7 +265,7 @@ export class PlayScene extends ArcadeScene {
     for (const tr of this.trees) tr.img.destroy();
     this.trees = round.trees.map((spec) => ({
       spec,
-      img: this.add.image(spec.x, groundAt(this.heights, spec.x) + 4, `tt-tree${spec.kind}`).setOrigin(0.5, 1).setDepth(9).setScale(spec.size * 0.75),
+      img: treeImage(this, spec, groundAt(this.heights, spec.x)),
     }));
     for (const w of this.wrecks) w.remove();
     this.wrecks = [];
@@ -620,8 +534,7 @@ export class PlayScene extends ArcadeScene {
     const mx = s.path[0], my = s.path[1];
     const a = (tk.deg * Math.PI) / 180;
     this.sfxAt('cannon', this.screenX(mx), { volume: 0.85 });
-    const fl = this.add.image(mx, my, 'tt-glow').setDepth(40).setTint(0xffd27a).setBlendMode(Phaser.BlendModes.ADD).setScale(0.9);
-    this.tweens.add({ targets: fl, scale: 0.2, alpha: 0, duration: 160, onComplete: () => fl.destroy() });
+    muzzleFlash(this, mx, my);
     for (let i = 0; i < 4; i++) this.puff(mx + Math.cos(a) * i * 8, my - Math.sin(a) * i * 8, 'smokewhite', 0.25 + i * 0.05, 700 + i * 120);
     const bx = tk.barrel.x;
     this.tweens.add({ targets: tk.barrel, x: bx - 7, duration: 60, yoyo: true, ease: 'Quad.easeOut' });
@@ -643,13 +556,7 @@ export class PlayScene extends ArcadeScene {
     this.shell.setPosition(x, y).setRotation(Math.atan2(y - py, x - px));
     this.shellGlow.setPosition(x, y);
     // a fading smoke trail
-    const g = this.trail;
-    g.clear();
-    const from = Math.max(0, i - 70);
-    for (let k = from; k < i; k += 2) {
-      const f = (k - from) / Math.max(1, i - from);
-      g.fillStyle(0xffffff, 0.08 + f * 0.35).fillCircle(s.path[k * 2], s.path[k * 2 + 1], 2 + f * 3);
-    }
+    drawTrail(this.trail, s.path, i);
     // whistle as a long shot comes down
     if (!this.whistled && i > prev && s.steps > 110 && i > 30 && y > py && s.steps - i < 75) {
       this.whistled = true;
@@ -724,32 +631,13 @@ export class PlayScene extends ArcadeScene {
   }
 
   private puff(x: number, y: number, kind: string, scale: number, ms: number): void {
-    const img = this.add.image(x, y, `${kind}${rng.int(0, 5)}`).setDepth(41).setScale(scale * 0.6).setAlpha(0.9).setAngle(rng.int(0, 360));
-    this.tweens.add({
-      targets: img, scale: scale * 1.6, alpha: 0, y: y - 30 - rng.int(0, 30), x: x + this.wind * 900, angle: img.angle + rng.int(-40, 40),
-      duration: ms, ease: 'Sine.easeOut', onComplete: () => img.destroy(),
-    });
+    puff(this, x, y, kind, scale, ms, this.wind);
   }
 
   private explode(x: number, y: number, k: number): void {
     this.sfxAt(rng.pick(['boom1', 'boom2', 'boom3']), this.screenX(x), { volume: 0.8 });
     shake(this, 0.012 * k, 260);
-    const fl = this.add.image(x, y, 'tt-glow').setDepth(42).setTint(0xffe08a).setBlendMode(Phaser.BlendModes.ADD).setScale(0.4);
-    this.tweens.add({ targets: fl, scale: 2.4 * k, alpha: 0, duration: 380, ease: 'Quad.easeOut', onComplete: () => fl.destroy() });
-    const ring = this.add.graphics().setDepth(42).setPosition(x, y);
-    ring.lineStyle(6, 0xffffff, 0.8).strokeCircle(0, 0, 20);
-    this.tweens.add({ targets: ring, scale: 3.4 * k, alpha: 0, duration: 420, ease: 'Quad.easeOut', onComplete: () => ring.destroy() });
-    for (let i = 0; i < 5; i++) this.puff(x + rng.int(-20, 20), y - rng.int(0, 25), 'smokeorange', 0.45 * k, 500 + i * 60);
-    for (let i = 0; i < 6; i++) this.time.delayedCall(80 + i * 50, () => this.puff(x + rng.int(-30, 30), y - rng.int(10, 40), 'smokegrey', 0.5 * k, 1300));
-    // clods of earth flying out
-    for (let i = 0; i < 16 * k; i++) {
-      const a = -Math.PI * (0.1 + Math.random() * 0.8), v = 180 + Math.random() * 320;
-      const p = this.add.rectangle(x, y - 4, rng.int(4, 9), rng.int(4, 8), rng.pick([0x6b4a2b, 0x8a5f37, 0x3f9a3c, 0x4b3220])).setDepth(43);
-      const tx = x + Math.cos(a) * v * 0.7, ty = y + Math.sin(a) * v * 0.5;
-      this.tweens.add({ targets: p, x: tx, duration: 650, ease: 'Linear' });
-      this.tweens.add({ targets: p, y: { from: y - 4, to: ty }, duration: 280, ease: 'Quad.easeOut', yoyo: false,
-        onComplete: () => this.tweens.add({ targets: p, y: groundAt(this.heights, p.x) + 2, angle: rng.int(-180, 180), duration: 380, ease: 'Quad.easeIn', onComplete: () => this.tweens.add({ targets: p, alpha: 0, duration: 600, onComplete: () => p.destroy() }) }) });
-    }
+    blast(this, x, y, k, this.wind, (gx) => groundAt(this.heights, gx));
     burst(this, x, y - 10, [0xffd27a, 0xff8c42, 0xffffff], Math.round(14 * k), 300);
   }
 
@@ -758,7 +646,7 @@ export class PlayScene extends ArcadeScene {
       const d = Math.hypot(tr.spec.x - x, groundAt(this.heights, tr.spec.x) - y);
       if (d < 75) {
         const dir = tr.spec.x >= x ? 1 : -1;
-        this.tweens.add({ targets: tr.img, angle: 95 * dir, alpha: 0, y: tr.img.y + 10, duration: 650, ease: 'Quad.easeIn', onComplete: () => tr.img.destroy() });
+        fellTree(this, tr.img, dir);
         this.sfxAt('crack', this.screenX(tr.spec.x), { volume: 0.35 });
         return false;
       }
@@ -775,19 +663,11 @@ export class PlayScene extends ArcadeScene {
     shake(this, 0.025, 500);
     this.explode(tk.x, tk.y - 20, 1.6);
     this.time.delayedCall(260, () => this.explode(tk.x + rng.int(-30, 30), tk.y - 30, 1.1));
-    tk.body.setTint(0x3b3b3b);
-    tk.crew.setVisible(false);
     // the turret's barrel flies off, spinning
-    const a = (tk.shownDeg * Math.PI) / 180;
-    const bx = tk.x + 38 * Math.sin(tk.rot), by = tk.y - 38 * Math.cos(tk.rot);
-    tk.barrel.setVisible(false);
-    const flying = this.add.image(bx, by, 'tt-barrel').setOrigin(0.5).setRotation(-a).setDepth(44).setTint(0x555555);
-    const dir = tk.seat === 0 ? -1 : 1;
-    this.tweens.add({ targets: flying, x: bx + dir * rng.int(120, 220), duration: 1100, ease: 'Linear' });
-    this.tweens.add({ targets: flying, y: by - 180, duration: 480, ease: 'Quad.easeOut',
-      onComplete: () => this.tweens.add({ targets: flying, y: groundAt(this.heights, flying.x) - 4, duration: 560, ease: 'Quad.easeIn', onComplete: () => { this.sfxAt('clank', this.screenX(flying.x), { volume: 0.4 }); this.puff(flying.x, flying.y, 'smokegrey', 0.3, 700); } }) });
-    this.tweens.add({ targets: flying, angle: 720 * dir, duration: 1040 });
-    this.tweens.add({ targets: flying, alpha: 0, delay: 2600, duration: 500, onComplete: () => flying.destroy() });
+    wreckTank(this, tk, tk.x, tk.y, tk.rot, tk.shownDeg, (gx) => groundAt(this.heights, gx), (fx, fy) => {
+      this.sfxAt('clank', this.screenX(fx), { volume: 0.4 });
+      this.puff(fx, fy, 'smokegrey', 0.3, 700);
+    });
     // the wreck keeps smoking until the next round
     this.wrecks.push(this.time.addEvent({ delay: 260, loop: true, callback: () => this.puff(tk.x + rng.int(-14, 14), tk.y - 34, 'smokegrey', 0.32, 1500) }));
     this.hold = { x: tk.x, z: 1.18, until: this.time.now + 1600 };

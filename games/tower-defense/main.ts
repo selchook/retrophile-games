@@ -2,7 +2,8 @@ import { launch, kenney, loadAudio, type GameMeta } from '@core';
 import meta from './game.json';
 import { PlayScene } from './PlayScene';
 import { warmText } from './fasttext';
-import { menuScene } from './menu';
+import { attractBattle } from './demo';
+import { TD_THEME } from './theme';
 
 const TILE = (n: number) => kenney(`tower-defense/png/default_size/towerdefense_tile${String(n).padStart(3, '0')}.png`);
 
@@ -46,10 +47,23 @@ launch({
     loadAudio(l, 'error', J + 'general-sounds/negative-sounds/sfx-sounds-error5');
     loadAudio(l, 'select', J + 'general-sounds/menu-sounds/sfx-menu-select2');
   },
+  // the live backdrop: a bot builds and upgrades towers on the real map while real waves run (demo.ts)
   menuDecor(scene) {
     warmText(scene, [[26, true], [16, true], [1, true], [24, false], [22, false], [20, false], [18, true], [20, true], [22, true], [12, true], [40, true], [36, true]]);
-    menuScene(scene);
+    attractBattle(scene);
   },
+  // a field headquarters: steel plates with rank chevrons, a sandbag wall, the field-map how-to (theme.ts)
+  menuTheme: TD_THEME,
+  // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
+  keyHelp: [
+    { keys: ['Left Right Up Down'], label: 'kh_cursor' },
+    { keys: ['Space'], label: 'kh_build' },
+    { keys: ['1 2 3'], label: 'kh_type' },
+    { keys: ['U'], label: 'kh_up' },
+    { keys: ['Del'], label: 'kh_sell' },
+    { keys: ['N'], label: 'kh_wave' },
+    { keys: ['Esc', 'P'], label: 'kh_pause' },
+  ],
   scenes: [PlayScene],
   strings: {
     tr: {
@@ -57,12 +71,14 @@ launch({
       upgrade: 'GELİŞTİR', sell: 'SAT', max: 'MAKS', nextWave: 'DALGA', nextIn: 'BAŞLAT {n}', waveOf: 'DALGA {n}/{m}',
       finalWave: 'SON DALGA!', bossIn: 'DEV TANK!', noGold: 'Altın yetmiyor!', cantBuild: 'Buraya kurulmaz', clearBonus: 'DALGA TEMİZ',
       lvl: 'Sv.', victory: 'ÜS KURTULDU!', nextLbl: 'SIRADAKİ DALGA', incoming: 'GELİYOR',
+      kh_cursor: 'İmleç', kh_build: 'Kur, seç', kh_type: 'Kule', kh_up: 'Geliştir', kh_sell: 'Sat', kh_wave: 'Dalga',
     },
     en: {
       tGun: 'Turret', tCannon: 'Cannon', tMissile: 'Missile', groundOnly: 'Ground only', airGround: 'Ground + air',
       upgrade: 'UPGRADE', sell: 'SELL', max: 'MAX', nextWave: 'WAVE', nextIn: 'START {n}', waveOf: 'WAVE {n}/{m}',
       finalWave: 'FINAL WAVE!', bossIn: 'GIANT TANK!', noGold: 'Not enough gold!', cantBuild: "Can't build here", clearBonus: 'WAVE CLEAR',
       lvl: 'Lv.', victory: 'BASE SAVED!', nextLbl: 'NEXT WAVE', incoming: 'INCOMING',
+      kh_cursor: 'Cursor', kh_build: 'Build, select', kh_type: 'Tower', kh_up: 'Upgrade', kh_sell: 'Sell', kh_wave: 'Wave',
     },
   },
 });

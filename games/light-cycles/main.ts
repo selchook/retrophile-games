@@ -1,6 +1,8 @@
 import { launch, kenney, loadAudio, type GameMeta } from '@core';
 import meta from './game.json';
 import { PlayScene } from './PlayScene';
+import { cyclesDemo } from './demo';
+import { CYCLES_THEME } from './theme';
 
 launch({
   meta: meta as GameMeta,
@@ -21,25 +23,21 @@ launch({
     loadAudio(l, 'win', J + 'general-sounds/fanfares/sfx-sounds-fanfare3');
     loadAudio(l, 'lose', J + 'general-sounds/negative-sounds/sfx-sounds-negative2');
   },
-  menuDecor(scene) {
-    const { width, height } = scene.scale;
-    const g = scene.add.graphics();
-    const y0 = height * 0.87;
-    g.lineStyle(14, 0x3ee6ff, 0.2).lineBetween(width / 2 - 220, y0 + 40, width / 2 - 40, y0 + 40).lineBetween(width / 2 - 40, y0 + 40, width / 2 - 40, y0 - 30);
-    g.lineStyle(6, 0x3ee6ff).lineBetween(width / 2 - 220, y0 + 40, width / 2 - 40, y0 + 40).lineBetween(width / 2 - 40, y0 + 40, width / 2 - 40, y0 - 30);
-    g.lineStyle(14, 0xff8a2a, 0.2).lineBetween(width / 2 + 220, y0 - 40, width / 2 + 40, y0 - 40).lineBetween(width / 2 + 40, y0 - 40, width / 2 + 40, y0 + 30);
-    g.lineStyle(6, 0xff8a2a).lineBetween(width / 2 + 220, y0 - 40, width / 2 + 40, y0 - 40).lineBetween(width / 2 + 40, y0 - 40, width / 2 + 40, y0 + 30);
-    const a = scene.add.image(width / 2 - 40, y0 - 30, 'glow').setDisplaySize(60, 60).setTint(0x3ee6ff).setBlendMode('ADD');
-    const b = scene.add.image(width / 2 + 40, y0 + 30, 'glow').setDisplaySize(60, 60).setTint(0xff8a2a).setBlendMode('ADD');
-    scene.tweens.add({ targets: [a, b], alpha: 0.4, duration: 500, yoyo: true, repeat: -1 });
-  },
+  // the attract mode: two rival brains duel on the real arena behind the menu (demo.ts)
+  menuDecor: cyclesDemo,
+  menuTheme: CYCLES_THEME,
+  keyHelp: [
+    { keys: ['Up Down Left Right', 'W A S D'], label: 'kh_steer' },
+    { keys: ['Z X', 'Q E'], label: 'kh_turn' },
+    { keys: ['Esc', 'P'], label: 'kh_pause' },
+  ],
   scenes: [PlayScene],
   strings: {
     tr: {
       round: 'TUR', left: 'SOL', right: 'SAĞ', c3: '3', c2: '2', c1: '1', go: 'BAŞLA!',
       roundWin: 'TURU ALDIN!', roundLose: 'ÇARPTIN!', bothCrash: 'İKİNİZ DE ÇARPTINIZ',
       matchWon: 'MAÇI KAZANDIN!', nextRival: 'SIRADAKİ RAKİP: {name}', champion: 'ŞAMPİYON!',
-      keysHint: 'Oklar / WASD: yön ver', keysHint2: 'Z / X: sola / sağa dön',
+      kh_steer: 'Yön ver', kh_turn: 'Sola / sağa dön',
       touchHint: 'Ekrana bas ve sürükle: çıkan kumanda kolu yön verir',
       r0: 'Çaylak', r1: 'Gezgin', r2: 'Avcı', r3: 'Kesici', r4: 'Hayalet',
     },
@@ -47,7 +45,7 @@ launch({
       round: 'ROUND', left: 'LEFT', right: 'RIGHT', c3: '3', c2: '2', c1: '1', go: 'GO!',
       roundWin: 'ROUND WON!', roundLose: 'CRASHED!', bothCrash: 'BOTH CRASHED',
       matchWon: 'MATCH WON!', nextRival: 'NEXT RIVAL: {name}', champion: 'CHAMPION!',
-      keysHint: 'Arrows / WASD: steer', keysHint2: 'Z / X: turn left / right',
+      kh_steer: 'Steer', kh_turn: 'Turn left / right',
       touchHint: 'Touch and drag anywhere: the stick steers',
       r0: 'Rookie', r1: 'Drifter', r2: 'Hunter', r3: 'Cutter', r4: 'Ghost',
     },

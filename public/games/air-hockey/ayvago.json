@@ -22,7 +22,7 @@
     "retro"
   ],
   "entry": "https://ayvago-games-nine.vercel.app/games/air-hockey/",
-  "orientation": "portrait",
+  "orientation": "any",
   "input": [
     "touch",
     "keyboard",
@@ -62,10 +62,18 @@
       "en": "/games/air-hockey/ayvago/card-1280x720.webp",
       "tr": "/games/air-hockey/ayvago/card-tr-1280x720.webp"
     },
+    "cardPortrait": {
+      "en": "/games/air-hockey/ayvago/card-portrait-360x640.webp",
+      "tr": "/games/air-hockey/ayvago/card-portrait-tr-360x640.webp"
+    },
+    "cardPortrait2x": {
+      "en": "/games/air-hockey/ayvago/card-portrait-720x1280.webp",
+      "tr": "/games/air-hockey/ayvago/card-portrait-tr-720x1280.webp"
+    },
     "logo": {
       "en": "/games/air-hockey/ayvago/logo-en.png",
       "tr": "/games/air-hockey/ayvago/logo-tr.png"
     }
   },
-  "version": "1.3.0"
+  "version": "1.4.0"
 }

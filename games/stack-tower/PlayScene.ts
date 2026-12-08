@@ -3,6 +3,8 @@ import { ArcadeScene, burst, shake, popup, txt, t, rng, ensurePixel, hudChip, Hu
 import {
   BLOCK_H, START_W, SLIDE_LIM, SKY, BASE_COLOR, blockColor, makeBlockView, skyColor, starAlpha, makeStarTexture, makeGround, baseY as plinthY,
 } from './view';
+import { framePlay, FW, type FieldFrame } from './frame';
+import { buildPanels, panelUpdate, panelSpeed, panelSky, type SidePanels } from './panels';
 
 export { blockColor };
 
@@ -22,13 +24,6 @@ interface Block {
 }
 
 
-/** Screen flash that never fully covers the view (the core camera flash starts opaque). */
-function softFlash(scene: Phaser.Scene, color: number, ms = 120): void {
-  const { width, height } = scene.scale;
-  const r = scene.add.rectangle(0, 0, width, height, color, 0.4).setOrigin(0).setScrollFactor(0).setDepth(8000);
-  scene.tweens.add({ targets: r, alpha: 0, duration: ms * 2, onComplete: () => r.destroy() });
-}
-
 export class PlayScene extends ArcadeScene {
   private stack: Block[] = [];
   private cur!: Block;
@@ -45,9 +40,15 @@ export class PlayScene extends ArcadeScene {
   private hint!: Phaser.GameObjects.Text;
   private stars!: Phaser.GameObjects.TileSprite;
   private clouds: Phaser.GameObjects.Ellipse[] = [];
+  /** The field's frame (frame.ts): the whole screen on a phone, a 720 px column in landscape. */
+  private frame!: FieldFrame;
+  /** The landscape side panels (panels.ts); null in portrait. */
+  private panels: SidePanels | null = null;
 
   createGame(): void {
-    const { width, height } = this.scale;
+    // the field: 720 px wide in both shapes; its view is the screen's height (1280 on a phone, 720 in landscape)
+    this.frame = framePlay(this);
+    const width = FW, height = this.frame.h;
     this.stack = []; this.clouds = [];
     this.dir = 1; this.speed = 300; this.floors = 0; this.level = 1; this.streak = 0;
     this.dead = false; this.started = false;
@@ -57,7 +58,8 @@ export class PlayScene extends ArcadeScene {
     ensurePixel(this);
 
     makeStarTexture(this);
-    this.stars = this.add.tileSprite(0, 0, width, height, 'st-stars').setOrigin(0).setScrollFactor(0).setDepth(-20).setAlpha(0);
+    this.stars = this.add.tileSprite(0, 0, width, height, 'st-stars').setOrigin(0).setScrollFactor(0).setDepth(-20).setAlpha(0)
+      .setData('field', true);
     for (let i = 0; i < 7; i++) {
       const cl = this.add.ellipse(rng.int(0, width), height - 300 - i * 420, rng.int(160, 260), rng.int(44, 70), 0xffffff, 0.35)
         .setDepth(-15);
@@ -65,21 +67,23 @@ export class PlayScene extends ArcadeScene {
     }
 
     // ground + plinth
-    makeGround(this, -5);
+    makeGround(this, -5, width, height);
     const base = this.makeBlock(width / 2, plinthY(height), START_W, BASE_COLOR);
     this.stack.push(base);
 
     // the floor count: a big HUD chip under the top row
-    this.bigNum = hudChip(this, width / 2, HUD_ROW2_Y + 14, { align: 'center', label: t('floor'), text: '0', size: 40, height: 64, minWidth: 150 });
-    this.hint = txt(this, width / 2, 330, t('tapDrop'), { size: 34 }).setScrollFactor(0).setDepth(50);
+    this.bigNum = hudChip(this, this.scale.width / 2, HUD_ROW2_Y + 14, { align: 'center', label: t('floor'), text: '0', size: 40, height: 64, minWidth: 150 });
+    this.hint = txt(this, width / 2, 330, t('tapDrop'), { size: 34 }).setScrollFactor(0).setDepth(50).setData('field', true);
     this.tweens.add({ targets: this.hint, alpha: 0.3, duration: 600, yoyo: true, repeat: -1 });
     showKeyHelp(this);   // desktop: the keys once, along the bottom (main.ts keyHelp)
+    this.panels = this.frame.land ? buildPanels(this, this.frame, height - 98) : null;
 
 
     this.spawnNext();
 
+    const sw = this.scale.width;
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
-      if (p.x > width - 130 && p.y < 130) return;     // pause button
+      if (p.x > sw - 130 && p.y < 130) return;     // pause button
       this.drop();
     });
     for (const k of ['SPACE', 'ENTER']) {
@@ -92,6 +96,13 @@ export class PlayScene extends ArcadeScene {
     this.hud.setLevel(this.level);
     this.bigNum.setText(String(this.floors));
     this.hud.setLives(this.lives, MAX_LIVES);
+    if (this.panels) panelUpdate(this.panels, this.level, this.floors, this.streak, this.stack[this.stack.length - 1]?.w ?? START_W);
+  }
+
+  /** A flash over the field that never fully covers the view (the core camera flash starts opaque). */
+  private softFlash(color: number, ms = 120): void {
+    const r = this.add.rectangle(0, 0, FW, this.frame.h, color, 0.4).setOrigin(0).setScrollFactor(0).setDepth(8000).setData('field', true);
+    this.tweens.add({ targets: r, alpha: 0, duration: ms * 2, onComplete: () => r.destroy() });
   }
 
   private makeBlock(x: number, y: number, w: number, color: number): Block {
@@ -100,7 +111,7 @@ export class PlayScene extends ArcadeScene {
   }
 
   private spawnNext(): void {
-    const { width } = this.scale;
+    const width = FW;
     const top = this.stack[this.stack.length - 1];
     const y = top.y - BLOCK_H;
     this.dir = this.floors % 2 === 0 ? 1 : -1;
@@ -116,6 +127,7 @@ export class PlayScene extends ArcadeScene {
     const late = 1 - Math.exp(-Math.max(0, this.floors - 51) / 25);
     const base = Math.min(860, 300 + this.floors * 11) + 120 * late;
     this.speed = this.level >= 3 ? base * rng.int(85, 118) / 100 : base;
+    if (this.panels) panelSpeed(this.panels, this.speed);
   }
 
   private drop(): void {
@@ -193,20 +205,20 @@ export class PlayScene extends ArcadeScene {
     this.tweens.add({ targets: this.bigNum, scale: 1.15, duration: 80, yoyo: true });
 
     // camera climbs so the top of the tower sits in the upper middle
-    const { height } = this.scale;
+    const height = this.frame.h;
     const targetScroll = Math.min(0, placed.y - height * 0.58);
     this.tweens.add({ targets: this.cameras.main, scrollY: targetScroll, duration: 350, ease: 'Sine.easeOut' });
     this.spawnNext();
   }
 
   private levelUp(): void {
-    const { width, height } = this.scale;
+    const width = FW, height = this.frame.h;
     this.level++;
     this.addScore(50 * this.level);
     this.sfx('level', { volume: 0.6, exact: true });
-    softFlash(this, 0xffffff, 100);
+    this.softFlash(0xffffff, 100);
     const b = txt(this, width / 2, height * 0.42, `${t('level')} ${this.level}`, { title: true, size: 46, color: '#ffd23f' })
-      .setScrollFactor(0).setDepth(60).setScale(0.3);
+      .setScrollFactor(0).setDepth(60).setScale(0.3).setData('field', true);
     this.tweens.add({ targets: b, scale: 1, duration: 320, ease: 'Back.easeOut' });
     this.tweens.add({ targets: b, alpha: 0, delay: 900, duration: 400, onComplete: () => b.destroy() });
   }
@@ -221,7 +233,7 @@ export class PlayScene extends ArcadeScene {
       onComplete: () => { this.sfxAt('crash', cur.c.x, { volume: 0.6 }); cur.c.destroy(); },
     });
     shake(this, 0.02, 350);
-    softFlash(this, 0xec3013, 150);
+    this.softFlash(0xec3013, 150);
     // the tower wobbles
     this.stack.slice(-6).forEach((b, i) => {
       this.tweens.add({ targets: b.c, angle: (i % 2 ? 2 : -2), duration: 90, yoyo: true, repeat: 3 });
@@ -240,13 +252,14 @@ export class PlayScene extends ArcadeScene {
       if (this.isOver) return;
       const top = this.stack[this.stack.length - 1];
       if (top.w < MERCY_W && this.stack.length > 1) {
-        const { width } = this.scale;
+        const width = FW;
         const nx = Phaser.Math.Clamp(top.x, MERCY_W / 2 + 20, width - MERCY_W / 2 - 20);
         const fixed = this.makeBlock(nx, top.y, MERCY_W, blockColor(this.stack.length - 1));
         fixed.c.setScale(top.w / MERCY_W, 1);
         top.c.destroy();
         this.stack[this.stack.length - 1] = fixed;
         this.tweens.add({ targets: fixed.c, scaleX: 1, duration: 300, ease: 'Back.easeOut' });
+        if (this.panels) this.updateHud();
         burst(this, nx, top.y, [0x5dff7a, 0xffffff], 16, 240);
         this.sfxAt('grow', nx, { volume: 0.45 });
       }
@@ -268,7 +281,7 @@ export class PlayScene extends ArcadeScene {
 
   updateGame(_time: number, delta: number): void {
     const dt = delta / 1000;
-    const { width, height } = this.scale;
+    const width = FW, height = this.frame.h;
     const cam = this.cameras.main;
 
     // sky darkens as the tower climbs
@@ -280,6 +293,7 @@ export class PlayScene extends ArcadeScene {
       if (cl.x > width + 150) cl.x = -150;
       if (cl.y - cam.scrollY > height + 100) cl.y -= 7 * 420;
     }
+    if (this.panels) panelSky(this.panels, this.floors, cam.scrollY);
 
     if (this.dead) return;
     this.armT = Math.max(0, this.armT - dt);

@@ -34,7 +34,14 @@ launch({
   ],
   scenes: [PlayScene],
   strings: {
-    tr: { perfect: 'KUSURSUZ!', grow: 'BÜYÜDÜ!', floor: 'KAT', tapDrop: 'Bırakmak için dokun', down: 'KULE YIKILDI!', kh_drop: 'Bloğu bırak' },
-    en: { perfect: 'PERFECT!', grow: 'REGROW!', floor: 'FLOOR', tapDrop: 'Tap to drop', down: 'TOWER DOWN!', kh_drop: 'Drop the block' },
+    tr: { perfect: 'KUSURSUZ!', grow: 'BÜYÜDÜ!', floor: 'KAT', tapDrop: 'Bırakmak için dokun', down: 'KULE YIKILDI!', kh_drop: 'Bloğu bırak',
+      // the landscape side panels (panels.ts)
+      nextLevel: 'Sonraki seviye', slideSpeed: 'Kayma hızı', rhythm: 'Ritim', rhythmSteady: 'SABİT', rhythmRandom: 'DEĞİŞKEN',
+      randomFrom: '{n}. seviyeden itibaren değişir', streak: 'SERİ', regrowHint: 'Üst üste 3 kusursuz bırakış bloğu büyütür',
+      blockWidth: 'Blok eni', bestStreak: 'En iyi seri' },
+    en: { perfect: 'PERFECT!', grow: 'REGROW!', floor: 'FLOOR', tapDrop: 'Tap to drop', down: 'TOWER DOWN!', kh_drop: 'Drop the block',
+      nextLevel: 'Next level', slideSpeed: 'Slider speed', rhythm: 'Rhythm', rhythmSteady: 'STEADY', rhythmRandom: 'RANDOM',
+      randomFrom: 'random from level {n}', streak: 'STREAK', regrowHint: '3 perfect drops in a row regrow the block',
+      blockWidth: 'Block width', bestStreak: 'Best streak' },
   },
 });

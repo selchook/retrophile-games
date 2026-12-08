@@ -306,6 +306,31 @@ const CARD = {
       await wait(2000);
     }`,
   },
+  // Color Wheel's card shows a wave in full flow: random taps soon turned a wrong colour to the
+  // first dot, so the stage plays a few waves in (five colours, pairs and rainbows) and taps the
+  // ring round through the game's own step() to the colour of the dot that lands first, like the
+  // menu's bot (demo.ts).
+  'color-wheel': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      for (let i = 0; i < 60 && p.state !== 'play'; i++) await wait(100);
+      p.tweens.killTweensOf(p.hint); p.hint.setVisible(false);
+      while (p.wave < 4) p.nextWave();
+      const id = setInterval(() => {
+        if (p.state === 'dead' || p.isOver) return;
+        const next = p.dots.filter((d) => d.col >= 0).sort((a, b) => (a.dist - 163) / a.speed - (b.dist - 163) / b.speed)[0];
+        if (!next) return;
+        const step = p.stepDeg, k = p.cols.indexOf(next.col);
+        let r = Math.round((next.ang - (k + 0.5) * step) / step) * step;
+        while (r - p.rot > 180) r -= 360;
+        while (p.rot - r > 180) r += 360;
+        if (Math.abs(r - p.rot) > 1) p.step(Math.sign(r - p.rot));
+      }, 100);
+      p.events.once('shutdown', () => clearInterval(id));
+      await wait(3500);
+    }`,
+  },
   // Color Bounce's card shows a climb in progress: random taps soon end the run and its result
   // screen's MENU sent the old capture back to the menu, so the stage starts the climb and a small
   // in-page bot steps the ball's colour to the one under the landing marker (the game's own press

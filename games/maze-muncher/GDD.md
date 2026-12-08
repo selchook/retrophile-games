@@ -6,11 +6,11 @@ orientation: adaptive
 structure: endless
 modes: [solo]
 win: none
-ends_when: A ghost catches the muncher when no lives are left (3 lives, +1 at 10,000 points).
+ends_when: A cave creature catches the digger robot when no lives are left (3 lives, +1 at 10,000 points).
 won_flag: never
-levels: endless (one maze, refilled every level)
-session: 5–10 min (about 1.5–2 min per board, most runs end on level 3–6)
-score: Dots 10, pellets 50, ghosts 200–1,600 per blue spell, fruit 100–5,000, 250 × level per cleared board.
+levels: endless (one mine, refilled with ore every level)
+session: 5–10 min (about 1.5–2 min per mine, most runs end on level 3–6)
+score: Ore 10, glow crystals 50, creatures 200–1,600 per scare, finds 100–5,000, 250 × level per cleared mine.
 issues: 0
 ---
 
@@ -18,88 +18,94 @@ issues: 0
 
 ## Pitch
 
-A Pac-Man-style maze chase: eat every dot in the maze while four ghosts with different hunting
-minds close in, then swallow a power pellet and turn the hunt around.
+A maze chase in a mine: steer a little digger robot through timbered tunnels collecting every ore
+crystal while four cave creatures with different hunting minds close in, then flare a glow crystal
+and turn the hunt around.
 
 ## Goal
 
-Clear the board of all 146 dots and 4 power pellets, again and again as the ghosts speed up.
-Over many rounds: a higher best score.
+Clear the mine of all 146 ore crystals and 4 glow crystals, again and again as the creatures speed
+up. Over many rounds: a higher best score.
 
 ## Core loop
 
-1. Steer through the corridors eating dots; queue the next turn before a junction.
-2. Read the four ghosts and avoid being cornered.
-3. Eat a power pellet, chase blue ghosts for the doubling chain.
-4. Grab the fruit when it appears; clear the board, next level is faster.
+1. Steer through the tunnels collecting ore; queue the next turn before a junction.
+2. Read the four creatures and avoid being cornered.
+3. Collect a glow crystal: the creatures curl up into stone; bump them for the doubling chain.
+4. Grab the bonus find when it appears; clear the mine, next level is faster.
 
 ## Controls
 
 - **Touch:** the house floating stick anywhere on screen; the held direction waits as the next turn
-  (`PlayScene.ts:172-194`). A "Touch and drag to steer" hint shows on touch devices (under the maze
+  (`PlayScene.ts:147-169`). A "Touch and drag to steer" hint shows on touch devices (under the mine
   in portrait, in the left side panel in landscape).
-- **Keyboard:** arrow keys or W A S D. The opposite direction reverses at once, even mid-corridor
-  (`PlayScene.ts:196-201`). Esc or P pauses. Desktop shows the keys as key caps (`keyHelp` in
+- **Keyboard:** arrow keys or W A S D. The opposite direction reverses at once, even mid-tunnel
+  (`PlayScene.ts:171-176`). Esc or P pauses. Desktop shows the keys as key caps (`keyHelp` in
   `main.ts`): in the menu's HOW TO PLAY card, along the bottom of the pause screen and once over the
   first round (`showKeyHelp`).
 - **Gamepad:** house mapping (d-pad / stick).
 
 ## Rules and mechanics
 
-- **Maze:** one handmade 19 × 21 board (`maze.ts:11-33`), 36 px tiles in portrait and 30 px in
-  landscape (`setLayout()`, `maze.ts:57`; every speed is in tiles per second, so the tile size does
-  not change the difficulty), with a wrap-around tunnel
-  on row 9, a ghost house with a door the muncher cannot pass, and a fruit spot below it.
-- **Muncher:** starts at (9,15); speed `min(8.4, 6 + 0.3 × (level − 1))` tiles/s, +0.4 while ghosts
-  are blue (`PlayScene.ts:252`). Lives: 3, plus one extra life once at 10,000 points
-  (`PlayScene.ts:295`).
-- **Ghosts** (`PlayScene.ts:222-271`, targets in `ghostTarget()`, `maze.ts:210`), classic target rules:
-  - Red: targets the muncher; leaves the house at once. With fewer than 20 dots left it never
-    scatters and is 10% faster.
-  - Pink: four tiles ahead of the muncher's facing.
-  - Cyan: the point mirrored through two tiles ahead of the muncher from red's position.
-  - Orange: chases while more than 6 tiles away, else heads for its corner.
-  - Release from the house after 0 s (red is outside), 1 s, `max(1.5, 5 − 0.5 × level)` s and
+- **Mine:** one handmade 19 × 21 board (`maze.ts:16-38`), 36 px tiles in portrait and 30 px in
+  landscape (`setLayout()`, `maze.ts:60`; every speed is in tiles per second, so the tile size does
+  not change the difficulty), with a wrap-around rail tunnel on row 9, a den with a striped gate the
+  robot cannot pass, and a find spot below it.
+- **Digger robot:** starts at (9,15); speed `min(8.4, 6 + 0.3 × (level − 1))` tiles/s, +0.4 while the
+  creatures panic (`PlayScene.ts:227`). Lives: 3, plus one extra life once at 10,000 points
+  (`PlayScene.ts:270`).
+- **Creatures** (`PlayScene.ts:197-247`, targets in `creatureTarget()`, `maze.ts:387`), each with its
+  own target rule:
+  - Bat (violet): targets the robot; starts outside the den. With fewer than 20 crystals left it
+    never scatters and is 10% faster.
+  - Spider (lime): four tiles ahead of the robot's facing.
+  - Beetle (cobalt): the point mirrored through two tiles ahead of the robot from the bat's position.
+  - Worm (pale): chases while more than 6 tiles away, else heads for its corner.
+  - Release from the den after 0 s (the bat is outside), 1 s, `max(1.5, 5 − 0.5 × level)` s and
     `max(2.5, 9 − level)` s.
-  - Speed `min(8.6, 5.5 + 0.38 × (level − 1))` tiles/s; 3 in the tunnel and in the house;
-    eyes return home at 13.
+  - Speed `min(8.6, 5.5 + 0.38 × (level − 1))` tiles/s; 3 in the tunnel and in the den; a stunned
+    pebble rolls home at 13.
   - Scatter/chase schedule in seconds: level 1 `[7,20,7,20,5,20,5]`, levels 2–4 `[7,20,7,20,5,40,1]`,
-    level 5+ `[5,20,5,20,5,40,1]`, then chase forever. Every switch reverses the ghosts. The timer
-    pauses while the ghosts are blue.
-- **Power pellet:** ghosts turn blue for `max(1.5, 7 − 0.7 × level)` s (6.3 s on level 1, 1.5 s from
-  level 8), reverse, wander randomly and slow to `3.4 + 0.05 × level`. They flash white in the last
-  2 s. A blue ghost touched is eaten; its eyes run back to the house and it comes out normal.
-- **Fruit:** after 50 and 120 items eaten in a level, for 9 s, worth
-  100 / 300 / 500 / 700 / 1,000 / 2,000 / 3,000 / 5,000 by level (5,000 from level 8)
-  (`PlayScene.ts:8`, `maze.ts:38`, `PlayScene.ts:302`, `PlayScene.ts:404`).
-- **Death:** a non-blue ghost on the same tile or within 0.65 tiles costs a life; everyone returns to
-  the start, eaten dots stay eaten (`PlayScene.ts:322-340`).
+    level 5+ `[5,20,5,20,5,40,1]`, then chase forever. Every switch reverses the creatures. The timer
+    pauses while they panic.
+- **Glow crystal:** the creatures curl up into grey stone balls for `max(1.5, 7 − 0.7 × level)` s
+  (6.3 s on level 1, 1.5 s from level 8) (`PlayScene.ts:264`), reverse, wander randomly and slow to
+  `3.4 + 0.05 × level`. In the last 2 s they flash back to their own colours (waking). A curled
+  creature bumped is stunned: a pebble with dizzy stars rolls back to the den and it comes out
+  normal.
+- **Bonus finds:** after 50 and 120 crystals collected in a level, for 9 s, worth
+  100 / 300 / 500 / 700 / 1,000 / 2,000 / 3,000 / 5,000 by level (5,000 from level 8); one find
+  per level: lantern, pickaxe, dynamite, ruby, gold nugget, cart of ore, diamond, golden idol
+  (`PlayScene.ts:9`, `art.ts:482`, `PlayScene.ts:277`, `PlayScene.ts:381`).
+- **Death:** a creature that is not curled up on the same tile or within 0.65 tiles costs a life;
+  everyone returns to the start, collected ore stays collected (`PlayScene.ts:299-317`).
 
 ## How a round ends
 
-- **Loss:** the muncher is caught with no lives left: after the 1.4 s death animation, `endGame()` at
-  `games/maze-muncher/PlayScene.ts:336`. No `win`, so `win = false`; the title is "GAME OVER" /
-  "OYUN BİTTİ".
-- **Win:** none. Clearing the board (`levelClear()`, `PlayScene.ts:310`) only flashes the walls and
-  refills the same maze for the next level (`PlayScene.ts:369-374`). The game is endless.
+- **Loss:** the robot is caught with no lives left: after the 1.4 s break-down animation,
+  `endGame()` at `games/maze-muncher/PlayScene.ts:313`. No `win`, so `win = false`; the title is
+  "GAME OVER" / "OYUN BİTTİ".
+- **Win:** none. Clearing the mine (`levelClear()`, `PlayScene.ts:287`) only makes the ore veins in
+  the rock blaze and refills the same mine for the next level (`PlayScene.ts:346-351`). The game is
+  endless.
 - **Other:** quitting from the pause menu returns to the menu without a result screen.
 
 Rewarded ads: no `ads` option in `main.ts`, so no continue and no 2× offer.
 
 ## Progression and difficulty
 
-Each level: the muncher gains 0.3 tiles/s (cap 8.4 at level 9), the ghosts 0.38 (cap 8.6 at
-level 9), so the ghosts match the muncher around level 8 and are faster from level 9; the blue
-spell shrinks by 0.7 s down to 1.5 s at level 8; late ghosts leave the house sooner; the scatter
-phases get shorter from level 2 and level 5. From level 9 every board plays the same. No menu
-difficulty, no saved progress. The fruit icons of the last six levels sit bottom right (a column in
-the right side panel in landscape).
+Each level: the robot gains 0.3 tiles/s (cap 8.4 at level 9), the creatures 0.38 (cap 8.6 at
+level 9), so the creatures match the robot around level 8 and are faster from level 9; the scare
+shrinks by 0.7 s down to 1.5 s at level 8; late creatures leave the den sooner; the scatter phases
+get shorter from level 2 and level 5. From level 9 every mine plays the same. No menu difficulty, no
+saved progress. The finds of the last six levels sit bottom right (a column in the right side panel
+in landscape).
 
 ## Scoring and records
 
-- Dot 10, power pellet 50 (`PlayScene.ts:279`, `PlayScene.ts:285`).
-- Ghosts in one blue spell: 200, 400, 800, 1,600 (`PlayScene.ts:344`).
-- Fruit: see above. Board clear: 250 × level (`PlayScene.ts:319`).
+- Ore crystal 10, glow crystal 50 (`PlayScene.ts:254`, `PlayScene.ts:260`).
+- Creatures stunned in one scare: 200, 400, 800, 1,600 (`PlayScene.ts:321`).
+- Finds: see above. Mine clear: 250 × level (`PlayScene.ts:296`).
 
 The running total is the score sent to ayvago.com, higher is better.
 
@@ -109,38 +115,49 @@ Solo only, one difficulty.
 
 ## Content
 
-One handcrafted maze in `maze.ts:11-33`: 146 dots and 4 power pellets. Ghosts, eyes and scared
-faces are procedural textures; fruits come from the Kenney 1-Bit pack spritesheet.
+One handcrafted mine in `maze.ts:16-38`: 146 ore crystals and 4 glow crystals. All art is pixel art
+drawn in code (`art.ts`: 16 × 16 letter grids painted on canvases at the tile size): the robot, the
+four creatures (two frames each), their curled-stone form, the stunned pebble, the crystals and the
+eight finds.
 
 ## Session length
 
-At 6 tiles/s with ghost detours a board takes about 1.5–2 min. With three lives (four after
+At 6 tiles/s with creature detours a mine takes about 1.5–2 min. With three lives (four after
 10,000 points) most players fall between levels 3 and 6, so a run is about 5–10 min.
 
 ## Presentation
 
-2D top-down, retro arcade look (blue double-line walls, yellow wedge muncher, drawn ghosts); retro
-genre, so Press Start 2P / Pixelify Sans and scanlines. The maze, its layout on screen, textures,
-wall and muncher drawing, grid movement and the ghosts' targets live in `maze.ts`, shared by the
-Play scene and the menu. Juice: flash on pellets, bursts and shake when ghosts are eaten, rising
-pitch for chained ghosts, flashing walls on a clear, death wedge animation. Audio: Junkala blips for
-the "waka", power-up and fanfare sounds, a Kenney NES jingle on READY. No platform character.
+2D top-down, retro arcade look in a mine (version 1.2 gave the game a look of its own): brown rock
+of rounded boulders with teal ore veins, timber shoring along every tunnel face with posts and nails,
+gravel floor, rails through the side tunnel, a straw-floored den behind a yellow-and-black gate. The
+player is an orange digger robot with a turning drill, a glass cab and a head lamp that throws a warm
+light ahead; the creatures are a violet bat, a lime spider, a cobalt beetle and a pale worm; ore
+chips are small teal crystals, glow crystals pulse in their own light. Retro genre, so Press Start
+2P / Pixelify Sans and scanlines. The mine, its layout on screen, textures, the robot's and
+creatures' drawing, grid movement and the creatures' targets live in `maze.ts` (art in `art.ts`),
+shared by the Play scene and the menu. Juice: a crystal flash and sparks on a glow crystal, bursts
+and shake when creatures are stunned, rising pitch for chained stuns, blazing ore veins on a clear,
+the robot spinning and flickering grey as it breaks down. Audio: Junkala effects (a crystal tink
+per ore, a power-up flare, a stone bonk, coins for finds, a robot break-down, fanfares), a Kenney NES
+jingle on READY. No platform character.
 
-- **Orientation:** adaptive. The near-square maze fits both shapes with the same tiles: portrait
-  720 × 1280 on phones (36 px tiles under the HUD, the level fruit bottom right), landscape
-  1280 × 720 on desktops and tablets (30 px tiles in the middle, the level fruit in the right side
+- **Orientation:** adaptive. The near-square mine fits both shapes with the same tiles: portrait
+  720 × 1280 on phones (36 px tiles under the HUD, the level finds bottom right), landscape
+  1280 × 720 on desktops and tablets (30 px tiles in the middle, the level finds in the right side
   panel, the touch hint in the left one). `?orient=portrait|landscape` forces one.
-- **Menu theme** (`theme.ts`, version 1.1): a maze-chase cabinet. Press Start 2P with the house's
-  Turkish capitals, a yellow pixel logo with a blue rim over the muncher chomping a row of dots with a
-  blue ghost fleeing, buttons that are pieces of maze wall (the walls' double blue band, stepped pixel
-  corners; big ones stage a chase: the muncher and a dot on the left, a ghost on the right), a maze
-  corridor of dots round the screen with a power pellet in each corner, the how-to in a black maze
-  box with the ghost-house door. The pause and result screens and the HUD chips wear it too.
-- **Menu backdrop** (`demo.ts`): attract mode. The real maze in the Play scene's layout, played by a
-  bot that takes the nearest dot by a path clear of the ghosts, runs when cornered and hunts blue
-  ghosts after a pellet; the ghosts use the game's own targets, scatter/chase timing and grid
-  movement. It opens mid-level (about half the dots gone, the ghosts out) and deals a new maze quietly
-  after three lost lives or a clear. No sound, score or platform calls; it stops with the menu.
+- **Menu theme** (`theme.ts`): a mining cabinet. Press Start 2P with the house's Turkish capitals, a
+  teal crystal pixel logo with an amber rim over the robot in a timbered tunnel with ore and a glow
+  crystal ahead and the bat curled into stone behind; buttons that are slate slabs in timber frames
+  with nails (big ones stage a chase: the robot on the left, the bat on the right), a mine-cart track
+  round the screen with a timber post and a crystal in each corner, the how-to on a slate board with
+  a lantern in each top corner. The pause and result screens and the HUD chips (slate in timber) wear
+  it too; the Ayvago logo plate is dark.
+- **Menu backdrop** (`demo.ts`): attract mode. The real mine in the Play scene's layout, played by a
+  bot that takes the nearest ore by a path clear of the creatures, runs when cornered and hunts
+  curled creatures after a glow crystal; the creatures use the game's own targets, scatter/chase
+  timing and grid movement. It opens mid-level (about half the ore gone, the creatures out) and deals
+  a new mine quietly after three lost lives or a clear. No sound, score or platform calls; it stops
+  with the menu.
 
 ## Open questions and issues
 

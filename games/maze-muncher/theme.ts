@@ -1,49 +1,25 @@
-// Maze Muncher's menu theme (src/core/menu-theme.ts): a maze-chase cabinet in the game's own retro
-// look (Press Start 2P, with the house's full-height Turkish İ, Ö and Ü in front of it) and
-// colours: the maze's blue walls on navy, the muncher's yellow, the dots' peach, the door's pink
-// and the four ghosts' red, pink, cyan and orange on black. The buttons are pieces of maze wall
-// (the walls' double blue band round a navy or blue face, stepped pixel corners) and the big ones
-// stage a little chase on their ends: the muncher eating a dot on the left, a ghost on the right;
-// a maze corridor of dots runs round the screen with a power pellet in each corner, the how-to
-// sits in a black maze box, and the muncher chomps a row of dots with a ghost turning blue behind
-// the logo. Hard edges, no blur: every piece is painted once on a canvas under the Ayvago intro;
-// nothing here runs in play.
+// Maze Muncher's menu theme (src/core/menu-theme.ts): a mining cabinet in the game's own retro look
+// (Press Start 2P, with the house's full-height Turkish İ, Ö and Ü in front of it) and colours: the
+// mine's brown rock and timber shoring, the digger robot's safety orange, the ore's teal and the
+// lantern's amber on near-black. The buttons are slabs of slate in a timber frame with a nail in
+// each corner, and the big ones stage a little chase on their ends: the robot about to dig on the
+// left, the cave bat on the right. A mine-cart track runs round the screen with a
+// timber post and a glowing crystal at each corner, the how-to sits on a slate board with a
+// lantern in each top corner, and the emblem shows the robot in a timbered tunnel with ore ahead
+// and the bat curled into stone behind it. Hard edges, no blur on the pieces: every one is painted once on a
+// canvas under the Ayvago intro; nothing here runs in play.
 import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
+import { paintGrid, ROBOT, ROBOT_PAL, CREATURES, CREATURE_COLORS, creaturePal, CURL, curlPal, CHIP, CHIP_PAL, GLOW, GLOW_PAL, FINDS, FINDS_PAL, INK } from './art';
 
-const WALL = 0x3a5bff, NAVY = 0x0b0b40, YELLOW = 0xffd23f, DOT = 0xffe0b0, DOOR = 0xff8ad8;
-const RED = 0xff3b3b, PINK = 0xff8ad8, SCARED = 0x2a3bff;
-const INK = '#04041a';
+const ORANGE = 0xe8702a, ROCK = 0x4a3a2e, SLATE = 0x241b15, WOOD = 0x8f5d2e, WOOD_LIT = 0xc98d4e, WOOD_DARK = 0x4a2d15;
+const AMBER = 0xffc83a, TEAL = 0x3fe0c8, STEEL = 0xb8c0cc;
 
 const rgba = (c: number, a = 1): string => `rgba(${(c >> 16) & 255},${(c >> 8) & 255},${c & 255},${a})`;
 
-// ------------------------------------------------------------------ pixel art
-
-const MUNCH = [
-  '....kkkkk....', '..kkkkkkkkk..', '.kkkkkkkkkkk.', '.kkkkkkkkk...', 'kkkkkkkkk....', 'kkkkkkk......', 'kkkkk........',
-  'kkkkkkk......', 'kkkkkkkkk....', '.kkkkkkkkk...', '.kkkkkkkkkkk.', '..kkkkkkkkk..', '....kkkkk....',
-];
-const GHOST = [
-  '.....kkkk.....', '...kkkkkkkk...', '..kkkkkkkkkk..', '.kkwwkkkkwwkk.', '.kwwwwkkwwwwk.', '.kwwbbkkwwbbk.', 'kkwwbbkkwwbbkk',
-  'kkkwwkkkkwwkkk', 'kkkkkkkkkkkkkk', 'kkkkkkkkkkkkkk', 'kkkkkkkkkkkkkk', 'kkkkkkkkkkkkkk', 'kk.kkk..kkk.kk', 'k...kk..kk...k',
-];
-const SCARED_FACE = [
-  '.....kkkk.....', '...kkkkkkkk...', '..kkkkkkkkkk..', '.kkkkkkkkkkkk.', '.kkkkkkkkkkkk.', '.kkkwwkkwwkkk.', 'kkkkwwkkwwkkkk',
-  'kkkkkkkkkkkkkk', 'kkkkkkkkkkkkkk', 'kkwkkwkkwkkwkk', 'kwkwwkwwkwwkwk', 'kkkkkkkkkkkkkk', 'kk.kkk..kkk.kk', 'k...kk..kk...k',
-];
-
-/** Draws a pixel sprite with `p` px cells: k in `body`, w white (or `eye`), b the blue pupils. */
-function sprite(c: CanvasRenderingContext2D, rows: string[], x: number, y: number, p: number, body: string, eye = '#ffffff'): void {
-  rows.forEach((r, j) => [...r].forEach((ch, i) => {
-    if (ch === '.') return;
-    c.fillStyle = ch === 'w' ? eye : ch === 'b' ? '#1d3cff' : body;
-    c.fillRect(x + i * p, y + j * p, p, p);
-  }));
-}
-
-/** The sprite's silhouette grown by one pixel, as an ink outline under it. */
-function outline(c: CanvasRenderingContext2D, rows: string[], x: number, y: number, p: number): void {
-  c.fillStyle = INK;
-  rows.forEach((r, j) => [...r].forEach((ch, i) => { if (ch !== '.') c.fillRect(x + (i - 1) * p, y + (j - 1) * p, p * 3, p * 3); }));
+/** A seeded random stream: a piece of a given size always gets the same grain and speckles. */
+function seeded(seed: number): () => number {
+  let s = (seed >>> 0) % 2147483647 || 1;
+  return () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
 }
 
 /** A rectangle with stepped pixel corners of `k` px. */
@@ -56,113 +32,152 @@ function chamfer(x: number, y: number, w: number, h: number, k: number): Path2D 
   return p;
 }
 
-/** A square pixel dot (or pellet) centred on (x, y). */
-function dot(c: CanvasRenderingContext2D, x: number, y: number, r: number, color = DOT): void {
-  c.fillStyle = rgba(color);
-  const s = Math.round(r * 2);
-  c.fillRect(Math.round(x - s / 2), Math.round(y - s / 2), s, s);
-  if (r >= 4) { c.fillRect(Math.round(x - s / 2 - r * 0.4), Math.round(y - s / 4), Math.round(s + r * 0.8), Math.round(s / 2)); c.fillRect(Math.round(x - s / 4), Math.round(y - s / 2 - r * 0.4), Math.round(s / 2), Math.round(s + r * 0.8)); }
+/** Pixel speckles (gravel, stone grain) over a box, `n` per 1000 px². */
+function speckle(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, base: number, rnd: () => number, n = 6, p = 3): void {
+  const count = Math.round((w * h) / 1000 * n);
+  for (let i = 0; i < count; i++) {
+    c.fillStyle = rgba(shadeColor(base, rnd() < 0.5 ? -0.25 : 0.18));
+    c.fillRect(Math.round(x + rnd() * (w - p)), Math.round(y + rnd() * (h - p)), p, p);
+  }
+}
+
+/** A timber frame `t` px thick round a w x h box: planks with a lit edge and seams, a nail per corner. */
+function timber(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, t: number, wood: number, rnd: () => number, k = 6): void {
+  c.fillStyle = INK; c.fill(chamfer(x - 3, y - 3, w + 6, h + 6, k + 2));
+  c.fillStyle = rgba(wood); c.fill(chamfer(x, y, w, h, k));
+  c.fillStyle = rgba(shadeColor(wood, 0.28));
+  c.fillRect(x + k, y + 1, w - k * 2, 2); c.fillRect(x + 1, y + k, 2, h - k * 2);
+  c.fillStyle = rgba(WOOD_DARK);
+  // plank seams: the top and bottom boards end where the side posts begin
+  for (const sx of [x + t, x + w - t - 1]) { c.fillRect(sx, y, 1, t); c.fillRect(sx, y + h - t, 1, t); }
+  for (let i = 0; i < 2; i++) {
+    const sx = Math.round(x + t + rnd() * (w - t * 2));
+    c.fillRect(sx, y + 2, 1, t - 3); c.fillRect(Math.round(x + t + rnd() * (w - t * 2)), y + h - t + 1, 1, t - 3);
+  }
+  c.fillStyle = rgba(STEEL);
+  const n = Math.max(2, Math.round(t / 4));
+  for (const [nx, ny] of [[x + t / 2, y + t / 2], [x + w - t / 2, y + t / 2], [x + t / 2, y + h - t / 2], [x + w - t / 2, y + h - t / 2]]) {
+    c.fillRect(Math.round(nx - n / 2), Math.round(ny - n / 2), n, n);
+  }
 }
 
 // ------------------------------------------------------------------ the skin
 
 /**
- * The maze key: a piece of the game's wall (an ink outline, the walls' blue band, a navy groove,
- * then the face in the piece's colour inside stepped pixel corners) with a lit top band; a press
- * sinks the face. Hover wears a yellow band, the chosen switch segment a peach one, a disabled key
- * is slate. Big keys stage a chase on their ends: the muncher about to eat a dot on the left, a ghost
- * on the right. The track is a black maze corridor with a row of dots.
+ * The mine slab: a timber frame (planks, seams, a steel nail in every corner) round a stone face in
+ * the piece's colour, with gravel speckles, a lit top band and a shaded foot; a press sinks the
+ * face. Hover lights the timber with the lantern's amber, the chosen switch segment wears a teal
+ * crystal frame, a disabled slab is grey stone. Big slabs stage a chase on their ends: the robot
+ * drilling on the left, the cave bat on the right. The track is a dark pit with a
+ * pair of rails.
  */
-const mazePainter: SkinPainter = (c, kind, w, h, o) => {
+const minePainter: SkinPainter = (c, kind, w, h, o) => {
   const down = o.state === 'down', off = o.state === 'off', over = o.state === 'over', on = o.state === 'on';
-  const k = Math.max(6, Math.min(14, Math.round(h * 0.16)));
+  const rnd = seeded(o.seed + w * 7 + h);
+  const t = Math.max(6, Math.min(12, Math.round(h * 0.14)));
+  const k = Math.max(4, Math.min(10, Math.round(h * 0.1)));
   if (kind === 'track' || kind === 'board') {
-    c.fillStyle = INK; c.fill(chamfer(-3, -3, w + 6, h + 6, k + 2));
-    c.fillStyle = rgba(WALL); c.fill(chamfer(0, 0, w, h, k));
-    c.fillStyle = rgba(NAVY); c.fill(chamfer(4, 4, w - 8, h - 8, k - 2));
-    c.fillStyle = '#000000'; c.fill(chamfer(8, 8, w - 16, h - 16, k - 4));
-    if (kind === 'track') for (let x = 22; x < w - 14; x += 22) dot(c, x, h / 2, 2, DOT);
+    timber(c, 0, 0, w, h, t, WOOD, rnd, k);
+    c.fillStyle = rgba(kind === 'board' ? o.color : SLATE); c.fillRect(t, t, w - t * 2, h - t * 2);
+    speckle(c, t, t, w - t * 2, h - t * 2, kind === 'board' ? o.color : SLATE, rnd, 4, 2);
+    if (kind === 'track') {
+      for (let x = t + 8; x < w - t - 6; x += 16) { c.fillStyle = rgba(WOOD_DARK); c.fillRect(x, t + 3, 5, h - t * 2 - 6); }
+      for (const f of [0.35, 0.65]) { c.fillStyle = rgba(STEEL, 0.55); c.fillRect(t, Math.round(h * f) - 1, w - t * 2, 2); }
+    }
     return;
   }
-  const band = off ? 0x4a4c6a : over ? YELLOW : on ? DOT : WALL;
-  const col = off ? 0x2a2c44 : o.color;
+  const wood = off ? 0x55504c : over ? WOOD_LIT : on ? 0x2a9c8e : WOOD;
+  const col = off ? 0x3a3734 : o.color;
   const dy = down ? 3 : 0;
   c.fillStyle = 'rgba(0,0,0,0.6)'; c.fill(chamfer(3, 8, w, h, k));
-  c.fillStyle = INK; c.fill(chamfer(-3, -3 + dy, w + 6, h + 6, k + 2));
-  c.fillStyle = rgba(band); c.fill(chamfer(0, dy, w, h, k));
-  c.fillStyle = rgba(NAVY); c.fill(chamfer(5, dy + 5, w - 10, h - 10, k - 2));
-  const face = chamfer(9, dy + 9, w - 18, h - 18, Math.max(3, k - 4));
-  c.fillStyle = rgba(col); c.fill(face);
-  c.save(); c.clip(face);
-  c.fillStyle = rgba(shadeColor(col, 0.3)); c.fillRect(9, dy + 9, w - 18, Math.max(3, Math.round(h * 0.08)));
-  c.fillStyle = rgba(shadeColor(col, -0.35)); c.fillRect(9, dy + h - 9 - Math.max(3, Math.round(h * 0.08)), w - 18, Math.max(3, Math.round(h * 0.08)));
-  c.restore();
+  timber(c, 0, dy, w, h, t, wood, rnd, k);
+  if (over) { c.fillStyle = rgba(AMBER, 0.9); c.fillRect(k, dy + 1, w - k * 2, 2); }
+  if (on) { c.fillStyle = rgba(TEAL); c.fillRect(k, dy + 1, w - k * 2, 2); c.fillRect(k, dy + h - 3, w - k * 2, 2); }
+  // the stone face, sunk into the frame
+  const fx = t, fy = dy + t, fw = w - t * 2, fh = h - t * 2;
+  c.fillStyle = INK; c.fillRect(fx - 1, fy - 1, fw + 2, fh + 2);
+  c.fillStyle = rgba(col); c.fillRect(fx, fy, fw, fh);
+  speckle(c, fx, fy, fw, fh, col, rnd, 5, Math.max(2, Math.round(h / 30)));
+  const band = Math.max(3, Math.round(fh * 0.12));
+  c.fillStyle = rgba(shadeColor(col, 0.32)); c.fillRect(fx, fy, fw, band);
+  c.fillStyle = rgba(shadeColor(col, -0.38)); c.fillRect(fx, fy + fh - band, fw, band);
   if (kind === 'button' && w >= 260 && h >= 70 && !off) {
-    const p = Math.max(2, Math.round(h / 34));
-    const sy = dy + (h - 13 * p) / 2;
-    outline(c, MUNCH, 22, sy, p); sprite(c, MUNCH, 22, sy, p, rgba(YELLOW));
-    dot(c, 22 + 15 * p, dy + h / 2, p * 0.9);
-    const gx = w - 22 - 14 * p;
-    outline(c, GHOST, gx, sy, p); sprite(c, GHOST, gx, sy, p, rgba(o.color === RED ? PINK : RED));
+    const s = Math.round(fh * 0.8), sy = fy + (fh - s) / 2;
+    paintGrid(c, ROBOT[0], fx + 2, sy, s, ROBOT_PAL);
+    paintGrid(c, CREATURES[0][0], fx + fw - s - 2, sy, s, creaturePal(CREATURE_COLORS[0]));
   }
 };
 
-/** The how-to card and the pause and result screens' card: a black box in the maze's walls. */
-const mazeCard: NotesPainter = (c, w, h) => {
-  c.fillStyle = 'rgba(0,0,0,0.55)'; c.fill(chamfer(6, 10, w, h, 18));
-  c.fillStyle = INK; c.fill(chamfer(0, 0, w, h, 18));
-  c.fillStyle = rgba(WALL); c.fill(chamfer(3, 3, w - 6, h - 6, 16));
-  c.fillStyle = rgba(NAVY); c.fill(chamfer(8, 8, w - 16, h - 16, 13));
-  c.fillStyle = rgba(WALL); c.fill(chamfer(12, 12, w - 24, h - 24, 11));
-  c.fillStyle = 'rgba(0,0,0,0.97)'; c.fill(chamfer(15, 15, w - 30, h - 30, 9));
-  // the ghost-house door on the top edge, a power pellet in the top corners
-  c.fillStyle = rgba(DOOR); c.fillRect(w / 2 - 30, 6, 60, 6);
-  dot(c, 32, 32, 6); dot(c, w - 32, 32, 6);
+/** The how-to card and the pause and result screens' card: a slate board in timber, lanterns in its top corners. */
+const slateCard: NotesPainter = (c, w, h) => {
+  const rnd = seeded(w * 31 + h);
+  c.fillStyle = 'rgba(0,0,0,0.55)'; c.fill(chamfer(6, 10, w, h, 14));
+  timber(c, 0, 0, w, h, 16, WOOD, rnd, 12);
+  c.fillStyle = INK; c.fillRect(15, 15, w - 30, h - 30);
+  c.fillStyle = rgba(0x15100c); c.fillRect(16, 16, w - 32, h - 32);
+  speckle(c, 16, 16, w - 32, h - 32, 0x15100c, rnd, 3, 3);
+  // a lantern hung in each top corner, ore chips in the bottom ones
+  for (const x of [34, w - 34]) {
+    const glow = c.createRadialGradient(x, 34, 2, x, 34, 46);
+    glow.addColorStop(0, rgba(AMBER, 0.4)); glow.addColorStop(1, rgba(AMBER, 0));
+    c.fillStyle = glow; c.fillRect(x - 46, 0, 92, 82);
+    paintGrid(c, FINDS[0], x - 15, 16, 30, FINDS_PAL);
+  }
+  for (const x of [26, w - 44]) paintGrid(c, CHIP, x, h - 44, 18, CHIP_PAL);
 };
 
-/** The emblem: the muncher chomping a row of dots, a ghost turning blue behind it. */
+/** The emblem: the robot in a timbered tunnel, ore and a glow crystal ahead, the bat curled to stone behind. */
 export function muncherEmblem(c: CanvasRenderingContext2D, size: number): void {
   const u = size / 200;
-  const halo = c.createRadialGradient(size / 2, size * 0.5, 6 * u, size / 2, size * 0.5, 100 * u);
-  halo.addColorStop(0, 'rgba(58,91,255,0.45)'); halo.addColorStop(1, 'rgba(58,91,255,0)');
+  const halo = c.createRadialGradient(size * 0.62, size * 0.5, 6 * u, size * 0.62, size * 0.5, 100 * u);
+  halo.addColorStop(0, rgba(TEAL, 0.45)); halo.addColorStop(1, rgba(TEAL, 0));
   c.fillStyle = halo; c.fillRect(0, 0, size, size);
-  // a stretch of corridor: two wall bands above and below
-  const top = Math.round(44 * u), bot = Math.round(150 * u);
-  for (const y of [top, bot]) {
-    c.fillStyle = INK; c.fillRect(6 * u, y - 3 * u, size - 12 * u, 16 * u);
-    c.fillStyle = rgba(WALL); c.fillRect(8 * u, y - u, size - 16 * u, 12 * u);
-    c.fillStyle = rgba(NAVY); c.fillRect(12 * u, y + 3 * u, size - 24 * u, 4 * u);
+  const rnd = seeded(17);
+  // the tunnel: rock above and below, a timber beam along each face, two posts
+  const top = Math.round(36 * u), bot = Math.round(158 * u), band = Math.round(16 * u);
+  for (const y of [top - band, bot]) {
+    c.fillStyle = INK; c.fillRect(6 * u, y - 3 * u, size - 12 * u, band + 6 * u);
+    c.fillStyle = rgba(ROCK); c.fillRect(8 * u, y - u, size - 16 * u, band + 2 * u);
+    speckle(c, 8 * u, y - u, size - 16 * u, band + 2 * u, ROCK, rnd, 30, Math.max(2, Math.round(3 * u)));
   }
-  const p = Math.max(2, Math.round(6 * u)), my = Math.round(size / 2 - 6.5 * p + 4 * u);
-  // the scared ghost on the left, fleeing; the muncher; the dots it is about to eat on the right
-  const gp = Math.max(2, Math.round(4.4 * u));
-  outline(c, SCARED_FACE, 10 * u, my + 10 * u, gp); sprite(c, SCARED_FACE, 10 * u, my + 10 * u, gp, rgba(SCARED), '#ffd0a0');
-  const mx = Math.round(80 * u);
-  outline(c, MUNCH, mx, my, p); sprite(c, MUNCH, mx, my, p, rgba(YELLOW));
-  c.fillStyle = '#ffffff'; c.fillRect(mx + 3 * p, my + 2 * p, 2 * p, p);
-  for (let i = 0; i < 2; i++) dot(c, mx + 15 * p + i * 22 * u, size / 2 + 4 * u, 3.5 * u);
-  dot(c, size - 18 * u, size / 2 + 4 * u, 8 * u);
+  for (const y of [top, bot - 7 * u]) {
+    c.fillStyle = INK; c.fillRect(6 * u, y - u, size - 12 * u, 9 * u);
+    c.fillStyle = rgba(WOOD); c.fillRect(8 * u, y, size - 16 * u, 7 * u);
+    c.fillStyle = rgba(WOOD_LIT); c.fillRect(8 * u, y, size - 16 * u, 2 * u);
+  }
+  const s = Math.round(100 * u), my = Math.round(size / 2 - s / 2 + 2 * u);
+  // behind: a creature curled into stone; the robot; an ore chip and a glow crystal ahead
+  paintGrid(c, CURL[0], 4 * u, my + 30 * u, Math.round(60 * u), curlPal(CREATURE_COLORS[0]));
+  paintGrid(c, ROBOT[0], 54 * u, my, s, ROBOT_PAL);
+  paintGrid(c, CHIP, 148 * u, size / 2 - 8 * u, 18 * u, CHIP_PAL);
+  paintGrid(c, GLOW, 150 * u, my + 6 * u, Math.round(54 * u), GLOW_PAL);
 }
 
-/** Round the screen: a maze corridor (the walls' double band) with a row of dots, pellets in the corners. */
-const CORRIDOR: BorderStyle = {
+/** Round the screen: a mine-cart track (sleepers and two steel rails), a timber post with a crystal in each corner. */
+const TRACK: BorderStyle = {
   thick: 22,
   inset: 6,
   edge(c, len, thick) {
     c.fillStyle = INK; c.fillRect(0, 0, len, thick);
-    c.fillStyle = rgba(WALL); c.fillRect(0, 2, len, 4); c.fillRect(0, thick - 6, len, 4);
-    c.fillStyle = '#000000'; c.fillRect(0, 6, len, thick - 12);
-    for (let x = 40; x < len - 40; x += 18) dot(c, x, thick / 2, 1.5);
+    c.fillStyle = rgba(0x1b130d); c.fillRect(0, 2, len, thick - 4);
+    for (let x = 30; x < len - 30; x += 16) {
+      c.fillStyle = rgba(WOOD_DARK); c.fillRect(x, 3, 7, thick - 6);
+      c.fillStyle = rgba(WOOD); c.fillRect(x + 1, 4, 5, thick - 8);
+    }
+    for (const y of [6, thick - 8]) {
+      c.fillStyle = rgba(0x5c6270); c.fillRect(0, y, len, 3);
+      c.fillStyle = rgba(STEEL); c.fillRect(0, y, len, 1);
+    }
   },
   corner: {
     size: 48,
     inset: 2,
     draw(c, size) {
-      c.fillStyle = INK; c.fill(chamfer(0, 0, size, size, 12));
-      c.fillStyle = rgba(WALL); c.fill(chamfer(2, 2, size - 4, size - 4, 11));
-      c.fillStyle = rgba(NAVY); c.fill(chamfer(6, 6, size - 12, size - 12, 8));
-      c.fillStyle = '#000000'; c.fill(chamfer(9, 9, size - 18, size - 18, 6));
-      dot(c, size / 2, size / 2, 7);
+      const rnd = seeded(5);
+      timber(c, 3, 3, size - 6, size - 6, 9, WOOD, rnd, 6);
+      c.fillStyle = INK; c.fillRect(12, 12, size - 24, size - 24);
+      c.fillStyle = rgba(SLATE); c.fillRect(13, 13, size - 26, size - 26);
+      paintGrid(c, CHIP, 14, 14, size - 28, CHIP_PAL, null);
     },
   },
 };
@@ -172,37 +187,38 @@ export const MUNCHER_THEME: MenuTheme = {
   font: 'Ayvago Pixel TR", "Press Start 2P',
   fontScale: 0.66,
   palette: {
-    primary: WALL, secondary: NAVY, board: 0x000000, trim: YELLOW,
-    label: '#ffffff', labelStroke: INK, muted: '#8b90c8', accent: '#ffd23f',
-    heading: '#ffd23f', body: '#fff3e0', icon: 0xffffff, shade: 0x02020c,
+    primary: ORANGE, secondary: ROCK, board: 0x120c08, trim: AMBER,
+    label: '#ffffff', labelStroke: INK, muted: '#a08a72', accent: '#ffc83a',
+    heading: '#6ff0e0', body: '#f3e6d0', icon: 0xffffff, shade: 0x080503,
   },
   logo: {
-    fill: ['#fff8d0', '#ffe066', '#ffb52e'],
+    fill: ['#e8fffb', '#6ff0e0', '#1fa89a'],
     outline: INK,
     outlineWidth: 0.16,
-    rim: '#3a5bff',
-    depth: '#1d2a9a',
+    rim: '#ffc83a',
+    depth: '#0d3a36',
     bevel: false,
-    shadow: 'rgba(255,210,63,0.4)',
+    shadow: 'rgba(63,224,200,0.38)',
     size: 96,
     upper: true,
     lineHeight: 1.15,
     emblem: { draw: muncherEmblem, size: 210, overlap: 0.2 },
   },
-  skin: mazePainter,
-  frame: { border: CORRIDOR, notes: mazeCard, vignette: 0.5, dim: 0.3 },
-  // the HUD chips as little maze boxes: the walls' blue band round black
+  skin: minePainter,
+  frame: { border: TRACK, notes: slateCard, vignette: 0.5, dim: 0.3 },
+  // the HUD chips as little slate boards in timber
   hud: {
     pad: 8,
     chip(c, w, h, pad) {
       c.translate(pad, pad);
-      c.fillStyle = 'rgba(0,0,0,0.5)'; c.fill(chamfer(2, 4, w, h, 8));
-      c.fillStyle = INK; c.fill(chamfer(-2, -2, w + 4, h + 4, 9));
-      c.fillStyle = rgba(WALL); c.fill(chamfer(0, 0, w, h, 8));
-      c.fillStyle = rgba(NAVY); c.fill(chamfer(3, 3, w - 6, h - 6, 6));
-      c.fillStyle = 'rgba(0,0,0,0.95)'; c.fill(chamfer(5, 5, w - 10, h - 10, 5));
+      c.fillStyle = 'rgba(0,0,0,0.5)'; c.fillRect(2, 4, w, h);
+      c.fillStyle = INK; c.fill(chamfer(-2, -2, w + 4, h + 4, 7));
+      c.fillStyle = rgba(WOOD); c.fill(chamfer(0, 0, w, h, 6));
+      c.fillStyle = rgba(WOOD_LIT); c.fillRect(6, 1, w - 12, 2);
+      c.fillStyle = INK; c.fillRect(4, 4, w - 8, h - 8);
+      c.fillStyle = 'rgba(21,16,12,0.96)'; c.fillRect(5, 5, w - 10, h - 10);
     },
-    text: '#ffffff', caption: '#ffd23f',
+    text: '#ffffff', caption: '#ffc83a',
   },
-  overlays: { lose: '#ff5a5a', win: '#ffe066' },
+  overlays: { lose: '#ff8a5a', win: '#ffc83a' },
 };

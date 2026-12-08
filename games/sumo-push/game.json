@@ -10,10 +10,10 @@
     "en": "Move with the arrows or the drag joystick, dash with Space or the DASH button. Push your rival out of the ring."
   },
   "genres": ["sports", "action", "arcade"],
-  "orientation": "portrait",
+  "orientation": "adaptive",
   "controls": ["touch", "keyboard"],
   "multiplayer": true,
-  "version": "1.2.0",
+  "version": "1.3.0",
   "credits": ["Audio: Kenney (CC0) — kenney.nl", "Sound effects: Juhani Junkala (CC0) — opengameart.org"],
   "platform": { "addedAt": "2026-11-04" }
 }

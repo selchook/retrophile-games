@@ -11,11 +11,12 @@ export default {
       await t.play((p) => {
         p.lives = 1; p.hud.setLives(1);
         // three axes of this stage already thrown
-        for (let i = 0; i < 3; i++) { p.thrown++; p.icons[i]?.setTint(0x333333); p.addStuck(i * 2.1 + 0.4, true); }
+        for (let i = 0; i < 3; i++) { p.thrown++; p.icons[i]?.setTint(0x333333).setAlpha(0.45); p.log.addStuck(i * 2.1 + 0.4, true); }
         // a steady spin, and an axe where the next throw will land (the flight takes ~0.146 s)
-        p.pattern = 'steady'; p.speed = p.baseSpeed * p.dirSign;
-        const phi = Math.PI / 2 - (p.logC.rotation + p.speed * 0.16);
-        p.addStuck(phi, true);
+        const log = p.log;
+        log.pattern = 'steady'; log.speed = log.baseSpeed * log.dirSign;
+        const phi = Math.PI / 2 - (log.c.rotation + log.speed * 0.16);
+        log.addStuck(phi, true);
       });
       await t.key('Space');
     },

@@ -185,7 +185,7 @@ Columns: slug · EN title / TR title · concept · suggested assets (`public/ass
 | cave-copter | Cave Copter / Mağara Helikopteri | hold to rise, narrowing procedural cave, obstacles | tappy-plane / pixel-platformer | P |
 | stack-tower | Stack Tower / Kule Diz | sliding block, tap to drop, overhang is cut, perfect-drop bonus | drawn + puzzle2 tiles | P |
 | color-gate | Color Gate / Renk Kapısı | tap to hop ball through rotating multi-colour rings matching its colour | drawn | P |
-| axe-throw | Axe Throw / Balta Atışı | throw knives into a rotating log; don't hit other knives; boss logs | shooting-gallery / drawn | P |
+| axe-throw | Axe Throw / Balta Atışı | throw knives into a rotating log; don't hit other knives; boss logs; a lumberjack-contest menu theme (flannel buttons, a frame of logs, a pine chalk board) with a bot throwing at the real log behind it, the ammo in a HUD chip, key caps on desktop (1.1; portrait kept: the throw runs up the tall screen and its flight time is part of the timing) | shooting-gallery / drawn | P |
 | snack-shack | Snack Shack / Lezzet Durağı | 3D time-management cooking arcade in a tiny diner: customers order at the bar, tap seven stations to grill, fry, pour and serve before patience runs out, tips and combos, days that add dishes and stations, upgrades between days, hearts | food-kit + furniture-kit + mini-characters (3D) | P |
 
 ## Batch D — action

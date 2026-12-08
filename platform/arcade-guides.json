@@ -531,8 +531,8 @@
     },
     "axe-throw": {
       "about": {
-        "en": "Axe Throw is a one-button timing game. A round log spins at the top of the screen and you throw axes up into it from below, one at a time. Each axe stays where it lands and turns with the log, so the free wood shrinks with every throw. An axe that strikes the handle of another bounces off with a clang.\n\nA stage gives you a set number of axes, shown in the column on the left: five on stage 1, one more every second stage, up to eleven. Land them all and the log bursts apart. From stage 3 some grey axes are already stuck in the wood and the log stops spinning evenly: it speeds up and slows down, reverses, or lurches. Every fifth stage is a boss target, a painted disc that spins faster with more axes to place.\n\nYou have three lives for the whole run, not per stage. Each clash costs one, and the third ends the game.",
-        "tr": "Balta Atışı, tek tuşla oynanan bir zamanlama oyunu. Ekranın üstünde yuvarlak bir kütük döner, sen de aşağıdan tek tek balta fırlatırsın. Her balta saplandığı yerde kalır ve kütükle birlikte döner; böylece her atışta boş kalan tahta azalır. Başka bir baltanın sapına çarpan balta çınlayarak geri seker.\n\nHer aşamada belli sayıda baltan olur, soldaki sütunda görünür: 1. aşamada beş tane, her iki aşamada bir fazlası, en çok on bir. Hepsini saplayınca kütük paramparça olur. 3. aşamadan itibaren tahtada önceden saplanmış gri baltalar bulunur ve kütük artık düzgün dönmez: hızlanıp yavaşlar, yön değiştirir ya da sarsılarak döner. Her beşinci aşama, daha çok balta isteyen ve daha hızlı dönen boyalı bir DEV HEDEF'tir.\n\nAşama başına değil, bütün oyun için üç canın var. Her çarpışma bir can götürür, üçüncüsünde oyun biter."
+        "en": "Axe Throw is a one-button timing game. A round log spins at the top of the screen and you throw axes up into it from below, one at a time. Each axe stays where it lands and turns with the log, so the free wood shrinks with every throw. An axe that strikes the handle of another bounces off with a clang.\n\nA stage gives you a set number of axes, shown as gold axes in the chip under your score: five on stage 1, one more every second stage, up to eleven. Land them all and the log bursts apart. From stage 3 some grey axes are already stuck in the wood and the log stops spinning evenly: it speeds up and slows down, reverses, or lurches. Every fifth stage is a boss target, a painted disc that spins faster with more axes to place.\n\nYou have three lives for the whole run, not per stage. Each clash costs one, and the third ends the game.",
+        "tr": "Balta Atışı, tek tuşla oynanan bir zamanlama oyunu. Ekranın üstünde yuvarlak bir kütük döner, sen de aşağıdan tek tek balta fırlatırsın. Her balta saplandığı yerde kalır ve kütükle birlikte döner; böylece her atışta boş kalan tahta azalır. Başka bir baltanın sapına çarpan balta çınlayarak geri seker.\n\nHer aşamada belli sayıda baltan olur, skorunun altındaki kutucukta altın baltalar olarak görünür: 1. aşamada beş tane, her iki aşamada bir fazlası, en çok on bir. Hepsini saplayınca kütük paramparça olur. 3. aşamadan itibaren tahtada önceden saplanmış gri baltalar bulunur ve kütük artık düzgün dönmez: hızlanıp yavaşlar, yön değiştirir ya da sarsılarak döner. Her beşinci aşama, daha çok balta isteyen ve daha hızlı dönen boyalı bir DEV HEDEF'tir.\n\nAşama başına değil, bütün oyun için üç canın var. Her çarpışma bir can götürür, üçüncüsünde oyun biter."
       },
       "howToPlay": [
         {
@@ -540,8 +540,8 @@
           "tr": "Kütüğün dönüşünü izle ve sana bakan boşluk temizken at. Balta kütüğün sana en yakın noktasına, alt kenarına saplanır."
         },
         {
-          "en": "Keep throwing until the column of axes on the left is empty. The log then breaks and the next stage starts.",
-          "tr": "Soldaki balta sütunu boşalana kadar atmaya devam et. Sonra kütük kırılır ve sıradaki aşama başlar."
+          "en": "Keep throwing until every gold axe in the chip under your score is spent. The log then breaks and the next stage starts.",
+          "tr": "Skorunun altındaki kutucuktaki altın baltaların hepsi bitene kadar atmaya devam et. Sonra kütük kırılır ve sıradaki aşama başlar."
         },
         {
           "en": "Hit the apples on the rim for bonus points. Throw while an apple is passing the bottom of the log.",

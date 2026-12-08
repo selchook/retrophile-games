@@ -1,6 +1,8 @@
 import { launch, loadAudio, loadSfx, kenney, type GameMeta } from '@core';
 import meta from './game.json';
-import { PlayScene, makeTextures } from './PlayScene';
+import { PlayScene } from './PlayScene';
+import { axeDemo } from './demo';
+import { AXE_THEME } from './theme';
 
 const J = 'oga/junkala-sfx/';
 
@@ -32,18 +34,18 @@ launch({
     loadAudio(l, 'stage', J + 'general-sounds/menu-sounds/sfx-menu-select2');
     loadSfx(l, 'boss', 'jingles/audio/8-bit_jingles/jingles_nes10');
   },
-  menuDecor(scene) {
-    makeTextures(scene);
-    const { width, height } = scene.scale;
-    scene.add.image(width / 2, height / 2, 'forest');
-    const log = scene.add.image(width / 2, height * 0.86, 'log').setScale(0.55);
-    scene.tweens.add({ targets: log, angle: 360, duration: 4000, repeat: -1 });
-    scene.add.image(width * 0.15, height * 0.1, 'axe').setAngle(-30).setScale(0.8);
-    scene.add.image(width * 0.85, height * 0.1, 'axe').setAngle(30).setScale(0.8);
-  },
+  // the attract mode: a bot throws at the real log behind the menu (demo.ts, field.ts)
+  menuDecor: axeDemo,
+  // a lumberjack contest at night: flannel buttons, a frame of logs, the pine chalk board (theme.ts)
+  menuTheme: AXE_THEME,
+  // the keyboard controls (desktop): the menu's how-to, the pause strip and the first stage's keys
+  keyHelp: [
+    { keys: ['Space', 'Up', 'Z'], label: 'kh_throw' },
+    { keys: ['Esc', 'P'], label: 'kh_pause' },
+  ],
   scenes: [PlayScene],
   strings: {
-    tr: { stage: 'AŞAMA', stageN: 'AŞAMA {n}', boss: 'DEV HEDEF!', bossDown: 'DEV HEDEF YENİLDİ!', clear: 'TEMİZ!', apple: 'ELMA!' },
-    en: { stage: 'STAGE', stageN: 'STAGE {n}', boss: 'BOSS TARGET!', bossDown: 'BOSS DEFEATED!', clear: 'CLEAR!', apple: 'APPLE!' },
+    tr: { stage: 'AŞAMA', stageN: 'AŞAMA {n}', boss: 'DEV HEDEF!', bossDown: 'DEV HEDEF YENİLDİ!', clear: 'TEMİZ!', apple: 'ELMA!', kh_throw: 'Balta fırlat' },
+    en: { stage: 'STAGE', stageN: 'STAGE {n}', boss: 'BOSS TARGET!', bossDown: 'BOSS DEFEATED!', clear: 'CLEAR!', apple: 'APPLE!', kh_throw: 'Throw an axe' },
   },
 });

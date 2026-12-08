@@ -286,6 +286,29 @@ const CARD = {
     }`,
     pick: 0,
   },
+  // Axe Throw's card shows a log bristling with axes: the default capture caught stage 3's banner
+  // with one axe in the log. The stage moves on to stage 7 through the game's own stage setup (a
+  // faster spin, grey axes, apples), sticks four axes of the stage in the log and throws the next
+  // through the game's own throw when the spot it will reach is clear.
+  'axe-throw': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      for (let i = 0; i < 100 && p.busy; i++) await wait(100);
+      p.stage = 7; p.setupStage();
+      for (let i = 0; i < 100 && p.busy; i++) await wait(100);
+      const log = p.log, free = (phi) => !log.clashes(phi) && log.stuck.every((s) => Math.abs(Math.atan2(Math.sin(s.phi - phi), Math.cos(s.phi - phi))) > 0.45);
+      for (let n = 0, k = 0; n < 4 && k < 80; k++) {
+        const phi = (k * 2.39996) % (Math.PI * 2) - Math.PI;
+        if (free(phi)) { log.addStuck(phi, true); p.thrown++; p.icons[p.thrown - 1]?.setTint(0x333333).setAlpha(0.45); n++; }
+      }
+      await wait(1200);
+      for (let i = 0; i < 60; i++) {
+        if (!log.clashes(log.bottomPhi(log.c.rotation + log.speed * 0.146))) { p.throwAxe(); break; }
+        await wait(30);
+      }
+    }`,
+  },
   // Nine Men's Morris' cards show a game well under way: the stage sets both sides' stones on the
   // board (a few still in hand) and plays the player's stone that closes a mill through the game's
   // own input path, so the frames show the gold mill, the MILL! chip and the rival's stones ringed

@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { ArcadeScene, Controls, shake, t, rng, net, upper, isEasy, hudChip, HUD_MARGIN } from '@core';
+import { ArcadeScene, Controls, shake, t, rng, net, upper, isEasy, hudChip, HUD_MARGIN, showKeyHelp } from '@core';
 import { ftxt, freshTextCanvases, softFlash } from './fasttext';
 import {
   W, L, R, T, B, MID, CR, GOAL_L, GOAL_R, POST_R, POCKET, PUCK_R, MAL_R, BIG_R,
@@ -10,18 +10,18 @@ export { makeHockeyTextures } from './table';
 
 // ---------------------------------------------------------------- tuning
 // Physics
-const MAX_PUCK = 2100;          // puck speed cap (px/s)
+export const MAX_PUCK = 2100;          // puck speed cap (px/s)
 const UI_Y = 52;                // centre line of the scoreboard chips
 const FAST_MAX = 2700;          // cap while the fast-puck power is on
 const FAST_MIN = 620;           // ...and the puck never drops below this then
-const FRICTION = 0.32;          // exponential air-table drag per second
-const WALL_E = 0.9;             // restitution off the rails
-const WALL_SLIDE = 0.985;       // tangential speed kept on a rail hit
-const MALLET_E = 0.88;          // restitution off a mallet, on top of the mallet's own velocity
-const MIN_HIT = 240;            // any touch sends the puck away at least this fast
+export const FRICTION = 0.32;          // exponential air-table drag per second
+export const WALL_E = 0.9;             // restitution off the rails
+export const WALL_SLIDE = 0.985;       // tangential speed kept on a rail hit
+export const MALLET_E = 0.88;          // restitution off a mallet, on top of the mallet's own velocity
+export const MIN_HIT = 240;            // any touch sends the puck away at least this fast
 const FINGER_MAX = 6000;        // px/s: only tames the first jump to a far-off finger
 const KEY_SPEED = 1050, KEY_ACCEL = 12000;   // keys: top speed and acceleration (px/s, px/s²)
-const STEP_PX = 9;              // sub-steps: nothing moves further than this per step
+export const STEP_PX = 9;              // sub-steps: nothing moves further than this per step
 const MAX_STEPS = 40;
 const WIN_GOALS = 7;
 const MAX_LEVEL = 7;
@@ -184,6 +184,7 @@ export class PlayScene extends ArcadeScene {
 
     this.buildUi(myCol, opCol);
     this.controls = new Controls(this);
+    showKeyHelp(this);             // desktop: the keys along the bottom, once (main.ts keyHelp)
     this.setupPointer();
     if (this.online) this.setupOnline();
     // online: the first serve goes to the round's starter (net.starter): 0 = the host's half

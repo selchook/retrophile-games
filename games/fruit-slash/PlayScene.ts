@@ -1,11 +1,10 @@
 import Phaser from 'phaser';
-import { ArcadeScene, Controls, burst, shake, flash, popup, txt, t, rng, hudChip, hudRightEdge, HUD_ROW_Y } from '@core';
-import { FRUITS, ICE, STAR, makeFruitTextures, type FruitKind } from './art';
+import { ArcadeScene, Controls, burst, shake, flash, txt, t, rng, hudChip, hudRightEdge, HUD_ROW_Y, showKeyHelp } from '@core';
+import {
+  FRUITS, ICE, STAR, makeFruitTextures, type FruitKind, type Pt, type Piece, BOARD_W as W, BOARD_H as H, G,
+  drawBoard, toss, itemSprite, fusePoint, splitFruit, paintTrail, distToSegment,
+} from './art';
 
-const W = 720;
-const H = 1280;
-const G = 1500;                 // gravity, px/s²
-const TRAIL_MS = 140;           // how long trail points live
 const MIN_SPEED = 260;          // px/s the blade must move to cut
 const MAX_MISSES = 3;
 const MARK_SCALE = 0.6;   // the X marks in the HUD chip
@@ -22,8 +21,6 @@ interface Item {
   fuse?: Phaser.GameObjects.Particles.ParticleEmitter;
 }
 
-interface Piece { img: Phaser.GameObjects.Image; vx: number; vy: number; spin: number }
-interface Pt { x: number; y: number; t: number }
 
 export class PlayScene extends ArcadeScene {
   private controls!: Controls;
@@ -98,28 +95,13 @@ export class PlayScene extends ArcadeScene {
 
     const hint = txt(this, W / 2, H * 0.42, t('startHint'), { size: 32, color: '#ffffff', wrap: 620 }).setDepth(80);
     this.tweens.add({ targets: hint, alpha: 0, delay: 3200, duration: 600, onComplete: () => hint.destroy() });
+    showKeyHelp(this);   // desktop: the keys once, along the bottom (main.ts keyHelp)
     this.hud.setCenter('');
     this.hud.setRight('');
   }
 
   private drawBackground(): void {
-    const g = this.add.graphics().setDepth(0);
-    const plank = 120;
-    for (let i = 0; i * plank < W; i++) {
-      g.fillStyle(i % 2 ? 0x4a2c17 : 0x412612).fillRect(i * plank, 0, plank, H);
-      g.fillStyle(0x2a170b).fillRect(i * plank, 0, 5, H);
-      g.fillStyle(0x5a3820, 0.5).fillRect(i * plank + 5, 0, 3, H);
-      // grain and knots
-      for (let k = 0; k < 7; k++) {
-        const y = ((i * 397 + k * 211) % H);
-        g.fillStyle(0x2f1a0c, 0.45).fillRect(i * plank + 20 + ((k * 37) % 70), y, 4, 60 + (k * 23) % 90);
-      }
-      g.fillStyle(0x2a170b, 0.7).fillEllipse(i * plank + 60, (i * 523) % H + 80, 22, 34);
-    }
-    // vignette
-    g.fillStyle(0x000000, 0.35).fillRect(0, 0, W, 90);
-    g.fillGradientStyle(0x000000, 0x000000, 0x000000, 0x000000, 0.55, 0.55, 0, 0).fillRect(0, 0, W, 260);
-    g.fillGradientStyle(0x000000, 0x000000, 0x000000, 0x000000, 0, 0, 0.6, 0.6).fillRect(0, H - 300, W, 300);
+    drawBoard(this, 0);
   }
 
   // ---------------------------------------------------------------- spawning
@@ -165,29 +147,13 @@ export class PlayScene extends ArcadeScene {
 
   private spawn(kind: FruitKind | null, x0: number, frenzy: boolean): void {
     const r = kind ? kind.r : 46;
-    const y0 = H + r + 10;
     const apex = rng.int(frenzy ? 240 : 200, frenzy ? 480 : 560);
-    const vy = -Math.sqrt(2 * G * (y0 - apex));
-    const T = (2 * -vy) / G;
     const target = Phaser.Math.Clamp(x0 + rng.int(-260, 260), 120, 600);
-    const vx = (target - x0) / T;
-    const img = this.add.image(x0, y0, kind ? `fruit-${kind.key}` : 'bomb').setDepth(20);
-    const it: Item = { img, kind, vx, vy, spin: rng.int(-200, 200), r };
-    if (!kind) {
-      img.setDisplaySize(104, 104).setTint(0x3a3a46);
-      it.glow = this.add.image(x0, y0, 'glow').setDepth(19).setTint(0xff2a2a).setScale(0.32).setAlpha(0.9).setBlendMode('ADD');
-      this.tweens.add({ targets: it.glow, scale: 0.42, alpha: 0.35, duration: 220, yoyo: true, repeat: -1 });
-      it.fuse = this.add.particles(0, 0, 'spark', {
-        speed: { min: 40, max: 140 }, angle: { min: 200, max: 340 }, scale: { start: 1.1, end: 0 },
-        lifespan: 260, frequency: 30, tint: [0xffd23f, 0xff7a1a, 0xffffff], blendMode: 'ADD',
-      }).setDepth(21);
-      this.sfxAt('fuse', x0, { volume: 0.35 });
-    } else {
-      this.sfxAt('toss', x0, { volume: 0.25 });
-      if (kind === STAR || kind === ICE) {
-        it.glow = this.add.image(x0, y0, 'glow').setDepth(19).setTint(kind.skin).setScale(0.35).setAlpha(0.6).setBlendMode('ADD');
-      }
-    }
+    const { y0, vx, vy } = toss(r, x0, apex, target);
+    const { img, glow, fuse } = itemSprite(this, kind, x0, y0, 20);
+    const it: Item = { img, kind, vx, vy, spin: rng.int(-200, 200), r, glow, fuse };
+    if (!kind) this.sfxAt('fuse', x0, { volume: 0.35 });
+    else this.sfxAt('toss', x0, { volume: 0.25 });
     this.items.push(it);
   }
 
@@ -241,18 +207,9 @@ export class PlayScene extends ArcadeScene {
     const { x, y } = it.img;
     this.removeItem(it);
     this.sliced++;
-    // two halves fly apart across the cut line
-    const nx = Math.sin(ang), ny = -Math.cos(ang);
-    for (const s of [1, -1]) {
-      const img = this.add.image(x, y, `half-${k.key}`).setOrigin(0.5, 1).setDepth(22).setRotation(ang + (s < 0 ? Math.PI : 0));
-      this.pieces.push({ img, vx: it.vx * 0.6 + nx * s * 170, vy: Math.min(it.vy, 0) * 0.4 + ny * s * 170 - 120, spin: s * rng.int(120, 260) });
-    }
-    // slash streak + juice
-    const streak = this.add.rectangle(x, y, k.r * 3, 7, 0xffffff).setRotation(ang).setDepth(62).setScale(0.2, 1);
-    this.tweens.add({ targets: streak, scaleX: 1, alpha: 0, duration: 220, onComplete: () => streak.destroy() });
+    // two halves fly apart across the cut line, a slash streak, a juice splat on the board
+    this.pieces.push(...splitFruit(this, k, x, y, ang, it.vx, it.vy, 22, () => rng.int(120, 260)));
     burst(this, x, y, [k.juice, k.flesh, 0xffffff], 18, 300);
-    const splat = this.add.image(x, y, 'splat').setTint(k.juice).setScale(0.22 + k.r / 400).setAlpha(0.75).setRotation(rng.int(0, 6)).setDepth(2);
-    this.tweens.add({ targets: splat, alpha: 0, delay: 2200, duration: 1600, onComplete: () => splat.destroy() });
 
     const crit = k !== ICE && rng.chance(0.1);
     let pts = k.pts;
@@ -394,10 +351,7 @@ export class PlayScene extends ArcadeScene {
       it.img.y += it.vy * dt;
       it.img.angle += it.spin * dt;
       it.glow?.setPosition(it.img.x, it.img.y);
-      if (it.fuse) {
-        const a = it.img.rotation - 0.75;
-        it.fuse.setPosition(it.img.x + Math.cos(a - Math.PI / 2) * 46, it.img.y + Math.sin(a - Math.PI / 2) * 46);
-      }
+      if (it.fuse) { const f = fusePoint(it.img); it.fuse.setPosition(f.x, f.y); }
       if (it.vy > 0 && it.img.y > H + it.r + 30) {
         const counts = it.kind && it.kind !== ICE && it.kind !== STAR;
         const x = it.img.x;
@@ -417,28 +371,6 @@ export class PlayScene extends ArcadeScene {
   }
 
   private drawTrail(): void {
-    const now = this.time.now;
-    while (this.trail.length && now - this.trail[0].t > TRAIL_MS) this.trail.shift();
-    const g = this.trailG;
-    g.clear();
-    const n = this.trail.length;
-    if (n < 2) return;
-    for (let i = 1; i < n; i++) {
-      const a = this.trail[i - 1], b = this.trail[i];
-      const f = i / (n - 1);
-      g.lineStyle(10 + 22 * f, 0x3ee6ff, 0.22 * f).lineBetween(a.x, a.y, b.x, b.y);
-      g.lineStyle(4 + 10 * f, 0xbff8ff, 0.55 * f).lineBetween(a.x, a.y, b.x, b.y);
-      g.lineStyle(2 + 4 * f, 0xffffff, f).lineBetween(a.x, a.y, b.x, b.y);
-    }
-    const tip = this.trail[n - 1];
-    g.fillStyle(0xffffff, 0.9).fillCircle(tip.x, tip.y, 6);
+    paintTrail(this.trailG, this.trail, this.time.now);
   }
-}
-
-function distToSegment(px: number, py: number, x1: number, y1: number, x2: number, y2: number): number {
-  const dx = x2 - x1, dy = y2 - y1;
-  const l2 = dx * dx + dy * dy;
-  let k = l2 ? ((px - x1) * dx + (py - y1) * dy) / l2 : 0;
-  k = Math.max(0, Math.min(1, k));
-  return Math.hypot(px - (x1 + k * dx), py - (y1 + k * dy));
 }

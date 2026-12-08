@@ -1,5 +1,5 @@
 // Sokoban: 20 levels and no fail state. Solving level 20 wins; after a cleared level END RUN,
-// pressed twice, banks the run (endRun() -> endGame({ banked: true }), games/sokoban/PlayScene.ts:112);
+// pressed twice, banks the run (endRun() -> endGame({ banked: true }), games/sokoban/PlayScene.ts:107);
 // there is no loss (games/sokoban/GDD.md).
 export default {
   cases: [{

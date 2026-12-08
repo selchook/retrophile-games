@@ -1,7 +1,8 @@
 import { launch, kenney, loadAudio, loadSfx, type GameMeta } from '@core';
 import meta from './game.json';
 import { PlayScene } from './PlayScene';
-import { FRUITS, makeFruitTextures } from './art';
+import { attractBoard } from './demo';
+import { SLASH_THEME } from './theme';
 
 const P = 'particles/png_transparent/';
 const J = 'oga/junkala-sfx/';
@@ -30,26 +31,26 @@ launch({
     loadAudio(l, 'star', J + 'general-sounds/positive-sounds/sfx-sounds-powerup16');
     loadSfx(l, 'freeze', 'sfx-interface/audio/glass_002');
   },
-  menuDecor(scene) {
-    makeFruitTextures(scene);
-    const { width, height } = scene.scale;
-    FRUITS.forEach((f, i) => {
-      const x = width / 2 + (i - 2.5) * 110, y = height * 0.84 + (i % 2) * 40;
-      const img = scene.add.image(x, y, `fruit-${f.key}`).setAngle(i * 30);
-      scene.tweens.add({ targets: img, y: y - 26, angle: img.angle + 20, duration: 900 + i * 90, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    });
-    const g = scene.add.graphics();
-    g.lineStyle(14, 0x3ee6ff, 0.25).lineBetween(width * 0.12, height * 0.88, width * 0.88, height * 0.78);
-    g.lineStyle(5, 0xffffff, 0.8).lineBetween(width * 0.12, height * 0.88, width * 0.88, height * 0.78);
-  },
+  // the live backdrop: a bot slices the real fruit tossed over the board behind the menu (demo.ts)
+  menuDecor: attractBoard,
+  // a fruit bar's chopping station: a watermelon PLAY, board planks, a blade edge, the maple board (theme.ts)
+  menuTheme: SLASH_THEME,
+  // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
+  keyHelp: [
+    { keys: ['Up Down Left Right', 'W A S D'], label: 'kh_blade' },
+    { keys: ['Space'], label: 'kh_slash' },
+    { keys: ['Esc', 'P'], label: 'kh_pause' },
+  ],
   scenes: [PlayScene],
   strings: {
     tr: {
-      startHint: 'Meyveleri kaydırarak kes, bombalara dokunma!\nKlavye: oklarla bıçağı taşı, Boşluk basılıyken kes.',
+      startHint: 'Meyveleri kaydırarak kes, bombalara dokunma!',
+      kh_blade: 'Bıçağı taşı', kh_slash: 'Basılı tut, kes',
       critical: 'KRİTİK!', boom: 'BOMBA!', tooManyMiss: '3 MEYVE KAÇTI', frenzy: 'MEYVE YAĞMURU!', freeze: 'ZAMAN YAVAŞLADI!',
     },
     en: {
-      startHint: 'Swipe to slice the fruit, never the bombs!\nKeyboard: move the blade with the arrows, hold Space to slash.',
+      startHint: 'Swipe to slice the fruit, never the bombs!',
+      kh_blade: 'Move the blade', kh_slash: 'Hold to slash',
       critical: 'CRITICAL!', boom: 'BOOM!', tooManyMiss: '3 FRUIT MISSED', frenzy: 'FRUIT FRENZY!', freeze: 'SLOW MOTION!',
     },
   },

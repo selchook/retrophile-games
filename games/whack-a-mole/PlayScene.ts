@@ -1,9 +1,10 @@
 import Phaser from 'phaser';
-import { ArcadeScene, burst, shake, popup, txt, t, rng, hudChip, HUD_ROW2_Y } from '@core';
+import { ArcadeScene, burst, shake, popup, txt, t, rng, hudChip, HUD_ROW2_Y, showKeyHelp } from '@core';
+import {
+  type Kind, ANIMALS, XS, YS, GRASS, POP_MS, buildScenery, makeHole, makeMalletTexture, raiseCritter, lowerCritter, swingMallet,
+} from './view';
 
-export const ANIMALS = ['bear', 'chick', 'cow', 'dog', 'duck', 'frog', 'monkey', 'panda', 'penguin', 'pig', 'rabbit', 'owl', 'hippo', 'zebra'];
-
-type Kind = 'animal' | 'gold' | 'bomb';
+export { ANIMALS };
 interface Hole {
   i: number;
   x: number;
@@ -17,11 +18,8 @@ interface Hole {
   fuse?: Phaser.GameObjects.Particles.ParticleEmitter;
 }
 
-const XS = [150, 360, 570];
-const YS = [520, 760, 1000];
 const ROUND_TIME = 30;
 const MAX_LIVES = 3;
-const ANIMAL_W = 132;
 // The target rises by 4 a round up to round 8 (38), then by 2 a round up to QUOTA_CAP (round 14).
 // From round 8 the spawn rate is at its floor and about 75 animals pop up in a round, so the cap
 // leaves a third of them as room for misses and every round stays clearable.
@@ -69,26 +67,12 @@ export class PlayScene extends ArcadeScene {
 
     this.buildScenery(width, height);
 
-    if (!this.textures.exists('wm-mallet')) {
-      const g = this.make.graphics({ x: 0, y: 0 }, false);
-      g.fillStyle(0x8b5a2b).fillRoundedRect(42, 40, 16, 100, 6);          // handle
-      g.fillStyle(0x6b3e1f).fillRect(42, 120, 16, 20);
-      g.fillStyle(0xc0392b).fillRoundedRect(0, 0, 100, 50, 12);           // head
-      g.fillStyle(0xe74c3c).fillRoundedRect(4, 4, 92, 18, 8);
-      g.fillStyle(0xf1c40f).fillRect(16, 0, 10, 50).fillRect(74, 0, 10, 50);
-      g.generateTexture('wm-mallet', 100, 140);
-      g.destroy();
-    }
+    makeMalletTexture(this);
 
     const touch = this.sys.game.device.input.touch;
     for (let i = 0; i < 9; i++) {
       const x = XS[i % 3], y = YS[Math.floor(i / 3)];
-      this.add.ellipse(x, y + 12, 210, 92, 0x8a5a35).setDepth(1);
-      this.add.ellipse(x, y + 4, 196, 78, 0x9c6a40).setDepth(1);
-      this.add.ellipse(x, y, 162, 56, 0x2a1a0e).setDepth(1);
-      const img = this.add.image(x, y + 120, 'wm-bear').setDepth(2).setVisible(false);
-      const m = this.make.graphics({ x: 0, y: 0 }, false).fillRect(x - 130, y - 260, 260, 266);
-      img.setMask(m.createGeometryMask());
+      const img = makeHole(this, x, y);
       const hole: Hole = { i, x, y, img, kind: null, up: false, hit: false };
       if (!touch) {
         hole.label = txt(this, x + 92, y + 40, KEYS_LETTERS[i], { title: true, size: 16, color: '#ffffff' }).setAlpha(0.55).setDepth(3);
@@ -136,25 +120,13 @@ export class PlayScene extends ArcadeScene {
     for (const k of ['SPACE', 'ENTER']) kb?.on(`keydown-${k}`, (e: KeyboardEvent) => { if (!e.repeat) { this.cursor.setVisible(true); this.whack(this.holes[this.cursorIdx]); } });
 
     this.updateHud();
+    showKeyHelp(this, { bottom: 24 });   // desktop: the keys once, along the bottom (main.ts keyHelp)
     this.startRound();
   }
 
-  private buildScenery(width: number, height: number): void {
-    this.cameras.main.setBackgroundColor(0x6cbf4f);
-    this.add.rectangle(width / 2, 140, width, 280, 0x9ed8f5).setDepth(-10);
-    this.add.rectangle(width / 2, 300, width, 60, 0x5aa83f).setDepth(-9);
-    const trees: Array<[string, number, number]> = [
-      ['wm-f007', 40, 0.9], ['wm-f010', 150, 1], ['wm-f038', 270, 0.85], ['wm-f041', 420, 1], ['wm-f007', 540, 0.8], ['wm-f010', 660, 0.95],
-    ];
-    for (const [k, x, s] of trees) this.add.image(x, 300, k).setOrigin(0.5, 1).setScale(s).setDepth(-8);
-    // stripes of lighter grass
-    for (let y = 330; y < height; y += 120) this.add.rectangle(width / 2, y + 30, width, 60, 0x76c958, 0.5).setDepth(-7);
-    const deco: Array<[string, number, number]> = [
-      ['wm-f001', 22, 665], ['wm-f062', 700, 655], ['wm-f003', 702, 900], ['wm-f001', 20, 905],
-      ['wm-f053', 250, 1130], ['wm-f062', 470, 1120], ['wm-f049', 610, 1170], ['wm-f050', 360, 1230],
-      ['wm-f051', 110, 1200], ['wm-f001', 690, 1250], ['wm-f003', 40, 1110],
-    ];
-    for (const [k, x, y] of deco) this.add.image(x, y, k).setOrigin(0.5, 1).setScale(1.1).setDepth(0);
+  private buildScenery(_width: number, _height: number): void {
+    this.cameras.main.setBackgroundColor(GRASS);
+    buildScenery(this);
   }
 
   private updateHud(): void {
@@ -223,30 +195,11 @@ export class PlayScene extends ArcadeScene {
     const bombChance = Math.min(0.3, 0.1 + 0.035 * (r - 1));
     const kind: Kind = rng.chance(bombChance) ? 'bomb' : rng.chance(0.08) ? 'gold' : 'animal';
     h.kind = kind; h.hit = false; h.up = true;
-    const img = h.img;
-    this.tweens.killTweensOf(img);
-    img.clearTint().setAngle(0).setAlpha(1).setVisible(true);
-    if (kind === 'bomb') {
-      img.setTexture('wm-bomb').setTint(0x4a4a5a);
-      img.setScale(1);
-      h.fuse = this.add.particles(h.x - 18, h.y - 120, 'wm-spark', {
-        speed: { min: 20, max: 90 }, scale: { start: 0.1, end: 0 }, lifespan: 300, frequency: 40, tint: [0xffd23f, 0xff8c00], blendMode: 'ADD',
-      }).setDepth(3);
-    } else {
-      img.setTexture('wm-' + rng.pick(ANIMALS));
-      img.setScale(ANIMAL_W / img.width);
-      if (kind === 'gold') {
-        img.setTint(0xffe27a);
-        this.sparks.explode(10, h.x, h.y - 60);
-      }
-    }
-    img.y = h.y + 130;
-    img.scaleY = img.scaleX;
-    const peak = h.y - 46;
+    h.fuse = raiseCritter(this, h.img, h.x, h.y, kind, kind === 'bomb' ? '' : rng.pick(ANIMALS), 3);
+    if (kind === 'gold') this.sparks.explode(10, h.x, h.y - 60);
     this.sfxAt(rng.pick(['pop1', 'pop2']), h.x, { volume: 0.3, rate: kind === 'bomb' ? 0.8 : 0.9 + Math.random() * 0.2 });
-    this.tweens.add({ targets: img, y: peak, duration: 170, ease: 'Back.easeOut' });
     const upTime = Math.max(0.5, 1.25 - 0.1 * (r - 1)) * (kind === 'gold' ? 0.7 : kind === 'bomb' ? 1.4 : 1) * rng.int(85, 115) / 100;
-    h.timer = this.time.delayedCall(170 + upTime * 1000, () => this.hide(h, false));
+    h.timer = this.time.delayedCall(POP_MS + upTime * 1000, () => this.hide(h, false));
   }
 
   private hide(h: Hole, silent: boolean): void {
@@ -257,19 +210,12 @@ export class PlayScene extends ArcadeScene {
     h.fuse?.destroy();
     h.fuse = undefined;
     h.up = false;
-    this.tweens.add({
-      targets: h.img, y: h.y + 130, duration: 140, ease: 'Quad.easeIn',
-      onComplete: () => { h.kind = null; h.img.setVisible(false); },
-    });
+    lowerCritter(this, h.img, h.y, () => { h.kind = null; });
     if (escaped) this.combo = 0;
   }
 
   private swing(h: Hole): void {
-    const m = this.mallet;
-    this.tweens.killTweensOf(m);
-    m.setVisible(true).setAlpha(1).setPosition(h.x + 92, h.y + 10).setAngle(15);
-    this.tweens.add({ targets: m, angle: -58, duration: 70, ease: 'Quad.easeIn' });
-    this.tweens.add({ targets: m, alpha: 0, delay: 220, duration: 150, onComplete: () => m.setVisible(false) });
+    swingMallet(this, this.mallet, h.x, h.y);
     this.sfxAt('swish', h.x, { volume: 0.25 });
   }
 

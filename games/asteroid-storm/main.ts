@@ -1,7 +1,8 @@
 import { launch, loadAudio, loadSfx, kenney, type GameMeta } from '@core';
 import meta from './game.json';
 import { PlayScene } from './PlayScene';
-import { menuScene } from './menu';
+import { stormDemo } from './demo';
+import { STORM_THEME } from './theme';
 
 const SS = 'space-shooter/png/';
 
@@ -48,12 +49,25 @@ launch({
     loadAudio(l, 'life', J + 'general-sounds/positive-sounds/sfx-sounds-powerup12');
     loadSfx(l, 'beat', 'sfx-digital/audio/tone1');
   },
-  menuDecor(scene) {
-    menuScene(scene);
-  },
+  // the attract mode: a bot flies the real field behind the menu (demo.ts)
+  menuDecor: stormDemo,
+  menuTheme: STORM_THEME,
+  keyHelp: [
+    { keys: ['Left Right', 'A D'], label: 'kh_turn' },
+    { keys: ['Up', 'W'], label: 'kh_thrust' },
+    { keys: ['Space', 'Z'], label: 'kh_fire' },
+    { keys: ['X', 'Shift'], label: 'kh_hyper' },
+    { keys: ['Esc', 'P'], label: 'kh_pause' },
+  ],
   scenes: [PlayScene],
   strings: {
-    tr: { extraLife: 'EKSTRA CAN!', waveClear: 'DALGA TEMİZ!', ufoAlert: 'UFO!', hyper: 'HİPERUZAY' },
-    en: { extraLife: 'EXTRA LIFE!', waveClear: 'WAVE CLEAR!', ufoAlert: 'UFO!', hyper: 'HYPERSPACE' },
+    tr: {
+      extraLife: 'EKSTRA CAN!', waveClear: 'DALGA TEMİZ!', ufoAlert: 'UFO!', hyper: 'HİPERUZAY',
+      kh_turn: 'Dön', kh_thrust: 'İtki ver', kh_fire: 'Ateş et', kh_hyper: 'Hiperuzay',
+    },
+    en: {
+      extraLife: 'EXTRA LIFE!', waveClear: 'WAVE CLEAR!', ufoAlert: 'UFO!', hyper: 'HYPERSPACE',
+      kh_turn: 'Turn', kh_thrust: 'Thrust', kh_fire: 'Fire', kh_hyper: 'Hyperspace',
+    },
   },
 });

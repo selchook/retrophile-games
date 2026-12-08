@@ -27,8 +27,8 @@
       "tr": "Ok tuşları ya da WASD imleci gezdirir, Boşluk ya da Z boruyu saat yönünde, X ters yönde çevirir, F ya da Enter suyu açar. Esc ya da P duraklatır."
     },
     "touch": {
-      "en": "Tap a pipe to rotate it clockwise. The FLOW NOW button is under the grid.",
-      "tr": "Saat yönünde döndürmek için boruya dokun. SUYU AÇ düğmesi ızgaranın altında."
+      "en": "Tap a pipe to rotate it clockwise. The round tap button opens the water now.",
+      "tr": "Saat yönünde döndürmek için boruya dokun. Yuvarlak musluk düğmesi suyu hemen açar (SUYU AÇ)."
     },
     "mouse": {
       "en": "Left-click turns a pipe clockwise, right-click anticlockwise.",

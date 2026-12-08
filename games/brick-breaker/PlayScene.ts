@@ -1,21 +1,15 @@
 import Phaser from 'phaser';
-import { ArcadeScene, Controls, burst, shake, flash, popup, t, txt, rng, hudChip, HudChip, HUD_GAP, HUD_ROW2_Y } from '@core';
+import { ArcadeScene, Controls, burst, shake, flash, popup, t, txt, rng, hudChip, HudChip, HUD_GAP, HUD_ROW2_Y, showKeyHelp } from '@core';
 import { BRICK_COLORS, LEVELS } from './levels';
-import { makeBackdrop, makeBanner, makeCapsule, makeFx } from './art';
+import { makeBanner, makeCapsule } from './art';
+import {
+  ADD, DANGER_Y, FIELD_L, FIELD_R, PADDLE_Y, PADDLE_H, BALL_R, BRICK_W, BRICK_H, FIELD_T, POWER_COLORS, POWER_LETTER,
+  type Brick, type Power, addBackdrop, makeBall, makePaddle, makeTrail, placeBrick, shatterBrick, styleBrick,
+} from './field';
 
-interface Brick { x: number; y: number; hp: number; max: number; color: string; steel: boolean; img: Phaser.GameObjects.Image; sh: Phaser.GameObjects.Image; crack?: Phaser.GameObjects.Image; }
 interface Ball { x: number; y: number; vx: number; vy: number; img: Phaser.GameObjects.Image; glow: Phaser.GameObjects.Image; stuck: boolean; off: number; }
 interface Drop { kind: Power; obj: Phaser.GameObjects.Container; }
-const ADD = Phaser.BlendModes.ADD;
-const DANGER_Y = 1196;
-type Power = 'wide' | 'multi' | 'slow' | 'life';
 const TIMER_W = 80;
-
-const FIELD_L = 16, FIELD_R = 704, FIELD_T = 146;   // the field starts below the second HUD row
-const COLS = 10, CELL_W = 68, CELL_H = 34, BRICK_W = 64, BRICK_H = 30, GRID_X = 360 - (COLS * CELL_W) / 2 + CELL_W / 2, GRID_Y = 236;
-const PADDLE_Y = 1150, PADDLE_H = 34, BALL_R = 13;
-const POWER_COLORS: Record<Power, number> = { wide: 0x2aa7e0, multi: 0xff4fa3, slow: 0x5dff7a, life: 0xec3013 };
-const POWER_LETTER: Record<Power, string> = { wide: 'W', multi: 'M', slow: 'S', life: '+' };
 
 export class PlayScene extends ArcadeScene {
   private controls!: Controls;
@@ -50,15 +44,11 @@ export class PlayScene extends ArcadeScene {
     this.targetX = null; this.stuckT = 0; this.busy = false; this.paddleW = 150;
 
     this.dangerFlash = 0; this.wallSfxT = 0; this.timerChips = [];
-    // backdrop: night sky, synthwave floor and a neon frame around the field
-    makeFx(this); makeBanner(this);
+    // backdrop: night sky, synthwave floor and a neon frame around the field (field.ts, shared
+    // with the menu's attract-mode demo)
+    addBackdrop(this, 0, true);
+    makeBanner(this);
     for (const [k, col] of Object.entries(POWER_COLORS)) makeCapsule(this, 'bk-cap-' + k, '#' + col.toString(16).padStart(6, '0'));
-    makeBackdrop(this, 'bk-bg', width, height, { l: FIELD_L, r: FIELD_R, t: FIELD_T });
-    this.add.image(0, 0, 'bk-bg').setOrigin(0).setDepth(-10);
-    for (let i = 0; i < 14; i++) {
-      const st = this.add.image(rng.int(30, width - 30), rng.int(FIELD_T + 20, 860), 'spark').setScale(0.05).setBlendMode(ADD).setDepth(-9).setAlpha(0);
-      this.tweens.add({ targets: st, alpha: 0.8, scale: 0.09, duration: 700, delay: rng.int(0, 4000), yoyo: true, repeat: -1, repeatDelay: rng.int(1500, 5000) });
-    }
     this.danger = this.add.graphics().setDepth(2);
     // the combo in a chip on the second HUD row, shown from x2
     this.comboChip = hudChip(this, width / 2, HUD_ROW2_Y, { align: 'center', text: '', size: 16 }).setVisible(false);
@@ -70,12 +60,9 @@ export class PlayScene extends ArcadeScene {
       this.timerChips.push({ chip, bar });
     }
 
-    this.trail = this.add.particles(0, 0, 'spark', {
-      lifespan: 300, scale: { start: 0.16, end: 0 }, alpha: { start: 0.7, end: 0 }, tint: 0x3ee6ff, frequency: -1, blendMode: 'ADD',
-    }).setDepth(4);
+    this.trail = makeTrail(this, 0);
 
-    this.padGlow = this.add.image(width / 2, PADDLE_Y + 14, 'bk-glow').setBlendMode(ADD).setTint(0x3ee6ff).setAlpha(0.35).setDepth(3);
-    this.paddle = this.add.image(width / 2, PADDLE_Y, 'paddle').setDepth(10);
+    ({ paddle: this.paddle, glow: this.padGlow } = makePaddle(this, width / 2, 0));
     this.setPaddleWidth(150);
     this.hint = txt(this, width / 2, 980, t('launch'), { size: 30, color: '#3ee6ff' }).setDepth(20);
     this.tweens.add({ targets: this.hint, alpha: 0.3, duration: 500, yoyo: true, repeat: -1 });
@@ -90,6 +77,7 @@ export class PlayScene extends ArcadeScene {
 
     this.updateHud();
     this.loadLevel();
+    showKeyHelp(this, { bottom: 150 });
   }
 
   private updateHud(): void {
@@ -110,18 +98,8 @@ export class PlayScene extends ArcadeScene {
     this.speed = Math.min(900, 560 + this.level * 30);
     map.forEach((row, r) => {
       [...row].forEach((ch, c) => {
-        if (ch === '.') return;
-        const x = GRID_X + c * CELL_W, y = GRID_Y + r * CELL_H;
-        const steel = ch === '#';
-        const color = steel ? 'k' : ch.toLowerCase();
-        const hp = steel ? 99 : ch === 'K' ? 3 : ch === ch.toUpperCase() ? 2 : 1;
-        const img = this.add.image(x, y - 400, steel ? 'steel' : 'brick-' + color).setDisplaySize(BRICK_W, BRICK_H).setDepth(5);
-        const sh = this.add.image(x + 6, y - 400 + 7, 'bk-shadow').setDepth(1);
-        const brick: Brick = { x, y, hp, max: hp, color, steel, img, sh };
-        this.styleBrick(brick);
-        this.tweens.add({ targets: img, y, duration: 450, delay: r * 60 + c * 15, ease: 'Bounce.easeOut' });
-        this.tweens.add({ targets: sh, y: y + 7, duration: 450, delay: r * 60 + c * 15, ease: 'Bounce.easeOut' });
-        this.bricks.push(brick);
+        const brick = placeBrick(this, ch, r, c, 0, true);
+        if (brick) this.bricks.push(brick);
       });
     });
     this.updateHud();
@@ -161,30 +139,15 @@ export class PlayScene extends ArcadeScene {
 
   /** The brick splits into four pieces that tumble away. */
   private shatter(b: Brick): void {
-    const key = b.img.texture.key, fw = b.img.width, fh = b.img.height;
-    for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) {
-      const p = this.add.image(b.x, b.y, key).setDisplaySize(BRICK_W, BRICK_H).setCrop(i * fw / 2, j * fh / 2, fw / 2, fh / 2).setDepth(6);
-      const dir = i ? 1 : -1;
-      this.tweens.add({ targets: p, x: b.x + dir * rng.int(40, 120), duration: 620, ease: 'Quad.easeOut' });
-      this.tweens.add({ targets: p, y: b.y + rng.int(140, 280), angle: dir * rng.int(90, 260), duration: 620, ease: 'Back.easeIn' });
-      this.tweens.add({ targets: p, alpha: 0, delay: 300, duration: 320, onComplete: () => p.destroy() });
-    }
+    shatterBrick(this, b, 0);
   }
 
   private styleBrick(b: Brick): void {
-    if (b.steel) return;
-    b.img.setTexture(b.hp >= 2 ? `brick-${b.color}2` : `brick-${b.color}`).setDisplaySize(BRICK_W, BRICK_H);
-    b.img.setAlpha(b.color === 'k' && b.hp === 1 ? 0.75 : 1);
-    const dmg = b.max - b.hp;
-    if (dmg > 0) {
-      if (!b.crack) b.crack = this.add.image(b.x, b.y, 'bk-crack1').setDisplaySize(BRICK_W, BRICK_H).setDepth(5.5);
-      b.crack.setTexture(dmg >= 2 ? 'bk-crack2' : 'bk-crack1').setDisplaySize(BRICK_W, BRICK_H);
-    }
+    styleBrick(this, b, 0);
   }
 
   private addBall(stuck: boolean, from?: Ball, angle = 0): void {
-    const img = this.add.image(this.paddle.x, PADDLE_Y - PADDLE_H / 2 - BALL_R, 'ball').setDisplaySize(BALL_R * 2, BALL_R * 2).setDepth(8);
-    const glow = this.add.image(img.x, img.y, 'bk-glow').setBlendMode(ADD).setTint(0x3ee6ff).setScale(0.75).setAlpha(0.55).setDepth(7);
+    const { img, glow } = makeBall(this, this.paddle.x, PADDLE_Y - PADDLE_H / 2 - BALL_R, 0);
     const ball: Ball = { x: img.x, y: img.y, vx: 0, vy: 0, img, glow, stuck, off: rng.int(-30, 30) };
     if (from) {
       ball.x = from.x; ball.y = from.y;

@@ -158,9 +158,9 @@ Columns: slug · EN title / TR title · concept · suggested assets (`public/ass
 ## Batch A — space & shooters
 | slug | title | concept | assets | o |
 |---|---|---|---|---|
-| space-blaster | Space Blaster / Uzay Avcısı | vertical shooter, waves, power-ups (reference game, done) | space-shooter | P |
-| asteroid-storm | Asteroid Storm / Göktaşı Fırtınası | Asteroids: rotate/thrust/shoot, screen wrap, rocks split, UFO bonus | space-shooter (meteors, ships, ufo) | P |
-| alien-invaders | Alien Invaders / Uzaylı İstilası | Space Invaders: marching formation, bunkers that erode, mystery UFO, speeds up | space-shooter enemies, alien-ufo | P |
+| space-blaster | Space Blaster / Uzay Avcısı | vertical shooter, waves, power-ups (reference game, done); a themed shmup-cabinet menu with an attract-mode bot flying behind it (1.3) | space-shooter | P |
+| asteroid-storm | Asteroid Storm / Göktaşı Fırtınası | Asteroids: rotate/thrust/shoot, screen wrap, rocks split, UFO bonus; a themed vector-monitor menu with an attract-mode bot flying behind it (1.3) | space-shooter (meteors, ships, ufo) | P |
+| alien-invaders | Alien Invaders / Uzaylı İstilası | Space Invaders: marching formation, bunkers that erode, mystery UFO, speeds up; a themed arcade-cabinet menu with an attract-mode bot playing behind it (1.2) | space-shooter enemies, alien-ufo | P |
 | city-defender | City Defender / Şehir Savunması | Missile Command: tap to detonate interceptors, protect 6 cities, waves | space-shooter lasers/effects + drawn cities | P |
 | lunar-lander | Lunar Lander / Ay İnişi | thrust/rotate, land softly on scored pads, fuel, procedural terrain per level | space-shooter ship/effects | P |
 | ufo-abduction | UFO Abduction / UFO Kaçırma | steer UFO, hold beam to lift animals for points, dodge missiles & jets | alien-ufo, animals | P |
@@ -169,7 +169,7 @@ Columns: slug · EN title / TR title · concept · suggested assets (`public/ass
 ## Batch B — arcade classics
 | slug | title | concept | assets | o |
 |---|---|---|---|---|
-| brick-breaker | Brick Breaker / Tuğla Kırıcı | Breakout with designed levels, multi-hit bricks, power-ups (wide, multiball, slow) | puzzle2 (paddles, balls, tiles) | P |
+| brick-breaker | Brick Breaker / Tuğla Kırıcı | Breakout with designed levels, multi-hit bricks, power-ups (wide, multiball, slow); a themed synthwave-cabinet menu with an attract-mode bot playing a real level behind it (1.2) | puzzle2 (paddles, balls, tiles) | P |
 | neon-pong | Neon Pong / Neon Pong | vertical Pong vs adaptive AI, first to 7, ball speeds up, spin from paddle | puzzle2 paddles/balls | P |
 | retro-snake | Retro Snake / Retro Yılan | grid snake, speed up, bonus fruit timer, walls mode | onebit / micro-roguelike or drawn | P |
 | block-drop | Block Drop / Blok Düşür | Tetris-like: 7 pieces, hold, ghost, levels, line clears | puzzle (element squares) | P |

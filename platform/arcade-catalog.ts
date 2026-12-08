@@ -128,7 +128,7 @@ export const ARCADE_GAMES: SeedGame[] = [
     tags: ['alien', 'invaders', 'retro'],
     orientation: 'portrait',
     input: ['touch', 'keyboard', 'mouse'],
-    version: '1.1.2',
+    version: '1.2.0',
   }),
   arcadeGame({
     slug: 'archery',
@@ -157,7 +157,7 @@ export const ARCADE_GAMES: SeedGame[] = [
     tags: ['asteroid', 'storm', 'retro'],
     orientation: 'portrait',
     input: ['touch', 'keyboard', 'mouse'],
-    version: '1.2.2',
+    version: '1.3.0',
   }),
   arcadeGame({
     slug: 'astro-crew',
@@ -288,7 +288,7 @@ export const ARCADE_GAMES: SeedGame[] = [
     tags: ['brick', 'breaker', 'retro'],
     orientation: 'portrait',
     input: ['touch', 'keyboard', 'mouse'],
-    version: '1.1.1',
+    version: '1.2.0',
     featured: true,
   }),
   arcadeGame({
@@ -1541,7 +1541,7 @@ export const ARCADE_GAMES: SeedGame[] = [
     tags: ['space', 'blaster', 'retro'],
     orientation: 'portrait',
     input: ['touch', 'keyboard', 'mouse'],
-    version: '1.2.1',
+    version: '1.3.0',
     featured: true,
   }),
   arcadeGame({

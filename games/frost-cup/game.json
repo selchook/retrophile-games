@@ -1,0 +1,19 @@
+{
+  "id": "frost-cup",
+  "title": { "tr": "Ayaz Kupası", "en": "Frost Cup" },
+  "description": {
+    "tr": "Karlı bir kış kupasında beş branş: sürat pateni, kayakla atlama, bobsley, büyük slalom ve curling. Üç rakibe karşı madalya topla, kürsüye çık.",
+    "en": "Five events in a snowy winter cup: speed skating, ski jumping, bobsleigh, giant slalom and curling. Win medals against three rivals and climb the podium."
+  },
+  "howTo": {
+    "tr": "Her branşın kendi hilesi var: patende ritimle it, atlamada uçta kalk ve telemarkla in, bobsleyde parlak çizgide kal, slalomda kapılardan geç, curlingde doğru güçte at ve süpür.",
+    "en": "Every event has its own trick: push on the beat when skating, take off at the lip and land a telemark, hold the glowing line in the bob, make every slalom gate, throw curling stones at the right weight and sweep."
+  },
+  "genres": ["sports", "arcade", "action"],
+  "orientation": "adaptive",
+  "controls": ["touch", "keyboard"],
+  "multiplayer": true,
+  "version": "1.0.0",
+  "credits": ["Art & audio: Kenney (CC0) — kenney.nl", "Sound effects and music: Juhani Junkala (CC0) — OpenGameArt"],
+  "platform": { "addedAt": "2026-12-08", "scoring": { "maxScore": 7750, "minDurationMs": 60000 } }
+}

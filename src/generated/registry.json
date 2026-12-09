@@ -1,5 +1,5 @@
 {
-  "count": 110,
+  "count": 114,
   "games": [
     {
       "id": "air-hockey",
@@ -20,13 +20,13 @@
         "arcade",
         "action"
       ],
-      "orientation": "portrait",
+      "orientation": "adaptive",
       "multiplayer": true,
       "controls": [
         "touch",
         "keyboard"
       ],
-      "version": "1.2.0",
+      "version": "1.4.0",
       "credits": [
         "Audio: Kenney (CC0) — kenney.nl; Juhani Junkala (CC0) — opengameart.org",
         "Art: drawn in code"
@@ -48,20 +48,20 @@
         "en": "Shoot the marching alien fleet from behind your bunkers. Catch the mystery UFO — the fewer aliens left, the faster they come!"
       },
       "howTo": {
-        "tr": "Dokunmatik: soldaki çubukla gemiyi kaydır, sağdaki A ile ateş et. Klavye: ok tuşlarıyla gemiyi kaydır, Boşluk ile ateş et.",
-        "en": "Touch: slide with the stick on the left, fire with A on the right. Keyboard: arrow keys move, Space fires."
+        "tr": "Dokunmatik: soldaki çubukla gemiyi kaydır, sağdaki ateş düğmesine bas. Klavye: ok tuşlarıyla gemiyi kaydır, Boşluk ile ateş et.",
+        "en": "Touch: slide with the stick on the left, fire with the button on the right. Keyboard: arrow keys move, Space fires."
       },
       "genres": [
         "arcade",
         "action",
         "retro"
       ],
-      "orientation": "portrait",
+      "orientation": "adaptive",
       "controls": [
         "touch",
         "keyboard"
       ],
-      "version": "1.1.2",
+      "version": "1.3.0",
       "credits": [
         "Art & audio: Kenney (CC0) — kenney.nl",
         "Sound effects: Juhani Junkala (CC0) — opengameart.org"
@@ -94,7 +94,7 @@
         "keyboard",
         "mouse"
       ],
-      "version": "1.1.1",
+      "version": "1.2.0",
       "credits": [
         "Art & audio: Kenney (CC0) — kenney.nl",
         "Audio: Juhani Junkala (CC0) — opengameart.org"
@@ -116,20 +116,20 @@
         "en": "Rotate, thrust and shoot the rocks to pieces. Big rocks split apart and UFOs bring bonus points."
       },
       "howTo": {
-        "tr": "Ok tuşları: dön ve itki ver, Boşluk: ateş, X: hiperuzay. Dokunmatik: joystick ile yönlen, A ateş, B hiperuzay.",
-        "en": "Arrows: rotate and thrust, Space: fire, X: hyperspace. Touch: steer with the joystick, A fires, B hyperspace."
+        "tr": "Ok tuşları: dön ve itki ver, Boşluk: ateş, X: hiperuzay. Dokunmatik: joystick ile yönlen, kırmızı düğme ateş eder, mavi düğme hiperuzaya atlatır.",
+        "en": "Arrows: rotate and thrust, Space: fire, X: hyperspace. Touch: steer with the joystick, the red button fires, the blue one jumps to hyperspace."
       },
       "genres": [
         "arcade",
         "action",
         "retro"
       ],
-      "orientation": "portrait",
+      "orientation": "adaptive",
       "controls": [
         "touch",
         "keyboard"
       ],
-      "version": "1.2.2",
+      "version": "1.4.0",
       "credits": [
         "Art & audio: Kenney (CC0) — kenney.nl"
       ],
@@ -189,12 +189,12 @@
         "arcade",
         "casual"
       ],
-      "orientation": "portrait",
+      "orientation": "adaptive",
       "controls": [
         "touch",
         "keyboard"
       ],
-      "version": "1.0.0",
+      "version": "1.2.0",
       "credits": [
         "Art & audio: Kenney (CC0) — kenney.nl"
       ],
@@ -215,8 +215,8 @@
         "en": "Classic backgammon: roll the dice, race your checkers around the board into your home and bear them off first. Hit blots, build points, win a gammon! In a match to 5 the AI plays sharper after every game you win. Play a friend online too."
       },
       "howTo": {
-        "tr": "Yeşil halkalı taşa, sonra parlayan hedefe dokun; bitince TAMAM'a bas. Klavyede oklar seçer, Boşluk oynar, X geri alır, C sohbet açar.",
-        "en": "Tap a checker with a green ring, then a glowing target; press DONE when finished. Keys: arrows pick, Space plays, X undoes, C opens chat."
+        "tr": "Yeşil halkalı taşa, sonra parlayan hedefe dokun; bitince onay işaretine (TAMAM) bas. Klavyede oklar seçer, Boşluk oynar, X geri alır, C sohbet açar.",
+        "en": "Tap a checker with a green ring, then a glowing target; press the check mark (DONE) when finished. Keys: arrows pick, Space plays, X undoes, C opens chat."
       },
       "genres": [
         "strategy",
@@ -229,7 +229,7 @@
         "mouse"
       ],
       "multiplayer": 2,
-      "version": "1.4.2",
+      "version": "1.5.1",
       "credits": [
         "Art & audio: Kenney (CC0) — kenney.nl",
         "Sound effects: Juhani Junkala (CC0) — opengameart.org"
@@ -258,12 +258,12 @@
         "puzzle",
         "casual"
       ],
-      "orientation": "portrait",
+      "orientation": "adaptive",
       "controls": [
         "touch",
         "keyboard"
       ],
-      "version": "1.1.0",
+      "version": "1.2.0",
       "credits": [
         "Art & audio: Kenney (CC0) — kenney.nl"
       ],
@@ -289,13 +289,13 @@
         "retro",
         "arcade"
       ],
-      "orientation": "portrait",
+      "orientation": "adaptive",
       "controls": [
         "touch",
         "keyboard",
         "gamepad"
       ],
-      "version": "1.1.2",
+      "version": "1.3.0",
       "credits": [
         "Art & audio: Kenney (CC0) — kenney.nl"
       ],
@@ -324,12 +324,12 @@
         "action",
         "strategy"
       ],
-      "orientation": "portrait",
+      "orientation": "adaptive",
       "controls": [
         "touch",
         "keyboard"
       ],
-      "version": "1.0.1",
+      "version": "1.2.0",
       "credits": [
         "Art & audio: Kenney (CC0) — kenney.nl",
         "Audio: Juhani Junkala (CC0) — opengameart.org"
@@ -415,13 +415,13 @@
         "retro",
         "casual"
       ],
-      "orientation": "portrait",
+      "orientation": "adaptive",
       "controls": [
         "touch",
         "keyboard",
         "mouse"
       ],
-      "version": "1.1.1",
+      "version": "1.3.0",
       "credits": [
         "Art & audio: Kenney (CC0) — kenney.nl"
       ],
@@ -450,12 +450,12 @@
         "casual",
         "arcade"
       ],
-      "orientation": "portrait",
+      "orientation": "adaptive",
       "controls": [
         "touch",
         "keyboard"
       ],
-      "version": "1.0.0",
+      "version": "1.2.0",
       "credits": [
         "Art & audio: Kenney (CC0) — kenney.nl"
       ],
@@ -481,12 +481,12 @@
         "retro",
         "action"
       ],
-      "orientation": "portrait",
+      "orientation": "adaptive",
       "controls": [
         "touch",
         "keyboard"
       ],
-      "version": "1.1.1",
+      "version": "1.3.0",
       "credits": [
         "Sound effects and music: Juhani Junkala (CC0) — opengameart.org"
       ],
@@ -515,12 +515,12 @@
         "casual",
         "retro"
       ],
-      "orientation": "portrait",
+      "orientation": "adaptive",
       "controls": [
         "touch",
         "keyboard"
       ],
-      "version": "1.0.2",
+      "version": "1.2.0",
       "credits": [
         "Art & audio: Kenney (CC0) — kenney.nl"
       ],
@@ -549,13 +549,13 @@
         "action",
         "retro"
       ],
-      "orientation": "portrait",
+      "orientation": "adaptive",
       "controls": [
         "touch",
         "keyboard",
         "mouse"
       ],
-      "version": "1.1.1",
+      "version": "1.3.0",
       "credits": [
         "Art: Kenney (CC0) — kenney.nl",
         "Sound effects and music: Juhani Junkala (CC0) — opengameart.org"
@@ -616,12 +616,12 @@
         "arcade",
         "casual"
       ],
-      "orientation": "portrait",
+      "orientation": "adaptive",
       "controls": [
         "touch",
         "keyboard"
       ],
-      "version": "1.0.2",
+      "version": "1.2.0",
       "credits": [
         "Art & audio: Kenney (CC0) — kenney.nl"
       ],
@@ -649,12 +649,12 @@
         "arcade",
         "casual"
       ],
-      "orientation": "portrait",
+      "orientation": "adaptive",
       "controls": [
         "touch",
         "keyboard"
       ],
-      "version": "1.0.0",
+      "version": "1.2.0",
       "credits": [
         "Audio: Juhani Junkala (CC0) — opengameart.org",
         "Audio: Kenney (CC0) — kenney.nl"
@@ -683,12 +683,12 @@
         "arcade",
         "casual"
       ],
-      "orientation": "portrait",
+      "orientation": "adaptive",
       "controls": [
         "touch",
         "keyboard"
       ],
-      "version": "1.1.0",
+      "version": "1.3.0",
       "credits": [
         "Audio: Kenney (CC0) — kenney.nl"
       ],
@@ -716,12 +716,12 @@
         "arcade",
         "action"
       ],
-      "orientation": "portrait",
+      "orientation": "adaptive",
       "controls": [
         "touch",
         "keyboard"
       ],
-      "version": "1.0.0",
+      "version": "1.2.0",
       "credits": [
         "Audio: Juhani Junkala (CC0) — opengameart.org",
         "Audio: Kenney (CC0) — kenney.nl"
@@ -750,12 +750,12 @@
         "arcade",
         "casual"
       ],
-      "orientation": "portrait",
+      "orientation": "adaptive",
       "controls": [
         "touch",
         "keyboard"
       ],
-      "version": "1.0.1",
+      "version": "1.2.0",
       "credits": [
         "Audio: Juhani Junkala (CC0) — opengameart.org",
         "Audio: Kenney (CC0) — kenney.nl"
@@ -785,13 +785,13 @@
         "puzzle",
         "casual"
       ],
-      "orientation": "portrait",
+      "orientation": "adaptive",
       "controls": [
         "touch",
         "keyboard"
       ],
       "multiplayer": true,
-      "version": "1.1.2",
+      "version": "1.2.0",
       "credits": [
         "Art & audio: Kenney (CC0) — kenney.nl"
       ],
@@ -935,14 +935,14 @@
         "strategy",
         "casual"
       ],
-      "orientation": "portrait",
+      "orientation": "adaptive",
       "controls": [
         "touch",
         "keyboard",
         "mouse"
       ],
       "multiplayer": true,
-      "version": "1.1.3",
+      "version": "1.2.0",
       "credits": [
         "Art: Kenney (CC0) — kenney.nl",
         "Sound effects: Juhani Junkala (CC0) — opengameart.org"
@@ -1014,7 +1014,7 @@
         "touch",
         "keyboard"
       ],
-      "version": "1.0.1",
+      "version": "1.1.0",
       "credits": [
         "Art & audio: Kenney (CC0) — kenney.nl"
       ],
@@ -1023,6 +1023,86 @@
       },
       "engine": "phaser",
       "thumb": "thumbs/fish-frenzy.png"
+    },
+    {
+      "id": "foosball",
+      "title": {
+        "tr": "Langırt",
+        "en": "Foosball"
+      },
+      "description": {
+        "tr": "Üç boyutlu, neşeli bir langırt masası! Kaleci, defans, orta saha ve forvet çubuklarını kaydır, çubuğu döndürüp vur: ne kadar geri çekersen şut o kadar sert. Her golünde güçlenen rakibe karşı 5 golü ilk atan kazanır; çevrimiçi bir arkadaşınla da oynayabilirsin.",
+        "en": "A cheerful 3D foosball table! Slide your keeper, defence, midfield and attack rods and spin them to kick: wind up longer for a harder shot. First to 5 goals wins against a CPU that grows stronger with every goal you score, and you can play a friend online too."
+      },
+      "howTo": {
+        "tr": "Sürükleyerek çubukları kaydır (TV kamerasında yukarı-aşağı), masaya dokunarak vur, top düğmesini basılı tutup bırakarak sert şut çek. Kamera düğmesi görüntüyü değiştirir. Klavye: oklar kameraya göre kaydırır ve çubuk değiştirir, Boşluk vurur, C kamerayı değiştirir.",
+        "en": "Drag to slide your rods (up and down in the TV view), tap the table to kick, hold and release the ball button for a power shot. The camera button switches the view. Keys: the arrows slide and switch rods to match the camera, Space kicks, C switches the camera."
+      },
+      "genres": [
+        "sports",
+        "arcade",
+        "casual"
+      ],
+      "orientation": "adaptive",
+      "multiplayer": true,
+      "controls": [
+        "touch",
+        "keyboard"
+      ],
+      "version": "1.0.2",
+      "credits": [
+        "Table, players and ball: built in code for the game",
+        "Sound effects: Kenney Impact and Interface Sounds (CC0) — kenney.nl; Juhani Junkala (CC0) — opengameart.org; crowd cheer, applause and the ball's roll synthesised in code"
+      ],
+      "platform": {
+        "addedAt": "2026-12-07",
+        "scoring": {
+          "maxScore": 3000,
+          "minDurationMs": 30000
+        }
+      },
+      "engine": "phaser",
+      "thumb": "thumbs/foosball.png"
+    },
+    {
+      "id": "frost-cup",
+      "title": {
+        "tr": "Ayaz Kupası",
+        "en": "Frost Cup"
+      },
+      "description": {
+        "tr": "Karlı bir kış kupasında beş branş: sürat pateni, kayakla atlama, bobsley, büyük slalom ve curling. Üç rakibe karşı madalya topla, kürsüye çık.",
+        "en": "Five events in a snowy winter cup: speed skating, ski jumping, bobsleigh, giant slalom and curling. Win medals against three rivals and climb the podium."
+      },
+      "howTo": {
+        "tr": "Her branşın kendi hilesi var: patende ritimle it, atlamada uçta kalk ve telemarkla in, bobsleyde parlak çizgide kal, slalomda kapılardan geç, curlingde doğru güçte at ve süpür.",
+        "en": "Every event has its own trick: push on the beat when skating, take off at the lip and land a telemark, hold the glowing line in the bob, make every slalom gate, throw curling stones at the right weight and sweep."
+      },
+      "genres": [
+        "sports",
+        "arcade",
+        "action"
+      ],
+      "orientation": "adaptive",
+      "controls": [
+        "touch",
+        "keyboard"
+      ],
+      "multiplayer": true,
+      "version": "1.0.0",
+      "credits": [
+        "Art & audio: Kenney (CC0) — kenney.nl",
+        "Sound effects and music: Juhani Junkala (CC0) — OpenGameArt"
+      ],
+      "platform": {
+        "addedAt": "2026-12-08",
+        "scoring": {
+          "maxScore": 7750,
+          "minDurationMs": 60000
+        }
+      },
+      "engine": "phaser",
+      "thumb": "thumbs/frost-cup.png"
     },
     {
       "id": "fruit-slash",
@@ -1043,13 +1123,13 @@
         "action",
         "casual"
       ],
-      "orientation": "portrait",
+      "orientation": "adaptive",
       "controls": [
         "touch",
         "keyboard",
         "mouse"
       ],
-      "version": "1.0.1",
+      "version": "1.2.0",
       "credits": [
         "Art & audio: Kenney (CC0) — kenney.nl",
         "Audio: Juhani Junkala (CC0) — opengameart.org"
@@ -1078,13 +1158,13 @@
         "puzzle",
         "casual"
       ],
-      "orientation": "portrait",
+      "orientation": "adaptive",
       "controls": [
         "touch",
         "keyboard",
         "mouse"
       ],
-      "version": "1.4.4",
+      "version": "1.5.0",
       "credits": [
         "Art & audio: Kenney (CC0) — kenney.nl"
       ],
@@ -1154,14 +1234,14 @@
         "puzzle",
         "casual"
       ],
-      "orientation": "portrait",
+      "orientation": "adaptive",
       "controls": [
         "touch",
         "keyboard",
         "mouse"
       ],
       "multiplayer": true,
-      "version": "1.1.0",
+      "version": "1.2.0",
       "credits": [
         "Audio: Kenney (CC0) — kenney.nl",
         "Sound effects: Juhani Junkala (CC0) — opengameart.org"
@@ -1190,14 +1270,14 @@
         "strategy",
         "puzzle"
       ],
-      "orientation": "portrait",
+      "orientation": "adaptive",
       "controls": [
         "touch",
         "keyboard",
         "mouse"
       ],
       "multiplayer": true,
-      "version": "1.1.0",
+      "version": "1.2.0",
       "credits": [
         "Audio: Kenney (CC0) — kenney.nl",
         "Sound effects: Juhani Junkala (CC0) — opengameart.org"
@@ -1227,13 +1307,13 @@
         "casual",
         "strategy"
       ],
-      "orientation": "portrait",
+      "orientation": "adaptive",
       "controls": [
         "touch",
         "keyboard",
         "mouse"
       ],
-      "version": "1.0.1",
+      "version": "1.1.0",
       "credits": [
         "Art and sound effects: Kenney (CC0) — kenney.nl",
         "Sound effects and music: Juhani Junkala (CC0) — opengameart.org"
@@ -1303,14 +1383,15 @@
         "arcade",
         "casual"
       ],
-      "orientation": "portrait",
+      "orientation": "adaptive",
       "controls": [
         "touch",
         "keyboard"
       ],
-      "version": "1.2.3",
+      "version": "1.4.0",
       "credits": [
-        "Art: drawn in code; audio: Kenney (CC0) — kenney.nl",
+        "Art: drawn in code; the basketball is the project owner's own model",
+        "Audio: Kenney (CC0) — kenney.nl",
         "Sound effects: Juhani Junkala (CC0) — opengameart.org"
       ],
       "engine": "phaser",
@@ -1339,7 +1420,7 @@
         "touch",
         "keyboard"
       ],
-      "version": "1.0.1",
+      "version": "1.1.0",
       "credits": [
         "Art & audio: Kenney (CC0) — kenney.nl",
         "Audio: Juhani Junkala (CC0) — opengameart.org"
@@ -1456,13 +1537,13 @@
         "puzzle",
         "casual"
       ],
-      "orientation": "portrait",
+      "orientation": "adaptive",
       "controls": [
         "touch",
         "keyboard",
         "mouse"
       ],
-      "version": "1.0.0",
+      "version": "1.1.0",
       "credits": [
         "Sound effects: Juhani Junkala (CC0) — opengameart.org",
         "Word lists written for Ayvago"
@@ -1492,13 +1573,13 @@
         "puzzle",
         "arcade"
       ],
-      "orientation": "portrait",
+      "orientation": "adaptive",
       "controls": [
         "touch",
         "keyboard",
         "mouse"
       ],
-      "version": "1.0.0",
+      "version": "1.1.0",
       "credits": [
         "Sound effects: Juhani Junkala (CC0) — opengameart.org",
         "Word lists written for Ayvago"
@@ -1528,13 +1609,13 @@
         "action",
         "retro"
       ],
-      "orientation": "portrait",
+      "orientation": "adaptive",
       "controls": [
         "touch",
         "keyboard"
       ],
       "multiplayer": true,
-      "version": "1.1.1",
+      "version": "1.3.0",
       "credits": [
         "Art: Kenney (CC0) — kenney.nl",
         "Sound effects: Juhani Junkala (CC0) — opengameart.org"
@@ -1563,12 +1644,12 @@
         "puzzle",
         "retro"
       ],
-      "orientation": "portrait",
+      "orientation": "adaptive",
       "controls": [
         "touch",
         "keyboard"
       ],
-      "version": "1.0.1",
+      "version": "1.1.0",
       "credits": [
         "Sound effects: Juhani Junkala (CC0) — opengameart.org"
       ],
@@ -1636,20 +1717,20 @@
         "en": "Steer the module with thrust and rotation and land softly on a marked pad before your fuel runs out. Narrow pads, big points!"
       },
       "howTo": {
-        "tr": "Sol/Sağ: dön, Yukarı ya da Boşluk: itki. Dokunmatik: soldaki joystick ile dön, sağdaki A düğmesiyle itki ver. Yavaş ve dik in!",
-        "en": "Left/Right: rotate, Up or Space: thrust. Touch: rotate with the joystick on the left, thrust with the A button on the right. Land slow and upright!"
+        "tr": "Sol/Sağ: dön, Yukarı ya da Boşluk: itki. Dokunmatik: soldaki joystick ile dön, sağdaki şimşekli motor düğmesiyle itki ver. Yavaş ve dik in!",
+        "en": "Left/Right: rotate, Up or Space: thrust. Touch: rotate with the joystick on the left, thrust with the lightning-bolt engine button on the right. Land slow and upright!"
       },
       "genres": [
         "arcade",
         "casual",
         "retro"
       ],
-      "orientation": "portrait",
+      "orientation": "adaptive",
       "controls": [
         "touch",
         "keyboard"
       ],
-      "version": "1.0.3",
+      "version": "1.2.0",
       "credits": [
         "Art & audio: Kenney (CC0) — kenney.nl"
       ],
@@ -1675,14 +1756,14 @@
         "puzzle",
         "casual"
       ],
-      "orientation": "portrait",
+      "orientation": "adaptive",
       "controls": [
         "touch",
         "keyboard",
         "mouse"
       ],
       "multiplayer": true,
-      "version": "1.1.0",
+      "version": "1.2.0",
       "credits": [
         "Audio: Kenney (CC0) — kenney.nl",
         "Sound effects: Juhani Junkala (CC0) — opengameart.org"
@@ -1735,26 +1816,27 @@
         "en": "Maze Muncher"
       },
       "description": {
-        "tr": "Labirentteki tüm yemleri ye, dört farklı hayaletten kaç. Güç hapını yut ve avcı sen ol! Her bölümde hayaletler hızlanır.",
-        "en": "Eat every dot in the maze and escape four ghosts with different minds. Swallow a power pellet and turn the hunt around! Ghosts get faster every level."
+        "tr": "Küçük kazıcı robotla madendeki bütün cevher kristallerini topla, her biri başka türlü avlanan dört mağara yaratığından kaç. Bir ışık kristali parlat: yaratıklar korkudan taşa dönüp kaçsın! Her seviyede daha da hızlanırlar.",
+        "en": "Steer a little digger robot through a mine, collect every ore crystal and dodge four cave creatures that each hunt their own way. Flare a glow crystal and they curl up into stone and flee! They get faster every level."
       },
       "howTo": {
-        "tr": "Ekranda bir yere bas ve sürükle: çıkan kumanda kolu yön verir. Klavyede ok tuşları ya da WASD. Büyük hap hayaletleri yenebilir yapar.",
-        "en": "Touch and drag anywhere for a stick that steers, or use the arrow keys/WASD. Big pellets make the ghosts edible."
+        "tr": "Ekranda bir yere bas ve sürükle: çıkan kumanda kolu yön verir. Klavyede ok tuşları ya da WASD. Işık kristali yaratıkları taşa çevirir: o an onlara çarpıp sersemlet.",
+        "en": "Touch and drag anywhere for a stick that steers, or use the arrow keys/WASD. A glow crystal turns the creatures to stone: bump them to stun them."
       },
       "genres": [
         "arcade",
         "retro",
         "action"
       ],
-      "orientation": "portrait",
+      "orientation": "adaptive",
       "controls": [
         "touch",
         "keyboard"
       ],
-      "version": "1.0.0",
+      "version": "1.3.0",
       "credits": [
-        "Art & audio: Kenney (CC0) — kenney.nl"
+        "Sound effects: Juhani Junkala (CC0) — opengameart.org",
+        "Jingle: Kenney (CC0) — kenney.nl"
       ],
       "platform": {
         "addedAt": "2026-10-28"
@@ -1781,14 +1863,14 @@
         "puzzle",
         "card"
       ],
-      "orientation": "portrait",
+      "orientation": "adaptive",
       "controls": [
         "touch",
         "keyboard",
         "mouse"
       ],
       "multiplayer": true,
-      "version": "1.0.1",
+      "version": "1.1.0",
       "credits": [
         "Art & audio: Kenney (CC0) — kenney.nl"
       ],
@@ -1816,12 +1898,12 @@
         "puzzle",
         "casual"
       ],
-      "orientation": "portrait",
+      "orientation": "adaptive",
       "controls": [
         "touch",
         "keyboard"
       ],
-      "version": "1.0.0",
+      "version": "1.1.0",
       "credits": [
         "Audio: Kenney (CC0) — kenney.nl"
       ],
@@ -1839,21 +1921,21 @@
         "en": "Read the numbers, find the mines, open every safe square and clear the field before the clock runs out. Each field hides more mines than the last."
       },
       "howTo": {
-        "tr": "Dokun: kareyi aç. Basılı tut ya da BAYRAK modunu seç: bayrak koy. Klavye: oklar, Boşluk aç, X bayrak. Mayın 15 sn götürür!",
-        "en": "Tap: open a square. Long-press or switch to FLAG mode: place a flag. Keyboard: arrows, Space opens, X flags. A mine costs 15 s!"
+        "tr": "Dokun: kareyi aç. Bayrak koymak için basılı tut ya da düğmeyi bayrağa çevir. Mayına basmak 15 saniye götürür!",
+        "en": "Tap: open a square. Long-press, or switch the button to the flag, to place a flag. Hitting a mine costs 15 seconds!"
       },
       "genres": [
         "puzzle",
         "retro",
         "strategy"
       ],
-      "orientation": "portrait",
+      "orientation": "adaptive",
       "controls": [
         "touch",
         "keyboard",
         "mouse"
       ],
-      "version": "1.0.1",
+      "version": "1.1.0",
       "credits": [
         "Art & audio: Kenney (CC0) — kenney.nl"
       ],
@@ -1991,14 +2073,14 @@
         "sports",
         "retro"
       ],
-      "orientation": "portrait",
+      "orientation": "adaptive",
       "multiplayer": true,
       "controls": [
         "touch",
         "keyboard",
         "mouse"
       ],
-      "version": "1.1.0",
+      "version": "1.3.0",
       "credits": [
         "Art & audio: Kenney (CC0) — kenney.nl"
       ],
@@ -2058,14 +2140,14 @@
         "strategy",
         "puzzle"
       ],
-      "orientation": "portrait",
+      "orientation": "adaptive",
       "controls": [
         "touch",
         "keyboard",
         "mouse"
       ],
       "multiplayer": true,
-      "version": "1.1.1",
+      "version": "1.2.0",
       "credits": [
         "Audio: Kenney (CC0) — kenney.nl",
         "Sound effects: Juhani Junkala (CC0) — opengameart.org"
@@ -2087,20 +2169,20 @@
         "en": "Crack the row and column clues, fill the right squares and reveal a hidden pixel picture. 12 puzzles from 5x5 to 10x10, beat the clock!"
       },
       "howTo": {
-        "tr": "Sayılar her satırdaki dolu kare gruplarını gösterir. Dokun ya da sürükleyerek boya, İŞARET modunda X koy. Klavye: oklar, Boşluk boya, X işaretle, M mod değiştir.",
-        "en": "Numbers give the runs of filled squares in each line. Tap or drag to fill, use MARK mode to place X. Keys: arrows, Space fills, X marks, M switches mode."
+        "tr": "Sayılar her satırdaki dolu kare gruplarını gösterir. Dokun ya da sürükleyerek boya; çarpı düğmesiyle işaret moduna geçip X koy. Klavye: oklar, Boşluk boya, X işaretle, M mod değiştir.",
+        "en": "Numbers give the runs of filled squares in each line. Tap or drag to fill; the cross button switches to mark mode to place X. Keys: arrows, Space fills, X marks, M switches mode."
       },
       "genres": [
         "puzzle",
         "casual"
       ],
-      "orientation": "portrait",
+      "orientation": "adaptive",
       "controls": [
         "touch",
         "keyboard",
         "mouse"
       ],
-      "version": "1.0.1",
+      "version": "1.1.0",
       "credits": [
         "Audio: Kenney (CC0) — kenney.nl"
       ],
@@ -2121,8 +2203,8 @@
         "en": "Classic Turkish Okey: find the okey from the indicator, arrange your tiles into runs and sets, then throw your last tile to finish. Play three bots on your own, or up to four people at an online table where bots take the empty seats."
       },
       "howTo": {
-        "tr": "Taş çek, sonra bir taş at. 14 taşın seri ve perlere ya da 7 çifte dizilince BİTİR. Okey her taşın yerine geçer; boştaki okeyi atarak bitirirsen puan ×2. Klavye: 1 çek, Boşluk at, F bitir.",
-        "en": "Draw a tile, then throw one. When your 14 tiles form runs and sets, or seven pairs, press FINISH. The okey is wild; finish by throwing a spare okey for double points. Keys: 1 draws, Space throws, F finishes."
+        "tr": "Taş çek, sonra bir taş at. 14 taşın seri ve perlere ya da 7 çifte dizilince BİTİR. Okey her taşın yerine geçer; boştaki okeyi atarak bitirirsen puan ×2. Taşları sürükleyerek istakanı düzenle.",
+        "en": "Draw a tile, then throw one. When your 14 tiles form runs and sets, or seven pairs, press FINISH. The okey is wild; finish by throwing a spare okey for double points. Drag tiles to arrange your rack."
       },
       "genres": [
         "card",
@@ -2136,7 +2218,7 @@
         "mouse"
       ],
       "multiplayer": 4,
-      "version": "1.5.1",
+      "version": "1.6.0",
       "credits": [
         "Art: painted in code. Audio: Kenney (CC0) — kenney.nl",
         "Sound effects: Juhani Junkala (CC0) — opengameart.org"
@@ -2166,12 +2248,12 @@
         "arcade",
         "casual"
       ],
-      "orientation": "portrait",
+      "orientation": "adaptive",
       "controls": [
         "touch",
         "keyboard"
       ],
-      "version": "1.0.2",
+      "version": "1.2.0",
       "credits": [
         "Art: Kenney (CC0) — kenney.nl",
         "Audio: Juhani Junkala (CC0) — opengameart.org"
@@ -2200,12 +2282,12 @@
         "puzzle",
         "casual"
       ],
-      "orientation": "portrait",
+      "orientation": "adaptive",
       "controls": [
         "touch",
         "keyboard"
       ],
-      "version": "1.0.0",
+      "version": "1.1.1",
       "credits": [
         "Audio: Juhani Junkala (CC0) — opengameart.org",
         "Icons: Kenney (CC0) — kenney.nl"
@@ -2235,13 +2317,13 @@
         "arcade",
         "casual"
       ],
-      "orientation": "portrait",
+      "orientation": "adaptive",
       "controls": [
         "touch",
         "keyboard"
       ],
       "multiplayer": true,
-      "version": "1.2.1",
+      "version": "1.4.0",
       "credits": [
         "Characters & audio: Kenney (CC0) — kenney.nl",
         "Sound effects: Juhani Junkala (CC0) — opengameart.org"
@@ -2260,20 +2342,20 @@
         "en": "Five different tables: Neon Nights, Deep Blue, Jungle Ruins, Fire Forge and Star Gate. Each has its own ramps, holes, targets and tricks: a whirlpool, a cannon, a wormhole, a black hole. Reach a table's target score to open the next one, and start from any table you have opened. Finish the missions for a jackpot; nudge too hard and it's TILT!"
       },
       "howTo": {
-        "tr": "Ekranın sol ve sağ yarısına dokun ya da ← → (Z ve /) ile paletleri kullan; her tuş kendi tarafındaki üst paletleri de çalıştırır. FIRLAT düğmesini ya da Boşluk'u basılı tutup bırak. SALLA ya da ↑ masayı sarsar; arka arkaya üç sarsıntı TILT yapar. Alttaki panel masanın hedefini ve görevlerini, yanıp sönen oklar görevlerin atışlarını gösterir.",
-        "en": "Tap the left and right halves of the screen or use ← → (Z and /) for the flippers; each also works the upper flippers on its side. Hold and release LAUNCH or Space. NUDGE or ↑ shakes the table; three nudges in a row TILT the machine. The bottom panel shows the table's target and missions, and blinking arrows point at the shots they need."
+        "tr": "Ekranın sol ve sağ yarısına dokun ya da ← → (Z ve /) ile paletleri kullan; her tuş kendi tarafındaki üst paletleri de çalıştırır. FIRLAT düğmesini ya da Boşluk'u basılı tutup bırak. SALLA ya da ↑ masayı sarsar; arka arkaya üç sarsıntı TILT yapar. Hedef paneli masanın hedefini ve görevlerini, yanıp sönen oklar görevlerin atışlarını gösterir.",
+        "en": "Tap the left and right halves of the screen or use ← → (Z and /) for the flippers; each also works the upper flippers on its side. Hold and release LAUNCH or Space. NUDGE or ↑ shakes the table; three nudges in a row TILT the machine. The target panel shows the table's target and missions, and blinking arrows point at the shots they need."
       },
       "genres": [
         "arcade",
         "retro",
         "action"
       ],
-      "orientation": "portrait",
+      "orientation": "adaptive",
       "controls": [
         "touch",
         "keyboard"
       ],
-      "version": "1.3.3",
+      "version": "1.5.0",
       "credits": [
         "Sounds: Juhani Junkala (CC0) — opengameart.org"
       ],
@@ -2302,13 +2384,13 @@
         "casual",
         "strategy"
       ],
-      "orientation": "portrait",
+      "orientation": "adaptive",
       "controls": [
         "touch",
         "keyboard",
         "mouse"
       ],
-      "version": "1.0.1",
+      "version": "1.1.0",
       "credits": [
         "Art & audio: Kenney (CC0) — kenney.nl"
       ],
@@ -2376,7 +2458,7 @@
         "touch",
         "keyboard"
       ],
-      "version": "1.1.1",
+      "version": "1.2.0",
       "credits": [
         "Art & audio: Kenney (CC0) — kenney.nl"
       ],
@@ -2397,8 +2479,8 @@
         "en": "Hop through ten handmade levels: collect the gems, dodge slimes, snails, bees and saws, then reach the flag. Stomp enemies from above!"
       },
       "howTo": {
-        "tr": "Joystick ile koş, A ile zıpla; klavyede ok tuşları/WASD ve Boşluk. Önce tüm mücevherleri topla, sonra bayrağa dokun.",
-        "en": "Run with the joystick and jump with A, or use the arrow keys/WASD and Space. Collect every gem first, then touch the flag."
+        "tr": "Joystick ile koş, sağdaki yukarı ok düğmesiyle zıpla; klavyede ok tuşları/WASD ve Boşluk. Önce tüm mücevherleri topla, sonra bayrağa dokun.",
+        "en": "Run with the joystick and jump with the up-arrow button on the right, or use the arrow keys/WASD and Space. Collect every gem first, then touch the flag."
       },
       "genres": [
         "action",
@@ -2410,7 +2492,7 @@
         "touch",
         "keyboard"
       ],
-      "version": "1.0.0",
+      "version": "1.1.1",
       "credits": [
         "Art & audio: Kenney (CC0) — kenney.nl"
       ],
@@ -2438,12 +2520,12 @@
         "casual",
         "arcade"
       ],
-      "orientation": "portrait",
+      "orientation": "adaptive",
       "controls": [
         "touch",
         "keyboard"
       ],
-      "version": "1.1.0",
+      "version": "1.3.0",
       "credits": [
         "Art: Kenney (CC0) — kenney.nl",
         "Sound effects: Juhani Junkala (CC0) — opengameart.org"
@@ -2571,12 +2653,12 @@
         "retro",
         "casual"
       ],
-      "orientation": "portrait",
+      "orientation": "adaptive",
       "controls": [
         "touch",
         "keyboard"
       ],
-      "version": "1.0.1",
+      "version": "1.1.0",
       "credits": [
         "Art & audio: Kenney (CC0) — kenney.nl"
       ],
@@ -2601,13 +2683,13 @@
         "strategy",
         "puzzle"
       ],
-      "orientation": "portrait",
+      "orientation": "adaptive",
       "controls": [
         "touch",
         "keyboard"
       ],
       "multiplayer": true,
-      "version": "1.1.3",
+      "version": "1.2.0",
       "credits": [
         "Art & audio: Kenney (CC0) — kenney.nl"
       ],
@@ -2633,12 +2715,12 @@
         "retro",
         "casual"
       ],
-      "orientation": "portrait",
+      "orientation": "adaptive",
       "controls": [
         "touch",
         "keyboard"
       ],
-      "version": "1.0.0",
+      "version": "1.2.0",
       "credits": [
         "Art & audio: Kenney (CC0) — kenney.nl"
       ],
@@ -2705,7 +2787,7 @@
         "touch",
         "keyboard"
       ],
-      "version": "1.0.1",
+      "version": "1.1.0",
       "credits": [
         "Art: Kenney (CC0) — kenney.nl",
         "Sounds: Juhani Junkala (CC0) — opengameart.org"
@@ -2735,14 +2817,14 @@
         "casual",
         "puzzle"
       ],
-      "orientation": "portrait",
+      "orientation": "adaptive",
       "controls": [
         "touch",
         "keyboard",
         "mouse"
       ],
       "multiplayer": true,
-      "version": "1.1.0",
+      "version": "1.2.0",
       "credits": [
         "Art: Kenney (CC0) — kenney.nl",
         "Sound effects: Juhani Junkala (CC0) — opengameart.org"
@@ -2772,13 +2854,13 @@
         "puzzle",
         "casual"
       ],
-      "orientation": "portrait",
+      "orientation": "adaptive",
       "controls": [
         "touch",
         "keyboard",
         "mouse"
       ],
-      "version": "1.0.0",
+      "version": "1.1.0",
       "credits": [
         "Sound effects: Juhani Junkala (CC0) — opengameart.org",
         "Word lists written for Ayvago"
@@ -2814,7 +2896,7 @@
         "keyboard",
         "mouse"
       ],
-      "version": "1.0.1",
+      "version": "1.1.0",
       "credits": [
         "Art & audio: Kenney (CC0) — kenney.nl"
       ],
@@ -2843,12 +2925,12 @@
         "puzzle",
         "retro"
       ],
-      "orientation": "portrait",
+      "orientation": "adaptive",
       "controls": [
         "touch",
         "keyboard"
       ],
-      "version": "1.0.1",
+      "version": "1.1.0",
       "credits": [
         "Audio: Kenney (CC0) — kenney.nl"
       ],
@@ -2910,12 +2992,12 @@
         "arcade",
         "casual"
       ],
-      "orientation": "portrait",
+      "orientation": "adaptive",
       "controls": [
         "touch",
         "keyboard"
       ],
-      "version": "1.0.0",
+      "version": "1.2.0",
       "credits": [
         "Art & audio: Kenney (CC0) — kenney.nl"
       ],
@@ -2976,13 +3058,13 @@
         "casual",
         "retro"
       ],
-      "orientation": "portrait",
+      "orientation": "adaptive",
       "controls": [
         "touch",
         "keyboard",
         "mouse"
       ],
-      "version": "1.0.1",
+      "version": "1.1.0",
       "credits": [
         "Audio: Kenney (CC0) — kenney.nl"
       ],
@@ -3080,12 +3162,12 @@
         "retro",
         "strategy"
       ],
-      "orientation": "portrait",
+      "orientation": "adaptive",
       "controls": [
         "touch",
         "keyboard"
       ],
-      "version": "1.0.1",
+      "version": "1.1.1",
       "credits": [
         "Art & audio: Kenney (CC0) — kenney.nl"
       ],
@@ -3111,13 +3193,13 @@
         "puzzle",
         "casual"
       ],
-      "orientation": "portrait",
+      "orientation": "adaptive",
       "controls": [
         "touch",
         "keyboard",
         "mouse"
       ],
-      "version": "1.1.1",
+      "version": "1.2.1",
       "credits": [
         "Audio: Kenney (CC0) — kenney.nl",
         "Sound effects: Juhani Junkala (CC0) — opengameart.org"
@@ -3144,12 +3226,12 @@
         "action",
         "retro"
       ],
-      "orientation": "portrait",
+      "orientation": "adaptive",
       "controls": [
         "touch",
         "keyboard"
       ],
-      "version": "1.2.1",
+      "version": "1.4.0",
       "credits": [
         "Art & audio: Kenney (CC0) — kenney.nl"
       ],
@@ -3177,12 +3259,12 @@
         "casual",
         "arcade"
       ],
-      "orientation": "portrait",
+      "orientation": "adaptive",
       "controls": [
         "touch",
         "keyboard"
       ],
-      "version": "1.0.1",
+      "version": "1.2.0",
       "credits": [
         "Audio: Kenney (CC0) — kenney.nl"
       ],
@@ -3279,19 +3361,19 @@
         "en": "Freshly generated sudokus with one solution each: climb from easy to expert, take notes, use hints and race the clock."
       },
       "howTo": {
-        "tr": "Hücreye dokun, alttaki tuştan rakam seç; NOT ile kalem notu al. Klavye: oklar, 1-9, N not, H ipucu, Sil.",
-        "en": "Tap a cell, then a digit on the pad; NOTES toggles pencil marks. Keyboard: arrows, 1-9, N notes, H hint, Delete."
+        "tr": "Hücreye dokun, tuş takımından rakam seç. Kalem not modunu açar, silgi notları siler, ampul ipucu verir. Klavye: oklar, 1-9, N not, H ipucu, Sil.",
+        "en": "Tap a cell, then a digit on the pad. The pencil turns notes on, the eraser clears them, the bulb gives a hint. Keyboard: arrows, 1-9, N notes, H hint, Delete."
       },
       "genres": [
         "puzzle",
         "casual"
       ],
-      "orientation": "portrait",
+      "orientation": "adaptive",
       "controls": [
         "touch",
         "keyboard"
       ],
-      "version": "1.0.1",
+      "version": "1.1.0",
       "credits": [
         "Audio: Juhani Junkala (CC0) — opengameart.org",
         "UI sounds: Kenney (CC0) — kenney.nl"
@@ -3321,13 +3403,13 @@
         "action",
         "arcade"
       ],
-      "orientation": "portrait",
+      "orientation": "adaptive",
       "controls": [
         "touch",
         "keyboard"
       ],
       "multiplayer": true,
-      "version": "1.1.0",
+      "version": "1.3.0",
       "credits": [
         "Audio: Kenney (CC0) — kenney.nl",
         "Sound effects: Juhani Junkala (CC0) — opengameart.org"
@@ -3384,8 +3466,8 @@
         "en": "Destroy waves of enemy tanks, blow up crates and grab power-ups in a top-down arena."
       },
       "howTo": {
-        "tr": "Joystick ya da ok/WASD ile sür. A, Boşluk ya da dokunma/tıklama ile ateş et; namlu en yakın düşmana kilitlenir.",
-        "en": "Drive with the joystick or arrows/WASD. Fire with A, Space or a tap/click; the turret locks onto the nearest enemy."
+        "tr": "Joystick ya da ok/WASD ile sür. Nişangâh düğmesi, Boşluk ya da dokunma/tıklama ile ateş et; namlu en yakın düşmana kilitlenir.",
+        "en": "Drive with the joystick or arrows/WASD. Fire with the crosshair button, Space or a tap/click; the turret locks onto the nearest enemy."
       },
       "genres": [
         "action",
@@ -3398,7 +3480,7 @@
         "keyboard",
         "mouse"
       ],
-      "version": "1.1.1",
+      "version": "1.2.1",
       "credits": [
         "Art & audio: Kenney (CC0) — kenney.nl"
       ],
@@ -3424,12 +3506,12 @@
         "casual",
         "retro"
       ],
-      "orientation": "portrait",
+      "orientation": "adaptive",
       "controls": [
         "touch",
         "keyboard"
       ],
-      "version": "1.0.0",
+      "version": "1.2.0",
       "credits": [
         "Art & audio: Kenney (CC0) — kenney.nl"
       ],
@@ -3454,13 +3536,13 @@
         "puzzle",
         "casual"
       ],
-      "orientation": "portrait",
+      "orientation": "adaptive",
       "controls": [
         "touch",
         "keyboard",
         "mouse"
       ],
-      "version": "1.0.0",
+      "version": "1.1.0",
       "credits": [
         "Art & audio: Kenney (CC0) — kenney.nl"
       ],
@@ -3481,8 +3563,8 @@
         "en": "Hit the tank behind the hills! Set your barrel, charge your power and read the wind. Every round the ground gets rougher and the gap wider. Play the computer or a friend online; first to three rounds wins."
       },
       "howTo": {
-        "tr": "Nişan için ekranı sürükle, tankını sürükleyerek kaydır, ATEŞ'e basılı tut ve bırak. Klavye: ↑↓ nişan, ←→ hareket, Boşluk basılı tut ve bırak.",
-        "en": "Drag the screen to aim, drag your tank to drive, hold FIRE and let go. Keys: ↑↓ aim, ←→ drive, hold Space and let go."
+        "tr": "Nişan için ekranı sürükle, tankını sürükleyerek kaydır, ateş düğmesini basılı tut ve bırak. Klavye: ↑↓ nişan, ←→ hareket, Boşluk basılı tut ve bırak.",
+        "en": "Drag the screen to aim, drag your tank to drive, hold the fire button and let go. Keys: ↑↓ aim, ←→ drive, hold Space and let go."
       },
       "genres": [
         "action",
@@ -3495,7 +3577,7 @@
         "keyboard"
       ],
       "multiplayer": true,
-      "version": "1.1.1",
+      "version": "1.2.1",
       "credits": [
         "Based on Tito's Tank by selchook",
         "Characters & smoke: Kenney (CC0) — kenney.nl",
@@ -3532,7 +3614,7 @@
         "keyboard",
         "mouse"
       ],
-      "version": "1.2.1",
+      "version": "1.3.0",
       "credits": [
         "Art & audio: Kenney (CC0) — kenney.nl"
       ],
@@ -3550,20 +3632,20 @@
         "en": "Weave through busy highway traffic! Chain near misses for combos, hit the boost to double your points while it drinks your fuel, grab coins and fuel cans and drive as far as you can."
       },
       "howTo": {
-        "tr": "Dokunmatik: direksiyonu menüden seç (oklar, direksiyon simidi ya da eğim); sağda TURBO ve FREN. Klavye: ← → direksiyon, ↑ ya da Boşluk turbo, ↓ fren.",
-        "en": "Touch: pick the steering on the menu (arrows, a wheel or tilt); BOOST and BRAKE are on the right. Keys: ← → steer, ↑ or Space boost, ↓ brake."
+        "tr": "Dokunmatik: direksiyonu menüden seç (oklar, direksiyon simidi ya da eğim); sağda turbo ve fren pedalları. Klavye: ← → direksiyon, ↑ ya da Boşluk turbo, ↓ fren.",
+        "en": "Touch: pick the steering on the menu (arrows, a wheel or tilt); the boost and brake pedals are on the right. Keys: ← → steer, ↑ or Space boost, ↓ brake."
       },
       "genres": [
         "arcade",
         "action",
         "retro"
       ],
-      "orientation": "portrait",
+      "orientation": "adaptive",
       "controls": [
         "touch",
         "keyboard"
       ],
-      "version": "1.1.0",
+      "version": "1.3.0",
       "credits": [
         "Art: Kenney (CC0) — kenney.nl",
         "Sound effects: Juhani Junkala (CC0) — opengameart.org"
@@ -3629,14 +3711,14 @@
         "puzzle",
         "casual"
       ],
-      "orientation": "portrait",
+      "orientation": "adaptive",
       "controls": [
         "touch",
         "keyboard",
         "mouse"
       ],
       "multiplayer": true,
-      "version": "1.1.2",
+      "version": "1.2.0",
       "credits": [
         "Art & audio: Kenney (CC0) — kenney.nl",
         "Sound effects: Juhani Junkala (CC0) — opengameart.org"
@@ -3646,6 +3728,42 @@
       },
       "engine": "phaser",
       "thumb": "thumbs/turkish-draughts.png"
+    },
+    {
+      "id": "twin-corridor",
+      "title": {
+        "tr": "İkiz Koridor",
+        "en": "Twin Corridor"
+      },
+      "description": {
+        "tr": "İki kardeşle yumuşak ışıklı odalardan oluşan bir koridorda ilerle. Plakalara bas, sandıkları it, kolları çek, aynaları çevirip ışığı kristale yolla. Acele yok, ceza yok: her hata bir adım geri alınır. Tek başına iki kardeşi sırayla yönet ya da bir arkadaşınla çevrimiçi birlikte oyna.",
+        "en": "Guide two twins through a softly lit corridor of puzzle rooms. Hold plates, push crates, pull levers and turn mirrors to send light into crystals. No rush and no penalties: every mistake is one undo away. Play both twins solo or team up with a friend online."
+      },
+      "howTo": {
+        "tr": "Dokunmatik: sol yarıda sürükleyerek yürü, sağdaki düğmelerle kullan, kardeş değiştir; geri al düğmesine dokun ya da odayı baştan kurmak için basılı tut. Klavye: oklar/WASD yürü, Boşluk/E kullan, Q/Tab değiştir, Z geri al, R baştan kur.",
+        "en": "Touch: drag on the left half to walk; the buttons on the right use and swap twins; tap undo, or hold it to reset the room. Keys: arrows/WASD walk, Space/E use, Q/Tab swap, Z undo, R reset."
+      },
+      "genres": [
+        "puzzle",
+        "casual"
+      ],
+      "orientation": "adaptive",
+      "controls": [
+        "touch",
+        "keyboard"
+      ],
+      "multiplayer": true,
+      "version": "1.0.1",
+      "credits": [
+        "3D models: Kenney Mini Characters, Platformer Kit and Nature Kit (CC0) — kenney.nl",
+        "Sound effects: Kenney Interface Sounds and Impact Sounds (CC0) — kenney.nl; Juhani Junkala (CC0) — opengameart.org",
+        "Music: Juhani Junkala (CC0) — opengameart.org"
+      ],
+      "platform": {
+        "addedAt": "2026-12-07"
+      },
+      "engine": "phaser",
+      "thumb": "thumbs/twin-corridor.png"
     },
     {
       "id": "ufo-abduction",
@@ -3658,20 +3776,20 @@
         "en": "Hover your flying saucer over the farm, beam animals up and dodge the missiles and planes the humans send after you."
       },
       "howTo": {
-        "tr": "Sol tarafta sürükle ya da ok tuşlarıyla uç. Işın için A düğmesini ya da Boşluk'u basılı tut, füze ve uçaklardan kaç.",
-        "en": "Drag on the left side or use the arrow keys to fly. Hold the A button or Space to beam animals up; dodge missiles and planes."
+        "tr": "Sol tarafta sürükle ya da ok tuşlarıyla uç. Hayvanları çekmek için sağdaki ışın düğmesini ya da Boşluk'u basılı tut; füze ve uçaklardan kaç.",
+        "en": "Drag on the left side or use the arrow keys to fly. Hold the beam button on the right or Space to beam animals up; dodge missiles and planes."
       },
       "genres": [
         "arcade",
         "action",
         "casual"
       ],
-      "orientation": "portrait",
+      "orientation": "adaptive",
       "controls": [
         "touch",
         "keyboard"
       ],
-      "version": "1.0.0",
+      "version": "1.2.0",
       "credits": [
         "Art & audio: Kenney (CC0) — kenney.nl"
       ],
@@ -3700,14 +3818,14 @@
         "puzzle",
         "casual"
       ],
-      "orientation": "portrait",
+      "orientation": "adaptive",
       "controls": [
         "touch",
         "keyboard",
         "mouse"
       ],
       "multiplayer": true,
-      "version": "1.1.1",
+      "version": "1.2.0",
       "credits": [
         "Audio: Kenney (CC0) — kenney.nl",
         "Sound effects: Juhani Junkala (CC0) — opengameart.org"
@@ -3717,6 +3835,63 @@
       },
       "engine": "phaser",
       "thumb": "thumbs/ultimate-tictactoe.png"
+    },
+    {
+      "id": "wall-race",
+      "title": {
+        "tr": "Duvar Yarışı",
+        "en": "Wall Race"
+      },
+      "description": {
+        "tr": "Bahçedeki ahşap tahtada bir yol bulma yarışı: piyonunla karşı kenara ilk sen ulaş ya da bir çit duvarı koyup rakibinin yolunu uzat. Duvar kimsenin yolunu tamamen kapatamaz, o yüzden her hamle bir bilmece. Bir bota ya da üç bota karşı oyna, ya da bir arkadaşınla çevrimiçi yarış.",
+        "en": "A path-finding race on a wooden garden board: be first to walk your pawn to the far side, or set down a hedge wall to send your rival the long way round. A wall may never shut anyone in, so every move is a small puzzle. Play one computer, three at once, or a friend online."
+      },
+      "howTo": {
+        "tr": "Sırası gelen ya piyonunu bir kare yürütür ya da bir duvar koyar. Parlayan kareye dokun; duvar için duvar düğmesine bas, oluğa dokun, tekrar dokunup döndür ve yerleştir. Klavye: oklar seç, Enter onayla, Q duvar, R döndür, Z geri al.",
+        "en": "On your turn, either walk your pawn one square or place a wall. Tap a glowing square; for a wall, press the wall button, tap a groove, tap again to turn it and place it. Keys: arrows choose, Enter confirms, Q wall, R turn, Z undo."
+      },
+      "genres": [
+        "strategy",
+        "puzzle",
+        "casual"
+      ],
+      "orientation": "adaptive",
+      "controls": [
+        "touch",
+        "keyboard"
+      ],
+      "multiplayer": true,
+      "version": "1.0.1",
+      "credits": [
+        "3D models: Kenney Mini Characters and Nature Kit (CC0) — kenney.nl",
+        "Sound effects: Kenney Impact, Interface and Foley Sounds (CC0) — kenney.nl; Juhani Junkala (CC0) — opengameart.org",
+        "Music: Juhani Junkala (CC0) — opengameart.org"
+      ],
+      "platform": {
+        "addedAt": "2026-12-07",
+        "scoring": {
+          "maxScore": 2500,
+          "minDurationMs": 8000
+        },
+        "boards": [
+          {
+            "id": "duel",
+            "title": {
+              "en": "2 Players",
+              "tr": "2 Oyuncu"
+            }
+          },
+          {
+            "id": "four",
+            "title": {
+              "en": "4 Players",
+              "tr": "4 Oyuncu"
+            }
+          }
+        ]
+      },
+      "engine": "phaser",
+      "thumb": "thumbs/wall-race.png"
     },
     {
       "id": "water-sort",
@@ -3729,19 +3904,19 @@
         "en": "Pour coloured water between tubes until every tube holds a single colour. Levels grow in colours and tubes."
       },
       "howTo": {
-        "tr": "Bir tüpe dokun, sonra dökeceğin tüpe dokun. Klavyede oklar ve Boşluk; Z geri alır, X boş tüp ekler.",
-        "en": "Tap a tube, then tap where to pour it. On a keyboard use the arrows and Space; Z undoes, X adds an empty tube."
+        "tr": "Bir tüpe dokun, sonra dökeceğin tüpe dokun. Klavyede oklar ve Boşluk; Z geri alır, X ek tüp verir.",
+        "en": "Tap a tube, then tap where to pour it. On a keyboard use the arrows and Space; Z undoes, X adds an extra tube."
       },
       "genres": [
         "puzzle",
         "casual"
       ],
-      "orientation": "portrait",
+      "orientation": "adaptive",
       "controls": [
         "touch",
         "keyboard"
       ],
-      "version": "1.0.0",
+      "version": "1.1.0",
       "credits": [
         "Sounds: Juhani Junkala (CC0) — opengameart.org",
         "Sounds: Kenney (CC0) — kenney.nl"
@@ -3770,12 +3945,12 @@
         "arcade",
         "casual"
       ],
-      "orientation": "portrait",
+      "orientation": "adaptive",
       "controls": [
         "touch",
         "keyboard"
       ],
-      "version": "1.0.1",
+      "version": "1.2.0",
       "credits": [
         "Art & audio: Kenney (CC0) — kenney.nl"
       ],
@@ -3804,13 +3979,13 @@
         "puzzle",
         "casual"
       ],
-      "orientation": "portrait",
+      "orientation": "adaptive",
       "controls": [
         "touch",
         "keyboard",
         "mouse"
       ],
-      "version": "1.0.0",
+      "version": "1.1.0",
       "credits": [
         "Art & audio: Kenney (CC0) — kenney.nl"
       ],
@@ -3865,8 +4040,8 @@
         "en": "Hold out against zombie waves from every side and upgrade your gun after each wave."
       },
       "howTo": {
-        "tr": "Sol joystick ya da WASD/oklar ile kaç; ateş otomatik. Sağ tarafa dokun, sürükle ya da fareyle nişan al. X/Shift ya da B düğmesi: otomatik nişan aç-kapa.",
-        "en": "Run with the left joystick or WASD/arrows; firing is automatic. Touch/drag the right side or use the mouse to aim. X/Shift or the B button: toggle auto-aim."
+        "tr": "Sol joystick ya da WASD/oklar ile kaç; ateş otomatik. Sağ tarafa dokun, sürükle ya da fareyle nişan al. X/Shift ya da sağ alttaki nişangâh düğmesi: otomatik nişanı aç-kapa.",
+        "en": "Run with the left joystick or WASD/arrows; firing is automatic. Touch/drag the right side or use the mouse to aim. X/Shift or the crosshair button at the bottom right: toggle auto-aim."
       },
       "genres": [
         "action",
@@ -3879,7 +4054,7 @@
         "keyboard",
         "mouse"
       ],
-      "version": "1.1.2",
+      "version": "1.2.1",
       "credits": [
         "Art & audio: Kenney (CC0) — kenney.nl"
       ],

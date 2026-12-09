@@ -1522,6 +1522,22 @@ const CARD = {
       await wait(1000);
     }`,
   },
+  // Frost Cup's cards (adaptive: the same stage in both runs) show the bobsleigh at speed in the
+  // forest chute: the game's own autopilot (__fc.auto) plays, the test hook skips to the bob and
+  // the cup runs three times faster (as ?speed=3 does) until the sled is down the ice.
+  'frost-cup': {
+    stage: `async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      for (let i = 0; i < 300 && !(window.__fc && window.__fc.panel); i++) await sleep(100);
+      const fc = window.__fc;
+      fc.speed = 3;
+      fc.time.timeScale = fc.tweens.timeScale = 3;
+      fc.auto = true;
+      fc.skipTo(2);
+      for (let i = 0; i < 900 && fc.event?.stage !== 'ride'; i++) await sleep(100);
+      await sleep(4000);
+    }`,
+  },
   // Golden Podium's cards (adaptive: the same stage in both runs) show the 100 m in full flight:
   // the event card is closed as READY does, and after the gun the player's LEFT / RIGHT are
   // tapped in rhythm, so the field races down the track under the crowd (not the card, which

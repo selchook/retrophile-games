@@ -20,7 +20,12 @@ export interface Shot {
   pitch?: number;
   roll?: number;
   skis?: boolean;
-  broom?: boolean;
+  /** Ski length in metres (jumping skis are longer). */
+  skiLen?: number;
+  skates?: boolean;
+  board?: boolean;
+  /** The skis held flat on a slope of this pitch (radians). */
+  ground?: number;
   w?: number;
   h?: number;
 }
@@ -54,8 +59,10 @@ export function portrait(phaser: Phaser.Scene, renderer: THREE.WebGLRenderer, ke
   const a = new Athlete(modelKey, 0xffffff);
   a.showMarks(false);
   a.face(shot.yaw ?? Math.PI / 2 - 0.35);
-  if (shot.skis) a.wearSkis(true);
-  if (shot.broom) a.holdBroom(true);
+  if (shot.skis) a.wearSkis(true, 0xe8453c, shot.skiLen);
+  if (shot.skates) a.wearSkates(true, 0xe8453c);
+  if (shot.board) a.wearBoard(true, 0xe8453c);
+  if (shot.ground !== undefined) a.skiGround = shot.ground;
   scene.add(a.root);
   a.play(shot.clip, { fade: 0, at: shot.at ?? 0.3 });
   a.pitch = shot.pitch ?? 0;
@@ -66,6 +73,8 @@ export function portrait(phaser: Phaser.Scene, renderer: THREE.WebGLRenderer, ke
   }
   if (shot.pose === 'fly') a.skiV(0.32, 0.2);
   a.update(0);
+  // a second pass: the ground-locked skis read the bones the first pass posed
+  if (shot.ground !== undefined) a.update(0);
   // frame the posed body (its skinned vertices), a little from above and the side
   a.root.updateMatrixWorld(true);
   const box = new THREE.Box3();

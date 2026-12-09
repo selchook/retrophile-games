@@ -3,7 +3,9 @@
 // perfect push (early presses waste the stroke and brake a little, the same side twice stumbles).
 // In the two bends the skater crosses over: hold LEFT to lean in and push with RIGHT on the
 // quicker bend beat; letting go of the lean drifts wide and costs speed. The partner in the
-// next lane is the first rival (solo) or the online opponent.
+// next lane is the first rival (solo) or the online opponent. Past the line both skaters coast on
+// round the oval in their lanes, slow down smoothly, stop on the ice and stand up: the winner
+// cheers, the other raises an arm to the crowd.
 import Phaser from 'phaser';
 import { t, hudChip, type HudChip } from '@core';
 import { THREE } from '@core/three';
@@ -23,7 +25,16 @@ import { JUDGE_COLOR } from '../callouts';
 const LANES = [-2, 2];
 /** Late pushes still give a little. */
 const LATE_Q = 0.3;
-const EASE_OFF = 2.2;
+/** Coasting after the line: the slowing is COAST_A + COAST_B · v (m/s²), so a skater stops in ~4.5 s. */
+const COAST_A = 1.6;
+const COAST_B = 0.25;
+
+/** Distance past the line and speed `d` seconds after crossing it at v0 (stopped once v = 0). */
+export function coast(v0: number, d: number): { x: number; v: number } {
+  const c = COAST_A / COAST_B, stop = Math.log((v0 + c) / c) / COAST_B, tt = Math.min(d, stop);
+  const e = Math.exp(-COAST_B * tt);
+  return { x: ((v0 + c) / COAST_B) * (1 - e) - c * tt, v: d >= stop ? 0 : (v0 + c) * e - c };
+}
 
 /** The beat widget: a ring closing on the target, the side due shown by the arrows. */
 class BeatRing {
@@ -84,6 +95,7 @@ export class Skate extends SportEvent {
   private plan: ((t: number) => number) | null = null;
   private peerS = 0;
   private peerDone = false;
+  private peerStopT = 0;
   private strip!: RaceStrip;
   private meter!: Meter;
   private ring!: BeatRing;
@@ -101,7 +113,7 @@ export class Skate extends SportEvent {
   }
 
   picture(): Shot {
-    return { clip: 'static', at: 0, yaw: 0.5, pose: 'skate', phase: Math.PI / 2, pitch: 0.62 };
+    return { clip: 'static', at: 0, yaw: 0.5, pose: 'skate', phase: Math.PI / 2, pitch: 0.62, skates: true };
   }
 
   private place(a: Athlete, s: number, lane: number): void {
@@ -117,6 +129,7 @@ export class Skate extends SportEvent {
       const a = e.athlete;
       a.root.visible = i < 2;
       if (i < 2) {
+        a.wearSkates(true, e.color);
         this.place(a, 0, i);
         a.play('idle', { fade: 0 });
       }
@@ -298,27 +311,19 @@ export class Skate extends SportEvent {
       // a little snow spray off the blade
       if (this.legT > 0.85 && this.v > 5) s.emit(this.pos().add(new THREE.Vector3(0, 0.05, 0)), 2, [0xffffff, 0xdff4ff], { speed: 1.4, up: 0.8, life: 0.4, size: 0.08 });
     } else {
-      // past the line (or out): gliding to a stop
-      this.v = Math.max(0, this.v - EASE_OFF * dt);
+      // past the line (or out): coasting round the oval in the lane, slowing to a stop, then up
+      this.v = Math.max(0, this.v - (COAST_A + COAST_B * this.v) * dt);
       this.s0 += this.v * dt;
       me.roll *= 0.95;
       if (this.dq) {
         me.setPose('none');
         me.play(this.raceT < 1.6 ? 'emote-no' : 'idle', { fade: 0.3 });
-      } else if (this.v < 2.5) {
-        me.setPose('none');
-        me.pitch = 0;
-        if (this.place1()) celebrate(me, this.afterT, false);
-        else me.play('idle', { fade: 0.4 });
-      } else {
-        me.amount = 0.15;
-        me.pitch = 0.5;
-      }
+      } else this.coastPose(me, this.v, this.afterT, this.place1());
       this.afterT += dt;
       // solo the partner's time is known: a disqualified skater goes to the board at once instead of
       // watching the empty start for the length of a race
       const partnerIn = s.online ? this.peerDone || this.afterT > 20 : this.dq || now > this.rival[1] + 0.5;
-      if (this.afterT > 2.2 && partnerIn) s.finishEvent();
+      if ((this.dq ? this.afterT > 2.2 : this.v === 0 && this.afterT > 4.2) && partnerIn) s.finishEvent();
     }
     this.place(me, this.s0, 0);
     this.strip.set(0, this.s0 / SKATE_LEN);
@@ -345,10 +350,9 @@ export class Skate extends SportEvent {
     if (this.state === 'start') { x = 0; v = 0; }
     else if (now <= T) { x = this.plan(now); v = planSpeed(this.plan, now); }
     else {
-      const v0 = planSpeed(this.plan, T - 0.02);
-      const d = Math.min(now - T, v0 / EASE_OFF);
-      x = SKATE_LEN + v0 * d - (EASE_OFF / 2) * d * d;
-      v = Math.max(0, v0 - EASE_OFF * d);
+      const c = coast(planSpeed(this.plan, T - 0.02), now - T);
+      x = SKATE_LEN + c.x;
+      v = c.v;
     }
     if (this.state !== 'start') this.partnerPose(a, x, v, now, dt, now > T);
     this.place(a, x, 1);
@@ -356,10 +360,8 @@ export class Skate extends SportEvent {
   }
 
   private partnerPose(a: Athlete, x: number, v: number, now: number, dt: number, done: boolean): void {
-    if (done && v < 2.5) {
-      a.setPose('none');
-      a.pitch = 0;
-      a.play('idle', { fade: 0.4 });
+    if (done) {
+      this.coastPose(a, v, now - this.rival[1], !this.place1() && this.mark !== undefined || this.dq);
       return;
     }
     a.setPose('skate', 'static');
@@ -383,10 +385,11 @@ export class Skate extends SportEvent {
     this.peerDone = done > 0.5 && this.s.peerMark('skate') !== undefined;
     if (x <= 0.01 && v < 0.1) {
       if (this.state !== 'start') { a.setPose('skate', 'static'); a.pitch = 0.75; a.amount = 0.2; }
-    } else if (done > 0.5 && v < 2.5) {
-      a.setPose('none');
-      a.pitch = 0;
-      a.play('idle', { fade: 0.4 });
+    } else if (done > 0.5) {
+      this.peerStopT = v < 0.05 ? this.peerStopT + dt : 0;
+      const mine = this.mark, theirs = this.s.peerMark('skate');
+      const won = theirs !== undefined && !Number.isNaN(theirs) && (mine === undefined || this.dq || theirs < mine);
+      this.coastPose(a, v, this.peerStopT > 0 ? 9 + this.peerStopT : 0, won);
     } else {
       a.setPose('skate', 'static');
       a.pitch = 0.72;
@@ -424,12 +427,40 @@ export class Skate extends SportEvent {
     this.meter.set(0);
   }
 
+  /**
+   * Past the line: the racing crouch rises as the skater slows; stopped, they stand up and cheer
+   * (the winner of the pair) or raise an arm to the crowd. `t` counts on after the stop.
+   */
+  private coastPose(a: Athlete, v: number, t: number, won: boolean): void {
+    if (v > 0.05) {
+      a.setPose('skate', 'static');
+      const k = Math.min(1, v / 12);
+      a.pitch = 0.18 + 0.5 * k;
+      a.amount = 0.1 * k;
+      a.phase = Math.PI / 2;
+      return;
+    }
+    a.pitch = 0;
+    a.roll = 0;
+    if (won) {
+      a.setPose('none');
+      celebrate(a, t, false);
+    } else a.setPose('wave', 'idle', 0.35);
+  }
+
   private camera(): void {
     const s = this.s;
     if (this.state === 'start') return;
     const lead = Math.max(this.s0, this.state === 'after' && this.dq ? (s.online ? this.peerS : 0) : 0);
-    const at = Math.min(lead, SKATE_LEN + 12);
+    const at = lead;
     const land = L().land;
+    if (this.state === 'after' && !this.dq && this.v < 6) {
+      // slowing down: the camera comes round to the inside, ahead, to see the stop and the wave
+      const k = Math.min(1, (6 - this.v) / 5);
+      const c = ovalAt(at + 2 + 4 * k, (land ? -4.6 : -3.6) - 2.5 * k), look = ovalAt(at + 0.5, 0);
+      s.camTo(new THREE.Vector3(c.x, (land ? 2 : 2.6) - 0.3 * k, c.z), new THREE.Vector3(look.x, 1, look.z), 2);
+      return;
+    }
     // a chase from behind and inside the lane: the skater from three-quarters, the bend ahead
     const c = ovalAt(at - (land ? 4.6 : 5.2), land ? -4.6 : -3.6), look = ovalAt(at + (land ? 3 : 4.5), land ? -0.8 : -1.4);
     s.camTo(new THREE.Vector3(c.x, land ? 2.3 : 3, c.z), new THREE.Vector3(look.x, land ? 0.8 : 0.5, look.z), this.raceT < 0.8 ? 2.5 : 4.5);

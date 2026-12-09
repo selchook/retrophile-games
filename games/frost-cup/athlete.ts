@@ -3,9 +3,11 @@
 // pick-up, emote-yes, emote-no). The winter moves are the same bones posed on top of a clip,
 // never added limbs: a skater's stroke swings the model's own legs out to the side, a jumper in
 // flight lies forward with the arms back along the body, a telemark puts one leg ahead, a
-// sweeper swings the arms from side to side. Gear the athlete holds or stands on (skis, the
-// broom) hangs on the model's own leg and arm bones. A soft blob shadow and a ring in the team
-// colour sit under the feet. An online opponent can be drawn as a see-through ghost.
+// winner raises an arm and waves, a snowboarder rides sideways with the arms out and reaches down
+// for a grab. Gear the athlete stands on hangs on the model's own leg bones (speed skates: a boot
+// and a long blade under each foot; skis, held flat on the snow while the legs move), or under
+// the feet (the snowboard). A soft blob shadow and a ring in the team colour sit under the feet.
+// An online opponent can be drawn as a see-through ghost.
 import { THREE, model, modelClips, miniKey } from '@core/three';
 import { canvasTex, mesh, lambert } from './look';
 
@@ -37,11 +39,12 @@ const ONCE = new Set<Clip>(['die', 'pick-up']);
  * - fly: lying forward in flight with the arms back and the skis in a V
  * - tuck: the downhill or in-run tuck, arms forward
  * - telemark: the landing, one leg ahead and the arms out
- * - sweep: bent over the broom, the arms swinging it from side to side
  * - push: running behind the bob with both hands on its bar
- * - deliver: sliding out of the hack low, the stone hand reaching forward
+ * - wave: standing, one arm raised high and waving (a finish, a podium)
+ * - ride: on a snowboard, sideways, the legs a stance apart and the arms out for balance
+ * - grab: on a snowboard in the air, crouched, a hand down on the board's edge
  */
-export type Pose = 'none' | 'skate' | 'fly' | 'tuck' | 'telemark' | 'sweep' | 'push' | 'deliver';
+export type Pose = 'none' | 'skate' | 'fly' | 'tuck' | 'telemark' | 'push' | 'wave' | 'ride' | 'grab';
 
 /** A soft round shadow. */
 export function blobTexture(): THREE.Texture {
@@ -79,6 +82,8 @@ function skinOf(src: THREE.Material): THREE.MeshLambertMaterial {
   return skin;
 }
 
+const GQ1 = new THREE.Quaternion(), GQ2 = new THREE.Quaternion(), GQ3 = new THREE.Quaternion(), GQ4 = new THREE.Quaternion();
+const GV1 = new THREE.Vector3(), GV2 = new THREE.Vector3(), GV3 = new THREE.Vector3();
 const Q = new THREE.Quaternion();
 const Q2 = new THREE.Quaternion();
 const AX = new THREE.Vector3(1, 0, 0);
@@ -111,7 +116,13 @@ export class Athlete {
   private shadow: THREE.Mesh;
   private ring: THREE.Mesh;
   private skis: THREE.Object3D[] = [];
-  private broom: THREE.Object3D | null = null;
+  private skates: THREE.Object3D[] = [];
+  private board: THREE.Object3D | null = null;
+  /** Skis held flat on a slope of this pitch (radians, + falling ahead); null lets them hang free (flight). */
+  skiGround: number | null = null;
+  /** Height of the gear under the feet (a skate's blade, the board), so it stands on the surface. */
+  private heel = 0;
+  private clock = 0;
   private ghostMat: THREE.MeshLambertMaterial | null = null;
   clip: Clip = 'idle';
   /** Extra height of the body above the root (jumps); the shadow stays on the ground. */
@@ -233,21 +244,38 @@ export class Athlete {
     this.ring.visible = ring;
   }
 
-  /** Skis on both feet (on the model's own leg bones), or off. */
-  wearSkis(on: boolean, color = 0xe8453c): void {
+  /**
+   * Skis on both feet (on the model's own leg bones), or off: a dark base with a deck in the team
+   * colour and a white stripe, the tips turned up, `len` metres long (jumping skis are longer than
+   * slalom ones), so they read against white snow.
+   */
+  wearSkis(on: boolean, color = 0xe8453c, len = 1.85): void {
+    if (on && this.skis.length && this.skis[0].userData.len !== len) {
+      for (const s of this.skis) {
+        s.removeFromParent();
+        s.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); } });
+      }
+      this.skis = [];
+    }
     if (on && !this.skis.length) {
       for (const side of ['leg-left', 'leg-right'] as Bone[]) {
         const leg = this.bones.get(side);
         if (!leg) continue;
         const g = new THREE.Group();
-        const len = 1.75 / UNIT, w = 0.09 / UNIT;
-        const ski = mesh(new THREE.BoxGeometry(w, 0.02 / UNIT, len), lambert(color), 'cast');
-        ski.position.set(0, 0, len * 0.18);
-        const tip = mesh(new THREE.BoxGeometry(w, 0.02 / UNIT, 0.18 / UNIT), lambert(color), 'cast');
-        tip.position.set(0, 0.03 / UNIT, len * 0.18 + len / 2 + 0.06 / UNIT);
-        tip.rotation.x = -0.5;
-        g.add(ski, tip);
+        const u = (m: number) => m / UNIT;
+        const L = u(len), w = u(0.11), off = L * 0.12;
+        const base = mesh(new THREE.BoxGeometry(w, u(0.03), L), lambert(0x16213a), 'cast');
+        base.position.set(0, u(0.015), off);
+        const deck = mesh(new THREE.BoxGeometry(w * 0.86, u(0.014), L * 0.92), lambert(color), 'none');
+        deck.position.set(0, u(0.036), off - L * 0.03);
+        const stripe = mesh(new THREE.BoxGeometry(w * 0.22, u(0.016), L * 0.8), lambert(0xffffff), 'none');
+        stripe.position.set(0, u(0.038), off - L * 0.05);
+        const tip = mesh(new THREE.BoxGeometry(w, u(0.03), u(0.24)), lambert(color), 'cast');
+        tip.position.set(0, u(0.06), off + L / 2 + u(0.08));
+        tip.rotation.x = -0.45;
+        g.add(base, deck, stripe, tip);
         g.position.set(0, -LEG, 0.02);
+        g.userData.len = len;
         leg.add(g);
         this.skis.push(g);
       }
@@ -255,40 +283,103 @@ export class Athlete {
     this.skis.forEach((s) => (s.visible = on));
   }
 
-  /** Splays the skis into a V (radians each way) and tips them up (radians). */
+  /** Splays the skis into a V (radians each way) and tips them up (radians), hanging free (flight). */
   skiV(spread: number, up = 0): void {
+    this.skiGround = null;
     this.skis.forEach((s, i) => s.rotation.set(-up, (i ? -1 : 1) * spread, 0));
   }
 
-  /** A curling broom in the hands (on the right arm's own bone), or none. */
-  holdBroom(on: boolean): void {
-    if (on && !this.broom) {
-      const arm = this.bones.get('arm-right');
-      if (!arm) return;
-      const g = new THREE.Group();
-      const handle = mesh(new THREE.CylinderGeometry(0.018 / UNIT, 0.018 / UNIT, 1.25 / UNIT, 8), lambert(0x2b3a55), 'cast');
-      const head = mesh(new THREE.BoxGeometry(0.4 / UNIT, 0.06 / UNIT, 0.12 / UNIT), lambert(0xe8453c), 'cast');
-      head.position.y = -0.62 / UNIT;
-      handle.add(head);
-      // held in the right fist across the body, the head down on the ice ahead
-      g.add(handle);
-      g.position.set(-0.16, 0, 0.02);
-      g.rotation.set(0.2, 0, -0.9);
-      arm.add(g);
-      this.broom = g;
+  /**
+   * Speed skates (on the model's own leg bones): a boot in the team colour hugging each foot and a
+   * long thin steel blade under it on two posts, so the skater stands a blade's height up.
+   */
+  wearSkates(on: boolean, color = this.color): void {
+    if (on && !this.skates.length) {
+      const boot = lambert(0x1c2333), trim = lambert(color), steel = lambert(0xe3ebf5, { emissive: 0x3a4a60, emissiveIntensity: 0.35 }), post = lambert(0x9aa6b8);
+      for (const side of ['leg-left', 'leg-right'] as Bone[]) {
+        const leg = this.bones.get(side);
+        if (!leg) continue;
+        const g = new THREE.Group();
+        const u = (m: number) => m / UNIT;
+        // the boot: a low black shoe with a stripe in the team colour round its cuff
+        const b = mesh(new THREE.BoxGeometry(u(0.2), u(0.13), u(0.27)), boot, 'cast');
+        b.position.set(0, u(0.065), u(0.03));
+        const cuff = mesh(new THREE.BoxGeometry(u(0.21), u(0.035), u(0.2)), trim, 'none');
+        cuff.position.set(0, u(0.12), u(0.0));
+        // the blade: 46 cm of steel standing on edge, a little forward of the heel
+        const blade = mesh(new THREE.BoxGeometry(u(0.018), u(0.04), u(0.5)), steel, 'cast');
+        blade.position.set(0, u(-0.045), u(0.08));
+        for (const z of [-0.07, 0.15]) {
+          const p = mesh(new THREE.BoxGeometry(u(0.03), u(0.04), u(0.03)), post, 'none');
+          p.position.set(0, u(-0.015), u(z));
+          g.add(p);
+        }
+        g.add(b, cuff, blade);
+        // at the foot: the bottom of the leg bone
+        g.position.set(0, -LEG, 0.004);
+        leg.add(g);
+        this.skates.push(g);
+      }
     }
-    if (this.broom) this.broom.visible = on;
+    this.skates.forEach((s) => (s.visible = on));
+    this.heel = on ? 0.065 : this.board?.visible ? 0.05 : 0;
   }
 
-  /** Draws the athlete see-through (the online opponent's ghost on the same course). */
+  /**
+   * A snowboard under the feet: a 1.55 m board in the team colour across the body's sideways axis
+   * (the rider stands sideways on it), with two bindings. It follows the body's turn and spins.
+   */
+  wearBoard(on: boolean, color = this.color): void {
+    if (on && !this.board) {
+      const g = new THREE.Group();
+      const deck = lambert(color), base = lambert(0x14213d), bind = lambert(0x1c2333);
+      const L = 1.55, W = 0.27, T = 0.03;
+      const top = mesh(new THREE.BoxGeometry(L - W, T, W), deck, 'cast');
+      g.add(top);
+      for (const sx of [-1, 1]) {
+        const tip = mesh(new THREE.CylinderGeometry(W / 2, W / 2, T, 14, 1, false, 0, Math.PI), deck, 'cast');
+        tip.position.set((sx * (L - W)) / 2, 0, 0);
+        tip.rotation.y = sx > 0 ? 0 : Math.PI;
+        g.add(tip);
+        // the tips turn up a little: a thin dark edge under them
+        const b = mesh(new THREE.BoxGeometry(0.22, 0.05, 0.2), bind, 'cast');
+        b.position.set(sx * 0.25, 0.04, 0);
+        g.add(b);
+      }
+      const sole = mesh(new THREE.BoxGeometry(L - W * 0.6, 0.012, W * 0.86), base, 'none');
+      sole.position.y = -T / 2 - 0.004;
+      g.add(sole);
+      g.position.y = -0.016;
+      this.body.add(g);
+      this.board = g;
+    }
+    if (this.board) this.board.visible = on;
+    this.heel = on ? 0.06 : this.skates[0]?.visible ? 0.065 : 0;
+  }
+
+  /** The board's group (it turns with the body; the rider spins with it). */
+  get boardObj(): THREE.Object3D | null {
+    return this.board;
+  }
+
+  /** Draws the athlete see-through (the online opponent's ghost on the same course), gear included. */
   setGhost(on: boolean, opacity = 0.42): void {
     if (on && !this.ghostMat) {
       const base = skin!;
       this.ghostMat = new THREE.MeshLambertMaterial({ map: base.map, color: 0xd8ecff, transparent: true, opacity, depthWrite: false, emissive: 0x3a6aa0, emissiveIntensity: 0.35 });
     }
-    this.obj.traverse((o) => {
+    this.body.traverse((o) => {
       const m = o as THREE.Mesh;
-      if (m.isMesh) m.material = on && this.ghostMat ? this.ghostMat : skin!;
+      if (!m.isMesh) return;
+      if ((m as THREE.SkinnedMesh).isSkinnedMesh) m.material = on && this.ghostMat ? this.ghostMat : skin!;
+      else {
+        // the gear (skis, skates, the board) keeps its own colours, faded
+        const mat = m.material as THREE.MeshLambertMaterial;
+        mat.transparent = on;
+        mat.opacity = on ? 0.45 : 1;
+        mat.depthWrite = !on;
+        m.castShadow = !on;
+      }
     });
     this.shadow.visible = !on;
   }
@@ -319,11 +410,40 @@ export class Athlete {
       this.mixer.update(dt);
       if (this.pose !== 'none') this.posed();
     }
-    this.body.position.y = this.lift;
+    this.clock += dt;
+    this.body.position.y = this.lift + this.heel;
     this.tilt.rotation.x = this.pitch;
     this.tilt.rotation.z = -this.roll;
+    if (vis && this.skis.length && this.skis[0].visible && this.skiGround !== null) this.groundSkis(this.skiGround);
     const s = Math.max(0.45, Math.min(1, 1 - this.lift * 0.12));
     this.shadow.scale.set(s * this.scale, s * this.scale, 1);
+  }
+
+  /**
+   * Holds the skis flat on a slope of pitch `slope` (along the way the athlete faces), whatever the
+   * legs do, and lifts or lowers the body so the lower ski rests on the snow: the skis show in
+   * front of a crouched jumper and never sink into the in-run.
+   */
+  private groundSkis(slope: number): void {
+    this.root.updateMatrixWorld(true);
+    const bq = this.body.getWorldQuaternion(GQ1);
+    const want = GQ2.copy(bq).multiply(GQ3.setFromAxisAngle(AX, slope));
+    const rootW = this.root.getWorldPosition(GV1);
+    const fwd = GV2.set(0, 0, 1).applyQuaternion(bq);
+    fwd.y = 0;
+    fwd.normalize();
+    let need = -Infinity;
+    for (const s of this.skis) {
+      const leg = s.parent!;
+      const lq = leg.getWorldQuaternion(GQ4);
+      s.quaternion.copy(lq.invert().multiply(want));
+      s.updateMatrixWorld(true);
+      const p = s.getWorldPosition(GV3);
+      const ahead = (p.x - rootW.x) * fwd.x + (p.z - rootW.z) * fwd.z;
+      const ground = rootW.y - Math.tan(slope) * ahead + 0.03;
+      need = Math.max(need, ground - p.y);
+    }
+    if (Number.isFinite(need)) this.body.position.y += need;
   }
 
   /** Lays the pose's bones over what the clip set this frame. */
@@ -371,25 +491,38 @@ export class Athlete {
         setBone(b('head'), -p * 0.6);
         break;
       }
-      case 'sweep': {
-        const sw = Math.sin(ph) * 0.45 * k;
-        setBone(b('arm-left'), -1.25, -down + 0.4, sw);
-        setBone(b('arm-right'), -1.25, down - 0.4, sw);
-        setBone(b('torso'), 0, 0, sw * 0.4);
+      case 'wave': {
+        // the left arm down, the right one raised high and waving
+        const w = Math.sin(this.clock * 7) * 0.28 * k;
+        setBone(b('arm-left'), 0.05, -down);
+        setBone(b('arm-right'), -0.25, -(Math.PI / 2 - 0.35) * k + w);
+        setBone(b('head'), -0.15);
+        break;
+      }
+      case 'ride': {
+        // sideways on the board: feet a stance apart, arms out low, the head turned down the board
+        setBone(b('leg-left'), 0, 0.2);
+        setBone(b('leg-right'), 0, -0.2);
+        setBone(b('arm-left'), -0.2 + ph * 0.3, -down + 0.75);
+        setBone(b('arm-right'), -0.2 - ph * 0.3, down - 0.75);
+        setBone(b('head'), -0.1, 0, 1.1);
+        setBone(b('torso'), 0, 0, 0.35);
+        break;
+      }
+      case 'grab': {
+        // tucked up over the board, the leading hand down on its edge, the other arm out
+        setBone(b('leg-left'), -0.5, 0.25);
+        setBone(b('leg-right'), -0.5, -0.25);
+        setBone(b('arm-left'), -0.4, -down + 1.0);
+        setBone(b('arm-right'), -1.2, down - 0.2, -0.3);
+        setBone(b('head'), 0.1, 0, 0.9);
+        setBone(b('torso'), 0.35, 0, 0.3);
         break;
       }
       case 'push': {
         setBone(b('arm-left'), -1.45, -down + 0.15);
         setBone(b('arm-right'), -1.45, down - 0.15);
         setBone(b('head'), -p * 0.7);
-        break;
-      }
-      case 'deliver': {
-        setBone(b('leg-left'), -p * 0.6 - 0.9);
-        setBone(b('leg-right'), -p * 0.6 + 0.9);
-        setBone(b('arm-left'), -0.2, -0.6);
-        setBone(b('arm-right'), -1.4, down - 0.2);
-        setBone(b('head'), -p * 0.8);
         break;
       }
       default:

@@ -1522,13 +1522,14 @@ const CARD = {
       await wait(1000);
     }`,
   },
-  // Frost Cup's cards (adaptive: the same stage in both runs) show the giant slalom with the skier
-  // carving through a gate and the red and blue gates down the slope ahead: the test hook skips to
-  // the slalom and the game's own autopilot (__fc.auto) skis it at twice the speed; at the sixth
-  // gate the cup is all but frozen, the one-line hint hidden and the chase camera put on its mark
-  // (it trails on a slow machine), so every capture is the same clean frame (no hint, no wall-hit
-  // or miss callouts).
-  'frost-cup': {
+  // Ayvago Winter Cup's cards (adaptive: the same stage in both runs) show the snowboard halfpipe
+  // at dusk: the test hook skips to the halfpipe and the game's own autopilot (__fc.auto) rides it
+  // at twice the speed; near the top of the third hit, mid-spin over the lip, the cup is all but
+  // frozen, the one-line hint and the air / trick / run chips hidden, and the camera put just
+  // under the rider from the pipe's floor, so the rider fills the frame against the dusk sky, a
+  // floodlight and the deck crowd (no hint, no landing callouts: they fade within a second of
+  // each landing).
+  'winter-cup': {
     stage: `async () => {
       const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       for (let i = 0; i < 300 && !(window.__fc && window.__fc.panel); i++) await sleep(100);
@@ -1536,19 +1537,21 @@ const CARD = {
       fc.speed = 2;
       fc.time.timeScale = fc.tweens.timeScale = 2;
       fc.auto = true;
-      fc.skipTo(3);
-      for (let i = 0; i < 2000 && !(fc.event?.stage === 'run' && fc.event.gate >= 6); i++) await sleep(40);
+      fc.skipTo(4);
+      const ready = () => { const e = fc.event; return e?.id === 'pipe' && e.stage === 'ride' && e.hits.length >= 2 && e.r.air && e.r.vy < 0.6 && e.spin >= 90; };
+      for (let i = 0; i < 3000 && !ready(); i++) await sleep(20);
       fc.auto = false;
       fc.speed = 0.0005;
       fc.time.timeScale = fc.tweens.timeScale = 0.0005;
       fc.hintText.setAlpha(0);
       fc.hintPara?.setAlpha(0);
-      // the gate and speed chips sit where the card's logo goes
-      fc.event.gateChip?.setVisible(false);
-      fc.event.speedChip?.setVisible(false);
-      fc.event.camera();
-      fc.camPos.copy(fc.camPosT);
-      fc.camLook.copy(fc.camLookT);
+      const e = fc.event;
+      for (const c of [e.airChip, e.trickChip, e.runChip]) c?.setVisible(false);
+      const p = fc.player.athlete.root.position, wall = Math.sign(e.r.p) || 1;
+      fc.camPos.set(p.x - 4.5, p.y - 1.9, p.z - wall * 6.2);
+      fc.camLook.set(p.x - 0.8, p.y - 0.3, p.z - wall * 1.2);
+      fc.camPosT.copy(fc.camPos);
+      fc.camLookT.copy(fc.camLook);
       await sleep(500);
     }`,
   },

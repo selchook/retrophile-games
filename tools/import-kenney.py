@@ -257,7 +257,7 @@ HOLIDAY_KIT = [
     'tree-snow-c', 'tree-decorated-snow', 'rocks-large', 'rocks-medium', 'rocks-small', 'snow-pile', 'snow-bunker',
     'snow-flat', 'snowman-hat', 'lantern', 'lights-colored', 'reindeer', 'sled', 'bench', 'candy-cane-red',
     'wreath-decorated', 'gingerbread-man', 'nutcracker',
-    # Ayvago Winter Cup (games/frost-cup): the neutral winter models of the owner's Holiday Kit 2.0
+    # Ayvago Winter Cup (games/winter-cup): the neutral winter models of the owner's Holiday Kit 2.0
     # zip (no religious or holiday decorations): log-cabin modules, snow, lamps, sleds, snowflakes
     'bench-short', 'cabin-corner', 'cabin-corner-bottom', 'cabin-door-rotate', 'cabin-doorway-center',
     'cabin-doorway-left', 'cabin-doorway-right', 'cabin-fence', 'cabin-overhang-door-rotate',

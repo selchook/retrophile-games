@@ -1,6 +1,6 @@
 {
   "$schema": "https://ayvago.com/schemas/manifest.v1.json",
-  "id": "frostcup",
+  "id": "wintercup",
   "title": {
     "en": "Ayvago Winter Cup",
     "tr": "Ayvago Kış Kupası"
@@ -17,11 +17,11 @@
   ],
   "tags": [
     "multiplayer",
-    "frost",
+    "winter",
     "cup",
     "retro"
   ],
-  "entry": "https://ayvago-games-nine.vercel.app/games/frost-cup/",
+  "entry": "https://ayvago-games-nine.vercel.app/games/winter-cup/",
   "orientation": "any",
   "input": [
     "touch",
@@ -51,28 +51,28 @@
   "ageRating": "3+",
   "sdkVersion": 2,
   "assets": {
-    "icon": "/games/frost-cup/ayvago/icon-512.png",
-    "cover": "/games/frost-cup/ayvago/cover-1920x1080.jpg",
-    "screenshot": "/games/frost-cup/ayvago/screenshot.jpg",
+    "icon": "/games/winter-cup/ayvago/icon-512.png",
+    "cover": "/games/winter-cup/ayvago/cover-1920x1080.jpg",
+    "screenshot": "/games/winter-cup/ayvago/screenshot.jpg",
     "card": {
-      "en": "/games/frost-cup/ayvago/card-640x360.webp",
-      "tr": "/games/frost-cup/ayvago/card-tr-640x360.webp"
+      "en": "/games/winter-cup/ayvago/card-640x360.webp",
+      "tr": "/games/winter-cup/ayvago/card-tr-640x360.webp"
     },
     "card2x": {
-      "en": "/games/frost-cup/ayvago/card-1280x720.webp",
-      "tr": "/games/frost-cup/ayvago/card-tr-1280x720.webp"
+      "en": "/games/winter-cup/ayvago/card-1280x720.webp",
+      "tr": "/games/winter-cup/ayvago/card-tr-1280x720.webp"
     },
     "cardPortrait": {
-      "en": "/games/frost-cup/ayvago/card-portrait-360x640.webp",
-      "tr": "/games/frost-cup/ayvago/card-portrait-tr-360x640.webp"
+      "en": "/games/winter-cup/ayvago/card-portrait-360x640.webp",
+      "tr": "/games/winter-cup/ayvago/card-portrait-tr-360x640.webp"
     },
     "cardPortrait2x": {
-      "en": "/games/frost-cup/ayvago/card-portrait-720x1280.webp",
-      "tr": "/games/frost-cup/ayvago/card-portrait-tr-720x1280.webp"
+      "en": "/games/winter-cup/ayvago/card-portrait-720x1280.webp",
+      "tr": "/games/winter-cup/ayvago/card-portrait-tr-720x1280.webp"
     },
     "logo": {
-      "en": "/games/frost-cup/ayvago/logo-en.png",
-      "tr": "/games/frost-cup/ayvago/logo-tr.png"
+      "en": "/games/winter-cup/ayvago/logo-en.png",
+      "tr": "/games/winter-cup/ayvago/logo-tr.png"
     }
   },
   "version": "1.1.0"

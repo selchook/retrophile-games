@@ -1,4 +1,4 @@
-// Headless tuning runs of the physics (no Phaser, no three.js): npx tsx games/frost-cup/tune.ts
+// Headless tuning runs of the physics (no Phaser, no three.js): npx tsx games/winter-cup/tune.ts
 // Prints what a good bot run gives on every hill, chute, course and the halfpipe, so the rivals'
 // marks (scoring.ts RIVAL_FORM), the cup records and the points curves can be set against them.
 import {

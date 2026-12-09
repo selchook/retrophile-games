@@ -30,7 +30,7 @@ export interface Shot {
   h?: number;
 }
 
-let stage: { scene: THREE.Scene; cam: THREE.PerspectiveCamera } | null = null;
+let stage: { scene: THREE.Scene; cam: THREE.PerspectiveCamera; sun: THREE.DirectionalLight } | null = null;
 
 function makeStage() {
   // the same kind of lights and fog as the venues, so the athletes' shaders are shared
@@ -44,7 +44,7 @@ function makeStage() {
   Object.assign(sun.shadow.camera, { left: -2, right: 2, top: 2, bottom: -2, near: 0.5, far: 20 });
   scene.add(sun);
   const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
-  return { scene, cam };
+  return { scene, cam, sun };
 }
 
 /**
@@ -55,7 +55,7 @@ export function portrait(phaser: Phaser.Scene, renderer: THREE.WebGLRenderer, ke
   if (phaser.textures.exists(key)) return key;
   const w = shot.w ?? 128, h = shot.h ?? 128;
   stage ??= makeStage();
-  const { scene, cam } = stage;
+  const { scene, cam, sun } = stage;
   const a = new Athlete(modelKey, 0xffffff);
   a.showMarks(false);
   a.face(shot.yaw ?? Math.PI / 2 - 0.35);
@@ -132,6 +132,9 @@ export function portrait(phaser: Phaser.Scene, renderer: THREE.WebGLRenderer, ke
   renderer.setClearColor(prevClear, prevAlpha);
   scene.remove(a.root);
   a.dispose();
+  // the stage outlives the Play scene, so its shadow map goes now rather than staying on the GPU
+  sun.shadow.map?.dispose();
+  sun.shadow.map = null;
   phaser.textures.addCanvas(key, out);
   return key;
 }

@@ -1,5 +1,5 @@
 ---
-slug: frost-cup
+slug: winter-cup
 title: { en: Ayvago Winter Cup, tr: Ayvago Kış Kupası }
 engine: phaser-3d
 orientation: adaptive
@@ -117,7 +117,7 @@ TO PLAY box and once when play starts (`keyHelp` in `main.ts:24-29`, `showKeyHel
 ## How a round ends
 
 - **Win (solo):** after the medal table and the podium, `endGame({ win: place === 0, title, delay: 300 })`
-  at `games/frost-cup/PlayScene.ts:690`; first place gets `win: true` and CHAMPION! / ŞAMPİYON!.
+  at `games/winter-cup/PlayScene.ts:690`; first place gets `win: true` and CHAMPION! / ŞAMPİYON!.
 - **Loss (solo):** the same call with `win: false` and the title YOU FINISHED 2nd / 3rd / 4th
   (`placeTitle`). The ceremony ends 6.5 s after it starts (`PlayScene.ts:692`), or earlier on a tap, Space
   or Enter once the title is up (`PlayScene.ts:693-695`; the tap only solo).

@@ -1,5 +1,5 @@
 // Ayvago Winter Cup: a five-event winter cup that always ends in the podium ceremony. The player
-// tops the standings (CHAMPION!, win) or finishes 2nd-4th (loss) (games/frost-cup/GDD.md). The
+// tops the standings (CHAMPION!, win) or finishes 2nd-4th (loss) (games/winter-cup/GDD.md). The
 // game's own autopilot (?autoplay) plays the last event, the snowboard halfpipe (two runs), and
 // presses READY / NEXT; ?speed=4 runs the cup four times faster on a slow software-WebGL machine.
 

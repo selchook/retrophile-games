@@ -404,6 +404,16 @@ export class Athlete {
     this.obj.traverse((o) => (o as THREE.SkinnedMesh).skeleton?.dispose());
     (this.ring.material as THREE.Material).dispose();
     this.ghostMat?.dispose();
+    // the gear is the athlete's own (World3D frees it with a venue, but not on the portrait stage)
+    for (const g of [...this.skis, ...this.skates, ...(this.board ? [this.board] : [])]) {
+      g.traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (m.isMesh) {
+          m.geometry.dispose();
+          (m.material as THREE.Material).dispose();
+        }
+      });
+    }
   }
 
   /** Advances the animation by `dt` seconds of game time; call every frame. */

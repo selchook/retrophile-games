@@ -3,11 +3,12 @@
 // pick-up, emote-yes, emote-no). The winter moves are the same bones posed on top of a clip,
 // never added limbs: a skater's stroke swings the model's own legs out to the side, a jumper in
 // flight lies forward with the arms back along the body, a telemark puts one leg ahead, a
-// winner raises an arm and waves, a snowboarder rides sideways with the arms out and reaches down
-// for a grab. Gear the athlete stands on hangs on the model's own leg bones (speed skates: a boot
-// and a long blade under each foot; skis, held flat on the snow while the legs move), or under
-// the feet (the snowboard). A soft blob shadow and a ring in the team colour sit under the feet.
-// An online opponent can be drawn as a see-through ghost.
+// winner raises an arm and waves, a biathlete skates with the skis in a V and both poles swinging,
+// lies on the mat or stands with the laser rifle at the shoulder. Gear hangs on the model's own
+// bones (speed skates: a boot and a long blade under each foot; skis, held flat on the snow while
+// the legs move; ski poles in the hands) or on the body (the biathlete's laser rifle, built from
+// simple shapes: on the back while skiing, in the hands at the range). A soft blob shadow and a
+// ring in the team colour sit under the feet. An online opponent can be drawn as a see-through ghost.
 import { THREE, model, modelClips, miniKey } from '@core/three';
 import { canvasTex, mesh, lambert } from './look';
 
@@ -41,10 +42,16 @@ const ONCE = new Set<Clip>(['die', 'pick-up']);
  * - telemark: the landing, one leg ahead and the arms out
  * - push: running behind the bob with both hands on its bar
  * - wave: standing, one arm raised high and waving (a finish, a podium)
- * - ride: on a snowboard, sideways, the legs a stance apart and the arms out for balance
- * - grab: on a snowboard in the air, crouched, a hand down on the board's edge
+ * - xc: the biathlete's skating stride; `phase` pushes one ski out (sin > 0 the left), both poles
+ *   swinging back with every push
+ * - prone: lying on the mat (the event pitches the body flat), the arms forward on the elbows,
+ *   the head raised to look along the rifle
+ * - aim: standing at the range, the rifle at the right shoulder, both arms holding it
  */
-export type Pose = 'none' | 'skate' | 'fly' | 'tuck' | 'telemark' | 'push' | 'wave' | 'ride' | 'grab';
+export type Pose = 'none' | 'skate' | 'fly' | 'tuck' | 'telemark' | 'push' | 'wave' | 'xc' | 'prone' | 'aim';
+
+/** Where the laser rifle is: slung on the back, or held for a standing or a prone shot. */
+export type RifleMode = 'back' | 'aim' | 'prone';
 
 /** A soft round shadow. */
 export function blobTexture(): THREE.Texture {
@@ -117,10 +124,15 @@ export class Athlete {
   private ring: THREE.Mesh;
   private skis: THREE.Object3D[] = [];
   private skates: THREE.Object3D[] = [];
-  private board: THREE.Object3D | null = null;
+  private poles: THREE.Object3D[] = [];
+  private rifle: THREE.Group | null = null;
+  private muzzle: THREE.MeshLambertMaterial | null = null;
+  private flashT = 0;
+  /** Skis turned out into a V (radians each way) while held on the ground (the skating stride). */
+  splay = 0;
   /** Skis held flat on a slope of this pitch (radians, + falling ahead); null lets them hang free (flight). */
   skiGround: number | null = null;
-  /** Height of the gear under the feet (a skate's blade, the board), so it stands on the surface. */
+  /** Height of the gear under the feet (a skate's blade), so it stands on the surface. */
   private heel = 0;
   private clock = 0;
   private ghostMat: THREE.MeshLambertMaterial | null = null;
@@ -325,44 +337,102 @@ export class Athlete {
       }
     }
     this.skates.forEach((s) => (s.visible = on));
-    this.heel = on ? 0.11 : this.board?.visible ? 0.05 : 0;
+    this.heel = on ? 0.11 : 0;
   }
 
   /**
-   * A snowboard under the feet: a 1.55 m board in the team colour across the body's sideways axis
-   * (the rider stands sideways on it), with two bindings. It follows the body's turn and spins.
+   * Ski poles in both hands (on the model's own arm bones): a dark shaft with a grip in the team
+   * colour and a small basket near the tip. Each pose sets their angle in the hand.
    */
-  wearBoard(on: boolean, color = this.color): void {
-    if (on && !this.board) {
-      const g = new THREE.Group();
-      const deck = lambert(color), base = lambert(0x14213d), bind = lambert(0x1c2333);
-      const L = 1.55, W = 0.27, T = 0.03;
-      const top = mesh(new THREE.BoxGeometry(L - W, T, W), deck, 'cast');
-      g.add(top);
-      for (const sx of [-1, 1]) {
-        const tip = mesh(new THREE.CylinderGeometry(W / 2, W / 2, T, 14, 1, false, 0, Math.PI), deck, 'cast');
-        tip.position.set((sx * (L - W)) / 2, 0, 0);
-        tip.rotation.y = sx > 0 ? 0 : Math.PI;
-        g.add(tip);
-        // the tips turn up a little: a thin dark edge under them
-        const b = mesh(new THREE.BoxGeometry(0.22, 0.05, 0.2), bind, 'cast');
-        b.position.set(sx * 0.25, 0.04, 0);
-        g.add(b);
+  wearPoles(on: boolean, color = this.color): void {
+    if (on && !this.poles.length) {
+      const shaft = lambert(0x232a3a), grip = lambert(color), basket = lambert(0x16213a);
+      const u = (m: number) => m / UNIT;
+      for (const side of ['arm-left', 'arm-right'] as Bone[]) {
+        const arm = this.bones.get(side);
+        if (!arm) continue;
+        const sx = side === 'arm-left' ? 1 : -1;
+        const g = new THREE.Group();
+        const len = u(0.82);
+        const s = mesh(new THREE.CylinderGeometry(u(0.012), u(0.009), len, 6), shaft, 'cast');
+        s.rotation.z = Math.PI / 2;
+        s.position.x = sx * (len / 2 - u(0.07));
+        const gr = mesh(new THREE.CylinderGeometry(u(0.024), u(0.022), u(0.11), 8), grip, 'none');
+        gr.rotation.z = Math.PI / 2;
+        gr.position.x = -sx * u(0.02);
+        const b = mesh(new THREE.CylinderGeometry(u(0.04), u(0.04), u(0.012), 10), basket, 'none');
+        b.rotation.z = Math.PI / 2;
+        b.position.x = sx * (len - u(0.15));
+        g.add(s, gr, b);
+        // at the hand: the end of the arm (the arms lie along ±x in the bind pose)
+        g.position.set(sx * u(0.105), 0, 0);
+        g.userData.side = sx;
+        arm.add(g);
+        this.poles.push(g);
       }
-      const sole = mesh(new THREE.BoxGeometry(L - W * 0.6, 0.012, W * 0.86), base, 'none');
-      sole.position.y = -T / 2 - 0.004;
-      g.add(sole);
-      g.position.y = -0.016;
-      this.body.add(g);
-      this.board = g;
     }
-    if (this.board) this.board.visible = on;
-    this.heel = on ? 0.06 : this.skates[0]?.visible ? 0.11 : 0;
+    this.poles.forEach((p) => (p.visible = on));
   }
 
-  /** The board's group (it turns with the body; the rider spins with it). */
-  get boardObj(): THREE.Object3D | null {
-    return this.board;
+  /**
+   * The laser rifle (simple shapes: a stock in the team colour, a dark body, a steel barrel with
+   * its sights, the laser's cap at the muzzle), on the back while skiing; `setRifle` moves it to
+   * the hands for a shot.
+   */
+  wearRifle(on: boolean, color = this.color): void {
+    if (on && !this.rifle) {
+      const g = new THREE.Group();
+      const stock = lambert(color), body = lambert(0x2a3140), steel = lambert(0x8d99ac), black = lambert(0x10151f);
+      this.muzzle = lambert(0x3a1418, { emissive: 0xff3040, emissiveIntensity: 0 });
+      // along +z from the butt (z = 0) to the muzzle
+      const part = (w: number, h: number, d: number, m: THREE.Material, y: number, z: number) => {
+        const p = mesh(new THREE.BoxGeometry(w, h, d), m, 'cast');
+        p.position.set(0, y, z);
+        g.add(p);
+        return p;
+      };
+      part(0.05, 0.13, 0.08, black, -0.01, 0.04);
+      part(0.05, 0.11, 0.24, stock, 0, 0.19);
+      part(0.052, 0.075, 0.3, body, 0.02, 0.44);
+      part(0.04, 0.1, 0.05, black, -0.07, 0.36);
+      part(0.035, 0.03, 0.06, black, 0.075, 0.3);
+      const barrel = mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.26, 8), steel, 'cast');
+      barrel.rotation.x = Math.PI / 2;
+      barrel.position.set(0, 0.035, 0.72);
+      g.add(barrel);
+      part(0.03, 0.035, 0.03, black, 0.065, 0.8);
+      const cap = mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.05, 10), this.muzzle, 'none');
+      cap.rotation.x = Math.PI / 2;
+      cap.position.set(0, 0.035, 0.86);
+      g.add(cap);
+      this.tilt.add(g);
+      this.rifle = g;
+      this.setRifle('back');
+    }
+    if (this.rifle) this.rifle.visible = on;
+  }
+
+  /** Moves the rifle: slung on the back (muzzle up over the right shoulder) or held for a shot. */
+  setRifle(mode: RifleMode): void {
+    const r = this.rifle;
+    if (!r) return;
+    r.quaternion.identity();
+    if (mode === 'back') {
+      r.position.set(-0.04, 0.02, -0.2);
+      r.quaternion.setFromAxisAngle(AZ, 0.32).multiply(Q.setFromAxisAngle(AX, -Math.PI / 2));
+    } else if (mode === 'aim') {
+      r.position.set(-0.17, 0.33, -0.05);
+      r.quaternion.setFromAxisAngle(AY, 0.08);
+    } else {
+      // prone: along the body towards the head (the body lies flat), under the raised head
+      r.position.set(-0.16, 0.2, 0.17);
+      r.quaternion.setFromAxisAngle(AX, -Math.PI / 2 + 0.12);
+    }
+  }
+
+  /** The laser's cap lights up for a moment (a shot). */
+  rifleFlash(): void {
+    this.flashT = 0.14;
   }
 
   /** Draws the athlete see-through (the online opponent's ghost on the same course), gear included. */
@@ -376,7 +446,7 @@ export class Athlete {
       if (!m.isMesh) return;
       if ((m as THREE.SkinnedMesh).isSkinnedMesh) m.material = on && this.ghostMat ? this.ghostMat : skin!;
       else {
-        // the gear (skis, skates, the board) keeps its own colours, faded
+        // the gear (skis, skates, poles, the rifle) keeps its own colours, faded
         const mat = m.material as THREE.MeshLambertMaterial;
         mat.transparent = on;
         mat.opacity = on ? 0.45 : 1;
@@ -405,7 +475,7 @@ export class Athlete {
     (this.ring.material as THREE.Material).dispose();
     this.ghostMat?.dispose();
     // the gear is the athlete's own (World3D frees it with a venue, but not on the portrait stage)
-    for (const g of [...this.skis, ...this.skates, ...(this.board ? [this.board] : [])]) {
+    for (const g of [...this.skis, ...this.skates, ...this.poles, ...(this.rifle ? [this.rifle] : [])]) {
       g.traverse((o) => {
         const m = o as THREE.Mesh;
         if (m.isMesh) {
@@ -424,6 +494,10 @@ export class Athlete {
       if (this.pose !== 'none') this.posed();
     }
     this.clock += dt;
+    if (this.muzzle && (this.flashT > 0 || this.muzzle.emissiveIntensity > 0)) {
+      this.flashT -= dt;
+      this.muzzle.emissiveIntensity = this.flashT > 0 ? 2.2 : 0;
+    }
     this.body.position.y = this.lift + this.heel;
     this.tilt.rotation.x = this.pitch;
     this.tilt.rotation.z = -this.roll;
@@ -440,13 +514,14 @@ export class Athlete {
   private groundSkis(slope: number): void {
     this.root.updateMatrixWorld(true);
     const bq = this.body.getWorldQuaternion(GQ1);
-    const want = GQ2.copy(bq).multiply(GQ3.setFromAxisAngle(AX, slope));
     const rootW = this.root.getWorldPosition(GV1);
     const fwd = GV2.set(0, 0, 1).applyQuaternion(bq);
     fwd.y = 0;
     fwd.normalize();
     let need = -Infinity;
-    for (const s of this.skis) {
+    this.skis.forEach((s, i) => {
+      // flat on the slope, each turned out by the splay (the left ski's tip to the left)
+      const want = GQ2.copy(bq).multiply(GQ3.setFromAxisAngle(AY, (i ? -1 : 1) * this.splay)).multiply(GQ3.setFromAxisAngle(AX, slope));
       const leg = s.parent!;
       const lq = leg.getWorldQuaternion(GQ4);
       s.quaternion.copy(lq.invert().multiply(want));
@@ -455,8 +530,13 @@ export class Athlete {
       const ahead = (p.x - rootW.x) * fwd.x + (p.z - rootW.z) * fwd.z;
       const ground = rootW.y - Math.tan(slope) * ahead + 0.03;
       need = Math.max(need, ground - p.y);
-    }
+    });
     if (Number.isFinite(need)) this.body.position.y += need;
+  }
+
+  /** Turns the poles in the hands: 0 along the arm, + backwards (π: back along the arm). */
+  private poleAngle(a: number): void {
+    for (const p of this.poles) p.quaternion.setFromAxisAngle(AY, p.userData.side * a);
   }
 
   /** Lays the pose's bones over what the clip set this frame. */
@@ -494,6 +574,8 @@ export class Athlete {
         setBone(b('arm-left'), -1.2 * k, -down + 0.3, 0.5);
         setBone(b('arm-right'), -1.2 * k, down - 0.3, -0.5);
         setBone(b('head'), -p * 0.85);
+        // the poles tucked under the arms, pointing back
+        this.poleAngle(Math.PI - 0.35);
         break;
       }
       case 'telemark': {
@@ -512,24 +594,42 @@ export class Athlete {
         setBone(b('head'), -0.15);
         break;
       }
-      case 'ride': {
-        // sideways on the board: feet a stance apart, arms out low, the head turned down the board
-        setBone(b('leg-left'), 0, 0.2);
-        setBone(b('leg-right'), 0, -0.2);
-        setBone(b('arm-left'), -0.2 + ph * 0.3, -down + 0.75);
-        setBone(b('arm-right'), -0.2 - ph * 0.3, down - 0.75);
-        setBone(b('head'), -0.1, 0, 1.1);
-        setBone(b('torso'), 0, 0, 0.35);
+      case 'xc': {
+        // V2 skating: the pushing leg out to the side and back, both poles swinging back with
+        // every push and forward again between them
+        const push = Math.sin(ph);
+        const l = Math.max(0, push) * k, r = Math.max(0, -push) * k;
+        setBone(b('leg-left'), -p * 0.7 + l * 0.3, l * 0.42);
+        setBone(b('leg-right'), -p * 0.7 + r * 0.3, -r * 0.42);
+        const pole = Math.abs(push) * k;
+        setBone(b('arm-left'), -1.05 + pole * 1.25, -down + 0.12);
+        setBone(b('arm-right'), -1.05 + pole * 1.25, down - 0.12);
+        setBone(b('head'), -p * 0.65);
+        setBone(b('torso'), 0, 0, push * 0.14 * k);
+        this.poleAngle(0.55 - pole * 0.35);
         break;
       }
-      case 'grab': {
-        // tucked up over the board, the leading hand down on its edge, the other arm out
-        setBone(b('leg-left'), -0.5, 0.25);
-        setBone(b('leg-right'), -0.5, -0.25);
-        setBone(b('arm-left'), -0.4, -down + 1.0);
-        setBone(b('arm-right'), -1.2, down - 0.2, -0.3);
-        setBone(b('head'), 0.1, 0, 0.9);
-        setBone(b('torso'), 0.35, 0, 0.3);
+      case 'prone': {
+        // on the elbows, the rifle between the hands, the head raised to look along it
+        setBone(b('leg-left'), 0.04, 0.14);
+        setBone(b('leg-right'), 0.04, -0.14);
+        setBone(b('arm-left'), -2.55, -down, -0.35);
+        setBone(b('arm-right'), -2.45, down, 0.15);
+        setBone(b('head'), -1.0);
+        setBone(b('torso'), 0);
+        this.poleAngle(0.5);
+        break;
+      }
+      case 'aim': {
+        // standing, the rifle at the right shoulder: the right hand on the grip, the left under
+        // the fore-end, the head down on the stock
+        setBone(b('leg-left'), 0, 0.1);
+        setBone(b('leg-right'), 0, -0.1);
+        setBone(b('arm-right'), -1.35, down, 0.25);
+        setBone(b('arm-left'), -1.42, -down, -0.75);
+        setBone(b('head'), 0.12, 0.14);
+        setBone(b('torso'), 0, 0, -0.15);
+        this.poleAngle(0.5);
         break;
       }
       case 'push': {

@@ -2,7 +2,8 @@
 // the ice rink (the 400 m oval, its ice a real mirror, the medal podium), two ski-jump hills (the
 // K 90 in a pine valley in the morning, the K 120 over a frozen lake in the golden afternoon), two
 // bobsleigh chutes (630 m through the pines, 754 m down the lake side under a cold sky), two
-// giant-slalom courses (the Pine Face, the Lake Run) and the snowboard halfpipe at dusk. Each venue
+// giant-slalom courses (the Pine Face, the Lake Run) and the biathlon stadium with its laser range
+// on a crisp morning (venue-range.ts). Each venue
 // is a group at the origin, built the first time its event needs it; only the one in use is
 // visible, and it brings its own light (`Mood`: the sky's colours, fog, the sun). Villages of log
 // cabins, benches, lanterns, rocks and snowy pines from the Holiday Kit and the Mini Forest dress
@@ -12,10 +13,11 @@ import { THREE, type World3D } from '@core/three';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import { box, batchBoxes, lambert, mesh, prop, instanced, canvasTex, type Placement } from './look';
 import { Bake, cabin, benchRow, rockPile, pine } from './scenery';
+import { GridGround, Placer, rectPts, ringPts, footOfObject, type GroundFn } from './ground';
+import { buildRange, type Range } from './venue-range';
 import {
   OVAL_R, OVAL_HALF, ovalAt, FINISH_X, START_LINE_X,
   HILLS, type Hill, TRACKS, type Track, CHUTE_HALF, PUSH_ZONE, COURSES, type Course, COURSE_HALF, GATE_HALF,
-  PIPE_LEN, PIPE_PITCH, PIPE_FLAT, PIPE_R, PIPE_P, PIPE_LIP_Z, PIPE_DECK, pipeAt,
 } from './physics';
 
 export const TEAM_COLORS = [0xe8453c, 0x2f9fe0, 0xffc233, 0x9d6bff];
@@ -25,7 +27,7 @@ const SKINS = [0xf2c9a0, 0xe0a982, 0xc48862, 0x8d5a3b, 0xf6d7b8];
 const SIGN_FONT = '"Racing Sans One", "Fredoka", "Nunito", sans-serif';
 
 /** A seeded random source (the venues look the same every cup). */
-function seeded(seed: number): () => number {
+export function seeded(seed: number): () => number {
   let s = seed >>> 0 || 1;
   return () => ((s = (s * 16807) % 2147483647) / 2147483647);
 }
@@ -96,10 +98,12 @@ export class Crowd {
  * A stepped stand along x (x0 to x1) whose front edge is at z = zFront and which rises away
  * from the action towards `dir` (+1: +z, −1: −z), with a roof on posts. Returns the seats.
  */
-function stand(g: THREE.Group, x0: number, x1: number, zFront: number, rows: number, dir: 1 | -1, y0 = 0, fill = 0.74): { x: number; y: number; z: number }[] {
+export function stand(g: THREE.Group, x0: number, x1: number, zFront: number, rows: number, dir: 1 | -1, y0 = 0, fill = 0.74, placer?: Placer): { x: number; y: number; z: number }[] {
   const seats: { x: number; y: number; z: number }[] = [];
   const len = x1 - x0, cx = (x0 + x1) / 2;
   const STEP_H = 0.55, STEP_D = 1.0;
+  // the record for the ground check (a stand in a group of its own records itself where it is put)
+  placer?.rec('stand', y0, 1.2 + rows * STEP_H + 4.2, rectPts(cx, zFront + dir * (rows * STEP_D) / 2, len, rows * STEP_D + 0.6, 0), 0.4);
   g.add(box(len, 1.2, 0.3, 0x2b3a5c, cx, y0 + 0.6, zFront + dir * 0.15));
   for (let r = 0; r < rows; r++) {
     const y = 1.2 + r * STEP_H, z = zFront + dir * (0.5 + r * STEP_D);
@@ -119,7 +123,7 @@ function stand(g: THREE.Group, x0: number, x1: number, zFront: number, rows: num
 }
 
 /** Centred text, shrunk to fit a width. */
-function fitText(c: CanvasRenderingContext2D, s: string, x: number, y: number, size: number, maxW: number): void {
+export function fitText(c: CanvasRenderingContext2D, s: string, x: number, y: number, size: number, maxW: number): void {
   c.textAlign = 'center';
   c.textBaseline = 'middle';
   c.font = `${size}px ${SIGN_FONT}`;
@@ -128,9 +132,13 @@ function fitText(c: CanvasRenderingContext2D, s: string, x: number, y: number, s
   c.fillText(s, x, y);
 }
 
-/** Advertising boards: the cup's name and snowflakes, red, blue and white. */
-function boards(g: THREE.Group, x0: number, x1: number, z: number, cup: string, y = 0, rotY = 0): void {
-  const tex = canvasTex('boards:' + cup, 1024, 64, (c) => {
+/**
+ * Advertising boards along x (x0 to x1) at z: the cup's name and snowflakes, red, blue and white,
+ * a strip that follows the ground under it (its foot a little in the snow all along), its face
+ * towards +z (`face` 1) or −z (−1).
+ */
+export function boards(g: THREE.Group, x0: number, x1: number, z: number, cup: string, ground: GroundFn, face: 1 | -1, placer?: Placer): void {
+  const tex = canvasTex('boardstrip:' + cup, 1024, 64, (c) => {
     const cols = ['#e8453c', '#2f62c8', '#ffffff', '#16325c'];
     for (let i = 0; i < 4; i++) {
       c.fillStyle = cols[i];
@@ -138,11 +146,73 @@ function boards(g: THREE.Group, x0: number, x1: number, z: number, cup: string, 
       c.fillStyle = i === 2 ? '#2f62c8' : '#ffffff';
       fitText(c, i % 2 ? '❄ ❄ ❄' : cup, i * 256 + 128, 34, 38, 232);
     }
-  }, [Math.max(1, Math.round((x1 - x0) / 24)), 1]);
-  const m = mesh(new THREE.PlaneGeometry(x1 - x0, 0.9), new THREE.MeshLambertMaterial({ map: tex }), 'receive');
-  m.position.set((x0 + x1) / 2, y + 0.45, z);
-  m.rotation.y = rotY;
-  g.add(m);
+  }, [1, 1]);
+  const n = Math.max(1, Math.ceil((x1 - x0) / 2));
+  const pos: number[] = [], uv: number[] = [], idx: number[] = [];
+  const H = 0.9, SINK = 0.12;
+  for (let i = 0; i <= n; i++) {
+    const x = x0 + ((x1 - x0) * i) / n;
+    // the lowest snow round this point, so the strip between two points never lifts off it
+    const y = Math.min(ground(x - 1.1, z), ground(x, z), ground(x + 1.1, z)) - SINK;
+    pos.push(x, y, z, x, y + H + SINK, z);
+    const u = (face > 0 ? x - x0 : x1 - x) / 24;
+    uv.push(u, 0, u, 1);
+    placer?.rec('boards', y, H + SINK, [[x, z]], SINK + 0.3);
+    if (i < n) {
+      const b0 = i * 2, t0 = b0 + 1, b1 = b0 + 2, t1 = b0 + 3;
+      if (face > 0) idx.push(b0, b1, t0, t0, b1, t1);
+      else idx.push(b0, t0, b1, t0, t1, b1);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  g.add(mesh(geo, new THREE.MeshLambertMaterial({ map: tex }), 'receive'));
+}
+
+/**
+ * A kit prop stood on the ground: its feet (the bottom slice of the model as placed) on the
+ * lowest snow under them, sunk `sink`; recorded for the ground check. Returns the foot's height.
+ */
+export function standProp(g: THREE.Group, placer: Placer, obj: THREE.Object3D, kind: string, sink = 0.05): number {
+  obj.position.y = 0;
+  obj.updateMatrixWorld(true);
+  const f = footOfObject(obj);
+  const pts = rectPts((f.x0 + f.x1) / 2, (f.z0 + f.z1) / 2, Math.max(0.05, f.x1 - f.x0), Math.max(0.05, f.z1 - f.z0), 0);
+  const lo = placer.low(pts), hi = placer.high(pts);
+  obj.position.y = lo - sink - f.y0;
+  placer.rec(kind, lo - sink, f.h, pts, sink + hi - lo + 0.02);
+  g.add(obj);
+  return lo - sink;
+}
+
+/** A flat area in a terrain: inside the w × d rectangle (turned rot) the ground is at y, blended out over `edge` metres. */
+export interface Pad { x: number; z: number; w: number; d: number; rot?: number; y: number; edge?: number }
+
+/** A height function with flat pads cut into it (under stands, huts, a tent camp's terraces). */
+export function padded(base: GroundFn, pads: Pad[]): GroundFn {
+  return (x, z) => {
+    let h = base(x, z);
+    for (const p of pads) {
+      const c = Math.cos(p.rot ?? 0), sn = Math.sin(p.rot ?? 0);
+      const dx = x - p.x, dz = z - p.z;
+      const lx = dx * c - dz * sn, lz = dx * sn + dz * c;
+      const o = Math.hypot(Math.max(0, Math.abs(lx) - p.w / 2), Math.max(0, Math.abs(lz) - p.d / 2));
+      const e = p.edge ?? 6;
+      if (o >= e) continue;
+      const k = 1 - o / e;
+      h += (p.y - h) * k * k * (3 - 2 * k);
+    }
+    return h;
+  };
+}
+
+/** Marks a mesh as the ground the dressing stands on (the ground check casts its rays at these). */
+export function asGround<T extends THREE.Object3D>(m: T): T {
+  m.userData.ground = true;
+  return m;
 }
 
 // ------------------------------------------------------------------ light and sky
@@ -165,12 +235,13 @@ export interface Mood {
   disc: number;
 }
 
-export const MOODS: Record<'day' | 'cold' | 'golden' | 'afternoon' | 'dusk', Mood> = {
+export const MOODS: Record<'day' | 'cold' | 'golden' | 'afternoon' | 'crisp', Mood> = {
   day: { top: 0x4a7fc4, mid: 0xa9cdee, low: 0xeaf3fb, fog: 0xd6e7f6, near: 70, far: 420, hemiSky: 0xeaf4ff, hemiGround: 0xaebfd6, hemi: 1.75, sun: 0xffffff, sunI: 2.3, dir: [-0.5, 1, 0.45], disc: 0xfff6d6 },
   cold: { top: 0x5f7ea8, mid: 0xb5c6da, low: 0xe3eaf2, fog: 0xd3dde8, near: 60, far: 360, hemiSky: 0xe2ecf8, hemiGround: 0x9fb0c6, hemi: 1.9, sun: 0xe8f0ff, sunI: 1.7, dir: [-0.3, 1, 0.6], disc: 0xf2f6ff },
   golden: { top: 0x5576b6, mid: 0xe9c2a4, low: 0xffe3c4, fog: 0xf2dcc6, near: 80, far: 470, hemiSky: 0xffeedc, hemiGround: 0xa898ae, hemi: 1.55, sun: 0xffd6a8, sunI: 2.4, dir: [0.55, 0.55, -0.6], disc: 0xffd9a0 },
   afternoon: { top: 0x3f78c6, mid: 0xb4d3f0, low: 0xf6efe6, fog: 0xe4e8ee, near: 70, far: 430, hemiSky: 0xf2f4ff, hemiGround: 0xb2b4c8, hemi: 1.7, sun: 0xfff2dc, sunI: 2.35, dir: [0.5, 0.9, 0.3], disc: 0xfff0d0 },
-  dusk: { top: 0x1f2a58, mid: 0x7b6aa6, low: 0xf2a47c, fog: 0x8f86aa, near: 60, far: 380, hemiSky: 0xcac2ee, hemiGround: 0x5a5274, hemi: 1.55, sun: 0xffb48c, sunI: 1.9, dir: [0.7, 0.35, -0.4], disc: 0xffb07a },
+  // the biathlon's clear, crisp morning: a deep blue sky, a low sun from the east, long shadows
+  crisp: { top: 0x2a64c4, mid: 0x9ccaf2, low: 0xfbe9de, fog: 0xe6eef8, near: 80, far: 470, hemiSky: 0xeef6ff, hemiGround: 0xa3b4cf, hemi: 1.65, sun: 0xfff0dc, sunI: 2.55, dir: [0.8, 0.55, 0.3], disc: 0xfff2d6 },
 };
 
 /** The sky dome (it follows the camera, so it is never near); `setSky` repaints it per mood. */
@@ -217,7 +288,7 @@ export function setSky(sky: THREE.Mesh, mood: Mood): void {
   (disc.material as THREE.SpriteMaterial).color.setHex(mood.disc);
 }
 
-function snowTex(): THREE.Texture {
+export function snowTex(): THREE.Texture {
   return canvasTex('snow', 256, 256, (c) => {
     c.fillStyle = '#f2f6fb';
     c.fillRect(0, 0, 256, 256);
@@ -230,15 +301,15 @@ function snowTex(): THREE.Texture {
 }
 
 /** A snow material with its texture repeated every `tile` metres over w x d. */
-function snowMat(w: number, d: number, tile = 10, color = 0xffffff): THREE.MeshLambertMaterial {
+export function snowMat(w: number, d: number, tile = 10, color = 0xffffff): THREE.MeshLambertMaterial {
   const t = snowTex().clone();
   t.needsUpdate = true;
   t.repeat.set(w / tile, d / tile);
   return new THREE.MeshLambertMaterial({ map: t, color });
 }
 
-/** The groomed corduroy of a piste or a pipe: lines along the texture's u. */
-function corduroy(): THREE.Texture {
+/** The groomed corduroy of a piste or a ski trail: lines along the texture's u. */
+export function corduroy(): THREE.Texture {
   return canvasTex('corduroy', 128, 128, (c) => {
     c.fillStyle = '#f4f8fd'; c.fillRect(0, 0, 128, 128);
     for (let y = 0; y < 128; y += 4) { c.fillStyle = 'rgba(150,178,218,0.2)'; c.fillRect(0, y, 128, 1.5); }
@@ -246,16 +317,8 @@ function corduroy(): THREE.Texture {
   }, [1, 1]);
 }
 
-function ground(g: THREE.Group, w: number, d: number, cx = 0, cz = 0, y = 0): THREE.Mesh {
-  const m = mesh(new THREE.PlaneGeometry(w, d), snowMat(w, d), 'receive');
-  m.rotation.x = -Math.PI / 2;
-  m.position.set(cx, y, cz);
-  g.add(m);
-  return m;
-}
-
 /** A ring of snowy peaks round a venue: one merged mesh, unfogged, hazy towards the mood's sky. */
-function mountains(g: THREE.Group, cx: number, cz: number, y: number, seed: number, mood: Mood, r0 = 520): void {
+export function mountains(g: THREE.Group, cx: number, cz: number, y: number, seed: number, mood: Mood, r0 = 520): void {
   const rnd = seeded(seed);
   const parts: THREE.BufferGeometry[] = [];
   const rock = new THREE.Color(0x8ea6c4), snow = new THREE.Color(0xf4f8ff), haze = new THREE.Color(mood.mid);
@@ -302,22 +365,25 @@ function mergeAll(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
   return geo;
 }
 
-/** Snowy trees (holiday kit) as instanced forests. */
-function forest(g: THREE.Group, at: Placement[]): void {
+/** Snowy trees (holiday kit) as instanced forests, each trunk a little into the ground under it. */
+export function forest(g: THREE.Group, placer: Placer, at: Placement[]): void {
+  for (const a of at) {
+    const pts = ringPts(a.x, a.z, 0.11 * a.s);
+    const lo = placer.low(pts);
+    a.y = lo - 0.3;
+    placer.rec('tree', a.y, 1.9 * a.s, pts, 0.32 + placer.high(pts) - lo);
+  }
   const keys = ['treeA', 'treeB', 'treeC'];
   keys.forEach((k, i) => g.add(instanced(k, at.filter((_, j) => j % keys.length === i))));
 }
 
-function flagRow(g: THREE.Group, xs: number[], z: number, y: number, scale = 3.2, rot = Math.PI / 2): void {
-  xs.forEach((x, i) => {
-    const f = prop(i % 2 ? 'flagGreen' : 'flagRed', scale, x, z, rot);
-    f.position.y = y;
-    g.add(f);
-  });
+/** A row of flags on their poles, each standing on the ground. */
+export function flagRow(g: THREE.Group, placer: Placer, xs: number[], z: number, scale = 3.2, rot = Math.PI / 2): void {
+  xs.forEach((x, i) => standProp(g, placer, prop(i % 2 ? 'flagGreen' : 'flagRed', scale, x, z, rot), 'flag', 0.1));
 }
 
 /** A frozen lake: a flat disc of blue-grey ice with a snowy bank, at height y. */
-function lake(g: THREE.Group, x: number, z: number, y: number, rx: number, rz: number): void {
+export function lake(g: THREE.Group, x: number, z: number, y: number, rx: number, rz: number): void {
   const ice = mesh(new THREE.CircleGeometry(1, 48), new THREE.MeshStandardMaterial({ color: 0xb9d5ea, roughness: 0.12, metalness: 0, map: canvasTex('lakeice', 256, 256, (c) => {
     c.fillStyle = '#ffffff'; c.fillRect(0, 0, 256, 256);
     c.strokeStyle = 'rgba(120,160,205,0.35)';
@@ -327,7 +393,7 @@ function lake(g: THREE.Group, x: number, z: number, y: number, rx: number, rz: n
   ice.rotation.x = -Math.PI / 2;
   ice.scale.set(rx, rz, 1);
   ice.position.set(x, y + 0.05, z);
-  g.add(ice);
+  g.add(asGround(ice));
   const bank = mesh(new THREE.RingGeometry(0.96, 1.08, 48), lambert(0xeef4fb), 'receive');
   bank.rotation.x = -Math.PI / 2;
   bank.scale.set(rx, rz, 1);
@@ -336,7 +402,7 @@ function lake(g: THREE.Group, x: number, z: number, y: number, rx: number, rz: n
 }
 
 /** A cup banner on a plane (start houses, finish arches): navy with the cup's name. */
-function bannerTex(key: string, cup: string, w: number, h: number, bg = '#16325c'): THREE.Texture {
+export function bannerTex(key: string, cup: string, w: number, h: number, bg = '#16325c'): THREE.Texture {
   return canvasTex(key + ':' + cup, w, h, (c) => {
     c.fillStyle = bg; c.fillRect(0, 0, w, h);
     c.fillStyle = '#ffd23f'; c.fillRect(0, h - 5, w, 5); c.fillRect(0, 0, w, 3);
@@ -471,11 +537,14 @@ function buildRink(cup: string): Rink {
   const mm = new THREE.Matrix4();
   blocks.forEach((b, i) => blockMesh.setMatrixAt(i, mm.makeRotationY(b.r ?? 0).setPosition(b.x, 0.09, b.z)));
   g.add(blockMesh);
-  // the infield: snow inside the oval; outside the rink: snow with the oval cut out
-  g.add(flatShape(new THREE.Shape(ovalShapePts(-4.8)), snowMat(200, 60, 8, 0xf6f9fd), 0.006));
+  // the infield: snow inside the oval; outside the rink: snow with the oval cut out (the ground
+  // every prop stands on: flat, just over the ice)
+  const SNOW_Y = 0.006;
+  g.add(asGround(flatShape(new THREE.Shape(ovalShapePts(-4.8)), snowMat(200, 60, 8, 0xf6f9fd), SNOW_Y)));
   const outside = new THREE.Shape([new THREE.Vector2(-260, 200), new THREE.Vector2(-260, -200), new THREE.Vector2(260, -200), new THREE.Vector2(260, 200)]);
   outside.holes.push(new THREE.Path(ovalShapePts(4.8).reverse()));
-  g.add(flatShape(outside, snowMat(520, 400, 10), 0.006));
+  g.add(asGround(flatShape(outside, snowMat(520, 400, 10), SNOW_Y)));
+  const placer = new Placer(() => SNOW_Y);
   // padded barriers round the outside of the bends, boards along the straights
   const pads: Placement[] = [];
   for (let s = 100; s < 400; s += 2.2) {
@@ -492,47 +561,47 @@ function buildRink(cup: string): Rink {
   });
   padMesh.castShadow = true;
   g.add(padMesh);
-  for (const z of [OVAL_R + 5.4, -OVAL_R - 5.4]) boards(g, -OVAL_HALF, OVAL_HALF, z, cup, 0, z > 0 ? Math.PI : 0);
+  for (const z of [OVAL_R + 5.4, -OVAL_R - 5.4]) boards(g, -OVAL_HALF, OVAL_HALF, z, cup, placer.ground, z > 0 ? -1 : 1, placer);
   // the stands: behind the home straight (seen from the infield) and the back straight
-  const near = stand(g, -50, 50, OVAL_R + 9, 8, 1);
+  const near = stand(g, -50, 50, OVAL_R + 9, 8, 1, 0, 0.74, placer);
   crowds.push(new Crowd(g, near, Math.PI));
-  const far = stand(g, -40, 40, -OVAL_R - 9, 7, -1);
+  const far = stand(g, -40, 40, -OVAL_R - 9, 7, -1, 0, 0.74, placer);
   crowds.push(new Crowd(g, far, 0));
   // light posts, flags and banner towers
-  for (const x of [-OVAL_HALF - 20, OVAL_HALF + 20]) for (const z of [-38, 38]) g.add(prop('light', 14, x, z, z > 0 ? Math.PI : 0));
-  flagRow(g, [-45, -30, -15, 0, 15, 30, 45], OVAL_R + 21, 7.6, 3.2, Math.PI / 2);
-  for (const x of [FINISH_X - 1.2, FINISH_X + 1.2]) g.add(prop(x < FINISH_X ? 'towerRed' : 'towerGreen', 4, x, OVAL_R + 6.6, 0));
+  for (const x of [-OVAL_HALF - 20, OVAL_HALF + 20]) for (const z of [-38, 38]) standProp(g, placer, prop('light', 14, x, z, z > 0 ? Math.PI : 0), 'light', 0.1);
+  // the flags on their poles along the front of the main stand (between the boards and its wall)
+  flagRow(g, placer, [-45, -30, -15, 0, 15, 30, 45], OVAL_R + 7.6, 3.2, Math.PI / 2);
+  for (const x of [FINISH_X - 1.2, FINISH_X + 1.2]) standProp(g, placer, prop(x < FINISH_X ? 'towerRed' : 'towerGreen', 4, x, OVAL_R + 6.6, 0), 'tower', 0.05);
   // the dressing (one mesh): a standing crowd's benches and lanterns round the bends, two small
   // villages of log cabins beyond the bends, rocks, snow piles, a sled, a snowman and reindeer
-  const b = new Bake();
-  const flat = () => 0;
+  const b = new Bake(placer);
   for (const side of [-1, 1]) {
     for (let s = 0; s < 9; s++) {
       const a = -Math.PI / 2 + (s / 8) * Math.PI;
       const r = OVAL_R + 9.5;
       const x = side * (OVAL_HALF + Math.cos(a) * r), z = Math.sin(a) * r * side;
-      b.add('bench', x, 0, z, Math.atan2(x - side * OVAL_HALF, z) + Math.PI, 1.7);
-      if (s % 2 === 0) b.add('lamp', x + Math.cos(a) * 1.8 * side, 0, z + Math.sin(a) * 1.8 * side, 0, 2.2);
+      b.put('bench', x, z, Math.atan2(x - side * OVAL_HALF, z) + Math.PI, 1.7);
+      if (s % 2 === 0) b.put('lamp', x + Math.cos(a) * 1.8 * side, z + Math.sin(a) * 1.8 * side, 0, 2.2);
     }
     // a village beyond each bend
     for (let k = 0; k < 4; k++) {
       const cx = side * (122 + (k % 2) * 16 + rnd() * 4), cz = -36 + k * 24 + rnd() * 5;
-      cabin(b, cx, 0, cz, side > 0 ? -Math.PI / 2 : Math.PI / 2, 3.1, k % 2 ? 2 : 3, 1, 11 + k * 7 + side);
-      b.add('pileS', cx + side * 6, 0, cz + 5, rnd() * 6, 4);
-      b.add('cfence', cx - side * 8, 0, cz - 4, Math.PI / 2, 3);
-      b.add('cfence', cx - side * 8, 0, cz - 0.7, Math.PI / 2, 3);
+      cabin(b, cx, cz, side > 0 ? -Math.PI / 2 : Math.PI / 2, 3.1, k % 2 ? 2 : 3, 1, 11 + k * 7 + side);
+      b.put('pileS', cx + side * 6, cz + 5, rnd() * 6, 4);
+      b.put('cfence', cx - side * 8, cz - 4, Math.PI / 2, 3);
+      b.put('cfence', cx - side * 8, cz - 0.7, Math.PI / 2, 3);
     }
-    rockPile(b, side * 104, -48, flat, 2.4, 31 + side);
-    rockPile(b, side * 108, 50, flat, 2.8, 47 + side, true);
-    b.add('sledL', side * 112, 0, 14, side, 2.4);
-    b.add('deer', side * 132, 0, 56, side * 0.6, 2.6);
+    rockPile(b, side * 104, -48, 2.4, 31 + side);
+    rockPile(b, side * 108, 50, 2.8, 47 + side, true);
+    b.put('sledL', side * 112, 14, side, 2.4);
+    b.put('deer', side * 132, 56, side * 0.6, 2.6);
   }
-  b.add('snowmanH', -OVAL_HALF - 40, 0, 14, 1.2, 2.4);
-  b.add('snowmanH', OVAL_HALF + 38, 0, -16, -1.6, 2.2);
+  b.put('snowmanH', -OVAL_HALF - 40, 14, 1.2, 2.4);
+  b.put('snowmanH', OVAL_HALF + 38, -16, -1.6, 2.2);
   // snowy pines of the Mini Forest among the holiday trees behind the villages
   for (let i = 0; i < 46; i++) {
     const a = rnd() * Math.PI * 2, r = 150 + rnd() * 70;
-    pine(b, Math.cos(a) * r * 1.25, 0, Math.sin(a) * r * 0.85, 6 + rnd() * 4, i);
+    pine(b, Math.cos(a) * r * 1.25, Math.sin(a) * r * 0.85, 6 + rnd() * 4, i);
   }
   b.build(g);
   // trees round the venue (clear of the stands)
@@ -546,22 +615,26 @@ function buildRink(cup: string): Rink {
     const side = i % 2 ? 1 : -1;
     trees.push({ x: side * (OVAL_HALF + OVAL_R + 48 + rnd() * 30), z: (rnd() - 0.5) * 90, s: 6 + rnd() * 4, r: rnd() * 6 });
   }
-  forest(g, trees);
+  forest(g, placer, trees);
   mountains(g, 0, 0, 0, 7, MOODS.day);
   const podium = buildPodium();
   podium.position.set(34, 0, 9);
+  placer.rec('podium', 0, 1.2, rectPts(34, 9, 7.4, 3.4, 0), 0.02);
   g.add(podium);
   batchBoxes(g);
-  return { group: g, crowds, mirror, podium, mood: MOODS.day };
+  return { group: g, crowds, mirror, podium, mood: MOODS.day, placer, name: 'rink' };
 }
 
 // ------------------------------------------------------------------ the ski jumps
 
-/** What every venue has: its group, its crowds and its light. */
+/** What every venue has: its group, its crowds, its light and the record of its dressing. */
 export interface VenueBase {
   group: THREE.Group;
   crowds: Crowd[];
   mood: Mood;
+  /** The ground the dressing stands on and every placement on it (the ground check reads these). */
+  placer: Placer;
+  name: string;
 }
 
 export interface Jump extends VenueBase {
@@ -582,7 +655,9 @@ export function jumpPoint(j: Jump, x: number, y: number, z = 0): THREE.Vector3 {
 /**
  * A ski-jump hill. Hill 0 (K 90) sits in a pine valley in the morning with a small village beside
  * the outrun; hill 1 (K 120) towers over a frozen lake in the golden afternoon, a forest village
- * of cabins on the shore and a tent camp of fans on the slope.
+ * of cabins on the shore and a tent camp of fans on terraces cut into the slope beside the hill.
+ * The stands at the outrun and the tents stand on flat pads cut into the terrain; everything else
+ * stands on the terrain mesh as drawn (`GridGround`).
  */
 function buildJump(cup: string, i: number): Jump {
   const hill = HILLS[i];
@@ -594,7 +669,7 @@ function buildJump(cup: string, i: number): Jump {
   const END = hill.end;
   const lipY = -hill.y(END);
   const W = big ? 38 : 34;
-  const top = hill.inrunAt(0), lip = hill.inrunAt(hill.lip);
+  const top = hill.inrunAt(0);
   const inrunY = (x: number): number => {
     let d = 0;
     while (d < hill.lip && hill.inrunAt(d).x < x) d += 0.5;
@@ -614,11 +689,23 @@ function buildJump(cup: string, i: number): Jump {
     if (!big) return side;
     return side - Math.max(0, Math.min(1, (x - END - 70) / 50)) * 4;
   };
-  const yAt = (x: number, z: number): number => (x <= END ? terrainY(x, z) : flatY(x, z) + (terrainY(END, z) - flatY(END, z)) * Math.max(0, 1 - (x - END) / 30));
+  const natural = (x: number, z: number): number => (x <= END ? terrainY(x, z) : flatY(x, z) + (terrainY(END, z) - flatY(END, z)) * Math.max(0, 1 - (x - END) / 30));
+  // flat pads: under the two outrun stands, and (hill 1) a terrace for every tent of the fans' camp
+  const pads: Pad[] = [];
+  for (const sd of [-1, 1]) pads.push({ x: END + 32, z: sd * (W / 2 + 7.2), w: 52, d: 10, y: 0, edge: 7 });
+  const tents: { x: number; z: number; flag: boolean }[] = [];
+  if (big) {
+    for (let k = 0; k < 7; k++) {
+      const tx = 30 + k * 12 + rnd() * 4, tz = W / 2 + 14 + rnd() * 10;
+      tents.push({ x: tx, z: tz, flag: k % 2 === 1 });
+      pads.push({ x: tx + 1.2, z: tz + 0.8, w: 7, d: 6, y: natural(tx + 1.2, tz + 0.8), edge: 3.5 });
+    }
+  }
+  const yAt = padded(natural, pads);
   const xs: number[] = [];
-  for (let x = top.x - 50; x <= END + 360; x += x < -2 ? 4 : x < 30 ? 1 : x < END + 40 ? 2.5 : 8) xs.push(x);
+  for (let x = top.x - 50; x <= END + 360; x += x < -2 ? 4 : x < 30 ? 1 : x < END + 70 ? 2.5 : 8) xs.push(x);
   const zs: number[] = [];
-  for (let z = -150; z <= 150.01; z += Math.abs(z) > 30 ? 10 : 2) zs.push(z);
+  for (let z = -150; z <= 150.01; z += Math.abs(z) >= 50 ? 10 : 2) zs.push(z);
   const geo = new THREE.PlaneGeometry(1, 1, xs.length - 1, zs.length - 1);
   const pos = geo.getAttribute('position') as THREE.BufferAttribute;
   const uv = geo.getAttribute('uv') as THREE.BufferAttribute;
@@ -632,9 +719,13 @@ function buildJump(cup: string, i: number): Jump {
   const hillTex = snowTex().clone();
   hillTex.needsUpdate = true;
   hillTex.wrapS = hillTex.wrapT = THREE.RepeatWrapping;
-  g.add(mesh(geo, new THREE.MeshLambertMaterial({ map: hillTex, side: THREE.DoubleSide }), 'receive'));
+  g.add(asGround(mesh(geo, new THREE.MeshLambertMaterial({ map: hillTex, side: THREE.DoubleSide }), 'receive')));
+  // every prop stands on this mesh as it is drawn
+  const ground = GridGround.fromGeometry(geo, xs.length, zs.length);
+  const placer = new Placer(ground.y);
   // distance lines across the hill every 10 m, the K-point red, the hill size green
   const lo = Math.round(hill.K * 0.55 / 10) * 10;
+  const postMat = lambert(0xdfe7f2);
   for (let d = lo; d <= hill.HS + 6; d += 1) {
     const k = d === hill.K, hs = d === hill.HS;
     if (d % 10 && !k && !hs) continue;
@@ -653,16 +744,36 @@ function buildJump(cup: string, i: number): Jump {
       c.fillStyle = '#ffffff';
       fitText(c, k ? `K ${d}` : hs ? `HS ${d}` : String(d), 64, 34, 40, 118);
     });
-    for (const s of [-1, 1]) {
+    for (const sd of [-1, 1]) {
+      // the distance board on two posts just outside the fence
+      const z = sd * (W / 2 + 0.4);
+      const foot = Math.min(placer.post('signPost', x - 0.95, z, 0.06, 2.4, 0.08), placer.post('signPost', x + 0.95, z, 0.06, 2.4, 0.08));
+      const bottom = Math.max(ground.y(x - 0.95, z), ground.y(x + 0.95, z)) + 1.45;
       const b = mesh(new THREE.PlaneGeometry(2.4, 1.2), new THREE.MeshLambertMaterial({ map: tex }), 'none');
-      b.position.set(x, terrainY(x, s * (W / 2 + 0.4)) + 2.2, s * (W / 2 + 0.4));
-      b.rotation.y = s > 0 ? Math.PI : 0;
+      b.position.set(x, bottom + 0.6, z);
+      b.rotation.y = sd > 0 ? Math.PI : 0;
       g.add(b);
+      for (const px of [x - 0.95, x + 0.95]) {
+        const ph = bottom + 0.3 - foot;
+        const post = mesh(new THREE.BoxGeometry(0.1, ph, 0.1), postMat, 'cast');
+        post.position.set(px, foot + ph / 2, z + sd * 0.06);
+        g.add(post);
+      }
     }
   }
-  // fences along both sides of the hill
+  // fences along both sides of the hill: each 2 m piece leans with the slope under it
   const fence: Placement[] = [];
-  for (let x = 2; x < END + 60; x += 2) for (const s of [-1, 1]) fence.push({ x, y: yAt(x, s * (W / 2 + 0.2)), z: s * (W / 2 + 0.2), s: 2, r: 0 });
+  for (let x = 2; x < END + 60; x += 2) {
+    for (const sd of [-1, 1]) {
+      const z = sd * (W / 2 + 0.2);
+      const y0 = ground.y(x - 1, z), y1 = ground.y(x + 1, z), yc = ground.y(x, z);
+      const tilt = Math.atan2(y1 - y0, 2);
+      const y = Math.min(yc, (y0 + y1) / 2) - 0.06;
+      fence.push({ x, y, z, s: 2, r: 0, tilt });
+      // the bottom edge: at the piece's middle and near both ends
+      for (const lx of [-0.95, 0, 0.95]) placer.rec('fence', y + lx * Math.sin(tilt), 1, [[x + lx * Math.cos(tilt), z]], 0.3);
+    }
+  }
   g.add(instanced('fence', fence, false));
   // ---- the in-run on its tower, the table and the start gate
   const deckMat = lambert(big ? 0xd9dfe8 : 0xdfe7f2);
@@ -697,14 +808,23 @@ function buildJump(cup: string, i: number): Jump {
     ramp(prev, p);
     prev = p;
   }
+  // the in-run's pillars (and two under the deck by the start house), each from the snow up
+  const pillarAt = (px: number, topY: number) => {
+    for (const z of [-1.4, 1.4]) {
+      const foot = placer.post('pillar', px, z, 0.32, 1, 0.15);
+      const h = topY - foot;
+      if (h > 0.35) g.add(box(0.45, h, 0.45, 0x8ea6c4, px, foot + h / 2, z, 'cast'));
+    }
+  };
   for (let d = 4; d < hill.lip - 2; d += 8) {
     const p = hill.inrunAt(d);
-    const y0 = terrainY(p.x, 1.4);
-    const h = p.y + lipY - 0.5 - y0;
-    if (h > 0.2) for (const z of [-1.4, 1.4]) g.add(box(0.45, h, 0.45, 0x8ea6c4, p.x, y0 + h / 2, z, 'cast'));
+    pillarAt(p.x, p.y + lipY - 0.5);
   }
+  for (const dx of [-1, -5, -8.5]) pillarAt(top.x + dx, top.y + lipY - 0.5);
   // the start house at the top, the cup's banner over the gate
-  g.add(box(5, 4, 5, big ? 0xe8453c : 0x2f62c8, top.x - 11, top.y + lipY + 1.5, 0, 'cast'));
+  const houseFoot = placer.block('startHouse', top.x - 11, 0, 5, 5, 0, 4, 0.2);
+  const houseH = top.y + lipY + 3.5 - houseFoot;
+  g.add(box(5, houseH, 5, big ? 0xe8453c : 0x2f62c8, top.x - 11, houseFoot + houseH / 2, 0, 'cast'));
   g.add(box(5.6, 0.6, 5.6, 0xf3f6fa, top.x - 11, top.y + lipY + 3.8, 0, 'cast'));
   g.add(box(9, 0.5, 3.4, 0xdfe7f2, top.x - 4.5, top.y + lipY - 0.25, 0, 'both'));
   const gateBanner = mesh(new THREE.PlaneGeometry(4.6, 0.8), new THREE.MeshLambertMaterial({ map: bannerTex('jumpgate', cup, 384, 64), side: THREE.DoubleSide }), 'none');
@@ -712,16 +832,19 @@ function buildJump(cup: string, i: number): Jump {
   gateBanner.rotation.y = Math.PI / 2;
   g.add(gateBanner);
   for (const z of [-1.9, 1.9]) g.add(box(0.2, 3.4, 0.2, 0xf3f6fa, top.x + 2, top.y + lipY + 1.5, z, 'cast'));
-  // the judges' tower beside the landing hill, its windows facing the hill
+  // the judges' tower beside the landing hill, its windows facing the hill; its walls reach the
+  // snow all round
   const jx = hill.xAt(hill.K) - 6, jz = -W / 2 - 9;
   const jy = yAt(jx, jz);
-  g.add(box(4, 10, 6, 0xdfe7f2, jx, jy + 5, jz, 'cast'));
+  const jFoot = placer.block('judgesTower', jx, jz, 4, 6, 0, 10, 0.2);
+  g.add(box(4, jy + 10 - jFoot, 6, 0xdfe7f2, jx, (jFoot + jy + 10) / 2, jz, 'cast'));
   g.add(box(4.4, 2.2, 6.4, 0x16325c, jx, jy + 9.5, jz, 'cast'));
   g.add(box(0.1, 1.2, 5.4, 0x8fd0f6, jx + 2.25, jy + 9.6, jz, 'none'));
   const judges = new THREE.Vector3(jx, jy + 9.6, jz);
   // the wind flag on a mast at the knoll (the event turns it)
   const windsock = new THREE.Group();
-  windsock.position.set(hill.xAt(hill.K * 0.45), terrainY(hill.xAt(hill.K * 0.45), W / 2 + 3) , W / 2 + 3);
+  const wx = hill.xAt(hill.K * 0.45), wz = W / 2 + 3;
+  windsock.position.set(wx, placer.post('mast', wx, wz, 0.06, 6, 0.1), wz);
   const mast = mesh(new THREE.CylinderGeometry(0.06, 0.06, 6, 6), lambert(0xf3f6fa), 'cast');
   mast.position.y = 3;
   windsock.add(mast);
@@ -733,73 +856,75 @@ function buildJump(cup: string, i: number): Jump {
   sock.position.y = 5.8;
   windsock.add(sock);
   g.add(windsock);
-  // ---- the outrun: stands either side, boards, flags, towers
-  const left = stand(g, END + 8, END + 56, -W / 2 - 3, 7, -1, 0);
+  // ---- the outrun: stands either side (on their pads), boards, flags, towers
+  const left = stand(g, END + 8, END + 56, -W / 2 - 3, 7, -1, 0, 0.74, placer);
   crowds.push(new Crowd(g, left, 0));
-  const right = stand(g, END + 8, END + 56, W / 2 + 3, 7, 1, 0);
+  const right = stand(g, END + 8, END + 56, W / 2 + 3, 7, 1, 0, 0.74, placer);
   crowds.push(new Crowd(g, right, Math.PI));
-  boards(g, END - 20, END + 60, -W / 2 + 0.2, cup, 0);
-  boards(g, END - 20, END + 60, W / 2 - 0.2, cup, 0, Math.PI);
-  flagRow(g, [END + 12, END + 24, END + 36, END + 48], -W / 2 - 14, 6, 3.4, 0);
-  g.add(prop('towerRed', 5, END + 4, -W / 2 + 2, 0), prop('towerGreen', 5, END + 4, W / 2 - 2, 0));
+  boards(g, END - 20, END + 60, -W / 2 + 0.2, cup, ground.y, 1, placer);
+  boards(g, END - 20, END + 60, W / 2 - 0.2, cup, ground.y, -1, placer);
+  // flags in front of both stands, between the fence and the front wall
+  for (const sd of [-1, 1]) flagRow(g, placer, [END + 14, END + 26, END + 38, END + 50], sd * (W / 2 + 1.6), 3.2, 0);
+  standProp(g, placer, prop('towerRed', 5, END + 4, -W / 2 + 2, 0), 'tower');
+  standProp(g, placer, prop('towerGreen', 5, END + 4, W / 2 - 2, 0), 'tower');
   // ---- the dressing: one merged mesh
-  const b = new Bake();
+  const b = new Bake(placer);
   // spectators' benches and lanterns along the outrun's fence, a fans' area at the hill's foot
-  benchRow(b, END - 26, yAt(END - 26, W / 2 + 4), W / 2 + 4, 0, 6, 4.5);
-  benchRow(b, END - 26, yAt(END - 26, -W / 2 - 4), -W / 2 - 4, 0, 6, 4.5);
+  benchRow(b, END - 26, W / 2 + 4, 0, 6, 4.5);
+  benchRow(b, END - 26, -W / 2 - 4, 0, 6, 4.5);
   if (!big) {
     // the pine valley's village beyond the outrun, on the right
     for (let k = 0; k < 6; k++) {
       const cx = END + 80 + (k % 3) * 22 + rnd() * 5, cz = 44 + Math.floor(k / 3) * 26 + rnd() * 6;
-      cabin(b, cx, flatY(cx, cz), cz, Math.PI + (rnd() - 0.5) * 0.3, 3.1, k % 2 ? 2 : 3, 1, 101 + k);
-      b.add('lamp', cx - 6, flatY(cx - 6, cz - 5), cz - 5, 0, 2.4);
+      cabin(b, cx, cz, Math.PI + (rnd() - 0.5) * 0.3, 3.1, k % 2 ? 2 : 3, 1, 101 + k);
+      b.put('lamp', cx - 6, cz - 5, 0, 2.4);
     }
-    b.add('snowmanH', END + 66, 0, -10, -1.6, 2.6);
-    b.add('deer', END + 92, flatY(END + 92, -60), -60, 0.8, 2.8);
-    b.add('sledL', END + 70, 0, 16, 0.6, 2.4);
+    b.put('snowmanH', END + 66, -10, -1.6, 2.6);
+    b.put('deer', END + 92, -60, 0.8, 2.8);
+    b.put('sledL', END + 70, 16, 0.6, 2.4);
   } else {
-    // the lake shore village, a fans' tent camp on the slope beside the hill, a jetty
+    // the lake shore village, the fans' tent camp on its terraces beside the hill, a jetty
     for (let k = 0; k < 9; k++) {
       const cx = END + 75 + (k % 3) * 20 + rnd() * 6, side = k < 5 ? 1 : -1;
       const cz = side * (68 + Math.floor((k % 5) / 3) * 24 + rnd() * 8);
-      cabin(b, cx, flatY(cx, cz), cz, side > 0 ? Math.PI : 0, 3.2, 2 + (k % 2), 1 + (k % 3 === 0 ? 1 : 0), 201 + k);
-      b.add('lampHang', cx + 5, flatY(cx + 5, cz) , cz - side * 4, 0, 2.6);
+      cabin(b, cx, cz, side > 0 ? Math.PI : 0, 3.2, 2 + (k % 2), 1 + (k % 3 === 0 ? 1 : 0), 201 + k);
+      b.put('lampHang', cx + 5, cz - side * 4, 0, 2.6);
     }
-    for (let k = 0; k < 7; k++) {
-      const tx = 30 + k * 12 + rnd() * 4, tz = W / 2 + 14 + rnd() * 10;
-      b.add('fTent', tx, yAt(tx, tz) - 0.1, tz, rnd() * 6, 3.2, { snow: 0.55, cool: 0.3 });
-      if (k % 2) b.add('fFlag', tx + 3, yAt(tx + 3, tz + 2), tz + 2, rnd() * 6, 3, { cool: 0.2 });
+    for (const tn of tents) {
+      b.put('fTent', tn.x, tn.z, rnd() * 6, 3.2, { snow: 0.55, cool: 0.3 });
+      if (tn.flag) b.put('fFlag', tn.x + 3, tn.z + 2, rnd() * 6, 3, { cool: 0.2 });
     }
-    b.add('fBridge', LAKE_X - 28, flatY(LAKE_X - 28, 0) - 0.2, 30, Math.PI / 2, 4, { snow: 0.6, cool: 0.4 });
-    b.add('snowmanH', END + 60, 0, -14, -1.4, 2.6);
-    b.add('deer', LAKE_X - 50, flatY(LAKE_X - 50, -40), -40, 2.2, 3);
+    b.put('fBridge', LAKE_X - 28, 30, Math.PI / 2, 4, { snow: 0.6, cool: 0.4 });
+    b.put('snowmanH', END + 60, -14, -1.4, 2.6);
+    b.put('deer', LAKE_X - 50, -40, 2.2, 3);
   }
   // rocks on the hillside and snowy pines on both sides of the hill
   for (let k = 0; k < 10; k++) {
-    const x = -20 + rnd() * (END + 40), s = rnd() < 0.5 ? -1 : 1, z = s * (W / 2 + 8 + rnd() * 20);
-    rockPile(b, x, z, yAt, 1.6 + rnd() * 1.2, 300 + k * 7 + i, k % 2 === 0);
+    const x = -20 + rnd() * (END + 40), sd = rnd() < 0.5 ? -1 : 1, z = sd * (W / 2 + 8 + rnd() * 20);
+    rockPile(b, x, z, 1.6 + rnd() * 1.2, 300 + k * 7 + i, k % 2 === 0);
   }
   for (let k = 0; k < 70; k++) {
-    const x = top.x - 30 + rnd() * (END + 140 - top.x), s = rnd() < 0.5 ? -1 : 1;
-    const z = s * (W / 2 + 10 + rnd() * 80);
+    const x = top.x - 30 + rnd() * (END + 140 - top.x), sd = rnd() < 0.5 ? -1 : 1;
+    const z = sd * (W / 2 + 10 + rnd() * 80);
     if (x > END && Math.abs(z) < W / 2 + 70) continue;
-    pine(b, x, yAt(x, z) - 0.3, z, 5 + rnd() * 3, k);
+    pine(b, x, z, 5 + rnd() * 3, k);
   }
   b.build(g);
   // holiday-kit forests beside the hill
   const trees: Placement[] = [];
   for (let k = 0; k < 190; k++) {
-    const x = top.x - 30 + rnd() * (END + 150 - top.x), s = rnd() < 0.5 ? -1 : 1;
-    const z = s * (W / 2 + 6 + rnd() * 90);
+    const x = top.x - 30 + rnd() * (END + 150 - top.x), sd = rnd() < 0.5 ? -1 : 1;
+    const z = sd * (W / 2 + 6 + rnd() * 90);
     if (x > END + 4 && Math.abs(z) < W / 2 + (big ? 80 : 30)) continue;
     if (big && x > LAKE_X - 40 && Math.abs(z) < 70) continue;
-    trees.push({ x, y: yAt(x, z) - 0.4, z, s: 7 + rnd() * 5, r: rnd() * 6 });
+    if (big && tents.some((tn) => Math.abs(tn.x - x) < 7 && Math.abs(tn.z - z) < 7)) continue;
+    trees.push({ x, z, s: 7 + rnd() * 5, r: rnd() * 6 });
   }
-  forest(g, trees);
+  forest(g, placer, trees);
   if (big) lake(g, LAKE_X + 60, 0, flatY(LAKE_X, 0), 92, 62);
   mountains(g, 60, 0, big ? -10 : 0, 11 + i * 17, mood);
   batchBoxes(g);
-  return { group: g, crowds, mood, hill, lipY, judges, windsock };
+  return { group: g, crowds, mood, hill, lipY, judges, windsock, placer, name: big ? 'jumpK120' : 'jumpK90' };
 }
 
 // ------------------------------------------------------------------ the bobsleigh chutes
@@ -950,16 +1075,27 @@ function buildChute(cup: string, i: number): Chute {
   const fl = mesh(fgeo, new THREE.MeshBasicMaterial({ map: chk, side: THREE.DoubleSide, depthWrite: false, transparent: true }), 'none');
   fl.renderOrder = 2;
   g.add(fl);
-  // ---- terrain under the chute
+  // ---- terrain under the chute: a smooth blend of the chute's height nearby (a little below its
+  // shell everywhere), falling away gently with the distance from it; flat pads under the start
+  // house and the two stands; chute 1's lake shore levelled to the lake
   const minX = Math.min(...P.map((p) => p.x)) - 160, maxX = Math.max(...P.map((p) => p.x)) + 160;
   const minZ = Math.min(...P.map((p) => p.z)) - 160, maxZ = Math.max(...P.map((p) => p.z)) + 160;
+  const near: number[] = [];
+  for (let k = 0; k < N; k += 2) near.push(k);
   const baseHeight = (x: number, z: number): number => {
-    let best = Infinity, by = 0;
-    for (let k = 0; k < N; k += 3) {
-      const p = P[k], d = (p.x - x) ** 2 + (p.z - z) ** 2;
-      if (d < best) { best = d; by = p.y; }
-    }
-    return by - 1.2 - Math.sqrt(best) * 0.05;
+    let best = Infinity;
+    const d2: number[] = new Array(near.length);
+    near.forEach((k, n) => { const v = (P[k].x - x) ** 2 + (P[k].z - z) ** 2; d2[n] = v; if (v < best) best = v; });
+    const dmin = Math.sqrt(best);
+    let sw = 0, sy = 0;
+    near.forEach((k, n) => {
+      const dd = Math.sqrt(d2[n]) - dmin;
+      if (dd > 30) return;
+      const w = Math.exp(-(dd * dd) / 120);
+      sw += w;
+      sy += w * P[k].y;
+    });
+    return sy / sw - 1.25 - dmin * 0.05;
   };
   const nearChute = (x: number, z: number, r: number): boolean => {
     for (let k = 0; k < N; k += 3) if ((P[k].x - x) ** 2 + (P[k].z - z) ** 2 < r * r) return true;
@@ -978,14 +1114,32 @@ function buildChute(cup: string, i: number): Chute {
     if (!lakeAt) lakeAt = new THREE.Vector3(end.x + 170, 0, end.z);
     lakeAt.y = baseHeight(lakeAt.x, lakeAt.z);
   }
-  const heightAt = (x: number, z: number): number => {
+  const shore = (x: number, z: number): number => {
     const h = baseHeight(x, z);
     if (!lakeAt) return h;
     const e = Math.sqrt((x - lakeAt.x) ** 2 / 110 ** 2 + (z - lakeAt.z) ** 2 / 90 ** 2);
     const k = Math.max(0, Math.min(1, (e - 0.72) / 0.24));
     return lakeAt.y + (h - lakeAt.y) * k * k * (3 - 2 * k);
   };
-  const tgeo = new THREE.PlaneGeometry(maxX - minX, maxZ - minZ, 80, 80);
+  // the start house's pad (just under the chute's shell) and the stands' pads
+  const st = P[0];
+  const pads: Pad[] = [{ x: st.x - 6.5, z: st.z, w: 10, d: 11, y: st.y - 0.45, edge: 5 }];
+  const standSpots = ([[tr.len - 40, 1, 6], [tr.len + 30, -1, 5]] as const).map(([at, side, rows]) => {
+    const sp = tr.at(at);
+    const rot = -sp.a + (side < 0 ? Math.PI : 0);
+    // the stand's middle (local z 5 + rows / 2 from the centreline, towards its back)
+    const lz = 5 + rows / 2 + 0.3;
+    const cx = sp.x + Math.sin(rot) * lz, cz = sp.z + Math.cos(rot) * lz;
+    // level, and below the chute's shell all along the stand (the pad's edge reaches the chute)
+    let low = Infinity;
+    for (let ds = -24; ds <= 24; ds += 3) low = Math.min(low, tr.at(at + ds).y);
+    const y = Math.min(baseHeight(cx, cz), low - 1.3);
+    pads.push({ x: cx, z: cz, w: 42, d: rows + 2, rot, y, edge: 5 });
+    return { sp, rot, rows, y };
+  });
+  const heightAt = padded(shore, pads);
+  const TN = 120;
+  const tgeo = new THREE.PlaneGeometry(maxX - minX, maxZ - minZ, TN, TN);
   tgeo.rotateX(-Math.PI / 2);
   const tpos = tgeo.getAttribute('position') as THREE.BufferAttribute;
   for (let k = 0; k < tpos.count; k++) {
@@ -993,56 +1147,85 @@ function buildChute(cup: string, i: number): Chute {
     tpos.setXYZ(k, x, heightAt(x, z), z);
   }
   tgeo.computeVertexNormals();
-  g.add(mesh(tgeo, snowMat(maxX - minX, maxZ - minZ, 12), 'receive'));
-  // ---- the start house
-  const st = P[0];
-  g.add(box(7, 4, 8, 0xe6edf6, st.x - 6, st.y + 1.6, st.z, 'cast'));
+  g.add(asGround(mesh(tgeo, snowMat(maxX - minX, maxZ - minZ, 12), 'receive')));
+  const ground = GridGround.fromGeometry(tgeo, TN + 1, TN + 1);
+  const placer = new Placer(ground.y);
+  // the chute's embankment: from the outer lip of its shell straight down into the snow on both
+  // sides, so the chute sits on the ground instead of over it
+  const skirtPos: number[] = [], skirtIdx: number[] = [];
+  for (const side of [1, -1]) {
+    const o = skirtPos.length / 3;
+    for (let k = 0; k < N; k++) {
+      const p = P[k], lim = tr.wallLimit(k), l = leftOf(p.a);
+      const u = (side > 0 ? lim.left : -lim.right) * 1.12;
+      const tx = p.x + l.x * u * CHUTE_HALF, tz = p.z + l.z * u * CHUTE_HALF;
+      const ty = p.y + chuteProfile(u / 1.12) + 0.17;
+      const bx = p.x + l.x * (u * CHUTE_HALF + side * 0.5), bz = p.z + l.z * (u * CHUTE_HALF + side * 0.5);
+      const by = Math.min(ground.y(bx, bz), ground.y(tx, tz)) - 0.35;
+      skirtPos.push(tx, ty, tz, bx, by, bz);
+      if (k % 6 === 0) placer.rec('chuteSkirt', by, ty - by, [[bx, bz]], 0.4 + Math.max(0, ground.y(bx, bz) - by));
+    }
+    for (let k = 0; k < N - 1; k++) {
+      const a0 = o + k * 2, b0 = a0 + 1, a1 = a0 + 2, b1 = a0 + 3;
+      if (side > 0) skirtIdx.push(a0, b0, a1, a1, b0, b1);
+      else skirtIdx.push(a0, a1, b0, a1, b1, b0);
+    }
+  }
+  const sgeo = new THREE.BufferGeometry();
+  sgeo.setAttribute('position', new THREE.Float32BufferAttribute(skirtPos, 3));
+  sgeo.setIndex(skirtIdx);
+  sgeo.computeVertexNormals();
+  g.add(mesh(sgeo, new THREE.MeshLambertMaterial({ color: 0xd3dfec, side: THREE.DoubleSide }), 'both'));
+  // ---- the start house on its pad
+  const sFoot = placer.block('startHouse', st.x - 6, st.z, 7, 8, 0, 4, 0.1);
+  g.add(box(7, st.y + 3.6 - sFoot, 8, 0xe6edf6, st.x - 6, (sFoot + st.y + 3.6) / 2, st.z, 'cast'));
   g.add(box(7.6, 0.6, 8.6, i ? 0xe8453c : 0x2f62c8, st.x - 6, st.y + 3.9, st.z, 'cast'));
   g.add(box(0.08, 2.3, 3.4, 0x0b1830, st.x - 2.48, st.y + 0.75, st.z, 'none'));
   const startBanner = mesh(new THREE.PlaneGeometry(5.6, 1.05), new THREE.MeshLambertMaterial({ map: bannerTex('bobstart', cup, 256, 48) }), 'none');
   startBanner.position.set(st.x - 2.45, st.y + 2.75, st.z);
   startBanner.rotation.y = Math.PI / 2;
   g.add(startBanner);
-  // ---- the finish: towers either side, the cup's banner over the ice
+  // ---- the finish: towers either side on the snow, the cup's banner between their tops
   const fin = tr.at(tr.len);
   const fL = leftOf(fin.a);
+  let towerTop = Infinity;
   for (const side of [-1, 1]) {
     const c = new THREE.Vector3(fin.x, fin.y, fin.z).addScaledVector(fL, side * 3.8);
-    const t = prop(side > 0 ? 'towerRed' : 'towerGreen', 5, c.x, c.z, -fin.a);
-    t.position.y = fin.y;
-    g.add(t);
+    const foot = standProp(g, placer, prop(side > 0 ? 'towerRed' : 'towerGreen', 5, c.x, c.z, -fin.a), 'tower');
+    towerTop = Math.min(towerTop, foot + 1.25 * 5);
   }
   const banner = mesh(new THREE.PlaneGeometry(7.5, 1.4), new THREE.MeshLambertMaterial({ map: bannerTex('bobfinish', cup, 256, 64), side: THREE.DoubleSide }), 'cast');
-  banner.position.set(fin.x, fin.y + 5.4, fin.z);
+  banner.position.set(fin.x, Math.max(fin.y + 3.4, towerTop - 0.85), fin.z);
   banner.rotation.y = -fin.a + Math.PI / 2;
   g.add(banner);
-  // stands along the finish straight's outer side and the run-out
-  for (const [at, side, rows] of [[tr.len - 40, 1, 6], [tr.len + 30, -1, 5]] as const) {
-    const sp = tr.at(at);
+  // stands along the finish straight's outer side and the run-out, on their pads
+  for (const sp of standSpots) {
     const sg = new THREE.Group();
-    const seats = stand(sg, -20, 20, 5, rows, 1, 0);
-    sg.position.set(sp.x, sp.y - 1, sp.z);
-    sg.rotation.y = -sp.a + (side < 0 ? Math.PI : 0);
+    const seats = stand(sg, -20, 20, 5, sp.rows, 1, 0);
+    sg.position.set(sp.sp.x, sp.y, sp.sp.z);
+    sg.rotation.y = sp.rot;
+    const lz = 5 + sp.rows / 2 + 0.3;
+    placer.rec('stand', sp.y, 1.2 + sp.rows * 0.55 + 4.2, rectPts(sp.sp.x + Math.sin(sp.rot) * lz, sp.sp.z + Math.cos(sp.rot) * lz, 40, sp.rows + 0.6, sp.rot), 0.4);
     crowds.push(new Crowd(sg, seats, Math.PI));
     batchBoxes(sg);
     g.add(sg);
   }
   // ---- the dressing
-  const b = new Bake();
-  // benches and lanterns along the chute's outside every so often, and spectator decks
+  const b = new Bake(placer);
+  // benches and lanterns along the chute's outside every so often
   for (let s = 60; s < tr.len - 50; s += 42) {
     const p = tr.at(s), l = leftOf(p.a), side = (Math.floor(s / 42) % 2) ? 1 : -1;
     const lim = tr.wallLimit(s), wall = side > 0 ? lim.left : lim.right;
     const off = wall * CHUTE_HALF * 1.12 + 3.5;
     const x = p.x + l.x * off * side, z = p.z + l.z * off * side;
     const face = Math.atan2(-l.x * side, -l.z * side);
-    b.add('bench', x, heightAt(x, z) + 0.3, z, face + Math.PI, 1.7);
-    b.add('lamp', x + Math.cos(p.a) * 2.4, heightAt(x, z) + 0.3, z + Math.sin(p.a) * 2.4, 0, 2.2);
+    b.put('bench', x, z, face + Math.PI, 1.7);
+    b.put('lamp', x + Math.cos(p.a) * 2.4, z + Math.sin(p.a) * 2.4, 0, 2.2);
   }
   // villages: by the start (both), near the finish (0), on the lake shore (1)
   const cabinAt = (x: number, z: number, rot: number, w: number, d: number, seed: number) => {
     if (nearChute(x, z, 16)) return;
-    cabin(b, x, heightAt(x, z) + 0.2, z, rot, 3.1, w, d, seed);
+    cabin(b, x, z, rot, 3.1, w, d, seed);
   };
   for (let k = 0; k < 4; k++) cabinAt(st.x - 26 - (k % 2) * 16, st.z + (k < 2 ? -18 : 18) + rnd() * 4, k < 2 ? 0 : Math.PI, 2 + (k % 2), 1, 400 + k);
   if (i === 0) {
@@ -1056,20 +1239,19 @@ function buildChute(cup: string, i: number): Chute {
       const x = lakeAt.x + Math.cos(a) * r, z = lakeAt.z + Math.sin(a) * r * 0.75;
       cabinAt(x, z, Math.atan2(lakeAt.x - x, lakeAt.z - z) + Math.PI, 2 + (k % 2), 1 + (k % 3 === 0 ? 1 : 0), 420 + k);
     }
-    b.add('fBridge', lakeAt.x - 74, lakeAt.y, lakeAt.z, 0, 4, { snow: 0.6, cool: 0.4 });
+    b.put('fBridge', lakeAt.x - 74, lakeAt.z, 0, 4, { snow: 0.6, cool: 0.4 });
   }
-  const flat = (x: number, z: number) => heightAt(x, z);
   for (let k = 0; k < 14; k++) {
     const p = P[(rnd() * (N - 1)) | 0], l = leftOf(p.a), side = rnd() < 0.5 ? -1 : 1, off = 10 + rnd() * 30;
     const x = p.x + l.x * off * side, z = p.z + l.z * off * side;
-    if (!nearChute(x, z, 8)) rockPile(b, x, z, flat, 1.4 + rnd(), 500 + k + i * 31, k % 2 === 0);
+    if (!nearChute(x, z, 8)) rockPile(b, x, z, 1.4 + rnd(), 500 + k + i * 31, k % 2 === 0);
   }
   for (let k = 0; k < 90; k++) {
     const p = P[(rnd() * (N - 1)) | 0], l = leftOf(p.a), side = rnd() < 0.5 ? -1 : 1, off = 12 + rnd() * 70;
     const x = p.x + l.x * off * side, z = p.z + l.z * off * side;
     if (nearChute(x, z, 9)) continue;
     if (lakeAt && (x - lakeAt.x) ** 2 / 90 ** 2 + (z - lakeAt.z) ** 2 / 70 ** 2 < 1) continue;
-    pine(b, x, heightAt(x, z) - 0.3, z, 5 + rnd() * 3, k);
+    pine(b, x, z, 5 + rnd() * 3, k);
   }
   b.build(g);
   // holiday-kit forests
@@ -1080,13 +1262,13 @@ function buildChute(cup: string, i: number): Chute {
     const x = p.x + l.x * off * side, z = p.z + l.z * off * side;
     if (nearChute(x, z, 6)) continue;
     if (lakeAt && (x - lakeAt.x) ** 2 / 95 ** 2 + (z - lakeAt.z) ** 2 / 75 ** 2 < 1) continue;
-    trees.push({ x, y: heightAt(x, z) - 0.3, z, s: 7 + rnd() * 5, r: rnd() * 6 });
+    trees.push({ x, z, s: 7 + rnd() * 5, r: rnd() * 6 });
   }
-  forest(g, trees);
+  forest(g, placer, trees);
   if (lakeAt) lake(g, lakeAt.x, lakeAt.z, lakeAt.y, 78, 62);
   mountains(g, (minX + maxX) / 2, (minZ + maxZ) / 2, Math.min(...P.map((p) => p.y)) - 10, 23 + i * 7, mood);
   batchBoxes(g);
-  return { group: g, crowds, mood, track: tr, line };
+  return { group: g, crowds, mood, track: tr, line, placer, name: i ? 'bobLake' : 'bobPines' };
 }
 
 // ------------------------------------------------------------------ the giant-slalom courses
@@ -1212,7 +1394,7 @@ function buildSlope(cup: string, i: number): Slope {
     return ad * (k * (1 - fa) + 0.05 * fa);
   };
   const lakeX = L + 200;
-  const yAt = (x: number, z: number): number => {
+  const natural = (x: number, z: number): number => {
     const r = sideRise(x, z - course.center(x));
     if (!i) return course.y(x) + r;
     // course 1: the ground round the lake is level with it
@@ -1220,6 +1402,9 @@ function buildSlope(cup: string, i: number): Slope {
     const k = Math.max(0, Math.min(1, (e - 0.8) / 0.3));
     return course.y(x) + r * k * k * (3 - 2 * k);
   };
+  // the finish arena's stands on level pads
+  const ac = course.center(L + 40);
+  const yAt = padded(natural, [-1, 1].map((sd) => ({ x: L + 53, z: ac + sd * (H + 10.2), w: 50, d: 10, y: finishY, edge: 6 })));
   // the terrain
   const xs: number[] = [];
   for (let x = X0; x <= X1; x += x < L + 40 ? 3 : 8) xs.push(x);
@@ -1237,7 +1422,9 @@ function buildSlope(cup: string, i: number): Slope {
   const st = snowTex().clone();
   st.needsUpdate = true;
   st.wrapS = st.wrapT = THREE.RepeatWrapping;
-  g.add(mesh(geo, new THREE.MeshLambertMaterial({ map: st, side: THREE.DoubleSide }), 'receive'));
+  g.add(asGround(mesh(geo, new THREE.MeshLambertMaterial({ map: st, side: THREE.DoubleSide }), 'receive')));
+  const ground = GridGround.fromGeometry(geo, xs.length, zs.length);
+  const placer = new Placer(ground.y);
   // the groomed piste on top of it, winding with the gates
   const ppos: number[] = [], puv: number[] = [], pidx: number[] = [];
   const PW = 6;
@@ -1261,88 +1448,95 @@ function buildSlope(cup: string, i: number): Slope {
   pgeo.computeVertexNormals();
   g.add(mesh(pgeo, new THREE.MeshLambertMaterial({ map: corduroy(), side: THREE.DoubleSide }), 'receive'));
   const flags = new GateFlags(g, course);
-  // the safety nets along both sides, following the piste
-  const nets: { x: number; y: number; z: number; r: number }[] = [];
+  // the safety nets along both sides, following the piste: each 2 m panel leans with the slope
+  // under it, its foot in the snow
+  const nets: { x: number; y: number; z: number; r: number; tilt: number }[] = [];
   for (let x = -12; x < L + 8; x += 2) {
-    const c = course.center(x), r = Math.atan2(course.center(x + 1) - course.center(x - 1), 2);
-    for (const s of [-1, 1]) nets.push({ x, y: course.y(x), z: c + s * (H + 0.8), r });
+    const c = course.center(x), dz = (course.center(x + 1) - course.center(x - 1)) / 2, r = Math.atan2(dz, 1);
+    for (const s of [-1, 1]) {
+      const z = c + s * (H + 0.8);
+      const ex = Math.cos(r), ez = Math.sin(r);
+      const y0 = ground.y(x - ex, z - ez), y1 = ground.y(x + ex, z + ez), yc = ground.y(x, z);
+      const tilt = Math.atan2(y1 - y0, 2);
+      const y = Math.min(yc, (y0 + y1) / 2) - 0.08;
+      nets.push({ x, y, z, r, tilt });
+      for (const lx of [-0.98, 0, 0.98]) placer.rec('net', y + lx * Math.sin(tilt), 1.4, [[x + lx * Math.cos(tilt) * ex, z + lx * Math.cos(tilt) * ez]], 0.3);
+    }
   }
   const netMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(2.05, 1.4, 0.05), new THREE.MeshLambertMaterial({ color: 0xf08a24, transparent: true, opacity: 0.75 }), nets.length);
   netMesh.userData.ownMaterial = true;
-  const m4 = new THREE.Matrix4();
-  nets.forEach((n, k) => netMesh.setMatrixAt(k, m4.makeRotationY(-n.r).setPosition(n.x, n.y + 0.7, n.z)));
+  const m4 = new THREE.Matrix4(), mt = new THREE.Matrix4(), mu = new THREE.Matrix4();
+  nets.forEach((n, k) => netMesh.setMatrixAt(k, m4.makeTranslation(n.x, n.y, n.z).multiply(mt.makeRotationY(-n.r)).multiply(mu.makeRotationZ(n.tilt)).multiply(mt.makeTranslation(0, 0.7, 0))));
   g.add(netMesh);
-  // the start hut with the cup's banner
+  // the start hut with the cup's banner, its walls down to the snow
   const c0 = course.center(-13);
-  g.add(box(5, 3.4, 6, i ? 0xe8453c : 0x2f62c8, -13, course.y(-13) + 1.5, c0, 'cast'));
+  const hutFoot = placer.block('startHut', -13, c0, 5, 6, 0, 3.4, 0.15);
+  g.add(box(5, course.y(-13) + 3.2 - hutFoot, 6, i ? 0xe8453c : 0x2f62c8, -13, (hutFoot + course.y(-13) + 3.2) / 2, c0, 'cast'));
   g.add(box(5.6, 0.5, 6.6, 0xf3f6fa, -13, course.y(-13) + 3.4, c0, 'cast'));
   const sb = mesh(new THREE.PlaneGeometry(5.2, 0.9), new THREE.MeshLambertMaterial({ map: bannerTex('slalomstart', cup, 384, 64), side: THREE.DoubleSide }), 'none');
   sb.position.set(-10.4, course.y(-13) + 2.7, c0);
   sb.rotation.y = Math.PI / 2;
   g.add(sb);
   // the finish: towers, the arch, stands, boards
-  const fx = L, fy = course.y(fx), fc = course.center(fx);
-  for (const s of [-1, 1]) {
-    const t = prop(s > 0 ? 'towerRed' : 'towerGreen', 6, fx, fc + s * 8, 0);
-    t.position.y = fy;
-    g.add(t);
-  }
+  const fx = L, fc = course.center(fx);
+  let towerTop = Infinity;
+  for (const s of [-1, 1]) towerTop = Math.min(towerTop, standProp(g, placer, prop(s > 0 ? 'towerRed' : 'towerGreen', 6, fx, fc + s * 8, 0), 'tower') + 1.25 * 6);
   const red = lambert(0xe8453c), fin = new THREE.MeshLambertMaterial({ map: bannerTex('slalomfinish', cup, 512, 64, '#e8453c') });
   const arch = new THREE.Mesh(new THREE.BoxGeometry(0.3, 1.4, 16), [fin, fin, red, red, red, red]);
   arch.castShadow = true;
-  arch.position.set(fx, fy + 6.6, fc);
+  arch.position.set(fx, towerTop - 0.75, fc);
   g.add(arch);
-  const ac = course.center(L + 40);
-  const sgL = stand(g, fx + 30, fx + 76, ac - H - 6, 7, -1, finishY);
+  const sgL = stand(g, fx + 30, fx + 76, ac - H - 6, 7, -1, finishY, 0.74, placer);
   crowds.push(new Crowd(g, sgL, 0));
-  const sgR = stand(g, fx + 30, fx + 76, ac + H + 6, 7, 1, finishY);
+  const sgR = stand(g, fx + 30, fx + 76, ac + H + 6, 7, 1, finishY, 0.74, placer);
   crowds.push(new Crowd(g, sgR, Math.PI));
-  boards(g, fx + 14, fx + 80, ac - H - 1.6, cup, finishY);
-  boards(g, fx + 14, fx + 80, ac + H + 1.6, cup, finishY, Math.PI);
+  boards(g, fx + 14, fx + 80, ac - H - 1.6, cup, ground.y, 1, placer);
+  boards(g, fx + 14, fx + 80, ac + H + 1.6, cup, ground.y, -1, placer);
   // ---- the dressing
-  const b = new Bake();
+  const b = new Bake(placer);
   // spectators along the course: benches and lanterns outside the nets at the turns
   for (let k = 2; k < course.gates.length; k += 3) {
     const gt = course.gates[k], c = course.center(gt.x), s = gt.z > c ? 1 : -1;
     const z = c + s * (H + 4.5);
-    b.add('bench', gt.x - 2, yAt(gt.x - 2, z), z, s > 0 ? Math.PI : 0, 1.7);
-    b.add('lamp', gt.x + 2, yAt(gt.x + 2, z), z, 0, 2.3);
+    b.put('bench', gt.x - 2, z, s > 0 ? Math.PI : 0, 1.7);
+    b.put('lamp', gt.x + 2, z, 0, 2.3);
   }
   // villages
   if (!i) {
     for (let k = 0; k < 6; k++) {
       const x = -40 + (k % 3) * 18 + rnd() * 4, s = k < 3 ? 1 : -1, z = s * (40 + rnd() * 10);
-      cabin(b, x, yAt(x, z), z, s > 0 ? Math.PI : 0, 3.1, 2 + (k % 2), 1, 600 + k);
+      cabin(b, x, z, s > 0 ? Math.PI : 0, 3.1, 2 + (k % 2), 1, 600 + k);
     }
     for (let k = 0; k < 5; k++) {
       const x = L + 110 + k * 20 + rnd() * 6, z = (k % 2 ? 1 : -1) * (36 + rnd() * 20);
-      cabin(b, x, yAt(x, z), z, k % 2 ? Math.PI : 0, 3.1, 2, 1 + (k % 2), 610 + k);
+      cabin(b, x, z, k % 2 ? Math.PI : 0, 3.1, 2, 1 + (k % 2), 610 + k);
     }
-    b.add('snowmanH', L + 30, yAt(L + 30, ac), ac, -Math.PI / 2, 2.6);
+    b.put('snowmanH', L + 30, ac, -Math.PI / 2, 2.6);
   } else {
     // the lake's shore village and a jetty; rocky outcrops on the steep bank
     for (let k = 0; k < 9; k++) {
       const a = Math.PI * 0.25 + (k / 8) * Math.PI * 1.5, r = 118;
       const x = lakeX + Math.cos(a) * r * 0.9, z = Math.sin(a) * r;
       if (x < L + 90) continue;
-      cabin(b, x, yAt(x, z), z, Math.atan2(lakeX - x, -z) + Math.PI, 3.2, 2 + (k % 2), 1 + (k % 3 === 0 ? 1 : 0), 620 + k);
+      cabin(b, x, z, Math.atan2(lakeX - x, -z) + Math.PI, 3.2, 2 + (k % 2), 1 + (k % 3 === 0 ? 1 : 0), 620 + k);
     }
     for (let k = 0; k < 10; k++) {
       const x = rnd() * L, z = course.center(x) + H + 10 + rnd() * 20;
-      b.add('fRockH', x, yAt(x, z) - 0.6, z, rnd() * 6, 4 + rnd() * 3, { snow: 0.45, cool: 0.6 });
+      const sc = 4 + rnd() * 3;
+      b.put('fRockH', x, z, rnd() * 6, sc, { snow: 0.45, cool: 0.6 }, { sink: 0.6, kind: 'rock' });
     }
-    b.add('fBridge', lakeX - 96, yAt(lakeX - 96, 0), 0, 0, 4, { snow: 0.6, cool: 0.4 });
-    b.add('deer', L + 70, yAt(L + 70, -50), -50, 0.5, 2.8);
+    b.put('fBridge', lakeX - 96, 0, 0, 4, { snow: 0.6, cool: 0.4 });
+    b.put('deer', L + 70, -50, 0.5, 2.8);
   }
   for (let k = 0; k < 12; k++) {
     const x = rnd() * (L + 60), s = rnd() < 0.5 ? -1 : 1, z = course.center(x) + s * (H + 8 + rnd() * 24);
-    rockPile(b, x, z, yAt, 1.3 + rnd(), 700 + k + i * 13, k % 2 === 0);
+    rockPile(b, x, z, 1.3 + rnd(), 700 + k + i * 13, k % 2 === 0);
   }
   for (let k = 0; k < 80; k++) {
     const x = -50 + rnd() * (L + 160), s = rnd() < 0.5 ? -1 : 1, z = course.center(Math.min(x, L)) + s * (H + 7 + rnd() * 60);
     if (x > L + 8 && Math.abs(z - ac) < H + 26) continue;
     if (i && (x - lakeX) ** 2 / 110 ** 2 + z * z / 130 ** 2 < 1) continue;
-    pine(b, x, yAt(x, z) - 0.3, z, 5 + rnd() * 3, k);
+    pine(b, x, z, 5 + rnd() * 3, k);
   }
   b.build(g);
   const trees: Placement[] = [];
@@ -1351,214 +1545,13 @@ function buildSlope(cup: string, i: number): Slope {
     const z = course.center(Math.min(x, L)) + s * (H + 5 + rnd() * 50);
     if (x > L + 8 && Math.abs(z - ac) < H + 26) continue;
     if (i && (x - lakeX) ** 2 / 110 ** 2 + z * z / 130 ** 2 < 1) continue;
-    trees.push({ x, y: yAt(x, z) - 0.3, z, s: 7 + rnd() * 5, r: rnd() * 6 });
+    trees.push({ x, z, s: 7 + rnd() * 5, r: rnd() * 6 });
   }
-  forest(g, trees);
+  forest(g, placer, trees);
   if (i) lake(g, lakeX, 0, course.y(lakeX), 92, 110);
   mountains(g, L / 2, 0, course.y(L) - 20, 31 + i * 11, mood);
   batchBoxes(g);
-  return { group: g, crowds, mood, course, flags };
-}
-
-// ------------------------------------------------------------------ the halfpipe
-
-const PIPE_T = Math.tan(PIPE_PITCH);
-const PIPE_EASE = 30;
-/** Where the pipe's walls have faded into the finish area. */
-export const PIPE_OUT = PIPE_LEN + 25;
-
-/** Height of the pipe's floor line at x (down the hill; it eases out flat past the pipe's end). */
-export function pipeSurf(x: number): number {
-  if (x <= PIPE_LEN) return -PIPE_T * x;
-  const d = Math.min(x - PIPE_LEN, PIPE_EASE);
-  return -PIPE_T * PIPE_LEN - PIPE_T * (d - (d * d) / (2 * PIPE_EASE));
-}
-
-/** How much of the walls stands at x (1 in the pipe, fading to 0 at PIPE_OUT). */
-export function pipeWalls(x: number): number {
-  if (x <= PIPE_LEN) return 1;
-  const k = Math.min(1, (x - PIPE_LEN) / (PIPE_OUT - PIPE_LEN));
-  return 1 - k * k * (3 - 2 * k);
-}
-
-/** A point of the pipe: x down it, profile position p, lifted h along the vertical. */
-export function pipePoint(x: number, p: number, h = 0): THREE.Vector3 {
-  const q = pipeAt(p);
-  return new THREE.Vector3(x, pipeSurf(x) + q.y * pipeWalls(x) + h, q.z);
-}
-
-export interface Pipe extends VenueBase {
-  /** The judges' booth's window. */
-  judges: THREE.Vector3;
-}
-
-/**
- * The halfpipe at dusk: the groomed pipe (corduroy across it, blue lips), decks either side with
- * standing spectators and lanterns, floodlights, the start hut on the left deck, the judges' booth
- * on the right deck, a grandstand in the finish area and a village of cabins below.
- */
-function buildPipe(cup: string): Pipe {
-  const mood = MOODS.dusk;
-  const rnd = seeded(97);
-  const g = new THREE.Group();
-  const crowds: Crowd[] = [];
-  const R = PIPE_R, LZ = PIPE_LIP_Z, DK = PIPE_DECK;
-  const X0 = -7.5, X1 = PIPE_OUT + 6;
-  // the pipe: a sheet over (x, p)
-  const ps: number[] = [];
-  for (let j = 0; j <= 12; j++) ps.push(-PIPE_P + (j / 12) * (PIPE_P - PIPE_FLAT));
-  for (let j = 1; j < 4; j++) ps.push(-PIPE_FLAT + (j / 4) * 2 * PIPE_FLAT);
-  for (let j = 0; j <= 12; j++) ps.push(PIPE_FLAT + (j / 12) * (PIPE_P - PIPE_FLAT));
-  const pp: number[] = [], puv: number[] = [], pc: number[] = [], pidx: number[] = [];
-  const floor = new THREE.Color(0xf6f9ff), wall = new THREE.Color(0xc9daf0), c = new THREE.Color();
-  let rows = 0;
-  for (let x = X0; x <= X1 + 0.01; x += 1.5, rows++) {
-    for (const p of ps) {
-      const q = pipePoint(x, p, 0);
-      pp.push(q.x, q.y, q.z);
-      puv.push(p / 6, x / 6);
-      c.copy(floor).lerp(wall, Math.min(1, Math.max(0, (Math.abs(p) - PIPE_FLAT) / (PIPE_P - PIPE_FLAT))) * 0.8);
-      pc.push(c.r, c.g, c.b);
-    }
-  }
-  const W = ps.length;
-  for (let r = 0; r < rows - 1; r++) for (let j = 0; j < W - 1; j++) {
-    const a = r * W + j, b = a + 1, cc = a + W, d = cc + 1;
-    pidx.push(a, b, cc, b, d, cc);
-  }
-  const pgeo = new THREE.BufferGeometry();
-  pgeo.setAttribute('position', new THREE.Float32BufferAttribute(pp, 3));
-  pgeo.setAttribute('uv', new THREE.Float32BufferAttribute(puv, 2));
-  pgeo.setAttribute('color', new THREE.Float32BufferAttribute(pc, 3));
-  pgeo.setIndex(pidx);
-  pgeo.computeVertexNormals();
-  g.add(mesh(pgeo, new THREE.MeshLambertMaterial({ map: corduroy(), vertexColors: true, side: THREE.DoubleSide }), 'receive'));
-  // the terrain round it: the decks level with the lips, falling away beyond them; a plateau at
-  // the top (the pipe's end wall), the finish area flat below
-  const deckY = (x: number): number => pipeSurf(x) + R * pipeWalls(x);
-  const yAt = (x: number, z: number): number => {
-    const az = Math.abs(z);
-    const top = x < X0 ? 1 : 0;
-    if (az < LZ - 0.04 && !top) return pipeSurf(x) - Math.min(1.2, pipeWalls(x) * 6);
-    const base = x < X0 ? deckY(X0) + (X0 - x) * 0.05 : deckY(x);
-    if (az <= LZ + DK) return base;
-    const d = az - LZ - DK;
-    return base - Math.min(d, 10) * 0.28 - Math.max(0, d - 10) * 0.08;
-  };
-  const xs: number[] = [];
-  for (let x = -70; x < X0; x += 6) xs.push(x);
-  xs.push(X0 - 0.4);
-  for (let x = X0 + 1.5; x <= PIPE_LEN + 260; x += x < X1 ? 3 : 10) xs.push(x);
-  const zs = [-170, -120, -80, -55, -40, -30, -LZ - DK - 6, -LZ - DK - 2, -LZ - DK, -LZ - DK / 2, -LZ, -LZ + 0.04, 0, LZ - 0.04, LZ, LZ + DK / 2, LZ + DK, LZ + DK + 2, LZ + DK + 6, 30, 40, 55, 80, 120, 170];
-  const tgeo = new THREE.PlaneGeometry(1, 1, xs.length - 1, zs.length - 1);
-  const tpos = tgeo.getAttribute('position') as THREE.BufferAttribute;
-  const tuv = tgeo.getAttribute('uv') as THREE.BufferAttribute;
-  for (let k = 0; k < tpos.count; k++) {
-    const x = xs[k % xs.length], z = zs[Math.floor(k / xs.length)];
-    tpos.setXYZ(k, x, yAt(x, z), z);
-    tuv.setXY(k, x / 10, z / 10);
-  }
-  tgeo.computeVertexNormals();
-  const st = snowTex().clone();
-  st.needsUpdate = true;
-  st.wrapS = st.wrapT = THREE.RepeatWrapping;
-  g.add(mesh(tgeo, new THREE.MeshLambertMaterial({ map: st, side: THREE.DoubleSide }), 'receive'));
-  // blue lips along both walls
-  for (const s of [-1, 1]) {
-    const lp: number[] = [], li: number[] = [];
-    let n = 0;
-    for (let x = X0; x <= PIPE_OUT; x += 1.5, n++) {
-      const y = deckY(x) + 0.03;
-      lp.push(x, y, s * LZ, x, y, s * (LZ + 0.35));
-    }
-    for (let k = 0; k < n - 1; k++) { const a = k * 2; li.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(lp, 3));
-    geo.setIndex(li);
-    geo.computeVertexNormals();
-    g.add(mesh(geo, new THREE.MeshBasicMaterial({ color: 0x3f8cff, side: THREE.DoubleSide }), 'none'));
-  }
-  // the deck spectators: a standing row along each deck's outer edge
-  for (const s of [-1, 1]) {
-    const seats: { x: number; y: number; z: number }[] = [];
-    for (let x = 14; x < PIPE_LEN - 4; x += 1.1) {
-      if (rnd() < 0.3) continue;
-      const z = s * (LZ + DK - 1.2 - rnd() * 1.2);
-      seats.push({ x: x + rnd() * 0.4, y: deckY(x) + 0.3, z });
-    }
-    crowds.push(new Crowd(g, seats, s > 0 ? Math.PI : 0));
-  }
-  // the finish grandstand, facing up the pipe
-  const fy = pipeSurf(PIPE_OUT + 40);
-  const sg = new THREE.Group();
-  const seats = stand(sg, -22, 22, 5, 7, 1, 0);
-  sg.position.set(PIPE_OUT + 20, fy, 0);
-  sg.rotation.y = Math.PI / 2;
-  crowds.push(new Crowd(sg, seats, Math.PI));
-  batchBoxes(sg);
-  g.add(sg);
-  boards(g, PIPE_OUT - 10, PIPE_OUT + 18, -LZ - 1, cup, pipeSurf(PIPE_OUT + 10));
-  boards(g, PIPE_OUT - 10, PIPE_OUT + 18, LZ + 1, cup, pipeSurf(PIPE_OUT + 10), Math.PI);
-  // the start hut on the left deck and the cup's banner across the top
-  g.add(box(4.5, 3.2, 4.5, 0x2f62c8, -3, deckY(0) + 1.6, LZ + DK / 2 + 0.6, 'cast'));
-  g.add(box(5, 0.5, 5, 0xf3f6fa, -3, deckY(0) + 3.35, LZ + DK / 2 + 0.6, 'cast'));
-  const banner = mesh(new THREE.PlaneGeometry(4.4, 0.75), new THREE.MeshLambertMaterial({ map: bannerTex('pipetop', cup, 384, 64), side: THREE.DoubleSide }), 'none');
-  banner.position.set(-3, deckY(0) + 2.2, LZ + DK / 2 + 0.6 - 2.28);
-  g.add(banner);
-  // the cup's banners along the pipe's end wall, low on the plateau
-  const endBanner = mesh(new THREE.PlaneGeometry(2 * LZ, 1.1), new THREE.MeshLambertMaterial({ map: bannerTex('pipeend', cup, 512, 64), side: THREE.DoubleSide }), 'none');
-  endBanner.position.set(X0 - 0.2, pipeSurf(X0) + 0.9, 0);
-  endBanner.rotation.y = Math.PI / 2;
-  g.add(endBanner);
-  // the judges' booth on the right deck
-  const jx = PIPE_LEN * 0.55, jz = -(LZ + DK + 4.5), jy = yAt(jx, jz);
-  g.add(box(5, 4.2, 4, 0xdfe7f2, jx, jy + 2.1 + 2.5, jz, 'cast'));
-  g.add(box(5.4, 0.4, 4.4, 0x16325c, jx, jy + 6.8, jz, 'cast'));
-  g.add(box(4.4, 1.3, 0.1, 0xffd88a, jx, jy + 5.3, jz + 2.02, 'none'));
-  for (const dx of [-2, 2]) g.add(box(0.3, 2.5, 0.3, 0x8ea6c4, jx + dx, jy + 1.25, jz, 'cast'));
-  const judges = new THREE.Vector3(jx, jy + 5.3, jz + 2.1);
-  // floodlights down both sides
-  for (let x = 10; x < PIPE_LEN + 20; x += 45) {
-    for (const s of [-1, 1]) {
-      const l = prop('light', 14, x + (s > 0 ? 0 : 22), s * (LZ + DK + 2.5), s > 0 ? Math.PI : 0);
-      l.position.y = yAt(x, s * (LZ + DK + 2.5)) - 0.2;
-      g.add(l);
-    }
-  }
-  // ---- the dressing: lanterns along the decks, benches at the bottom, the village, pines
-  const b = new Bake();
-  for (let x = 6; x < PIPE_LEN; x += 12) for (const s of [-1, 1]) b.add('lamp', x, deckY(x), s * (LZ + DK - 0.3), 0, 2.2);
-  for (const s of [-1, 1]) benchRow(b, PIPE_OUT + 4, pipeSurf(PIPE_OUT + 4), s * (LZ + 9), 0, 4, 4.5);
-  for (let k = 0; k < 10; k++) {
-    const x = PIPE_OUT + 70 + (k % 4) * 20 + rnd() * 6, s = k % 2 ? 1 : -1, z = s * (24 + Math.floor(k / 4) * 22 + rnd() * 6);
-    cabin(b, x, yAt(x, z), z, s > 0 ? Math.PI : 0, 3.2, 2 + (k % 2), 1 + (k % 3 === 0 ? 1 : 0), 800 + k);
-    b.add('lampHang', x - 5, yAt(x - 5, z - s * 4), z - s * 4, 0, 2.6);
-  }
-  for (let k = 0; k < 4; k++) {
-    const x = 30 + k * 40, z = (k % 2 ? 1 : -1) * (LZ + DK + 18 + rnd() * 6);
-    b.add('fTent', x, yAt(x, z) - 0.1, z, rnd() * 6, 3, { snow: 0.55, cool: 0.35 });
-  }
-  b.add('snowmanH', PIPE_OUT + 10, pipeSurf(PIPE_OUT + 10), -LZ - 14, 0.5, 2.6);
-  for (let k = 0; k < 12; k++) {
-    const x = rnd() * (PIPE_LEN + 100), s = rnd() < 0.5 ? -1 : 1, z = s * (LZ + DK + 14 + rnd() * 30);
-    rockPile(b, x, z, yAt, 1.4 + rnd(), 900 + k, k % 2 === 0);
-  }
-  for (let k = 0; k < 90; k++) {
-    const x = -60 + rnd() * (PIPE_LEN + 240), s = rnd() < 0.5 ? -1 : 1, z = s * (LZ + DK + 22 + rnd() * 90);
-    if (x > PIPE_OUT + 50 && Math.abs(z) < 90) continue;
-    pine(b, x, yAt(x, z) - 0.3, z, 5 + rnd() * 3, k);
-  }
-  b.build(g);
-  const trees: Placement[] = [];
-  for (let k = 0; k < 200; k++) {
-    const x = -60 + rnd() * (PIPE_LEN + 240), s = rnd() < 0.5 ? -1 : 1, z = s * (LZ + DK + 20 + rnd() * 110);
-    if (x > PIPE_OUT + 50 && Math.abs(z) < 100) continue;
-    trees.push({ x, y: yAt(x, z) - 0.3, z, s: 7 + rnd() * 5, r: rnd() * 6 });
-  }
-  forest(g, trees);
-  mountains(g, PIPE_LEN / 2, 0, pipeSurf(PIPE_LEN) - 10, 57, mood);
-  batchBoxes(g);
-  return { group: g, crowds, mood, judges };
+  return { group: g, crowds, mood, course, flags, placer, name: i ? 'slalomLake' : 'slalomPine' };
 }
 
 // ------------------------------------------------------------------ all of them
@@ -1577,7 +1570,7 @@ export class Venues {
   private jumps: Jump[] = [];
   private chutes: Chute[] = [];
   private slopes: Slope[] = [];
-  private _pipe: Pipe | null = null;
+  private _range: Range | null = null;
 
   constructor(private world: World3D, private cup: string) {
     this.sky = skyDome(world.scene);
@@ -1595,7 +1588,12 @@ export class Venues {
   jump(i: number): Jump { return this.jumps[i] ??= this.add(buildJump(this.cup, i)); }
   chute(i: number): Chute { return this.chutes[i] ??= this.add(buildChute(this.cup, i)); }
   slope(i: number): Slope { return this.slopes[i] ??= this.add(buildSlope(this.cup, i)); }
-  get pipe(): Pipe { return this._pipe ??= this.add(buildPipe(this.cup)); }
+  get range(): Range { return this._range ??= this.add(buildRange(this.cup)); }
+
+  /** Every venue of the cup, each built on first use (the ground check walks them all). */
+  all(): VenueBase[] {
+    return [this.rink, this.jump(0), this.jump(1), this.chute(0), this.chute(1), this.slope(0), this.slope(1), this.range];
+  }
 
   /** Shows one venue (hides the rest) and lights the world for it. */
   use(v: VenueBase): void {

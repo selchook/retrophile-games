@@ -49,6 +49,16 @@ export abstract class SportEvent {
     return final;
   }
 
+  /** The standings chips' own text for entrant i (the biathlon: an opponent's first bout), or the mark's. */
+  boardText(_i: number, _final: number | undefined): string | undefined {
+    return undefined;
+  }
+
+  /** More about the player's mark for the results board and the opponent (the biathlon's misses per bout). */
+  myExtra(): number[] | undefined {
+    return undefined;
+  }
+
   protected get easy(): boolean {
     return this.s.easy;
   }
@@ -196,7 +206,7 @@ export class StartCalls {
   }
 }
 
-/** 3 – 2 – 1 – GO before the jump, the bob, the slalom and the halfpipe. */
+/** 3 – 2 – 1 – GO before the jump, the bob, the slalom and the biathlon's mass start. */
 export class Countdown {
   private t = 0;
   private next = 0;

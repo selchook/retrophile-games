@@ -2,18 +2,18 @@
   "id": "winter-cup",
   "title": { "tr": "Ayvago Kış Kupası", "en": "Ayvago Winter Cup" },
   "description": {
-    "tr": "Karlı bir kış kupasında beş branş: sürat pateni, iki tepede kayakla atlama, iki manş bobsley, iki pistte büyük slalom ve snowboard U-rampa. Üç rakibe karşı madalya topla, kürsüye çık.",
-    "en": "Five events in a snowy winter cup: speed skating, ski jumping on two hills, two bobsleigh runs, giant slalom on two courses and the snowboard halfpipe. Win medals against three rivals and climb the podium."
+    "tr": "Karlı bir kış kupasında beş branş: sürat pateni, iki tepede kayakla atlama, iki manş bobsley, iki pistte büyük slalom ve lazer biatlon. Üç rakibe karşı madalya topla, kürsüye çık.",
+    "en": "Five events in a snowy winter cup: speed skating, ski jumping on two hills, two bobsleigh runs, giant slalom on two courses and laser biathlon. Win medals against three rivals and climb the podium."
   },
   "howTo": {
-    "tr": "Her branşın kendi hilesi var: patende ritimle it, atlamada uçta kalk ve telemarkla in, bobsleyde parlak çizgide kal, slalomda kapılardan geç, U-rampada duvarlarda pompala, havada figür seç ve yere inmeden bırak.",
-    "en": "Every event has its own trick: push on the beat when skating, take off at the lip and land a telemark, hold the glowing line in the bob, make every slalom gate, and in the halfpipe pump the walls, pick a trick in the air and let go before landing."
+    "tr": "Her branşın kendi hilesi var: patende ritimle it, atlamada uçta kalk ve telemarkla in, bobsleyde parlak çizgide kal, slalomda kapılardan geç, biatlonda kayağı ritimle it, atışta nefesini tutup beş hedefi vur.",
+    "en": "Every event has its own trick: push on the beat when skating, take off at the lip and land a telemark, hold the glowing line in the bob, make every slalom gate, and in the biathlon skate on the rhythm, then hold your breath and hit all five discs."
   },
   "genres": ["sports", "arcade", "action"],
   "orientation": "adaptive",
   "controls": ["touch", "keyboard"],
   "multiplayer": true,
-  "version": "1.1.0",
+  "version": "1.2.0",
   "credits": ["Art & audio: Kenney (CC0) — kenney.nl", "Sound effects and music: Juhani Junkala (CC0) — OpenGameArt"],
   "platform": { "addedAt": "2026-12-08", "scoring": { "maxScore": 7750, "minDurationMs": 60000 } }
 }

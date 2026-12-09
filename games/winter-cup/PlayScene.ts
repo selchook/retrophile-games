@@ -22,17 +22,19 @@ import { EventCard, ResultsBoard, MedalTable, ChipBoard, callout, type Panel, ty
 import { calloutStyle, S_HINT } from './callouts';
 import { L, ly, cy, viewFov } from './layout';
 import {
-  EVENTS, type EventId, basePoints, beatsRecord, ranking, markText, rivalMark, MEDAL_BONUS, RECORD_BONUS, RECORDS, RIVAL_FORM,
+  EVENTS, type EventId, basePoints, beatsRecord, ranking, markText, rivalMark, rivalMisses, noteOf, MEDAL_BONUS, RECORD_BONUS, RECORDS, RIVAL_FORM,
 } from './scoring';
 import {
-  SKATE_TUNE, JUMP_TUNE, BOB_TUNE, SLALOM_TUNE, PIPE_TUNE,
+  SKATE_TUNE, JUMP_TUNE, BOB_TUNE, SLALOM_TUNE,
 } from './physics';
+import { XC_TUNE } from './biathlon';
+import { groundReport, type GroundStats } from './ground';
 import { SportEvent } from './events/base';
 import { Skate } from './events/skate';
 import { SkiJump } from './events/jump';
 import { Bob } from './events/bob';
 import { Slalom } from './events/slalom';
-import { Pipe } from './events/pipe';
+import { Biathlon } from './events/biathlon';
 import { Duel, WAIT_LIMIT } from './duel';
 
 export interface Entrant {
@@ -56,7 +58,7 @@ export interface Entrant {
 type Phase = 'card' | 'wait' | 'event' | 'results' | 'table' | 'podium' | 'end';
 
 const MAKERS: Record<EventId, new (s: PlayScene) => SportEvent> = {
-  skate: Skate, jump: SkiJump, bob: Bob, slalom: Slalom, pipe: Pipe,
+  skate: Skate, jump: SkiJump, bob: Bob, slalom: Slalom, biathlon: Biathlon,
 };
 
 /** The rivals' form: solo three rivals from strong to weaker, online two. */
@@ -102,6 +104,8 @@ export class PlayScene extends ArcadeScene {
   /** The pad's input count when the event began, and whether its hint has faded. */
   private hintInputs = 0;
   private hintGone = false;
+  /** The event's time when the hint at the foot was (last) shown. */
+  private hintAt = 0;
   private waitText: Phaser.GameObjects.Image | null = null;
   private clock = 0;
   private phaseT = 0;
@@ -115,6 +119,8 @@ export class PlayScene extends ArcadeScene {
   private marks: number[][] = [];
   /** The rivals' marks per event, decided at the start of the cup (seeded online). */
   private rivals: number[][] = [];
+  /** More about every entrant's mark per event (the biathlon's misses per bout): rivals seeded, the player's own, the opponent's from the duel. */
+  private extras: (number[] | undefined)[][] = [];
   private duel: Duel | null = null;
   private chat: QuickChat | null = null;
   private board: ChipBoard | null = null;
@@ -152,6 +158,7 @@ export class PlayScene extends ArcadeScene {
     this.hintPara = null;
     this.hintInputs = 0;
     this.hintGone = false;
+    this.hintAt = 0;
     this.resultsWait = -1;
 
     this.fovT = 50;
@@ -189,6 +196,12 @@ export class PlayScene extends ArcadeScene {
       if (i < first) return NaN;
       const weak = bases[i - first] + (r() - 0.5) * 0.6;
       return rivalMark(id, weak, this.easy, r);
+    }));
+    // the rivals' misses at the range (their own seeded draw, so the marks above stay as they were)
+    const rx = rng.seeded(seed ^ 0x3c6ef372);
+    this.extras = EVENTS.map((id) => this.entrants.map((_, i) => {
+      if (id !== 'biathlon' || i < first) return undefined;
+      return rivalMisses(bases[i - first] + (rx() - 0.5) * 0.5, this.easy, rx);
     }));
     this.official = new Athlete(miniKey(OFFICIAL_MODEL), 0xffffff);
     this.official.showMarks(true, false);
@@ -234,7 +247,7 @@ export class PlayScene extends ArcadeScene {
     const d = this.easy ? 'easy' : 'normal';
     return {
       difficulty: d,
-      skate: SKATE_TUNE[d], jump: JUMP_TUNE[d], bob: BOB_TUNE[d], slalom: SLALOM_TUNE[d], pipe: PIPE_TUNE[d],
+      skate: SKATE_TUNE[d], jump: JUMP_TUNE[d], bob: BOB_TUNE[d], slalom: SLALOM_TUNE[d], biathlon: XC_TUNE[d],
       rivals: Object.fromEntries(EVENTS.map((e) => [e, RIVAL_FORM[e][d]])),
     };
   }
@@ -263,9 +276,33 @@ export class PlayScene extends ArcadeScene {
     return this.duel?.runMarks[EVENTS.indexOf(id)];
   }
 
-  /** Sends this player's first-run mark of the current two-run event (online). */
-  sendRunMark(m: number): void {
-    this.duel?.sendRunMark(this.eventIndex, m);
+  /** What came with the opponent's first-run mark (the biathlon: the prone bout's misses). */
+  peerRunExtra(id: EventId): number[] | undefined {
+    return this.duel?.runExtras[EVENTS.indexOf(id)];
+  }
+
+  /** The rivals' extras of an event (the biathlon's misses per bout), by entrant. */
+  rivalExtra(id: EventId): (number[] | undefined)[] {
+    return this.extras[EVENTS.indexOf(id)];
+  }
+
+  /** Sends this player's first-run mark of the current two-run event (online), with its extra. */
+  sendRunMark(m: number, extra?: number[]): void {
+    this.duel?.sendRunMark(this.eventIndex, m, extra);
+  }
+
+  /** Shows or hides the standings chips (the biathlon's scope hides them in portrait). */
+  setBoardVisible(v: boolean): void {
+    this.board?.root.setVisible(v);
+  }
+
+  /** Swaps the hint at the foot for another one (a new phase of an event); it fades like the first. */
+  eventHint(s: string): void {
+    if (this.phase !== 'event') return;
+    this.showHint(s);
+    this.hintAt = this.phaseT;
+    this.hintInputs = this.pad.inputs;
+    this.hintGone = false;
   }
 
   /** The standings chips at the right: entrants `idx` with their marks in this event. */
@@ -289,8 +326,10 @@ export class PlayScene extends ArcadeScene {
     const ev = this.event, id = ev.id, e = this.eventIndex;
     this.boardIdx.forEach((i, k) => {
       const ent = this.entrants[i];
-      const m = ev.boardMark(i, ent.peer ? this.duel?.marks[e] : this.rivals[e][i]);
-      this.board!.values[k].setText(m === undefined ? '—' : markText(id, m));
+      const final = ent.peer ? this.duel?.marks[e] : this.rivals[e][i];
+      const own = ev.boardText(i, final);
+      const m = ev.boardMark(i, final);
+      this.board!.values[k].setText(own ?? (m === undefined ? '—' : markText(id, m)));
     });
   }
 
@@ -309,7 +348,9 @@ export class PlayScene extends ArcadeScene {
       a.root.rotation.set(0, 0, 0);
       a.wearSkis(false);
       a.wearSkates(false);
-      a.wearBoard(false);
+      a.wearPoles(false);
+      a.wearRifle(false);
+      a.splay = 0;
       a.skiGround = null;
       a.setGhost(false);
       a.setPose('none');
@@ -348,6 +389,11 @@ export class PlayScene extends ArcadeScene {
     this.camPosT.copy(pos);
     this.camLookT.copy(look);
     this.camK = k;
+  }
+
+  /** Where the camera is heading (its target position and look point). */
+  camTarget(): { pos: THREE.Vector3; look: THREE.Vector3 } {
+    return { pos: this.camPosT.clone(), look: this.camLookT.clone() };
   }
 
   /** Cuts the camera to a shot at once. */
@@ -494,6 +540,7 @@ export class PlayScene extends ArcadeScene {
     this.showHint(t(`h_${this.event.id}_${this.pad.touch ? 't' : 'k'}`));
     this.hintInputs = this.pad.inputs;
     this.hintGone = false;
+    this.hintAt = 0;
     this.event.begin(wait);
   }
 
@@ -510,8 +557,9 @@ export class PlayScene extends ArcadeScene {
     const mine = ev.myMark();
     this.marks[e] = [...this.rivals[e]];
     this.marks[e][0] = mine === undefined ? NaN : mine;
+    this.extras[e][0] = Number.isNaN(this.marks[e][0]) ? undefined : ev.myExtra();
     if (this.duel) {
-      this.duel.sendMark(e, this.marks[e][0]);
+      this.duel.sendMark(e, this.marks[e][0], this.extras[e][0]);
       this.marks[e][1] = this.duel.marks[e] ?? NaN;
     }
     this.phase = 'results';
@@ -544,7 +592,9 @@ export class PlayScene extends ArcadeScene {
         const bonus = valid ? MEDAL_BONUS[places[i]] + (record ? RECORD_BONUS : 0) : 0;
         if (valid && places[i] < 3) en.medals[places[i]]++;
         en.total += pts + bonus;
-        return { ...this.rowOf(en), place: places[i], mark: markText(id, marks[i]), points: pts, bonus, record };
+        const extra = en.peer ? this.duel?.extras[e] : this.extras[e]?.[i];
+        const note = valid ? noteOf(id, extra) : undefined;
+        return { ...this.rowOf(en), place: places[i], mark: markText(id, marks[i]), points: pts, bonus, record, note };
       }));
     }
     return out;
@@ -710,9 +760,21 @@ export class PlayScene extends ArcadeScene {
     for (let e = 0; e < i; e++) {
       this.marks[e] = [...this.rivals[e]];
       this.marks[e][0] = mine[e] ?? NaN;
+      this.extras[e][0] = undefined;
     }
     if (i > 0) { this.tally(i - 1); this.setScore(this.player.total); }
     this.startEvent(i);
+  }
+
+  /**
+   * Dev test hook (`__fc.groundCheck()`): builds every venue and checks every placed prop against
+   * the snow under it (ground.ts): the floaters and the props buried too deep, per venue.
+   */
+  groundCheck(): GroundStats[] {
+    const cur = this.venues.current;
+    const out = this.venues.all().map((v) => groundReport(v.name, v.group, v.placer.recs));
+    if (cur) this.venues.use(cur);
+    return out;
   }
 
   // ---------------------------------------------------------------- frame
@@ -746,7 +808,7 @@ export class PlayScene extends ArcadeScene {
     }
     // the hint at the foot fades once play is under way: seven seconds in once the player has pressed, or
     // ten seconds in at the latest (the event card keeps the full text)
-    if (this.phase === 'event' && !this.hintGone && this.phaseT > (this.pad.inputs > this.hintInputs ? 7 : 10)) this.fadeHint();
+    if (this.phase === 'event' && !this.hintGone && this.phaseT - this.hintAt > (this.pad.inputs > this.hintInputs ? 7 : 10)) this.fadeHint();
     if (this.phase === 'podium' || this.phase === 'end') this.updatePodium(rdt);
     for (const en of this.entrants) en.athlete.update(dt);
     this.official?.update(dt);

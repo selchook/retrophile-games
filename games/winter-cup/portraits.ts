@@ -1,6 +1,6 @@
 // Pictures of the 3D athletes for the screens over the world (the event card, the results board,
 // the medal table): the model is posed with one of its clips (and a bone pose: the skater's
-// stroke, the jumper's flight), drawn once by the game's three.js renderer and copied into a
+// stroke, the jumper's flight, the biathlete's stride), drawn once by the game's three.js renderer and copied into a
 // Phaser texture. No sprite art.
 import Phaser from 'phaser';
 import { THREE } from '@core/three';
@@ -23,7 +23,11 @@ export interface Shot {
   /** Ski length in metres (jumping skis are longer). */
   skiLen?: number;
   skates?: boolean;
-  board?: boolean;
+  /** Ski poles in the hands, the laser rifle (on the back unless the pose holds it). */
+  poles?: boolean;
+  rifle?: boolean;
+  /** Skis turned out into a V (the skating stride). */
+  splay?: number;
   /** The skis held flat on a slope of this pitch (radians). */
   ground?: number;
   w?: number;
@@ -61,7 +65,12 @@ export function portrait(phaser: Phaser.Scene, renderer: THREE.WebGLRenderer, ke
   a.face(shot.yaw ?? Math.PI / 2 - 0.35);
   if (shot.skis) a.wearSkis(true, 0xe8453c, shot.skiLen);
   if (shot.skates) a.wearSkates(true, 0xe8453c);
-  if (shot.board) a.wearBoard(true, 0xe8453c);
+  if (shot.poles) a.wearPoles(true, 0xe8453c);
+  if (shot.rifle) {
+    a.wearRifle(true, 0xe8453c);
+    a.setRifle(shot.pose === 'aim' ? 'aim' : shot.pose === 'prone' ? 'prone' : 'back');
+  }
+  if (shot.splay) a.splay = shot.splay;
   if (shot.ground !== undefined) a.skiGround = shot.ground;
   scene.add(a.root);
   a.play(shot.clip, { fade: 0, at: shot.at ?? 0.3 });

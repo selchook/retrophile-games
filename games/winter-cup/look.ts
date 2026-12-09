@@ -56,6 +56,8 @@ export interface Placement {
   z: number;
   s: number;
   r?: number;
+  /** A lean about the copy's own z after the turn (a fence piece following a slope along its length). */
+  tilt?: number;
 }
 
 /**
@@ -69,7 +71,7 @@ export function instanced(key: string, at: Placement[], shadows = true): THREE.G
   const src = grounded(matte(model(key, { shadows: false })));
   src.updateMatrixWorld(true);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3();
-  const up = new THREE.Vector3(0, 1, 0);
+  const up = new THREE.Vector3(0, 1, 0), fwd = new THREE.Vector3(0, 0, 1), qt = new THREE.Quaternion();
   src.traverse((o) => {
     const mesh = o as THREE.Mesh;
     if (!mesh.isMesh) return;
@@ -79,6 +81,7 @@ export function instanced(key: string, at: Placement[], shadows = true): THREE.G
     const local = mesh.matrixWorld.clone();
     at.forEach((a, i) => {
       q.setFromAxisAngle(up, a.r ?? 0);
+      if (a.tilt) q.multiply(qt.setFromAxisAngle(fwd, a.tilt));
       p.set(a.x, a.y ?? 0, a.z);
       s.setScalar(a.s);
       m.compose(p, q, s).multiply(local);

@@ -25,6 +25,8 @@ launch({
     { keys: ['A D', 'Left Right'], label: 'kh_lr' },
     { keys: ['Space'], label: 'kh_action' },
     { keys: ['S', 'Down'], label: 'kh_tuck' },
+    { keys: ['W', 'Up'], label: 'kh_aim' },
+    { keys: ['Shift', 'X'], label: 'kh_breathe' },
     { keys: ['Esc', 'P'], label: 'kh_pause' },
   ],
   music: { menu: 'title', play: 'level2' },
@@ -69,6 +71,10 @@ launch({
     loadSfx(l, 'step', 'sfx-impact/audio/footstep_snow_003');
     loadSfx(l, 'wall', 'sfx-impact/audio/impactsoft_heavy_001');
     loadSfx(l, 'thud', 'sfx-impact/audio/impactsoft_heavy_003');
+    // the laser biathlon: a soft electronic shot, a metallic clink on a hit, a dull tick on a miss
+    loadAudio(l, 'pew', J + 'weapons/lasers/sfx-wpn-laser8');
+    loadSfx(l, 'clink', 'sfx-impact/audio/impactplate_light_001');
+    loadSfx(l, 'dud', 'sfx-impact/audio/impactsoft_medium_000');
   },
   menuDecor(scene) {
     makeCrowdSounds(scene.game);

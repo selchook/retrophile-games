@@ -1,10 +1,11 @@
 // Headless tuning runs of the physics (no Phaser, no three.js): npx tsx games/winter-cup/tune.ts
-// Prints what a good bot run gives on every hill, chute, course and the halfpipe, so the rivals'
+// Prints what a good bot run gives on every hill, chute, course and the biathlon, so the rivals'
 // marks (scoring.ts RIVAL_FORM), the cup records and the points curves can be set against them.
 import {
   HILLS, JUMP_TUNE, takeOff, flyStep, TRACKS, BOB_TUNE, bobStep, PUSH_ZONE, G, COURSES, SLALOM_TUNE, skiStep, botSteer,
-  PIPE_TUNE, PIPE_LEN, PIPE_P, rideStep, airHeight, timeToLand, hitScore, judgeRun, type Sled, type Skier, type Rider, type Hit,
+  type Sled, type Skier,
 } from './physics';
+import { XC_TUNE, newXc, xcPush, xcStep, hrRest, glideFor, sway, discHit, legPath, DISC_X, PLAYER_LANE, type LegKind } from './biathlon';
 
 const r2 = (v: number) => Math.round(v * 100) / 100;
 
@@ -77,43 +78,66 @@ function slalomRun(i: number): number {
 const slT = [slalomRun(0), slalomRun(1)];
 console.log(`slalom total ${r2(slT[0] + slT[1])}, share run 1 ${r2(slT[0] / (slT[0] + slT[1]))}`);
 
-/** A pipe run by a bot of a given skill: pumps (0..1 of each wall held), trick ambition. */
-function pipeRun(pump: number, greed: number, seed0: number): { score: number; hits: Hit[]; time: number } {
-  const tn = PIPE_TUNE.normal, r: Rider = { x: 0, vx: 4, p: PIPE_P, w: -6.4, air: false, h: 0, vy: 0 };
+/**
+ * A biathlon skier of a given skill: pushes at `timing` of the ideal glide (1 = on the rhythm) with
+ * a random error of `jitter` (share), the tuck on the descents when `tucks`. Returns each leg's time,
+ * the speed and heart rate on arrival.
+ */
+function xcLeg(kind: LegKind, pens: number, timing: number, jitter: number, tucks: boolean, hr0: number, seed0: number, easy = false): { time: number; hr: number; len: number } {
+  const tn = XC_TUNE[easy ? 'easy' : 'normal'], lg = legPath(kind, PLAYER_LANE, pens), path = lg.path, k = newXc(hr0);
   let seed = seed0;
   const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  const dt = 1 / 60, seen = new Set<string>(), hits: Hit[] = [];
-  let t = 0, spin = 0, spinning = false, target = 0, grab = 0, h = 0, n = 0;
-  const plan = [540, 720, 360, 900, 720, 540, 1080];
-  while (r.x < PIPE_LEN && t < 60) {
-    const side = Math.sign(r.p) || 1;
-    const up = !r.air && Math.abs(r.p) > 4.5 && Math.sign(r.w) === side;
-    const ev = rideStep(r, tn, up && rand() < pump ? side : 0, dt);
-    if (ev === 'lip') { spin = 0; spinning = true; target = Math.round(plan[n % plan.length] * greed / 180) * 180; grab = 0; h = 0; }
-    if (r.air) {
-      h = Math.max(h, r.h);
-      const left = timeToLand(r);
-      const need = (target - spin) / (360 * tn.spin);
-      if (spinning && (spin >= target - 90 || left < need + 0.12)) spinning = false;
-      if (spinning || spin % 180 > 1) spin = Math.min(Math.ceil((spin + 0.001) / 180) * 180, spin + 360 * tn.spin * dt);
-      if (!spinning && left > 0.25) grab += dt;
+  const dt = 1 / 60, end = kind === 'finish' ? lg.finish : path.len;
+  let t = 0, side = -1, next = 0;
+  while (k.s < end - 0.08 && t < 200) {
+    const slope = path.slope(k.s);
+    const tuck = tucks && slope < -0.045 && k.v > 6.5 && path.len - k.s > 20;
+    if (!tuck && k.since >= next) {
+      xcPush(k, tn, side, slope);
+      side = -side;
+      next = glideFor(tn, path.slope(k.s)) * timing * (1 + (rand() - 0.5) * 2 * jitter);
     }
-    if (ev === 'land') {
-      const rest = (Math.ceil(spin / 180) * 180 - spin);
-      const landing = rest > 45 ? 'fall' : rest > tn.slack ? 'sketchy' : 'clean';
-      const hit = hitScore({ height: h, spin: Math.floor((spin + tn.slack) / 180) * 180, grab: Math.min(grab, 0.9), landing }, seen);
-      seen.add(hit.key);
-      hits.push(hit);
-      n++;
-    }
+    const cap = kind === 'finish' ? Infinity : Math.sqrt(2 * 4.5 * Math.max(0, path.len - k.s)) + 0.4;
+    xcStep(k, tn, slope, tuck, dt, cap);
     t += dt;
   }
-  const j = judgeRun(hits, hits.some((x) => x.landing === 'fall'), rand);
-  return { score: j.score, hits, time: t };
+  return { time: t, hr: k.hr, len: end };
 }
-for (const [pump, greed] of [[1, 1], [0.8, 0.8], [0.6, 0.6], [0.3, 0.4], [0, 0]]) {
-  const runs = [1, 2, 3].map((s) => pipeRun(pump, greed, s * 7919));
-  const r = runs[0];
-  console.log(`pipe pump ${pump} greed ${greed}: scores ${runs.map((x) => x.score).join(' / ')}, ${r.hits.length} hits in ${r2(r.time)} s, heights ${r.hits.map((x) => r2(x.height)).join(' ')}, spins ${r.hits.map((x) => x.spin + x.landing[0]).join(' ')}`);
+
+/** A shooter who centres the ring on each disc in `aimT` seconds, holds the breath and fires when steady. */
+function bout(standing: boolean, hr0: number, aimT: number, seed0: number, easy = false): { time: number; hits: number } {
+  const tn = XC_TUNE[easy ? 'easy' : 'normal'];
+  let seed = seed0;
+  const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const k = newXc(hr0);
+  let t = (standing ? 0.8 : 1.1) + 0.25, hits = 0, swayT = rand() * 10;
+  const r = tn.hit[standing ? 1 : 0];
+  for (let q = 0; q < 5; q++) {
+    // moving the ring over, then breathing in and waiting for a steady moment
+    for (let a = 0; a < aimT; a += 1 / 60) { hrRest(k, tn, 1 / 60); swayT += 1 / 60; t += 1 / 60; }
+    let held = 0, waited = 0;
+    for (;;) {
+      held = Math.min(1, held + 2.5 / 60);
+      swayT += 1 / 60; t += 1 / 60; waited += 1 / 60;
+      hrRest(k, tn, 1 / 60);
+      const w = sway(tn, standing, k.hr, swayT, held, 0, 3);
+      const err = Math.hypot(w.x + (rand() - 0.5) * 0.01, w.y);
+      if (held > 0.8 && (err < r * 0.6 || waited > 1.6)) { if (discHit(DISC_X[q] + w.x, w.y, r) === q) hits++; break; }
+    }
+    t += 0.3;
+  }
+  return { time: t + 0.6, hits };
 }
-void airHeight;
+
+for (const [name, timing, jitter, tucks] of [['perfect', 1, 0, true], ['good', 1.05, 0.12, true], ['ok', 1.2, 0.25, true], ['mash', 0.5, 0.2, false], ['slow', 1.6, 0.3, false]] as const) {
+  const avg = (kind: LegKind, pens: number) => {
+    const rs = [11, 13, 17, 19, 23].map((sd) => xcLeg(kind, pens, timing, jitter, tucks, 120, sd * 7919));
+    return { time: rs.reduce((x, r) => x + r.time, 0) / rs.length, hr: rs.reduce((x, r) => x + r.hr, 0) / rs.length, len: rs[0].len };
+  };
+  const a = avg('start', 0), b = avg('middle', 0), c = avg('finish', 0), p1 = avg('middle', 1);
+  console.log(`xc ${name}: legs ${r2(a.time)} / ${r2(b.time)} / ${r2(c.time)} s = ${r2(a.time + b.time + c.time)} (${r2(a.len)} / ${r2(b.len)} / ${r2(c.len)} m), hr in ${Math.round(a.hr)}, a penalty loop +${r2(p1.time - b.time)} s`);
+}
+for (const [hr, aimT] of [[150, 0.7], [170, 0.7], [130, 1.0], [185, 0.5]]) {
+  const runs = [1, 2, 3, 4, 5, 6].map((sd) => [bout(false, hr, aimT, sd * 7919), bout(true, hr, aimT, sd * 104729)]);
+  console.log(`bouts hr ${hr} aim ${aimT}s: prone ${runs.map((x) => x[0].hits).join('')} in ${r2(runs[0][0].time)} s, standing ${runs.map((x) => x[1].hits).join('')} in ${r2(runs[0][1].time)} s`);
+}

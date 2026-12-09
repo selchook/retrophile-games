@@ -10,7 +10,8 @@
 // geometry is the venue's own (World3D frees it); the kit models stay shared and untouched.
 import Phaser from 'phaser';
 import { THREE, model, loadKenney3d } from '@core/three';
-import { mesh } from './look';
+import { mesh, box } from './look';
+import { footOf, rectPts, ringPts, type Foot, type Placer } from './ground';
 
 /** The kit models the venues use: key → [kit, file]. */
 export const SCENERY: Record<string, [string, string]> = {
@@ -144,11 +145,60 @@ const SNOW = new THREE.Color().setHex(0xf4f8ff);
 const COLD = new THREE.Color().setHex(0x9fb6d6);
 const M = new THREE.Matrix4(), NM = new THREE.Matrix3(), V = new THREE.Vector3(), N = new THREE.Vector3();
 
+const feet = new Map<string, Foot>();
+
+/** A kit model's footprint (its feet: the bottom slice of its vertices), in its own units. */
+export function sceneryFoot(key: string): Foot {
+  let f = feet.get(key);
+  if (!f) {
+    f = footOf(bake(key).pos);
+    feet.set(key, f);
+  }
+  return f;
+}
+
+/** How deep each kind of dressing goes into the snow (m): posts and trunks a little, rocks more. */
+const SINK: Record<string, number> = {
+  lamp: 0.06, lampHang: 0.06, bench: 0.03, fTent: 0.08, fFlag: 0.08, snowmanH: 0.06, deer: 0.04, sledL: 0.02,
+  pileS: 0.06, cfence: 0.05, fFence: 0.05, fBridge: 0.05, bare: 0.25, fPine: 0.25, fTall: 0.25, deck: 0.02,
+};
+
 /** Collects placed kit models and merges them into one vertex-coloured mesh. */
 export class Bake {
   private pos: number[] = [];
   private nrm: number[] = [];
   private col: number[] = [];
+  /** Plain boxes that go with the dressing (a cabin's plinth on a slope), merged by the venue. */
+  private boxes: THREE.Mesh[] = [];
+
+  /** `placer`: the venue's ground; `put` stands models on it and records them. */
+  constructor(readonly placer: Placer) {}
+
+  /**
+   * Stands a kit model on the ground at (x, z): its feet on the lowest ground under them, sunk a
+   * little (`sink`, by kind), so no foot floats on a slope; the placement is recorded for the check.
+   */
+  put(key: string, x: number, z: number, rotY = 0, scale: number | [number, number, number] = 1, dress: Dress = {}, o: { sink?: number; kind?: string } = {}): this {
+    const s = typeof scale === 'number' ? [scale, scale, scale] : scale;
+    const f = sceneryFoot(key);
+    // the feet's box turned and scaled like the model, centred where it lands
+    const c = Math.cos(rotY), sn = Math.sin(rotY);
+    const mx = ((f.x0 + f.x1) / 2) * s[0], mz = ((f.z0 + f.z1) / 2) * s[2];
+    const fx = x + mx * c + mz * sn, fz = z - mx * sn + mz * c;
+    const w = Math.max(0.05, (f.x1 - f.x0) * s[0]), d = Math.max(0.05, (f.z1 - f.z0) * s[2]);
+    const pts = w < 0.6 && d < 0.6 ? ringPts(fx, fz, Math.max(w, d) / 2) : rectPts(fx, fz, w, d, rotY);
+    const sink = o.sink ?? SINK[key] ?? 0.05;
+    const lo = this.placer.low(pts), hi = this.placer.high(pts);
+    const y = lo - sink - f.y0 * s[1];
+    this.add(key, x, y, z, rotY, scale, dress);
+    this.placer.rec(o.kind ?? key, lo - sink, f.h * s[1], pts, sink + (hi - lo) + 0.02);
+    return this;
+  }
+
+  /** A plain box to go with the dressing (merged with the venue's boxes). */
+  addBox(m: THREE.Mesh): void {
+    this.boxes.push(m);
+  }
 
   /** Places a model: position, turn about y, a uniform scale (or [x, y, z]), and its dress. */
   add(key: string, x: number, y: number, z: number, rotY = 0, scale: number | [number, number, number] = 1, dress: Dress = {}): this {
@@ -186,8 +236,13 @@ export class Bake {
     return !this.pos.length;
   }
 
-  /** The merged mesh (its geometry and material belong to the venue; the world frees them). */
+  /**
+   * The merged mesh (its geometry and material belong to the venue; the world frees them). The
+   * boxes go into `parent` as they are, for the venue's `batchBoxes`.
+   */
   build(parent: THREE.Object3D, shadows: 'cast' | 'receive' | 'both' | 'none' = 'both'): THREE.Mesh | null {
+    for (const m of this.boxes) parent.add(m);
+    this.boxes = [];
     if (!this.pos.length) return null;
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
@@ -208,9 +263,23 @@ export class Bake {
 /**
  * A log cabin from the Holiday Kit's modules, `w` × `d` cells of `size` metres, its door on the
  * front (−z before the turn `rot`), windows round the sides, corner logs, gables and a snowy roof
- * (with a chimney on the bigger ones). (x, y, z) is the middle of its floor.
+ * (with a chimney on the bigger ones), standing at (x, z) on the venue's ground. On level ground
+ * its floor sits on the lowest snow under it; on a slope it stands level with the uphill side on a
+ * stone plinth that reaches into the snow on the downhill side, so no corner hangs in the air.
  */
-export function cabin(b: Bake, x: number, y: number, z: number, rot: number, size = 3.2, w = 2, d = 1, seed = 1): void {
+export function cabin(b: Bake, x: number, z: number, rot: number, size = 3.2, w = 2, d = 1, seed = 1): void {
+  const pts = rectPts(x, z, (w + 0.12) * size, (d + 0.12) * size, rot);
+  const lo = b.placer.low(pts), hi = b.placer.high(pts);
+  const drop = hi - lo;
+  const y = drop < 0.3 ? lo - 0.06 : hi - 0.12;
+  if (drop >= 0.3) {
+    // the plinth: from below the lowest snow up to the floor
+    const ph = y - (lo - 0.35) + 0.04;
+    const pl = box((w + 0.16) * size, ph, (d + 0.16) * size, 0xb9c4d2, x, lo - 0.35 + ph / 2, z, 'both');
+    pl.rotation.y = rot;
+    b.addBox(pl);
+    b.placer.rec('cabin', lo - 0.35, 2.1 * size + (y - lo), pts, 0.4 + drop);
+  } else b.placer.rec('cabin', y, 2.1 * size, pts, 0.1 + drop);
   const base = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rot), new THREE.Vector3(size, size, size));
   const put = (key: string, cx: number, cy: number, cz: number, r: number) => {
     const local = new THREE.Matrix4().compose(new THREE.Vector3(cx, cy, cz), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), r), new THREE.Vector3(1, 1, 1));
@@ -245,18 +314,21 @@ export function cabin(b: Bake, x: number, y: number, z: number, rot: number, siz
   }
 }
 
-/** A row of `n` benches along a line from (x, z) heading `rot`, `gap` apart, lanterns between. */
-export function benchRow(b: Bake, x: number, y: number, z: number, rot: number, n: number, gap = 4, lamps = true, scale = 1.6): void {
+/**
+ * A row of `n` benches along a line from (x, z) heading `rot`, `gap` apart, lanterns between: each
+ * one stands on the ground under it.
+ */
+export function benchRow(b: Bake, x: number, z: number, rot: number, n: number, gap = 4, lamps = true, scale = 1.6): void {
   const dx = Math.cos(rot), dz = -Math.sin(rot);
   for (let i = 0; i < n; i++) {
     const px = x + dx * i * gap, pz = z + dz * i * gap;
-    b.add('bench', px, y, pz, rot, scale);
-    if (lamps && i % 2 === 1) b.add('lamp', px + dx * gap / 2, y, pz + dz * gap / 2, rot, scale * 1.3);
+    b.put('bench', px, pz, rot, scale);
+    if (lamps && i % 2 === 1) b.put('lamp', px + dx * gap / 2, pz + dz * gap / 2, rot, scale * 1.3);
   }
 }
 
-/** A small scatter of rocks and snow piles round (x, z) on ground height `yAt`. */
-export function rockPile(b: Bake, x: number, z: number, yAt: (x: number, z: number) => number, scale: number, seed: number, forest = false): void {
+/** A small scatter of rocks and snow piles round (x, z), half sunk into the ground. */
+export function rockPile(b: Bake, x: number, z: number, scale: number, seed: number, forest = false): void {
   let r = seed;
   const rnd = () => ((r = (r * 16807) % 2147483647) / 2147483647);
   const keys = forest ? ['fRockH', 'fRockL', 'fStones'] : ['rockL', 'rockM', 'rockS'];
@@ -266,13 +338,13 @@ export function rockPile(b: Bake, x: number, z: number, yAt: (x: number, z: numb
     const px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d;
     const k = keys[Math.floor(rnd() * keys.length)];
     const s = scale * (0.5 + rnd() * 0.7) * (forest ? 1.8 : 1);
-    b.add(k, px, yAt(px, pz) - 0.2 * s, pz, rnd() * 6.28, s, forest ? { snow: 0.45, cool: 0.6 } : { snow: 0.7 });
+    b.put(k, px, pz, rnd() * 6.28, s, forest ? { snow: 0.45, cool: 0.6 } : { snow: 0.7 }, { sink: 0.2 * s, kind: 'rock' });
   }
-  b.add('pileS', x + scale, yAt(x + scale, z), z, rnd() * 6.28, scale * 2.2);
+  b.put('pileS', x + scale, z, rnd() * 6.28, scale * 2.2);
 }
 
 /** A Mini Forest pine (snow on its boughs) or tall tree; Holiday Kit bare trees mixed in. */
-export function pine(b: Bake, x: number, y: number, z: number, s: number, kind: number): void {
+export function pine(b: Bake, x: number, z: number, s: number, kind: number): void {
   const key = kind % 5 === 4 ? 'bare' : kind % 2 ? 'fTall' : 'fPine';
-  b.add(key, x, y, z, kind * 1.7, s, key === 'bare' ? { snow: 0.5 } : { snow: 0.42, cool: 0.55 });
+  b.put(key, x, z, kind * 1.7, s, key === 'bare' ? { snow: 0.5 } : { snow: 0.42, cool: 0.55 }, { kind: 'pine' });
 }

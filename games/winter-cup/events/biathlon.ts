@@ -672,7 +672,12 @@ export class Biathlon extends SportEvent {
 
   private aimCam(): void {
     const c = this.venue.plates.center(this.lane), w = this.sight();
-    this.s.cut(this.eye(), new THREE.Vector3(c.x + w.x, c.y + w.y, c.z));
+    // The scope is drawn above the screen's middle (scopeGeom), and a shot lands where its ring
+    // is: look that far below the sight, so the sight sits under the ring and crosshair instead
+    // of the screen's middle (otherwise every shot landed about 7 cm under the ring, wider than
+    // a prone disc).
+    const lift = (this.s.scale.height / 2 - this.scopeGeom().y) / this.pxPerM();
+    this.s.cut(this.eye(), new THREE.Vector3(c.x + w.x, c.y + w.y - lift, c.z));
   }
 
   private aiming(dt: number, rdt: number): void {

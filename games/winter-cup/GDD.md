@@ -141,7 +141,7 @@ TO PLAY box and once when play starts (`keyHelp` in `main.ts:24-31`, `showKeyHel
   rhythm about 73–78 s against the best rival's 79–82 s, two misses about 82 s). Easy rivals are much
   slower. Every cup reaches the result screen after all five events; online a silent opponent is waited
   for at most 25 s at READY and for their mark (`duel.ts:18`, `PlayScene.ts:808-811`; the biathlon's own
-  finish wait `events/biathlon.ts:871`); a guest who is READY after the host has already started gets the
+  finish wait `events/biathlon.ts:876`); a guest who is READY after the host has already started gets the
   start at once (the host re-sends it, `duel.ts:92`).
 - Rewarded ads: no `ads` block in `main.ts`, so no continue and no double-score offer.
 

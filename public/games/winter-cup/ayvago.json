@@ -1,0 +1,79 @@
+{
+  "$schema": "https://ayvago.com/schemas/manifest.v1.json",
+  "id": "frostcup",
+  "title": {
+    "en": "Ayvago Winter Cup",
+    "tr": "Ayvago Kış Kupası"
+  },
+  "description": {
+    "en": "Five events in a snowy winter cup: speed skating, ski jumping on two hills, two bobsleigh runs, giant slalom on two courses and the snowboard halfpipe. Win medals against three rivals and climb the podium.",
+    "tr": "Karlı bir kış kupasında beş branş: sürat pateni, iki tepede kayakla atlama, iki manş bobsley, iki pistte büyük slalom ve snowboard U-rampa. Üç rakibe karşı madalya topla, kürsüye çık."
+  },
+  "category": "sports",
+  "categories": [
+    "sports",
+    "arcade",
+    "action"
+  ],
+  "tags": [
+    "multiplayer",
+    "frost",
+    "cup",
+    "retro"
+  ],
+  "entry": "https://ayvago-games-nine.vercel.app/games/frost-cup/",
+  "orientation": "any",
+  "input": [
+    "touch",
+    "keyboard",
+    "mouse"
+  ],
+  "players": {
+    "min": 1,
+    "max": 2
+  },
+  "scoring": {
+    "metric": "points",
+    "order": "desc",
+    "format": "number",
+    "label": {
+      "en": "Score",
+      "tr": "Puan"
+    },
+    "minDurationMs": 60000,
+    "maxPerSecond": 1000,
+    "maxScore": 7750
+  },
+  "ads": {
+    "rewarded": [],
+    "interstitial": []
+  },
+  "ageRating": "3+",
+  "sdkVersion": 2,
+  "assets": {
+    "icon": "/games/frost-cup/ayvago/icon-512.png",
+    "cover": "/games/frost-cup/ayvago/cover-1920x1080.jpg",
+    "screenshot": "/games/frost-cup/ayvago/screenshot.jpg",
+    "card": {
+      "en": "/games/frost-cup/ayvago/card-640x360.webp",
+      "tr": "/games/frost-cup/ayvago/card-tr-640x360.webp"
+    },
+    "card2x": {
+      "en": "/games/frost-cup/ayvago/card-1280x720.webp",
+      "tr": "/games/frost-cup/ayvago/card-tr-1280x720.webp"
+    },
+    "cardPortrait": {
+      "en": "/games/frost-cup/ayvago/card-portrait-360x640.webp",
+      "tr": "/games/frost-cup/ayvago/card-portrait-tr-360x640.webp"
+    },
+    "cardPortrait2x": {
+      "en": "/games/frost-cup/ayvago/card-portrait-720x1280.webp",
+      "tr": "/games/frost-cup/ayvago/card-portrait-tr-720x1280.webp"
+    },
+    "logo": {
+      "en": "/games/frost-cup/ayvago/logo-en.png",
+      "tr": "/games/frost-cup/ayvago/logo-tr.png"
+    }
+  },
+  "version": "1.1.0"
+}

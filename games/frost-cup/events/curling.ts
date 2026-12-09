@@ -5,7 +5,7 @@
 // button (10 on it, nothing outside the house); the closest counts three times, the next twice,
 // the last once (60 at most). Stones knock each other about.
 import Phaser from 'phaser';
-import { t, hudChip, type HudChip } from '@core';
+import { t, hudChip, HUD_MARGIN, HUD_GAP, HUD_ROW2_Y, type HudChip } from '@core';
 import { THREE } from '@core/three';
 import { SportEvent, Countdown, Cadence, effort } from './base';
 import {
@@ -15,7 +15,7 @@ import { SHEET_Z, SHEET_X0 } from '../venue';
 import { roundMark, type EventId } from '../scoring';
 import { num } from '../strings';
 import type { PadButton } from '../pad';
-import { L, ly } from '../layout';
+import { L, ly, cy } from '../layout';
 import { celebrate } from '../athlete';
 import { lambert, mesh } from '../look';
 import type { Shot } from '../portraits';
@@ -186,8 +186,15 @@ export class Curling extends SportEvent {
     this.count = new Countdown(s);
     this.count.begin();
     this.bar = new WeightBar(s, L().cx, L().meterY, L().land ? 340 : 300, this.band);
-    this.stoneChip = hudChip(s, L().cx - 135, L().meterY - 70, { align: 'center', text: t('stoneN', { n: 1 }), minWidth: 150 });
-    this.scoreChip = hudChip(s, L().cx + 145, L().meterY - 70, { align: 'center', label: t('points'), text: '0', minWidth: 110 });
+    // landscape: the stone and the points on the second HUD row at the left, so the crouched
+    // thrower shows above the weight bar; portrait: above the bar (the frame is tall)
+    if (L().land) {
+      this.stoneChip = hudChip(s, HUD_MARGIN, HUD_ROW2_Y, { align: 'left', text: t('stoneN', { n: 1 }), minWidth: 150 });
+      this.scoreChip = hudChip(s, this.stoneChip.right + HUD_GAP, HUD_ROW2_Y, { align: 'left', label: t('points'), text: '0', minWidth: 110 });
+    } else {
+      this.stoneChip = hudChip(s, L().cx - 135, L().meterY - 70, { align: 'center', text: t('stoneN', { n: 1 }), minWidth: 150 });
+      this.scoreChip = hudChip(s, L().cx + 145, L().meterY - 70, { align: 'center', label: t('points'), text: '0', minWidth: 110 });
+    }
     s.ui.add([this.bar.root, this.stoneChip, this.scoreChip]);
     this.bar.draw(null);
     s.showBoard(t('toBeat'), [1, 2, 3]);
@@ -218,7 +225,7 @@ export class Curling extends SportEvent {
     me.setPose('deliver', 'static');
     me.pitch = 0.5;
     this.aimRing.visible = this.aimLine.visible = true;
-    if (this.n === 0) s.call(t('stoneN', { n: 1 }), '#ffffff', { y: ly(170), size: 40, hold: 1000 });
+    if (this.n === 0) s.call(t('stoneN', { n: 1 }), '#ffffff', { y: cy(170), size: 40, hold: 1000 });
   }
 
   update(dt: number, rdt: number): void {
@@ -262,9 +269,11 @@ export class Curling extends SportEvent {
         const hits = curlStep(this.stones, tn, this.n, this.sweep, dt / steps);
         if (hits.length) this.knock(Math.max(...hits));
       }
-      // the sweeper runs beside the stone, broom down in front of it
+      // the sweeper runs beside the stone, broom down in front of it, and stops short of the
+      // house, behind the camera that looks down on it (else their head fills the house view)
       const st = this.stones[this.n];
-      me.root.position.copy(this.at(Math.max(RELEASE_X - 0.6, st.x + 0.55), st.z + 0.55));
+      const stopX = TEE_X - 4.8 * (L().land ? 1 : 1.35) - 0.9;
+      me.root.position.copy(this.at(Math.min(stopX, Math.max(RELEASE_X - 0.6, st.x + 0.55)), st.z + 0.55));
       me.face(-0.25);
       me.setPose('sweep', 'pick-up');
       me.phase += ((this.sweepPh % (Math.PI * 2)) - me.phase) * Math.min(1, dt * 10);
@@ -368,7 +377,7 @@ export class Curling extends SportEvent {
     else if (pts >= 8.5) { word = t('button'); color = '#ffd23f'; }
     else if (pts > 0) { word = t('inHouse'); color = '#7dff9a'; }
     else { word = t('miss'); color = '#ffffff'; }
-    s.call(word, color, { y: ly(200), size: 44, hold: 1100 });
+    s.call(word, color, { y: cy(200), size: 44, hold: 1100 });
     if (pts >= 8.5) { s.cheer(1); s.flash(0xffffff, 0.2); s.sfx('record', { volume: 0.5 }); }
     else if (pts > 0) { s.cheer(0.5, false); s.sfx('clear', { volume: 0.5 }); }
     else s.sfx('lose', { volume: 0.35 });
@@ -399,11 +408,12 @@ export class Curling extends SportEvent {
     if (this.stage === 'wait') return;
     const st = this.stones[this.n];
     if (this.stage === 'aim' || this.stage === 'slide') {
-      // behind the hack, looking the length of the sheet at the house
-      // high enough that the crouched thrower sits at the foot of the frame, clear of the line
+      // from well behind the hack, on a long lens: the house large at the end of the sheet and the
+      // crouched thrower small above the weight bar (a camera close behind put their head in front
+      // of the sheet)
       const land = L().land;
-      s.camTo(this.at(land ? -5 : -5.5, 0, 0, land ? 3.1 : 5), this.at(TEE_X - (land ? 6 : 12), this.aim * 0.3, 0, 0), 3);
-      s.fov(34);
+      s.camTo(this.at(land ? -10 : -14, 0, 0, land ? 3.2 : 8.4), this.at(TEE_X - (land ? 4 : 34), this.aim * 0.3, 0, 0), 3);
+      s.fov(land ? 32 : 30);
       return;
     }
     if (this.stage === 'run' && st && st.x < TEE_X - 9) {
@@ -443,7 +453,7 @@ export class Curling extends SportEvent {
     }
     const a = s.entrants[1].athlete;
     if (stage === 'run' && runX > -8) {
-      a.root.position.copy(this.at(Math.max(RELEASE_X - 0.6, runX + 0.55), runZ + 0.55, 1));
+      a.root.position.copy(this.at(Math.min(TEE_X - 4.8 * (L().land ? 1 : 1.35) - 0.9, Math.max(RELEASE_X - 0.6, runX + 0.55)), runZ + 0.55, 1));
       a.face(-0.25);
       a.setPose('sweep', 'pick-up');
       a.phase += 0.3 * sweep;

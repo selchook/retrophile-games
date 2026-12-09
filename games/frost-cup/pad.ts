@@ -47,6 +47,8 @@ export class Pad {
   /** Aim drags are read only while this is on. */
   dragArea = false;
   enabled = true;
+  /** Every press so far (keys, fingers, the autopilot): the cup fades the hint once play has begun. */
+  inputs = 0;
 
   constructor(private scene: Phaser.Scene) {
     this.touch = scene.sys.game.device.input.touch;
@@ -131,6 +133,7 @@ export class Pad {
   }
 
   private press(id: string): void {
+    this.inputs++;
     this.presses.set(id, (this.presses.get(id) ?? 0) + 1);
     this.visuals.find((o) => o.def.id === id)?.face.setHeld(true);
   }

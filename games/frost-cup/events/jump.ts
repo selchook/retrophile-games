@@ -15,7 +15,7 @@ import { jumpPoint } from '../venue';
 import { roundMark, type EventId } from '../scoring';
 import { metres, num } from '../strings';
 import type { PadButton } from '../pad';
-import { L, ly } from '../layout';
+import { L, ly, cy } from '../layout';
 import { celebrate, type Athlete } from '../athlete';
 import type { Shot } from '../portraits';
 import { JUDGE_COLOR } from '../callouts';
@@ -154,7 +154,7 @@ export class SkiJump extends SportEvent {
     s.ui.add([this.gauge.root, this.speedChip]);
     this.gauge.draw(null, false);
     s.showBoard(t('toBeat'), s.online ? [1, 2, 3] : [1, 2, 3]);
-    s.call(t('jumpN', { n: 1 }), '#ffffff', { y: ly(170), size: 40, hold: 1200 });
+    s.call(t('jumpN', { n: 1 }), '#ffffff', { y: cy(170), size: 40, hold: 1200 });
   }
 
   myMark(): number | undefined {
@@ -177,6 +177,15 @@ export class SkiJump extends SportEvent {
       return;
     }
     if (this.stage === 'inrun') {
+      // letting go of the crouch near the lip is the take-off (earlier it only stands up); the
+      // release happened before this frame's step, so it is judged from where the jumper was then
+      // (a long frame must not carry a good release over the lip into a late one)
+      const rel = s.pad.released('A');
+      if (rel && this.d > LIP - 25) {
+        this.takeOff((LIP - this.d) / Math.max(1, this.v));
+        this.camInrun();
+        return;
+      }
       this.crouched = s.pad.isDown('A');
       s.pad.pressed('A');
       const slope = this.d < INRUN_LEN ? INRUN_ANGLE : -TABLE_ANGLE;
@@ -189,11 +198,8 @@ export class SkiJump extends SportEvent {
       this.speedChip.setText(t('kmh', { v: num(this.v * 3.6, 1) }));
       // slow motion over the last metres before the lip
       if (!this.slowed && this.d > LIP - 9) { this.slowed = true; s.slowMo(0.3, 1400); }
-      const toLip = (LIP - this.d) / Math.max(1, this.v);
-      // letting go of the crouch near the lip is the take-off (earlier it only stands up)
-      const rel = s.pad.released('A');
-      if (rel && this.d > LIP - 25) this.takeOff(toLip);
-      else if (this.d >= LIP) this.takeOff(-((this.d - LIP) / Math.max(1, this.v)) - 0.3);
+      // past the lip still crouched: a late, weak take-off
+      if (this.d >= LIP) this.takeOff(-((this.d - LIP) / Math.max(1, this.v)) - 0.3);
       this.camInrun();
       return;
     }
@@ -249,7 +255,7 @@ export class SkiJump extends SportEvent {
         this.toGate();
         this.stageT = 0;
         this.count.begin();
-        s.call(t('jumpN', { n: 2 }), '#ffffff', { y: ly(170), size: 40, hold: 1200 });
+        s.call(t('jumpN', { n: 2 }), '#ffffff', { y: cy(170), size: 40, hold: 1200 });
       }
       return;
     }
@@ -324,8 +330,8 @@ export class SkiJump extends SportEvent {
     s.cheer(big ? 1 : 0.5, big);
     const call = this.landing === 'telemark' ? t('telemark') : this.landing === 'fall' ? t('fell') : t('flat');
     s.call(metres(this.dist), big ? '#ffd23f' : '#ffffff', { size: 66, hold: 1300 });
-    s.time.delayedCall(500, () => this.s.call(call, this.landing === 'telemark' ? '#7dff9a' : this.landing === 'fall' ? '#ff6b4a' : '#ffffff', { y: ly(330), size: 36, hold: 1000 }));
-    s.time.delayedCall(1300, () => this.s.call(`${t('style')} ${num(style, 1)}  ·  ${t('pts', { n: num(pts, 1) })}`, '#ffffff', { y: ly(400), size: 28, hold: 1500 }));
+    s.time.delayedCall(500, () => this.s.call(call, this.landing === 'telemark' ? '#7dff9a' : this.landing === 'fall' ? '#ff6b4a' : '#ffffff', { y: cy(330), size: 36, hold: 1000 }));
+    s.time.delayedCall(1300, () => this.s.call(`${t('style')} ${num(style, 1)}  ·  ${t('pts', { n: num(pts, 1) })}`, '#ffffff', { y: cy(505), size: 28, hold: 1500 }));
     this.gauge.draw(null, false);
     s.eventHud(t('pts', { n: num(this.total, 1) }));
   }

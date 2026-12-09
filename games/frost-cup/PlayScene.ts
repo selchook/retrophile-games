@@ -19,7 +19,7 @@ import { Particles3D, Confetti, Snowfall } from './fx3d';
 import { CrowdLoop } from './crowd-audio';
 import { EventCard, ResultsBoard, MedalTable, ChipBoard, callout, type Panel, type ResultLine, type TableLine, type Row } from './panels';
 import { calloutStyle, S_HINT } from './callouts';
-import { L, ly, viewFov } from './layout';
+import { L, ly, cy, viewFov } from './layout';
 import {
   EVENTS, type EventId, basePoints, beatsRecord, ranking, markText, rivalMark, MEDAL_BONUS, RECORD_BONUS, RECORDS, RIVAL_FORM,
 } from './scoring';
@@ -98,6 +98,9 @@ export class PlayScene extends ArcadeScene {
   ui!: Phaser.GameObjects.Container;
   private hintText!: Phaser.GameObjects.Image;
   private hintPara: Para | null = null;
+  /** The pad's input count when the event began, and whether its hint has faded. */
+  private hintInputs = 0;
+  private hintGone = false;
   private waitText: Phaser.GameObjects.Image | null = null;
   private clock = 0;
   private phaseT = 0;
@@ -146,6 +149,8 @@ export class PlayScene extends ArcadeScene {
     this.boardIdx = [];
     this.waitText = null;
     this.hintPara = null;
+    this.hintInputs = 0;
+    this.hintGone = false;
     this.resultsWait = -1;
 
     this.fovT = 50;
@@ -292,7 +297,7 @@ export class PlayScene extends ArcadeScene {
       a.face(0);
       a.play('idle', { fade: 0 });
     }
-    // the starter beside the skating start, the coach at the curling hack
+    // the starter beside the skating start, the coach beside the curling sheets
     if (this.official) {
       const o = this.official;
       o.root.visible = v === vs.rink.group;
@@ -413,7 +418,7 @@ export class PlayScene extends ArcadeScene {
     this.event = ev;
     ev.setup();
     if (id === 'skate') this.placeOfficial(-45 + 3, 29 - 8.5, Math.PI / 2 + 0.6);
-    else if (id === 'curling') this.placeOfficial(-24 - 2.4, -2.6, 0.3);
+    else if (id === 'curling') this.placeOfficial(-24 + 20, -9.2, Math.PI / 2 + 0.4);
     this.hud.setCenter(L().land ? `${i + 1}/5 · ${t('ev_' + id)}` : `${i + 1}/5`);
     this.pad.set([]);
     this.hintText.setAlpha(0);
@@ -453,7 +458,7 @@ export class PlayScene extends ArcadeScene {
 
   private showWait(s: string): void {
     this.waitText?.destroy();
-    const w = fitWidth(labelAt(this, L().cx, ly(300), s, calloutStyle('#ffffff', 34)), L().callW).setDepth(9100);
+    const w = fitWidth(labelAt(this, L().cx, cy(300), s, calloutStyle('#ffffff', 34)), L().callW).setDepth(9100);
     this.tweens.add({ targets: w, alpha: 0.4, duration: 700, yoyo: true, repeat: -1 });
     this.waitText = w;
   }
@@ -471,6 +476,8 @@ export class PlayScene extends ArcadeScene {
     this.pad.set(this.event.buttons());
     this.pad.reset();
     this.showHint(t(`h_${this.event.id}_${this.pad.touch ? 't' : 'k'}`));
+    this.hintInputs = this.pad.inputs;
+    this.hintGone = false;
     this.event.begin(wait);
   }
 
@@ -582,6 +589,12 @@ export class PlayScene extends ArcadeScene {
     const maxW = this.pad.touch ? L().hintTouchW : L().hintKeysW;
     placeLabel(this.hintText, labelTexture(this, s, S_HINT)).setAlpha(0.95);
     fitWidth(this.hintText, maxW);
+  }
+
+  private fadeHint(): void {
+    this.hintGone = true;
+    const targets = [this.hintText, this.hintPara].filter(Boolean);
+    this.tweens.add({ targets, alpha: 0, duration: 600 });
   }
 
   private standings(): Entrant[] {
@@ -714,6 +727,9 @@ export class PlayScene extends ArcadeScene {
         if (this.duel.marks[e] !== undefined || this.resultsWait > WAIT_LIMIT) this.showResults(e);
       }
     }
+    // the hint at the foot fades once play is under way: seven seconds in once the player has pressed, or
+    // ten seconds in at the latest (the event card keeps the full text)
+    if (this.phase === 'event' && !this.hintGone && this.phaseT > (this.pad.inputs > this.hintInputs ? 7 : 10)) this.fadeHint();
     if (this.phase === 'podium' || this.phase === 'end') this.updatePodium(rdt);
     for (const en of this.entrants) en.athlete.update(dt);
     this.official?.update(dt);

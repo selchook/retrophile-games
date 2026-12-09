@@ -29,6 +29,8 @@ export class Duel {
   private myReady = new Set<number>();
   private peerReady = new Set<number>();
   private started = new Set<number>();
+  /** 'go' messages that came before this side's READY (event → the gun's wait). */
+  private goSeen = new Map<number, number>();
   private waitT = -1;
   private waitFor = -1;
   private sendT = 0;
@@ -70,6 +72,8 @@ export class Duel {
     this.waitFor = e;
     this.waitT = 0;
     if (net.isHost && this.peerReady.has(e)) this.sendGo(e);
+    // the host started without this side (it waited WAIT_LIMIT): go at once
+    else if (!net.isHost && this.goSeen.has(e)) this.fire(e, this.goSeen.get(e)!);
   }
 
   /** True while this side waits for the other to press READY. */
@@ -77,17 +81,21 @@ export class Duel {
     return this.waitFor >= 0 && !this.started.has(this.waitFor);
   }
 
+  /**
+   * Host: event e starts. Sent again when the guest's READY comes after the host has already
+   * started alone (WAIT_LIMIT), so a late guest starts at once instead of waiting out its own limit.
+   */
   private sendGo(e: number): void {
-    if (this.started.has(e)) return;
     const d = gunWait(e, net.seed);
     net.send('go', { e, d });
     this.fire(e, d);
   }
 
   private fire(e: number, d: number): void {
-    if (this.started.has(e) || !this.myReady.has(e)) {
-      // a 'go' before this side's READY: remember the other side is in, start on READY
-      if (!this.started.has(e)) this.peerReady.add(e);
+    if (this.started.has(e)) return;
+    if (!this.myReady.has(e)) {
+      // a 'go' before this side's READY: start as soon as READY is pressed
+      this.goSeen.set(e, d);
       return;
     }
     this.started.add(e);
@@ -102,9 +110,7 @@ export class Duel {
     if (this.waitFor >= 0 && !this.started.has(this.waitFor)) {
       this.waitT += rdt;
       const e = this.waitFor;
-      // the guest got the host's 'go' before pressing READY
-      if (!net.isHost && this.peerReady.has(e) && this.waitT > 0.3) this.fire(e, gunWait(e, net.seed));
-      else if (this.waitT > WAIT_LIMIT) {
+      if (this.waitT > WAIT_LIMIT) {
         if (net.isHost) this.sendGo(e);
         else this.fire(e, gunWait(e, net.seed));
       }

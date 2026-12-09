@@ -62,6 +62,14 @@ export function ly(y: number): number {
 }
 
 /**
+ * A big word's y: the landscape y as is; in portrait the same order of lines moved into the band
+ * under the TO BEAT chips (which reach about y 430 at the right), so a call never covers them.
+ */
+export function cy(y: number): number {
+  return isLandscape() ? y : Math.round(470 + (y - 150) * 0.8);
+}
+
+/**
  * The portrait camera keeps the landscape framing with a wider vertical field: its horizontal
  * field then matches what the landscape view shows across the middle. `f` is the landscape field
  * in degrees.

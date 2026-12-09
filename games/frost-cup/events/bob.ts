@@ -15,12 +15,16 @@ import { chutePoint } from '../venue';
 import { roundMark, type EventId } from '../scoring';
 import { secs, num } from '../strings';
 import type { PadButton } from '../pad';
-import { L, ly } from '../layout';
+import { L, ly, cy } from '../layout';
 import { celebrate, type Athlete } from '../athlete';
 import { lambert, mesh } from '../look';
 import type { Shot } from '../portraits';
 
 const SPLITS = [150, 300, 450];
+/** The ghost's offset across the chute while it pushes on foot (u, −1..1). */
+const GHOST_STEP = 0.6;
+/** Seconds of push start before the athlete jumps in anyway (late). */
+const PUSH_LIMIT = 20;
 type Stage = 'wait' | 'push' | 'ride' | 'brake' | 'done';
 const STAGES: Stage[] = ['wait', 'push', 'ride', 'brake', 'done'];
 
@@ -147,14 +151,26 @@ export class Bob extends SportEvent {
     this.standBehind(s.player.athlete, this.mySled, 0);
     s.player.athlete.setPose('push', 'idle');
     s.player.athlete.pitch = 0.4;
-    const p = chutePoint(0, 0);
-    s.cut(new THREE.Vector3(p.x - 1.5, p.y + 2.4, p.z + 6), new THREE.Vector3(p.x + 1, p.y + 0.6, p.z));
+    const [c, l] = this.startShot(0);
+    s.cut(c, l);
     s.fov(52, true);
   }
 
+  /**
+   * The start from in front and to the side: the athlete at the sled with the start house behind
+   * them (from behind the sled the house filled half the frame); `drift` eases the camera round.
+   */
+  private startShot(drift: number): [THREE.Vector3, THREE.Vector3] {
+    const p = chutePoint(0, 0), back = L().land ? 1 : 1.35;
+    return [
+      new THREE.Vector3(p.x + (6.5 - drift) * back, p.y + 2.3, p.z + (4.6 + drift * 0.4) * back),
+      new THREE.Vector3(p.x - 1.6, p.y + 0.9, p.z - 0.3),
+    ];
+  }
+
   idle(): void {
-    const p = chutePoint(0, 0);
-    this.s.camTo(new THREE.Vector3(p.x - 1.2, p.y + 2.2, p.z + 6.5), new THREE.Vector3(p.x + 1.5, p.y + 0.6, p.z), 0.4);
+    const [c, l] = this.startShot(0.8);
+    this.s.camTo(c, l, 0.4);
   }
 
   /** The athlete on foot behind a sled at s, hands on its bar. */
@@ -222,7 +238,8 @@ export class Bob extends SportEvent {
       this.standBehind(me, this.mySled, b.s);
       const board = s.pad.pressed('B');
       if (board && b.s > 6) this.board(false);
-      else if (b.s >= PUSH_ZONE) this.board(true);
+      // the end of the push zone, or a sled never pushed off (it would stand at the start for ever)
+      else if (b.s >= PUSH_ZONE || this.raceT > PUSH_LIMIT) this.board(true);
     } else if (this.stage === 'ride' || this.stage === 'brake') {
       let steer = 0;
       if (s.pad.isDown('L')) steer += 1;
@@ -264,7 +281,7 @@ export class Bob extends SportEvent {
     }
     placeSled(this.mySled, b.s, b.u);
     this.speedChip.setText(t('kmh', { v: num(b.v * 3.6, 0) }));
-    if (this.stage === 'ride') s.eventHud(secs(this.raceT));
+    if (this.stage === 'push' || this.stage === 'ride') s.eventHud(secs(this.raceT));
     // ice spray off the runners at speed
     if ((this.stage === 'ride' || this.stage === 'brake') && b.v > 12 && Math.random() < 0.35) {
       s.emit(chutePoint(b.s - 1.2, b.u, 0.05), 1, [0xffffff, 0xd8efff], { speed: 1, up: 0.6, life: 0.35, size: 0.07 });
@@ -324,7 +341,7 @@ export class Bob extends SportEvent {
     const g = this.ghostTimeAt(sAt);
     const d = g === null ? null : this.raceT - g;
     const txt = `${t('split')} ${num(this.raceT, 2)}${d === null ? '' : `  (${d < 0 ? '−' : '+'}${num(Math.abs(d), 2)})`}`;
-    s.call(txt, d === null ? '#ffffff' : d < 0 ? '#7dff9a' : '#ff9a7a', { y: ly(200), size: 32, hold: 1200 });
+    s.call(txt, d === null ? '#ffffff' : d < 0 ? '#7dff9a' : '#ff9a7a', { y: cy(200), size: 32, hold: 1200 });
     s.sfx('tick', { volume: 0.5 });
   }
 
@@ -402,6 +419,9 @@ export class Bob extends SportEvent {
       a.setPose('push');
       a.pitch = 0.55;
       this.standBehind(a, this.ghostSled, gs);
+      // on foot the ghost runs a sled's width to the right, so it never hides the player's push
+      placeSled(this.ghostSled, gs, gu - GHOST_STEP);
+      a.root.position.copy(chutePoint(Math.max(0, gs - 1.75), -GHOST_STEP, 0));
     }
   }
 
@@ -409,9 +429,12 @@ export class Bob extends SportEvent {
     const s = this.s, b = this.sled, back = L().land ? 1 : 1.3;
     if (this.stage === 'wait') return;
     if (this.stage === 'push') {
-      const p = chutePoint(b.s - 6 * back, 0, 2.2), l = chutePoint(b.s + 6, 0, 0.4);
-      const side = chutePoint(b.s - 2, 2.6, 1.6);
-      s.camTo(new THREE.Vector3((p.x + side.x) / 2, p.y + 0.4, (p.z + side.z) / 2), l, 4);
+      // beside the run, level with the athlete (the chute has no ice behind the start, so a camera
+      // behind the sled sat right on top of it there)
+      const at = chutePoint(b.s + 0.5, 0, 2.1), edge = chutePoint(b.s + 0.5, 1, 0).sub(chutePoint(b.s + 0.5, 0, 0));
+      edge.y = 0;
+      at.addScaledVector(edge.normalize(), 4.8 * back);
+      s.camTo(at, chutePoint(b.s + 2.5, 0, 0.7), 4);
       return;
     }
     const sb = Math.max(0, b.s - 7.5 * back);

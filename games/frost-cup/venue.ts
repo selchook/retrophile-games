@@ -693,7 +693,10 @@ function buildChute(cup: string): Chute {
   const crowds: Crowd[] = [];
   const N = CHUTE_PTS.length;
   const U = 9; // cross-section points from −1 to +1 (scaled to each side's wall)
-  const inner: number[] = [], outer: number[] = [], uvs: number[] = [], ouvs: number[] = [];
+  const inner: number[] = [], outer: number[] = [], uvs: number[] = [], ouvs: number[] = [], cols: number[] = [];
+  // the ice is shaded across the U: a pale floor, cooler blue up the walls, so the run reads as a
+  // channel and not a flat road
+  const floorC = new THREE.Color(0xffffff), wallC = new THREE.Color(0x8fb6e0), tmpC = new THREE.Color();
   for (let i = 0; i < N; i++) {
     const p = CHUTE_PTS[i];
     const lim = wallLimit(i);
@@ -704,6 +707,8 @@ function buildChute(cup: string): Chute {
       const y = p.y + chuteProfile(u);
       inner.push(p.x + l.x * u * CHUTE_HALF, y, p.z + l.z * u * CHUTE_HALF);
       uvs.push(j / U, i / 6);
+      tmpC.copy(floorC).lerp(wallC, Math.min(1, Math.pow(Math.abs(u), 1.5) * 0.62));
+      cols.push(tmpC.r, tmpC.g, tmpC.b);
       // the outer shell: wider and a little higher (the wall's thickness), down to the ground
       const ou = u * 1.12;
       outer.push(p.x + l.x * ou * CHUTE_HALF, y + 0.18 * Math.abs(t) - (Math.abs(t) < 0.999 ? 0.35 : 0) , p.z + l.z * ou * CHUTE_HALF);
@@ -733,26 +738,39 @@ function buildChute(cup: string): Chute {
     c.strokeStyle = 'rgba(120,160,210,0.25)';
     for (let i = 0; i < 20; i++) { c.beginPath(); const x = Math.random() * 64; c.moveTo(x, 0); c.lineTo(x + (Math.random() - 0.5) * 6, 256); c.stroke(); }
   }, [1, 1]);
-  const ice = mesh(mk(inner, uvs), new THREE.MeshStandardMaterial({ map: iceTex, roughness: 0.15, metalness: 0, side: THREE.DoubleSide }), 'receive');
+  const iceGeo = mk(inner, uvs);
+  iceGeo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+  const ice = mesh(iceGeo, new THREE.MeshStandardMaterial({ map: iceTex, vertexColors: true, roughness: 0.15, metalness: 0, side: THREE.DoubleSide }), 'receive');
   g.add(ice);
-  const shell = mesh(mk(outer, ouvs), new THREE.MeshLambertMaterial({ color: 0xf3f6fa, side: THREE.DoubleSide }), 'both');
+  const shell = mesh(mk(outer, ouvs), new THREE.MeshLambertMaterial({ color: 0xdbe6f2, side: THREE.DoubleSide }), 'both');
   g.add(shell);
-  // the coloured lip along both wall tops: blue on the left, red on the right
+  // a raised coping along both wall tops, blue on the left and red on the right: it rises from
+  // the lip of the ice, runs flat over the wall and drops to the outer shell, so the walls have a
+  // lit top and a shaded face
+  const COPE: [number, number][] = [[0, 0], [0.01, 0.3], [0.1, 0.32], [0.12, 0.18]];
   for (const side of [1, -1]) {
     const pts: number[] = [];
     for (let i = 0; i < N; i++) {
       const p = CHUTE_PTS[i], lim = wallLimit(i), l = leftOf(p.a);
       const u = side > 0 ? lim.left : -lim.right;
       const y = p.y + chuteProfile(u);
-      for (const du of [0, 0.12]) pts.push(p.x + l.x * (u + side * du) * CHUTE_HALF, y + 0.05, p.z + l.z * (u + side * du) * CHUTE_HALF);
+      for (const [du, dy] of COPE) {
+        const w = u * (1 + du);
+        pts.push(p.x + l.x * w * CHUTE_HALF, y + dy, p.z + l.z * w * CHUTE_HALF);
+      }
     }
-    const lidx: number[] = [];
-    for (let i = 0; i < N - 1; i++) { const a = i * 2; lidx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+    const K = COPE.length, lidx: number[] = [];
+    for (let i = 0; i < N - 1; i++) {
+      for (let k = 0; k < K - 1; k++) {
+        const a = i * K + k, b = a + 1, c = a + K, d = c + 1;
+        lidx.push(a, c, b, b, c, d);
+      }
+    }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
     geo.setIndex(lidx);
     geo.computeVertexNormals();
-    g.add(mesh(geo, new THREE.MeshLambertMaterial({ color: side > 0 ? 0x2f62c8 : 0xe8453c, side: THREE.DoubleSide }), 'none'));
+    g.add(mesh(geo, new THREE.MeshLambertMaterial({ color: side > 0 ? 0x2f62c8 : 0xe8453c, side: THREE.DoubleSide }), 'cast'));
   }
   // the guide line: a soft glowing strip along the best line (the reference run's bank line)
   const lp: number[] = [], luv: number[] = [];
@@ -809,8 +827,18 @@ function buildChute(cup: string): Chute {
   forest(g, trees);
   // ---- the start house and the finish: stands, a banner, flags
   const st = CHUTE_PTS[0];
-  g.add(box(7, 4, 8, 0x2f62c8, st.x - 6, st.y + 1.6, st.z, 'cast'));
-  g.add(box(7.6, 0.6, 8.6, 0xf3f6fa, st.x - 6, st.y + 3.9, st.z, 'cast'));
+  // the start house: light walls, a blue roof, the doorway the chute leaves by and the cup's banner
+  g.add(box(7, 4, 8, 0xe6edf6, st.x - 6, st.y + 1.6, st.z, 'cast'));
+  g.add(box(7.6, 0.6, 8.6, 0x2f62c8, st.x - 6, st.y + 3.9, st.z, 'cast'));
+  g.add(box(0.08, 2.3, 3.4, 0x0b1830, st.x - 2.48, st.y + 0.75, st.z, 'none'));
+  const startTex = canvasTex('bobstart:' + cup, 256, 48, (c) => {
+    c.fillStyle = '#16325c'; c.fillRect(0, 0, 256, 48);
+    c.fillStyle = '#ffffff'; fitText(c, cup, 128, 26, 30, 236);
+  });
+  const startBanner = mesh(new THREE.PlaneGeometry(5.6, 1.05), new THREE.MeshLambertMaterial({ map: startTex }), 'none');
+  startBanner.position.set(st.x - 2.45, st.y + 2.75, st.z);
+  startBanner.rotation.y = Math.PI / 2;
+  g.add(startBanner);
   const fin = CHUTE_PTS[Math.floor(CHUTE_LEN)];
   const fl = leftOf(fin.a);
   const fdir = new THREE.Vector3(Math.cos(fin.a), 0, Math.sin(fin.a));
@@ -819,7 +847,7 @@ function buildChute(cup: string): Chute {
     g.add(prop(side > 0 ? 'towerRed' : 'towerGreen', 5, c.x, c.z, -fin.a));
     g.children[g.children.length - 1].position.y = fin.y;
   }
-  const finishTex = canvasTex('bobfinish', 256, 64, (c) => {
+  const finishTex = canvasTex('bobfinish:' + cup, 256, 64, (c) => {
     c.fillStyle = '#16325c'; c.fillRect(0, 0, 256, 64);
     c.fillStyle = '#ffffff'; fitText(c, cup, 128, 34, 40, 240);
   });
@@ -919,7 +947,7 @@ function buildSlope(cup: string): Slope {
     t.position.y = fy;
     g.add(t);
   }
-  const finTex = canvasTex('slalomfinish', 512, 64, (c) => {
+  const finTex = canvasTex('slalomfinish:' + cup, 512, 64, (c) => {
     c.fillStyle = '#e8453c'; c.fillRect(0, 0, 512, 64);
     c.fillStyle = '#ffffff'; fitText(c, cup, 256, 34, 40, 490);
   });

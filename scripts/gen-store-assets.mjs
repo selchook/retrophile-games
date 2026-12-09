@@ -1522,20 +1522,34 @@ const CARD = {
       await wait(1000);
     }`,
   },
-  // Frost Cup's cards (adaptive: the same stage in both runs) show the bobsleigh at speed in the
-  // forest chute: the game's own autopilot (__fc.auto) plays, the test hook skips to the bob and
-  // the cup runs three times faster (as ?speed=3 does) until the sled is down the ice.
+  // Frost Cup's cards (adaptive: the same stage in both runs) show the giant slalom with the skier
+  // carving through a gate and the red and blue gates down the slope ahead: the test hook skips to
+  // the slalom and the game's own autopilot (__fc.auto) skis it at twice the speed; at the sixth
+  // gate the cup is all but frozen, the one-line hint hidden and the chase camera put on its mark
+  // (it trails on a slow machine), so every capture is the same clean frame (no hint, no wall-hit
+  // or miss callouts).
   'frost-cup': {
     stage: `async () => {
       const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       for (let i = 0; i < 300 && !(window.__fc && window.__fc.panel); i++) await sleep(100);
       const fc = window.__fc;
-      fc.speed = 3;
-      fc.time.timeScale = fc.tweens.timeScale = 3;
+      fc.speed = 2;
+      fc.time.timeScale = fc.tweens.timeScale = 2;
       fc.auto = true;
-      fc.skipTo(2);
-      for (let i = 0; i < 900 && fc.event?.stage !== 'ride'; i++) await sleep(100);
-      await sleep(4000);
+      fc.skipTo(3);
+      for (let i = 0; i < 2000 && !(fc.event?.stage === 'run' && fc.event.gate >= 6); i++) await sleep(40);
+      fc.auto = false;
+      fc.speed = 0.0005;
+      fc.time.timeScale = fc.tweens.timeScale = 0.0005;
+      fc.hintText.setAlpha(0);
+      fc.hintPara?.setAlpha(0);
+      // the gate and speed chips sit where the card's logo goes
+      fc.event.gateChip?.setVisible(false);
+      fc.event.speedChip?.setVisible(false);
+      fc.event.camera();
+      fc.camPos.copy(fc.camPosT);
+      fc.camLook.copy(fc.camLookT);
+      await sleep(500);
     }`,
   },
   // Golden Podium's cards (adaptive: the same stage in both runs) show the 100 m in full flight:

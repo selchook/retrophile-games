@@ -315,7 +315,9 @@ export class Skate extends SportEvent {
         me.pitch = 0.5;
       }
       this.afterT += dt;
-      const partnerIn = s.online ? this.peerDone || this.afterT > 20 : now > this.rival[1] + 0.5;
+      // solo the partner's time is known: a disqualified skater goes to the board at once instead of
+      // watching the empty start for the length of a race
+      const partnerIn = s.online ? this.peerDone || this.afterT > 20 : this.dq || now > this.rival[1] + 0.5;
       if (this.afterT > 2.2 && partnerIn) s.finishEvent();
     }
     this.place(me, this.s0, 0);

@@ -6,7 +6,7 @@ import type { PlayScene } from '../PlayScene';
 import type { PadButton } from '../pad';
 import type { EventId } from '../scoring';
 import type { Shot } from '../portraits';
-import { ly } from '../layout';
+import { cy } from '../layout';
 
 export abstract class SportEvent {
   abstract readonly id: EventId;
@@ -156,7 +156,7 @@ export class StartCalls {
         return 'dq';
       }
       this.s.call(t('falseStart'), '#ff6b4a', { size: 56, hold: 1100 });
-      if (!this.s.easy) this.s.time.delayedCall(700, () => this.s.call(t('falseWarn'), '#ffffff', { y: ly(330), size: 28, hold: 1400 }));
+      if (!this.s.easy) this.s.time.delayedCall(700, () => this.s.call(t('falseWarn'), '#ffffff', { y: cy(330), size: 28, hold: 1400 }));
       const wait = this.wait;
       this.s.time.delayedCall(1500, () => this.begin(wait));
       this.state = 'marks';

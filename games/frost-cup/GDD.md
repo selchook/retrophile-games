@@ -33,7 +33,8 @@ just medals. Online: finish the cup with more points than the other human.
 1. An event card names the event, shows its control hint (keys or touch) and the cup record; READY starts it
    (online: both players press READY, then the host starts the event for both).
 2. Compete against a ghost or a rival lane: rhythm strokes, timed releases and balance, a push start and a
-   steering line, gates, a weight bar and sweeping.
+   steering line, gates, a weight bar and sweeping. The control hint stays over play for 10 s, or 7 s once
+   the player has pressed a control, then fades (`PlayScene.ts`, `fadeHint`).
 3. The results board shows every athlete's mark, points, medal and record bonus and the running total.
 4. After five events: the medal table, then the podium ceremony and the result screen.
 
@@ -57,7 +58,7 @@ TO PLAY box and once when play starts (`keyHelp` in `main.ts:23-28`, `showKeyHel
 
 ## Rules and mechanics
 
-- **Entrants** (`PlayScene.ts:160-185`): solo, the player's platform character as a rigged Kenney Mini
+- **Entrants** (`PlayScene.ts:166-191`): solo, the player's platform character as a rigged Kenney Mini
   Character plus three rivals with base form 0.06, 0.38 and 0.70 (0 = best day, 1 = off day); online, the
   player, the opponent (their platform character and name) and two rivals with base form 0.16 and 0.55. Each
   rival's form moves up to ±0.3 per event; its mark lies between the event's best and worst rival marks plus
@@ -71,7 +72,8 @@ TO PLAY box and once when play starts (`keyHelp` in `main.ts:23-28`, `showKeyHel
   the last pair, online the two humans race each other. Each stroke is judged against the beat (windows
   0.055 / 0.11 / 0.17 s, Easy 0.085 / 0.16 / 0.24 s): PERFECT, GOOD, OK or MISS; an early stroke costs 1.5 %
   speed, the same side twice is a stumble (× 0.9). Not leaning in a bend runs wide and loses speed. Over 80 s
-  is DNF (`events/skate.ts:282`).
+  is DNF (`events/skate.ts:282`). Solo, a disqualified skater goes to the board at once
+  (`events/skate.ts:320`).
 - **Ski jump** (`events/jump.ts`, K 90 hill, HS 104): two jumps. The in-run speed builds while DROP is held
   (crouch), the take-off quality depends on how close to the lip it is released (windows 0.05 / 0.10 /
   0.18 s, Easy wider); a gust and the balance drift push the jumper over, LEFT / RIGHT correct it (|balance|
@@ -79,12 +81,13 @@ TO PLAY box and once when play starts (`keyHelp` in `main.ts:23-28`, `showKeyHel
   Points per jump: 60 + 2 per metre past K 90, plus the style sum of three of five judges (each 20 less the
   flight's wobble and the landing: telemark 0, good 1, flat 2.5, fall 9). The mark is the sum of both jumps.
 - **Bobsleigh** (`events/bob.ts`, a 630 m chute): push with alternate taps (speed follows the tap rate up to
-  6 taps/s, Easy 4.8), board after 6 m; not boarding by 42 m boards late at 92 % speed. On the ice the sled
+  6 taps/s, Easy 4.8), board after 6 m; not boarding by 42 m, or within 20 s of the start, boards late at 92 % speed
+  (`events/bob.ts:242`). On the ice the sled
   swings up the walls in bends; staying on the glowing line keeps speed, hitting a wall keeps only 93 %
   (Easy 96 %). Splits at 150, 300 and 450 m against a ghost (solo rival 1's run, online the opponent). Over
-  90 s is DNF (`events/bob.ts:243`).
+  90 s is DNF (`events/bob.ts:260`).
 - **Giant slalom** (`events/slalom.ts`): 18 gates; turning carves speed away, the tuck is faster but turns
-  less. A missed gate adds 3 s (Easy 2 s); the nets at the sides stop the skier. Over 100 s is DNF
+  less. A missed gate adds 3 s (Easy 2 s); the nets at the sides bounce the skier back and cost 30 % speed. Over 100 s is DNF
   (`events/slalom.ts:145`).
 - **Curling** (`events/curling.ts`): three stones at the house 38 m away. Aim, then stop the weight bar
   (period 1.5 s, Easy 2.3 s; the bar shows the band that reaches the house); the stone curls and sweeping
@@ -100,11 +103,11 @@ TO PLAY box and once when play starts (`keyHelp` in `main.ts:23-28`, `showKeyHel
 ## How a round ends
 
 - **Win (solo):** after the medal table and the podium, `endGame({ win: place === 0, title, delay: 300 })`
-  at `games/frost-cup/PlayScene.ts:660`; first place gets `win: true` and CHAMPION! / ŞAMPİYON!.
+  at `games/frost-cup/PlayScene.ts:673`; first place gets `win: true` and CHAMPION! / ŞAMPİYON!.
 - **Loss (solo):** the same call with `win: false` and the title YOU FINISHED 2nd / 3rd / 4th
-  (`placeTitle`). The ceremony ends 6.5 s after it starts (`PlayScene.ts:662`), or earlier on a tap, Space
-  or Enter once the title is up (`PlayScene.ts:663-665`).
-- **Online duel:** `endGame({ win, draw, title })` at `PlayScene.ts:659`: the human with the higher cup
+  (`placeTitle`). The ceremony ends 6.5 s after it starts (`PlayScene.ts:675`), or earlier on a tap, Space
+  or Enter once the title is up (`PlayScene.ts:676-678`; the tap only solo).
+- **Online duel:** `endGame({ win, draw, title })` at `PlayScene.ts:672`: the human with the higher cup
   total wins (YOU WIN / YOU LOSE), equal totals are a DRAW; the computer rivals only take medals and points.
   If the opponent leaves, the core ends the match as a win with "Your opponent left"
   (`src/core/ArcadeScene.ts:101`).
@@ -114,7 +117,8 @@ TO PLAY box and once when play starts (`keyHelp` in `main.ts:23-28`, `showKeyHel
   full push and the line give about 33.0 s against the best rival's 33.2–34.0 s; slalom with the tuck about
   36.3 s against 36.8–38.0 s; ski jump about 270 against 248–262). Easy rivals are much slower. Every cup
   reaches the result screen after all five events; online a silent opponent is waited for at most 25 s at
-  READY and for their mark (`duel.ts:15`, `PlayScene.ts:714`).
+  READY and for their mark (`duel.ts:15`, `PlayScene.ts:727`); a guest who is READY after the host has
+  already started gets the start at once (the host re-sends it, `duel.ts`).
 - Rewarded ads: no `ads` block in `main.ts`, so no continue and no double-score offer.
 
 ## Progression and difficulty

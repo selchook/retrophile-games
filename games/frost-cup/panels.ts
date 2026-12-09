@@ -12,7 +12,7 @@ import { EVENTS, RECORDS, markText } from './scoring';
 import { RIVAL_NAMES } from './cast';
 import { INK as THEME_INK } from './callouts';
 import { calloutStyle } from './callouts';
-import { L, ly } from './layout';
+import { L, cy } from './layout';
 
 export const PANEL_DEPTH = 9550;
 const DIM_DEPTH = 8000;
@@ -430,7 +430,7 @@ export class ChipBoard {
 
 /** A big word in the middle of the screen that pops and fades. */
 export function callout(scene: Phaser.Scene, s: string, color = '#ffd23f', o: { y?: number; size?: number; hold?: number } = {}): Phaser.GameObjects.Image {
-  const text = fitWidth(labelAt(scene, L().cx, o.y ?? ly(250), s, calloutStyle(color, o.size ?? 64)), L().callW).setDepth(9100).setScrollFactor(0);
+  const text = fitWidth(labelAt(scene, L().cx, o.y ?? cy(250), s, calloutStyle(color, o.size ?? 64)), L().callW).setDepth(9100).setScrollFactor(0);
   const sc = text.scale;
   text.setScale(sc * 0.4).setAlpha(0);
   scene.tweens.add({ targets: text, scale: sc, alpha: 1, duration: 260, ease: 'Back.easeOut' });

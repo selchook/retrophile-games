@@ -3,9 +3,10 @@
 //   'rd' { e }        this player pressed READY on event e's card
 //   'go' { e, d }     host → guest: event e starts now; d = the gun's wait (seeded, the same on both)
 //   'st' { e, p }     ~13 times a second: the sender's athlete in event e (a few numbers, per event)
-//   'mk' { e, m, r }  the sender's mark in event e (null = no mark); with r = 1 the first run's
-//                     mark of a two-run event (bobsleigh, giant slalom: its time; halfpipe: its
-//                     score), sent when that run ends, so the boards show it during the second run
+//   'mk' { e, m, r, x } the sender's mark in event e (null = no mark); with r = 1 the first run's
+//                     mark of a two-run event (bobsleigh, giant slalom: its time; biathlon: the
+//                     time leaving the range after the prone bout), sent when that run ends, so the
+//                     boards show it during the second run; x: more about it (the biathlon's misses)
 // The other side's athlete is drawn from 'st' about 110 ms behind, interpolated. A side that never
 // answers is waited for 25 s at most; then the event starts (or its mark counts as none) anyway.
 import Phaser from 'phaser';
@@ -30,6 +31,9 @@ export class Duel {
   readonly marks: (number | undefined)[] = EVENTS.map(() => undefined);
   /** The opponent's first-run marks of the two-run events, undefined until they arrive. */
   readonly runMarks: (number | undefined)[] = EVENTS.map(() => undefined);
+  /** What came with each mark and first-run mark (the biathlon's misses per bout). */
+  readonly extras: (number[] | undefined)[] = EVENTS.map(() => undefined);
+  readonly runExtras: (number[] | undefined)[] = EVENTS.map(() => undefined);
   private myReady = new Set<number>();
   private peerReady = new Set<number>();
   private started = new Set<number>();
@@ -61,16 +65,19 @@ export class Duel {
       if (typeof d?.e !== 'number') return;
       this.fire(d.e, typeof d.d === 'number' ? d.d : gunWait(d.e, net.seed));
     });
-    net.onScene(scene, 'mk', (d: { e: number; m: number | null; r?: number }) => {
+    net.onScene(scene, 'mk', (d: { e: number; m: number | null; r?: number; x?: unknown }) => {
       if (typeof d?.e !== 'number' || d.e < 0 || d.e >= EVENTS.length) return;
+      const x = Array.isArray(d.x) ? d.x.map(Number).filter(Number.isFinite).slice(0, 4) : undefined;
       if (d.r === 1) {
         if (this.runMarks[d.e] !== undefined) return;
         this.runMarks[d.e] = typeof d.m === 'number' ? d.m : NaN;
+        this.runExtras[d.e] = x;
         this.onMark?.(d.e);
         return;
       }
       if (this.marks[d.e] !== undefined) return;
       this.marks[d.e] = typeof d.m === 'number' ? d.m : NaN;
+      this.extras[d.e] = x;
       this.onMark?.(d.e);
     });
   }
@@ -134,13 +141,13 @@ export class Duel {
     net.send('st', { e, p });
   }
 
-  sendMark(e: number, m: number): void {
-    net.send('mk', { e, m: Number.isFinite(m) ? m : null });
+  sendMark(e: number, m: number, x?: number[]): void {
+    net.send('mk', { e, m: Number.isFinite(m) ? m : null, ...(x ? { x } : {}) });
   }
 
   /** The first run's mark of a two-run event. */
-  sendRunMark(e: number, m: number): void {
-    net.send('mk', { e, m: Number.isFinite(m) ? m : null, r: 1 });
+  sendRunMark(e: number, m: number, x?: number[]): void {
+    net.send('mk', { e, m: Number.isFinite(m) ? m : null, r: 1, ...(x ? { x } : {}) });
   }
 
   /** The opponent's state in event e, about 110 ms behind and interpolated; null before any. */

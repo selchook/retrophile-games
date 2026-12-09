@@ -1522,13 +1522,14 @@ const CARD = {
       await wait(1000);
     }`,
   },
-  // Ayvago Winter Cup's cards (adaptive: the same stage in both runs) show the snowboard halfpipe
-  // at dusk: the test hook skips to the halfpipe and the game's own autopilot (__fc.auto) rides it
-  // at twice the speed; near the top of the third hit, mid-spin over the lip, the cup is all but
-  // frozen, the one-line hint and the air / trick / run chips hidden, and the camera put just
-  // under the rider from the pipe's floor, so the rider fills the frame against the dusk sky, a
-  // floodlight and the deck crowd (no hint, no landing callouts: they fade within a second of
-  // each landing).
+  // Ayvago Winter Cup's cards (adaptive: the same stage in both runs) show the laser biathlon at
+  // the range: the test hook skips to the biathlon and the game's own autopilot (__fc.auto) skis
+  // it at twice the speed; when the player is on the mat for the standing bout the event is held
+  // there (the shooter stays in the aim with the rifle at the cheek instead of going into the
+  // scope view), the callouts are let run out, then the cup is all but frozen, the one-line hint,
+  // the glide / pulse / shots / lap chips and the standings hidden, and the camera put low in front
+  // of the shooter, so the athlete with the laser rifle at the cheek, the lane's mat and the crowd
+  // in the stands fill the frame.
   'winter-cup': {
     stage: `async () => {
       const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -1538,18 +1539,28 @@ const CARD = {
       fc.time.timeScale = fc.tweens.timeScale = 2;
       fc.auto = true;
       fc.skipTo(4);
-      const ready = () => { const e = fc.event; return e?.id === 'pipe' && e.stage === 'ride' && e.hits.length >= 2 && e.r.air && e.r.vy < 0.6 && e.spin >= 90; };
-      for (let i = 0; i < 3000 && !ready(); i++) await sleep(20);
+      const ready = () => { const e = fc.event; return e?.id === 'biathlon' && e.legN === 1 && e.stage === 'ski'; };
+      for (let i = 0; i < 4000 && !ready(); i++) await sleep(40);
+      const e = fc.event;
+      e.settle = function () { this.shooter(fc.player.athlete, this.lane, this.standing, Math.min(1, this.stageT / 0.8), 1); };
+      e.rangeCam = () => {};
+      for (let i = 0; i < 3000 && e.stage !== 'settle'; i++) await sleep(40);
+      await sleep(4000);
       fc.auto = false;
       fc.speed = 0.0005;
       fc.time.timeScale = fc.tweens.timeScale = 0.0005;
       fc.hintText.setAlpha(0);
       fc.hintPara?.setAlpha(0);
-      const e = fc.event;
-      for (const c of [e.airChip, e.trickChip, e.runChip]) c?.setVisible(false);
-      const p = fc.player.athlete.root.position, wall = Math.sign(e.r.p) || 1;
-      fc.camPos.set(p.x - 4.5, p.y - 1.9, p.z - wall * 6.2);
-      fc.camLook.set(p.x - 0.8, p.y - 0.3, p.z - wall * 1.2);
+      for (const c of [e.meter?.root, e.hrChip, e.shotChip, e.lapChip]) c?.setVisible(false);
+      fc.setBoardVisible(false);
+      const a = fc.player.athlete, V = a.root.position.constructor, d = new V(), p = new V();
+      a.body.getWorldDirection(d);
+      d.y = 0;
+      d.normalize();
+      a.body.getWorldPosition(p);
+      const r = new V(-d.z, 0, d.x);
+      fc.camPos.set(p.x + d.x * 2.6 + r.x * 1.3, p.y + 1.25, p.z + d.z * 2.6 + r.z * 1.3);
+      fc.camLook.set(p.x - r.x * 0.5, p.y + 0.95, p.z - r.z * 0.5);
       fc.camPosT.copy(fc.camPos);
       fc.camLookT.copy(fc.camLook);
       await sleep(500);

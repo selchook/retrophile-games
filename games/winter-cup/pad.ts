@@ -1,4 +1,4 @@
-// Input for the events: each event names its actions (LEFT / RIGHT, CROUCH, JUMP, TUCK) with their
+// Input for the events: each event names its actions (LEFT / RIGHT, CROUCH, JUMP, TUCK, FIRE) with their
 // keys and, on touch screens, big round thumb buttons in the bottom corners in the house style
 // (core TouchFace: a symbol on a solid disc, no word). Several fingers work at once; every press
 // is counted, so quick taps are never lost between frames. The autopilot (`?autoplay`, tests, store
@@ -45,7 +45,7 @@ export class Pad {
     this.touch = scene.sys.game.device.input.touch;
     scene.input.addPointer(3);
     const kb = scene.input.keyboard;
-    kb?.addCapture('SPACE,LEFT,RIGHT,UP,DOWN,ENTER');
+    kb?.addCapture('SPACE,LEFT,RIGHT,UP,DOWN,ENTER,SHIFT');
     kb?.on('keydown', this.onKeyDown, this);
     kb?.on('keyup', this.onKeyUp, this);
     scene.input.on('pointerdown', this.onDown, this);
@@ -101,6 +101,11 @@ export class Pad {
     if ((this.keyDown.get(id)?.size ?? 0) > 0) return true;
     for (const b of this.fingers.values()) if (b === id) return true;
     return false;
+  }
+
+  /** True while the pointer `id` holds one of the buttons (a drag elsewhere is the event's own). */
+  owns(id: number): boolean {
+    return this.fingers.has(id);
   }
 
   /** Any tap on the screen or Space / Enter since the last call (to go on from a card). */

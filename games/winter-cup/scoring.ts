@@ -1,17 +1,18 @@
 // Events, marks, points and the rivals' form. Lower is better for the timed events (skating, the
-// two bobsleigh runs together, the two giant-slalom runs together), higher for the ski jump (both
-// jumps' distance and style points) and the halfpipe (the better run's judges' score). Points work like a combined-events table: a fixed curve per event (capped, so a
-// cup has a finite top score), plus a medal bonus and a bonus for beating the cup record.
+// two bobsleigh runs together, the two giant-slalom runs together, the biathlon's race time with
+// its penalty loops), higher for the ski jump (both jumps' distance and style points). Points work
+// like a combined-events table: a fixed curve per event (capped, so a cup has a finite top score),
+// plus a medal bonus and a bonus for beating the cup record.
 import { t } from '@core';
 import { num, secs } from './strings';
 
-export const EVENTS = ['skate', 'jump', 'bob', 'slalom', 'pipe'] as const;
+export const EVENTS = ['skate', 'jump', 'bob', 'slalom', 'biathlon'] as const;
 export type EventId = (typeof EVENTS)[number];
 
-export const lowerIsBetter = (e: EventId): boolean => e === 'skate' || e === 'bob' || e === 'slalom';
+export const lowerIsBetter = (e: EventId): boolean => e !== 'jump';
 
 /** Cup records: beating one is worth RECORD_BONUS. */
-export const RECORDS: Record<EventId, number> = { skate: 35.2, jump: 265, bob: 69.0, slalom: 66.9, pipe: 91 };
+export const RECORDS: Record<EventId, number> = { skate: 35.2, jump: 265, bob: 69.0, slalom: 66.9, biathlon: 76.0 };
 export const RECORD_BONUS = 150;
 export const MEDAL_BONUS = [200, 120, 60, 0];
 /** The most points one mark can earn (the curve is capped here). */
@@ -29,7 +30,7 @@ export function basePoints(e: EventId, v: number): number {
     : e === 'jump' ? v * 3.9
       : e === 'bob' ? (119 - v) * 19
         : e === 'slalom' ? (118 - v) * 18.5
-          : v * 11.5;
+          : (155 - v) * 13.4;
   return Math.max(0, Math.min(MAX_POINTS, Math.round(p)));
 }
 
@@ -72,13 +73,29 @@ export function splitRuns(e: EventId, total: number, who: number): [number, numb
 /** Rounds a mark the way it is shown and sent (both screens must hold the same number). */
 export function roundMark(e: EventId, v: number): number {
   if (!Number.isFinite(v)) return NaN;
-  return lowerIsBetter(e) || e === 'pipe' ? Math.round(v * 100) / 100 : Math.round(v * 10) / 10;
+  return lowerIsBetter(e) ? Math.round(v * 100) / 100 : Math.round(v * 10) / 10;
 }
 
 export function markText(e: EventId, v: number): string {
   if (Number.isNaN(v)) return e === 'jump' ? t('fell') : t('dnf');
   if (lowerIsBetter(e)) return secs(v);
-  return t('pts', { n: num(v, e === 'pipe' ? 2 : 1) });
+  return t('pts', { n: num(v, 1) });
+}
+
+/** The results board's small line under a mark (the biathlon: the hits out of ten), from its extra. */
+export function noteOf(e: EventId, extra: number[] | undefined): string | undefined {
+  if (e !== 'biathlon' || !extra) return undefined;
+  return t('hitsN', { n: 10 - extra.reduce((a, b) => a + b, 0) });
+}
+
+/**
+ * The rivals' misses in the biathlon (prone, standing), the same on every screen: the weaker the
+ * rival, the more they miss (standing more than prone).
+ */
+export function rivalMisses(weakness: number, easy: boolean, rand: () => number): number[] {
+  const w = Math.max(0, Math.min(1, weakness));
+  const p = [0.06 + 0.12 * w, 0.12 + 0.18 * w].map((v) => v * (easy ? 1.3 : 1));
+  return p.map((q) => [0, 1, 2, 3, 4].filter(() => rand() < q).length);
 }
 
 /**
@@ -90,12 +107,12 @@ export const RIVAL_FORM: Record<EventId, { normal: [number, number]; easy: [numb
   jump: { normal: [250, 198], easy: [214, 162], noise: 6 },
   bob: { normal: [69.9, 75.0], easy: [72.5, 79.0], noise: 0.45 },
   slalom: { normal: [67.8, 75.4], easy: [70.6, 80.0], noise: 0.7 },
-  pipe: { normal: [83, 57], easy: [72, 46], noise: 2.5 },
+  biathlon: { normal: [79.5, 92], easy: [86, 101], noise: 1.2 },
 };
 
 export function rivalMark(e: EventId, weakness: number, easy: boolean, rand: () => number): number {
   const f = RIVAL_FORM[e];
   const [best, worst] = easy ? f.easy : f.normal;
   const v = best + (worst - best) * Math.max(0, Math.min(1, weakness)) + (rand() * 2 - 1) * f.noise;
-  return roundMark(e, e === 'pipe' ? Math.max(0, Math.min(99, v)) : v);
+  return roundMark(e, v);
 }

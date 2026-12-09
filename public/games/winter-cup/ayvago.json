@@ -6,8 +6,8 @@
     "tr": "Ayvago Kış Kupası"
   },
   "description": {
-    "en": "Five events in a snowy winter cup: speed skating, ski jumping on two hills, two bobsleigh runs, giant slalom on two courses and the snowboard halfpipe. Win medals against three rivals and climb the podium.",
-    "tr": "Karlı bir kış kupasında beş branş: sürat pateni, iki tepede kayakla atlama, iki manş bobsley, iki pistte büyük slalom ve snowboard U-rampa. Üç rakibe karşı madalya topla, kürsüye çık."
+    "en": "Five events in a snowy winter cup: speed skating, ski jumping on two hills, two bobsleigh runs, giant slalom on two courses and laser biathlon. Win medals against three rivals and climb the podium.",
+    "tr": "Karlı bir kış kupasında beş branş: sürat pateni, iki tepede kayakla atlama, iki manş bobsley, iki pistte büyük slalom ve lazer biatlon. Üç rakibe karşı madalya topla, kürsüye çık."
   },
   "category": "sports",
   "categories": [
@@ -75,5 +75,5 @@
       "tr": "/games/winter-cup/ayvago/logo-tr.png"
     }
   },
-  "version": "1.1.0"
+  "version": "1.2.0"
 }

@@ -229,8 +229,8 @@ export class Bob extends SportEvent {
     this.count = new Countdown(s);
     this.count.begin();
     this.meter = new Meter(s, L().cx - (land ? 230 : 0), land ? L().meterY : L().meterY - 70, land ? 300 : L().meterW, t('push'));
-    this.speedChip = hudChip(s, land ? L().cx + 190 : L().cx + 110, L().meterY, { align: 'center', label: t('speed'), text: t('kmh', { v: '0' }), minWidth: 150 });
-    this.runChip = hudChip(s, land ? L().cx + 370 : L().cx - 110, L().meterY, { align: 'center', label: t('run'), text: '1/2', minWidth: 110 });
+    this.speedChip = hudChip(s, land ? L().cx + 190 : L().cx + 50, L().meterY, { align: 'center', label: t('speed'), text: t('kmh', { v: '0' }), minWidth: 150 });
+    this.runChip = hudChip(s, land ? L().cx + 370 : L().cx - 150, L().meterY, { align: 'center', label: t('run'), text: '1/2', minWidth: 110 });
     s.ui.add([this.meter.root, this.speedChip, this.runChip]);
     s.showBoard(`${t('toBeat')} · ${t('runN', { n: 1 })}`, [1, 2, 3]);
     if (!s.online) this.trace = this.recordRun();

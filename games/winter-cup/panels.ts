@@ -58,6 +58,7 @@ const S = {
   you: { size: 26, color: '#2f62c8', stroke: null, shadow: false } as LabelStyle,
   mark: { size: 28, color: '#14294d', stroke: null, shadow: false, body: true } as LabelStyle,
   recTag: { size: 15, color: '#c0392b', stroke: null, shadow: false } as LabelStyle,
+  note: { size: 16, color: '#4f6a92', stroke: null, shadow: false, body: true } as LabelStyle,
   pts: { size: 26, color: '#2a7a3a', stroke: null, shadow: false } as LabelStyle,
   bonus: { size: 22, color: '#b07a0a', stroke: null, shadow: false } as LabelStyle,
   total: { size: 28, color: '#2f62c8', stroke: null, shadow: false } as LabelStyle,
@@ -102,6 +103,7 @@ export function prebakeCup(scene: Phaser.Scene): void {
   labelTexture(scene, `${t('cup')}  ·  ${t('standings')}`, S.title);
   for (const k of ['perf', 'points']) labelTexture(scene, t(k), S.head);
   labelTexture(scene, t('record'), S.recTag);
+  for (let n = 0; n <= 10; n++) labelTexture(scene, t('hitsN', { n }), S.note);
   labelTexture(scene, `${t('total')}:`, S.total);
   for (let i = 1; i <= 4; i++) { labelTexture(scene, ordinal(i), i === 1 ? S.first : S.place); labelTexture(scene, ordinal(i), { ...(i === 1 ? S.first : S.place), size: 30 }); }
   for (const n of names()) { labelTexture(scene, n, S.name); labelTexture(scene, n, S.you); }
@@ -234,6 +236,8 @@ export interface ResultLine extends Row {
   points: number;
   bonus: number;
   record: boolean;
+  /** A small line under the mark (the biathlon's hits out of ten). */
+  note?: string;
 }
 
 function medalKey(place: number): string | null {
@@ -275,8 +279,10 @@ export class ResultsBoard extends Panel {
       if (mk) items.push(scene.add.image(col.medal, y, mk).setScale(0.62));
       items.push(scene.add.image(col.pic, y, row.face).setScale(0.5));
       items.push(fitWidth(labelAt(scene, col.name, y, row.name, row.player ? S.you : S.name, 0), col.room));
-      items.push(markObj(scene, col.mark, y - (row.record ? 9 : 0), row.mark));
-      if (row.record) items.push(labelAt(scene, col.mark, y + 17, t('record'), S.recTag, 1));
+      const tag = row.record || row.note;
+      items.push(markObj(scene, col.mark, y - (tag ? 9 : 0), row.mark));
+      if (row.record) items.push(labelAt(scene, col.mark, y + 17, row.note ? `${t('record')} · ${row.note}` : t('record'), S.recTag, 1));
+      else if (row.note) items.push(labelAt(scene, col.mark, y + 17, row.note, S.note, 1));
       const bonus = row.bonus ? `+${row.bonus}` : '';
       items.push(new GlyphText(scene, col.pts - (bonus ? 74 : 0), y, String(row.points), S.pts, 1, NUMS));
       if (bonus) items.push(new GlyphText(scene, col.pts, y, bonus, S.bonus, 1, NUMS));

@@ -391,19 +391,21 @@ export class Athlete {
         g.add(p);
         return p;
       };
-      part(0.05, 0.13, 0.08, black, -0.01, 0.04);
-      part(0.05, 0.11, 0.24, stock, 0, 0.19);
-      part(0.052, 0.075, 0.3, body, 0.02, 0.44);
-      part(0.04, 0.1, 0.05, black, -0.07, 0.36);
-      part(0.035, 0.03, 0.06, black, 0.075, 0.3);
-      const barrel = mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.26, 8), steel, 'cast');
+      // chunky enough to read beside the big Mini Character heads: about 1.15 m from butt to cap
+      part(0.075, 0.17, 0.08, black, -0.01, 0.04);
+      part(0.07, 0.14, 0.3, stock, 0, 0.23);
+      part(0.08, 0.1, 0.42, body, 0.02, 0.58);
+      part(0.055, 0.13, 0.07, black, -0.09, 0.43);
+      part(0.05, 0.1, 0.07, black, -0.08, 0.62);
+      part(0.045, 0.045, 0.1, black, 0.09, 0.5);
+      const barrel = mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.36, 8), steel, 'cast');
       barrel.rotation.x = Math.PI / 2;
-      barrel.position.set(0, 0.035, 0.72);
+      barrel.position.set(0, 0.035, 0.96);
       g.add(barrel);
-      part(0.03, 0.035, 0.03, black, 0.065, 0.8);
-      const cap = mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.05, 10), this.muzzle, 'none');
+      part(0.04, 0.05, 0.04, black, 0.08, 1.06);
+      const cap = mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.06, 10), this.muzzle, 'none');
       cap.rotation.x = Math.PI / 2;
-      cap.position.set(0, 0.035, 0.86);
+      cap.position.set(0, 0.035, 1.16);
       g.add(cap);
       this.tilt.add(g);
       this.rifle = g;
@@ -412,20 +414,23 @@ export class Athlete {
     if (this.rifle) this.rifle.visible = on;
   }
 
-  /** Moves the rifle: slung on the back (muzzle up over the right shoulder) or held for a shot. */
+  /**
+   * Moves the rifle: slung across the back (the muzzle out past the right shoulder, clear of the big
+   * head) or held for a shot along the right cheek, so it shows beside the head when aiming.
+   */
   setRifle(mode: RifleMode): void {
     const r = this.rifle;
     if (!r) return;
     r.quaternion.identity();
     if (mode === 'back') {
-      r.position.set(-0.04, 0.02, -0.2);
-      r.quaternion.setFromAxisAngle(AZ, 0.32).multiply(Q.setFromAxisAngle(AX, -Math.PI / 2));
+      r.position.set(0.4, -0.02, -0.31);
+      r.quaternion.setFromAxisAngle(AZ, 1.0).multiply(Q.setFromAxisAngle(AX, -Math.PI / 2));
     } else if (mode === 'aim') {
-      r.position.set(-0.17, 0.33, -0.05);
-      r.quaternion.setFromAxisAngle(AY, 0.08);
+      r.position.set(-0.5, 0.46, -0.12);
+      r.quaternion.setFromAxisAngle(AY, 0.05);
     } else {
-      // prone: along the body towards the head (the body lies flat), under the raised head
-      r.position.set(-0.16, 0.2, 0.17);
+      // prone: along the body (which lies flat) at the right cheek, out past the raised head
+      r.position.set(-0.56, 0.42, 0.06);
       r.quaternion.setFromAxisAngle(AX, -Math.PI / 2 + 0.12);
     }
   }

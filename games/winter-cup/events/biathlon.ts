@@ -85,6 +85,7 @@ export class Biathlon extends SportEvent {
   private shots: number[][] = [[], []];
   private aim = { x: 0, y: 0 };
   private aimHold = 0;
+  private aimDt = 1 / 60;
   private breath = 0;
   private held = 0;
   private strain = 0;
@@ -157,7 +158,7 @@ export class Biathlon extends SportEvent {
   }
 
   picture(): Shot {
-    return { clip: 'static', at: 0, yaw: 0.5, pose: 'xc', phase: 1.2, pitch: 0.32, skis: true, skiLen: SKI_LEN, poles: true, rifle: true, splay: 0.22, ground: 0 };
+    return { clip: 'static', at: 0, yaw: -1.15, pose: 'xc', phase: 1.2, pitch: 0.32, skis: true, skiLen: SKI_LEN, poles: true, rifle: true, splay: 0.12, ground: 0 };
   }
 
   // ---------------------------------------------------------------- set-up
@@ -573,7 +574,7 @@ export class Biathlon extends SportEvent {
   /** Over the shooter's shoulder from behind and above, the targets ahead. */
   private rangeCam(k: number): void {
     const x = laneX(this.lane), back = L().land ? 1 : 1.25;
-    this.s.camTo(new THREE.Vector3(x + 1.8, 3.4 + (this.standing ? 0.4 : 0), MAT_Z + 6.2 * back), new THREE.Vector3(x - 0.3, 0.5, TARGET_Z + 7), k);
+    this.s.camTo(new THREE.Vector3(x + 1.6, 4.2 + (this.standing ? 0.4 : 0), MAT_Z + 5.4 * back), new THREE.Vector3(x - 0.2, 0.3 + (this.standing ? 0.3 : 0), MAT_Z - 3.6), k);
   }
 
   // ---------------------------------------------------------------- the scope
@@ -640,6 +641,7 @@ export class Biathlon extends SportEvent {
     this.rangeCam(4);
     s.cut(s.camTarget().pos, s.camTarget().look);
     s.setBoardVisible(true);
+    s.endHint();
     s.pad.releaseAll();
     s.pad.set([]);
   }
@@ -681,6 +683,7 @@ export class Biathlon extends SportEvent {
     // aim with the keys (slow at first for a fine touch, then quicker)
     const dx = (pad.isDown('AR') ? 1 : 0) - (pad.isDown('AL') ? 1 : 0), dy = (pad.isDown('AU') ? 1 : 0) - (pad.isDown('AD') ? 1 : 0);
     if (dx || dy) this.aimHold += rdt; else this.aimHold = 0;
+    this.aimDt = rdt;
     const sp = 0.07 + 0.3 * Math.min(1, this.aimHold / 0.6);
     this.aim.x += dx * sp * rdt;
     this.aim.y += dy * sp * rdt;
@@ -1003,10 +1006,12 @@ export class Biathlon extends SportEvent {
     let q = 0;
     while (q < 4 && this.venue.plates.isHit(this.lane, q)) q++;
     const ex = DISC_X[q] - this.aim.x, ey = -this.aim.y;
-    pad.botHold('AR', ex > 0.008);
-    pad.botHold('AL', ex < -0.008);
-    pad.botHold('AU', ey > 0.008);
-    pad.botHold('AD', ey < -0.008);
+    // a dead zone as wide as one frame's move, so slow frames (or ?speed) do not overshoot for ever
+    const dz = 0.008 + (0.07 + 0.3 * Math.min(1, this.aimHold / 0.6)) * this.aimDt;
+    pad.botHold('AR', ex > dz);
+    pad.botHold('AL', ex < -dz);
+    pad.botHold('AU', ey > dz);
+    pad.botHold('AD', ey < -dz);
     const close = Math.hypot(ex, ey) < 0.03;
     pad.botHold('B', close && (this.breath > 0.4 || this.held > 0));
     const w = this.sight(), err = Math.hypot(w.x - DISC_X[q], w.y);

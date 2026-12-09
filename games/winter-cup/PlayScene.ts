@@ -305,6 +305,11 @@ export class PlayScene extends ArcadeScene {
     this.hintGone = false;
   }
 
+  /** Fades the hint at the foot now (the phase it explained is over). */
+  endHint(): void {
+    if (this.phase === 'event' && !this.hintGone) this.fadeHint();
+  }
+
   /** The standings chips at the right: entrants `idx` with their marks in this event. */
   showBoard(title: string, idx: number[], top?: number): void {
     if (this.board) { this.board.root.destroy(); this.board = null; }

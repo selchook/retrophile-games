@@ -154,10 +154,12 @@ export function boards(g: THREE.Group, x0: number, x1: number, z: number, cup: s
     const x = x0 + ((x1 - x0) * i) / n;
     // the lowest snow round this point, so the strip between two points never lifts off it
     const y = Math.min(ground(x - 1.1, z), ground(x, z), ground(x + 1.1, z)) - SINK;
-    pos.push(x, y, z, x, y + H + SINK, z);
+    // the top follows the snow at this point, so a steep slope never swallows the boards
+    const top = Math.max(y + H + SINK, ground(x, z) + H);
+    pos.push(x, y, z, x, top, z);
     const u = (face > 0 ? x - x0 : x1 - x) / 24;
     uv.push(u, 0, u, 1);
-    placer?.rec('boards', y, H + SINK, [[x, z]], SINK + 0.3);
+    placer?.rec('boards', y, top - y, [[x, z]], ground(x, z) - y + 0.05);
     if (i < n) {
       const b0 = i * 2, t0 = b0 + 1, b1 = b0 + 2, t1 = b0 + 3;
       if (face > 0) idx.push(b0, b1, t0, t0, b1, t1);
@@ -1202,10 +1204,13 @@ function buildChute(cup: string, i: number): Chute {
   for (const sp of standSpots) {
     const sg = new THREE.Group();
     const seats = stand(sg, -20, 20, 5, sp.rows, 1, 0);
-    sg.position.set(sp.sp.x, sp.y, sp.sp.z);
-    sg.rotation.y = sp.rot;
     const lz = 5 + sp.rows / 2 + 0.3;
-    placer.rec('stand', sp.y, 1.2 + sp.rows * 0.55 + 4.2, rectPts(sp.sp.x + Math.sin(sp.rot) * lz, sp.sp.z + Math.cos(sp.rot) * lz, 40, sp.rows + 0.6, sp.rot), 0.4);
+    const foot = rectPts(sp.sp.x + Math.sin(sp.rot) * lz, sp.sp.z + Math.cos(sp.rot) * lz, 40, sp.rows + 0.6, sp.rot);
+    // the snow mesh dips a little below the level pad at its slanted edges: down onto the lowest
+    const y = Math.min(sp.y, placer.low(foot) - 0.03);
+    sg.position.set(sp.sp.x, y, sp.sp.z);
+    sg.rotation.y = sp.rot;
+    placer.rec('stand', y, 1.2 + sp.rows * 0.55 + 4.2, foot, 0.4 + sp.y - y);
     crowds.push(new Crowd(sg, seats, Math.PI));
     batchBoxes(sg);
     g.add(sg);

@@ -75,6 +75,10 @@ async function testGame(run) {
   page.on('requestfailed', (r) => errors.push('requestfailed: ' + r.url()));
   page.on('response', (r) => { if (r.status() >= 400) errors.push(`http ${r.status()}: ${r.url()}`); });
   const scenes = () => page.evaluate(() => window.__ayvago?.game.scene.getScenes(true).map((s) => s.scene.key) ?? []);
+  // A round's start allows 10 s, as the protocol path below does: a 3D game's first Play frame
+  // compiles its shader programs and rasterises in software WebGL, which on a loaded runner took
+  // over 5 s at 1280×720 (Winter Cup: about 2.3 s on an idle machine, the same on 1.1 and 1.2).
+  const PLAY_START_MS = 10000;
   const waitScene = (key, ms = 15000) => page.waitForFunction((k) => window.__ayvago?.game.scene.isActive(k), key, { timeout: ms });
   const step = { intro: false, menu: false, play: false, gameOver: false, retry: false, nonBlank: false };
   // an adaptive game must boot in the orientation of its device
@@ -105,7 +109,7 @@ async function testGame(run) {
       if (land) await page.setViewportSize(vp);
     }
     if (!(await page.evaluate(() => window.__ayvago?.game.scene.isActive('Play')))) await page.keyboard.press('Enter');
-    await waitScene('Play', 5000);
+    await waitScene('Play', PLAY_START_MS);
     step.play = true;
 
     // Up to 8 seconds of random play: keys + taps/drags away from the pause button
@@ -136,7 +140,7 @@ async function testGame(run) {
     // (if a stray input still left the round for the menu, start a fresh one first)
     if (await page.evaluate(() => window.__ayvago.game.scene.isActive('Menu'))) {
       await page.keyboard.press('Enter');
-      await waitScene('Play', 5000);
+      await waitScene('Play', PLAY_START_MS);
     }
     const active = await scenes();
     if (active.includes('Pause')) { await page.keyboard.press('Escape'); await page.waitForTimeout(200); }
@@ -157,7 +161,7 @@ async function testGame(run) {
       await page.keyboard.press('Enter');
       if (await page.evaluate(() => window.__ayvago.game.scene.isActive('Play')).catch(() => false)) break;
     }
-    await waitScene('Play', 5000);
+    await waitScene('Play', PLAY_START_MS);
     await page.waitForTimeout(800);
     step.retry = true;
   } catch (e) {

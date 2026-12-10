@@ -31,12 +31,12 @@
   ],
   "controls": {
     "keyboard": {
-      "en": "WASD or the arrows walk; Space or E uses (hold it beside an animal). Q or 1–7 change the seed, F sends the dog, B opens the shop, M the map, P the paths and H ends the day. In a panel the arrows move, Enter presses and Esc closes.",
-      "tr": "WASD ya da oklar yürütür; Boşluk ya da E kullanır (hayvanın yanında basılı tut). Q ya da 1–7 tohumu değiştirir, F köpeği gönderir, B dükkânı, M haritayı, P patikaları açar, H günü bitirir. Pencerelerde oklar gezer, Enter basar, Esc kapatır."
+      "en": "WASD or the arrows walk; Space or E uses (hold it beside an animal). Q or 1–7 change the seed, F sends the dog, B opens the shop, M the map, P the paths and H ends the day. C and V turn the camera, a drag with the middle mouse button turns it freely and the mouse wheel zooms. In a panel the arrows move, Enter presses and Esc closes.",
+      "tr": "WASD ya da oklar yürütür; Boşluk ya da E kullanır (hayvanın yanında basılı tut). Q ya da 1–7 tohumu değiştirir, F köpeği gönderir, B dükkânı, M haritayı, P patikaları açar, H günü bitirir. C ve V kamerayı döndürür, farenin orta tuşuyla sürükleyerek serbestçe çevirir, tekerlekle yakınlaşıp uzaklaşırsın. Pencerelerde oklar gezer, Enter basar, Esc kapatır."
     },
     "touch": {
-      "en": "Drag on the left half to walk. The hand button uses, the arrows button changes the seed and the dog button sends the dog. The round buttons top right open the shop and the map and end the day; on the map, tap land to buy it. In the paths' editor, hold the hand button and walk to lay or dig up a path.",
-      "tr": "Yürümek için sol yarıda sürükle. El düğmesi kullanır, oklu düğme tohumu değiştirir, köpek düğmesi köpeği gönderir. Sağ üstteki yuvarlak düğmeler dükkânı ve haritayı açar, günü bitirir; haritada satın almak için araziye dokun. Patika düzenlerken el düğmesini basılı tutup yürüyerek patika döşer ya da sökersin."
+      "en": "Drag on the left half to walk. The hand button uses, the arrows button changes the seed and the dog button sends the dog. The round buttons top right open the shop and the map, end the day and turn the camera; pinch with two fingers to zoom; on the map, tap land to buy it. In the paths' editor, hold the hand button and walk to lay or dig up a path.",
+      "tr": "Yürümek için sol yarıda sürükle. El düğmesi kullanır, oklu düğme tohumu değiştirir, köpek düğmesi köpeği gönderir. Sağ üstteki yuvarlak düğmeler dükkânı ve haritayı açar, günü bitirir ve kamerayı döndürür; iki parmakla yakınlaşıp uzaklaşırsın; haritada satın almak için araziye dokun. Patika düzenlerken el düğmesini basılı tutup yürüyerek patika döşer ya da sökersin."
     },
     "gamepad": {
       "en": "The left stick walks, A uses, B or LB changes the seed, X sends the dog, Y opens the shop, Back the map and LT ends the day. In a panel A presses, B closes and LB / RB change the tab.",
@@ -81,6 +81,10 @@
     {
       "en": "Paths you lay and dig up yourself, round and narrow, joining smoothly where they meet.",
       "tr": "Kendin döşeyip söktüğün, dar ve yuvarlak, kesiştikleri yerde düzgünce birleşen patikalar."
+    },
+    {
+      "en": "A camera you turn all the way round and zoom, with the farmer's silhouette showing through buildings and trees.",
+      "tr": "Tamamen döndürüp yakınlaştırabildiğin bir kamera; binaların ve ağaçların arkasında çiftçinin silueti görünür."
     }
   ],
   "faq": [

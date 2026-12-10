@@ -36,13 +36,16 @@ spend the coins on animals, buildings, decor, upgrades and land → level up and
 
 - **Keyboard:** WASD / arrows walk; Space or E uses (held beside an animal to milk, shear or collect);
   Q or X changes the seed, 1–7 pick one; F or J sends the dog; B, K or Tab opens the shop; M the map; P
-  the paths' editor; H ends the day; Esc pauses (`PlayScene.ts:347-366`). In the paths' editor Space or E
+  the paths' editor; H ends the day; Esc pauses (`PlayScene.ts:418-439`). C and V turn the camera 45°,
+  a drag with the middle mouse button turns it freely, and the mouse wheel or + / − draw it in and out
+  (`PlayScene.ts:360-405`). In the paths' editor Space or E
   held lays or digs, Q, X or Tab changes the tool, 1 and 2 pick one, and P, Enter or F closes it
-  (`PlayScene.ts:825-834`). In a panel the arrows move a focus ring, Enter /
+  (`PlayScene.ts:954-963`). In a panel the arrows move a focus ring, Enter /
   Space press, Q / E / Tab change the tab and Esc closes (`panel.ts`).
 - **Touch:** the left half is a stick; the hand button (A) uses, the arrows button (B) swaps the seed, the
-  dog button sends the dog (`PlayScene.ts:317-328`); the round house, map and shop buttons under the pause
-  button and a tap on the seed chip (`PlayScene.ts:249-269`). On the map, a tap on land for sale opens it.
+  dog button sends the dog (`PlayScene.ts:347-358`); the round house, map, shop and camera buttons under
+  the pause button (the camera turns 90° a tap) and a tap on the seed chip (`PlayScene.ts:280-301`). Two
+  fingers that land together off the buttons pinch the camera nearer or further (`PlayScene.ts:360-394`). On the map, a tap on land for sale opens it.
   In the paths' editor the hand button held lays or digs, the arrows button changes the tool, and the
   LAY, DIG UP and DONE buttons sit at the bottom.
 - **Gamepad:** the house mapping (A uses, B swaps the seed, X sends the dog, Y opens the shop, Back the
@@ -79,9 +82,9 @@ All rules live in the simulation (`sim.ts`), the numbers in `defs.ts`.
   walking up to the home pond (`sim.ts:386-400`); each swims its own lane on the pond and adds 1
   charm. Saves from before the ducks start with none (`save.ts:75`).
 - **Paths** (`paths.ts`): the farm's paths are cells of half a metre on a grid over the whole map. The
-  shop's farm tab (PATHS, free; `panel.ts:405-407`) or P opens the editor (`PlayScene.ts:760-807`):
+  shop's farm tab (PATHS, free; `panel.ts:405-407`) or P opens the editor (`PlayScene.ts:889-936`):
   the farmer walks as ever, and while USE is held a brush of 2 × 2 cells under their feet lays the path
-  (LAY) or digs it up (DIG UP) (`PlayScene.ts:837-862`, `sim.ts:406-417`). A path goes only on owned land,
+  (LAY) or digs it up (DIG UP) (`PlayScene.ts:966-991`, `sim.ts:406-417`). A path goes only on owned land,
   never over a field, a pen, a building lot, a decor or tree spot, the water, a building or the hen yard
   (`pathBlocked`); there the brush turns red and nothing changes. Paths cost nothing and change no
   rule; the grass tufts under a new path go. A farm that never changed its paths keeps the first ones
@@ -100,14 +103,14 @@ All rules live in the simulation (`sim.ts`), the numbers in `defs.ts`.
 ## How a round ends
 
 - **Banked (the only ending):** the player ends the day. The house button, H or LT opens the day's summary
-  (`PlayScene.ts:618`); END THE DAY there (`panel.ts:650`) calls `endDay()` (`PlayScene.ts:632`), which
+  (`PlayScene.ts:747`); END THE DAY there (`panel.ts:650`) calls `endDay()` (`PlayScene.ts:761`), which
   saves the farm, raises the day counter and calls `endGame({ banked: true, title: DAY DONE / GÜN BİTTİ })`
-  (`PlayScene.ts:646`). KEEP FARMING or Esc closes the summary and play goes on. The result screen's first button reads NEW DAY / YENİ GÜN (`PlayScene.ts:645`) and starts the next day on the same farm.
+  (`PlayScene.ts:775`). KEEP FARMING or Esc closes the summary and play goes on. The result screen's first button reads NEW DAY / YENİ GÜN (`PlayScene.ts:774`) and starts the next day on the same farm.
 - **Loss:** none. Nothing on the farm fails: orders expire without a penalty and wheat seed is free, so the
   farm can always earn again.
 - **Other:** quitting from the pause menu leaves without a result; the farm is still saved on shutdown
-  (`PlayScene.ts:227`). The result screen may offer one rewarded ad (`ads.double`) that adds the coins
-  the day earned again to the saved farm, to spend; the score is not changed (`PlayScene.ts:48`).
+  (`PlayScene.ts:257`). The result screen may offer one rewarded ad (`ads.double`) that adds the coins
+  the day earned again to the saved farm, to spend; the score is not changed (`PlayScene.ts:59`).
 
 ## Progression and difficulty
 
@@ -142,6 +145,13 @@ The player chooses. A first session (wheat, eggs and milk to the feed mill and t
 3D through `@core/three`: Quaternius farm buildings, animated animals and nature pack; Kenney nature,
 hexagon (the country around the map), food and car kits and the player's mini character; the hen is
 mess110's CC0 chicken. Modern style with a barn-board menu theme, plank panels and frosted HUD chips.
+The play camera follows the farmer from behind and above, looking north at first; the player turns it
+all the way round and draws it from 0.6 to 1.5 times its distance, the stick and the keys walk the way
+they point on the screen, and the turn and distance are kept between sessions (`PlayScene.ts:442-545`).
+The map view always looks north. Where a building or a tree hides the farmer, their blue silhouette
+shows through (`kit.ts:517-537`); the clouds over the parcels for sale keep low on the side away from
+the camera (`world.ts:758-762`), and the far country is built round every side a turned camera can see
+(`world.ts:476-479`).
 Juhani Junkala's CC0 sound effects and the core's music.
 
 ## Open questions and issues

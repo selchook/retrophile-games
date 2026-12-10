@@ -140,7 +140,7 @@ SOLID_CIRCLES.push(
   { x: SILO.x, z: SILO.z, r: 2.0 },
   { x: COOP.x, z: COOP.z, r: 1.6 },
   { x: WELL.x, z: WELL.z, r: 0.85 },
-  { x: POND.x, z: POND.z, r: POND.r - 0.5 },
+  { x: POND.x, z: POND.z, r: POND.r + 0.3 }, // the water and its rim of stones
   { x: TRACTOR.x, z: TRACTOR.z, r: 1.4 },
   { x: WATER_TOWER.x, z: WATER_TOWER.z, r: 1.1 },
 );

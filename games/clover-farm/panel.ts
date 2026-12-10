@@ -11,12 +11,12 @@ import {
   t, labelAt, fitWidth, GlyphText, FmtLine, KitButton, skinImage, themeCard, pushModal, burst,
 } from '@core';
 import {
-  ANIMALS, BUILDINGS, DECOR, UPGRADES, VALUE, CROPS, ANIMAL_KINDS, BUILDING_KINDS, DECOR_KINDS, UPGRADE_IDS, START, ITEM_IDS,
+  ANIMALS, BUILDINGS, DECOR, DUCK, UPGRADES, VALUE, CROPS, ANIMAL_KINDS, BUILDING_KINDS, DECOR_KINDS, UPGRADE_IDS, START, ITEM_IDS,
   bSpeed, bQueue, bUpgradeCost, charmBonus, type ItemId, type BuildingKind, type AnimalKind, type DecorKind, type UpgradeId, type Recipe,
 } from './defs';
 import { PARCELS, PLOTS, TREE_SLOTS, LOTS, DECOR_SLOTS, PENS } from './layout';
 import type { Sim, Why, Order } from './sim';
-import { itemThumb, animalThumb, buildingThumb, decorThumb, upgradeThumb, LAND_THUMB, ICON } from './thumbs';
+import { itemThumb, animalThumb, buildingThumb, decorThumb, DUCK_THUMB, upgradeThumb, LAND_THUMB, ICON } from './thumbs';
 import * as SCR from './screens';
 import { PANEL, TILE, SUMMARY, CONFIRM, BARN, MEADOW, WOOD, SUN } from './theme';
 import { UI_DEPTH } from './ui';
@@ -314,7 +314,7 @@ export const SHOP_TABS = ['tabAnimals', 'tabBuildings', 'tabDecor', 'tabLand', '
 /** The farm shop: animals, buildings, decor, land and the farm's upgrades. */
 export function shopPanel(h: PanelHost, tab = 0): Panel {
   const sim = h.sim;
-  const sig = () => `${sim.coins}|${sim.level}|${sim.s.animals.length}|${sim.s.buildings.map((b) => b?.kind ?? '').join()}|${sim.s.decor.join()}|${sim.s.owned.join()}|${Object.values(sim.s.up).join()}`;
+  const sig = () => `${sim.coins}|${sim.level}|${sim.s.animals.length}|${sim.s.buildings.map((b) => b?.kind ?? '').join()}|${sim.s.decor.join()}|${sim.s.ducks}|${sim.s.owned.join()}|${Object.values(sim.s.up).join()}`;
   return new Panel(h.scene, {
     w: PANEL.w, h: PANEL.h, title: t('shopTitle'), tabs: SHOP_TABS.map((k) => t(k)), tab, sig, onClose: () => h.closed(),
     draw: (p) => {
@@ -360,6 +360,16 @@ export function shopPanel(h: PanelHost, tab = 0): Panel {
           },
         });
       });
+      // the last decor tile: ducks for the home pond
+      if (p.tab === 2) {
+        const why = sim.duckWhy(), { x, y } = at(DECOR_KINDS.length);
+        p.tile(x, y, {
+          thumb: DUCK_THUMB, name: t('d_duck'), noteKey: ['charmN', { n: DUCK.charm }], count: sim.s.ducks,
+          price: why === 'max' ? null : DUCK.price, tag: why === 'max' ? t('maxed') : undefined, lock: why === 'level' ? DUCK.level : undefined,
+          state: why === 'max' ? 'done' : why2state(why),
+          act: () => { if (sim.buyDuck()) done(x, y); else refuse(sim.duckWhy(), x, y); },
+        });
+      }
       if (p.tab === 3) PARCELS.forEach((q, i) => {
         const why = sim.parcelWhy(i), { x, y } = at(i);
         p.tile(x, y, {

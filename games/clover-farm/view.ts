@@ -7,11 +7,17 @@
 import { THREE } from '@core/three';
 import { CROPS, type CropId, type TreeId, type BuildingKind } from './defs';
 import { Rig, Farmer, CROP_MODELS, CROP_SCALE, partGeometry, flat, bladesPivot, StaticBatch, type AnimalClip } from './kit';
-import { buildingGeometry, buildingScale, hasSails, decorGeometry, saleSignGeometry, lotPegsGeometry, treeSpotGeometry, decorSpotGeometry, TREE_MODEL, TREE_SCALE, FRUIT_COLOR, fruitSpots } from './props';
+import { buildingGeometry, buildingScale, hasSails, decorGeometry, duckGeometry, saleSignGeometry, lotPegsGeometry, treeSpotGeometry, decorSpotGeometry, TREE_MODEL, TREE_SCALE, FRUIT_COLOR, fruitSpots } from './props';
 import { Fx, Instances } from './fx3d';
-import { DONKEY, PLOTS, TREE_SLOTS, LOTS, DECOR_SLOTS, LAND_GATES, LOT_HALF, MARKET, MAP } from './layout';
+import { DONKEY, PLOTS, TREE_SLOTS, LOTS, DECOR_SLOTS, LAND_GATES, LOT_HALF, MARKET, MAP, POND } from './layout';
 import { BUILDINGS } from './defs';
 import type { Sim, Target } from './sim';
+
+interface Duck { mesh: THREE.Mesh; i: number; a: number; pop: number; dip: number; dipT: number; wakeT: number }
+/** The ducks' lanes on the pond (radius, angular speed): never two in one, alternately round each way. */
+/** Drawn larger than life, like the farm's other animals, so they read from the camera. */
+const DUCK_SCALE = 1.6;
+const DUCK_LANES = [{ r: 1.05, w: 0.22 }, { r: 2.35, w: -0.14 }, { r: 1.7, w: -0.18 }, { r: 2.75, w: 0.12 }];
 
 const _m = new THREE.Matrix4();
 const _q = new THREE.Quaternion();
@@ -49,6 +55,7 @@ export class FarmView {
   private signs: Instances;
   private buildings = new Map<number, BuildingView>();
   private decor = new Map<number, { mesh: THREE.Mesh; pop: number }>();
+  private ducks: Duck[] = [];
   private animals = new Map<number, { rig: Rig; x: number; z: number }>();
   private visitors = new Map<number, Rig>();
   private pool: Record<'fox' | 'deer', Rig[]> = { fox: [], deer: [] };
@@ -99,6 +106,35 @@ export class FarmView {
     if (cm) cm.castShadow = true;
     this.cart.visible = false;
     parent.add(this.cart);
+  }
+
+  /**
+   * A duck's paddle round the pond: its own lane (radius and direction), a slow sway across it, a
+   * bob on the water, now and then a dip of its head under, and a faint wake behind it.
+   */
+  private swim(d: Duck, dt: number): void {
+    const lane = DUCK_LANES[d.i % DUCK_LANES.length], t = this.time;
+    d.dipT -= dt;
+    if (d.dipT <= 0 && d.dip <= 0) { d.dip = 1.6; d.dipT = 7 + Math.random() * 9; }
+    const dipping = d.dip > 0;
+    if (dipping) d.dip = Math.max(0, d.dip - dt);
+    d.a += lane.w * (dipping ? 0.15 : 1) * dt;
+    const rad = lane.r + Math.sin(t * 0.31 + d.i * 2.4) * 0.16;
+    const x = POND.x + Math.cos(d.a) * rad, z = POND.z + Math.sin(d.a) * rad;
+    // heading: along the lane (its tangent), whichever way the duck goes round
+    const vx = -Math.sin(d.a) * Math.sign(lane.w), vz = Math.cos(d.a) * Math.sign(lane.w);
+    const m = d.mesh;
+    m.position.set(x, 0.05 + Math.sin(t * 2.2 + d.i) * 0.02, z);
+    m.rotation.y = Math.atan2(vx, vz);
+    m.rotation.x = dipping ? Math.sin((1 - d.dip / 1.6) * Math.PI) * 0.95 : 0;
+    m.rotation.z = Math.sin(t * 1.7 + d.i) * 0.05;
+    if (d.pop < 1) {
+      d.pop = Math.min(1, d.pop + dt * 2.2);
+      const k = d.pop, el = 1 + Math.sin(k * Math.PI * 2.5) * (1 - k) * 0.35;
+      m.scale.setScalar(Math.min(1, k * 1.5) * el * DUCK_SCALE);
+    }
+    d.wakeT -= dt;
+    if (d.wakeT <= 0) { d.wakeT = dipping ? 0.5 : 1.3; this.fx.ring(x - vx * 0.4, 0.06, z - vz * 0.4, 0xe6f6ff, dipping ? 0.7 : 0.55, 1.1); }
   }
 
   update(dt: number, sim: Sim, target: Target | null): void {
@@ -210,6 +246,17 @@ export class FarmView {
         v.mesh.scale.set(el, Math.min(1, k * 1.5) * el, el);
       }
     });
+
+    // --- the pond's ducks (added as they are bought)
+    while (this.ducks.length < s.ducks) {
+      const i = this.ducks.length;
+      const mesh = new THREE.Mesh(duckGeometry(i % 2 === 1), flat());
+      mesh.castShadow = true;
+      mesh.rotation.order = 'YXZ';
+      this.parent.add(mesh);
+      this.ducks.push({ mesh, i, a: i * 2.1, pop: 0, dip: 0, dipT: 4 + i * 3, wakeT: i * 0.4 });
+    }
+    for (const dk of this.ducks) this.swim(dk, dt);
 
     // --- animals and hens (added as they arrive; never removed)
     for (const a of s.animals) {

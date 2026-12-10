@@ -495,6 +495,9 @@ const FARMER_ONCE = new Set<FarmerClip>(['interact-right', 'pick-up', 'emote-yes
 export const FARMER_SCALE = 1.75 / 0.671;
 
 /** The farmer: the player's own platform character. */
+/** The footstep sounds (step0 … step4): one per footfall, never the same twice running. */
+export const STEP_SOUNDS = 5;
+
 export class Farmer {
   readonly root = new THREE.Group();
   private mixer: THREE.AnimationMixer;
@@ -502,9 +505,10 @@ export class Farmer {
   private current: THREE.AnimationAction | null = null;
   clip: FarmerClip | '' = '';
   private onceT = 0;
-  private stepT = 0;
-  /** Called on each footfall while walking. */
-  onStep: (() => void) | null = null;
+  /** How far through the walk or run cycle the feet are, 0 … 1 (-1: standing). */
+  private stride = -1;
+  /** Called on each footfall while walking or running (`run`: running), in time with the feet. */
+  onStep: ((run: boolean) => void) | null = null;
 
   constructor(parent: THREE.Object3D, key = playerCharacter3d()) {
     const obj = model(key, { shadows: true });
@@ -553,9 +557,21 @@ export class Farmer {
     if (speed > 0.2) {
       if (speed > 3.4) this.play('sprint', 0.12, speed / 5.2);
       else this.play('walk', 0.15, Math.max(0.6, speed / 1.9));
-      this.stepT -= dt * speed;
-      if (this.stepT <= 0) { this.stepT = 1.05; this.onStep?.(); }
-    } else if (this.onceT <= 0) this.play('idle', 0.2);
+    } else {
+      this.stride = -1;
+      if (this.onceT <= 0) this.play('idle', 0.2);
+    }
+    // a footfall where the clip has a foot down: the body is lowest at the start and the middle of
+    // both the walk and the run cycle (a step every so many metres went out of time with the feet).
+    // Counted on the cycle's own clock, so a slow frame that skips past a footfall still has it.
+    const c = this.current;
+    if (speed > 0.2 && (this.clip === 'walk' || this.clip === 'sprint') && c) {
+      const len = c.getClip().duration;
+      if (this.stride < 0) this.stride = c.time / len;
+      const next = this.stride + (dt * c.timeScale) / len;
+      if (Math.floor(next * 2) > Math.floor(this.stride * 2)) this.onStep?.(this.clip === 'sprint');
+      this.stride = next % 1;
+    }
     this.mixer.update(dt);
   }
 }

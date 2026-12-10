@@ -36,11 +36,11 @@ spend the coins on animals, buildings, decor, upgrades and land → level up and
 
 - **Keyboard:** WASD / arrows walk; Space or E uses (held beside an animal to milk, shear or collect);
   Q or X changes the seed, 1–7 pick one; F or J sends the dog; B, K or Tab opens the shop; M the map; H
-  ends the day; Esc pauses (`PlayScene.ts:316-335`). In a panel the arrows move a focus ring, Enter /
+  ends the day; Esc pauses (`PlayScene.ts:325-344`). In a panel the arrows move a focus ring, Enter /
   Space press, Q / E / Tab change the tab and Esc closes (`panel.ts`).
 - **Touch:** the left half is a stick; the hand button (A) uses, the arrows button (B) swaps the seed, the
-  dog button sends the dog (`PlayScene.ts:286-297`); the round house, map and shop buttons under the pause
-  button and a tap on the seed chip (`PlayScene.ts:218-238`). On the map, a tap on land for sale opens it.
+  dog button sends the dog (`PlayScene.ts:295-306`); the round house, map and shop buttons under the pause
+  button and a tap on the seed chip (`PlayScene.ts:227-247`). On the map, a tap on land for sale opens it.
 - **Gamepad:** the house mapping (A uses, B swaps the seed, X sends the dog, Y opens the shop, Back the
   map, LB the seed, RB uses) plus LT ends the day (`main.ts`, `gamepad: { lt: 'KeyH' }`).
 
@@ -57,7 +57,7 @@ All rules live in the simulation (`sim.ts`), the numbers in `defs.ts`.
 - **Animals** (`ANIMALS`): hens in the hen house (eggs, 4 places, +2 per upgrade), and cow (milk), sheep,
   alpaca and llama (wool), donkey, horse and bull (fertiliser) in five pens. Every product eats one unit
   of its pen's or the hen house's feeder: feed fills 3 units, wheat 1 (`FEED_UNITS`). A new farm has two
-  hens and a cow (`sim.ts:186`).
+  hens and a cow (`sim.ts:188`).
 - **Buildings** (`BUILDINGS`, on 14 lots): feed mill (feed from corn or wheat), mill (flour), bakery
   (bread, pumpkin pie, cake), dairy (butter, cheese), weaving shed (yarn, sweater), fruit press (juice,
   jam). Each has a queue of 2 + level jobs (at most 8) and works 20 % faster per level (`bSpeed`,
@@ -65,32 +65,35 @@ All rules live in the simulation (`sim.ts`), the numbers in `defs.ts`.
 - **Barn:** every good is stored in the barn (40 places, +30 per upgrade). A full barn stops harvests and
   collections.
 - **Orders:** 3 to 6 orders by level (`orderSlots`), each 4–7 minutes; an expired order is replaced with
-  no penalty (`sim.ts:975-990`). From level 6 a delivery truck brings a special order every 5–8 minutes
+  no penalty (`sim.ts:996-1011`). From level 6 a delivery truck brings a special order every 5–8 minutes
   (three or four lines, 1.6× the coins, 2.5× the XP, 10 minutes). Rewards are the goods' value × 1.6,
   plus the charm bonus. Surplus goods sell at the stall for half their value.
 - **Decor** (11 kinds, `DECOR`): charm points; each adds 1 % to every order's coins, at most 50 %
   (`charmBonus`).
+- **Ducks** (`DUCK`, from level 3): bought one at a time, up to 4, in the shop's decor tab or by
+  walking up to the home pond (`sim.ts:380-394`); each swims its own lane on the pond and adds 1
+  charm. Saves from before the ducks start with none (`save.ts:74`).
 - **Land:** twelve parcels around the home farm (meadow, stream, flowers, orchard, lake, forest, hill,
   birches, rocks, pines, autumn, riverside; `layout.ts`). Only a parcel next to owned land can be bought;
   each costs 300 × 1.75^(parcels owned) (`parcelPrice`). Bought land rolls its clouds away and adds plots,
   tree spots, lots, pens or decor spots.
 - **Visitors:** from level 3 foxes nibble crops, from level 5 deer raid the pen feeders
-  (`sim.ts:861-875`). Walking up to them or sending the dog shoos them for a small coin and XP bonus.
+  (`sim.ts:882-896`). Walking up to them or sending the dog shoos them for a small coin and XP bonus.
 - **Upgrades** (`UPGRADES`): plots, barn, hen house and boots (walking speed).
 - **Saving and offline time** (`save.ts`): the farm is saved every 20 s, on pause, when the page hides
   and when the day ends. On return the farm catches up for the time away, at most 2 hours (`OFFLINE_CAP`,
-  `sim.ts:742`).
+  `sim.ts:763`).
 
 ## How a round ends
 
 - **Banked (the only ending):** the player ends the day. The house button, H or LT opens the day's summary
-  (`PlayScene.ts:558`); END THE DAY there (`panel.ts:634`) calls `endDay()` (`PlayScene.ts:571`), which
+  (`PlayScene.ts:580`); END THE DAY there (`panel.ts:645`) calls `endDay()` (`PlayScene.ts:593`), which
   saves the farm, raises the day counter and calls `endGame({ banked: true, title: DAY DONE / GÜN BİTTİ })`
-  (`PlayScene.ts:585`). KEEP FARMING or Esc closes the summary and play goes on. The result screen's first button reads NEW DAY / YENİ GÜN (`PlayScene.ts:584`) and starts the next day on the same farm.
+  (`PlayScene.ts:607`). KEEP FARMING or Esc closes the summary and play goes on. The result screen's first button reads NEW DAY / YENİ GÜN (`PlayScene.ts:606`) and starts the next day on the same farm.
 - **Loss:** none. Nothing on the farm fails: orders expire without a penalty and wheat seed is free, so the
   farm can always earn again.
 - **Other:** quitting from the pause menu leaves without a result; the farm is still saved on shutdown
-  (`PlayScene.ts:196`). The result screen may offer one rewarded ad (`ads.double`) that adds the coins
+  (`PlayScene.ts:205`). The result screen may offer one rewarded ad (`ads.double`) that adds the coins
   the day earned again to the saved farm, to spend; the score is not changed (`PlayScene.ts:46`).
 
 ## Progression and difficulty
@@ -103,7 +106,7 @@ farm; the menu's New farm button (with a confirmation) starts again.
 
 ## Scoring and records
 
-The score is the Farm Value (`sim.ts:196`): every coin ever earned (orders, stall sales, shooed visitors)
+The score is the Farm Value (`sim.ts:198`): every coin ever earned (orders, stall sales, shooed visitors)
 plus every coin spent on assets (land, animals, buildings, decor, upgrades). Spending moves coins from one
 part to the other, so the value never drops. Higher is better; it is sent with GHA_END when the day ends.
 
@@ -114,7 +117,7 @@ Solo only; one endless farm.
 ## Content
 
 7 crops, 2 fruit trees, 8 animal kinds, 6 buildings with 12 recipes, 15 goods besides crops and fruit,
-11 decorations, 4 upgrades and 12 parcels (each with its own scenery), all in `defs.ts` and `layout.ts`.
+11 decorations, up to 4 ducks on the pond, 4 upgrades and 12 parcels (each with its own scenery), all in `defs.ts` and `layout.ts`.
 
 ## Session length
 
@@ -131,4 +134,4 @@ Juhani Junkala's CC0 sound effects and the core's music.
 ## Open questions and issues
 
 - The shop's land tab and the map both sell land; only parcels next to owned land are for sale, so a
-  player saving for a far parcel must buy the ones between (`sim.ts:402-405`).
+  player saving for a far parcel must buy the ones between (`sim.ts:420-423`).

@@ -3,7 +3,7 @@
 // missing fields is repaired field by field, so a bad value never stops the game.
 import { storage } from '@core';
 import { newFarm, type FarmState, type PlotS, type TreeS, type AnimalS, type BuildingS, type Order } from './sim';
-import { CROP_IDS, TREE_IDS, ANIMAL_KINDS, BUILDING_KINDS, DECOR_KINDS, ITEM_IDS, BUILDINGS, OFFLINE_CAP, type ItemId } from './defs';
+import { CROP_IDS, TREE_IDS, ANIMAL_KINDS, BUILDING_KINDS, DECOR_KINDS, ITEM_IDS, BUILDINGS, DUCK, OFFLINE_CAP, type ItemId } from './defs';
 import { PLOTS, TREE_SLOTS, LOTS, DECOR_SLOTS, PENS, PARCELS } from './layout';
 
 export const SAVE_KEY = 'clover-farm:farm';
@@ -70,6 +70,8 @@ export function repair(raw: unknown): FarmState | null {
     };
   });
   f.decor = DECOR_SLOTS.map((_, i) => oneOf(arr(r.decor)[i], DECOR_KINDS));
+  // saves from before the pond's ducks have none
+  f.ducks = Math.floor(num(r.ducks, 0, 0, DUCK.max));
   const st = obj(r.store);
   for (const it of ITEM_IDS) { const n = Math.floor(num(st[it], 0, 0, 99999)); if (n > 0) f.store[it as ItemId] = n; }
   f.orders = arr(r.orders).flatMap((v): Order[] => {

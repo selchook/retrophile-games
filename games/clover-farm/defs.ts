@@ -170,6 +170,9 @@ export const DECOR: Record<DecorKind, DecorDef> = {
   statue: { price: 650, charm: 7, level: 10 },
 };
 
+/** Ducks for the home pond, bought one at a time in the shop's decor tab; each adds charm. */
+export const DUCK = { price: 100, charm: 1, level: 3, max: 4 };
+
 /** Order rewards grow with the farm's charm: +1% a point, at most +50%. */
 export const charmBonus = (charm: number): number => Math.min(0.5, charm * 0.01);
 
@@ -221,6 +224,7 @@ export function unlocksAt(lv: number): { kind: 'crop' | 'tree' | 'animal' | 'bui
   for (const b of BUILDING_KINDS) if (BUILDINGS[b].level === lv) out.push({ kind: 'building', id: b });
   for (const b of BUILDING_KINDS) for (const r of BUILDINGS[b].recipes) if (r.level === lv && r.level !== BUILDINGS[b].level) out.push({ kind: 'recipe', id: r.out });
   for (const d of DECOR_KINDS) if (DECOR[d].level === lv) out.push({ kind: 'decor', id: d });
+  if (DUCK.level === lv) out.push({ kind: 'decor', id: 'duck' });
   return out;
 }
 

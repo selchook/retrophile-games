@@ -12,7 +12,7 @@ export const STRINGS = {
     b_feedmill: 'Yem Değirmeni', b_mill: 'Un Değirmeni', b_bakery: 'Fırın', b_dairy: 'Mandıra', b_loom: 'Dokuma Atölyesi', b_press: 'Meyve Sıkma Evi',
     // decor
     d_flowerBed: 'Çiçek tarhı', d_flowerPots: 'Saksılar', d_bench: 'Bank', d_hayBales: 'Saman balyaları', d_logPile: 'Odun yığını', d_lantern: 'Fener',
-    d_scarecrow: 'Korkuluk', d_birdhouse: 'Kuş evi', d_pumpkinPile: 'Balkabağı yığını', d_fountain: 'Süs çeşmesi', d_statue: 'Yonca heykeli',
+    d_scarecrow: 'Korkuluk', d_birdhouse: 'Kuş evi', d_pumpkinPile: 'Balkabağı yığını', d_fountain: 'Süs çeşmesi', d_statue: 'Yonca heykeli', d_duck: 'Ördek',
     // upgrades
     u_plots: 'Tarlayı genişlet', u_barn: 'Ambarı büyüt', u_coop: 'Kümesi büyüt', u_boots: 'Hızlı çizmeler',
     // land
@@ -48,6 +48,7 @@ export const STRINGS = {
     p_market: 'Pazar tezgâhı',
     p_build: 'Bina kur',
     p_decorate: 'Süs koy',
+    p_ducks: 'Göle ördek al',
     p_buyLand: 'Satılık: {name}',
     // callouts and banners
     welcomeNew: 'Yeni çiftliğine hoş geldin!',
@@ -179,7 +180,7 @@ export const STRINGS = {
     a_chicken: 'Hen', a_cow: 'Cow', a_sheep: 'Sheep', a_alpaca: 'Alpaca', a_llama: 'Llama', a_donkey: 'Donkey', a_horse: 'Horse', a_bull: 'Bull',
     b_feedmill: 'Feed Mill', b_mill: 'Flour Mill', b_bakery: 'Bakery', b_dairy: 'Dairy', b_loom: 'Weaving Shed', b_press: 'Fruit Press',
     d_flowerBed: 'Flower bed', d_flowerPots: 'Flower pots', d_bench: 'Bench', d_hayBales: 'Hay bales', d_logPile: 'Log pile', d_lantern: 'Lantern',
-    d_scarecrow: 'Scarecrow', d_birdhouse: 'Birdhouse', d_pumpkinPile: 'Pumpkin pile', d_fountain: 'Fountain', d_statue: 'Clover statue',
+    d_scarecrow: 'Scarecrow', d_birdhouse: 'Birdhouse', d_pumpkinPile: 'Pumpkin pile', d_fountain: 'Fountain', d_statue: 'Clover statue', d_duck: 'Duck',
     u_plots: 'Bigger field', u_barn: 'Bigger barn', u_coop: 'Bigger hen house', u_boots: 'Swift boots',
     land_meadow: 'Meadow', land_stream: 'Stream', land_flowers: 'Flower garden', land_orchard: 'Orchard', land_lake: 'Lakeside', land_forest: 'Forest',
     land_hill: 'Hill', land_birches: 'Birch grove', land_rocks: 'Rocky field', land_pines: 'Pine grove', land_autumn: 'Autumn grove', land_riverside: 'Riverside',
@@ -212,6 +213,7 @@ export const STRINGS = {
     p_market: 'Market stall',
     p_build: 'Build',
     p_decorate: 'Decorate',
+    p_ducks: 'Ducks for the pond',
     p_buyLand: 'For sale: {name}',
     welcomeNew: 'Welcome to your new farm!',
     welcomeBack: 'Day {n} begins',

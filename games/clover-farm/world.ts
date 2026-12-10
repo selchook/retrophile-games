@@ -42,7 +42,20 @@ export const THEME_GRASS: Record<ParcelTheme | 'home', string> = {
 const PPM = 12.8;
 const STALL = { x: MARKET.x, z: MARKET.z + 1.4 };
 
+/**
+ * The painted ground is the same every time: painted once a session (the menu's farm) and only
+ * uploaded again for the next world (painting it took a slow runner most of a second).
+ */
+let groundCanvas: HTMLCanvasElement | null = null;
+
 function groundTexture(): THREE.CanvasTexture {
+  const tex = new THREE.CanvasTexture((groundCanvas ??= paintGround()));
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}
+
+function paintGround(): HTMLCanvasElement {
   const S = Math.round(MAP * 2 * PPM);
   const c = document.createElement('canvas');
   c.width = c.height = S;
@@ -68,28 +81,69 @@ function groundTexture(): THREE.CanvasTexture {
     g.fillStyle = 'rgba(176,220,104,0.22)';
     for (let x = pen.rect.x0; x < pen.rect.x1; x += 2) if (Math.round(x) % 4 === 0) g.fillRect(X(x), Z(pen.rect.z0), 2 * PPM, (pen.rect.z1 - pen.rect.z0) * PPM);
   }
-  // paths of packed earth
-  const path = (pts: P2[], width: number) => {
-    g.lineCap = 'round';
-    g.lineJoin = 'round';
-    for (const [col, k] of [['#a98656', 1], ['#c2a06a', 0.7]] as [string, number][]) {
-      g.strokeStyle = col;
-      g.lineWidth = width * PPM * k;
-      g.beginPath();
-      pts.forEach((p, i) => (i ? g.lineTo(X(p.x), Z(p.z)) : g.moveTo(X(p.x), Z(p.z))));
-      g.stroke();
-    }
-  };
-  path([{ x: 0, z: -7.6 }, { x: 0, z: 2 }, { x: -1.2, z: 9.4 }], 2.8);
-  path([{ x: 0, z: 1.5 }, { x: 4, z: 2.1 }, { x: 7.6, z: 2.1 }], 2.2);
-  path([{ x: 0, z: -1 }, { x: -4.6, z: -1.4 }, { x: -8.4, z: -0.8 }], 2.2);
-  path([{ x: 3, z: -6 }, { x: 7, z: -8.4 }, { x: 11.6, z: -11.8 }], 1.8);
+  // paths of packed earth: every path's rim first, then every path's tread, then the tread's grit,
+  // so where paths meet or cross they run into one another (a path drawn whole over another left
+  // its rim as a dark line across the other's tread)
+  const paths: [P2[], number][] = [
+    [[{ x: 0, z: -7.6 }, { x: 0, z: 2 }, { x: -1.2, z: 9.4 }], 2.8],
+    [[{ x: 0, z: 1.5 }, { x: 4, z: 2.1 }, { x: 7.6, z: 2.1 }], 2.2],
+    [[{ x: 0, z: -1 }, { x: -4.6, z: -1.4 }, { x: -8.4, z: -0.8 }], 2.2],
+    [[{ x: 3, z: -6 }, { x: 7, z: -8.4 }, { x: 11.6, z: -11.8 }], 1.8],
+  ];
   // out to every neighbouring parcel's edge
   for (const gt of LAND_GATES) {
     if (gt.from !== -1) continue;
     const inX = gt.along === 'z' ? gt.x - Math.sign(gt.x) * 6 : gt.x, inZ = gt.along === 'x' ? gt.z - Math.sign(gt.z) * 6 : gt.z;
-    path([{ x: inX * 0.4, z: inZ * 0.4 }, { x: inX, z: inZ }, { x: gt.x, z: gt.z }], 1.8);
+    paths.push([[{ x: inX * 0.4, z: inZ * 0.4 }, { x: inX, z: inZ }, { x: gt.x, z: gt.z }], 1.8]);
   }
+  // where a path leaves another, a rounded fillet instead of a sharp corner
+  const segDist = (p: P2, a: P2, b: P2) => {
+    const dx = b.x - a.x, dz = b.z - a.z, l2 = dx * dx + dz * dz;
+    const t = l2 ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.z - a.z) * dz) / l2)) : 0;
+    return Math.hypot(p.x - a.x - dx * t, p.z - a.z - dz * t);
+  };
+  const forks: [P2, number][] = [];
+  paths.forEach(([pts, width], i) => paths.forEach(([other, ow], j) => {
+    if (i === j) return;
+    for (let k = 1; k < other.length; k++) if (segDist(pts[0], other[k - 1], other[k]) < ow * 0.5) { forks.push([pts[0], Math.min(width, ow)]); return; }
+  }));
+  const strokePaths = (ctx: CanvasRenderingContext2D, col: string, k: number, blur = 0) => {
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = ctx.fillStyle = col;
+    if (blur) { ctx.shadowColor = col; ctx.shadowBlur = blur; }
+    for (const [pts, width] of paths) {
+      ctx.lineWidth = width * PPM * k;
+      ctx.beginPath();
+      pts.forEach((p, i) => (i ? ctx.lineTo(X(p.x), Z(p.z)) : ctx.moveTo(X(p.x), Z(p.z))));
+      ctx.stroke();
+    }
+    for (const [p, width] of forks) { ctx.beginPath(); ctx.arc(X(p.x), Z(p.z), (width * k * 0.5 + 0.7) * PPM, 0, Math.PI * 2); ctx.fill(); }
+    ctx.restore();
+  };
+  strokePaths(g, 'rgba(120,92,52,0.35)', 1.18, 10);
+  strokePaths(g, '#a98656', 1);
+  // the tread on a layer of its own, so its grit and wheel ruts stay inside it
+  const tread = document.createElement('canvas');
+  tread.width = tread.height = S;
+  const tg = tread.getContext('2d')!;
+  strokePaths(tg, '#c2a06a', 0.74);
+  tg.globalCompositeOperation = 'source-atop';
+  for (let i = 0; i < 260; i++) {
+    const x = r() * S, y = r() * S, rr = 18 + r() * 60;
+    const gr = tg.createRadialGradient(x, y, 0, x, y, rr);
+    gr.addColorStop(0, r() < 0.5 ? 'rgba(222,196,140,0.35)' : 'rgba(150,112,64,0.25)');
+    gr.addColorStop(1, 'rgba(0,0,0,0)');
+    tg.fillStyle = gr;
+    tg.fillRect(x - rr, y - rr, rr * 2, rr * 2);
+  }
+  for (let i = 0; i < 30000; i++) {
+    tg.fillStyle = r() < 0.6 ? 'rgba(120,88,48,0.28)' : 'rgba(236,214,166,0.3)';
+    const d = 1 + r() * 1.2;
+    tg.fillRect(r() * S, r() * S, d, d);
+  }
+  g.drawImage(tread, 0, 0);
   // fields: tilled dirt with furrows, round every block of plots
   const bed = (b: Rect) => {
     g.fillStyle = '#7a5434';
@@ -135,10 +189,7 @@ function groundTexture(): THREE.CanvasTexture {
   }
   // speckles
   for (let i = 0; i < 26000; i++) { g.fillStyle = r() < 0.5 ? 'rgba(255,255,200,0.07)' : 'rgba(0,40,0,0.08)'; g.fillRect(r() * S, r() * S, 2, 2); }
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
-  return tex;
+  return c;
 }
 
 /** A canvas texture for the stall's awning (red and white stripes). */
@@ -398,10 +449,16 @@ export function buildFarm(parent: THREE.Object3D, marketLabel: string): FarmWorl
     SCENERY_SOLIDS.push({ x, z, r: 0.55 });
   }
   for (const [x, z] of [[-4.6, -8.8], [4.4, -8.4], [-6.6, 6.8], [3.6, 7.0], [-19, 3.2], [-17.6, 15.6], [9.8, 18.6]]) st.add(r() < 0.5 ? 'nt:Bush_1' : 'nt:BushBerries_1', x, 0, z, r() * 6, 0.9 + r() * 0.3);
-  // the pond's ring of rocks and reeds
-  for (let k = 0; k < 16; k++) {
-    const a = (k / 16) * Math.PI * 2 + r() * 0.2, rr = POND.r + 0.15 + r() * 0.35;
-    st.add(['nt:Rock_1', 'nt:Rock_2', 'nt:Rock_3', 'nt:Rock_Moss_2', 'nt:Grass_2'][Math.floor(r() * 5)], POND.x + Math.cos(a) * rr, 0, POND.z + Math.sin(a) * rr, r() * 6, 0.7 + r() * 0.6);
+  // the pond's rim: a closed ring of flat stones, mossy here and there, reeds in a few clumps outside
+  const RIM = 34;
+  for (let k = 0; k < RIM; k++) {
+    const a = (k / RIM) * Math.PI * 2 + (r() - 0.5) * 0.05, rr = POND.r + 0.25 + r() * 0.08, s = 1.35 + r() * 0.3;
+    const name = ['nt:Rock_1', 'nt:Rock_2', 'nt:Rock_3', 'nt:Rock_1', 'nt:Rock_Moss_2'][Math.floor(r() * 5)];
+    st.add(name, POND.x + Math.cos(a) * rr, -0.06, POND.z + Math.sin(a) * rr, -a + (r() - 0.5) * 0.5, [s * 1.3, s * 0.5, s]);
+  }
+  for (const a0 of [0.5, 2.3, 4.1, 5.4]) for (let k = 0; k < 3; k++) {
+    const a = a0 + (r() - 0.5) * 0.35, rr = POND.r + 0.75 + r() * 0.35;
+    st.add(k ? 'nt:Grass_2' : 'nt:Plant_1', POND.x + Math.cos(a) * rr, 0, POND.z + Math.sin(a) * rr, r() * 6, 0.8 + r() * 0.4);
   }
   // tufts and flowers where nobody walks at home
   for (let k = 0; k < 120; k++) {

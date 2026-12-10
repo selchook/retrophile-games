@@ -362,6 +362,20 @@ export const ARCADE_GAMES: SeedGame[] = [
     portraitCards: true,
   }),
   arcadeGame({
+    slug: 'clover-farm',
+    title: { en: 'Clover Farm', tr: 'Yonca Çiftliği' },
+    description: {
+      en: "Run your own little farm! Plant wheat, carrots, corn and pumpkins, water them with your can and harvest them when they ripen. Milk the cows, shear the sheep and the alpaca, let the pigs dig up truffles, and keep the feeder and the water trough full so the animals stay happy. Fill the market stall's orders before their time runs out, chase off the foxes that sneak into the field and the deer at the feeder, or send your loyal dog. After every day, spend your coins on more plots, a sprinkler, a bigger basket and new animals. Finish the seven-day season and collect the stars; miss too many orders and the market loses trust.",
+      tr: 'Kendi küçük çiftliğini işlet! Tarlaya buğday, havuç, mısır ve balkabağı ek, kovanla sula ve olgunlaşınca hasat et. İnekleri sağ, koyunları ve alpakayı kırk, domuzlara trüf kazdır; yemliği samanla, suluğu suyla dolu tut ki hayvanlar mutlu olsun. Pazar tezgâhına gelen siparişleri süreleri bitmeden hazırla, tarlaya dadanan tilkileri ve yemliğe gelen geyikleri kovala ya da sadık köpeğini gönder. Her günün sonunda kazandığın altınlarla yeni parseller, fıskiye, büyük sepet ve yeni hayvanlar al. Yedi günlük sezonu bitir ve yıldızları topla; çok fazla sipariş kaçırırsan pazarın güveni biter.',
+    },
+    category: 'casual',
+    categories: ['casual', 'arcade'],
+    tags: ['clover', 'farm', 'retro'],
+    orientation: 'landscape',
+    input: ['touch', 'keyboard', 'mouse'],
+    addedAt: '2026-12-10',
+  }),
+  arcadeGame({
     slug: 'coaster-rush',
     title: { en: 'Coaster Rush', tr: 'Hız Treni' },
     description: {

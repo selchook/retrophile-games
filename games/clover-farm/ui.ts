@@ -52,7 +52,7 @@ export function banner(scene: Phaser.Scene, s: string, fill: string[], y = 200):
 
 // ------------------------------------------------------------------ the order cards
 
-export const CARD = { w: 270, h: 84, gap: 8, slot: 66 };
+export const CARD = { w: 300, h: 84, gap: 8, slot: 64 };
 
 /** One order: the produce asked for (a tick once it is all in), the reward and a timer bar. */
 class OrderCard {
@@ -149,6 +149,8 @@ export class OrderBoard {
       c.baseX = this.x;
       this.cards.set(o.id, c);
     }
+    // orders closed with the day (no penalty): their cards fade
+    for (const [id, c] of this.cards) if (!orders.some((o) => o.id === id)) { this.cards.delete(id); c.leave(true); }
     let i = 0;
     for (const c of this.cards.values()) {
       const ty = this.y0 + i * (CARD.h + CARD.gap);

@@ -33,8 +33,8 @@ export const CROP_MODELS: Record<CropId, string[]> = {
 };
 /** Each crop model's scale on the plot (Kenney units are small). */
 export const CROP_SCALE: Record<string, number> = {
-  crops_wheatstagea: 1.5, crops_wheatstageb: 1.5, 'nt:Wheat': 0.75, crops_leafsstagea: 1.55, crops_leafsstageb: 1.55,
-  crop_carrot: 1.4, crops_cornstagea: 1.45, crops_cornstageb: 1.45, crops_cornstagec: 1.45, crops_cornstaged: 1.35, crop_pumpkin: 1.55,
+  crops_wheatstagea: 2.3, crops_wheatstageb: 2.3, 'nt:Wheat': 1.1, crops_leafsstagea: 2.3, crops_leafsstageb: 2.3,
+  crop_carrot: 2.1, crops_cornstagea: 2.1, crops_cornstageb: 2.1, crops_cornstagec: 2.1, crops_cornstaged: 1.9, crop_pumpkin: 2.2,
 };
 const KENNEY_CROPS = [...new Set(Object.values(CROP_MODELS).flat().filter((m) => !m.startsWith('nt:')))];
 
@@ -116,6 +116,11 @@ function bakeGeometry(root: THREE.Object3D, keepNormals: boolean): THREE.BufferG
   return out;
 }
 
+/** A direct child by name, allowing the loader's uniqueness suffix ('blades_1'). */
+function kid(obj: THREE.Object3D, name: string): THREE.Object3D | undefined {
+  return obj.children.find((c) => c.name === name || c.name.replace(/_\d+$/, '') === name);
+}
+
 const geoCache = new Map<string, THREE.BufferGeometry>();
 
 /**
@@ -131,18 +136,28 @@ export function partGeometry(name: string): THREE.BufferGeometry {
     const [node, child] = name.slice(3).split('/');
     const obj = root.getObjectByName(node)!;
     if (!obj) throw new Error('[clover-farm] no model ' + name);
-    const sub = child ? obj.getObjectByName(child)! : obj;
+    // (the loader makes repeated node names unique: the second windmill's 'blades' is 'blades_1')
+    const sub = child ? kid(obj, child) : obj;
+    if (!sub) throw new Error('[clover-farm] no part ' + name);
     // in its own space: undo the parents' transforms
     obj.position.set(0, 0, 0);
     obj.rotation.set(0, 0, 0);
     if (child) sub.position.set(0, 0, 0);
-    if (!child) { const bl = obj.getObjectByName('blades'); if (bl) bl.removeFromParent(); }
+    if (!child) { const bl = kid(obj, 'blades'); if (bl) bl.removeFromParent(); }
     const holder = new THREE.Group();
     holder.add(sub);
     g = bakeGeometry(holder, false);
   } else {
     // Kenney crops: centred on their footprint, standing on y = 0
     g = bakeGeometry(model('cf-' + name, { shadows: false }), true);
+    // the kit's leaves are a cool teal: warmer, grassier greens next to the Quaternius farm
+    const col = g.attributes.color, c = new THREE.Color(), hsl = { h: 0, s: 0, l: 0 };
+    for (let i = 0; i < col.count; i++) {
+      c.setRGB(col.getX(i), col.getY(i), col.getZ(i)).getHSL(hsl);
+      if (hsl.h > 0.36 && hsl.h < 0.58 && hsl.s > 0.15) { c.setHSL(0.27, Math.min(1, hsl.s * 1.05), hsl.l * 0.95); col.setXYZ(i, c.r, c.g, c.b); }
+      // and a riper orange for the pumpkin and the carrot
+      else if (hsl.h > 0.02 && hsl.h < 0.13 && hsl.s > 0.3) { c.setHSL(0.065, Math.min(1, hsl.s * 1.5), hsl.l * 0.72); col.setXYZ(i, c.r, c.g, c.b); }
+    }
     g.computeBoundingBox();
     const b = g.boundingBox!;
     g.translate(-(b.min.x + b.max.x) / 2, -b.min.y, -(b.min.z + b.max.z) / 2);
@@ -155,7 +170,7 @@ export function partGeometry(name: string): THREE.BufferGeometry {
 /** The hub and turning axis of a windmill's sails (from the importer's node and extras). */
 export function bladesPivot(name: string): { pos: THREE.Vector3; axis: 'x' | 'y' | 'z' } {
   const root = model(BUILD, { shadows: false });
-  const bl = root.getObjectByName(name)!.getObjectByName('blades')!;
+  const bl = kid(root.getObjectByName(name)!, 'blades')!;
   return { pos: bl.position.clone(), axis: ((bl.userData as { axis?: 'x' | 'y' | 'z' }).axis ?? 'z') };
 }
 
@@ -204,6 +219,24 @@ export function colorBox(w: number, h: number, d: number, color: number, x: numb
 
 // ------------------------------------------------------------------ rigged figures
 
+/**
+ * The box a model really fills as drawn: skinned meshes measured through their bones (the FBX
+ * animals carry a scale of 100 in their armature that their raw geometry's box does not show).
+ */
+export function posedBox(obj: THREE.Object3D): THREE.Box3 {
+  const parent = obj.parent;
+  if (!parent) obj.updateMatrixWorld(true);
+  else obj.updateWorldMatrix(true, true);
+  const box = new THREE.Box3();
+  obj.traverse((o) => {
+    const m = o as THREE.SkinnedMesh;
+    if (!m.isMesh) return;
+    if (m.isSkinnedMesh) { m.skeleton.update(); m.computeBoundingBox(); box.union(m.boundingBox!.clone().applyMatrix4(m.matrixWorld)); }
+    else { m.geometry.computeBoundingBox(); box.union(m.geometry.boundingBox!.clone().applyMatrix4(m.matrixWorld)); }
+  });
+  return box;
+}
+
 export type AnimalClip = 'Idle' | 'Idle_HeadLow' | 'Eating' | 'Walk' | 'Gallop' | 'Jump';
 
 /**
@@ -231,10 +264,10 @@ export class Rig {
       m.material = flat();
       m.frustumCulled = false;
     });
-    const box = new THREE.Box3().setFromObject(obj);
+    const box = posedBox(obj);
     const h = box.max.y - box.min.y || 1;
     this.scale = def.h / h;
-    obj.scale.setScalar(this.scale);
+    obj.scale.multiplyScalar(this.scale);
     obj.position.y = -box.min.y * this.scale;
     this.body = new THREE.Group();
     this.body.add(obj);

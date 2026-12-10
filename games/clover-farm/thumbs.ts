@@ -4,13 +4,13 @@
 // are painted on canvas.
 import Phaser from 'phaser';
 import { THREE, model } from '@core/three';
-import { BEASTS, flat, matte, partGeometry, wateringCan } from './kit';
+import { BEASTS, flat, matte, partGeometry, wateringCan, posedBox } from './kit';
 import { ITEM_IDS, type ItemId, type UpgradeId } from './defs';
 import { clover } from './theme';
 
 export const itemThumb = (it: ItemId): string => 'cf-item-' + it;
 export const upgradeThumb = (id: UpgradeId): string => 'cf-up-' + id;
-export const ICON = { coin: 'cf-coin', drop: 'cf-drop', dropEmpty: 'cf-drop0', basket: 'cf-basket', hay: 'cf-hay', sun: 'cf-sun', clover: 'cf-clover', paw: 'cf-paw' } as const;
+export const ICON = { coin: 'cf-coin', drop: 'cf-drop', dropEmpty: 'cf-drop0', basket: 'cf-basket', hay: 'cf-hay', sun: 'cf-sun', clover: 'cf-clover', paw: 'cf-paw', alert: 'cf-alert' } as const;
 
 const cropMat = (): THREE.MeshLambertMaterial => new THREE.MeshLambertMaterial({ vertexColors: true });
 
@@ -147,7 +147,7 @@ function plotProp(): THREE.Object3D {
 function beast(kind: 'cow' | 'sheep' | 'pig' | 'alpaca'): THREE.Object3D {
   const o = model(BEASTS[kind].key, { shadows: false });
   o.traverse((m) => { if ((m as THREE.Mesh).isMesh) (m as THREE.Mesh).material = flat(); });
-  o.rotation.y = 0.7;
+  o.rotation.y = -0.35;
   return o;
 }
 
@@ -180,7 +180,7 @@ export function makeThumbs(scene: Phaser.Scene, renderer: THREE.WebGLRenderer): 
     truffle: truffles,
   };
   for (const it of ITEM_IDS) shoot(itemThumb(it), item[it], 1.12);
-  const side = new THREE.Vector3(1, 0.45, 1.1);
+  const side = new THREE.Vector3(1, 0.42, 0.2);
   const up: Record<UpgradeId, () => THREE.Object3D> = {
     plots: plotProp,
     can: () => { const c = wateringCan(); c.scale.setScalar(2.2); c.rotation.y = -0.9; return c; },
@@ -194,7 +194,8 @@ export function makeThumbs(scene: Phaser.Scene, renderer: THREE.WebGLRenderer): 
     alpaca: () => beast('alpaca'),
   };
   for (const [id, make] of Object.entries(up) as [UpgradeId, () => THREE.Object3D][]) {
-    shoot(upgradeThumb(id), make, 1.08, ['cow', 'sheep', 'pig', 'alpaca'].includes(id) ? side : undefined);
+    const beast3d = ['cow', 'sheep', 'pig', 'alpaca'].includes(id);
+    shoot(upgradeThumb(id), make, beast3d ? 1.15 : 1.08, beast3d ? side : undefined);
   }
   if (!jobs.length) return;
 
@@ -210,7 +211,7 @@ export function makeThumbs(scene: Phaser.Scene, renderer: THREE.WebGLRenderer): 
     const cx = (i % cols) * S, cy = Math.floor(i / cols) * S;
     ts.add(obj);
     obj.updateMatrixWorld(true);
-    const box = new THREE.Box3().setFromObject(obj);
+    const box = posedBox(obj);
     const c = box.getCenter(new THREE.Vector3());
     const r = box.getSize(new THREE.Vector3()).length() / 2;
     const dist = (r / Math.sin(THREE.MathUtils.degToRad(13))) / fill;
@@ -312,6 +313,11 @@ function paintIcons(scene: Phaser.Scene): void {
     g.addColorStop(0, '#fff6b0'); g.addColorStop(1, '#ffb020');
     c.fillStyle = g; c.beginPath(); c.arc(s / 2, s / 2, 15, 0, Math.PI * 2); c.fill();
     c.lineWidth = 2.5; c.strokeStyle = '#b06a08'; c.stroke();
+  });
+  paint(ICON.alert, (c, s) => {
+    c.fillStyle = '#e2412f';
+    c.beginPath(); c.roundRect(s / 2 - 7, 8, 14, 32, 7); c.fill();
+    c.beginPath(); c.arc(s / 2, 52, 7.5, 0, Math.PI * 2); c.fill();
   });
   paint(ICON.clover, (c, s) => clover(c, s / 2, s / 2 - 4, 12));
   paint(ICON.paw, (c, s) => {

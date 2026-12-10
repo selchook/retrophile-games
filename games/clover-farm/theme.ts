@@ -298,7 +298,7 @@ export const INTRO_CARD = { w: 660, h: [360, 250] as const };
 export const SUMMARY = { w: 860, h: 520 };
 export const SEASON = { w: 820, h: 500 };
 /** The shop: three columns of rows on a wide board. */
-export const SHOP = { cols: 3, row: { w: 372, h: 98 }, gap: 14, padX: 30, head: 96, foot: 104 };
+export const SHOP = { cols: 3, row: { w: 372, h: 108 }, gap: 14, padX: 30, head: 96, foot: 100 };
 export const SHOP_W = SHOP.padX * 2 + SHOP.cols * SHOP.row.w + (SHOP.cols - 1) * SHOP.gap;
 export const shopH = (n: number): number => SHOP.head + Math.ceil(n / SHOP.cols) * (SHOP.row.h + 10) + SHOP.foot;
 

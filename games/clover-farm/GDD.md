@@ -3,14 +3,14 @@ slug: clover-farm
 title: { en: Clover Farm, tr: Yonca Çiftliği }
 engine: phaser-3d
 orientation: landscape
-structure: campaign
+structure: sandbox
 modes: [solo]
-win: Get through all seven days of the season with market trust (hearts) left.
-ends_when: Day 7's clock runs out (win, 0–3 stars), or the last heart is lost to a missed order (5 hearts on Normal, 8 on Easy).
-won_flag: sometimes
-levels: 7 days (new seeds, animals, visitors and shop rows on days 1–6)
-session: 13–17 min (7 days of 100 s on Normal / 115 s on Easy, plus each day's intro card, summary and shop)
-score: Coins earned over the season (order rewards with quick bonuses, surplus sales at half value, shooed visitors, perfect-day bonuses); spending in the shop does not lower it.
+win: none (an endless farm); ending the day banks the Farm Value.
+ends_when: The player ends the day (house button, H or the pad's LT, then END THE DAY on the day's summary); the farm is saved and carries on next round.
+won_flag: never
+levels: endless (player level from XP; unlocks run to level 14, twelve parcels of land)
+session: 5–20 min (the player chooses when to end the day; first goals such as the feed mill take about 5 min)
+score: Farm Value, every coin the farm has ever earned plus every coin put into land, animals, buildings, decor and upgrades; it never goes down.
 issues: 1
 ---
 
@@ -18,123 +18,117 @@ issues: 1
 
 ## Pitch
 
-Run a small 3D farm for one season: plant, water and harvest crops, feed and milk the animals, chase the
-fox off the field with your dog and fill the market's orders before their timers run out.
+A cosy, endless 3D farm tycoon: walk your farmer round the farm to plant, harvest, collect and craft,
+fill the market's orders and grow a small field into a farm of thirteen fields of land.
 
 ## Goal
 
-Within a round: get through all seven days of the season without losing the market's trust, and earn as
-many coins as you can (1000 / 1700 / 2400 coins for one / two / three stars on Normal). Over many rounds:
-a higher season total (the leaderboard score) and three stars.
+There is no win and no loss. Each round the player works the farm and ends the day when they like; the
+farm's value then becomes the round's score. Over many rounds the same saved farm grows: more land,
+animals, buildings and decor, and a higher Farm Value on the leaderboard.
 
 ## Core loop
 
-Read the order board → plant the seeds the orders need → water them (the can refills at the well) →
-harvest the ripe crops and collect milk, wool and truffles from the animals → keep the hay and water
-troughs full → walk to the market stall and deliver → spend the day's coins in the shop between days.
+plant and collect → turn goods into products in the buildings → deliver orders at the market stall →
+spend the coins on animals, buildings, decor, upgrades and land → level up and unlock more → end the day.
 
 ## Controls
 
-- **Keyboard:** W A S D or the arrow keys walk; Space or E is USE (plant, water, harvest, refill, take hay,
-  fill a trough, deliver or sell, hold on an animal to collect); Q cycles the seed, 1–4 pick one; F (or J)
-  sends the dog; Esc pauses. The shop: arrows / Enter or the number keys. The keys show on the menu's
-  HOW TO PLAY box, the pause strip and once at the first play (`main.ts` `keyHelp`, `showKeyHelp`).
-- **Touch:** a joystick on the left half; on the right, the hand button (USE, `use` icon), the arrows
-  button (next seed, `swap` icon) and the two-person button (send the dog, `ally` icon, a `TouchFace`).
-  The seed chip in the HUD can also be tapped. Touch buttons are hidden outside play (cards, shop) so they
-  never cover a row (`PlayScene.ts`).
-- **Gamepad:** the house mapping: A (Space) is USE, B (X) the next seed, X (J) sends the dog, LB / RB (Q / E) seed and USE, Start pauses.
+- **Keyboard:** WASD / arrows walk; Space or E uses (held beside an animal to milk, shear or collect);
+  Q or X changes the seed, 1–7 pick one; F or J sends the dog; B, K or Tab opens the shop; M the map; H
+  ends the day; Esc pauses (`PlayScene.ts:316-335`). In a panel the arrows move a focus ring, Enter /
+  Space press, Q / E / Tab change the tab and Esc closes (`panel.ts`).
+- **Touch:** the left half is a stick; the hand button (A) uses, the arrows button (B) swaps the seed, the
+  dog button sends the dog (`PlayScene.ts:286-297`); the round house, map and shop buttons under the pause
+  button and a tap on the seed chip (`PlayScene.ts:218-238`). On the map, a tap on land for sale opens it.
+- **Gamepad:** the house mapping (A uses, B swaps the seed, X sends the dog, Y opens the shop, Back the
+  map, LB the seed, RB uses) plus LT ends the day (`main.ts`, `gamepad: { lt: 'KeyH' }`).
 
 ## Rules and mechanics
 
-Data in `defs.ts`, rules in `sim.ts`, the scene in `PlayScene.ts`.
+All rules live in the simulation (`sim.ts`), the numbers in `defs.ts`.
 
-- **Crops** (`defs.ts:22`): wheat (20 s of watered growth) and carrot (26 s) from day 1, corn (32 s) from
-  day 3, pumpkin (40 s) from day 5. A plot must be watered to grow; one watering lasts 20 s (28 s Easy).
-  A growing crop left dry for 22 s (32 s Easy) wilts and must be cleared; a ripe crop not picked within
-  40 s (60 s Easy) wilts too (`sim.ts:501-534`). The field has 12 plots, 6 open at the start.
-- **Animals** (`defs.ts:37`): a cow (milk every 22 s) from day 1, a sheep (wool, 28 s) on day 2, a pig
-  (truffles, 32 s) on day 3; more cows, sheep, an alpaca (wool, 22 s) and a pig can be bought. Production
-  speed follows the hay and water troughs: both empty ×0.25, low ×0.6, full and happy ×1.3; a happy animal
-  sometimes gives two (`sim.ts:423-436`, `sim.ts:536-574`). Hold USE for 0.6 s to collect.
-- **Water and hay:** the can holds 4 (+2 per upgrade) and refills at the well; a trough takes one can of
-  water (+50%) or one armful of hay from the silo.
-- **Orders** (`sim.ts:684-748`): up to 2 open orders on days 1–2, 3 later; each has 1–3 lines and up to
-  2 + day/2 items (at most 6). Time = 42 s + 12 s per item (Easy 56 + 17), the season's first order ×1.6.
-  Reward = item values × 1.4 + 6 per line, +20% when delivered with more than half its time left. No new
-  order opens in a day's last 22 s, and orders still open when the clock ends go without a penalty. A
-  missed order costs one heart.
-- **Selling:** items no order wants can be sold at the stall for half their value (`sim.ts:415`).
-- **Visitors** (`defs.ts:85`, `sim.ts:575-651`): a fox from day 2 heads for a growing or ripe crop and
-  eats it in 7 s (10 s Easy); a deer from day 4 eats from the hay trough. Walking within 2.6 m or sending
-  the dog (10 s cooldown) chases one off for 5 coins. No violence: they run back into the woods.
-- **Day end:** a perfect day (no order missed, at least two filled) pays 40 coins and gives a heart back
-  (`sim.ts:234-248`).
-- **Shop** (`defs.ts:105`): more plots (3 levels), a bigger can (2), a bigger basket (6 → 9 → 12), boots
-  (+12% speed each, 2), sprinklers (each level waters 6 plots every 10 s), fertiliser (crops grow 20%
-  faster), and animals. New rows appear as the days go on.
+- **Crops** (`defs.ts` `CROPS`): wheat (30 s, free seed, level 1), carrot (45 s, level 2), corn (70 s,
+  level 3), pumpkin (110 s, level 5), tomato (90 s, level 7), cabbage (140 s, level 9), melon (220 s,
+  level 12). Each harvest gives 2; a plot planted while the barn holds fertiliser uses one, grows twice as
+  fast and gives twice as much. Six home plots are open at the start, the plots upgrade opens the other six;
+  parcels add more plots. Fruit trees: apple (level 10) and orange (level 13) saplings on tree spots in the
+  parcels, 3 fruit each harvest.
+- **Animals** (`ANIMALS`): hens in the hen house (eggs, 4 places, +2 per upgrade), and cow (milk), sheep,
+  alpaca and llama (wool), donkey, horse and bull (fertiliser) in five pens. Every product eats one unit
+  of its pen's or the hen house's feeder: feed fills 3 units, wheat 1 (`FEED_UNITS`). A new farm has two
+  hens and a cow (`sim.ts:186`).
+- **Buildings** (`BUILDINGS`, on 14 lots): feed mill (feed from corn or wheat), mill (flour), bakery
+  (bread, pumpkin pie, cake), dairy (butter, cheese), weaving shed (yarn, sweater), fruit press (juice,
+  jam). Each has a queue of 2 + level jobs (at most 8) and works 20 % faster per level (`bSpeed`,
+  `bQueue`, `bUpgradeCost`).
+- **Barn:** every good is stored in the barn (40 places, +30 per upgrade). A full barn stops harvests and
+  collections.
+- **Orders:** 3 to 6 orders by level (`orderSlots`), each 4–7 minutes; an expired order is replaced with
+  no penalty (`sim.ts:975-990`). From level 6 a delivery truck brings a special order every 5–8 minutes
+  (three or four lines, 1.6× the coins, 2.5× the XP, 10 minutes). Rewards are the goods' value × 1.6,
+  plus the charm bonus. Surplus goods sell at the stall for half their value.
+- **Decor** (11 kinds, `DECOR`): charm points; each adds 1 % to every order's coins, at most 50 %
+  (`charmBonus`).
+- **Land:** twelve parcels around the home farm (meadow, stream, flowers, orchard, lake, forest, hill,
+  birches, rocks, pines, autumn, riverside; `layout.ts`). Only a parcel next to owned land can be bought;
+  each costs 300 × 1.75^(parcels owned) (`parcelPrice`). Bought land rolls its clouds away and adds plots,
+  tree spots, lots, pens or decor spots.
+- **Visitors:** from level 3 foxes nibble crops, from level 5 deer raid the pen feeders
+  (`sim.ts:861-875`). Walking up to them or sending the dog shoos them for a small coin and XP bonus.
+- **Upgrades** (`UPGRADES`): plots, barn, hen house and boots (walking speed).
+- **Saving and offline time** (`save.ts`): the farm is saved every 20 s, on pause, when the page hides
+  and when the day ends. On return the farm catches up for the time away, at most 2 hours (`OFFLINE_CAP`,
+  `sim.ts:742`).
 
 ## How a round ends
 
-- **Win:** day 7's clock runs out. `closeDay()` sets `phase = 'over'` and `won = true` when the day is the
-  seventh (`sim.ts:246`); the `dayEnd` event opens the season card (`PlayScene.ts:941`), which shows the
-  stars and the season total, then `endGame({ win: true, title: 'Season complete!' / 'Sezon tamamlandı!' })`
-  (`PlayScene.ts:551`). Every completed season is a win, with 0–3 stars (titles "A quiet season" …
-  "A golden harvest!").
-- **Loss:** a missed order takes the last heart (`sim.ts:694-697`); the `lost` event calls `lose()`
-  (`PlayScene.ts:946`), which shows "The market closed on day n" and ends the round with
-  "The market lost trust" / "Pazarın güveni kalmadı", no `win` flag (`PlayScene.ts:1013`).
-- **Other:** quitting from the pause menu.
-- **Ads:** `ads: { continue }` is enabled (`main.ts:29`). One rewarded continue: two hearts back and the
-  day goes on (`PlayScene.ts:1017-1020`). No score doubling.
+- **Banked (the only ending):** the player ends the day. The house button, H or LT opens the day's summary
+  (`PlayScene.ts:558`); END THE DAY there (`panel.ts:634`) calls `endDay()` (`PlayScene.ts:571`), which
+  saves the farm, raises the day counter and calls `endGame({ banked: true, title: DAY DONE / GÜN BİTTİ })`
+  (`PlayScene.ts:585`). KEEP FARMING or Esc closes the summary and play goes on. The result screen's first button reads NEW DAY / YENİ GÜN (`PlayScene.ts:584`) and starts the next day on the same farm.
+- **Loss:** none. Nothing on the farm fails: orders expire without a penalty and wheat seed is free, so the
+  farm can always earn again.
+- **Other:** quitting from the pause menu leaves without a result; the farm is still saved on shutdown
+  (`PlayScene.ts:196`). The result screen may offer one rewarded ad (`ads.double`) that adds the coins
+  the day earned again to the saved farm, to spend; the score is not changed (`PlayScene.ts:46`).
 
 ## Progression and difficulty
 
-Within a season the days ramp (`defs.ts:85 dayPlan`): more open orders (2 → 3), more lines and items per
-order, new crops (corn day 3, pumpkin day 5) and animals (sheep day 2, pig day 3) that the market then
-asks for, the fox from day 2 (two at once from day 5, with shorter gaps) and the deer from day 4 (more
-often from day 6). The shop lets the player grow the farm to keep up. Nothing carries over between runs.
-
-The menu has Easy / Normal (`difficulty: true`, `defs.ts:79 TUNING`): Easy has 115 s days instead of 100,
-8 hearts instead of 5, longer order timers, crops 15% faster, longer watering, slower troughs, rarer
-visitors and slower nibbling (star targets 1000 / 1800 / 2600). Easy runs are practice.
+The player level rises with XP from every harvest, product, order and purchase (`xpNeed`: 15 + 20 ×
+(level − 1)^1.5). Levels unlock crops, animals, buildings, recipes, decor and upgrades up to level 14
+(a banner and an unlock card say what is new). Orders grow with the level: more lines, larger amounts and
+more of the crafted goods. Land gets dearer with every parcel. Progress is kept across rounds in the saved
+farm; the menu's New farm button (with a confirmation) starts again.
 
 ## Scoring and records
 
-The score is every coin earned in the season (`sim.ts:253 earn`): order rewards (with the quick bonus),
-surplus sales, 5 per shooed visitor and 40 per perfect day. Spending in the shop does not lower it.
-Higher is better; it is sent in GHA_END and kept as the best. Stars: 1000 / 1700 / 2400 on Normal.
+The score is the Farm Value (`sim.ts:196`): every coin ever earned (orders, stall sales, shooed visitors)
+plus every coin spent on assets (land, animals, buildings, decor, upgrades). Spending moves coins from one
+part to the other, so the value never drops. Higher is better; it is sent with GHA_END when the day ends.
 
 ## Modes
 
-Solo only.
+Solo only; one endless farm.
 
 ## Content
 
-One handcrafted farm (`layout.ts`, `world.ts`): 12 plots, the well, the silo, the hay and water troughs,
-the pasture, the market stall, the barn and the woods round it. Seven days per season; the order mix is
-generated from a seeded random per run (`sim.ts:720`).
+7 crops, 2 fruit trees, 8 animal kinds, 6 buildings with 12 recipes, 15 goods besides crops and fruit,
+11 decorations, 4 upgrades and 12 parcels (each with its own scenery), all in `defs.ts` and `layout.ts`.
 
 ## Session length
 
-7 × 100 s of play on Normal (7 × 115 s on Easy) plus about 10–20 s of intro card, summary and shop per
-day: 13–17 minutes for a full season. A lost run ends earlier, usually on days 3–5. The finale check and
-a headless bot (`bot.ts`) confirm a full season on Normal is winnable at 1–2 stars by a modest player.
+The player chooses. A first session (wheat, eggs and milk to the feed mill and the first parcel) takes
+5–10 minutes; later days, with queues to fill and land to buy, 10–20 minutes.
 
 ## Presentation
 
-3D through `@core/three`, modern style. Quaternius CC0 Farm Buildings, Ultimate Animated Animals and Farm
-Animals packs (imported to GLB under `public/assets/quaternius/`), the Ultimate Nature pack for trees and
-rocks, Kenney Nature Kit crops; the farmer is the player's platform character (`loadCharacter3d`). A day
-and night light over each day, a themed menu (barn boards, a split-rail fence frame, a ledger-paper
-card) with a live farm behind it, and Juhani Junkala's effects for the sounds. Nothing hides the farmer
-from the camera: no tree stands inside the walkable edge south of the yard, and the market stall's awning
-and sign fade while the farmer works the stall behind them (`PlayScene.ts:657`).
-
-Orientation: a fixed landscape (1280 × 720 on every device, phones too) by **owner request: landscape on
-phones too**; the HUD, touch buttons, cards and shop are laid out for landscape phones (about 844 × 390).
+3D through `@core/three`: Quaternius farm buildings, animated animals and nature pack; Kenney nature,
+hexagon (the country around the map), food and car kits and the player's mini character; the hen is
+mess110's CC0 chicken. Modern style with a barn-board menu theme, plank panels and frosted HUD chips.
+Juhani Junkala's CC0 sound effects and the core's music.
 
 ## Open questions and issues
 
-- A completed season is always a win, even with 0 stars (`sim.ts:246`, `PlayScene.ts:551`): a weak season
-  still shows "Season complete!". Intentional (the stars rate it), but a designer may want a minimum.
+- The shop's land tab and the map both sell land; only parcels next to owned land are for sale, so a
+  player saving for a far parcel must buy the ones between (`sim.ts:402-405`).

@@ -11,13 +11,15 @@ export type TouchIcon =
   | 'recover' | 'camera' | 'jump' | 'fire' | 'horn'
   | 'attack' | 'dodge' | 'dash' | 'slide' | 'special' | 'bomb' | 'swap' | 'use'
   | 'ally' | 'left' | 'right' | 'breathe' | 'stroke' | 'manual' | 'stun' | 'drop'
-  | 'launch' | 'nudge' | 'kick' | 'undo' | 'hint' | 'giveup' | 'auto' | 'restart';
+  | 'launch' | 'nudge' | 'kick' | 'undo' | 'hint' | 'giveup' | 'auto' | 'restart'
+  | 'home' | 'shop';
 
 export const TOUCH_ICONS: readonly TouchIcon[] = [
   'gas', 'brake', 'boost', 'lights', 'map', 'collect', 'recover', 'camera', 'jump', 'fire', 'horn',
   'attack', 'dodge', 'dash', 'slide', 'special', 'bomb', 'swap', 'use',
   'ally', 'left', 'right', 'breathe', 'stroke', 'manual', 'stun', 'drop',
   'launch', 'nudge', 'kick', 'undo', 'hint', 'giveup', 'auto', 'restart',
+  'home', 'shop',
 ];
 
 /** A touch button's opacity at rest; it is solid (1) while held. */
@@ -29,7 +31,8 @@ export const TOUCH_REST_ALPHA = 0.7;
  * camera and the horn; crimson hits, cyan dodges, indigo dashes, gold for a special, lime stuns;
  * orange-red launches (a plunger), purple nudges, tangerine kicks (a shot at goal); in card and
  * puzzle games violet takes a move back, blue gives a hint, brick red gives up, amber finishes
- * by itself and pink starts the level over.
+ * by itself and pink starts the level over; a house in purple goes home (ends the day), an
+ * orange stall opens the shop.
  */
 export const TOUCH_COLORS: Record<TouchIcon, number> = {
   gas: 0x2fae5a,
@@ -67,6 +70,8 @@ export const TOUCH_COLORS: Record<TouchIcon, number> = {
   giveup: 0x9a3b32,
   auto: 0xe08a00,
   restart: 0xd6457f,
+  home: 0x7a5ad0,
+  shop: 0xe0782a,
 };
 
 export function isTouchIcon(v: unknown): v is TouchIcon {
@@ -442,6 +447,25 @@ const GLYPHS: Record<TouchIcon, Glyph> = {
     poly(g, u, [[10, 22], [44, 50], [10, 78]]);
     poly(g, u, [[44, 22], [78, 50], [44, 78]]);
     rr(g, 80 * u, 22 * u, 10 * u, 56 * u, 4 * u);
+  },
+  // home, end the day: a house with a pitched roof, a chimney and a door
+  home: (g, u) => {
+    poly(g, u, [[50, 10], [92, 48], [80, 48], [80, 90], [20, 90], [20, 48], [8, 48]]);
+    rr(g, 66 * u, 16 * u, 11 * u, 22 * u, 2 * u);
+    cut(g, () => { rr(g, 41 * u, 60 * u, 18 * u, 30 * u, 4 * u); });
+  },
+  // shop, buy: a stall with a scalloped awning over its counter
+  shop: (g, u) => {
+    g.beginPath();
+    g.moveTo(10 * u, 30 * u); g.lineTo(18 * u, 10 * u); g.lineTo(82 * u, 10 * u); g.lineTo(90 * u, 30 * u);
+    for (let i = 4; i >= 0; i--) g.arc((18 + i * 16) * u, 30 * u, 8 * u, 0, Math.PI);
+    g.closePath();
+    g.fill();
+    rr(g, 16 * u, 44 * u, 8 * u, 46 * u, 2 * u);
+    rr(g, 76 * u, 44 * u, 8 * u, 46 * u, 2 * u);
+    rr(g, 10 * u, 62 * u, 80 * u, 12 * u, 3 * u);
+    g.beginPath(); g.arc(38 * u, 56 * u, 7 * u, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(56 * u, 55 * u, 8 * u, 0, Math.PI * 2); g.fill();
   },
 };
 

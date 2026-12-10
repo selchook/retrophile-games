@@ -1,14 +1,21 @@
-// Clover Farm: the rules. A pure simulation (no Phaser, no three.js) of one season: the farmer's
-// walk and context action, the plots, the animals and their troughs, the visitors and the dog, the
-// market's orders, the day clock, the hearts and the shop. The Play scene feeds it input and draws
-// its state; the autopilot (bot.ts) and the balance check drive it the same way.
+// Clover Farm 2.0: the rules. A pure simulation (no Phaser, no three.js) of an endless farm: the
+// farmer's walk and context action, the plots and fruit trees, the animals and their feeders, the
+// production buildings and their queues, the market's rotating orders, the visitors and the dog,
+// the land, the shop, XP and levels, and the Farm Value (the score: every coin ever earned plus
+// what the farm's land, buildings, animals, trees and decor cost; it never goes down). The whole
+// farm is one JSON-able `FarmState` (save.ts keeps it in the browser); the player, the dog and the
+// visitors are only for this session. The Play scene feeds it input and draws it; the autopilot
+// (bot.ts) drives it the same way.
 import {
-  CROPS, ANIMALS, ITEM_VALUE, DAYS, TUNING, UPGRADES, START, SHOO_BONUS, PERFECT_BONUS, QUICK_BONUS, CROP_IDS, dayPlan,
-  type CropId, type AnimalKind, type ItemId, type VisitorKind, type Tune, type UpgradeId,
+  CROPS, TREES, ANIMALS, BUILDINGS, DECOR, UPGRADES, VALUE, ITEM_XP, FEED_UNITS, START, CROP_IDS, TREE_IDS, ANIMAL_KINDS,
+  BUILDING_KINDS, ITEM_IDS, SHOO_BONUS, ORDER_MARKUP, CART_BONUS, CART_LEVEL, SELL_RATE, FOX_LEVEL, DEER_LEVEL,
+  bSpeed, bQueue, bUpgradeCost, charmBonus, parcelPrice, xpNeed, orderSlots, isCrop,
+  type CropId, type TreeId, type AnimalKind, type ItemId, type Good, type VisitorKind, type BuildingKind, type DecorKind,
+  type UpgradeId, type Recipe,
 } from './defs';
 import {
-  PLOTS, WELL, SILO, FEED_TROUGH, WATER_TROUGH, MARKET, INNER, SPAWN, FOX_DENS, DEER_TRAILS, BOUNDS, PLOT_SIZE,
-  collide, dist, inRect, type P2,
+  PLOTS, TREE_SLOTS, LOTS, DECOR_SLOTS, PENS, PARCELS, MARKET, SPAWN, COOP_DOOR, HEN_YARD, COOP_TROUGH, HOME_PLOTS, PLOT_SIZE,
+  LOT_HALF, LAND_GATES, lotFront, collide, dist, inRect, onOwned, neighbours, parcelAt, type P2, type Circle, type Rect,
 } from './layout';
 
 export function seeded(seed: number): () => number {
@@ -22,102 +29,109 @@ export function seeded(seed: number): () => number {
   };
 }
 
-export type PlotState = 'locked' | 'empty' | 'growing' | 'ripe' | 'wilted';
+// ------------------------------------------------------------------ the saved farm
 
-export interface Plot {
-  i: number;
-  x: number;
-  z: number;
-  state: PlotState;
-  crop: CropId | null;
-  /** Growth 0..1 (ripe at 1). */
-  grow: number;
-  /** Soil moisture 0..1. */
-  water: number;
-  /** Seconds dry while growing, or seconds ripe. */
-  wait: number;
-  /** A fox's nibbling so far (0..1). */
-  nibble: number;
+export interface PlotS { crop: CropId | null; grow: number; fert: boolean; nibble: number }
+export interface TreeS { kind: TreeId | null; grow: number; fruit: number }
+export interface AnimalS { id: number; kind: AnimalKind; pen: number; prod: number; ready: boolean; coat: number }
+export interface BuildingS { kind: BuildingKind; lv: number; queue: { r: string; t: number }[]; done: Good[] }
+export interface OrderLine { item: ItemId; qty: number }
+export interface Order { id: number; lines: OrderLine[]; reward: number; xp: number; time: number; max: number; cart: boolean }
+
+export interface FarmState {
+  v: 2;
+  /** Days ended (END THE DAY) so far. */
+  day: number;
+  coins: number;
+  /** Every coin ever earned (orders, sales, shooed visitors). */
+  earned: number;
+  /** What the land, buildings and their upgrades, animals, trees and decor cost. */
+  assets: number;
+  level: number;
+  xp: number;
+  owned: boolean[];
+  plotsOpen: number;
+  plots: PlotS[];
+  trees: TreeS[];
+  animals: AnimalS[];
+  /** Feed units in each pen's trough, and the hen house's. */
+  penFood: number[];
+  coopFood: number;
+  buildings: (BuildingS | null)[];
+  decor: (DecorKind | null)[];
+  store: Partial<Record<ItemId, number>>;
+  orders: Order[];
+  up: Record<UpgradeId, number>;
+  seed: CropId;
+  tree: TreeId;
+  nextId: number;
+  orderGap: number;
+  cartT: number;
+  /** Seconds played (all sessions). */
+  played: number;
+  totals: { orders: number; harvested: number; collected: number; made: number; shooed: number; sold: number };
 }
+
+export function newFarm(): FarmState {
+  return {
+    v: 2, day: 1, coins: START.coins, earned: 0, assets: 0, level: 1, xp: 0,
+    owned: PARCELS.map(() => false), plotsOpen: START.plots,
+    plots: PLOTS.map(() => ({ crop: null, grow: 0, fert: false, nibble: 0 })),
+    trees: TREE_SLOTS.map(() => ({ kind: null, grow: 0, fruit: 0 })),
+    animals: [], penFood: PENS.map((_, i) => (i === 0 ? 6 : 0)), coopFood: 6,
+    buildings: LOTS.map(() => null), decor: DECOR_SLOTS.map(() => null), store: {}, orders: [],
+    up: { plots: 0, barn: 0, coop: 0, boots: 0 }, seed: 'wheat', tree: 'apple', nextId: 1, orderGap: 1, cartT: 240, played: 0,
+    totals: { orders: 0, harvested: 0, collected: 0, made: 0, shooed: 0, sold: 0 },
+  };
+}
+
+// ------------------------------------------------------------------ this session
 
 export type AnimalState = 'idle' | 'walk' | 'eat' | 'held';
-
-export interface Animal {
-  id: number;
-  kind: AnimalKind;
-  x: number;
-  z: number;
-  yaw: number;
-  state: AnimalState;
-  /** Walk target. */
-  tx: number;
-  tz: number;
-  t: number;
-  /** Product progress 0..1; ready at 1. */
-  prod: number;
-  ready: boolean;
-  /** 0 hungry … 1 content … 2 happy (drawn as a mood). */
-  mood: number;
-  /** Seconds since it arrived (it walks in from the gate). */
-  age: number;
-}
+/** An animal's walk (not saved: it starts somewhere in its pen each session). */
+export interface Walker { x: number; z: number; yaw: number; state: AnimalState; tx: number; tz: number; t: number; age: number }
 
 export type VisitorState = 'in' | 'nibble' | 'out' | 'flee';
-
 export interface Visitor {
-  id: number;
-  kind: VisitorKind;
-  x: number;
-  z: number;
-  yaw: number;
-  state: VisitorState;
-  /** The plot a fox is after (or -1: the deer's trough). */
-  plot: number;
-  t: number;
-  /** Where it leaves to. */
-  ex: number;
-  ez: number;
-  speed: number;
+  id: number; kind: VisitorKind; x: number; z: number; yaw: number; state: VisitorState;
+  /** The plot a fox is after, or the pen whose trough a deer raids. */
+  target: number; t: number; ex: number; ez: number; speed: number;
 }
 
-export interface OrderLine { item: ItemId; qty: number; got: number }
-export interface Order { id: number; lines: OrderLine[]; time: number; max: number; reward: number }
-
-export type TargetKind = 'plot' | 'well' | 'silo' | 'feed' | 'water' | 'animal' | 'market';
-/** What USE would do here; `ok` false when it cannot (a full basket, an empty can …). */
+export type TargetKind = 'plot' | 'tree' | 'animal' | 'feeder' | 'coop' | 'coopFeed' | 'market' | 'lot' | 'decor' | 'land';
+/** What USE would do here; `ok` false when it cannot. */
 export type Act =
-  | 'plant' | 'water' | 'harvest' | 'clear' | 'growing' | 'dry' | 'refill' | 'canFull' | 'hay' | 'haveHay'
-  | 'feed' | 'needHay' | 'troughFull' | 'fillWater' | 'needWater' | 'collect' | 'notReady' | 'basketFull' | 'deliver' | 'sell' | 'noMatch';
+  | 'plant' | 'poorSeed' | 'growing' | 'harvest' | 'barnFull' | 'plantTree' | 'poorTree' | 'pick'
+  | 'collect' | 'notReady' | 'hungry' | 'feed' | 'needFeed' | 'troughFull' | 'eggs' | 'noEggs'
+  | 'market' | 'build' | 'work' | 'decorate' | 'buyLand';
 
 export interface Target { kind: TargetKind; i: number; act: Act; ok: boolean; x: number; z: number }
 
 export type SimEvent =
-  | { type: 'plant'; plot: number; crop: CropId }
-  | { type: 'water'; plot: number }
+  | { type: 'plant'; plot: number; crop: CropId; fert: boolean }
   | { type: 'harvest'; plot: number; item: ItemId; n: number }
-  | { type: 'clear'; plot: number }
-  | { type: 'wilt'; plot: number }
   | { type: 'ripe'; plot: number }
-  | { type: 'sprinkle'; plots: number[] }
-  | { type: 'refill' }
-  | { type: 'hay' }
-  | { type: 'feed' }
-  | { type: 'troughWater' }
-  | { type: 'collect'; animal: number; item: ItemId; n: number; happy: boolean }
+  | { type: 'plantTree'; tree: number }
+  | { type: 'pick'; tree: number; item: ItemId; n: number }
+  | { type: 'collect'; animal: number; item: ItemId; n: number }
+  | { type: 'eggs'; n: number }
   | { type: 'ready'; animal: number }
-  | { type: 'deliver'; n: number }
-  | { type: 'sell'; n: number; coins: number }
-  | { type: 'orderDone'; id: number; reward: number; quick: boolean }
-  | { type: 'orderNew'; id: number }
-  | { type: 'orderMissed'; id: number }
+  | { type: 'feed'; pen: number; units: number }
+  | { type: 'made'; lot: number; item: Good; n: number }
+  | { type: 'collected'; lot: number; n: number }
+  | { type: 'open'; what: 'market' | 'lot' | 'decor' | 'land'; i: number }
+  | { type: 'orderDone'; id: number; reward: number; xp: number; cart: boolean }
+  | { type: 'orderNew'; id: number; cart: boolean }
+  | { type: 'orderGone'; id: number }
+  | { type: 'sold'; item: ItemId; coins: number }
   | { type: 'visitor'; id: number; kind: VisitorKind }
   | { type: 'shoo'; id: number; kind: VisitorKind; by: 'player' | 'dog'; x: number; z: number }
-  | { type: 'eaten'; plot: number; id: number }
+  | { type: 'eaten'; plot: number }
   | { type: 'dog'; go: boolean }
   | { type: 'deny'; act: Act }
-  | { type: 'arrive'; animal: number; kind: AnimalKind }
-  | { type: 'dayEnd' }
-  | { type: 'lost' };
+  | { type: 'bought'; what: 'animal' | 'building' | 'decor' | 'upgrade' | 'parcel' | 'tree' | 'buildingUp'; id: string; i: number; cost: number }
+  | { type: 'levelUp'; level: number }
+  | { type: 'xp'; n: number };
 
 export interface SimInput {
   /** Move direction (x east, z south), length ≤ 1. */
@@ -126,7 +140,7 @@ export interface SimInput {
   /** USE held, and pressed this frame. */
   use: boolean;
   usePressed: boolean;
-  /** Next seed (pressed). */
+  /** Next seed (or tree) (pressed). */
   swap: boolean;
   /** Send the dog (pressed). */
   dog: boolean;
@@ -134,164 +148,354 @@ export interface SimInput {
 
 export const NO_INPUT: SimInput = { mx: 0, mz: 0, use: false, usePressed: false, swap: false, dog: false };
 
-/** Seconds USE is held to milk, shear or dig with an animal. */
-export const COLLECT_HOLD = 0.6;
+/** Seconds USE is held to milk, shear or brush an animal. */
+export const COLLECT_HOLD = 0.45;
 /** Seconds the farmer stands still while working a plot or a station. */
-const WORK = 0.32;
+const WORK = 0.28;
 const PLAYER_R = 0.38;
-const DOG_COOLDOWN = 10;
+const DOG_COOLDOWN = 9;
 const SHOO_R = 2.6;
-/** Leftovers sell at the stall for this share of their value. */
-export const SELL_RATE = 0.5;
+/** A trough holds this many feed units. */
+export const TROUGH_CAP = 12;
 
-export interface DayStats { filled: number; missed: number; earned: number; shooed: number; perfect: boolean; bonus: number }
+export type Why = 'poor' | 'level' | 'room' | 'max' | 'lot' | 'far' | 'owned' | null;
 
 export class Sim {
-  readonly tune: Tune;
-  readonly rand: () => number;
-  day = 0;
-  clock = 0;
-  /** 'day' while the clock runs; 'closed' between days; 'over' once the season or the hearts end. */
-  phase: 'day' | 'closed' | 'over' = 'closed';
-  coins = 0;
-  score = 0;
-  hearts: number;
-  won = false;
-
+  s: FarmState;
+  rand: () => number;
   player = { x: SPAWN.x, z: SPAWN.z, yaw: Math.PI, speed: 0, busy: 0, work: '' as Act | '' };
-  basket: ItemId[] = [];
-  water = START.can;
-  hay = false;
-  seed: CropId = 'wheat';
-  /** USE held on an animal: seconds so far. */
-  collectT = 0;
-
-  plots: Plot[] = PLOTS.map((p, i) => ({ i, x: p.x, z: p.z, state: i < START.plots ? 'empty' : 'locked', crop: null, grow: 0, water: 0, wait: 0, nibble: 0 }));
-  animals: Animal[] = [];
-  feed = 0.8;
-  trough = 0.8;
+  walkers = new Map<number, Walker>();
   visitors: Visitor[] = [];
   dog = { x: SPAWN.x - 1.4, z: SPAWN.z + 1.2, yaw: Math.PI, speed: 0, state: 'follow' as 'follow' | 'chase' | 'return', target: -1, cooldown: 0 };
-  orders: Order[] = [];
-  levels: Record<UpgradeId, number> = { plots: 0, sprinkler: 0, can: 0, basket: 0, boots: 0, grow: 0, cow: 0, sheep: 0, pig: 0, alpaca: 0 };
-  stats: DayStats = { filled: 0, missed: 0, earned: 0, shooed: 0, perfect: false, bonus: 0 };
-  totals = { filled: 0, missed: 0, shooed: 0, harvested: 0, collected: 0 };
   events: SimEvent[] = [];
+  /** USE held on an animal: seconds so far. */
+  collectT = 0;
+  /** Coins and XP earned this session (the day's summary). */
+  session = { earned: 0, xp: 0, orders: 0, levels: 0, value0: 0 };
+  /** Solid circles and boxes of the buildings and decor (rebuilt when they change). */
+  extra: { circles: Circle[]; rects: Rect[] } = { circles: [], rects: [] };
+  private foxT = 50;
+  private deerT = 70;
+  private visitorId = 1;
 
-  private nextId = 1;
-  private orderGap = 0;
-  private foxT = 0;
-  private deerT = 0;
-  private sprinkleT = 0;
-
-  constructor(readonly mode: 'easy' | 'normal', seed: number) {
-    this.tune = TUNING[mode];
+  constructor(state: FarmState | null, seed = 1) {
+    this.s = state ?? newFarm();
     this.rand = seeded(seed);
-    this.hearts = this.tune.hearts;
-    this.addAnimal('cow', true);
+    if (!state) {
+      // the farm's first animals: two hens and a cow, a little fed
+      this.addAnimal('chicken'); this.addAnimal('chicken'); this.addAnimal('cow');
+      this.s.orderGap = 0.5;
+    }
+    for (const a of this.s.animals) this.walker(a, true);
+    this.rebuildSolids();
+    this.session.value0 = this.value;
   }
 
   // ------------------------------------------------------------------ derived
 
-  get basketCap(): number { return START.basket + this.levels.basket * START.basketStep; }
-  get canCap(): number { return START.can + this.levels.can * START.canStep; }
-  get speed(): number { return START.speed * (1 + this.levels.boots * START.speedStep); }
-  get dayLeft(): number { return Math.max(0, this.tune.dayLen - this.clock); }
-  /** The seeds unlocked so far. */
-  seeds(): CropId[] { return CROP_IDS.filter((c) => CROPS[c].day <= Math.max(1, this.day)); }
-  /** Items the market may ask for today. */
-  available(): ItemId[] {
-    const kinds = new Set(this.animals.map((a) => a.kind));
-    const out: ItemId[] = [...this.seeds()];
-    for (const k of kinds) if (!out.includes(ANIMALS[k].product)) out.push(ANIMALS[k].product);
-    return out;
-  }
+  get value(): number { return Math.round(this.s.earned + this.s.assets); }
+  get coins(): number { return this.s.coins; }
+  get level(): number { return this.s.level; }
+  get storeCap(): number { return START.barn + this.s.up.barn * START.barnStep; }
+  get stored(): number { let n = 0; for (const k in this.s.store) n += this.s.store[k as ItemId] ?? 0; return n; }
+  get storeRoom(): number { return Math.max(0, this.storeCap - this.stored); }
+  get coopCap(): number { return START.coop + this.s.up.coop * START.coopStep; }
+  get speed(): number { return START.speed * (1 + this.s.up.boots * START.speedStep); }
+  get charm(): number { let c = 0; for (const d of this.s.decor) if (d) c += DECOR[d].charm; return c; }
+  get ownedCount(): number { return this.s.owned.filter(Boolean).length; }
+  has(it: ItemId): number { return this.s.store[it] ?? 0; }
+
+  /** Whether a slot of a parcel (-1: home) is on the farm's land. */
+  owns(parcel: number): boolean { return parcel === -1 || !!this.s.owned[parcel]; }
+  plotOpen(i: number): boolean { const p = PLOTS[i]; return p.parcel === -1 ? i < this.s.plotsOpen : this.owns(p.parcel); }
+
+  seeds(): CropId[] { return CROP_IDS.filter((c) => CROPS[c].level <= this.s.level); }
+  treeKinds(): TreeId[] { return TREE_IDS.filter((c) => TREES[c].level <= this.s.level); }
   dogReady(): boolean { return this.dog.cooldown <= 0 && this.dog.state === 'follow'; }
 
-  // ------------------------------------------------------------------ the day
+  penCount(pen: number): number { return this.s.animals.filter((a) => a.pen === pen).length; }
+  hens(): number { return this.s.animals.filter((a) => a.kind === 'chicken').length; }
 
-  /** Opens the next day: arrivals, a fresh order board, visitors' clocks. */
-  startDay(): void {
-    if (this.phase === 'over') return;
-    this.day++;
-    this.clock = 0;
-    this.phase = 'day';
-    this.stats = { filled: 0, missed: 0, earned: 0, shooed: 0, perfect: false, bonus: 0 };
-    this.orders = [];
-    this.visitors = [];
-    this.orderGap = this.day === 1 ? 0.5 : 2;
-    const plan = dayPlan(this.day);
-    this.foxT = plan.fox ? this.between(plan.fox) * 0.6 : Infinity;
-    this.deerT = plan.deer ? this.between(plan.deer) * 0.7 : Infinity;
-    for (const k of ['sheep', 'pig'] as AnimalKind[]) if (ANIMALS[k].day === this.day && !this.animals.some((a) => a.kind === k)) this.addAnimal(k, false);
-    if (!this.seeds().includes(this.seed)) this.seed = 'wheat';
-    this.player.busy = 0;
-    this.dog.state = 'follow';
-    this.dog.cooldown = 0;
+  // ------------------------------------------------------------------ money, XP, levels
+
+  earn(n: number): void {
+    n = Math.round(n);
+    this.s.coins += n;
+    this.s.earned += n;
+    this.session.earned += n;
   }
 
-  /** Closes the day (the clock ran out): open orders go without a penalty; a perfect day pays. */
-  private closeDay(): void {
-    this.phase = 'closed';
-    this.orders = [];
-    for (const v of this.visitors) v.state = 'flee';
-    this.visitors = [];
-    const s = this.stats;
-    s.perfect = s.missed === 0 && s.filled >= 2;
-    if (s.perfect) {
-      s.bonus = PERFECT_BONUS;
-      this.earn(PERFECT_BONUS);
-      this.hearts = Math.min(this.tune.hearts, this.hearts + 1);
+  addXp(n: number): void {
+    if (n <= 0) return;
+    this.s.xp += n;
+    this.session.xp += n;
+    this.events.push({ type: 'xp', n });
+    while (this.s.xp >= xpNeed(this.s.level)) {
+      this.s.xp -= xpNeed(this.s.level);
+      this.s.level++;
+      this.session.levels++;
+      this.events.push({ type: 'levelUp', level: this.s.level });
     }
-    if (this.day >= DAYS) { this.phase = 'over'; this.won = true; }
-    this.events.push({ type: 'dayEnd' });
   }
 
-  /** Stars for the season's score (0–3). */
-  stars(): number { return this.tune.stars.filter((s) => this.score >= s).length; }
-
-  private earn(n: number): void {
-    this.coins += n;
-    this.score += n;
-    this.stats.earned += n;
-  }
-
-  private between([a, b]: [number, number]): number { return (a + this.rand() * (b - a)) * this.tune.visitorGap; }
-
-  // ------------------------------------------------------------------ the shop
-
-  upgradeCost(id: UpgradeId): number | null {
-    const u = UPGRADES.find((q) => q.id === id)!;
-    const lv = this.levels[id];
-    return lv < u.cost.length ? u.cost[lv] : null;
-  }
-
-  /** The shop's rows after this day. */
-  shopList(): UpgradeId[] {
-    return UPGRADES.filter((u) => u.day <= this.day).map((u) => u.id);
-  }
-
-  buy(id: UpgradeId): boolean {
-    const cost = this.upgradeCost(id);
-    if (cost === null || cost > this.coins) return false;
-    this.coins -= cost;
-    this.levels[id]++;
-    if (id === 'plots') for (let k = 0; k < START.plotStep; k++) { const p = this.plots.find((q) => q.state === 'locked'); if (p) p.state = 'empty'; }
-    if (id === 'can') this.water = this.canCap;
-    if (id === 'cow' || id === 'sheep' || id === 'pig' || id === 'alpaca') this.addAnimal(id, false);
+  private spend(cost: number, asset: boolean): boolean {
+    if (cost > this.s.coins) return false;
+    this.s.coins -= cost;
+    if (asset) this.s.assets += cost;
     return true;
   }
 
-  addAnimal(kind: AnimalKind, inside: boolean): Animal {
-    const p = inside ? this.pasturePoint() : { x: INNER.x0 - 0.5, z: 2.1 };
-    const a: Animal = { id: this.nextId++, kind, x: p.x, z: p.z, yaw: Math.PI / 2, state: inside ? 'idle' : 'walk', t: 1 + this.rand() * 2, prod: 0.3 * this.rand(), ready: false, mood: 1, age: inside ? 99 : 0, ...this.pasturePointT() };
-    this.animals.push(a);
-    this.events.push({ type: 'arrive', animal: a.id, kind });
+  /** Adds goods to the barn as far as there is room; returns how many went in. */
+  store(it: ItemId, n: number): number {
+    const k = Math.min(n, this.storeRoom);
+    if (k > 0) this.s.store[it] = (this.s.store[it] ?? 0) + k;
+    return k;
+  }
+
+  take(it: ItemId, n: number): boolean {
+    if (this.has(it) < n) return false;
+    this.s.store[it] = this.has(it) - n;
+    if (!this.s.store[it]) delete this.s.store[it];
+    return true;
+  }
+
+  // ------------------------------------------------------------------ the shop
+
+  /** Why a purchase cannot happen now (null: it can). */
+  animalWhy(kind: AnimalKind): Why {
+    const d = ANIMALS[kind];
+    if (d.level > this.s.level) return 'level';
+    if (this.homeFor(kind) === null) return 'room';
+    return d.price > this.s.coins ? 'poor' : null;
+  }
+
+  /** Where a new animal would live: -1 the hen house, a pen index, or null when full. */
+  homeFor(kind: AnimalKind): number | null {
+    if (ANIMALS[kind].home === 'coop') return this.hens() < this.coopCap ? -1 : null;
+    for (let i = 0; i < PENS.length; i++) if (this.owns(PENS[i].parcel) && this.penCount(i) < PENS[i].cap) return i;
+    return null;
+  }
+
+  buyAnimal(kind: AnimalKind): boolean {
+    if (this.animalWhy(kind)) return false;
+    const cost = ANIMALS[kind].price;
+    this.spend(cost, true);
+    const a = this.addAnimal(kind);
+    this.addXp(Math.round(cost / 40));
+    this.events.push({ type: 'bought', what: 'animal', id: kind, i: a.id, cost });
+    return true;
+  }
+
+  addAnimal(kind: AnimalKind): AnimalS {
+    const home = this.homeFor(kind) ?? (ANIMALS[kind].home === 'coop' ? -1 : 0);
+    const a: AnimalS = { id: this.s.nextId++, kind, pen: home, prod: 0.3 * this.rand(), ready: false, coat: this.rand() < 0.5 ? 0 : 1 };
+    this.s.animals.push(a);
+    this.walker(a, false);
     return a;
   }
 
-  private pasturePoint(): P2 { return { x: INNER.x0 + this.rand() * (INNER.x1 - INNER.x0), z: INNER.z0 + this.rand() * (INNER.z1 - INNER.z0) }; }
-  private pasturePointT(): { tx: number; tz: number } { const p = this.pasturePoint(); return { tx: p.x, tz: p.z }; }
+  private walker(a: AnimalS, inside: boolean): Walker {
+    const area = this.areaOf(a);
+    const p = this.pointIn(area);
+    const gate = a.pen >= 0 ? this.gatePoint(a.pen) : { x: COOP_DOOR.x, z: COOP_DOOR.z };
+    const w: Walker = { x: inside ? p.x : gate.x, z: inside ? p.z : gate.z, yaw: Math.PI, state: inside ? 'idle' : 'walk', tx: p.x, tz: p.z, t: 1 + this.rand() * 2, age: inside ? 99 : 0 };
+    this.walkers.set(a.id, w);
+    return w;
+  }
+
+  /** Where an animal roams. */
+  areaOf(a: AnimalS): Rect { return a.pen >= 0 ? PENS[a.pen].inner : HEN_YARD; }
+  private pointIn(r: Rect): P2 { return { x: r.x0 + this.rand() * (r.x1 - r.x0), z: r.z0 + this.rand() * (r.z1 - r.z0) }; }
+  /** Just inside a pen's gate (new animals walk in from there). */
+  gatePoint(pen: number): P2 {
+    const p = PENS[pen], g = p.gate, m = (g.a + g.b) / 2;
+    if (g.side === 'w') return { x: p.rect.x0 + 0.6, z: m };
+    if (g.side === 'e') return { x: p.rect.x1 - 0.6, z: m };
+    if (g.side === 'n') return { x: m, z: p.rect.z0 + 0.6 };
+    return { x: m, z: p.rect.z1 - 0.6 };
+  }
+
+  buildingWhy(kind: BuildingKind, lot: number): Why {
+    const d = BUILDINGS[kind];
+    if (d.level > this.s.level) return 'level';
+    if (lot < 0 || this.s.buildings[lot] || !this.owns(LOTS[lot].parcel)) return 'lot';
+    return d.price > this.s.coins ? 'poor' : null;
+  }
+
+  /** The free building lot nearest to a point (null: none on the farm's land). */
+  freeLot(near: P2 = this.player): number | null {
+    let best: number | null = null, bd = Infinity;
+    LOTS.forEach((l, i) => { if (!this.s.buildings[i] && this.owns(l.parcel)) { const d = dist(l, near); if (d < bd) { bd = d; best = i; } } });
+    return best;
+  }
+
+  buyBuilding(kind: BuildingKind, lot: number): boolean {
+    if (this.buildingWhy(kind, lot)) return false;
+    const cost = BUILDINGS[kind].price;
+    this.spend(cost, true);
+    this.s.buildings[lot] = { kind, lv: 1, queue: [], done: [] };
+    this.rebuildSolids();
+    this.addXp(Math.round(cost / 30));
+    this.events.push({ type: 'bought', what: 'building', id: kind, i: lot, cost });
+    return true;
+  }
+
+  upgradeBuilding(lot: number): boolean {
+    const b = this.s.buildings[lot];
+    if (!b) return false;
+    const cost = bUpgradeCost(b.kind, b.lv);
+    if (!this.spend(cost, true)) return false;
+    b.lv++;
+    this.addXp(Math.round(cost / 40));
+    this.events.push({ type: 'bought', what: 'buildingUp', id: b.kind, i: lot, cost });
+    return true;
+  }
+
+  decorWhy(kind: DecorKind, slot: number): Why {
+    const d = DECOR[kind];
+    if (d.level > this.s.level) return 'level';
+    if (slot < 0 || this.s.decor[slot] || !this.owns(DECOR_SLOTS[slot].parcel)) return 'lot';
+    return d.price > this.s.coins ? 'poor' : null;
+  }
+
+  freeDecor(near: P2 = this.player): number | null {
+    let best: number | null = null, bd = Infinity;
+    DECOR_SLOTS.forEach((l, i) => { if (!this.s.decor[i] && this.owns(l.parcel)) { const d = dist(l, near); if (d < bd) { bd = d; best = i; } } });
+    return best;
+  }
+
+  buyDecor(kind: DecorKind, slot: number): boolean {
+    if (this.decorWhy(kind, slot)) return false;
+    const cost = DECOR[kind].price;
+    this.spend(cost, true);
+    this.s.decor[slot] = kind;
+    this.rebuildSolids();
+    this.addXp(Math.round(cost / 25));
+    this.events.push({ type: 'bought', what: 'decor', id: kind, i: slot, cost });
+    return true;
+  }
+
+  upgradeCost(id: UpgradeId): number | null {
+    if (id === 'plots' && this.s.plotsOpen >= HOME_PLOTS) return null;
+    return UPGRADES[id].cost(this.s.up[id]);
+  }
+
+  upgradeWhy(id: UpgradeId): Why {
+    const c = this.upgradeCost(id);
+    if (c === null) return 'max';
+    if (UPGRADES[id].level > this.s.level) return 'level';
+    return c > this.s.coins ? 'poor' : null;
+  }
+
+  buyUpgrade(id: UpgradeId): boolean {
+    if (this.upgradeWhy(id)) return false;
+    const cost = this.upgradeCost(id)!;
+    this.spend(cost, true);
+    this.s.up[id]++;
+    if (id === 'plots') this.s.plotsOpen = Math.min(HOME_PLOTS, this.s.plotsOpen + START.plotStep);
+    this.addXp(Math.round(cost / 30));
+    this.events.push({ type: 'bought', what: 'upgrade', id, i: this.s.up[id], cost });
+    return true;
+  }
+
+  /** A parcel can be bought when it borders land the farm owns. */
+  parcelWhy(i: number): Why {
+    if (this.s.owned[i]) return 'owned';
+    if (!neighbours(i).some((k) => this.owns(k))) return 'far';
+    return this.parcelPrice() > this.s.coins ? 'poor' : null;
+  }
+
+  parcelPrice(): number { return parcelPrice(this.ownedCount); }
+
+  /** A "for sale" sign stands on this edge: the parcel is for sale and the land it faces is the farm's. */
+  landOpen(parcel: number, from: number): boolean { return !this.s.owned[parcel] && this.owns(from); }
+
+  buyParcel(i: number): boolean {
+    if (this.parcelWhy(i)) return false;
+    const cost = this.parcelPrice();
+    this.spend(cost, true);
+    this.s.owned[i] = true;
+    this.addXp(Math.round(cost / 30));
+    this.events.push({ type: 'bought', what: 'parcel', id: PARCELS[i].theme, i, cost });
+    return true;
+  }
+
+  // ------------------------------------------------------------------ the market
+
+  /** Whether the barn holds everything an order asks for. */
+  canFill(o: Order): boolean { return o.lines.every((l) => this.has(l.item) >= l.qty); }
+
+  deliver(id: number): boolean {
+    const o = this.s.orders.find((q) => q.id === id);
+    if (!o || !this.canFill(o)) return false;
+    for (const l of o.lines) this.take(l.item, l.qty);
+    this.s.orders.splice(this.s.orders.indexOf(o), 1);
+    this.earn(o.reward);
+    this.addXp(o.xp);
+    this.s.totals.orders++;
+    this.session.orders++;
+    this.s.orderGap = 4 + this.rand() * 4;
+    this.events.push({ type: 'orderDone', id: o.id, reward: o.reward, xp: o.xp, cart: o.cart });
+    return true;
+  }
+
+  /** Sends an order away; another comes a little later. */
+  skip(id: number): boolean {
+    const o = this.s.orders.find((q) => q.id === id);
+    if (!o) return false;
+    this.s.orders.splice(this.s.orders.indexOf(o), 1);
+    this.s.orderGap = Math.max(this.s.orderGap, 12);
+    this.events.push({ type: 'orderGone', id });
+    return true;
+  }
+
+  sellPrice(it: ItemId): number { return Math.max(1, Math.round(VALUE[it] * SELL_RATE)); }
+
+  sell(it: ItemId, n = 1): boolean {
+    n = Math.min(n, this.has(it));
+    if (n <= 0) return false;
+    this.take(it, n);
+    const coins = this.sellPrice(it) * n;
+    this.earn(coins);
+    this.s.totals.sold += n;
+    this.events.push({ type: 'sold', item: it, coins });
+    return true;
+  }
+
+  // ------------------------------------------------------------------ the buildings
+
+  recipesOf(lot: number): Recipe[] {
+    const b = this.s.buildings[lot];
+    return b ? BUILDINGS[b.kind].recipes : [];
+  }
+
+  queueWhy(lot: number, r: Recipe): Why {
+    const b = this.s.buildings[lot];
+    if (!b) return 'lot';
+    if (r.level > this.s.level) return 'level';
+    if (b.queue.length >= bQueue(b.lv)) return 'room';
+    return r.in.every(([it, n]) => this.has(it) >= n) ? null : 'poor';
+  }
+
+  /** Puts a batch in a building's queue, its ingredients taken from the barn. */
+  queue(lot: number, recipe: string): boolean {
+    const r = this.recipesOf(lot).find((q) => q.id === recipe);
+    if (!r || this.queueWhy(lot, r)) return false;
+    for (const [it, n] of r.in) this.take(it, n);
+    const b = this.s.buildings[lot]!;
+    b.queue.push({ r: r.id, t: r.time / bSpeed(b.lv) });
+    return true;
+  }
+
+  /** Moves a building's finished goods into the barn (as far as there is room). */
+  collectLot(lot: number): number {
+    const b = this.s.buildings[lot];
+    if (!b || !b.done.length) return 0;
+    let n = 0;
+    while (b.done.length && this.storeRoom > 0) { this.store(b.done.shift()!, 1); n++; }
+    if (n) this.events.push({ type: 'collected', lot, n });
+    return n;
+  }
 
   // ------------------------------------------------------------------ the farmer's context action
 
@@ -300,50 +504,66 @@ export class Sim {
     const p = this.player;
     let best: Target | null = null, bestD = Infinity;
     const offer = (t: Target, d: number) => { if (d < bestD) { best = t; bestD = d; } };
-    for (const pl of this.plots) {
-      if (pl.state === 'locked') continue;
+    for (let i = 0; i < PLOTS.length; i++) {
+      const pl = PLOTS[i];
       const d = Math.max(Math.abs(p.x - pl.x), Math.abs(p.z - pl.z));
-      if (d > PLOT_SIZE / 2 + 0.45) continue;
-      offer({ kind: 'plot', i: pl.i, ...this.plotAct(pl), x: pl.x, z: pl.z }, d * 0.9);
+      if (d > PLOT_SIZE / 2 + 0.45 || !this.plotOpen(i)) continue;
+      offer({ kind: 'plot', i, ...this.plotAct(i), x: pl.x, z: pl.z }, d * 0.9);
     }
-    const station = (kind: TargetKind, c: { x: number; z: number; r: number }, a: { act: Act; ok: boolean }) => {
+    for (let i = 0; i < TREE_SLOTS.length; i++) {
+      const tr = TREE_SLOTS[i];
+      const d = dist(p, tr);
+      if (d > 1.7 || !this.owns(tr.parcel)) continue;
+      offer({ kind: 'tree', i, ...this.treeAct(i), x: tr.x, z: tr.z }, d * 0.9);
+    }
+    const station = (kind: TargetKind, i: number, c: Circle, a: { act: Act; ok: boolean }, at?: P2) => {
       const d = dist(p, c);
-      if (d <= c.r) offer({ kind, i: 0, ...a, x: c.x, z: c.z }, d);
+      if (d <= c.r) offer({ kind, i, ...a, x: at?.x ?? c.x, z: at?.z ?? c.z }, d);
     };
-    station('well', WELL, this.water < this.canCap ? { act: 'refill', ok: true } : { act: 'canFull', ok: false });
-    station('silo', SILO, this.hay ? { act: 'haveHay', ok: false } : { act: 'hay', ok: true });
-    station('feed', FEED_TROUGH, this.feed > 0.92 ? { act: 'troughFull', ok: false } : this.hay ? { act: 'feed', ok: true } : { act: 'needHay', ok: false });
-    station('water', WATER_TROUGH, this.trough > 0.92 ? { act: 'troughFull', ok: false } : this.water > 0 ? { act: 'fillWater', ok: true } : { act: 'needWater', ok: false });
-    station('market', MARKET, this.matches() > 0 ? { act: 'deliver', ok: true } : this.basket.length ? { act: 'sell', ok: true } : { act: 'noMatch', ok: false });
-    for (const [i, a] of this.animals.entries()) {
-      if (a.age < 3) continue;
-      const d = dist(p, a);
+    station('market', 0, MARKET, { act: 'market', ok: true });
+    PENS.forEach((pen, i) => { if (this.owns(pen.parcel)) station('feeder', i, pen.feeder, this.feedAct(this.s.penFood[i]), pen.trough); });
+    station('coopFeed', 0, { x: COOP_TROUGH.x, z: COOP_TROUGH.z + 1.2, r: 1.6 }, this.feedAct(this.s.coopFood), COOP_TROUGH);
+    const eggs = this.s.animals.filter((a) => a.kind === 'chicken' && a.ready).length;
+    station('coop', 0, COOP_DOOR, eggs ? (this.storeRoom > 0 ? { act: 'eggs', ok: true } : { act: 'barnFull', ok: false }) : { act: 'noEggs', ok: false });
+    LOTS.forEach((l, i) => {
+      if (!this.owns(l.parcel)) return;
+      station('lot', i, lotFront(l), this.s.buildings[i] ? { act: 'work', ok: true } : { act: 'build', ok: true }, l);
+    });
+    DECOR_SLOTS.forEach((d, i) => { if (this.owns(d.parcel) && !this.s.decor[i]) station('decor', i, { x: d.x, z: d.z, r: 1.3 }, { act: 'decorate', ok: true }); });
+    for (const g of LAND_GATES) if (this.landOpen(g.parcel, g.from)) station('land', g.parcel, { x: g.x, z: g.z, r: 2.4 }, { act: 'buyLand', ok: true });
+    for (const [i, a] of this.s.animals.entries()) {
+      if (a.kind === 'chicken') continue;
+      const w = this.walkers.get(a.id);
+      if (!w || w.age < 3) continue;
+      const d = dist(p, w);
       if (d > 1.9) continue;
-      const act: Act = !a.ready ? 'notReady' : this.basket.length >= this.basketCap ? 'basketFull' : 'collect';
-      // a ready animal wins over the troughs and plots round it
-      offer({ kind: 'animal', i, act, ok: act === 'collect', x: a.x, z: a.z }, a.ready ? d * 0.5 : d + 0.6);
+      const act: Act = !a.ready ? (this.s.penFood[a.pen] > 0 ? 'notReady' : 'hungry') : this.storeRoom <= 0 ? 'barnFull' : 'collect';
+      // a ready animal wins over the plots and troughs round it
+      offer({ kind: 'animal', i, act, ok: act === 'collect', x: w.x, z: w.z }, a.ready ? d * 0.5 : d + 0.6);
     }
     return best;
   }
 
-  private plotAct(pl: Plot): { act: Act; ok: boolean } {
-    switch (pl.state) {
-      case 'empty': return { act: 'plant', ok: true };
-      case 'wilted': return { act: 'clear', ok: true };
-      case 'ripe': return this.basket.length < this.basketCap ? { act: 'harvest', ok: true } : { act: 'basketFull', ok: false };
-      default:
-        if (pl.water < 0.6) return this.water > 0 ? { act: 'water', ok: true } : { act: 'dry', ok: false };
-        return { act: 'growing', ok: false };
-    }
+  private feedAct(food: number): { act: Act; ok: boolean } {
+    if (food > TROUGH_CAP - 1) return { act: 'troughFull', ok: false };
+    return this.has('feed') || this.has('wheat') ? { act: 'feed', ok: true } : { act: 'needFeed', ok: false };
   }
 
-  /** Items in the basket some open order still wants. */
-  matches(): number {
-    const want = new Map<ItemId, number>();
-    for (const o of this.orders) for (const l of o.lines) want.set(l.item, (want.get(l.item) ?? 0) + l.qty - l.got);
-    let n = 0;
-    for (const it of this.basket) { const w = want.get(it) ?? 0; if (w > 0) { n++; want.set(it, w - 1); } }
-    return n;
+  plotAct(i: number): { act: Act; ok: boolean } {
+    const pl = this.s.plots[i];
+    if (!pl.crop) return this.s.coins >= CROPS[this.s.seed].seed ? { act: 'plant', ok: true } : { act: 'poorSeed', ok: false };
+    if (pl.grow < 1) return { act: 'growing', ok: false };
+    return this.storeRoom > 0 ? { act: 'harvest', ok: true } : { act: 'barnFull', ok: false };
+  }
+
+  treeAct(i: number): { act: Act; ok: boolean } {
+    const tr = this.s.trees[i];
+    if (!tr.kind) {
+      if (!this.treeKinds().length) return { act: 'growing', ok: false };
+      return this.s.coins >= TREES[this.s.tree].sapling ? { act: 'plantTree', ok: true } : { act: 'poorTree', ok: false };
+    }
+    if (tr.grow < 1 || tr.fruit < 1) return { act: 'growing', ok: false };
+    return this.storeRoom > 0 ? { act: 'pick', ok: true } : { act: 'barnFull', ok: false };
   }
 
   private use(t: Target): void {
@@ -354,116 +574,189 @@ export class Sim {
     p.work = t.act;
     switch (t.kind) {
       case 'plot': {
-        const pl = this.plots[t.i];
+        const pl = this.s.plots[t.i];
         if (t.act === 'plant') {
-          pl.state = 'growing'; pl.crop = this.seed; pl.grow = 0; pl.water = 0; pl.wait = 0; pl.nibble = 0;
-          this.events.push({ type: 'plant', plot: pl.i, crop: this.seed });
-        } else if (t.act === 'water') {
-          pl.water = 1; pl.wait = 0; this.water--;
-          this.events.push({ type: 'water', plot: pl.i });
+          const c = this.s.seed;
+          this.s.coins -= CROPS[c].seed;
+          pl.crop = c; pl.grow = 0; pl.nibble = 0;
+          pl.fert = this.take('fertiliser', 1);
+          this.events.push({ type: 'plant', plot: t.i, crop: c, fert: pl.fert });
         } else if (t.act === 'harvest') {
           const item = pl.crop!;
-          this.basket.push(item);
-          this.totals.harvested++;
-          pl.state = 'empty'; pl.crop = null; pl.grow = 0; pl.wait = 0; pl.nibble = 0;
-          this.events.push({ type: 'harvest', plot: pl.i, item, n: 1 });
-        } else if (t.act === 'clear') {
-          pl.state = 'empty'; pl.crop = null; pl.grow = 0; pl.wait = 0; pl.nibble = 0;
-          this.events.push({ type: 'clear', plot: pl.i });
+          const n = this.store(item, CROPS[item].yield * (pl.fert ? 2 : 1));
+          this.s.totals.harvested += n;
+          this.addXp(ITEM_XP[item] * n);
+          pl.crop = null; pl.grow = 0; pl.nibble = 0; pl.fert = false;
+          this.events.push({ type: 'harvest', plot: t.i, item, n });
         }
         break;
       }
-      case 'well': this.water = this.canCap; this.events.push({ type: 'refill' }); break;
-      case 'silo': this.hay = true; this.events.push({ type: 'hay' }); break;
-      case 'feed': this.hay = false; this.feed = 1; this.events.push({ type: 'feed' }); break;
-      case 'water': this.water--; this.trough = Math.min(1, this.trough + 0.5); this.events.push({ type: 'troughWater' }); break;
-      case 'market': if (t.act === 'sell') this.sell(); else this.deliver(); break;
+      case 'tree': {
+        const tr = this.s.trees[t.i];
+        if (t.act === 'plantTree') {
+          const k = this.s.tree;
+          this.spend(TREES[k].sapling, true);
+          tr.kind = k; tr.grow = 0; tr.fruit = 0;
+          this.addXp(3);
+          this.events.push({ type: 'plantTree', tree: t.i });
+        } else {
+          const item = tr.kind!;
+          const n = this.store(item, TREES[item].yield);
+          tr.fruit = 0;
+          this.s.totals.harvested += n;
+          this.addXp(ITEM_XP[item] * n);
+          this.events.push({ type: 'pick', tree: t.i, item, n });
+        }
+        break;
+      }
+      case 'feeder': this.feed(t.i); break;
+      case 'coopFeed': this.feed(-1); break;
+      case 'coop': {
+        let n = 0;
+        for (const a of this.s.animals) {
+          if (a.kind !== 'chicken' || !a.ready || this.storeRoom <= 0) continue;
+          n += this.store('egg', ANIMALS.chicken.yield);
+          a.ready = false; a.prod = 0;
+        }
+        this.s.totals.collected += n;
+        this.addXp(ITEM_XP.egg * n);
+        this.events.push({ type: 'eggs', n });
+        break;
+      }
+      case 'market': p.busy = 0; this.events.push({ type: 'open', what: 'market', i: 0 }); break;
+      case 'lot':
+        p.busy = 0;
+        this.collectLot(t.i);
+        this.events.push({ type: 'open', what: 'lot', i: t.i });
+        break;
+      case 'decor': p.busy = 0; this.events.push({ type: 'open', what: 'decor', i: t.i }); break;
+      case 'land': p.busy = 0; this.events.push({ type: 'open', what: 'land', i: t.i }); break;
       default: break;
     }
   }
 
-  /** Hands the basket's matching items to the orders, most urgent first; finished orders pay. */
-  private deliver(): void {
-    let n = 0;
-    for (const o of [...this.orders].sort((a, b) => a.time - b.time)) {
-      for (const l of o.lines) {
-        while (l.got < l.qty) {
-          const k = this.basket.indexOf(l.item);
-          if (k < 0) break;
-          this.basket.splice(k, 1);
-          l.got++;
-          n++;
-        }
-      }
+  /** Fills a trough (-1: the hen house's) from the barn: animal feed first, then wheat. */
+  feed(pen: number): number {
+    let food = pen < 0 ? this.s.coopFood : this.s.penFood[pen];
+    let units = 0;
+    for (const it of ['feed', 'wheat'] as ItemId[]) {
+      const per = FEED_UNITS[it]!;
+      while (food + per <= TROUGH_CAP + 0.01 && this.take(it, 1)) { food += per; units += per; }
     }
-    if (n) this.events.push({ type: 'deliver', n });
-    for (const o of [...this.orders]) {
-      if (o.lines.every((l) => l.got >= l.qty)) {
-        const quick = o.time > o.max / 2;
-        const reward = Math.round(o.reward * (quick ? 1 + QUICK_BONUS : 1));
-        this.earn(reward);
-        this.stats.filled++;
-        this.totals.filled++;
-        this.orders.splice(this.orders.indexOf(o), 1);
-        this.orderGap = 3 + this.rand() * 3;
-        this.events.push({ type: 'orderDone', id: o.id, reward, quick });
-      }
-    }
+    // a last item to top it up
+    if (!units) for (const it of ['wheat', 'feed'] as ItemId[]) if (food < TROUGH_CAP && this.take(it, 1)) { food = Math.min(TROUGH_CAP, food + FEED_UNITS[it]!); units = 1; break; }
+    if (pen < 0) this.s.coopFood = food; else this.s.penFood[pen] = food;
+    if (units) this.events.push({ type: 'feed', pen, units });
+    return units;
   }
 
-  /** No order wants what is in the basket: the stall buys it all at half its value. */
-  private sell(): void {
-    const n = this.basket.length;
-    const coins = Math.max(1, Math.round(this.basket.reduce((s, it) => s + ITEM_VALUE[it], 0) * SELL_RATE));
-    this.basket = [];
-    this.earn(coins);
-    this.events.push({ type: 'sell', n, coins });
-  }
-
-  private collect(a: Animal): void {
-    const item = ANIMALS[a.kind].product;
-    // a happy animal sometimes gives two
-    const happy = a.mood >= 1.5;
-    const n = happy && this.rand() < 0.35 && this.basket.length + 2 <= this.basketCap ? 2 : 1;
-    for (let k = 0; k < n; k++) this.basket.push(item);
-    this.totals.collected += n;
+  private collect(a: AnimalS): void {
+    const d = ANIMALS[a.kind];
+    const n = this.store(d.product, d.yield);
     a.ready = false;
     a.prod = 0;
-    a.state = 'idle';
-    a.t = 1.2;
-    this.player.busy = 0.25;
-    this.events.push({ type: 'collect', animal: a.id, item, n, happy });
+    const w = this.walkers.get(a.id);
+    if (w) { w.state = 'idle'; w.t = 1.2; }
+    this.s.totals.collected += n;
+    this.addXp(ITEM_XP[d.product] * n);
+    this.player.busy = 0.2;
+    this.events.push({ type: 'collect', animal: a.id, item: d.product, n });
   }
 
-  /** Picks the next seed the farm has unlocked. */
-  nextSeed(): void {
+  /** The next seed the farm has unlocked (or, beside an empty tree spot, the next sapling). */
+  nextSeed(near?: Target | null): void {
+    if (near?.kind === 'tree' && this.treeKinds().length > 1) {
+      const k = this.treeKinds();
+      this.s.tree = k[(k.indexOf(this.s.tree) + 1) % k.length];
+      return;
+    }
     const s = this.seeds();
-    this.seed = s[(s.indexOf(this.seed) + 1) % s.length];
+    this.s.seed = s[(s.indexOf(this.s.seed) + 1) % s.length];
   }
 
   setSeed(c: CropId): boolean {
     if (!this.seeds().includes(c)) return false;
-    this.seed = c;
+    this.s.seed = c;
     return true;
   }
 
   // ------------------------------------------------------------------ the update
 
   update(dt: number, inp: SimInput = NO_INPUT): void {
-    if (this.phase !== 'day') return;
-    this.clock += dt;
+    this.s.played += dt;
     this.updatePlayer(dt, inp);
-    this.updatePlots(dt);
-    this.updateAnimals(dt);
+    this.grow(dt);
+    this.updateWalkers(dt);
     this.updateVisitors(dt);
     this.updateDog(dt, inp.dog);
     this.updateOrders(dt);
-    if (this.phase === 'day' && this.clock >= this.tune.dayLen) this.closeDay();
+  }
+
+  /**
+   * The farm's work that goes on by itself: crops and trees grow, fed animals produce, buildings
+   * work their queues. Also used for the time the farm was closed (offline progress).
+   */
+  grow(dt: number, quiet = false): void {
+    const s = this.s;
+    for (let i = 0; i < s.plots.length; i++) {
+      const pl = s.plots[i];
+      if (!pl.crop || pl.grow >= 1) continue;
+      pl.grow += (dt / CROPS[pl.crop].grow) * (pl.fert ? 2 : 1);
+      if (pl.grow >= 1) { pl.grow = 1; if (!quiet) this.events.push({ type: 'ripe', plot: i }); }
+    }
+    for (const tr of s.trees) {
+      if (!tr.kind) continue;
+      const d = TREES[tr.kind];
+      if (tr.grow < 1) tr.grow = Math.min(1, tr.grow + dt / d.mature);
+      else if (tr.fruit < 1) tr.fruit = Math.min(1, tr.fruit + dt / d.period);
+    }
+    for (const a of s.animals) {
+      if (a.ready) continue;
+      const fed = a.pen < 0 ? s.coopFood > 0 : s.penFood[a.pen] > 0;
+      if (!fed) continue;
+      a.prod += dt / ANIMALS[a.kind].period;
+      if (a.prod >= 1) {
+        a.prod = 1;
+        a.ready = true;
+        if (a.pen < 0) s.coopFood = Math.max(0, s.coopFood - 1); else s.penFood[a.pen] = Math.max(0, s.penFood[a.pen] - 1);
+        if (!quiet) this.events.push({ type: 'ready', animal: a.id });
+      }
+    }
+    s.buildings.forEach((b, lot) => {
+      if (!b || !b.queue.length) return;
+      const q = b.queue[0];
+      q.t -= dt;
+      if (q.t <= 0) {
+        const r = BUILDINGS[b.kind].recipes.find((x) => x.id === q.r)!;
+        b.queue.shift();
+        if (b.queue.length) b.queue[0].t += q.t;
+        for (let k = 0; k < r.n; k++) b.done.push(r.out);
+        s.totals.made += r.n;
+        this.addXp(ITEM_XP[r.out] * r.n);
+        if (!quiet) this.events.push({ type: 'made', lot, item: r.out, n: r.n });
+      }
+    });
+  }
+
+  /** Production that would have finished while the farm was closed (capped by the caller). */
+  catchUp(seconds: number): { made: number; ripe: number; eggs: number } {
+    const before = { made: this.s.totals.made };
+    const ripe0 = this.s.plots.filter((p) => p.crop && p.grow >= 1).length;
+    const ready0 = this.s.animals.filter((a) => a.ready).length;
+    const step = 2;
+    for (let t = 0; t < seconds; t += step) this.grow(Math.min(step, seconds - t), true);
+    this.events = this.events.filter((e) => e.type === 'levelUp' || e.type === 'xp');
+    return {
+      made: this.s.totals.made - before.made,
+      ripe: this.s.plots.filter((p) => p.crop && p.grow >= 1).length - ripe0,
+      eggs: this.s.animals.filter((a) => a.ready).length - ready0,
+    };
   }
 
   private updatePlayer(dt: number, inp: SimInput): void {
     const p = this.player;
-    if (inp.swap) this.nextSeed();
+    const t0 = this.target();
+    if (inp.swap) this.nextSeed(t0);
     if (p.busy > 0) {
       p.busy -= dt;
       p.speed = 0;
@@ -471,182 +764,166 @@ export class Sim {
       return;
     }
     const t = this.target();
-    // USE: one press does the action; holding it on a ready animal milks / shears / digs
+    // USE: one press does the action; holding it collects from a ready animal, and sweeps along
+    // the plots and trees (planting or harvesting each one the farmer passes)
     if (t && t.kind === 'animal' && t.act === 'collect' && inp.use) {
-      const a = this.animals[t.i];
-      a.state = 'held';
-      a.t = 0.5;
+      const a = this.s.animals[t.i];
+      const w = this.walkers.get(a.id)!;
+      w.state = 'held';
+      w.t = 0.5;
       this.collectT += dt;
       p.speed = 0;
-      p.yaw = Math.atan2(a.x - p.x, a.z - p.z);
+      p.yaw = Math.atan2(w.x - p.x, w.z - p.z);
       if (this.collectT >= COLLECT_HOLD) { this.collectT = 0; this.collect(a); }
       return;
     }
     this.collectT = 0;
-    if (inp.usePressed && t) this.use(t);
+    const sweep = inp.use && !inp.usePressed && t && t.ok && (t.act === 'plant' || t.act === 'harvest' || t.act === 'pick');
+    if ((inp.usePressed || sweep) && t) this.use(t);
     if (p.busy > 0) return;
     const len = Math.hypot(inp.mx, inp.mz);
     if (len > 0.08) {
       const k = Math.min(1, len) / len;
       const v = this.speed * Math.min(1, len);
+      const from = { x: p.x, z: p.z };
       p.x += inp.mx * k * v * dt;
       p.z += inp.mz * k * v * dt;
-      collide(p, PLAYER_R);
+      collide(p, PLAYER_R, this.s.owned, this.extra, true, from);
       const want = Math.atan2(inp.mx, inp.mz);
       p.yaw = turn(p.yaw, want, dt * 14);
-      p.speed = v;
+      p.speed = Math.hypot(p.x - from.x, p.z - from.z) / dt;
     } else p.speed = 0;
   }
 
-  private updatePlots(dt: number): void {
-    const T = this.tune;
-    const growMul = T.growMul * (this.levels.grow ? 0.8 : 1);
-    // sprinklers: each level waters a block of six plots every few seconds
-    if (this.levels.sprinkler) {
-      this.sprinkleT -= dt;
-      if (this.sprinkleT <= 0) {
-        this.sprinkleT = 10;
-        const wet: number[] = [];
-        for (const pl of this.plots) {
-          if (pl.i >= this.levels.sprinkler * 6 || pl.state !== 'growing' || pl.water > 0.5) continue;
-          pl.water = 1; pl.wait = 0; wet.push(pl.i);
-        }
-        if (wet.length) this.events.push({ type: 'sprinkle', plots: wet });
-      }
-    }
-    for (const pl of this.plots) {
-      if (pl.state === 'growing') {
-        if (pl.water > 0) {
-          pl.water = Math.max(0, pl.water - dt / T.waterLast);
-          pl.grow += dt / (CROPS[pl.crop!].grow * growMul);
-          pl.wait = 0;
-          if (pl.grow >= 1) { pl.grow = 1; pl.state = 'ripe'; pl.wait = 0; this.events.push({ type: 'ripe', plot: pl.i }); }
-        } else {
-          pl.wait += dt;
-          if (pl.wait >= T.wiltDry) { pl.state = 'wilted'; this.events.push({ type: 'wilt', plot: pl.i }); }
-        }
-      } else if (pl.state === 'ripe') {
-        pl.water = Math.max(0, pl.water - dt / T.waterLast);
-        pl.wait += dt;
-        if (pl.wait >= T.ripeHold) { pl.state = 'wilted'; this.events.push({ type: 'wilt', plot: pl.i }); }
-      }
+  /** The buildings and decor as solids (after a purchase or a load). */
+  rebuildSolids(): void {
+    const circles: Circle[] = [], rects: Rect[] = [];
+    this.s.buildings.forEach((b, i) => {
+      if (!b) return;
+      const l = LOTS[i];
+      rects.push({ x0: l.x - LOT_HALF + 0.4, x1: l.x + LOT_HALF - 0.4, z0: l.z - LOT_HALF + 0.4, z1: l.z + LOT_HALF - 0.6 });
+    });
+    this.s.decor.forEach((d, i) => {
+      if (!d) return;
+      const r = d === 'fountain' ? 1.3 : d === 'statue' ? 0.9 : d === 'flowerBed' || d === 'flowerPots' ? 0 : 0.5;
+      if (r > 0) circles.push({ x: DECOR_SLOTS[i].x, z: DECOR_SLOTS[i].z, r });
+    });
+    this.extra = { circles, rects };
+  }
+
+  private updateWalkers(dt: number): void {
+    const s = this.s;
+    for (const a of s.animals) {
+      const w = this.walkers.get(a.id) ?? this.walker(a, true);
+      w.age += dt;
+      w.t -= dt;
+      const area = this.areaOf(a);
+      const hen = a.kind === 'chicken';
+      const sp = hen ? 0.7 : a.kind === 'horse' ? 1.3 : 1.0;
+      if (w.state === 'walk') {
+        const dx = w.tx - w.x, dz = w.tz - w.z, d = Math.hypot(dx, dz);
+        if (d < 0.2 || w.t < -12) {
+          const trough = hen ? COOP_TROUGH : a.pen >= 0 ? PENS[a.pen].trough : null;
+          w.state = trough && Math.hypot(w.x - trough.x, w.z - trough.z) < 1.8 ? 'eat' : (hen && this.rand() < 0.4 ? 'eat' : 'idle');
+          w.t = 2 + this.rand() * 4;
+        } else { w.x += (dx / d) * sp * dt; w.z += (dz / d) * sp * dt; w.yaw = turn(w.yaw, Math.atan2(dx, dz), dt * 4); }
+        const pd = dist(w, this.player);
+        if (pd < 0.9 && w.age > 3 && pd > 1e-3) { w.x += ((w.x - this.player.x) / pd) * dt; w.z += ((w.z - this.player.z) / pd) * dt; }
+      } else if (w.t <= 0 && w.state !== 'held') {
+        const food = a.pen < 0 ? s.coopFood : s.penFood[a.pen];
+        const trough = hen ? COOP_TROUGH : a.pen >= 0 ? PENS[a.pen].trough : null;
+        if (trough && food > 0 && this.rand() < 0.3) { w.tx = trough.x + (hen ? (this.rand() - 0.5) * 1.6 : 1.2); w.tz = trough.z + (this.rand() - 0.5) * (hen ? 1 : 2.4); }
+        else { const q = this.pointIn(area); w.tx = q.x; w.tz = q.z; }
+        w.state = 'walk';
+        w.t = 0;
+      } else if (w.state === 'held' && w.t <= 0) w.state = 'idle';
+      if (w.age > 3) { w.x = Math.max(area.x0, Math.min(area.x1, w.x)); w.z = Math.max(area.z0, Math.min(area.z1, w.z)); }
     }
   }
 
-  private updateAnimals(dt: number): void {
-    const n = this.animals.length;
-    this.feed = Math.max(0, this.feed - dt * this.tune.troughUse * n);
-    this.trough = Math.max(0, this.trough - dt * this.tune.troughUse * n);
-    const m = Math.min(this.feed, this.trough);
-    const mood = m <= 0 ? 0 : m < 0.3 ? 0.7 : m > 0.6 ? 2 : 1;
-    const rate = mood === 0 ? 0.25 : mood < 1 ? 0.6 : mood > 1 ? 1.3 : 1;
-    for (const a of this.animals) {
-      a.age += dt;
-      a.mood = mood;
-      if (!a.ready) {
-        a.prod += (dt / ANIMALS[a.kind].period) * rate;
-        if (a.prod >= 1) { a.prod = 1; a.ready = true; this.events.push({ type: 'ready', animal: a.id }); }
-      }
-      a.t -= dt;
-      const sp = a.kind === 'cow' || a.kind === 'alpaca' ? 1.1 : 0.85;
-      if (a.state === 'walk') {
-        const dx = a.tx - a.x, dz = a.tz - a.z, d = Math.hypot(dx, dz);
-        if (d < 0.2 || a.t < -12) { a.state = a.tx === FEED_TROUGH.x + 1.3 ? 'eat' : 'idle'; a.t = 2 + this.rand() * 4; }
-        else { a.x += (dx / d) * sp * dt; a.z += (dz / d) * sp * dt; a.yaw = turn(a.yaw, Math.atan2(dx, dz), dt * 4); }
-        // keep clear of the farmer (they walk round)
-        const pd = dist(a, this.player);
-        if (pd < 1 && a.age > 3) { a.x += ((a.x - this.player.x) / pd) * dt; a.z += ((a.z - this.player.z) / pd) * dt; }
-      } else if (a.t <= 0 && a.state !== 'held') {
-        const r = this.rand();
-        if (r < 0.3 && this.feed > 0.05) {
-          // to the trough for a bite
-          a.tx = FEED_TROUGH.x + 1.3; a.tz = FEED_TROUGH.z + (this.rand() - 0.5) * 2.4;
-        } else {
-          const q = this.pasturePoint();
-          a.tx = q.x; a.tz = q.z;
-        }
-        a.state = 'walk';
-        a.t = 0;
-      } else if (a.state === 'held' && a.t <= 0) a.state = 'idle';
-      if (a.age > 3) { a.x = Math.max(INNER.x0, Math.min(INNER.x1, a.x)); a.z = Math.max(INNER.z0, Math.min(INNER.z1, a.z)); }
-    }
+  // ------------------------------------------------------------------ visitors and the dog
+
+  /** A point beyond the owned land on the way out from the farm's middle through `p`. */
+  private edgeBeyond(p: P2): P2 {
+    let dx = p.x - 0, dz = p.z - 0;
+    const d = Math.hypot(dx, dz) || 1;
+    dx /= d; dz /= d;
+    let x = p.x, z = p.z;
+    for (let k = 0; k < 120 && onOwned(x, z, this.s.owned); k++) { x += dx; z += dz; }
+    return { x: x + dx * 5, z: z + dz * 5 };
   }
 
   private updateVisitors(dt: number): void {
-    const plan = dayPlan(this.day);
-    const late = this.clock > this.tune.dayLen - 8;
+    const s = this.s;
     this.foxT -= dt;
     this.deerT -= dt;
-    const live = (k: VisitorKind) => this.visitors.filter((v) => v.kind === k && v.state !== 'flee' && v.state !== 'out').length;
-    if (plan.fox && this.foxT <= 0) {
-      this.foxT = this.between(plan.fox);
-      const crops = this.plots.filter((p) => p.state === 'growing' || p.state === 'ripe');
-      if (!late && crops.length && live('fox') < (this.day >= 5 ? 2 : 1)) {
-        const pl = crops[Math.floor(this.rand() * crops.length)];
-        const den = FOX_DENS[Math.floor(this.rand() * FOX_DENS.length)];
-        this.spawn('fox', den, pl.i, 2.3);
+    const live = (k: VisitorKind) => this.visitors.filter((v) => v.kind === k && (v.state === 'in' || v.state === 'nibble')).length;
+    if (s.level >= FOX_LEVEL && this.foxT <= 0) {
+      this.foxT = 45 + this.rand() * 35;
+      const crops: number[] = [];
+      s.plots.forEach((p, i) => { if (p.crop && this.plotOpen(i)) crops.push(i); });
+      if (crops.length && live('fox') < (s.level >= 8 ? 2 : 1)) {
+        const i = crops[Math.floor(this.rand() * crops.length)];
+        this.spawn('fox', this.edgeBeyond(PLOTS[i]), i, 2.4);
       }
     }
-    if (plan.deer && this.deerT <= 0) {
-      this.deerT = this.between(plan.deer);
-      if (!late && live('deer') < 1) this.spawn('deer', DEER_TRAILS[Math.floor(this.rand() * DEER_TRAILS.length)], -1, 2.0);
+    if (s.level >= DEER_LEVEL && this.deerT <= 0) {
+      this.deerT = 60 + this.rand() * 40;
+      const pens: number[] = [];
+      PENS.forEach((p, i) => { if (this.owns(p.parcel) && s.penFood[i] > 0) pens.push(i); });
+      if (pens.length && live('deer') < 1) {
+        const i = pens[Math.floor(this.rand() * pens.length)];
+        this.spawn('deer', this.edgeBeyond(PENS[i].feeder), i, 2.0);
+      }
     }
     for (const v of this.visitors) {
       v.t += dt;
-      const goal = v.state === 'in' || v.state === 'nibble' ? (v.plot >= 0 ? this.plots[v.plot] : { x: FEED_TROUGH.x + 0.9, z: FEED_TROUGH.z }) : { x: v.ex, z: v.ez };
-      // the farmer comes close: it bolts
+      const goal = v.state === 'in' || v.state === 'nibble'
+        ? (v.kind === 'fox' ? PLOTS[v.target] : { x: PENS[v.target].feeder.x - 0.6, z: PENS[v.target].feeder.z })
+        : { x: v.ex, z: v.ez };
       if ((v.state === 'in' || v.state === 'nibble') && dist(v, this.player) < SHOO_R) this.shoo(v, 'player');
       if (v.state === 'in' || v.state === 'out' || v.state === 'flee') {
         const dx = goal.x - v.x, dz = goal.z - v.z, d = Math.hypot(dx, dz);
         const sp = v.state === 'flee' ? 7.5 : v.speed;
-        const stop = v.state === 'in' ? (v.plot >= 0 ? 0.6 : 0.2) : 0.5;
+        const stop = v.state === 'in' ? 0.5 : 0.5;
         if (d > stop) { v.x += (dx / d) * sp * dt; v.z += (dz / d) * sp * dt; v.yaw = turn(v.yaw, Math.atan2(dx, dz), dt * 8); }
         else if (v.state === 'in') { v.state = 'nibble'; v.t = 0; }
         else v.state = v.state === 'flee' ? 'flee' : 'out';
       }
       if (v.state === 'nibble') {
-        if (v.plot >= 0) {
-          const pl = this.plots[v.plot];
-          if (pl.state !== 'growing' && pl.state !== 'ripe') { this.leave(v); continue; }
-          pl.nibble += dt / this.tune.nibble;
+        if (v.kind === 'fox') {
+          const pl = s.plots[v.target];
+          if (!pl.crop) { this.leave(v); continue; }
+          pl.nibble += dt / 8;
           if (pl.nibble >= 1) {
-            pl.state = 'empty'; pl.crop = null; pl.grow = 0; pl.nibble = 0; pl.wait = 0;
-            this.events.push({ type: 'eaten', plot: pl.i, id: v.id });
+            pl.crop = null; pl.grow = 0; pl.nibble = 0; pl.fert = false;
+            this.events.push({ type: 'eaten', plot: v.target });
             this.leave(v);
           }
         } else {
-          this.feed = Math.max(0, this.feed - dt * 0.07);
-          if (v.t > 12 || this.feed <= 0) this.leave(v);
+          s.penFood[v.target] = Math.max(0, s.penFood[v.target] - dt * 0.35);
+          if (v.t > 12 || s.penFood[v.target] <= 0) this.leave(v);
         }
       }
     }
-    // gone once out of the map
     this.visitors = this.visitors.filter((v) => !((v.state === 'out' || v.state === 'flee') && Math.hypot(v.x - v.ex, v.z - v.ez) < 1));
   }
 
-  private spawn(kind: VisitorKind, from: P2, plot: number, speed: number): void {
-    const v: Visitor = { id: this.nextId++, kind, x: from.x, z: from.z, yaw: 0, state: 'in', plot, t: 0, ex: from.x, ez: from.z, speed };
+  private spawn(kind: VisitorKind, from: P2, target: number, speed: number): void {
+    const v: Visitor = { id: this.visitorId++, kind, x: from.x, z: from.z, yaw: 0, state: 'in', target, t: 0, ex: from.x, ez: from.z, speed };
     this.visitors.push(v);
     this.events.push({ type: 'visitor', id: v.id, kind });
   }
 
-  private leave(v: Visitor): void {
-    v.state = 'out';
-    v.speed = 2.6;
-  }
+  private leave(v: Visitor): void { v.state = 'out'; v.speed = 2.6; }
 
   private shoo(v: Visitor, by: 'player' | 'dog'): void {
     v.state = 'flee';
-    // away from whoever chased it, to the nearest edge beyond the map
-    const from = by === 'dog' ? this.dog : this.player;
-    const ax = v.x - from.x, az = v.z - from.z;
-    const edges: P2[] = [{ x: BOUNDS.x0 - 4, z: v.z }, { x: BOUNDS.x1 + 4, z: v.z }, { x: v.x, z: BOUNDS.z0 - 4 }, { x: v.x, z: BOUNDS.z1 + 4 }];
-    const score = (e: P2) => Math.hypot(e.x - v.x, e.z - v.z) - ((e.x - v.x) * ax + (e.z - v.z) * az) / Math.max(0.1, Math.hypot(ax, az)) * 0.8;
-    const e = edges.sort((a, b) => score(a) - score(b))[0];
+    const e = this.edgeBeyond(v);
     v.ex = e.x; v.ez = e.z;
     this.earn(SHOO_BONUS);
-    this.stats.shooed++;
-    this.totals.shooed++;
+    this.addXp(2);
+    this.s.totals.shooed++;
     this.events.push({ type: 'shoo', id: v.id, kind: v.kind, by, x: v.x, z: v.z });
   }
 
@@ -658,15 +935,17 @@ export class Sim {
       if (prey && d.cooldown <= 0) { d.state = 'chase'; d.target = prey.id; d.cooldown = DOG_COOLDOWN; this.events.push({ type: 'dog', go: true }); }
       else this.events.push({ type: 'dog', go: false });
     }
-    let gx = p.x - Math.sin(p.yaw) * 1.6 - Math.cos(p.yaw) * 0.8, gz = p.z - Math.cos(p.yaw) * 1.6 + Math.sin(p.yaw) * 0.8, top = 6.5, stop = 0.5;
+    let gx = p.x - Math.sin(p.yaw) * 1.6 - Math.cos(p.yaw) * 0.8, gz = p.z - Math.cos(p.yaw) * 1.6 + Math.sin(p.yaw) * 0.8, top = 7, stop = 0.5;
     if (d.state === 'chase') {
       const v = this.visitors.find((q) => q.id === d.target);
       if (!v || v.state === 'flee' || v.state === 'out') d.state = 'return';
       else {
-        gx = v.x; gz = v.z; top = 9; stop = 0;
+        gx = v.x; gz = v.z; top = 9.5; stop = 0;
         if (dist(d, v) < 1.8) { this.shoo(v, 'dog'); d.state = 'return'; }
       }
     } else if (d.state === 'return' && dist(d, p) < 2.6) d.state = 'follow';
+    // far behind (a parcel away): it catches up at once
+    if (d.state !== 'chase' && dist(d, p) > 22) { d.x = p.x - 1.2; d.z = p.z + 1.2; }
     const dx = gx - d.x, dz = gz - d.z, dd = Math.hypot(dx, dz);
     if (dd > stop + 0.15) {
       const want = Math.min(top, d.state === 'follow' ? dd * 2.2 : top);
@@ -678,71 +957,70 @@ export class Sim {
       d.speed *= Math.max(0, 1 - dt * 8);
       if (d.speed < 0.05) d.speed = 0;
     }
-    if (d.state !== 'chase') collide(d, 0.3, false);
+    if (d.state !== 'chase') { const from = { x: d.x, z: d.z }; collide(d, 0.3, this.s.owned, this.extra, false, from); }
   }
+
+  // ------------------------------------------------------------------ orders
 
   private updateOrders(dt: number): void {
-    for (const o of [...this.orders]) {
+    const s = this.s;
+    for (const o of [...s.orders]) {
       o.time -= dt;
       if (o.time <= 0) {
-        this.orders.splice(this.orders.indexOf(o), 1);
-        this.stats.missed++;
-        this.totals.missed++;
-        this.hearts--;
-        this.orderGap = 3;
-        this.events.push({ type: 'orderMissed', id: o.id });
-        if (this.hearts <= 0) {
-          this.phase = 'over';
-          this.won = false;
-          this.events.push({ type: 'lost' });
-          return;
-        }
+        s.orders.splice(s.orders.indexOf(o), 1);
+        s.orderGap = Math.min(s.orderGap, 3);
+        this.events.push({ type: 'orderGone', id: o.id });
       }
     }
-    const plan = dayPlan(this.day);
-    // no new order in the day's last stretch (it could not be filled in time)
-    const open = this.clock < this.tune.dayLen - 22;
-    if (this.orders.length < plan.maxOrders && open) {
-      this.orderGap -= dt;
-      if (this.orderGap <= 0) {
-        this.newOrder(plan.maxItems, plan.maxLines);
-        this.orderGap = this.orders.length < 2 ? 4 + this.rand() * 4 : 8 + this.rand() * 6;
+    s.cartT -= dt;
+    if (s.orders.length < orderSlots(s.level)) {
+      s.orderGap -= dt;
+      if (s.orderGap <= 0) {
+        const cart = s.level >= CART_LEVEL && s.cartT <= 0 && !s.orders.some((o) => o.cart);
+        this.newOrder(cart);
+        if (cart) s.cartT = 300 + this.rand() * 180;
+        s.orderGap = s.orders.length < 2 ? 3 + this.rand() * 3 : 10 + this.rand() * 10;
       }
     }
   }
 
-  /** How many animals make a product (the market asks no more of it at once than they can give). */
-  producers(item: ItemId): number {
-    return this.animals.filter((a) => ANIMALS[a.kind].product === item).length;
+  /** What the farm can make now: unlocked crops, fruit of planted trees, its animals' goods, its buildings' recipes. */
+  makeable(): ItemId[] {
+    const s = this.s;
+    const out = new Set<ItemId>(this.seeds());
+    for (const t of s.trees) if (t.kind) out.add(t.kind);
+    for (const a of s.animals) out.add(ANIMALS[a.kind].product);
+    out.delete('fertiliser');
+    for (const b of s.buildings) if (b) for (const r of BUILDINGS[b.kind].recipes) if (r.level <= s.level) out.add(r.out);
+    return ITEM_IDS.filter((it) => out.has(it));
   }
 
-  /** A new order: a few lines of what the farm can make today. */
-  newOrder(maxItems: number, maxLines: number): Order {
-    // what the open orders already ask of each animal product
-    const asked = new Map<ItemId, number>();
-    for (const o of this.orders) for (const l of o.lines) asked.set(l.item, (asked.get(l.item) ?? 0) + l.qty - l.got);
-    const cap = (it: ItemId) => (CROP_IDS.includes(it as CropId) ? 3 : Math.max(0, this.producers(it) * 2 - (asked.get(it) ?? 0)));
-    // crops twice as often as animal products
-    const pool = this.available().filter((it) => cap(it) > 0).flatMap((it) => (CROP_IDS.includes(it as CropId) ? [it, it] : [it]));
+  /** A new order: a few lines of what the farm can make; bigger and richer with the level. */
+  newOrder(cart = false): Order {
+    const s = this.s, L = s.level;
+    const pool = this.makeable();
+    // raw goods come up more often than made ones early on; later the made goods lead
+    const weight = (it: ItemId) => (isCrop(it) ? (L < 6 ? 3 : 1.6) : it === 'egg' || it === 'milk' || it === 'wool' ? 2 : 1.4 + L / 12);
     const lines: OrderLine[] = [];
-    const nl = 1 + Math.floor(this.rand() * maxLines);
-    let total = Math.max(nl, Math.min(maxItems, 2 + Math.floor(this.rand() * (maxItems - 1))));
-    for (let k = 0; k < nl && pool.length; k++) {
-      const item = pool[Math.floor(this.rand() * pool.length)];
-      for (let j = pool.length - 1; j >= 0; j--) if (pool[j] === item) pool.splice(j, 1);
-      const left = nl - k - 1;
-      const q = Math.max(1, Math.min(cap(item), 3, k === nl - 1 ? total : 1 + Math.floor(this.rand() * Math.max(1, total - left))));
-      total -= q;
-      lines.push({ item, qty: q, got: 0 });
+    const nl = Math.min(pool.length, cart ? 3 + Math.floor(this.rand() * 2) : 1 + Math.floor(this.rand() * Math.min(3, 1 + L / 4)));
+    const left = [...pool];
+    for (let k = 0; k < nl && left.length; k++) {
+      const tot = left.reduce((a, it) => a + weight(it), 0);
+      let r = this.rand() * tot, pick = left[0];
+      for (const it of left) { r -= weight(it); if (r <= 0) { pick = it; break; } }
+      left.splice(left.indexOf(pick), 1);
+      const made = !isCrop(pick) && !['egg', 'milk', 'wool', 'apple', 'orange'].includes(pick);
+      const top = made ? 1 + Math.floor(L / 6) : 2 + Math.floor(L / 3);
+      const qty = Math.max(1, Math.min(made ? 6 : 12, Math.round((1 + this.rand() * top) * (cart ? 1.8 : 1))));
+      lines.push({ item: pick, qty });
     }
-    const items = lines.reduce((s, l) => s + l.qty, 0);
-    const value = lines.reduce((s, l) => s + ITEM_VALUE[l.item] * l.qty, 0);
-    // the first order of the season is the tutorial's: more time
-    const first = this.day === 1 && this.totals.filled + this.totals.missed + this.orders.length === 0;
-    const max = (this.tune.orderBase + this.tune.orderPerItem * items) * (first ? 1.6 : 1);
-    const o: Order = { id: this.nextId++, lines, time: max, max, reward: Math.round(value * 1.4 + 6 * lines.length) };
-    this.orders.push(o);
-    this.events.push({ type: 'orderNew', id: o.id });
+    const value = lines.reduce((a, l) => a + VALUE[l.item] * l.qty, 0);
+    const reward = Math.round(value * ORDER_MARKUP * (1 + charmBonus(this.charm)) * (cart ? CART_BONUS : 1) + 4 * lines.length);
+    const xp = Math.round(lines.reduce((a, l) => a + ITEM_XP[l.item] * l.qty, 0) * (cart ? 2.5 : 1.5) + 3 * lines.length);
+    const max = cart ? 600 : 240 + this.rand() * 180;
+    const o: Order = { id: s.nextId++, lines, reward, xp, time: max, max, cart };
+    s.orders.push(o);
+    this.events.push({ type: 'orderNew', id: o.id, cart });
     return o;
   }
 }
@@ -755,4 +1033,4 @@ export function turn(a: number, b: number, k: number): number {
   return a + d * Math.min(1, k);
 }
 
-export { inRect };
+export { inRect, parcelAt, ANIMAL_KINDS, BUILDING_KINDS };

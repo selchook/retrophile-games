@@ -1,66 +1,88 @@
-// Clover Farm: a cosy 3D farming arcade. The Play scene runs a season of short days (rules in
-// sim.ts) on a farm drawn by three.js (world.ts, view.ts) under a Phaser HUD: the day's intro, the
-// working day (plant, water, harvest, look after the animals, shoo the visitors, fill the market's
-// orders), the day's summary, the farm shop, and after the last day the season's stars. The run is
-// lost when the market's trust (the hearts) runs out. The game is landscape on every device
-// (owner request: landscape on phones too): one 1280×720 layout.
+// Clover Farm 2.0: an endless 3D farm tycoon. The Play scene loads the saved farm (save.ts), lets
+// the time it was closed catch up (at most two hours), and runs it (rules in sim.ts) on a map drawn
+// by three.js (world.ts, view.ts) under a Phaser HUD: the farmer walks the land and works it, the
+// panels (panel.ts) run the shop, the buildings, the market and the land, the map view shows the
+// whole farm and the parcels for sale under their clouds. The farm saves itself every 20 seconds,
+// on pause and when the tab hides. END THE DAY (the house button, H) shows the day's summary and
+// then ends the session on the result screen with the farm's value as the score; the next session
+// carries on with the same farm. Nothing is ever lost and there is no game over. The game is
+// landscape on every device (owner's choice): one 1280×720 layout.
 import Phaser from 'phaser';
 import {
-  ArcadeScene, t, isEasy, hudChip, HudChip, HUD_MARGIN, HUD_ROW_Y, HUD_ROW2_Y, HUD_GAP, shake, storage, burst, txt,
-  themeCard, themeLabel, skinImage, SkinButton, KitButton, FmtLine, GlyphText, showKeyHelp, Controls, TouchFace, touchIconTexture,
+  ArcadeScene, t, hudChip, HudChip, HUD_MARGIN, HUD_ROW_Y, HUD_ROW2_Y, HUD_GAP, shake, storage, burst, txt,
+  showKeyHelp, Controls, TouchFace, touchIconTexture, labelAt, fitWidth, isModalOpen, registerStrings,
   type KeyHelpHint, type TouchIcon,
 } from '@core';
 import { World3D, THREE } from '@core/three';
-import { ANIMALS, CROPS, DAYS, UPGRADES, ITEM_VALUE, dayPlan, type CropId, type ItemId, type UpgradeId } from './defs';
-import { Sim, type SimEvent, type SimInput, type Target } from './sim';
-import { SPAWN, WELL, SILO, FEED_TROUGH, WATER_TROUGH, MARKET, PLOTS, INNER } from './layout';
-import { buildFarm, setFill, setDayLight, type FarmWorld, type DayLight } from './world';
+import { ANIMALS, BUILDINGS, CROPS, TREES, CROP_IDS, DECOR, unlocksAt, xpNeed, type CropId, type ItemId } from './defs';
+import { Sim, type SimEvent, type SimInput, type Target, type Why } from './sim';
+import { SPAWN, MARKET, PLOTS, TREE_SLOTS, LOTS, DECOR_SLOTS, PENS, PARCELS, COOP_DOOR, COOP_TROUGH, CELL, MAP, HOME, parcelAt, lotFront } from './layout';
+import { buildFarm, setFill, setDayLight, setFogFor, type FarmWorld, type DayLight } from './world';
 import { FarmView } from './view';
 import { BEASTS } from './kit';
-import { makeThumbs, itemThumb, upgradeThumb, ICON } from './thumbs';
+import { decorHeight } from './props';
+import { makeThumbs, itemThumb, animalThumb, buildingThumb, decorThumb, LAND_THUMB, ICON } from './thumbs';
 import * as SCR from './screens';
-import { INTRO_CARD, SUMMARY, SEASON, SHOP, SHOP_W, shopH, BARN, MEADOW, WOOD } from './theme';
-import { OrderBoard, CARD, Prompt, Bubbles, UI_DEPTH, drawStar, pop, banner } from './ui';
+import { OrderBoard, CARD, Prompt, Bubbles, UI_DEPTH, pop, banner, glass } from './ui';
+import { Panel, shopPanel, buildingPanel, marketPanel, landPanel, summaryPanel, confirmPanel, PANEL_DEPTH, type PanelHost } from './panel';
+import { loadFarm, saveFarm, clearFarm } from './save';
 import { Bot } from './bot';
 
-type Phase = 'intro' | 'play' | 'summary' | 'shop' | 'season';
+type Mode = 'play' | 'map' | 'ending';
 
-const HINTS_KEY = 'clover-farm:hints';
+const HINTS_KEY = 'clover-farm:hints2';
 /** The camera: over the farmer's shoulder from the south, looking north, at a fixed tilt. */
 export const CAM = { fov: 42, off: new THREE.Vector3(0, 12.5, 13), look: -1.2 };
-/** How far the camera's focus may follow the farmer (keeps the map's edge out of view). */
-const FOCUS = { x0: -8.5, x1: 10.5, z0: -4.5, z1: 8.5 };
+/** The map view: high over the middle of the map. */
+const MAP_CAM = { off: new THREE.Vector3(0, 92, 64), look: 1.5 };
 const SKY0 = 0xa9d8f0;
+/** The farm works in a long, bright late morning. */
+const DAY_T = 0.4;
+const AUTOSAVE = 20;
+/** Coins the last session earned (the result screen's rewarded double adds them once more). */
+let lastSessionEarned = 0;
+
+/** The result screen's rewarded ad: the coins this session earned, once more (to spend, not to the score). */
+export function grantDouble(): void {
+  const farm = loadFarm()?.farm;
+  if (!farm || lastSessionEarned <= 0) return;
+  farm.coins += lastSessionEarned;
+  saveFarm(farm);
+  lastSessionEarned = 0;
+}
+export const doubleOffered = (): boolean => lastSessionEarned > 0;
 
 export class PlayScene extends ArcadeScene {
   world!: World3D;
   sim!: Sim;
   view!: FarmView;
-  phase: Phase = 'intro';
-  tune: 'easy' | 'normal' = 'normal';
-  /** Test hook: an autopilot plays the day (screenshots, the finale, balance in the browser). */
+  mode: Mode = 'play';
+  /** Test hook: an autopilot plays (screenshots, the finale, balance in the browser). */
   autopilot: Bot | null = null;
+  panel: Panel | null = null;
   private farm!: FarmWorld;
   private light!: DayLight;
   private controls!: Controls;
   private keyE: Phaser.Input.Keyboard.Key | null = null;
   private keyQueue = { swap: false, dog: false };
   private dogFace: TouchFace | null = null;
+  private faces: { face: TouchFace; act: () => void }[] = [];
+  /** A test stage was set up (no welcome for a new farm then). */
+  private staged = false;
   private touchUi: Phaser.GameObjects.Components.Visible[] = [];
   private touchShown = true;
   private touch = false;
-  private keyboardUsed = false;
+  keyboardUsed = false;
+  private inputLock = 0;
 
   // HUD
-  private walletChip!: HudChip;
-  private clockChip!: HudChip;
-  private canChip!: HudChip;
+  private coinChip!: HudChip;
+  private xpChip!: HudChip;
+  private xpBar!: Phaser.GameObjects.Graphics;
   private seedChip!: HudChip;
-  private basketChip!: HudChip;
-  private hayChip!: HudChip;
-  private basketKey = '';
-  private basketImgs: Phaser.GameObjects.Image[] = [];
-  private hudAt = { wallet: -1, clock: -1, row2: '' };
+  private hudAt = { coins: -1, xp: -1, seedW: -1 };
+  private shownCoins = 0;
+  private shownValue = -1;
   private orders!: OrderBoard;
   private prompt!: Prompt;
   private bubbles!: Bubbles;
@@ -71,491 +93,618 @@ export class PlayScene extends ArcadeScene {
   private seen = new Set<string>();
   private keyHint: KeyHelpHint | null = null;
   private keyHintT = 0;
-
-  // screens
-  private card: Phaser.GameObjects.GameObject[] = [];
-  private cardKeys: (() => void)[] = [];
-  private focus = 0;
-  private shopRoot: Phaser.GameObjects.Container | null = null;
+  private mapUi: Phaser.GameObjects.GameObject[] = [];
+  private mapSel = 0;
+  private mapK = 0;
+  private selBox: THREE.Mesh | null = null;
 
   // state
   private focusPt = new THREE.Vector3();
   private camKick = new THREE.Vector3();
   private time3 = 0;
-  private ended = false;
-  private warned = false;
-  private shownWallet = 0;
+  private saveT = AUTOSAVE;
+  private hintCheckT = 1;
   private denyT = 0;
-  private lightT = 0;
+  private lightT = DAY_T;
+  private flying = 0;
+  private fresh = false;
+  private resetting = false;
+  private panelLot: number | null = null;
+  private panelSlot: number | null = null;
 
   createGame(): void {
-    this.tune = isEasy() ? 'easy' : 'normal';
-    this.phase = 'intro';
+    // the pause menu's button restarts the farm as it is: the core's own label
+    registerStrings({ tr: { retry: 'TEKRAR' }, en: { retry: 'RETRY' } });
+    this.mode = 'play';
     this.autopilot = null;
+    this.panel = null;
     this.keyE = null;
     this.keyQueue = { swap: false, dog: false };
     this.dogFace = null;
+    this.faces = [];
     this.keyboardUsed = false;
-    this.basketKey = '';
-    this.basketImgs = [];
-    this.hudAt = { wallet: -1, clock: -1, row2: '' };
+    this.inputLock = 0;
+    this.hudAt = { coins: -1, xp: -1, seedW: -1 };
     this.hintQueue = [];
     this.hintT = 0;
     this.keyHint = null;
     this.keyHintT = 0;
-    this.card = [];
-    this.cardKeys = [];
-    this.focus = 0;
-    this.shopRoot = null;
+    this.mapUi = [];
+    this.mapK = 0;
+    this.selBox = null;
     this.camKick = new THREE.Vector3();
     this.time3 = 0;
-    this.ended = false;
-    this.warned = false;
-    this.shownWallet = 0;
+    this.saveT = AUTOSAVE;
+    this.hintCheckT = 1;
     this.denyT = 0;
-    this.lightT = 0;
+    this.lightT = DAY_T;
+    this.flying = 0;
+    this.resetting = false;
+    this.staged = false;
+    this.panelLot = this.panelSlot = null;
     this.seen = new Set(storage.get<string[]>(HINTS_KEY, []));
 
-    this.sim = new Sim(this.tune, Math.floor(Math.random() * 1e9));
-    this.world = new World3D(this, { fov: CAM.fov, near: 0.5, far: 170, background: SKY0, fog: { color: SKY0, near: 48, far: 120 } });
-    const sun = this.world.addLights({ extent: 24, dir: [-0.5, 1, 0.5], intensity: 2.2, ambient: 1.6, sky: 0xeaf6ff, ground: 0x6a7a4a });
+    // the saved farm, and what happened while it was closed
+    const saved = loadFarm();
+    const farm = saved?.farm ?? null;
+    const away = saved?.away ?? 0;
+    this.fresh = !farm;
+    this.sim = new Sim(farm, Math.floor(Math.random() * 1e9));
+    const caught = farm && away > 30 ? this.sim.catchUp(away) : null;
+    this.sim.events.length = 0;
+    this.sim.session.value0 = this.sim.value;
+    lastSessionEarned = 0;
+
+    this.world = new World3D(this, { fov: CAM.fov, near: 0.5, far: 260, background: SKY0, fog: { color: SKY0, near: 48, far: 120 } });
+    const sun = this.world.addLights({ extent: 26, dir: [-0.5, 1, 0.5], intensity: 2.2, ambient: 1.6, sky: 0xeaf6ff, ground: 0x6a7a4a });
     const hemi = this.world.scene.children.find((o) => (o as THREE.HemisphereLight).isHemisphereLight) as THREE.HemisphereLight;
     this.light = { hemi, sun };
     this.farm = buildFarm(this.world.scene, t('market'));
+    this.farm.clouds.set(this.sim.s.owned);
     this.view = new FarmView(this.world.scene);
-    this.view.farmer.onStep = () => { if (this.phase === 'play') this.sfx(Math.random() < 0.5 ? 'step1' : 'step2', { volume: 0.12 }); };
+    this.view.farmer.onStep = () => { if (this.mode === 'play' && !this.panel) this.sfx(Math.random() < 0.5 ? 'step1' : 'step2', { volume: 0.12 }); };
     makeThumbs(this, this.world.renderer);
+    this.view.settle(this.sim);
     this.focusPt.set(SPAWN.x, 0, SPAWN.z);
     this.placeCamera(0, true);
 
+    this.buildHud();
+    this.setupInput();
+    if (this.touch) this.orders.max = 3;
+    this.updateHud(0);
+    this.setScore(this.sim.value);
+
+    if (this.fresh) {
+      this.time.delayedCall(600, () => {
+        if (!this.scene.isActive() || this.staged) return;
+        banner(this, t('welcomeNew'), SCR.BANNER.gold, 220, 2200);
+        this.keyHint = showKeyHelp(this, { bottom: 18 });
+        if (this.keyHint) this.keyHintT = 11;
+        this.showHint('h_plant');
+      });
+    } else {
+      this.time.delayedCall(500, () => {
+        if (!this.scene.isActive()) return;
+        banner(this, t('welcomeBack', { n: this.sim.s.day }), SCR.BANNER.gold, 220, 1800);
+        if (caught && (caught.made || caught.ripe || caught.eggs)) this.time.delayedCall(900, () => this.scene.isActive() && this.awayCard(caught));
+      });
+    }
+    this.sfx('dayStart', { volume: 0.55, exact: true });
+    // save when the page goes away
+    const onHide = () => this.save();
+    window.addEventListener('pagehide', onHide);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { window.removeEventListener('pagehide', onHide); if (!this.resetting) this.save(); });
+  }
+
+  /** The farm's state to the browser's storage. */
+  save(): void {
+    if (this.resetting || !this.sim) return;
+    saveFarm(this.sim.s);
+    this.saveT = AUTOSAVE;
+  }
+
+  /** The pause (button, Esc, tab hidden, the platform) saves first. */
+  pauseGame(): void {
+    if (!this.isOver) this.save();
+    super.pauseGame();
+  }
+
+  // ------------------------------------------------------------------ HUD
+
+  private buildHud(): void {
     const { width, height } = this.scale;
-    // HUD: score (the season's earnings), the hearts and the day badge from the core; the wallet
-    // after the score, the clock after the day badge; what the farmer carries on the second row.
-    this.walletChip = hudChip(this, 0, HUD_ROW_Y, { icon: ICON.coin, iconSize: 30, text: '0', color: '#ffe27a', minWidth: 96 });
-    this.clockChip = hudChip(this, 0, HUD_ROW_Y, { icon: ICON.sun, iconSize: 30, text: '06:00', minWidth: 124 });
-    this.canChip = hudChip(this, HUD_MARGIN, HUD_ROW2_Y, { icon: ICON.drop, iconSize: 28, text: '', minWidth: 92 });
-    this.seedChip = hudChip(this, 0, HUD_ROW2_Y, { icon: itemThumb('wheat'), iconSize: 40, text: t('i_wheat') });
-    this.basketChip = hudChip(this, 0, HUD_ROW2_Y, { icon: ICON.basket, iconSize: 30, text: '', minWidth: 92 });
-    this.hayChip = hudChip(this, 0, HUD_ROW2_Y, { icon: ICON.hay, iconSize: 32, text: '' }).setVisible(false);
-    // a tap on the seed chip changes the seed (touch); keys 1–4 and Q do it on a keyboard
+    const h = this.hud;
+    // row one: the farm's value (the score), the coins; the level and its XP bar; the barn
+    h.scoreChip.setCaption(t('farmValue'));
+    h.scoreChip.setIcon(ICON.value, undefined, 30);
+    this.coinChip = hudChip(this, 0, HUD_ROW_Y, { icon: ICON.coin, iconSize: 30, text: '0', color: '#ffe27a', minWidth: 96 });
+    h.setLevel(t('lvN', { n: this.sim.level }));
+    this.xpBar = this.add.graphics().setData('chipWidth', 92);
+    this.xpChip = hudChip(this, 0, HUD_ROW_Y, { icon: ICON.star, iconSize: 28, items: [this.xpBar] });
+    h.setRight(`${this.sim.stored}/${this.sim.storeCap}`, ICON.barn);
+    // row two: the seed (a tap changes it)
+    this.seedChip = hudChip(this, HUD_MARGIN, HUD_ROW2_Y, { icon: itemThumb(this.sim.s.seed), iconSize: 40, text: t('i_' + this.sim.s.seed) });
     this.seedChip.setSize(200, 44).setInteractive({ useHandCursor: true }).on('pointerdown', () => {
-      if (this.phase === 'play') { this.sim.nextSeed(); this.sfx('move', { volume: 0.5 }); this.bumpChip(this.seedChip); }
+      if (this.mode === 'play' && !this.panel) { this.sim.nextSeed(); this.sfx('move', { volume: 0.5 }); this.bumpChip(this.seedChip); }
     });
-    this.hud.setLives(this.sim.hearts, this.sim.tune.hearts);
-    this.hud.setLevel(1);
-    this.orders = new OrderBoard(this, width - HUD_MARGIN - CARD.w / 2, 98 + CARD.h / 2);
+    // the round buttons under the pause: the shop, the map, end the day
+    const by = HUD_ROW2_Y + 26, r = 38;
+    const btn = (x: number, icon: TouchIcon, act: () => void) => {
+      const face = new TouchFace(this, x, by, { icon, radius: r, depth: 9000 });
+      this.faces.push({ face, act });
+    };
+    btn(width - 52, 'home', () => this.askEndDay());
+    btn(width - 52 - 92, 'map', () => this.toggleMap());
+    btn(width - 52 - 184, 'shop', () => this.openShop());
+    this.orders = new OrderBoard(this, width - HUD_MARGIN - CARD.w / 2, by + r + 18 + CARD.h / 2);
     this.prompt = new Prompt(this);
     this.bubbles = new Bubbles(this);
     this.hint = txt(this, width / 2, height - 64, '', { size: 28, color: '#fff8ec', stroke: '#2a1a08', strokeThickness: 7, wrap: 660 }).setDepth(UI_DEPTH + 10).setAlpha(0);
     this.hintIcon = this.add.image(0, 0, touchIconTexture(this, 'use', 44)).setDepth(UI_DEPTH + 10).setAlpha(0);
+  }
 
-    this.setupInput();
-    this.updateHud(0);
-    this.startDay();
+  private bumpChip(c: HudChip): void {
+    this.tweens.killTweensOf(c);
+    c.setScale(1.2);
+    this.tweens.add({ targets: c, scale: 1, duration: 220, ease: 'Back.easeOut' });
+  }
+
+  private updateHud(dt: number): void {
+    const sim = this.sim, h = this.hud, a = this.hudAt;
+    if (this.shownValue !== sim.value) { this.shownValue = sim.value; this.setScore(sim.value); }
+    const cx = h.scoreChip.right + HUD_GAP;
+    if (cx !== a.coins) { a.coins = cx; this.coinChip.setAnchor(cx, HUD_ROW_Y, 'left'); }
+    if (this.flying === 0 && this.shownCoins !== sim.coins) { this.shownCoins = sim.coins; this.coinChip.setText(String(sim.coins)); }
+    h.setLevel(t('lvN', { n: sim.level }));
+    const xx = h.levelChip.right + HUD_GAP;
+    if (xx !== a.xp) { a.xp = xx; this.xpChip.setAnchor(xx, HUD_ROW_Y, 'left'); }
+    const k = Math.min(1, sim.s.xp / xpNeed(sim.level));
+    const g = this.xpBar;
+    g.clear();
+    g.fillStyle(0x000000, 0.35).fillRoundedRect(0, -6, 88, 12, 6);
+    g.fillStyle(0x7ad8ff, 1).fillRoundedRect(0, -6, Math.max(12, 88 * k), 12, 6);
+    h.setRight(`${sim.stored}/${sim.storeCap}`, ICON.barn);
+    h.rightChip.setTextColor(sim.storeRoom <= 0 ? '#ffb070' : '#ffffff');
+    if (this.seedChip.icon?.texture.key !== itemThumb(sim.s.seed)) { this.seedChip.setIcon(itemThumb(sim.s.seed), undefined, 40); this.seedChip.setText(t('i_' + sim.s.seed)); }
+    if (this.seedChip.chipWidth !== a.seedW) {
+      a.seedW = this.seedChip.chipWidth;
+      this.seedChip.setAnchor(HUD_MARGIN, HUD_ROW2_Y, 'left');
+      (this.seedChip.input?.hitArea as Phaser.Geom.Rectangle | undefined)?.setTo(0, -22, this.seedChip.chipWidth, 44);
+    }
+    const playing = this.mode === 'play';
+    this.seedChip.setVisible(playing);
+    this.orders.visible = playing;
+    this.orders.sync(sim.s.orders, dt, (it) => sim.has(it));
+    this.dogFace?.setAvailable(sim.dogReady());
+    for (const f of this.faces) f.face.root.setVisible(this.mode !== 'ending');
   }
 
   // ------------------------------------------------------------------ input
 
   private setupInput(): void {
     const { width, height } = this.scale;
-    // touch: the stick on the left half; USE (big), the seed SWAP and the dog on the right
     this.controls = new Controls(this, {
       joystick: true, buttons: ['A', 'B'], buttonIcons: { A: 'use', B: 'swap' },
       buttonPos: { A: [width - 118, height - 118], B: [width - 286, height - 74] }, buttonScale: 0.95,
     });
     this.touch = this.controls.touchUi;
-    // the stick and the buttons hide while a card or the shop is up (they would cover its rows)
+    // the stick and the buttons hide while a panel or the map is up
     this.touchUi = this.children.list.filter((o) => (o as unknown as { depth: number }).depth === 9500) as unknown as Phaser.GameObjects.Components.Visible[];
     if (this.touch) {
       this.dogFace = new TouchFace(this, width - 236, height - 236, { icon: 'ally', radius: 54, depth: 9500 });
       this.touchUi.push(this.dogFace.root);
-      this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
-        if (this.dogFace?.contains(p.x, p.y)) { this.keyQueue.dog = true; this.dogFace.setHeld(true); }
-      });
-      this.input.on('pointerup', () => this.dogFace?.setHeld(false));
     }
+    this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
+      if (this.mode === 'ending') return;
+      if (!this.panel) for (const f of this.faces) if (f.face.contains(p.x, p.y)) { f.face.setHeld(true); return; }
+      if (this.panel || this.mode !== 'play') return;
+      if (this.dogFace?.contains(p.x, p.y)) { this.keyQueue.dog = true; this.dogFace.setHeld(true); }
+    });
     this.input.on('pointerup', (p: Phaser.Input.Pointer) => {
-      // a tap skips the day's intro card
-      if (this.phase === 'intro' && p.getDuration() < 400) this.cardKeys[0]?.();
+      this.dogFace?.setHeld(false);
+      for (const f of this.faces) {
+        const was = f.face.root.getData('held');
+        f.face.setHeld(false);
+        if (!this.panel && this.mode !== 'ending' && f.face.contains(p.x, p.y) && p.getDistance() < 40) { f.act(); return; }
+        void was;
+      }
+      if (this.mode === 'map' && !this.panel && p.getDistance() < 24) this.mapTap(p.x, p.y);
     });
     const kb = this.input.keyboard;
     if (!kb) return;
     this.keyE = kb.addKey(Phaser.Input.Keyboard.KeyCodes.E, true, false);
     kb.on('keydown', (e: KeyboardEvent) => {
       this.keyboardUsed = true;
+      if (this.mode === 'ending' || this.isOver) return;
       const k = e.key.toLowerCase();
-      if (this.phase === 'play') {
-        if (k === 'q') this.keyQueue.swap = true;
-        else if (k === 'f' || k === 'j') this.keyQueue.dog = true;
-        else if (k >= '1' && k <= '4') {
-          const crop = (['wheat', 'carrot', 'corn', 'pumpkin'] as CropId[])[+k - 1];
-          if (this.sim.setSeed(crop)) { this.sfx('move', { volume: 0.5 }); this.bumpChip(this.seedChip); }
-          else this.sfx('error', { volume: 0.35 });
-        }
-        return;
+      if (this.panel) { this.panel.key(k); return; }
+      if (isModalOpen(this)) return;
+      if (this.mode === 'map') { this.mapKey(k); return; }
+      if (k === 'q' || k === 'x') this.keyQueue.swap = true;
+      else if (k === 'f' || k === 'j') this.keyQueue.dog = true;
+      else if (k === 'b' || k === 'k' || k === 'tab') { e.preventDefault?.(); this.openShop(); }
+      else if (k === 'm') this.toggleMap();
+      else if (k === 'h') this.askEndDay();
+      else if (k >= '1' && k <= '7') {
+        const crop = CROP_IDS[+k - 1];
+        if (this.sim.setSeed(crop)) { this.sfx('move', { volume: 0.5 }); this.bumpChip(this.seedChip); }
+        else this.sfx('error', { volume: 0.35 });
       }
-      if (this.phase === 'shop') {
-        const n = this.cardKeys.length;
-        const cols = SHOP.cols;
-        if (k === 'arrowright' || k === 'd') this.moveFocus(Math.min(n - 1, this.focus + 1));
-        else if (k === 'arrowleft' || k === 'a') this.moveFocus(Math.max(0, this.focus - 1));
-        else if (k === 'arrowdown' || k === 's') this.moveFocus(Math.min(n - 1, this.focus + cols));
-        else if (k === 'arrowup' || k === 'w') this.moveFocus(this.focus === n - 1 ? Math.max(0, n - 1 - cols) : Math.max(0, this.focus - cols));
-        else if (k === 'enter' || k === ' ') this.cardKeys[this.focus]?.();
-        else if (/^[0-9]$/.test(k)) { const i = k === '0' ? 9 : +k - 1; if (i < n - 1) this.cardKeys[i]?.(); }
-        return;
-      }
-      if (k === 'enter' || k === ' ') this.cardKeys[0]?.();
     });
-  }
-
-  private moveFocus(i: number): void {
-    if (i === this.focus) return;
-    this.focus = i;
-    this.sfx('move', { volume: 0.4 });
-    this.renderShop();
   }
 
   private readInput(): SimInput {
     const c = this.controls;
     const use = c.a || !!this.keyE?.isDown;
     const usePressed = c.justA() || (!!this.keyE && Phaser.Input.Keyboard.JustDown(this.keyE));
-    const inp: SimInput = { mx: c.axisX, mz: c.axisY, use, usePressed, swap: c.justB() || this.keyQueue.swap, dog: this.keyQueue.dog };
+    const swap = c.justB() || this.keyQueue.swap;
+    const inp: SimInput = { mx: c.axisX, mz: c.axisY, use, usePressed, swap, dog: this.keyQueue.dog };
     this.keyQueue = { swap: false, dog: false };
+    if (this.inputLock > 0 || this.panel || this.mode !== 'play') return { mx: 0, mz: 0, use: false, usePressed: false, swap: false, dog: false };
     return inp;
   }
 
   // ------------------------------------------------------------------ camera
 
+  /** Where the camera's focus may go: inside the owned land, kept off its edges. */
+  private focusBounds(): { x0: number; x1: number; z0: number; z1: number } {
+    let x0 = HOME.x0, x1 = HOME.x1, z0 = HOME.z0, z1 = HOME.z1;
+    PARCELS.forEach((p, i) => { if (this.sim.s.owned[i]) { x0 = Math.min(x0, p.rect.x0); x1 = Math.max(x1, p.rect.x1); z0 = Math.min(z0, p.rect.z0); z1 = Math.max(z1, p.rect.z1); } });
+    return { x0: x0 + 6, x1: x1 - 6, z0: z0 + 5, z1: z1 - 3 };
+  }
+
   private placeCamera(dt: number, snap = false): void {
-    const p = this.sim.player;
-    const fx = Phaser.Math.Clamp(p.x, FOCUS.x0, FOCUS.x1), fz = Phaser.Math.Clamp(p.z, FOCUS.z0, FOCUS.z1);
+    const p = this.sim.player, b = this.focusBounds();
+    const fx = Phaser.Math.Clamp(p.x, b.x0, b.x1), fz = Phaser.Math.Clamp(p.z, b.z0, b.z1);
     const k = snap ? 1 : Math.min(1, dt * 4);
     this.focusPt.x += (fx - this.focusPt.x) * k;
     this.focusPt.z += (fz - this.focusPt.z) * k;
     this.camKick.multiplyScalar(Math.max(0, 1 - dt * 7));
+    // the map view: the camera rises over the whole map
+    const want = this.mode === 'map' ? 1 : 0;
+    this.mapK = snap ? want : this.mapK + (want - this.mapK) * Math.min(1, dt * 3.2);
+    const e = this.mapK * this.mapK * (3 - 2 * this.mapK);
     const cam = this.world.camera;
-    cam.position.copy(this.focusPt).add(CAM.off).add(this.camKick);
-    cam.lookAt(this.focusPt.x + this.camKick.x * 0.5, 0, this.focusPt.z + CAM.look);
+    const follow = new THREE.Vector3().copy(this.focusPt).add(CAM.off).add(this.camKick);
+    const top = new THREE.Vector3(0, 0, 0).add(MAP_CAM.off);
+    cam.position.copy(follow).lerp(top, e);
+    const look = new THREE.Vector3(this.focusPt.x + this.camKick.x * 0.5, 0, this.focusPt.z + CAM.look).lerp(new THREE.Vector3(0, 0, MAP_CAM.look), e);
+    cam.lookAt(look);
+    setFogFor(this.world.scene, cam.position.distanceTo(look));
   }
 
-  private screen(x: number, y: number, z: number): { x: number; y: number } {
+  private screen(x: number, y: number, z: number): { x: number; y: number; visible: boolean } {
     return this.world.toScreen(new THREE.Vector3(x, y, z));
   }
 
-  // ------------------------------------------------------------------ days
+  // ------------------------------------------------------------------ the loop
 
-  private startDay(): void {
-    this.sim.startDay();
-    this.sim.events.length = 0;
-    this.phase = 'intro';
-    this.warned = false;
-    this.orders.clear();
-    this.hud.setLevel(this.sim.day);
-    this.hud.setLives(this.sim.hearts, this.sim.tune.hearts);
-    this.showDayIntro();
-  }
-
-  private clearCard(): void {
-    for (const o of this.card) o.destroy();
-    this.card = [];
-    this.cardKeys = [];
-    this.shopRoot = null;
-  }
-
-  /** What is new today: [line, picture or null, style]. */
-  private news(): [string, string | null, 'line' | 'news'][] {
-    const d = this.sim.day;
-    const out: [string, string | null, 'line' | 'news'][] = [];
-    if (d === 1) out.push([t('day1goal'), null, 'line']);
-    for (const c of ['corn', 'pumpkin'] as CropId[]) if (CROPS[c].day === d) out.push([t('newSeed', { name: t('i_' + c) }), itemThumb(c), 'news']);
-    for (const a of ['sheep', 'pig'] as const) if (ANIMALS[a].day === d) out.push([t('newAnimal', { name: t('a_' + a) }), upgradeThumb(a), 'news']);
-    const plan = dayPlan(d), prev = dayPlan(d - 1);
-    if (plan.fox && !prev.fox) out.push([t('foxNews'), null, 'news']);
-    if (plan.deer && !prev.deer) out.push([t('deerNews'), null, 'news']);
-    if (d === 5) out.push([t('busyNews'), null, 'news']);
-    if (d === DAYS) out.push([t('lastDay'), null, 'line']);
-    return out.slice(0, 3);
-  }
-
-  private showDayIntro(): void {
-    this.clearCard();
-    this.hideHint();
-    const { width, height } = this.scale;
-    const D = UI_DEPTH;
-    const lines = this.news();
-    const ch = INTRO_CARD.h[lines.length > 1 ? 0 : 1];
-    const cy = Math.round(height / 2 + 30);
-    const top = cy - ch / 2;
-    const g = themeCard(this, width / 2, cy, INTRO_CARD.w, ch).setDepth(D + 1);
-    const title = new FmtLine(this, width / 2, top + 74, SCR.DAY_TITLE).set('dayN', { n: this.sim.day }).setDepth(D + 2);
-    title.setScale(0.3);
-    this.tweens.add({ targets: title, scale: 1, duration: 420, ease: 'Back.easeOut' });
-    const objs: Phaser.GameObjects.GameObject[] = [g, title];
-    lines.forEach(([s, pic, kind], i) => {
-      const y = top + 150 + i * (lines.length > 1 ? 66 : 0) + (lines.length > 1 ? 0 : 10);
-      const l = themeLabel(this, width / 2 + (pic ? 30 : 0), y, s, kind === 'line' ? SCR.CARD_LINE : SCR.CARD_NEWS).setDepth(D + 2);
-      if (l.width > INTRO_CARD.w - 120) l.setScale((INTRO_CARD.w - 120) / l.width);
-      objs.push(l);
-      if (pic) {
-        const img = this.add.image(l.x - l.displayWidth / 2 - 34, y, pic).setDepth(D + 2).setDisplaySize(60, 60);
-        const sc = img.scale;
-        img.setScale(0);
-        this.tweens.add({ targets: img, scale: sc, duration: 360, delay: 200 + i * 120, ease: 'Back.easeOut' });
-        objs.push(img);
+  updateGame(_time: number, delta: number): void {
+    const dt = delta / 1000;
+    this.time3 += dt;
+    this.inputLock = Math.max(0, this.inputLock - dt);
+    const sim = this.sim;
+    let target: Target | null = null;
+    if (this.mode !== 'ending') {
+      if (this.keyHintT > 0) this.keyHintT -= dt;
+      const inp = this.autopilot && !this.panel && this.mode === 'play' ? this.autopilot.update(dt) : this.readInput();
+      sim.update(dt, inp);
+      this.handleEvents(sim.events);
+      sim.events.length = 0;
+      if (this.mode === 'play' && !this.panel) target = sim.player.busy > 0 ? null : sim.target();
+      this.saveT -= dt;
+      if (this.saveT <= 0) this.save();
+      this.hintCheckT -= dt;
+      if (this.hintCheckT <= 0) { this.hintCheckT = 1; this.checkHints(); }
+    } else this.readInput();
+    this.panel?.update(dt);
+    const showTouch = this.mode === 'play' && !this.panel;
+    if (showTouch !== this.touchShown) {
+      this.touchShown = showTouch;
+      for (const o of this.touchUi) {
+        if (o instanceof Phaser.GameObjects.Arc) { if (!showTouch) o.setVisible(false); continue; }
+        o.setVisible(showTouch);
+        if (o instanceof Phaser.GameObjects.Container) for (const c of o.list) { const inp = (c as Phaser.GameObjects.Arc).input; if (inp) inp.enabled = showTouch; }
       }
-    });
-    // the farm comes alive: a dawn light; the hearts and the day badge already show
-    this.card = objs;
-    this.sfx('dayStart', { volume: 0.6, exact: true });
-    const go = () => {
-      if (this.phase !== 'intro' || !this.scene.isActive()) return;
-      this.clearCard();
-      this.phase = 'play';
-      const day = this.sim.day;
-      if (day === 1) {
-        // desktop, once: the keys along the bottom; the day's hints go under the HUD meanwhile
-        this.keyHint = showKeyHelp(this, { bottom: 18 });
-        if (this.keyHint) this.keyHintT = 11;
-        this.showHint('h_plant');
+    }
+    if (this.selBox) {
+      const p = PARCELS[this.mapSel];
+      this.selBox.position.set(p.c.x, 0.3, p.c.z);
+      (this.selBox.material as THREE.MeshBasicMaterial).opacity = 0.25 + Math.sin(this.time3 * 5) * 0.12;
+    }
+    this.placeCamera(dt);
+    this.world.followSun(this.mode === 'map' ? new THREE.Vector3(0, 0, 0) : this.focusPt);
+    this.view.update(dt, sim, target);
+    this.animateFarm(dt);
+    this.drawWorldUi(dt, target);
+    this.updateHud(dt);
+    this.stepHint(dt);
+    this.denyT = Math.max(0, this.denyT - dt);
+  }
+
+  /** The windmill, the troughs, the clouds, the stall's awning and the light. */
+  private animateFarm(dt: number): void {
+    const f = this.farm, s = this.sim.s;
+    f.blades.rotation[f.bladesAxis] += dt * 0.9;
+    PENS.forEach((_, i) => setFill(f.fills[i], s.penFood[i] / 12));
+    setFill(f.fills[PENS.length], s.coopFood / 12);
+    f.clouds.update(dt);
+    // the farmer behind the stall (seen from the camera) would vanish under its awning: fade it
+    const pl = this.sim.player;
+    const near = this.mode === 'play' && Math.hypot(pl.x - MARKET.x, pl.z - MARKET.z) < MARKET.r + 1.6 && pl.z < MARKET.z + 1.4;
+    const op = f.stallTop[0].material as THREE.MeshLambertMaterial;
+    const o = op.opacity + ((near ? 0.28 : 1) - op.opacity) * Math.min(1, dt * 8);
+    for (const m of f.stallTop) { const mt = m.material as THREE.MeshLambertMaterial; mt.opacity = o; mt.depthWrite = o > 0.98; }
+    const want = this.mode === 'ending' ? 0.96 : DAY_T;
+    this.lightT += (want - this.lightT) * Math.min(1, dt * (this.mode === 'ending' ? 1.6 : 4));
+    setDayLight(this.world.scene, this.light, this.lightT, this.mode === 'map' ? new THREE.Vector3() : this.focusPt);
+  }
+
+  private promptText(tg: Target): { s: string; icon: string | null } {
+    const sim = this.sim;
+    switch (tg.act) {
+      case 'plant': return { s: t('p_plant', { seed: t('i_' + sim.s.seed) }), icon: itemThumb(sim.s.seed) };
+      case 'plantTree': return { s: t('p_plantTree', { tree: t('i_' + sim.s.tree), n: TREES[sim.s.tree].sapling }), icon: itemThumb(sim.s.tree) };
+      case 'collect': return { s: t('p_collect_' + sim.s.animals[tg.i].kind), icon: itemThumb(ANIMALS[sim.s.animals[tg.i].kind].product) };
+      case 'work': { const b = sim.s.buildings[tg.i]!; return { s: t('b_' + b.kind), icon: buildingThumb(b.kind) }; }
+      case 'buyLand': return { s: t('p_buyLand', { name: t('land_' + PARCELS[tg.i].theme) }), icon: ICON.coin };
+      case 'feed': return { s: t('p_feed'), icon: itemThumb(sim.has('feed') ? 'feed' : 'wheat') };
+      case 'build': return { s: t('p_build'), icon: ICON.hammer };
+      case 'decorate': return { s: t('p_decorate'), icon: decorThumb('flowerBed') };
+      case 'growing': return { s: tg.kind === 'tree' && !sim.s.trees[tg.i].kind ? t('p_treeLater', { n: 10 }) : t('p_growing'), icon: null };
+      default: return { s: t('p_' + tg.act), icon: null };
+    }
+  }
+
+  /** The prompt over the target; bubbles over ready animals, eggs, hungry pens, working buildings and visitors. */
+  private drawWorldUi(dt: number, target: Target | null): void {
+    const sim = this.sim, s = sim.s;
+    if (target && !this.autopilot) {
+      const top = target.kind === 'plot' ? 1.3 : target.kind === 'animal' ? BEASTS[s.animals[target.i].kind].h + 0.7 : target.kind === 'market' ? 3.4
+        : target.kind === 'lot' ? (s.buildings[target.i] ? 1.6 : 1.4) : target.kind === 'tree' ? 3.6 : target.kind === 'land' ? 2.4 : 2.2;
+      const at = target.kind === 'lot' ? lotFront(LOTS[target.i]) : target;
+      const p = this.screen(at.x, top, at.z);
+      const { s: txt0, icon } = this.promptText(target);
+      this.prompt.show(p.x, p.y - 26, txt0, target.ok, icon, dt);
+    } else this.prompt.hide();
+    const b = this.bubbles;
+    b.begin();
+    if (this.mode === 'play') {
+      const bob = Math.sin(this.time3 * 4) * 4;
+      const blink = 0.85 + Math.sin(this.time3 * 8) * 0.12;
+      const put = (x: number, y: number, z: number, icon: string, color = 0xffffff, scale = 0.9, progress = -1, count = 0) => {
+        const p = this.screen(x, y, z);
+        if (p.visible && p.x > -40 && p.x < this.scale.width + 40 && p.y > -40 && p.y < this.scale.height + 40) b.put(p.x, p.y + bob, icon, color, scale, progress, count);
+      };
+      for (const a of s.animals) {
+        if (!a.ready || a.kind === 'chicken') continue;
+        const w = sim.walkers.get(a.id);
+        if (!w || w.state === 'held' || (target?.kind === 'animal' && s.animals[target.i] === a)) continue;
+        put(w.x, BEASTS[a.kind].h + 0.75, w.z, itemThumb(ANIMALS[a.kind].product));
       }
-      if (day === 3) this.showHint('h_seed');
+      const eggs = s.animals.filter((a) => a.kind === 'chicken' && a.ready).length;
+      if (eggs && target?.kind !== 'coop') put(COOP_DOOR.x, 3.4, COOP_DOOR.z - 2.4, itemThumb('egg'), 0xffffff, 0.9, -1, eggs);
+      PENS.forEach((pen, i) => {
+        if (!sim.owns(pen.parcel) || !sim.penCount(i) || s.penFood[i] > 0.5) return;
+        put(pen.trough.x, 1.6, pen.trough.z, itemThumb('feed'), 0xffe0c0, blink);
+      });
+      if (sim.hens() && s.coopFood <= 0.5) put(COOP_TROUGH.x, 1.4, COOP_TROUGH.z, itemThumb('wheat'), 0xffe0c0, blink);
+      s.buildings.forEach((bd, i) => {
+        if (!bd) return;
+        const l = LOTS[i], h = this.view.buildingTop(i);
+        if (bd.done.length) put(l.x, h, l.z, itemThumb(bd.done[0]), 0xd8ffc8, 1, -1, bd.done.length);
+        else if (bd.queue.length) {
+          const r = BUILDINGS[bd.kind].recipes.find((q) => q.id === bd.queue[0].r)!;
+          const total = r.time / (1 + 0.2 * (bd.lv - 1));
+          put(l.x, h, l.z, itemThumb(r.out), 0xffffff, 0.85, 1 - Math.max(0, bd.queue[0].t) / total);
+        }
+      });
+      TREE_SLOTS.forEach((ts, i) => { const tr = s.trees[i]; if (tr.kind && tr.grow >= 1 && tr.fruit >= 1 && !(target?.kind === 'tree' && target.i === i)) put(ts.x, 4.2, ts.z, itemThumb(tr.kind), 0xffffff, 0.75); });
+      for (const v of sim.visitors) {
+        if (v.state !== 'nibble' && v.state !== 'in') continue;
+        put(v.x, (v.kind === 'fox' ? 0.9 : 2.0) + 0.5, v.z, ICON.alert, 0xffe0d8, v.state === 'nibble' ? blink : 0.75);
+      }
+    }
+    b.end();
+  }
+
+  // ------------------------------------------------------------------ panels
+
+  private host(): PanelHost {
+    return {
+      scene: this, sim: this.sim, keys: () => this.keyboardUsed,
+      sfx: (k, c) => this.sfx(k, c),
+      bought: (x, y) => { this.sfx('buy', { volume: 0.7 }); burst(this, x, y, [0xffcf3f, 0x9dff7a, 0xffffff], 22, 300); pop(this, x, y - 30, t('bought'), '#7dffa0', 30); },
+      refuse: (why, x, y) => this.refuse(why, x, y),
+      openLand: (i) => this.openPanel(landPanel(this.host(), i)),
+      openMap: () => this.toggleMap(true),
+      newFarm: () => this.askNewFarm(),
+      lot: this.panelLot, slot: this.panelSlot,
+      closed: () => this.panelClosed(),
     };
-    this.cardKeys = [go];
-    this.time.delayedCall(2600, go);
   }
 
-  private showSummary(): void {
-    this.phase = 'summary';
+  private refuse(why: Why, x: number, y: number): void {
+    this.sfx('error', { volume: 0.5 });
+    const key = why === 'poor' ? 'poor' : why === 'level' ? 'r_level' : why === 'room' ? 'r_room' : why === 'lot' ? 'r_lot' : why === 'far' ? 'needNext' : why === 'max' ? 'maxed' : 'poor';
+    pop(this, x, y, t(key), '#ff8a7a', 26, key !== 'poor');
+  }
+
+  private openPanel(p: Panel): void {
+    if (this.panel && this.panel !== p) { const old = this.panel; this.panel = null; old.close(); }
+    this.panel = p;
+    this.prompt.hide();
+    this.hideHint();
     this.keyHint?.close();
     this.keyHint = null;
-    this.clearCard();
-    this.hideHint();
+    this.sfx('order', { volume: 0.35 });
+  }
+
+  private panelClosed(): void {
+    this.panel = null;
+    this.panelLot = this.panelSlot = null;
+    this.inputLock = 0.25;
+    this.save();
+  }
+
+  openShop(tab = 0): void {
+    if (this.mode === 'ending' || this.isOver) return;
+    if (this.mode === 'map') this.toggleMap(false);
+    this.openPanel(shopPanel(this.host(), tab));
+    this.showHint('h_shopTabs');
+  }
+
+  /** The day's summary; END THE DAY there ends the session. */
+  askEndDay(): void {
+    if (this.mode === 'ending' || this.isOver) return;
+    if (this.mode === 'map') this.toggleMap(false);
+    const s = this.sim.session;
+    this.save();
+    this.openPanel(summaryPanel(this, {
+      day: this.sim.s.day, earned: s.earned, orders: s.orders, levels: s.levels, value: this.sim.value, keys: () => this.keyboardUsed,
+      keep: () => this.panelClosed(), end: () => { this.panelClosed(); this.endDay(); },
+    }));
+    this.sfx('bell', { volume: 0.5 });
+  }
+
+  /** The day ends: the evening falls, the farm is saved, the result screen shows the farm's value. */
+  private endDay(): void {
+    if (this.mode === 'ending' || this.isOver) return;
+    this.mode = 'ending';
     this.prompt.hide();
-    this.orders.clear();
-    const sim = this.sim, st = sim.stats;
-    this.hud.setLives(sim.hearts, sim.tune.hearts);
-    this.setScore(sim.score);
+    this.hideHint();
+    this.keyHint?.close();
+    lastSessionEarned = this.sim.session.earned;
+    this.sim.s.day++;
+    this.save();
     this.view.farmer.act('emote-yes', 1);
+    this.sfx('fanfare', { volume: 0.6, exact: true });
+    this.setScore(this.sim.value);
+    // the result screen's button starts the next day on the same farm
+    registerStrings({ tr: { retry: 'YENİ GÜN' }, en: { retry: 'NEW DAY' } });
+    this.endGame({ banked: true, title: t('dayEnded'), delay: 1600 });
+  }
+
+  private askNewFarm(): void {
+    this.openPanel(confirmPanel(this, {
+      title: t('newFarmQ'), body: t('newFarmBody'), yes: t('newFarmYes'), no: t('no'), keys: () => this.keyboardUsed,
+      onYes: () => { this.panel = null; this.resetting = true; clearFarm(); this.scene.restart(); },
+      onNo: () => this.panelClosed(),
+    }));
+  }
+
+  /** What happened while the farm was closed. */
+  private awayCard(c: { made: number; ripe: number; eggs: number }): void {
+    const { width } = this.scale;
+    const lines = [t('awayTitle')];
+    if (c.ripe) lines.push(t('awayRipe', { n: c.ripe }));
+    if (c.made) lines.push(t('awayMade', { n: c.made }));
+    if (c.eggs) lines.push(t('awayReady', { n: c.eggs }));
+    const w = 520, h = 44 + lines.length * 36;
+    const box = this.add.container(width / 2, 300).setDepth(UI_DEPTH + 30);
+    box.add(glass(this.add.graphics(), -w / 2, -h / 2, w, h, 20));
+    lines.forEach((l, i) => box.add(txt(this, 0, -h / 2 + 34 + i * 36, l, { size: i ? 22 : 26, color: i ? '#ffffff' : '#ffe27a' })));
+    box.setScale(0.6).setAlpha(0);
+    this.tweens.add({ targets: box, scale: 1, alpha: 1, duration: 300, ease: 'Back.easeOut' });
+    this.tweens.add({ targets: box, alpha: 0, y: 270, delay: 4200, duration: 400, onComplete: () => box.destroy() });
+    this.sfx('collect', { volume: 0.5 });
+  }
+
+  // ------------------------------------------------------------------ the map view
+
+  toggleMap(on = this.mode !== 'map'): void {
+    if (this.mode === 'ending' || this.isOver) return;
+    if (this.panel && on) return;
+    for (const o of this.mapUi) o.destroy();
+    this.mapUi = [];
+    if (this.selBox) { this.selBox.removeFromParent(); this.selBox.geometry.dispose(); this.selBox = null; }
+    if (!on) { this.mode = 'play'; this.sfx('whoosh', { volume: 0.35, rate: 1.2 }); return; }
+    this.mode = 'map';
+    this.prompt.hide();
+    this.hideHint();
+    this.sfx('whoosh', { volume: 0.45 });
+    this.mapSel = Math.max(0, PARCELS.findIndex((_, i) => this.sim.parcelWhy(i) === null || this.sim.parcelWhy(i) === 'poor'));
+    const g = new THREE.BoxGeometry(CELL - 0.6, 0.4, CELL - 0.6);
+    const edges = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xffcf3f, transparent: true, opacity: 0.35, depthWrite: false }));
+    edges.renderOrder = 5;
+    this.world.scene.add(edges);
+    this.selBox = edges;
     const { width, height } = this.scale;
-    const D = UI_DEPTH, cx = width / 2;
-    const top = Math.round(height / 2 + 26 - SUMMARY.h / 2);
-    const dim = this.add.rectangle(0, 0, width, height, 0x10200a, 0.35).setOrigin(0).setDepth(D).setInteractive();
-    const g = themeCard(this, cx, top + SUMMARY.h / 2, SUMMARY.w, SUMMARY.h).setDepth(D + 1);
-    const objs: Phaser.GameObjects.GameObject[] = [dim, g];
-    objs.push(new FmtLine(this, cx, top + 72, SCR.SUM_TITLE).set('dayDone', { n: sim.day }).setDepth(D + 2));
-    const V = SCR.VALUE_COLORS;
-    const rows: [string, string, string][] = [
-      ['r_filled', String(st.filled), st.filled ? V.good : V.plain],
-      ['r_missed', String(st.missed), st.missed ? V.bad : V.plain],
-      ['r_shooed', String(st.shooed), V.plain],
-      ['r_earned', '+' + st.earned, V.gold],
-    ];
-    rows.forEach(([k, v, col], i) => {
-      const y = top + 150 + i * 56;
-      const l = themeLabel(this, cx - 370, y, t(k), SCR.SUM_ROW).setDepth(D + 2);
-      l.setOrigin(0, l.originY);
-      if (l.width > 300) l.setScale(300 / l.width);
-      objs.push(l, new GlyphText(this, cx - 10, y, v, SCR.sumValue(col), 1).setDepth(D + 2));
-      const ln = this.add.graphics().setDepth(D + 2);
-      ln.lineStyle(1.5, 0x8a6a3a, 0.25).lineBetween(cx - 370, y + 26, cx - 10, y + 26);
-      objs.push(ln);
+    const title = fitWidth(labelAt(this, width / 2, height - 54, t('mapHint'), SCR.popStyle('#ffffff', 26, true)), width - 300).setDepth(UI_DEPTH + 5);
+    this.mapUi.push(title);
+    this.time.delayedCall(450, () => this.mode === 'map' && this.mapLabels());
+    this.showHint('h_map');
+  }
+
+  /** The parcels' names and prices over the map (placed once the camera has risen). */
+  private mapLabels(): void {
+    if (this.mode !== 'map') return;
+    this.placeCamera(0, true);
+    PARCELS.forEach((p, i) => {
+      const why = this.sim.parcelWhy(i);
+      if (why === 'owned') return;
+      const sp = this.screen(p.c.x, 6, p.c.z);
+      const box = this.add.container(sp.x, sp.y).setDepth(UI_DEPTH + 4);
+      const name = labelAt(this, 0, -18, t('land_' + p.theme), SCR.popStyle('#ffffff', 22, false));
+      const w = Math.max(name.width + 24, 130);
+      box.add(glass(this.add.graphics(), -w / 2, -40, w, 76, 16, why === 'far' ? 0x2a2a2a : 0x14200e, 0.75));
+      box.add(name);
+      if (why === 'far') box.add(this.add.image(0, 16, ICON.lock).setDisplaySize(28, 28));
+      else {
+        const n = txt(this, 14, 16, String(this.sim.parcelPrice()), { size: 22, color: why === 'poor' ? '#ffb0a0' : '#ffe27a' });
+        box.add([this.add.image(-n.width / 2 - 4, 16, ICON.coin).setDisplaySize(26, 26), n]);
+      }
+      this.mapUi.push(box);
     });
-    // the season so far: the score and the three star marks on a bar
-    const rx = cx + 200;
-    const sl = themeLabel(this, rx, top + 150, t('seasonSoFar'), SCR.SUM_ROW).setDepth(D + 2);
-    objs.push(sl, new GlyphText(this, rx, top + 204, String(sim.score), SCR.sumValue(V.gold), 0.5).setDepth(D + 2));
-    objs.push(...this.starBar(rx, top + 280, 320, D + 2));
-    if (st.perfect) {
-      const pl = themeLabel(this, cx, top + 380, t('perfect', { n: st.bonus }), SCR.PERFECT).setDepth(D + 2);
-      if (pl.width > SUMMARY.w - 80) pl.setScale((SUMMARY.w - 80) / pl.width);
-      objs.push(pl);
-      this.time.delayedCall(500, () => { if (pl.active) { burst(this, cx, top + 380, [0xffcf3f, 0xff6a8a, 0xffffff], 22, 300); this.sfx('star'); } });
-    }
-    const btn = new SkinButton(this, cx, top + SUMMARY.h - 70, t('toShop'), () => this.showShop(),
-      { width: SCR.RESULT_BTN.w, height: SCR.RESULT_BTN.h, size: SCR.BTN_SIZE, color: MEADOW, baked: true }).setDepth(D + 3);
-    objs.push(btn);
-    this.card = objs;
-    this.cardKeys = [() => this.showShop()];
-    this.sfx('fanfare', { volume: 0.55, exact: true });
-    this.walletChip.setText(String(sim.coins));
   }
 
-  /** A bar from 0 to past the three-star mark, filled to the score, a star on each mark. */
-  private starBar(x: number, y: number, w: number, depth: number): Phaser.GameObjects.GameObject[] {
-    const sim = this.sim, marks = sim.tune.stars, max = marks[2] * 1.08;
-    const g = this.add.graphics().setDepth(depth);
-    g.fillStyle(0x6a4a2a, 0.25).fillRoundedRect(x - w / 2, y - 9, w, 18, 9);
-    const f = Math.min(1, sim.score / max);
-    if (f > 0) g.fillStyle(0x5fbf3a, 1).fillRoundedRect(x - w / 2, y - 9, Math.max(18, w * f), 18, 9);
-    g.lineStyle(2, 0x4a2c14, 0.6).strokeRoundedRect(x - w / 2, y - 9, w, 18, 9);
-    marks.forEach((m) => drawStar(g, x - w / 2 + (w * m) / max, y, 17, sim.score >= m));
-    return [g];
+  private mapTap(x: number, y: number): void {
+    // the ground under the tap
+    const ndc = new THREE.Vector2((x / this.scale.width) * 2 - 1, -(y / this.scale.height) * 2 + 1);
+    const ray = new THREE.Raycaster();
+    ray.setFromCamera(ndc, this.world.camera);
+    const hit = new THREE.Vector3();
+    if (!ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit)) return;
+    const i = parcelAt(hit.x, hit.z);
+    if (i < 0) return;
+    this.mapSel = i;
+    if (!this.sim.s.owned[i]) this.openPanel(landPanel(this.host(), i));
   }
 
-  private showShop(): void {
-    if (this.phase !== 'summary') return;
-    this.phase = 'shop';
-    this.clearCard();
-    this.focus = this.sim.shopList().length;
-    this.renderShop();
-  }
-
-  private renderShop(): void {
-    for (const o of this.card) o.destroy();
-    this.card = [];
-    const sim = this.sim;
-    const { width, height } = this.scale;
-    const D = UI_DEPTH;
-    const list = sim.shopList();
-    const R = SHOP.row;
-    const panelH = shopH(list.length);
-    // the board in a container fitted between the HUD row and the bottom, left of nothing: the
-    // shop covers the order cards (there are none between days)
-    const root = this.add.container(width / 2, (90 + height) / 2).setDepth(D + 1);
-    root.setScale(Math.min(1, (height - 90 - 8) / panelH));
-    this.shopRoot = root;
-    const dim = this.add.rectangle(0, 0, width, height, 0x10200a, 0.45).setOrigin(0).setDepth(D).setInteractive();
-    const objs: Phaser.GameObjects.GameObject[] = [dim, root];
-    const top = -panelH / 2;
-    root.add(skinImage(this, 0, 0, 'board', SHOP_W, panelH, 'up', WOOD));
-    root.add(themeLabel(this, 0, top + 38, t('shopTitle'), SCR.SHOP_TITLE));
-    // the wallet under the title
-    const wl = themeLabel(this, 0, top + 76, t('wallet') + ':', SCR.WALLET);
-    const wn = new GlyphText(this, 0, top + 76, String(sim.coins), SCR.WALLET, 0);
-    const ww = 30 + 8 + wl.width + 8 + wn.textWidth, wx = -ww / 2;
-    root.add(this.add.image(wx + 15, top + 76, ICON.coin).setDisplaySize(30, 30));
-    wl.setOrigin(0, wl.originY).setX(wx + 38);
-    wn.setX(wx + 38 + wl.width + 8);
-    root.add([wl, wn]);
-    const actions: (() => void)[] = [];
-    const showKeys = !this.touch || this.keyboardUsed;
-    list.forEach((id, i) => {
-      const col = i % SHOP.cols, row = Math.floor(i / SHOP.cols);
-      const x = -SHOP_W / 2 + SHOP.padX + col * (R.w + SHOP.gap), y = top + SHOP.head + row * (R.h + 10);
-      const cost = sim.upgradeCost(id);
-      const lv = sim.levels[id];
-      const max = UPGRADES.find((u) => u.id === id)!.cost.length;
-      const can = cost !== null && cost <= sim.coins;
-      root.add(skinImage(this, x + R.w / 2, y + R.h / 2, 'plate', R.w, R.h, this.focus === i ? 'on' : 'up', SCR.ROW_COLOR));
-      root.add(this.add.image(x + 48, y + R.h / 2, upgradeThumb(id)).setDisplaySize(80, 80));
-      const name = themeLabel(this, x + 96, y + 24, t('u_' + id), SCR.ROW_NAME);
-      name.setOrigin(0, name.originY);
-      if (name.width > R.w - 108) name.setScale((R.w - 108) / name.width);
-      const desc = themeLabel(this, x + 96, y + 52, t('d_' + id), SCR.ROW_DESC);
-      desc.setOrigin(0, desc.originY);
-      if (desc.width > R.w - 108) desc.setScale((R.w - 108) / desc.width);
-      root.add([name, desc]);
-      const pips = this.add.graphics();
-      for (let k = 0; k < max; k++) pips.fillStyle(k < lv ? 0x9dff7a : 0xfff7ee, k < lv ? 1 : 0.45).fillRoundedRect(x + 96 + k * 24, y + 82, 18, 8, 4).lineStyle(1.5, 0x10200a, 0.9).strokeRoundedRect(x + 96 + k * 24, y + 82, 18, 8, 4);
-      root.add(pips);
-      const pw = SCR.PRICE.w, px = x + R.w - pw / 2 - 12, py = y + R.h - 28;
-      const pc = cost === null ? SCR.PRICE_COLOR.max : can ? SCR.PRICE_COLOR.can : SCR.PRICE_COLOR.poor;
-      root.add(skinImage(this, px, py, 'plate', pw, SCR.PRICE.h, 'up', pc));
-      if (cost !== null) {
-        root.add(this.add.image(px - pw / 2 + 22, py - 2, ICON.coin).setDisplaySize(24, 24));
-        root.add(new GlyphText(this, px + 12, py - 2, String(cost), SCR.PRICE_STYLE));
-      } else root.add(themeLabel(this, px, py - 2, t('maxed'), SCR.PRICE_STYLE));
-      if (showKeys && i < 10) root.add(new GlyphText(this, x + 16, y + 14, String((i + 1) % 10), SCR.KEY_TAG));
-      const buy = () => this.buy(id, x + R.w / 2, y + R.h / 2);
-      const zone = this.add.zone(x + R.w / 2, y + R.h / 2, R.w, R.h).setInteractive({ useHandCursor: true });
-      zone.on('pointerup', buy);
-      zone.on('pointerover', (p: Phaser.Input.Pointer) => { if (!p.wasTouch && this.focus !== i) { this.focus = i; this.renderShop(); } });
-      root.add(zone);
-      actions.push(buy);
-    });
-    const rows = Math.ceil(list.length / SHOP.cols);
-    const by = top + SHOP.head + rows * (R.h + 10) + SHOP.foot / 2 - 4;
-    const next = () => this.nextDay();
-    if (this.focus === list.length) {
-      const ring = this.add.graphics();
-      ring.lineStyle(5, 0xffcf3f, 1).strokeRoundedRect(-SCR.OPEN_BTN.w / 2 - 10, by - SCR.OPEN_BTN.h / 2 - 8, SCR.OPEN_BTN.w + 20, SCR.OPEN_BTN.h + 20, 24);
-      root.add(ring);
-    }
-    const open = new KitButton(this, 0, by, { w: SCR.OPEN_BTN.w, h: SCR.OPEN_BTN.h, color: BARN }, next);
-    open.addContent(new FmtLine(this, 0, 0, SCR.OPEN_LABEL).set('openDay', { n: sim.day + 1 }));
-    root.add(open);
-    actions.push(next);
-    this.card = objs;
-    this.cardKeys = actions;
-  }
-
-  private buy(id: UpgradeId, x: number, y: number): void {
-    if (this.phase !== 'shop') return;
-    const r = this.shopRoot;
-    if (r?.active) { x = r.x + x * r.scaleX; y = r.y + y * r.scaleY; }
-    if (this.sim.upgradeCost(id) === null) return;
-    if (!this.sim.buy(id)) {
-      this.sfx('error', { volume: 0.5 });
-      pop(this, x, y, t('poor'), '#ff8a7a', 26);
+  private mapKey(k: string): void {
+    if (k === 'escape' || k === 'm') { this.toggleMap(false); return; }
+    const p = PARCELS[this.mapSel];
+    const d: Record<string, [number, number]> = { arrowleft: [-1, 0], a: [-1, 0], arrowright: [1, 0], d: [1, 0], arrowup: [0, -1], w: [0, -1], arrowdown: [0, 1], s: [0, 1] };
+    if (d[k]) {
+      // the next parcel that way (skipping over the home farm)
+      for (let step = 1; step <= 4; step++) {
+        const x = (p.cx + d[k][0] * step) * CELL + CELL / 2, z = (p.cz + d[k][1] * step) * CELL + CELL / 2;
+        if (Math.abs(x) > MAP || Math.abs(z) > MAP) break;
+        const i = parcelAt(x, z);
+        if (i >= 0) { this.mapSel = i; this.sfx('move', { volume: 0.4 }); break; }
+      }
       return;
     }
-    this.sfx('buy', { volume: 0.7 });
-    burst(this, x, y, [0xffcf3f, 0x9dff7a, 0xffffff], 22, 300);
-    pop(this, x, y - 30, t('bought'), '#7dffa0', 30);
-    this.walletChip.setText(String(this.sim.coins));
-    this.renderShop();
-  }
-
-  private nextDay(): void {
-    if (this.phase !== 'shop') return;
-    this.clearCard();
-    this.hideHint();
-    this.startDay();
-  }
-
-  /** The season is over: its stars, then the result screen. */
-  private showSeason(): void {
-    this.phase = 'season';
-    this.keyHint?.close();
-    this.clearCard();
-    this.hideHint();
-    this.prompt.hide();
-    const sim = this.sim;
-    this.setScore(sim.score);
-    const stars = sim.stars();
-    const { width, height } = this.scale;
-    const D = UI_DEPTH, cx = width / 2;
-    const top = Math.round(height / 2 + 26 - SEASON.h / 2);
-    const objs: Phaser.GameObjects.GameObject[] = [
-      this.add.rectangle(0, 0, width, height, 0x10200a, 0.35).setOrigin(0).setDepth(D),
-      themeCard(this, cx, top + SEASON.h / 2, SEASON.w, SEASON.h).setDepth(D + 1),
-    ];
-    const head = themeLabel(this, cx, top + 74, t('rank' + stars), SCR.SUM_TITLE).setDepth(D + 2);
-    if (head.width > SEASON.w - 80) head.setScale((SEASON.w - 80) / head.width);
-    objs.push(head);
-    const sg = this.add.graphics().setDepth(D + 2);
-    objs.push(sg);
-    for (let k = 0; k < 3; k++) drawStar(sg, cx + (k - 1) * 130, top + 200, 52, false);
-    for (let k = 0; k < stars; k++) {
-      this.time.delayedCall(450 + k * 380, () => {
-        if (!sg.active) return;
-        const s = this.add.graphics().setDepth(D + 3);
-        drawStar(s, 0, 0, 52, true);
-        s.setPosition(cx + (k - 1) * 130, top + 200).setScale(2.4).setAlpha(0);
-        this.tweens.add({ targets: s, scale: 1, alpha: 1, duration: 340, ease: 'Back.easeOut' });
-        this.card.push(s);
-        burst(this, cx + (k - 1) * 130, top + 200, [0xffcf3f, 0xffffff, 0x9dff7a], 16, 280);
-        this.sfx('star', { rate: 1 + k * 0.12 });
-      });
-    }
-    const tl = themeLabel(this, cx, top + 310, t('seasonTotal'), SCR.SUM_ROW).setDepth(D + 2);
-    objs.push(tl, new GlyphText(this, cx, top + 360, String(sim.score), SCR.sumValue(SCR.VALUE_COLORS.gold), 0.5).setDepth(D + 2));
-    if (stars < 3) {
-      const goal = themeLabel(this, cx, top + 420, t('starGoal', { n: stars + 1, c: sim.tune.stars[stars] }), SCR.SUM_ROW).setDepth(D + 2).setAlpha(0.75);
-      objs.push(goal);
-    }
-    this.card = objs;
-    this.sfx('fanfare', { volume: 0.7, exact: true });
-    this.view.farmer.act('emote-yes', 1);
-    this.endGame({ win: true, title: t('seasonWin'), delay: 3400 + stars * 380 });
+    if ((k === 'enter' || k === ' ' || k === 'e') && !this.sim.s.owned[this.mapSel]) this.openPanel(landPanel(this.host(), this.mapSel));
   }
 
   // ------------------------------------------------------------------ hints
 
-  private showHint(key: string): void {
+  private checkHints(): void {
+    const sim = this.sim, s = sim.s;
+    if (this.mode !== 'play' || this.panel) return;
+    if (s.level >= 2) this.showHint('h_shop');
+    if (s.level >= 3 && PARCELS.some((_, i) => sim.parcelWhy(i) !== 'owned')) this.showHint('h_land');
+    if (s.level >= 3 && !s.buildings.some(Boolean)) this.showHint('h_build');
+    if (PENS.some((p, i) => sim.owns(p.parcel) && sim.penCount(i) && s.penFood[i] <= 0)) this.showHint('h_feed');
+    if (sim.storeRoom <= 0) this.showHint('h_barn');
+    if (s.played > 600 && this.time3 > 300) this.showHint('h_endDay');
+    if (s.animals.some((a) => a.kind === 'chicken' && a.ready)) this.showHint('h_eggs');
+  }
+
+  showHint(key: string): void {
     if (this.seen.has(key) || this.hintQueue.includes(key)) return;
-    if (this.hintT > 0) { this.hintQueue.push(key); return; }
+    if (this.hintT > 0 || this.panel || this.mode !== 'play') { this.hintQueue.push(key); return; }
     this.displayHint(key);
   }
 
@@ -564,15 +713,15 @@ export class PlayScene extends ArcadeScene {
     storage.set(HINTS_KEY, [...this.seen]);
     const { width, height } = this.scale;
     // the button a hint means: its key on a keyboard, its icon on a touch screen
-    const slot = /\{(use|swap|dog)\}/.exec(t(key))?.[1] as 'use' | 'swap' | 'dog' | undefined;
-    const touchIcon: Record<string, TouchIcon> = { use: 'use', swap: 'swap', dog: 'ally' };
+    const slot = /\{(use|swap|dog|shop|map|home)\}/.exec(t(key))?.[1] as 'use' | 'swap' | 'dog' | 'shop' | 'map' | 'home' | undefined;
+    const touchIcon: Record<string, TouchIcon> = { use: 'use', swap: 'swap', dog: 'ally', shop: 'shop', map: 'map', home: 'home' };
     const keys = !this.touch || this.keyboardUsed;
-    let s = t(key, { use: keys ? t('k_use_key') : '', swap: keys ? t('k_swap_key') : '', dog: keys ? t('k_dog_key') : '' });
-    if (!keys && slot) s = s.replace(/:\s*$/, '');
-    const y = this.keyHintT > 0 ? 176 : height - 64;
-    // touch: left of the right thumb's buttons
+    const v = (k: string) => (keys ? t('k_' + k) : '');
+    let s = t(key, { use: v('use'), swap: v('swap'), dog: v('dog'), shop: v('shop'), map: v('map'), home: v('home') });
+    if (!keys && slot) s = s.replace(/\s*\(\s*\)/g, '').replace(/:\s*$/, '');
+    const y = this.keyHintT > 0 ? 196 : height - 64;
     const hx = this.touch ? width / 2 - 70 : width / 2;
-    this.hint.setWordWrapWidth(this.touch ? 560 : 660);
+    this.hint.setWordWrapWidth(this.touch ? 560 : 700);
     this.hint.setText(s).setY(y).setAlpha(0).setScale(0.9);
     const icon = !keys && slot ? touchIcon[slot] : null;
     this.tweens.killTweensOf([this.hint, this.hintIcon]);
@@ -584,175 +733,23 @@ export class PlayScene extends ArcadeScene {
       this.tweens.add({ targets: this.hintIcon, alpha: 1, duration: 260 });
     } else { this.hint.setX(hx); this.hintIcon.setAlpha(0); }
     this.tweens.add({ targets: this.hint, alpha: 1, scale: 1, duration: 260, ease: 'Back.easeOut' });
-    this.hintT = 5;
+    this.hintT = 6;
   }
 
-  private hideHint(): void {
+  hideHint(): void {
     this.hintT = 0;
-    this.hintQueue = [];
     this.tweens.killTweensOf([this.hint, this.hintIcon]);
     this.hint.setAlpha(0);
     this.hintIcon.setAlpha(0);
   }
 
   private stepHint(dt: number): void {
-    if (this.hintT <= 0) return;
-    this.hintT -= dt;
-    if (this.hintT <= 0) {
-      this.tweens.add({ targets: [this.hint, this.hintIcon], alpha: 0, duration: 260 });
-      const next = this.hintQueue.shift();
-      if (next) this.time.delayedCall(320, () => { if (this.scene.isActive() && this.phase !== 'summary' && this.phase !== 'season') this.displayHint(next); });
+    if (this.hintT > 0) {
+      this.hintT -= dt;
+      if (this.hintT <= 0) this.tweens.add({ targets: [this.hint, this.hintIcon], alpha: 0, duration: 260 });
+      return;
     }
-  }
-
-  // ------------------------------------------------------------------ the loop
-
-  updateGame(_time: number, delta: number): void {
-    const dt = delta / 1000;
-    this.time3 += dt;
-    const sim = this.sim;
-    let target: Target | null = null;
-    if (this.phase === 'play') {
-      if (this.keyHintT > 0) this.keyHintT -= dt;
-      const inp = this.autopilot ? this.autopilot.update(dt) : this.readInput();
-      sim.update(dt, inp);
-      this.handleEvents(sim.events);
-      sim.events.length = 0;
-      if (this.phase === 'play' && sim.phase === 'day') {
-        target = sim.player.busy > 0 ? null : sim.target();
-        if (!this.warned && sim.dayLeft < 15) {
-          this.warned = true;
-          banner(this, t('closing'), SCR.BANNER.gold, 200);
-          this.sfx('bell', { volume: 0.5 });
-        }
-      }
-    } else this.readInput();
-    const showTouch = this.phase === 'play';
-    if (showTouch !== this.touchShown) {
-      this.touchShown = showTouch;
-      // (the stick's rings stay hidden until a finger is down)
-      for (const o of this.touchUi) {
-        // the stick's rings only show while a finger is down; the buttons' discs stop taking taps
-        if (o instanceof Phaser.GameObjects.Arc) { if (!showTouch) o.setVisible(false); continue; }
-        o.setVisible(showTouch);
-        if (o instanceof Phaser.GameObjects.Container) for (const c of o.list) { const inp = (c as Phaser.GameObjects.Arc).input; if (inp) inp.enabled = showTouch; }
-      }
-    }
-    this.placeCamera(dt);
-    this.world.followSun(this.focusPt);
-    this.view.update(dt, sim, target);
-    this.animateFarm(dt);
-    this.drawWorldUi(dt, target);
-    this.updateHud(dt);
-    this.stepHint(dt);
-    this.denyT = Math.max(0, this.denyT - dt);
-  }
-
-  /** The windmill, the troughs and the light of the day. */
-  private animateFarm(dt: number): void {
-    const f = this.farm;
-    f.blades.rotation[f.bladesAxis] += dt * 0.9;
-    setFill(f.feedFill, this.sim.feed);
-    setFill(f.waterFill, this.sim.trough);
-    // the farmer behind the stall (seen from the camera) would vanish under its awning: fade it
-    const pl = this.sim.player;
-    const near = this.phase === 'play' && Math.hypot(pl.x - MARKET.x, pl.z - MARKET.z) < MARKET.r + 1.6 && pl.z < MARKET.z + 1.4;
-    const op = f.stallTop[0].material as THREE.MeshLambertMaterial;
-    const o = op.opacity + ((near ? 0.28 : 1) - op.opacity) * Math.min(1, dt * 8);
-    for (const m of f.stallTop) { const mt = m.material as THREE.MeshLambertMaterial; mt.opacity = o; mt.depthWrite = o > 0.98; }
-    const want = this.phase === 'play' ? this.sim.clock / this.sim.tune.dayLen : this.phase === 'intro' ? 0.02 : 0.97;
-    this.lightT += (want - this.lightT) * Math.min(1, dt * (this.phase === 'play' ? 8 : 1.5));
-    setDayLight(this.world.scene, this.light, this.lightT, this.focusPt);
-  }
-
-  /** The prompt over the target, bubbles over ready animals, thirsty plots, low troughs and visitors. */
-  private drawWorldUi(dt: number, target: Target | null): void {
-    const sim = this.sim;
-    if (target && this.phase === 'play' && !this.autopilot) {
-      const h = target.kind === 'plot' ? 1.3 : target.kind === 'animal' ? BEASTS[sim.animals[target.i].kind].h + 0.7 : target.kind === 'market' ? 3.4 : 2.4;
-      const p = this.screen(target.x, h, target.z);
-      const s = target.act === 'plant' ? t('p_plant', { seed: t('i_' + sim.seed) })
-        : target.act === 'collect' ? t('p_collect_' + sim.animals[target.i].kind) : t('p_' + target.act);
-      this.prompt.show(p.x, p.y - 26, s, target.ok, target.act === 'plant' ? itemThumb(sim.seed) : null, dt);
-      if (target.act === 'sell') this.showHint('h_sell');
-    } else this.prompt.hide();
-    const b = this.bubbles;
-    b.begin();
-    if (this.phase === 'play') {
-      const bob = Math.sin(this.time3 * 4) * 4;
-      for (const a of sim.animals) {
-        if (!a.ready || a.state === 'held' || (target?.kind === 'animal' && sim.animals[target.i] === a)) continue;
-        const p = this.screen(a.x, BEASTS[a.kind].h + 0.75, a.z);
-        b.put(p.x, p.y + bob, itemThumb(ANIMALS[a.kind].product), 0xffffff, 0.9);
-      }
-      for (const pl of sim.plots) {
-        if (pl.state !== 'growing' || pl.water > 0.12 || (target?.kind === 'plot' && target.i === pl.i)) continue;
-        const p = this.screen(pl.x, 1.1, pl.z);
-        b.put(p.x, p.y + bob, ICON.drop, 0xdff4ff, 0.72);
-      }
-      const blink = 0.85 + Math.sin(this.time3 * 8) * 0.12;
-      if (sim.feed < 0.25) { const p = this.screen(FEED_TROUGH.x, 1.6, FEED_TROUGH.z); b.put(p.x, p.y, ICON.hay, 0xfff2c0, blink); }
-      if (sim.trough < 0.25) { const p = this.screen(WATER_TROUGH.x, 1.6, WATER_TROUGH.z); b.put(p.x, p.y, ICON.drop, 0xdff4ff, blink); }
-      for (const v of sim.visitors) {
-        if (v.state !== 'nibble' && v.state !== 'in') continue;
-        const p = this.screen(v.x, (v.kind === 'fox' ? 0.9 : 2.0) + 0.5, v.z);
-        b.put(p.x, p.y + bob, ICON.alert, 0xffe0d8, v.state === 'nibble' ? blink : 0.75);
-      }
-    }
-    b.end();
-  }
-
-  private bumpChip(c: HudChip): void {
-    this.tweens.killTweensOf(c);
-    c.setScale(1.2);
-    this.tweens.add({ targets: c, scale: 1, duration: 220, ease: 'Back.easeOut' });
-  }
-
-  private updateHud(dt: number): void {
-    const sim = this.sim, h = this.hud, a = this.hudAt;
-    // row one: the wallet after the score, the clock after the day badge
-    const wx = h.scoreChip.right + HUD_GAP;
-    if (wx !== a.wallet) { a.wallet = wx; this.walletChip.setAnchor(wx, HUD_ROW_Y, 'left'); }
-    const cx = (h.levelChip.visible ? h.levelChip : h.centerChip).right + HUD_GAP;
-    if (cx !== a.clock) { a.clock = cx; this.clockChip.setAnchor(cx, HUD_ROW_Y, 'left'); }
-    if (this.shownWallet !== sim.coins && this.phase !== 'play') { this.shownWallet = sim.coins; this.walletChip.setText(String(sim.coins)); }
-    // the clock: 06:00 to 18:00 over the day
-    const minutes = Math.min(1, sim.clock / sim.tune.dayLen) * 12 * 60;
-    const hh = 6 + Math.floor(minutes / 60), mm = Math.floor((minutes % 60) / 10) * 10;
-    this.clockChip.setText(`${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`);
-    this.clockChip.setTextColor(this.phase === 'play' && sim.dayLeft < 15 ? '#ffb070' : '#ffffff');
-    // row two: the can, the seed, the basket and the hay
-    this.canChip.setText(`${sim.water}/${sim.canCap}`);
-    const dry = sim.water === 0;
-    if ((this.canChip.icon?.texture.key === ICON.drop) === dry) this.canChip.setIcon(dry ? ICON.dropEmpty : ICON.drop, undefined, 28);
-    this.canChip.setTextColor(dry ? '#ff9a8a' : '#ffffff');
-    if (this.seedChip.icon?.texture.key !== itemThumb(sim.seed)) { this.seedChip.setIcon(itemThumb(sim.seed), undefined, 40); this.seedChip.setText(t('i_' + sim.seed)); }
-    const bk = sim.basket.join(',') + '/' + sim.basketCap;
-    if (bk !== this.basketKey) {
-      this.basketKey = bk;
-      const imgs = sim.basket.map((it) => this.add.image(0, 0, itemThumb(it)).setDisplaySize(30, 30).setScrollFactor(0).setData('chipWidth', 22));
-      this.basketChip.setText(`${sim.basket.length}/${sim.basketCap}`);
-      this.basketChip.setItems(imgs);
-      for (const o of this.basketImgs) o.destroy();
-      this.basketImgs = imgs;
-      this.basketChip.setTextColor(sim.basket.length >= sim.basketCap ? '#ffb070' : '#ffffff');
-    }
-    // the carried things hide under the shop's board
-    const carry = this.phase !== 'shop';
-    this.canChip.setVisible(carry);
-    this.seedChip.setVisible(carry);
-    this.basketChip.setVisible(carry);
-    this.hayChip.setVisible(carry && sim.hay);
-    const row2 = `${this.canChip.chipWidth}|${this.seedChip.chipWidth}|${this.basketChip.chipWidth}`;
-    if (row2 !== a.row2) {
-      a.row2 = row2;
-      let x = HUD_MARGIN;
-      for (const c of [this.canChip, this.seedChip, this.basketChip, this.hayChip]) { c.setAnchor(x, HUD_ROW2_Y, 'left'); x = c.right + HUD_GAP; }
-      this.seedChip.setSize(this.seedChip.chipWidth, 44);
-      (this.seedChip.input?.hitArea as Phaser.Geom.Rectangle | undefined)?.setTo(0, -22, this.seedChip.chipWidth, 44);
-    }
-    this.orders.sync(sim.orders, this.time3, dt);
-    this.dogFace?.setAvailable(sim.dogReady() || this.phase !== 'play');
+    if (this.hintQueue.length && this.mode === 'play' && !this.panel) this.displayHint(this.hintQueue.shift()!);
   }
 
   // ------------------------------------------------------------------ events → juice
@@ -768,150 +765,138 @@ export class PlayScene extends ArcadeScene {
           fx.puff(p.x, 0.15, p.z, 0x8a6a40, 8, { speed: 0.7, size: 0.1, up: 0.8 });
           farmer.act('interact-right', 1.8);
           this.sfx('plant', { volume: 0.5, rate: 0.9 + Math.random() * 0.2 });
-          this.showHint('h_water');
-          if (sim.day === 1) this.showHint('h_seed');
+          if (ev.fert) { const s = this.plotScreen(ev.plot); pop(this, s.x, s.y - 20, t('fertPop'), '#c8ff9a', 26, true); fx.spark(p.x, 0.5, p.z, 0xb8ff6a, 10, 1, 1.5); }
+          this.showHint('h_grow');
+          if (sim.s.totals.harvested === 0) this.showHint('h_seed');
           break;
         }
-        case 'water':
-          view.water(PLOTS[ev.plot]);
-          farmer.act('interact-right', 1.8);
-          this.sfx('water', { volume: 0.5 });
-          break;
-        case 'sprinkle':
-          view.sprinkle(ev.plots);
-          this.sfx('water', { volume: 0.2, rate: 1.3 });
-          break;
-        case 'harvest': {
-          const p = PLOTS[ev.plot];
+        case 'harvest': case 'pick': {
+          const p = ev.type === 'harvest' ? PLOTS[ev.plot] : TREE_SLOTS[ev.tree];
           fx.spark(p.x, 0.6, p.z, 0xffe27a, 12, 1.4, 2);
           fx.puff(p.x, 0.2, p.z, 0x9ad04a, 6, { speed: 0.8, size: 0.08 });
           farmer.act('pick-up', 1.8);
-          this.flyItem(ev.item, this.plotScreen(ev.plot));
+          const s = this.screen(p.x, ev.type === 'pick' ? 2.6 : 0.8, p.z);
+          for (let k = 0; k < Math.min(3, ev.n); k++) this.time.delayedCall(k * 110, () => this.flyItem(ev.item, s));
           this.sfx('harvest', { volume: 0.55, rate: 0.95 + Math.random() * 0.15 });
+          if (ev.n === 0) pop(this, s.x, s.y - 30, t('barnFullPop'), '#ffb070', 26, true);
           this.showHint('h_market');
-          break;
-        }
-        case 'clear': {
-          const p = PLOTS[ev.plot];
-          fx.puff(p.x, 0.2, p.z, 0x8a7a50, 10, { speed: 0.9, size: 0.1 });
-          farmer.act('interact-right', 1.8);
-          this.sfx('plant', { volume: 0.45, rate: 0.75 });
-          break;
-        }
-        case 'wilt': {
-          const p = PLOTS[ev.plot];
-          fx.puff(p.x, 0.4, p.z, 0x9a8a6a, 8, { speed: 0.4, size: 0.1, up: 0.5 });
-          const s = this.plotScreen(ev.plot);
-          pop(this, s.x, s.y - 20, t('wiltPop'), '#e0c090', 26);
-          this.sfx('wilt', { volume: 0.4 });
-          this.showHint('h_wilt');
           break;
         }
         case 'ripe': {
           const p = PLOTS[ev.plot];
           fx.spark(p.x, 0.7, p.z, 0xb8ff6a, 8, 0.8, 1.6);
           fx.ring(p.x, 0.12, p.z, 0xb8ff6a, 1.1, 0.5);
-          this.sfx('ripe', { volume: 0.18, rate: 1 + Math.random() * 0.2 });
+          this.sfx('ripe', { volume: 0.15, rate: 1 + Math.random() * 0.2 });
+          this.showHint('h_harvest');
           break;
         }
-        case 'refill':
-          fx.spark(WELL.x, 1.2, WELL.z - 0.6, 0x7fd0ff, 14, 1.2, 1.8);
+        case 'plantTree': {
+          const p = TREE_SLOTS[ev.tree];
+          fx.puff(p.x, 0.3, p.z, 0x8a6a40, 14, { speed: 1, size: 0.12, up: 1 });
           farmer.act('interact-right', 1.6);
-          this.sfx('water', { volume: 0.55, rate: 0.8 });
-          this.bumpChip(this.canChip);
+          this.sfx('plant', { volume: 0.6, rate: 0.8 });
           break;
-        case 'hay':
-          fx.puff(SILO.x, 0.9, SILO.z, 0xe6c35a, 10, { speed: 0.8, size: 0.08 });
-          farmer.act('pick-up', 1.8);
-          this.sfx('hay', { volume: 0.5 });
-          break;
-        case 'feed':
-          fx.puff(FEED_TROUGH.x, 0.7, FEED_TROUGH.z, 0xe6c35a, 14, { speed: 1, size: 0.09 });
-          farmer.act('interact-right', 1.6);
-          this.sfx('hay', { volume: 0.5, rate: 1.2 });
-          for (const a of sim.animals) view.animalRig(a.id)?.hop();
-          break;
-        case 'troughWater':
-          fx.spark(WATER_TROUGH.x, 0.8, WATER_TROUGH.z, 0x7fd0ff, 16, 1.2, 1.6);
-          farmer.act('interact-right', 1.6);
-          this.sfx('water', { volume: 0.5, rate: 0.9 });
-          this.bumpChip(this.canChip);
-          break;
+        }
         case 'collect': {
-          const a = sim.animals.find((q) => q.id === ev.animal);
-          if (!a) break;
+          const a = sim.s.animals.find((q) => q.id === ev.animal);
+          const w = a && sim.walkers.get(a.id);
+          if (!a || !w) break;
           const col = ev.item === 'milk' ? 0xffffff : ev.item === 'wool' ? 0xf6f0e2 : 0x6a4a2a;
-          fx.puff(a.x, 0.8, a.z, col, 12, { speed: 1.1, size: 0.11, up: 1.2 });
-          fx.spark(a.x, 1.2, a.z, 0xffe27a, 8, 1, 1.6);
+          fx.puff(w.x, 0.8, w.z, col, 12, { speed: 1.1, size: 0.11, up: 1.2 });
+          fx.spark(w.x, 1.2, w.z, 0xffe27a, 8, 1, 1.6);
           view.animalRig(a.id)?.hop();
           farmer.act('interact-right', 1.6);
-          const s = this.screen(a.x, BEASTS[a.kind].h, a.z);
-          for (let k = 0; k < ev.n; k++) this.time.delayedCall(k * 120, () => this.flyItem(ev.item, s));
-          if (ev.n > 1) pop(this, s.x, s.y - 30, t('doublePop'), '#7dffa0', 28);
+          const s = this.screen(w.x, BEASTS[a.kind].h, w.z);
+          for (let k = 0; k < Math.max(1, ev.n); k++) this.time.delayedCall(k * 120, () => this.flyItem(ev.item, s));
           this.sfx('collect', { volume: 0.55 });
           break;
         }
-        case 'ready':
-          this.sfx('ripe', { volume: 0.2, rate: 0.8 });
-          if (sim.animals.find((a) => a.id === ev.animal)?.kind === 'cow') this.showHint('h_cow');
-          break;
-        case 'deliver': {
-          const s = this.screen(MARKET.x, 2.2, MARKET.z);
-          farmer.act('interact-right', 1.6);
-          fx.spark(MARKET.x, 1.4, MARKET.z, 0xffe27a, 10, 1.2, 1.6);
-          this.flyFrom(this.basketChip, s, ev.n);
-          this.sfx('deliver', { volume: 0.5 });
-          this.orders.pulse();
+        case 'eggs': {
+          const s = this.screen(COOP_DOOR.x, 1.4, COOP_DOOR.z);
+          fx.spark(COOP_DOOR.x, 1.2, COOP_DOOR.z, 0xfff4d0, 14, 1.2, 2);
+          farmer.act('pick-up', 1.8);
+          for (let k = 0; k < Math.min(5, ev.n); k++) this.time.delayedCall(k * 90, () => this.flyItem('egg', s));
+          this.sfx('collect', { volume: 0.5, rate: 1.2 });
+          for (const a of sim.s.animals) if (a.kind === 'chicken' && Math.random() < 0.6) view.animalRig(a.id)?.hop();
           break;
         }
-        case 'sell': {
-          const s = this.screen(MARKET.x, 2.4, MARKET.z);
-          pop(this, s.x, s.y - 30, t('soldPop', { n: ev.coins }), 'gold', 28);
-          this.flyCoins(s.x, s.y, Math.min(6, 1 + ev.n));
-          farmer.act('interact-right', 1.6);
-          this.sfx('coin', { volume: 0.5 });
+        case 'ready': {
+          this.sfx('ripe', { volume: 0.18, rate: 0.8 });
+          const a = sim.s.animals.find((q) => q.id === ev.animal);
+          if (a && a.kind !== 'chicken') this.showHint('h_collect');
           break;
         }
+        case 'feed': {
+          const at = ev.pen < 0 ? COOP_TROUGH : PENS[ev.pen].trough;
+          fx.puff(at.x, 0.7, at.z, 0xe6c35a, 14, { speed: 1, size: 0.09 });
+          farmer.act('interact-right', 1.6);
+          this.sfx('hay', { volume: 0.5, rate: 1.2 });
+          for (const a of sim.s.animals) if (a.pen === ev.pen && Math.random() < 0.7) view.animalRig(a.id)?.hop();
+          break;
+        }
+        case 'made': {
+          const l = LOTS[ev.lot];
+          fx.spark(l.x, this.view.buildingTop(ev.lot) - 1, l.z, 0xffe27a, 12, 1.4, 2);
+          if (Math.hypot(sim.player.x - l.x, sim.player.z - l.z) < 26) this.sfx('ripe', { volume: 0.25, rate: 1.3 });
+          this.showHint('h_made');
+          break;
+        }
+        case 'collected': {
+          const l = LOTS[ev.lot], b = sim.s.buildings[ev.lot];
+          const s = this.screen(l.x, this.view.buildingTop(ev.lot) - 1, l.z);
+          if (b) for (let k = 0; k < Math.min(4, ev.n); k++) this.time.delayedCall(k * 100, () => this.flyItem(BUILDINGS[b.kind].recipes[0].out, s));
+          this.sfx('collect', { volume: 0.5 });
+          break;
+        }
+        case 'open':
+          if (this.autopilot) break;
+          if (ev.what === 'market') { this.openPanel(marketPanel(this.host())); this.showHint('h_deliver'); }
+          else if (ev.what === 'lot') {
+            if (sim.s.buildings[ev.i]) this.openPanel(buildingPanel(this.host(), ev.i));
+            else { this.panelLot = ev.i; this.openPanel(shopPanel(this.host(), 1)); }
+          } else if (ev.what === 'decor') { this.panelSlot = ev.i; this.openPanel(shopPanel(this.host(), 2)); }
+          else if (ev.what === 'land') this.openPanel(landPanel(this.host(), ev.i));
+          break;
         case 'orderDone': {
-          const at = this.orders.pos(ev.id) ?? { x: this.scale.width - 140, y: 140 };
+          const at = this.orders.pos(ev.id) ?? { x: this.scale.width - 140, y: 240 };
           this.orders.remove(ev.id, true);
-          pop(this, at.x, at.y, '+' + ev.reward, 'gold', 38);
-          if (ev.quick) pop(this, at.x, at.y + 40, t('quick'), '#9fe3ff', 28);
-          this.flyCoins(at.x, at.y, Math.min(9, 3 + Math.round(ev.reward / 20)));
+          const ms = this.screen(MARKET.x, 2.4, MARKET.z);
+          const from = this.panel ? { x: this.scale.width / 2, y: this.scale.height / 2 } : ms;
+          pop(this, from.x, from.y, '+' + ev.reward, 'gold', 38, false, PANEL_DEPTH + 30);
+          this.flyCoins(from.x, from.y, Math.min(10, 3 + Math.round(ev.reward / 25)));
+          void at;
           fx.ring(MARKET.x, 0.1, MARKET.z, 0xffe27a, 2.2, 0.6);
           fx.spark(MARKET.x, 2, MARKET.z, 0xffe27a, 20, 2, 2.4);
-          this.setScore(sim.score);
-          this.sfx(ev.reward >= 60 ? 'coins' : 'coin', { volume: 0.6 });
+          this.sfx(ev.reward >= 80 ? 'coins' : 'coin', { volume: 0.6 });
+          if (ev.cart) { banner(this, t('cartDone'), SCR.BANNER.gold, 200); this.sfx('fanfare', { volume: 0.4 }); }
           this.camKick.add(new THREE.Vector3(0, -0.15, -0.2));
           farmer.act('emote-yes', 1.4);
+          this.showHint('h_shop');
           break;
         }
         case 'orderNew':
-          this.sfx('order', { volume: 0.45 });
-          if (sim.day === 1) this.showHint('h_market');
+          this.sfx('order', { volume: 0.35 });
+          if (ev.cart) { banner(this, t('cartCame'), SCR.BANNER.blue, 200); this.sfx('bell', { volume: 0.45 }); }
           break;
-        case 'orderMissed': {
-          const at = this.orders.pos(ev.id) ?? { x: this.scale.width - 140, y: 140 };
+        case 'orderGone':
           this.orders.remove(ev.id, false);
-          pop(this, at.x - 60, at.y, t('missedPop'), '#ff8a7a', 32);
-          this.hud.setLives(sim.hearts, sim.tune.hearts);
-          shake(this, 0.008, 260);
-          this.sfx('miss', { volume: 0.65 });
-          farmer.act('emote-no', 1.4);
           break;
-        }
+        case 'sold':
+          this.shownCoins = sim.coins;
+          this.coinChip.setText(String(sim.coins));
+          this.bumpChip(this.coinChip);
+          break;
         case 'visitor':
           this.sfx('alert', { volume: 0.4 });
           this.showHint(ev.kind === 'fox' ? 'h_fox' : 'h_deer');
           break;
         case 'shoo': {
           const s = this.screen(ev.x, 1.2, ev.z);
-          pop(this, s.x, s.y - 20, t('shooPop', { n: 5 }), 'gold', 28);
+          pop(this, s.x, s.y - 20, t('shooPop', { n: 4 }), 'gold', 28);
           fx.puff(ev.x, 0.3, ev.z, 0xc9a978, 12, { speed: 1.4, size: 0.12 });
           this.sfx('whoosh', { volume: 0.55 });
           if (ev.by === 'dog') { this.view.dog.hop(); this.sfx('bark', { volume: 0.4 }); }
-          this.setScore(sim.score);
-          this.walletChip.setText(String(sim.coins));
+          else this.showHint('h_dog');
           break;
         }
         case 'eaten': {
@@ -928,155 +913,187 @@ export class PlayScene extends ArcadeScene {
           break;
         }
         case 'deny':
-          if (this.denyT <= 0) { this.denyT = 0.4; this.sfx('error', { volume: 0.35 }); this.prompt.deny(); }
+          if (this.denyT <= 0) {
+            this.denyT = 0.4;
+            this.sfx('error', { volume: 0.35 });
+            this.prompt.deny();
+            if (ev.act === 'barnFull') this.showHint('h_barn');
+            if (ev.act === 'needFeed') this.showHint('h_needFeed');
+          }
           break;
-        case 'arrive': {
-          const s = this.screen(INNER.x0, 1.6, 2.1);
-          if (sim.phase === 'day' || sim.day > 0) pop(this, s.x, s.y - 30, t('arrived', { name: t('a_' + ev.kind) }), '#7dffa0', 26, true);
-          this.sfx('buy', { volume: 0.4 });
-          break;
-        }
-        case 'dayEnd':
-          this.prompt.hide();
-          if (sim.phase === 'over' && sim.won) this.time.delayedCall(700, () => { if (this.scene.isActive()) this.showSeason(); });
-          else this.time.delayedCall(700, () => { if (this.scene.isActive() && this.phase === 'play') this.showSummary(); });
-          this.sfx('bell', { volume: 0.6 });
-          break;
-        case 'lost':
-          this.lose();
-          break;
+        case 'bought': this.onBought(ev); break;
+        case 'levelUp': this.levelUp(ev.level); break;
+        case 'xp': break;
       }
-    }
-    if (this.phase === 'play' && (sim.feed < 0.45 || sim.trough < 0.45)) this.showHint('h_trough');
-    if (this.phase === 'play' && this.shownWallet !== sim.coins && !this.tweens.isTweening(this.walletChip)) {
-      // the wallet counts up as the coins land (flyCoins); this catches anything else
-      if (this.flying === 0) { this.shownWallet = sim.coins; this.walletChip.setText(String(sim.coins)); }
     }
   }
 
-  private flying = 0;
+  private onBought(ev: Extract<SimEvent, { type: 'bought' }>): void {
+    const sim = this.sim, fx = this.view.fx;
+    this.shownCoins = sim.coins;
+    this.coinChip.setText(String(sim.coins));
+    if (ev.what === 'parcel') {
+      this.farm.clouds.reveal(ev.i);
+      const p = PARCELS[ev.i];
+      for (let k = 0; k < 6; k++) this.time.delayedCall(k * 140, () => fx.spark(p.c.x + (Math.random() - 0.5) * 14, 3, p.c.z + (Math.random() - 0.5) * 14, 0xfff4b0, 14, 2, 2.5));
+      banner(this, t('landNew', { name: t('land_' + p.theme) }), SCR.BANNER.green, 200, 2200);
+      this.sfx('fanfare', { volume: 0.55 });
+      shake(this, 0.004, 300);
+      if (this.mode === 'map') this.time.delayedCall(1900, () => { if (this.mode === 'map') this.toggleMap(true); });
+    } else if (ev.what === 'building') {
+      const l = LOTS[ev.i];
+      fx.ring(l.x, 0.1, l.z, 0xffe27a, 4, 0.7);
+      this.camKick.add(new THREE.Vector3(0, -0.25, 0));
+      banner(this, t('builtNew', { name: t('b_' + ev.id) }), SCR.BANNER.green, 200);
+      this.sfx('hay', { volume: 0.6, rate: 0.8 });
+      this.showHint('h_building');
+    } else if (ev.what === 'animal') {
+      const a = sim.s.animals.find((q) => q.id === ev.i);
+      if (a) this.time.delayedCall(200, () => { const w = sim.walkers.get(a.id); if (w) fx.spark(w.x, 1.2, w.z, 0xfff4b0, 16, 1.6, 2); });
+      this.showHint(ev.id === 'chicken' ? 'h_hens' : 'h_animal');
+    } else if (ev.what === 'decor') {
+      const d = DECOR_SLOTS[ev.i];
+      fx.spark(d.x, 1, d.z, 0xffb0e0, 18, 1.6, 2.2);
+      this.showHint('h_charm');
+    } else if (ev.what === 'buildingUp') {
+      const l = LOTS[ev.i];
+      fx.spark(l.x, this.view.buildingTop(ev.i) - 1, l.z, 0x9dff7a, 20, 2, 2.4);
+    }
+  }
 
-  /** Coins fly from (x, y) to the wallet chip, which counts up as they land. */
+  private levelUp(level: number): void {
+    const { width } = this.scale;
+    banner(this, t('levelUp', { n: level }), SCR.BANNER.gold, 190, 2200);
+    this.sfx('fanfare', { volume: 0.55 });
+    this.view.farmer.act('emote-yes', 1.2);
+    burst(this, width / 2, 190, [0xffcf3f, 0x9dff7a, 0xffffff, 0x7ad8ff], 30, 360);
+    const list = unlocksAt(level);
+    if (!list.length) return;
+    // a card of what the new level brings, under the banner
+    const pic = (u: { kind: string; id: string }) => u.kind === 'animal' ? animalThumb(u.id as never) : u.kind === 'building' ? buildingThumb(u.id as never) : u.kind === 'decor' ? decorThumb(u.id as never) : itemThumb(u.id as ItemId);
+    const name = (u: { kind: string; id: string }) => t((u.kind === 'animal' ? 'a_' : u.kind === 'building' ? 'b_' : u.kind === 'decor' ? 'd_' : 'i_') + u.id);
+    const shown = list.slice(0, 4), w = 150 * shown.length + 40, h = 160;
+    const box = this.add.container(width / 2, 330).setDepth(UI_DEPTH + 12);
+    box.add(glass(this.add.graphics(), -w / 2, -h / 2, w, h, 20));
+    box.add(txt(this, 0, -h / 2 + 22, t('unlocked'), { size: 22, color: '#ffe27a' }));
+    shown.forEach((u, i) => {
+      const x = -w / 2 + 20 + 75 + i * 150;
+      box.add(this.add.image(x, -4, pic(u)).setDisplaySize(84, 84));
+      box.add(txt(this, x, 52, name(u), { size: 18, color: '#ffffff' }).setWordWrapWidth(140));
+    });
+    box.setScale(0.5).setAlpha(0);
+    this.tweens.add({ targets: box, scale: 1, alpha: 1, delay: 500, duration: 320, ease: 'Back.easeOut' });
+    this.tweens.add({ targets: box, alpha: 0, delay: 4600, duration: 400, onComplete: () => box.destroy() });
+    void LAND_THUMB;
+  }
+
+  /** Coins fly from (x, y) to the coin chip, which counts up as they land. */
   private flyCoins(x: number, y: number, n: number): void {
-    const to = { x: this.walletChip.left + 24, y: HUD_ROW_Y };
+    const to = { x: this.coinChip.left + 24, y: HUD_ROW_Y };
     this.flying++;
     for (let i = 0; i < n; i++) {
-      const coin = this.add.image(x + (Math.random() - 0.5) * 40, y + (Math.random() - 0.5) * 30, ICON.coin).setDisplaySize(30, 30).setDepth(UI_DEPTH + 5);
+      const coin = this.add.image(x + (Math.random() - 0.5) * 40, y + (Math.random() - 0.5) * 30, ICON.coin).setDisplaySize(30, 30).setDepth(PANEL_DEPTH + 40);
       this.tweens.add({
         targets: coin, x: to.x, y: to.y, duration: 520 + i * 60, delay: i * 50, ease: 'Cubic.easeIn',
         onComplete: () => {
           coin.destroy();
           if (i === n - 1) {
             this.flying = Math.max(0, this.flying - 1);
-            this.shownWallet = this.sim.coins;
-            this.walletChip.setText(String(this.sim.coins));
-            this.bumpChip(this.walletChip);
+            this.shownCoins = this.sim.coins;
+            this.coinChip.setText(String(this.sim.coins));
+            this.bumpChip(this.coinChip);
           }
         },
       });
     }
   }
 
-  /** A harvested or collected item flies into the basket chip. */
+  /** A harvested or collected item flies into the barn chip. */
   private flyItem(item: ItemId, from: { x: number; y: number }): void {
+    const chip = this.hud.rightChip;
     const img = this.add.image(from.x, from.y, itemThumb(item)).setDisplaySize(56, 56).setDepth(UI_DEPTH + 5);
     const sc = img.scale;
     this.tweens.add({ targets: img, scale: sc * 1.3, duration: 140, yoyo: true });
     this.tweens.add({
-      targets: img, x: this.basketChip.left + 30, y: HUD_ROW2_Y, scale: sc * 0.5, duration: 520, delay: 120, ease: 'Cubic.easeIn',
-      onComplete: () => { img.destroy(); this.bumpChip(this.basketChip); },
+      targets: img, x: chip.left + 24, y: HUD_ROW_Y, scale: sc * 0.5, duration: 560, delay: 120, ease: 'Cubic.easeIn',
+      onComplete: () => { img.destroy(); this.bumpChip(chip); },
     });
-  }
-
-  /** Items leave the basket for the stall. */
-  private flyFrom(chip: HudChip, to: { x: number; y: number }, count: number): void {
-    const n = Math.max(1, Math.min(4, count));
-    for (let i = 0; i < n; i++) {
-      const img = this.add.image(chip.left + 40 + i * 20, HUD_ROW2_Y, ICON.basket).setDisplaySize(30, 30).setDepth(UI_DEPTH + 5);
-      this.tweens.add({ targets: img, x: to.x, y: to.y, alpha: 0.2, duration: 460, delay: i * 70, ease: 'Cubic.easeIn', onComplete: () => img.destroy() });
-    }
-  }
-
-  // ------------------------------------------------------------------ the end
-
-  private lose(): void {
-    if (this.ended) return;
-    this.ended = true;
-    this.hideHint();
-    this.prompt.hide();
-    this.keyHint?.close();
-    banner(this, t('daysFarmed', { n: this.sim.day }), SCR.BANNER.red, 220);
-    this.view.farmer.act('emote-no', 1);
-    shake(this, 0.014, 400);
-    this.sfx('lose', { volume: 0.7, exact: true });
-    this.setScore(this.sim.score);
-    this.endGame({ title: t('lostTrust'), delay: 1500 });
-  }
-
-  /** Rewarded continue (src/core/ads.ts): two hearts back and the day goes on. */
-  revive(): void {
-    const sim = this.sim;
-    sim.hearts = Math.min(sim.tune.hearts, 2);
-    sim.phase = 'day';
-    sim.won = false;
-    this.ended = false;
-    this.phase = 'play';
-    this.hud.setLives(sim.hearts, sim.tune.hearts);
-    banner(this, t('revived'), SCR.BANNER.green, 200);
   }
 
   // ------------------------------------------------------------------ test hooks
 
   /**
-   * Jumps to the start of day `n` (screenshots, the finale): the days before close at once, each
-   * paying `perDay` coins, which the autopilot spends in the shop.
+   * Seeds a farm at a stage of its growth (screenshots, the store art, the finale):
+   * 'early' a few minutes in, 'mid' about level 9 with four parcels and the first chains,
+   * 'late' about level 15 with most of the land, every building and a full yard.
    */
-  testDay(n: number, perDay = 160): void {
-    const sim = this.sim;
-    this.clearCard();
-    this.orders.clear();
+  testFarm(stage: 'early' | 'mid' | 'late' = 'mid'): void {
+    const sim = this.sim, s = sim.s;
+    this.staged = true;
+    const lv = stage === 'early' ? 2 : stage === 'mid' ? 9 : 15;
+    s.level = lv;
+    s.xp = Math.round(xpNeed(lv) * 0.45);
+    s.coins = stage === 'early' ? 120 : stage === 'mid' ? 900 : 3200;
+    s.earned = stage === 'early' ? 260 : stage === 'mid' ? 5200 : 26000;
     const bot = new Bot(sim);
-    while (sim.day < n - 1) {
-      if (sim.phase !== 'day') sim.startDay();
-      sim.orders = [];
-      sim.clock = sim.tune.dayLen;
-      sim.update(0.001);
-      sim.coins += perDay;
-      sim.score += perDay;
-      bot.shop();
+    const parcels = stage === 'early' ? 0 : stage === 'mid' ? 4 : 9;
+    for (let k = 0; k < parcels; k++) { const i = PARCELS.findIndex((_, j) => sim.parcelWhy(j) !== 'owned' && sim.parcelWhy(j) !== 'far'); if (i >= 0) { s.coins += sim.parcelPrice(); sim.buyParcel(i); } }
+    for (let k = 0; k < (stage === 'early' ? 2 : 40); k++) { s.coins += 2000; bot.manage(); }
+    if (stage !== 'early') {
+      s.up.plots = 3; s.plotsOpen = 12; s.up.barn = stage === 'mid' ? 3 : 6;
+      // the fields in every stage of growth, the troughs fed, goods in the barn and in the queues
+      s.plots.forEach((p, i) => { if (!sim.plotOpen(i)) return; const crops = sim.seeds(); p.crop = crops[i % crops.length]; p.grow = ((i * 37) % 100) / 100 + (i % 3 === 0 ? 1 : 0); p.grow = Math.min(1, p.grow); });
+      s.penFood = s.penFood.map(() => 10); s.coopFood = 10;
+      for (const it of ['wheat', 'corn', 'egg', 'milk', 'flour', 'wool', 'carrot', 'pumpkin'] as ItemId[]) sim.store(it, 4);
+      s.buildings.forEach((b, i) => { if (b) { bot.work(i); if (b.queue[0]) b.queue[0].t *= 0.4; } });
+      s.trees.forEach((tr, i) => { if (sim.owns(TREE_SLOTS[i].parcel) && sim.treeKinds().length) { tr.kind = sim.treeKinds()[i % sim.treeKinds().length]; tr.grow = 1; tr.fruit = i % 2 ? 1 : 0.6; } });
+      s.animals.forEach((a, i) => { if (i % 3 === 0) { a.ready = true; a.prod = 1; } });
     }
+    s.coins = stage === 'early' ? 120 : stage === 'mid' ? 1400 : 4800;
+    while (s.orders.length < 4) sim.newOrder(stage !== 'early' && s.orders.length === 0);
+    for (let k = 0; k < 120; k++) sim.update(1 / 30);
     sim.events.length = 0;
-    this.setScore(sim.score);
-    this.phase = 'shop';
-    this.nextDay();
+    this.farm.clouds.set(s.owned);
+    this.view.settle(sim);
+    this.setScore(sim.value);
+    this.updateHud(0.016);
+    this.settle();
   }
-
-  /** Starts the day at once (skips the intro card). */
-  skipIntro(): void { if (this.phase === 'intro') this.cardKeys[0]?.(); }
 
   /** Lets the autopilot play (or stop). */
   auto(on = true, reaction = 0.3): void { this.autopilot = on ? new Bot(this.sim, reaction) : null; }
 
-  /** Runs the day forward with the autopilot (headless screenshots of a busy farm). */
+  /** Runs the farm forward with the autopilot (headless screenshots of a busy farm). */
   fastForward(seconds: number): void {
     this.autopilot ??= new Bot(this.sim, 0.3);
-    this.skipIntro();
     const step = 1 / 30;
-    for (let s = 0; s < seconds && this.phase === 'play' && this.sim.phase === 'day'; s += step) {
+    for (let s = 0; s < seconds; s += step) {
       this.sim.update(step, this.autopilot.update(step));
-      this.handleEvents(this.sim.events);
+      this.handleEvents(this.sim.events.filter((e) => e.type !== 'open'));
       this.sim.events.length = 0;
       this.view.update(step, this.sim, null);
     }
   }
 
   /** Ends camera moves at once (screenshots). */
-  settle(): void { this.placeCamera(0, true); this.camKick.set(0, 0, 0); }
+  settle(): void { this.placeCamera(0, true); this.camKick.set(0, 0, 0); this.farm.clouds.update(0); }
 
   /** Draw calls of the last rendered frame. */
   drawCalls(): number { return this.world.renderer.info.render.calls; }
 
-  /** The market's value of what the basket holds (tests). */
-  basketValue(): number { return this.sim.basket.reduce((s, it) => s + ITEM_VALUE[it], 0); }
+  /** Puts the farmer somewhere (screenshots). */
+  goTo(x: number, z: number): void { this.sim.player.x = x; this.sim.player.z = z; this.sim.dog.x = x - 1.2; this.sim.dog.z = z + 1.2; this.settle(); }
+
+  /** Opens a panel by name (screenshots): 'shop', 'market', 'building', 'land', 'summary'. */
+  openTest(what: string, arg = 0): void {
+    if (what === 'shop') this.openShop(arg);
+    else if (what === 'market') this.openPanel(marketPanel(this.host(), arg));
+    else if (what === 'building') { const i = this.sim.s.buildings.findIndex(Boolean); if (i >= 0) this.openPanel(buildingPanel(this.host(), i)); }
+    else if (what === 'land') this.openPanel(landPanel(this.host(), arg));
+    else if (what === 'summary') this.askEndDay();
+    else if (what === 'map') this.toggleMap(true);
+  }
+
+  closePanel(): void { this.panel?.close(); }
 }
 

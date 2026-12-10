@@ -1,7 +1,7 @@
-# Quaternius Farm Animals (2018, CC0 1.0): the pig and the sheep Clover Farm loads (games/clover-farm/import-farm.mjs),
+# Quaternius Farm Animals (2018, CC0 1.0): the sheep and the llama Clover Farm loads (games/clover-farm/import-farm.mjs),
 # read from the binary FBX with three.js's FBXLoader and written by GLTFExporter. The pack's FBX files carry two clips
 # each (Idle, Jump); the game adds a procedural waddle when they walk. Centimetre units as exported (the game scales
 # each to metres), one vertex-coloured material. Clip:length (s).
-quaternius/farm-animals/pig.glb 62KB 504 tris (from Pig.fbx), clips Jump:1.50 Idle:6.25
 quaternius/farm-animals/sheep.glb 61KB 512 tris (from Sheep.fbx), clips Jump:1.13 Idle:6.25
+quaternius/farm-animals/llama.glb 62KB 548 tris (from Llama.fbx), clips Jump:1.13 Idle:6.25
 quaternius/farm-animals/license.txt (the pack's License.txt: CC0 1.0)

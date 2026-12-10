@@ -19,7 +19,7 @@
 //     calm clips it plays (Idle, Idle_HeadLow, Eating, Walk, Gallop; never the attack, hit
 //     or death clips), the material colours baked into vertex colours (one material), the primitives
 //     joined, no normals (drawn flat-shaded), welded, simplified, still bone channels dropped, quantized;
-//   public/assets/quaternius/farm-animals/<animal>.glb: the pig and the sheep, read from their FBX with
+//   public/assets/quaternius/farm-animals/<animal>.glb: the sheep and the llama, read from their FBX with
 //     three.js's FBXLoader (Node), written by GLTFExporter with their two clips (Idle, Jump), then
 //     treated like the animated animals;
 //   docs/assets/quaternius-farm-buildings.txt, quaternius-animated-animals.txt, quaternius-farm-animals.txt.
@@ -273,7 +273,11 @@ async function finishAnimal(doc, file, ratio) {
 }
 
 /** The Ultimate Animated Animals the game loads → file name, and the triangle ratio kept. */
-const ANIMATED = { Cow: ['cow', 0.6], Alpaca: ['alpaca', 0.6], ShibaInu: ['shiba', 0.6], Fox: ['fox', 0.6], Deer: ['deer', 0.6], Donkey: ['donkey', 0.6] };
+const ANIMATED = {
+  Cow: ['cow', 0.6], Alpaca: ['alpaca', 0.6], ShibaInu: ['shiba', 0.6], Fox: ['fox', 0.6], Deer: ['deer', 0.6], Donkey: ['donkey', 0.6],
+  // 2.0: the horses (two coats) and the bull
+  Horse: ['horse', 0.6], Horse_White: ['horse-white', 0.6], Bull: ['bull', 0.6],
+};
 {
   const OUT = join(ASSETS, 'animated-animals');
   mkdirSync(OUT, { recursive: true });
@@ -308,7 +312,7 @@ globalThis.FileReader ??= class {
   readAsDataURL(b) { b.arrayBuffer().then((r) => { this.result = `data:${b.type || 'application/octet-stream'};base64,` + Buffer.from(r).toString('base64'); this.onloadend?.(); this.onload?.({ target: this }); }); }
 };
 
-const FBX = { Pig: ['pig', 0.7], Sheep: ['sheep', 0.7] };
+const FBX = { Sheep: ['sheep', 0.7], Llama: ['llama', 0.7] };
 {
   const OUT = join(ASSETS, 'farm-animals');
   mkdirSync(OUT, { recursive: true });
@@ -340,7 +344,7 @@ const FBX = { Pig: ['pig', 0.7], Sheep: ['sheep', 0.7] };
   }
   copyFileSync(join(dir, 'farm-animals-obj', 'License.txt'), join(OUT, 'license.txt'));
   writeFileSync(join(ROOT, 'docs/assets/quaternius-farm-animals.txt'), [
-    '# Quaternius Farm Animals (2018, CC0 1.0): the pig and the sheep Clover Farm loads (games/clover-farm/import-farm.mjs),',
+    '# Quaternius Farm Animals (2018, CC0 1.0): the sheep and the llama Clover Farm loads (games/clover-farm/import-farm.mjs),',
     '# read from the binary FBX with three.js\'s FBXLoader and written by GLTFExporter. The pack\'s FBX files carry two clips',
     '# each (Idle, Jump); the game adds a procedural waddle when they walk. Centimetre units as exported (the game scales',
     '# each to metres), one vertex-coloured material. Clip:length (s).',

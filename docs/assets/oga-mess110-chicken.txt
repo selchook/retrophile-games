@@ -1,0 +1,4 @@
+oga/mess110-chicken (CC0, mess110, https://opengameart.org/content/chicken-3)
+
+chicken.glb  145548 bytes  1 skinned mesh (436 faces), 1 skin, 512x512 PNG texture; clips: eat, idle, jump, walk; about 0.47 m tall, 0.26 m long
+license.txt

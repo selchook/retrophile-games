@@ -1,202 +1,214 @@
-// Clover Farm: the autopilot. It plays the farm through the same input a player gives (a direction,
-// USE pressed or held, the dog) by simple priorities: fill what the orders want, keep the plots
-// watered and the troughs full, chase visitors off, plant what is short. The balance check, the
-// store art and the finale tests use it; `skill` slows its decisions down.
-import { ANIMALS, CROPS, type CropId, type ItemId, type UpgradeId } from './defs';
-import { FEED_TROUGH, WATER_TROUGH, WELL, SILO, MARKET, PASTURE, GATE, dist, inRect, type P2 } from './layout';
-import { NO_INPUT, type Sim, type SimInput, type Target, type TargetKind } from './sim';
+// Clover Farm's autopilot: walks the farmer to the next useful job and works it through the same
+// input a player gives (USE pressed or held), and runs the farm's business the way a player would
+// in the panels: it fills orders and sells extras at the stall, keeps the buildings' queues going,
+// and spends its coins in the shop (hens and animals, buildings, land, decor, upgrades). The menu's
+// backdrop, the store art, the finale and the tests drive the farm with it.
+import { CROPS, TREES, ANIMALS, BUILDINGS, DECOR, ANIMAL_KINDS, BUILDING_KINDS, DECOR_KINDS, CROP_IDS, VALUE, type ItemId, type CropId, type UpgradeId } from './defs';
+import { PLOTS, TREE_SLOTS, PENS, LOTS, MARKET, COOP_DOOR, COOP_TROUGH, PARCELS, lotFront, inRect, dist, type P2 } from './layout';
+import { NO_INPUT, TROUGH_CAP, type Sim, type SimInput } from './sim';
 
-interface Goal { kind: TargetKind; i: number; x: number; z: number }
-
-const GATE_OUT: P2 = { x: PASTURE.x0 - 1.4, z: (GATE.z0 + GATE.z1) / 2 };
-const GATE_IN: P2 = { x: PASTURE.x0 + 1.4, z: (GATE.z0 + GATE.z1) / 2 };
+interface Task { x: number; z: number; r: number; kind: 'use' | 'hold' | 'call'; key: string; fn?: () => void; via?: P2[] }
 
 export class Bot {
-  private goal: Goal | null = null;
-  private think = 0;
+  private task: Task | null = null;
+  private thinkT = 0;
+  private manageT = 2;
   private stuckT = 0;
   private last = { x: 0, z: 0 };
-  private side = 0;
+  private banned = new Map<string, number>();
+  private useHeld = 0;
+  private pressed = false;
+  private time = 0;
+  /** Off: the farmer only works; the shop and the stall are left to the player (tests). */
+  business = true;
 
-  constructor(private sim: Sim, private reaction = 0.35) {}
+  constructor(private sim: Sim, private reaction = 0.3) {}
 
   update(dt: number): SimInput {
-    const s = this.sim;
-    if (s.phase !== 'day') return NO_INPUT;
-    this.think -= dt;
-    // a goal is kept until it is done or gone stale (a few seconds), so the farmer does not dither
-    if (!this.goal || this.think <= -3 || !this.valid(this.goal)) {
-      if (this.think <= 0 || !this.goal) { this.goal = this.plan(); this.think = this.reaction; }
+    this.time += dt;
+    const sim = this.sim, p = sim.player;
+    this.thinkT -= dt;
+    this.manageT -= dt;
+    if (this.business && this.manageT <= 0) { this.manageT = 3 + Math.random() * 2; this.manage(); }
+    if (!this.task || this.thinkT <= 0) {
+      this.thinkT = this.reaction + 0.4;
+      if (!this.task) { this.task = this.pick(); this.stuckT = 0; }
     }
-    const g = this.goal;
-    const inp: SimInput = { ...NO_INPUT };
-    // the dog goes for any visitor as soon as it can
-    if (s.dogReady() && s.visitors.some((v) => v.state === 'in' || v.state === 'nibble')) inp.dog = true;
-    if (!g) return inp;
-    const p = s.player;
-    const t = s.target();
-    if (t && t.kind === g.kind && t.i === g.i && t.ok) {
-      if (t.kind === 'plot' && t.act === 'plant') s.setSeed(this.bestSeed());
-      if (t.act === 'collect') inp.use = true;
-      else { inp.usePressed = true; this.goal = null; this.think = this.reaction; }
-      return inp;
+    const tk = this.task;
+    if (!tk) return NO_INPUT;
+    // waypoints first (a pen's gate)
+    const goal = tk.via && tk.via.length ? tk.via[0] : tk;
+    const d = dist(p, goal);
+    if (tk.via && tk.via.length && d < 0.7) { tk.via.shift(); return NO_INPUT; }
+    const reach = tk.via && tk.via.length ? 0.6 : tk.r;
+    if (d > reach) {
+      // stuck: nudge sideways, then give up on the job for a while
+      const moved = Math.hypot(p.x - this.last.x, p.z - this.last.z);
+      this.last = { x: p.x, z: p.z };
+      this.stuckT = moved < dt * 0.6 ? this.stuckT + dt : Math.max(0, this.stuckT - dt);
+      if (this.stuckT > 3.5) { this.banned.set(tk.key, this.time + 12); this.task = null; return NO_INPUT; }
+      let mx = (goal.x - p.x) / d, mz = (goal.z - p.z) / d;
+      if (this.stuckT > 0.8) { const s = Math.sin(this.time * 1.3) > 0 ? 1 : -1; const nx = -mz * s, nz = mx * s; mx = mx * 0.3 + nx; mz = mz * 0.3 + nz; }
+      return { mx, mz, use: false, usePressed: false, swap: false, dog: this.dogWanted() };
     }
-    const to = this.waypoint(p, g);
-    let mx = to.x - p.x, mz = to.z - p.z;
-    const d = Math.hypot(mx, mz) || 1;
-    mx /= d; mz /= d;
-    // stuck on a corner: step sideways for a moment
-    const moved = Math.hypot(p.x - this.last.x, p.z - this.last.z);
-    this.last = { x: p.x, z: p.z };
-    this.stuckT = moved < s.speed * dt * 0.2 && p.busy <= 0 ? this.stuckT + dt : 0;
-    if (this.stuckT > 0.5) { this.side = 0.8; this.stuckT = 0; }
-    if (this.side > 0) { this.side -= dt; [mx, mz] = [mx * 0.3 - mz, mz * 0.3 + mx]; }
-    inp.mx = mx; inp.mz = mz;
-    return inp;
-  }
-
-  /** Whether a goal still makes sense (the plot still wants work, the animal is still ready …). */
-  private valid(g: Goal): boolean {
-    const s = this.sim;
-    if (g.kind === 'plot') { const pl = s.plots[g.i]; return pl.state === 'empty' || pl.state === 'wilted' || pl.state === 'ripe' || (pl.state === 'growing' && pl.water < 0.6 && s.water > 0); }
-    if (g.kind === 'animal') { const a = s.animals[g.i]; if (!a?.ready) return false; g.x = a.x; g.z = a.z; return true; }
-    if (g.i === -1) return s.visitors.some((v) => (v.state === 'in' || v.state === 'nibble') && Math.hypot(v.x - g.x, v.z - g.z) < 3);
-    return true;
-  }
-
-  /** The next point on the way round the pasture's fence (through its gate or round a corner). */
-  private waypoint(p: P2, g: P2): P2 {
-    if (!blocked(p, g)) return g;
-    // the shortest way over a few points round the fence (Dijkstra on a handful of nodes)
-    const nodes: P2[] = [p, g, ...ROUTE];
-    const n = nodes.length, best = new Array(n).fill(Infinity), prev = new Array(n).fill(-1), done = new Array(n).fill(false);
-    best[0] = 0;
-    for (;;) {
-      let u = -1;
-      for (let i = 0; i < n; i++) if (!done[i] && best[i] < Infinity && (u < 0 || best[i] < best[u])) u = i;
-      if (u < 0 || u === 1) break;
-      done[u] = true;
-      for (let v = 0; v < n; v++) {
-        if (done[v] || v === u || blocked(nodes[u], nodes[v])) continue;
-        const d = best[u] + dist(nodes[u], nodes[v]);
-        if (d < best[v]) { best[v] = d; prev[v] = u; }
-      }
+    // at the job
+    if (tk.kind === 'call') { this.task = null; tk.fn?.(); return NO_INPUT; }
+    if (tk.kind === 'hold') {
+      this.useHeld += dt;
+      if (this.useHeld > 1.2) { this.useHeld = 0; this.task = null; }
+      return { mx: 0, mz: 0, use: true, usePressed: false, swap: false, dog: false };
     }
-    if (prev[1] < 0) return g;
-    let k = 1;
-    while (prev[k] !== 0) k = prev[k];
-    return nodes[k];
+    // a press, once
+    if (!this.pressed) { this.pressed = true; return { mx: 0, mz: 0, use: true, usePressed: true, swap: false, dog: false }; }
+    this.pressed = false;
+    this.task = null;
+    return NO_INPUT;
   }
 
-  /** What is short: order items not yet in the basket or growing. */
-  private needs(): Map<ItemId, number> {
-    const s = this.sim;
-    const need = new Map<ItemId, number>();
-    for (const o of s.orders) for (const l of o.lines) need.set(l.item, (need.get(l.item) ?? 0) + l.qty - l.got);
-    for (const it of s.basket) need.set(it, (need.get(it) ?? 0) - 1);
-    for (const pl of s.plots) if (pl.crop && (pl.state === 'growing' || pl.state === 'ripe')) need.set(pl.crop, (need.get(pl.crop) ?? 0) - 1);
-    for (const a of s.animals) if (a.ready) need.set(ANIMALS[a.kind].product, (need.get(ANIMALS[a.kind].product) ?? 0) - 1);
-    return need;
+  private dogWanted(): boolean {
+    return this.sim.visitors.some((v) => v.state === 'nibble') && this.sim.dogReady() && Math.random() < 0.05;
   }
 
-  private bestSeed(): CropId {
-    const s = this.sim, need = this.needs();
-    const seeds = s.seeds();
-    let best: CropId = seeds[Math.floor(s.rand() * Math.min(2, seeds.length))];
-    let top = 0;
-    for (const c of seeds) { const n = need.get(c) ?? 0; if (n > top || (n === top && n > 0 && CROPS[c].grow < CROPS[best].grow)) { top = n; best = c; } }
-    return best;
+  private ok(key: string): boolean { return (this.banned.get(key) ?? 0) < this.time; }
+
+  /** A point inside a pen, through its gate when the farmer is outside. */
+  private viaPen(pen: number, to: P2): P2[] | undefined {
+    const P = PENS[pen];
+    if (inRect(this.sim.player, P.rect)) return undefined;
+    const g = P.gate, m = (g.a + g.b) / 2;
+    const out = g.side === 'w' ? { x: P.rect.x0 - 1.4, z: m } : g.side === 'e' ? { x: P.rect.x1 + 1.4, z: m } : g.side === 'n' ? { x: m, z: P.rect.z0 - 1.4 } : { x: m, z: P.rect.z1 + 1.4 };
+    const inn = g.side === 'w' ? { x: P.rect.x0 + 1.2, z: m } : g.side === 'e' ? { x: P.rect.x1 - 1.2, z: m } : g.side === 'n' ? { x: m, z: P.rect.z0 + 1.2 } : { x: m, z: P.rect.z1 - 1.2 };
+    void to;
+    return [out, inn];
   }
 
-  /** Every useful job scored by its worth and urgency less the walk; the best wins. */
-  private plan(): Goal | null {
-    const s = this.sim, p = s.player;
-    const room = s.basket.length < s.basketCap;
-    const need = this.needs();
-    const wantedNow = (it: ItemId) => s.orders.some((o) => o.lines.some((l) => l.item === it && l.got < l.qty));
-    const jobs: { g: Goal; v: number }[] = [];
-    const add = (kind: TargetKind, c: P2, v: number, i = 0) => jobs.push({ g: { kind, i, x: c.x, z: c.z }, v: v - dist(c, p) * 0.12 });
-    const wanted = s.matches();
-    const finishable = s.orders.some((o) => {
-      const left = [...s.basket];
-      return o.lines.every((l) => { let n = l.qty - l.got; for (let k = left.indexOf(l.item); n > 0 && k >= 0; k = left.indexOf(l.item)) { left.splice(k, 1); n--; } return n <= 0; });
+  /** The nearest worthwhile job. */
+  private pick(): Task | null {
+    const sim = this.sim, s = sim.s, p = sim.player;
+    const cands: { t: Task; score: number }[] = [];
+    const add = (t: Task, prio: number) => { if (this.ok(t.key)) cands.push({ t, score: dist(p, t.via?.[0] ?? t) / 6 - prio }); };
+    const room = sim.storeRoom;
+    // animals ready to collect (hold USE beside them)
+    if (room > 1) for (const a of s.animals) {
+      if (a.kind === 'chicken' || !a.ready) continue;
+      const w = sim.walkers.get(a.id);
+      if (!w || w.age < 3) continue;
+      add({ x: w.x, z: w.z, r: 1.3, kind: 'hold', key: 'a' + a.id, via: this.viaPen(a.pen, w) }, 6);
+    }
+    const eggs = s.animals.filter((a) => a.kind === 'chicken' && a.ready).length;
+    if (eggs >= 2 && room > 1) add({ x: COOP_DOOR.x, z: COOP_DOOR.z + 0.6, r: 1.2, kind: 'use', key: 'eggs' }, 5);
+    // feeders running low
+    const feedable = sim.has('feed') + sim.has('wheat');
+    if (feedable > 0) {
+      PENS.forEach((pen, i) => {
+        if (!sim.owns(pen.parcel) || !sim.penCount(i) || s.penFood[i] > TROUGH_CAP * 0.35) return;
+        add({ x: pen.feeder.x, z: pen.feeder.z, r: 1.1, kind: 'use', key: 'f' + i }, 7);
+      });
+      if (sim.hens() && s.coopFood < TROUGH_CAP * 0.35) add({ x: COOP_TROUGH.x, z: COOP_TROUGH.z + 1.3, r: 1.1, kind: 'use', key: 'coopf' }, 7);
+    }
+    // plots: harvest the ripe, plant the empty
+    PLOTS.forEach((pl, i) => {
+      if (!sim.plotOpen(i)) return;
+      const st = s.plots[i];
+      if (st.crop && st.grow >= 1 && room > 2) add({ x: pl.x, z: pl.z + 1.3, r: 0.5, kind: 'use', key: 'p' + i }, 4.5);
+      else if (!st.crop) add({ x: pl.x, z: pl.z + 1.3, r: 0.5, kind: 'call', key: 'p' + i, fn: () => this.plant(i) }, 3.5);
     });
-    if (wanted) add('market', MARKET, finishable ? 11 : s.orders.some((o) => o.time < 16) ? 9 : !room ? 8 : 2);
-    else if (!room) add('market', MARKET, 6);
-    for (const v of s.visitors) if ((v.state === 'in' || v.state === 'nibble') && !s.dogReady()) add('market', v, 7.5, -1);
-    for (const q of s.plots) {
-      if (q.state === 'ripe' && room) add('plot', q, wantedNow(q.crop!) ? 8 : 5, q.i);
-      else if (q.state === 'growing' && q.water < 0.4) { if (s.water > 0) add('plot', q, 6.5 + (q.wait / s.tune.wiltDry) * 4, q.i); }
-      else if (q.state === 'empty') add('plot', q, 4.5 + (s.seeds().some((c) => (need.get(c) ?? 0) > 0) ? 1 : 0), q.i);
-      else if (q.state === 'wilted') add('plot', q, 3.5, q.i);
+    // fruit trees
+    TREE_SLOTS.forEach((ts, i) => {
+      if (!sim.owns(ts.parcel)) return;
+      const tr = s.trees[i];
+      if (tr.kind && tr.grow >= 1 && tr.fruit >= 1 && room > 3) add({ x: ts.x, z: ts.z + 1.4, r: 0.6, kind: 'use', key: 't' + i }, 4);
+      else if (!tr.kind && sim.treeKinds().length && s.coins > 300) add({ x: ts.x, z: ts.z + 1.4, r: 0.6, kind: 'call', key: 't' + i, fn: () => this.plantTree(i) }, 1);
+    });
+    if (this.business) {
+      // the stall: an order the barn can fill, or a barn nearly full
+      const fill = s.orders.find((o) => sim.canFill(o));
+      if (fill) add({ x: MARKET.x, z: MARKET.z - 0.8, r: 1.6, kind: 'call', key: 'm', fn: () => this.market() }, 8);
+      else if (sim.stored > sim.storeCap * 0.85) add({ x: MARKET.x, z: MARKET.z - 0.8, r: 1.6, kind: 'call', key: 'm', fn: () => this.market() }, 6);
+      // buildings with goods to collect or room in their queue
+      s.buildings.forEach((b, i) => {
+        if (!b) return;
+        const canQueue = sim.recipesOf(i).some((r) => sim.queueWhy(i, r) === null) && b.queue.length < 2;
+        if ((b.done.length && room > 2) || canQueue) { const f = lotFront(LOTS[i]); add({ x: f.x, z: f.z, r: 1.4, kind: 'call', key: 'b' + i, fn: () => this.work(i) }, b.done.length ? 5 : 3); }
+      });
     }
-    if (s.water <= 1 && s.plots.some((q) => q.state === 'growing')) add('well', WELL, 6.5);
-    else if (s.water < s.canCap) add('well', WELL, 1.5);
-    s.animals.forEach((a, i) => { if (a.ready && a.age > 3 && room) add('animal', a, wantedNow(ANIMALS[a.kind].product) ? 8.5 : (need.get(ANIMALS[a.kind].product) ?? 0) > -2 ? 5 : 2.5, i); });
-    if (s.feed < 0.4) add(s.hay ? 'feed' : 'silo', s.hay ? FEED_TROUGH : SILO, 6.5 + (0.4 - s.feed) * 8);
-    else if (s.hay) add('feed', FEED_TROUGH, s.feed < 0.9 ? 5 : -9);
-    if (s.trough < 0.4 && s.water > 0) add('water', WATER_TROUGH, 6.5 + (0.4 - s.trough) * 8);
-    jobs.sort((x, y) => y.v - x.v);
-    return jobs[0]?.g ?? null;
+    cands.sort((a, b) => a.score - b.score);
+    return cands[0]?.t ?? null;
   }
 
-  /** Between days: buys what helps most, cheapest first, keeping a little for the next day. */
-  shop(): UpgradeId[] {
-    const s = this.sim;
-    const order: UpgradeId[] = ['plots', 'can', 'sprinkler', 'basket', 'cow', 'boots', 'grow', 'sheep', 'pig', 'alpaca'];
-    const bought: UpgradeId[] = [];
-    for (let pass = 0; pass < 3; pass++) {
-      for (const id of order) {
-        if (!s.shopList().includes(id)) continue;
-        const c = s.upgradeCost(id);
-        if (c !== null && c <= s.coins && s.buy(id)) bought.push(id);
+  /** Plants a plot with the best seed the coins allow (tomatoes and melons over wheat). */
+  private plant(i: number): void {
+    const sim = this.sim;
+    const seeds = sim.seeds().filter((c) => CROPS[c].seed <= sim.coins);
+    // what the orders and the buildings want, else the richest crop; wheat for feed and flour
+    const wanted = new Set<ItemId>(sim.s.orders.flatMap((o) => o.lines.map((l) => l.item)));
+    const needWheat = sim.has('wheat') < 6;
+    const pick = (needWheat && seeds.includes('wheat') && Math.random() < 0.5 ? 'wheat'
+      : seeds.find((c) => wanted.has(c) && sim.has(c) < 4)) ?? seeds.sort((a, b) => VALUE[b] / CROPS[b].grow - VALUE[a] / CROPS[a].grow)[Math.floor(Math.random() * Math.min(2, seeds.length))] ?? 'wheat';
+    sim.setSeed(pick as CropId);
+    this.task = { x: PLOTS[i].x, z: PLOTS[i].z + 1.3, r: 0.5, kind: 'use', key: 'p' + i };
+  }
+
+  private plantTree(i: number): void {
+    const sim = this.sim;
+    const kinds = sim.treeKinds().filter((k) => TREES[k].sapling <= sim.coins);
+    if (!kinds.length) return;
+    sim.s.tree = kinds[Math.floor(Math.random() * kinds.length)];
+    this.task = { x: TREE_SLOTS[i].x, z: TREE_SLOTS[i].z + 1.4, r: 0.6, kind: 'use', key: 't' + i };
+  }
+
+  /** At the stall: deliver what it can, sell what no order wants when the barn is crowded. */
+  market(): void {
+    const sim = this.sim;
+    for (const o of [...sim.s.orders]) if (sim.canFill(o)) sim.deliver(o.id);
+    if (sim.stored > sim.storeCap * 0.7) {
+      const wanted = new Set<ItemId>(sim.s.orders.flatMap((o) => o.lines.map((l) => l.item)));
+      const keep = new Set<ItemId>(['wheat', 'corn', 'milk', 'flour', 'egg', 'wool', 'feed', 'apple', 'orange', 'yarn']);
+      for (const it of Object.keys(sim.s.store) as ItemId[]) {
+        const n = sim.has(it), k = wanted.has(it) ? 6 : keep.has(it) ? 4 : 0;
+        if (n > k) sim.sell(it, n - k);
       }
     }
-    return bought;
+    // an order nobody can make soon goes
+    const old = sim.s.orders.find((o) => o.time < o.max * 0.3 && !sim.canFill(o));
+    if (old && Math.random() < 0.3) sim.skip(old.id);
+  }
+
+  /** At a building: collect, then fill its queue with what the barn allows. */
+  work(lot: number): void {
+    const sim = this.sim;
+    sim.collectLot(lot);
+    const wanted = new Set<ItemId>(sim.s.orders.flatMap((o) => o.lines.map((l) => l.item)));
+    const rs = [...sim.recipesOf(lot)].sort((a, b) => (wanted.has(b.out) ? 1 : 0) - (wanted.has(a.out) ? 1 : 0) || b.level - a.level);
+    for (let k = 0; k < 3; k++) for (const r of rs) if (sim.queueWhy(lot, r) === null) { sim.queue(lot, r.id); break; }
+  }
+
+  /** The shop: spends spare coins the way a steady player would. */
+  manage(): void {
+    const sim = this.sim, s = sim.s;
+    const spare = (c: number) => s.coins >= c * 1.25 + 20;
+    // a full barn first
+    if (sim.stored > sim.storeCap * 0.8 && sim.upgradeWhy('barn') === null && spare(sim.upgradeCost('barn')!)) { sim.buyUpgrade('barn'); return; }
+    // buildings as they unlock (the chain matters)
+    for (const k of BUILDING_KINDS) {
+      if (s.buildings.some((b) => b?.kind === k)) continue;
+      const lot = sim.freeLot(PARCELS[0].c);
+      if (lot !== null && sim.buildingWhy(k, lot) === null && spare(BUILDINGS[k].price)) { sim.buyBuilding(k, lot); return; }
+    }
+    // land when there is nowhere left to grow
+    const next = PARCELS.findIndex((_, i) => sim.parcelWhy(i) === null);
+    const crowded = sim.freeLot() === null || ANIMAL_KINDS.some((k) => sim.animalWhy(k) === 'room' && ANIMALS[k].home === 'pen');
+    if (next >= 0 && (crowded || s.coins > sim.parcelPrice() * 2) && spare(sim.parcelPrice())) { sim.buyParcel(next); return; }
+    // hens up to the coop's room, then the best animal there is room for
+    if (sim.animalWhy('chicken') === null && sim.hens() < sim.coopCap && spare(ANIMALS.chicken.price)) { sim.buyAnimal('chicken'); return; }
+    const beast = [...ANIMAL_KINDS].reverse().find((k) => k !== 'chicken' && sim.animalWhy(k) === null && spare(ANIMALS[k].price) && s.animals.filter((a) => a.kind === k).length < 3);
+    if (beast) { sim.buyAnimal(beast); return; }
+    for (const u of ['plots', 'coop', 'boots', 'barn'] as UpgradeId[]) if (sim.upgradeWhy(u) === null && spare(sim.upgradeCost(u)! * 1.5)) { sim.buyUpgrade(u); return; }
+    // a second of the busiest buildings, upgrades of the first
+    s.buildings.forEach((b, i) => { if (b && b.lv < 3 && spare(BUILDINGS[b.kind].price * 1.6)) sim.upgradeBuilding(i); });
+    const decor = [...DECOR_KINDS].reverse().find((k) => DECOR[k].level <= sim.level && spare(DECOR[k].price * 2));
+    const slot = sim.freeDecor();
+    if (decor && slot !== null) sim.buyDecor(decor, slot);
+    void CROP_IDS;
   }
 }
-
-/** The pasture's fence lines (the gate left open). */
-const FENCE: [P2, P2][] = [
-  [{ x: PASTURE.x0, z: PASTURE.z0 }, { x: PASTURE.x1, z: PASTURE.z0 }],
-  [{ x: PASTURE.x0, z: PASTURE.z1 }, { x: PASTURE.x1, z: PASTURE.z1 }],
-  [{ x: PASTURE.x1, z: PASTURE.z0 }, { x: PASTURE.x1, z: PASTURE.z1 }],
-  [{ x: PASTURE.x0, z: PASTURE.z0 }, { x: PASTURE.x0, z: GATE.z0 + 0.4 }],
-  [{ x: PASTURE.x0, z: GATE.z1 - 0.4 }, { x: PASTURE.x0, z: PASTURE.z1 }],
-];
-/** Points to walk round it: the gate's two sides and the four corners, a little outside. */
-const ROUTE: P2[] = [GATE_OUT, GATE_IN,
-  { x: PASTURE.x0 - 1.3, z: PASTURE.z0 - 1.3 }, { x: PASTURE.x0 - 1.3, z: PASTURE.z1 + 1.3 },
-  { x: PASTURE.x1 + 1.3, z: PASTURE.z0 - 1.3 }, { x: PASTURE.x1 + 1.3, z: PASTURE.z1 + 1.3 }];
-
-function cross(a: P2, b: P2, c: P2, d: P2): boolean {
-  const o = (p: P2, q: P2, r: P2) => (q.x - p.x) * (r.z - p.z) - (q.z - p.z) * (r.x - p.x);
-  return o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) < 0;
-}
-
-/** Whether walking straight from a to b runs into the fence (its posts given a farmer's width). */
-function blocked(a: P2, b: P2): boolean {
-  for (const [c, d] of FENCE) {
-    // the line grown by the farmer's width at both ends
-    const len = dist(c, d), ux = (d.x - c.x) / len, uz = (d.z - c.z) / len, m = 0.5;
-    if (cross(a, b, { x: c.x - ux * m, z: c.z - uz * m }, { x: d.x + ux * m, z: d.z + uz * m })) return true;
-  }
-  return false;
-}
-
-/** Plays a whole season headless (balance check; tests): returns the run's numbers. */
-export function playSeason(sim: Sim, reaction = 0.35, shop = true): { score: number; day: number; won: boolean; stars: number; hearts: number; days: string[] } {
-  const bot = new Bot(sim, reaction);
-  const days: string[] = [];
-  while (sim.phase !== 'over') {
-    sim.startDay();
-    for (let k = 0; k < 20000 && sim.phase === 'day'; k++) sim.update(1 / 30, bot.update(1 / 30));
-    sim.events.length = 0;
-    const st = sim.stats;
-    days.push(`d${sim.day} +${st.earned} filled ${st.filled} missed ${st.missed} shooed ${st.shooed} hearts ${sim.hearts} coins ${sim.coins}`);
-    if (sim.phase === 'closed' && shop) days[days.length - 1] += ' bought ' + bot.shop().join(',');
-  }
-  return { score: sim.score, day: sim.day, won: sim.won, stars: sim.stars(), hearts: sim.hearts, days };
-}
-
-export type { Target };

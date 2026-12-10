@@ -7,4 +7,7 @@ quaternius/animated-animals/shiba.glb 140KB 1170 tris (from ShibaInu.gltf), clip
 quaternius/animated-animals/fox.glb 162KB 1108 tris (from Fox.gltf), clips Eating:2.53 Gallop:0.57 Idle:3.33 Idle_HeadLow:4.00 Walk:1.07
 quaternius/animated-animals/deer.glb 148KB 1258 tris (from Deer.gltf), clips Eating:6.00 Gallop:0.53 Idle:3.33 Idle_HeadLow:3.33 Walk:1.17
 quaternius/animated-animals/donkey.glb 162KB 1200 tris (from Donkey.gltf), clips Eating:6.00 Gallop:0.53 Idle:3.33 Idle_HeadLow:3.33 Walk:1.17
+quaternius/animated-animals/horse.glb 164KB 1308 tris (from Horse.gltf), clips Eating:6.00 Gallop:0.60 Idle:3.33 Idle_HeadLow:3.33 Walk:1.17
+quaternius/animated-animals/horse-white.glb 163KB 1308 tris (from Horse_White.gltf), clips Eating:6.00 Gallop:0.60 Idle:3.33 Idle_HeadLow:3.33 Walk:1.17
+quaternius/animated-animals/bull.glb 147KB 1450 tris (from Bull.gltf), clips Eating:6.00 Gallop:0.60 Idle:3.33 Idle_HeadLow:3.33 Walk:1.17
 quaternius/animated-animals/license.txt (the pack's License.txt: CC0 1.0)

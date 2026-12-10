@@ -36,11 +36,11 @@ spend the coins on animals, buildings, decor, upgrades and land → level up and
 
 - **Keyboard:** WASD / arrows walk; Space or E uses (held beside an animal to milk, shear or collect);
   Q or X changes the seed, 1–7 pick one; F or J sends the dog; B, K or Tab opens the shop; M the map; H
-  ends the day; Esc pauses (`PlayScene.ts:314-333`). In a panel the arrows move a focus ring, Enter /
+  ends the day; Esc pauses (`PlayScene.ts:316-335`). In a panel the arrows move a focus ring, Enter /
   Space press, Q / E / Tab change the tab and Esc closes (`panel.ts`).
 - **Touch:** the left half is a stick; the hand button (A) uses, the arrows button (B) swaps the seed, the
-  dog button sends the dog (`PlayScene.ts:284-295`); the round house, map and shop buttons under the pause
-  button and a tap on the seed chip (`PlayScene.ts:216-236`). On the map, a tap on land for sale opens it.
+  dog button sends the dog (`PlayScene.ts:286-297`); the round house, map and shop buttons under the pause
+  button and a tap on the seed chip (`PlayScene.ts:218-238`). On the map, a tap on land for sale opens it.
 - **Gamepad:** the house mapping (A uses, B swaps the seed, X sends the dog, Y opens the shop, Back the
   map, LB the seed, RB uses) plus LT ends the day (`main.ts`, `gamepad: { lt: 'KeyH' }`).
 
@@ -84,13 +84,13 @@ All rules live in the simulation (`sim.ts`), the numbers in `defs.ts`.
 ## How a round ends
 
 - **Banked (the only ending):** the player ends the day. The house button, H or LT opens the day's summary
-  (`PlayScene.ts:556`); END THE DAY there (`panel.ts:634`) calls `endDay()` (`PlayScene.ts:569`), which
+  (`PlayScene.ts:558`); END THE DAY there (`panel.ts:634`) calls `endDay()` (`PlayScene.ts:571`), which
   saves the farm, raises the day counter and calls `endGame({ banked: true, title: DAY DONE / GÜN BİTTİ })`
-  (`PlayScene.ts:581`). KEEP FARMING or Esc closes the summary and play goes on.
+  (`PlayScene.ts:585`). KEEP FARMING or Esc closes the summary and play goes on. The result screen's first button reads NEW DAY / YENİ GÜN (`PlayScene.ts:584`) and starts the next day on the same farm.
 - **Loss:** none. Nothing on the farm fails: orders expire without a penalty and wheat seed is free, so the
   farm can always earn again.
 - **Other:** quitting from the pause menu leaves without a result; the farm is still saved on shutdown
-  (`PlayScene.ts:194`). The result screen may offer one rewarded ad (`ads.double`) that adds the coins
+  (`PlayScene.ts:196`). The result screen may offer one rewarded ad (`ads.double`) that adds the coins
   the day earned again to the saved farm, to spend; the score is not changed (`PlayScene.ts:46`).
 
 ## Progression and difficulty

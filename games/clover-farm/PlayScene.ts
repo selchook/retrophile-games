@@ -10,7 +10,7 @@
 import Phaser from 'phaser';
 import {
   ArcadeScene, t, hudChip, HudChip, HUD_MARGIN, HUD_ROW_Y, HUD_ROW2_Y, HUD_GAP, shake, storage, burst, txt,
-  showKeyHelp, Controls, TouchFace, touchIconTexture, labelAt, fitWidth, isModalOpen,
+  showKeyHelp, Controls, TouchFace, touchIconTexture, labelAt, fitWidth, isModalOpen, registerStrings,
   type KeyHelpHint, type TouchIcon,
 } from '@core';
 import { World3D, THREE } from '@core/three';
@@ -113,6 +113,8 @@ export class PlayScene extends ArcadeScene {
   private panelSlot: number | null = null;
 
   createGame(): void {
+    // the pause menu's button restarts the farm as it is: the core's own label
+    registerStrings({ tr: { retry: 'TEKRAR' }, en: { retry: 'RETRY' } });
     this.mode = 'play';
     this.autopilot = null;
     this.panel = null;
@@ -578,6 +580,8 @@ export class PlayScene extends ArcadeScene {
     this.view.farmer.act('emote-yes', 1);
     this.sfx('fanfare', { volume: 0.6, exact: true });
     this.setScore(this.sim.value);
+    // the result screen's button starts the next day on the same farm
+    registerStrings({ tr: { retry: 'YENİ GÜN' }, en: { retry: 'NEW DAY' } });
     this.endGame({ banked: true, title: t('dayEnded'), delay: 1600 });
   }
 

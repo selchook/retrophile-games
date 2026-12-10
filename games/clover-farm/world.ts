@@ -307,7 +307,7 @@ function parcelScenery(st: StaticBatch, r: () => number): void {
   }
 }
 
-/** The far country: hex tiles from the map's edge out to the fog. */
+/** The far country: hex tiles from the map's edge out to where the cameras stop seeing. */
 function hexBackdrop(parent: THREE.Object3D): void {
   const st = new StaticBatch();
   const S = 7.2, W = S, rowH = S * 1.15 * 0.75;
@@ -319,6 +319,9 @@ function hexBackdrop(parent: THREE.Object3D): void {
       const x = col * W + (row & 1 ? W / 2 : 0);
       const d = Math.max(Math.abs(x), Math.abs(z));
       if (d < MAP + 4.2 || Math.hypot(x, z) > 150) continue;
+      // no camera (play, the map view, the moves between them, the menu) ever sees past this
+      // trapezoid; the tiles beyond it would only cost frame time
+      if (z < -81 || z > 56 || Math.abs(x) > 110 - 0.6 * z) continue;
       const n = noise(x, z) + (r() - 0.5) * 0.5;
       let tile: (typeof HEX_TILES)[number] = 'grass';
       const far = d > MAP + 16;
@@ -330,8 +333,7 @@ function hexBackdrop(parent: THREE.Object3D): void {
       st.add('hx:' + tile, x, -1.48, z, Math.floor(r() * 6) * (Math.PI / 3), S);
     }
   }
-  const mesh = st.build(parent, { shadows: false });
-  if (mesh) mesh.receiveShadow = false;
+  for (const mesh of st.buildChunks(parent, 36, { shadows: false })) mesh.receiveShadow = false;
 }
 
 /** Builds the whole map under `parent`. `marketLabel`: the stall's sign (MARKET / PAZAR). */
@@ -409,7 +411,7 @@ export function buildFarm(parent: THREE.Object3D, marketLabel: string): FarmWorl
     st.add(r() < 0.65 ? (r() < 0.5 ? 'nt:Grass_Short' : 'nt:Grass') : 'nt:Flowers', x, 0, z, r() * 6, 0.7 + r() * 0.5);
   }
   parcelScenery(st, r);
-  st.build(root);
+  st.buildChunks(root, 16);
 
   // the windmill by the barn, its sails turned in the wind
   const WM = { x: -11.6, z: -18.6, rot: 0.2 };

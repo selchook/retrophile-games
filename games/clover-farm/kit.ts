@@ -251,6 +251,8 @@ export function repaint(g: THREE.BufferGeometry, color: number): THREE.BufferGeo
  */
 export class StaticBatch {
   private parts: THREE.BufferGeometry[] = [];
+  /** Parts too low to throw a shadow worth its cost (tufts, flowers, lily pads): kept out of the shadow pass. */
+  private low = new Set<THREE.BufferGeometry>();
   get size(): number { return this.parts.length; }
   add(name: string, x: number, y: number, z: number, rotY = 0, scale: number | [number, number, number] = 1, tint?: number): this {
     const s = typeof scale === 'number' ? [scale, scale, scale] : scale;
@@ -260,6 +262,7 @@ export class StaticBatch {
     g.applyMatrix4(_m);
     if (tint !== undefined) { const col = g.attributes.color, t = new THREE.Color(tint); for (let i = 0; i < col.count; i++) col.setXYZ(i, col.getX(i) * t.r, col.getY(i) * t.g, col.getZ(i) * t.b); }
     this.parts.push(g);
+    if (LOW_PARTS.test(name)) this.low.add(g);
     return this;
   }
   /** Any geometry already in world space (with a colour attribute). */
@@ -275,7 +278,34 @@ export class StaticBatch {
     const merged = mergeGeometries(this.parts, false)!;
     for (const p of this.parts) p.dispose();
     this.parts = [];
+    this.low.clear();
     return merged;
+  }
+  /**
+   * Like build, but one mesh per `cell` × `cell` square of the ground (by each part's centre), so
+   * the renderer culls what the camera cannot see: one mesh for the whole map drew every tree and
+   * hex tile of the map in every frame and in the shadow pass. A square's low parts get a mesh of
+   * their own that casts no shadow.
+   */
+  buildChunks(parent: THREE.Object3D, cell: number, o: { shadows?: boolean } = {}): THREE.Mesh[] {
+    const groups = new Map<string, THREE.BufferGeometry[]>();
+    const c = new THREE.Vector3();
+    const low = this.low;
+    this.low = new Set();
+    for (const g of this.parts) {
+      g.computeBoundingBox();
+      g.boundingBox!.getCenter(c);
+      const k = Math.floor(c.x / cell) + ',' + Math.floor(c.z / cell) + (low.has(g) ? ',low' : '');
+      (groups.get(k) ?? groups.set(k, []).get(k)!).push(g);
+    }
+    this.parts = [];
+    const out: THREE.Mesh[] = [];
+    for (const [k, list] of groups) {
+      this.parts = list;
+      const m = this.build(parent, k.endsWith(',low') ? { shadows: false } : o);
+      if (m) out.push(m);
+    }
+    return out;
   }
   build(parent: THREE.Object3D, o: { shadows?: boolean } = {}): THREE.Mesh | null {
     const merged = this.merge();
@@ -287,6 +317,8 @@ export class StaticBatch {
     return mesh;
   }
 }
+
+const LOW_PARTS = /^nt:(Grass|Flowers|Plant|Lilypad|Clover|Mushroom)/;
 
 /** A primitive with one colour in every vertex, placed (for StaticBatch and the props). */
 export function colored(geo: THREE.BufferGeometry, color: number, x: number, y: number, z: number, rotY = 0, rotX = 0, rotZ = 0): THREE.BufferGeometry {

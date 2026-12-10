@@ -1,0 +1,10 @@
+# Quaternius Ultimate Animated Animals (CC0 1.0): the animals Clover Farm loads (games/clover-farm/import-farm.mjs).
+# Pack units (a cow is about 4.5 units tall; the game scales each to metres), facing +z, feet on y = 0; one
+# vertex-coloured material; only the calm clips (the attack, hit-react and death clips are dropped). Clip:length (s).
+quaternius/animated-animals/cow.glb 149KB 1470 tris (from Cow.gltf), clips Eating:6.00 Gallop:0.60 Idle:3.33 Idle_HeadLow:3.33 Walk:1.17
+quaternius/animated-animals/alpaca.glb 125KB 1236 tris (from Alpaca.gltf), clips Eating:7.50 Gallop:0.67 Idle:4.17 Idle_HeadLow:4.17 Walk:1.46
+quaternius/animated-animals/shiba.glb 140KB 1170 tris (from ShibaInu.gltf), clips Eating:2.67 Gallop:0.57 Idle:3.33 Idle_HeadLow:4.00 Walk:1.07
+quaternius/animated-animals/fox.glb 162KB 1108 tris (from Fox.gltf), clips Eating:2.53 Gallop:0.57 Idle:3.33 Idle_HeadLow:4.00 Walk:1.07
+quaternius/animated-animals/deer.glb 148KB 1258 tris (from Deer.gltf), clips Eating:6.00 Gallop:0.53 Idle:3.33 Idle_HeadLow:3.33 Walk:1.17
+quaternius/animated-animals/donkey.glb 162KB 1200 tris (from Donkey.gltf), clips Eating:6.00 Gallop:0.53 Idle:3.33 Idle_HeadLow:3.33 Walk:1.17
+quaternius/animated-animals/license.txt (the pack's License.txt: CC0 1.0)

@@ -1,0 +1,16 @@
+quaternius/farm-buildings/farm-buildings.glb 224KB (13 models as root nodes with a 'body' child, 15601 tris in all, vertex colours, no normals: flat-shaded, quantized; games/clover-farm/import-farm.mjs)
+quaternius/farm-buildings/license.txt (the pack's License.txt: CC0 1.0)
+  model size (x × y × z, pack units ≈ metres; centred on its footprint, standing on y = 0), triangles, source triangles, MTL colours:
+  Barn 7.73x6.01x8.22 1600 tris (source 2910), colours: DarkRed LightRed RoofBlack White
+  BigBarn 7.73x7.89x8.22 2110 tris (source 4224), colours: DarkRed LightRed RoofBlack White
+  SmallBarn 6.08x4.96x6.27 1195 tris (source 2176), colours: DarkRed LightRed RoofBlack White
+  OpenBarn 5.74x4.74x6.18 966 tris (source 1612), colours: Brown DarkRed LightRed RoofBlack White
+  ChickenCoop 2.41x1.85x2.15 712 tris (source 948), colours: Brown DarkRed LightRed RoofBlack White
+  Silo 3.64x9.07x3.51 796 tris (source 1592), colours: Brown DarkRed Grey LightRed White
+  Silo_House 5.31x9.07x3.51 1440 tris (source 2880), colours: Black Brown DarkGrey DarkRed Grey LightRed White
+  TowerWindmill 4.70x8.87x4.99 2775 tris (source 7827), colours: Black DarkBrown DarkGrey Grey LightBrown RoofBlack White, blades hub (0.01, 7.44, 1.60) turning round z
+  Windmill 5.27x9.72x1.90 1224 tris (source 1440), colours: Brown Grey, blades hub (-1.61, 8.94, 0.71) turning round z
+  WaterTower 2.53x8.43x2.49 1127 tris (source 2507), colours: Brown DarkGrey Grey
+  Well 1.28x2.15x1.49 1144 tris (source 2880), colours: Brown DarkGrey Grey LightRed White
+  Fence 5.89x1.10x0.17 188 tris (source 188), colours: Brown
+  Fence2 5.89x1.17x0.17 324 tris (source 324), colours: Brown

@@ -654,6 +654,12 @@ export class PlayScene extends ArcadeScene {
     f.blades.rotation[f.bladesAxis] += dt * 0.9;
     setFill(f.feedFill, this.sim.feed);
     setFill(f.waterFill, this.sim.trough);
+    // the farmer behind the stall (seen from the camera) would vanish under its awning: fade it
+    const pl = this.sim.player;
+    const near = this.phase === 'play' && Math.hypot(pl.x - MARKET.x, pl.z - MARKET.z) < MARKET.r + 1.6 && pl.z < MARKET.z + 1.4;
+    const op = f.stallTop[0].material as THREE.MeshLambertMaterial;
+    const o = op.opacity + ((near ? 0.28 : 1) - op.opacity) * Math.min(1, dt * 8);
+    for (const m of f.stallTop) { const mt = m.material as THREE.MeshLambertMaterial; mt.opacity = o; mt.depthWrite = o > 0.98; }
     const want = this.phase === 'play' ? this.sim.clock / this.sim.tune.dayLen : this.phase === 'intro' ? 0.02 : 0.97;
     this.lightT += (want - this.lightT) * Math.min(1, dt * (this.phase === 'play' ? 8 : 1.5));
     setDayLight(this.world.scene, this.light, this.lightT, this.focusPt);

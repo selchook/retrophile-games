@@ -18,6 +18,8 @@ export interface FarmWorld {
   waterFill: THREE.Mesh;
   /** The pond's water (its shimmer). */
   water: THREE.Mesh;
+  /** The stall's awning and sign: faded while the farmer works the stall behind them. */
+  stallTop: THREE.Mesh[];
 }
 
 /** A tiny seeded random for the scenery (the same farm every time). */
@@ -210,8 +212,9 @@ export function buildFarm(parent: THREE.Object3D, marketLabel: string): FarmWorl
   for (let x = -30; x <= 30; x += 3.4) { ring.push({ x: x + r() * 1.4, z: BOUNDS.z1 + 3.2 + r() * 2.5 }, { x: x + r() * 1.4, z: BOUNDS.z1 + 8 + r() * 3 }); }
   for (let z = -20; z <= 20; z += 3.0) { ring.push({ x: BOUNDS.x0 - 2.8 - r() * 2.5, z: z + r() }, { x: BOUNDS.x0 - 7 - r() * 3, z: z + r() }, { x: BOUNDS.x1 + 2.8 + r() * 2.5, z: z + r() }, { x: BOUNDS.x1 + 7 + r() * 3, z: z + r() }); }
   for (const p of ring) if (clear(p.x, p.z)) st.add(trees[Math.floor(r() * trees.length)], p.x, 0, p.z, r() * Math.PI * 2, 1.7 + r() * 0.9);
-  // a few trees inside: by the barn, the pond and the market
-  for (const [x, z, k] of [[-6.4, -7.4, 0], [5.2, -15.8, 1], [-18.8, 3.2, 2], [-18.6, -5.4, 5], [-9.8, 13.4, 8], [-19.4, 13.2, 3], [6.2, 14.8, 9], [19.8, 12.4, 4], [-6.8, 14.8, 10]] as [number, number, number][]) {
+  // a few trees inside: by the barn and the pond (the ones south of the market stand past the
+  // walkable edge, so none hides the farmer from the camera, which looks north)
+  for (const [x, z, k] of [[-6.4, -7.4, 0], [5.2, -15.8, 1], [-18.8, 3.2, 2], [-18.6, -5.4, 5], [-9.8, 19.6, 8], [-19.4, 13.2, 3], [6.2, 19.4, 9], [19.8, 12.4, 4], [-6.8, 20.2, 10]] as [number, number, number][]) {
     st.add(trees[k], x, 0, z, r() * Math.PI * 2, 1.8 + r() * 0.5);
   }
   for (const [x, z] of [[-4.6, -7.6], [4.4, -7.4], [-6.6, 6.2], [4.6, 7.2], [3.2, 13.6], [-19.6, -9.4], [19.6, -6.6], [13.2, -15.2]]) st.add(r() < 0.5 ? 'nt:Bush_1' : 'nt:BushBerries_1', x, 0, z, r() * 6, 0.9 + r() * 0.3);
@@ -259,7 +262,7 @@ export function buildFarm(parent: THREE.Object3D, marketLabel: string): FarmWorl
   lilies.build(root, { shadows: false });
 
   // the stall's awning and sign
-  const aw = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 1.9), new THREE.MeshLambertMaterial({ map: awningTexture(), side: THREE.DoubleSide }));
+  const aw = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 1.9), new THREE.MeshLambertMaterial({ map: awningTexture(), side: THREE.DoubleSide, transparent: true }));
   aw.position.set(sx, 2.75, sz - 0.1);
   aw.rotation.x = -Math.PI / 2 + 0.38;
   aw.castShadow = true;
@@ -279,7 +282,7 @@ export function buildFarm(parent: THREE.Object3D, marketLabel: string): FarmWorl
   const feedFill = fill(FEED_TROUGH, 0xe2bf55);
   const waterFill = fill(WATER_TROUGH, 0x4aa3d8);
 
-  return { root, blades, bladesAxis: pv.axis, feedFill, waterFill, water };
+  return { root, blades, bladesAxis: pv.axis, feedFill, waterFill, water, stallTop: [aw, sign] };
 }
 
 /** Sets a trough's fill height from its level (0..1). */

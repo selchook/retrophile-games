@@ -77,16 +77,16 @@ Data in `defs.ts`, rules in `sim.ts`, the scene in `PlayScene.ts`.
 ## How a round ends
 
 - **Win:** day 7's clock runs out. `closeDay()` sets `phase = 'over'` and `won = true` when the day is the
-  seventh (`sim.ts:246`); the `dayEnd` event opens the season card (`PlayScene.ts:935`), which shows the
+  seventh (`sim.ts:246`); the `dayEnd` event opens the season card (`PlayScene.ts:941`), which shows the
   stars and the season total, then `endGame({ win: true, title: 'Season complete!' / 'Sezon tamamlandı!' })`
   (`PlayScene.ts:551`). Every completed season is a win, with 0–3 stars (titles "A quiet season" …
   "A golden harvest!").
 - **Loss:** a missed order takes the last heart (`sim.ts:694-697`); the `lost` event calls `lose()`
-  (`PlayScene.ts:940`), which shows "The market closed on day n" and ends the round with
-  "The market lost trust" / "Pazarın güveni kalmadı", no `win` flag (`PlayScene.ts:1007`).
+  (`PlayScene.ts:946`), which shows "The market closed on day n" and ends the round with
+  "The market lost trust" / "Pazarın güveni kalmadı", no `win` flag (`PlayScene.ts:1013`).
 - **Other:** quitting from the pause menu.
 - **Ads:** `ads: { continue }` is enabled (`main.ts:29`). One rewarded continue: two hearts back and the
-  day goes on (`PlayScene.ts:1011-1020`). No score doubling.
+  day goes on (`PlayScene.ts:1017-1020`). No score doubling.
 
 ## Progression and difficulty
 
@@ -127,7 +127,9 @@ a headless bot (`bot.ts`) confirm a full season on Normal is winnable at 1–2 s
 Animals packs (imported to GLB under `public/assets/quaternius/`), the Ultimate Nature pack for trees and
 rocks, Kenney Nature Kit crops; the farmer is the player's platform character (`loadCharacter3d`). A day
 and night light over each day, a themed menu (barn boards, a split-rail fence frame, a ledger-paper
-card) with a live farm behind it, and Juhani Junkala's effects for the sounds.
+card) with a live farm behind it, and Juhani Junkala's effects for the sounds. Nothing hides the farmer
+from the camera: no tree stands inside the walkable edge south of the yard, and the market stall's awning
+and sign fade while the farmer works the stall behind them (`PlayScene.ts:657`).
 
 Orientation: a fixed landscape (1280 × 720 on every device, phones too) by **owner request: landscape on
 phones too**; the HUD, touch buttons, cards and shop are laid out for landscape phones (about 844 × 390).

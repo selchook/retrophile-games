@@ -248,6 +248,27 @@ const CARD = {
     // frame 1: the puck streaking at the CPU's goal (later frames reach the goal and its replay)
     pick: 1,
   },
+  // Clover Farm's card shows a busy farm mid-season: the default capture caught the first morning
+  // (bare plots, no orders, a tutorial hint), so the stage jumps to day 4 with the autopilot's
+  // shopping, runs half the day forward on the game's own autopilot (crops growing and ripe, the
+  // animals in the pasture, orders on the board) and hides the hint line.
+  'clover-farm': {
+    stage: `async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const g = () => window.__ayvago?.game?.scene?.getScene('Play');
+      for (let i = 0; i < 300 && !(g() && g().sim && g().phase); i++) await sleep(100);
+      const p = g();
+      p.testDay(4, 220);
+      for (let i = 0; i < 100 && p.phase !== 'intro'; i++) await sleep(50);
+      p.fastForward(50);
+      p.auto(true);
+      p.hideHint();
+      p.hideHint = () => {};
+      p.showHint = () => {};
+      p.settle();
+      await sleep(800);
+    }`,
+  },
   // Color Gate's card shows the ball on its way through the gates: random taps lost the lives in
   // the first ring, so the stage hops like the menu's bot (demo.ts): near the top of each hop it
   // plays the next half second forward against the turning rings and sliding bars (the course's

@@ -16,12 +16,12 @@ import {
 import { World3D, THREE } from '@core/three';
 import { ANIMALS, BUILDINGS, CROPS, TREES, CROP_IDS, DECOR, unlocksAt, xpNeed, type CropId, type ItemId } from './defs';
 import { Sim, type SimEvent, type SimInput, type Target, type Why } from './sim';
-import { SPAWN, MARKET, PLOTS, TREE_SLOTS, LOTS, DECOR_SLOTS, PENS, PARCELS, COOP_DOOR, COOP_TROUGH, CELL, MAP, HOME, parcelAt, lotFront } from './layout';
+import { SPAWN, MARKET, PLOTS, TREE_SLOTS, LOTS, DECOR_SLOTS, PENS, PARCELS, COOP_DOOR, COOP_TROUGH, POND, CELL, MAP, HOME, parcelAt, lotFront } from './layout';
 import { buildFarm, setFill, setDayLight, setFogFor, type FarmWorld, type DayLight } from './world';
 import { FarmView } from './view';
-import { BEASTS } from './kit';
+import { BEASTS, STEP_SOUNDS } from './kit';
 import { decorHeight } from './props';
-import { makeThumbs, itemThumb, animalThumb, buildingThumb, decorThumb, LAND_THUMB, ICON } from './thumbs';
+import { makeThumbs, itemThumb, animalThumb, buildingThumb, decorThumb, DUCK_THUMB, LAND_THUMB, ICON } from './thumbs';
 import * as SCR from './screens';
 import { OrderBoard, CARD, Prompt, Bubbles, UI_DEPTH, pop, banner, glass } from './ui';
 import { Panel, shopPanel, buildingPanel, marketPanel, landPanel, summaryPanel, confirmPanel, PANEL_DEPTH, type PanelHost } from './panel';
@@ -105,6 +105,10 @@ export class PlayScene extends ArcadeScene {
   private saveT = AUTOSAVE;
   private hintCheckT = 1;
   private denyT = 0;
+  /** The footstep sound played last (step0 … step4). */
+  private stepSound = 0;
+  /** Seconds until the running dog may bark again. */
+  private barkT = 3;
   private lightT = DAY_T;
   private flying = 0;
   private fresh = false;
@@ -162,7 +166,12 @@ export class PlayScene extends ArcadeScene {
     this.farm = buildFarm(this.world.scene, t('market'));
     this.farm.clouds.set(this.sim.s.owned);
     this.view = new FarmView(this.world.scene);
-    this.view.farmer.onStep = () => { if (this.mode === 'play' && !this.panel) this.sfx(Math.random() < 0.5 ? 'step1' : 'step2', { volume: 0.12 }); };
+    this.view.farmer.onStep = (run) => {
+      if (this.mode !== 'play' || this.panel) return;
+      // a different one of the five each time; a run lands a little harder
+      this.stepSound = (this.stepSound + 1 + Math.floor(Math.random() * (STEP_SOUNDS - 1))) % STEP_SOUNDS;
+      this.sfx('step' + this.stepSound, { volume: run ? 0.16 : 0.11, rate: (run ? 1.06 : 0.97) + Math.random() * 0.06 });
+    };
     makeThumbs(this, this.world.renderer);
     this.view.settle(this.sim);
     this.focusPt.set(SPAWN.x, 0, SPAWN.z);
@@ -415,11 +424,23 @@ export class PlayScene extends ArcadeScene {
     this.placeCamera(dt);
     this.world.followSun(this.mode === 'map' ? new THREE.Vector3(0, 0, 0) : this.focusPt);
     this.view.update(dt, sim, target);
+    this.dogBarks(dt);
     this.animateFarm(dt);
     this.drawWorldUi(dt, target);
     this.updateHud(dt);
     this.stepHint(dt);
     this.denyT = Math.max(0, this.denyT - dt);
+  }
+
+  /** Now and then a bark or two from the dog while it runs (after the farmer or a visitor). */
+  private dogBarks(dt: number): void {
+    this.barkT -= dt;
+    const d = this.sim.dog;
+    if (d.speed < 3.5 || this.barkT > 0 || this.mode !== 'play' || this.panel || this.autopilot) return;
+    this.barkT = 4 + Math.random() * 6;
+    const x = this.screen(d.x, 0.6, d.z).x, rate = 0.82 + Math.random() * 0.1;
+    this.sfxAt('bark', x, { volume: 0.28, rate });
+    if (Math.random() < 0.55) this.time.delayedCall(190, () => this.sfxAt('bark', x, { volume: 0.24, rate: rate * 1.04 }));
   }
 
   /** The windmill, the troughs, the clouds, the stall's awning and the light. */
@@ -451,6 +472,7 @@ export class PlayScene extends ArcadeScene {
       case 'feed': return { s: t('p_feed'), icon: itemThumb(sim.has('feed') ? 'feed' : 'wheat') };
       case 'build': return { s: t('p_build'), icon: ICON.hammer };
       case 'decorate': return { s: t('p_decorate'), icon: decorThumb('flowerBed') };
+      case 'ducks': return { s: t('p_ducks'), icon: DUCK_THUMB };
       case 'growing': return { s: tg.kind === 'tree' && !sim.s.trees[tg.i].kind ? t('p_treeLater', { n: 10 }) : t('p_growing'), icon: null };
       default: return { s: t('p_' + tg.act), icon: null };
     }
@@ -855,6 +877,7 @@ export class PlayScene extends ArcadeScene {
             if (sim.s.buildings[ev.i]) this.openPanel(buildingPanel(this.host(), ev.i));
             else { this.panelLot = ev.i; this.openPanel(shopPanel(this.host(), 1)); }
           } else if (ev.what === 'decor') { this.panelSlot = ev.i; this.openPanel(shopPanel(this.host(), 2)); }
+          else if (ev.what === 'pond') this.openPanel(shopPanel(this.host(), 2));
           else if (ev.what === 'land') this.openPanel(landPanel(this.host(), ev.i));
           break;
         case 'orderDone': {
@@ -954,6 +977,12 @@ export class PlayScene extends ArcadeScene {
     } else if (ev.what === 'decor') {
       const d = DECOR_SLOTS[ev.i];
       fx.spark(d.x, 1, d.z, 0xffb0e0, 18, 1.6, 2.2);
+      this.showHint('h_charm');
+    } else if (ev.what === 'duck') {
+      // a splash where the new duck lands on the pond
+      fx.ring(POND.x, 0.06, POND.z, 0xe6f6ff, 2.2, 0.9);
+      fx.spark(POND.x, 0.15, POND.z, 0xdff4ff, 22, 1.8, 2.6);
+      this.sfx('splash', { volume: 0.5 });
       this.showHint('h_charm');
     } else if (ev.what === 'buildingUp') {
       const l = LOTS[ev.i];

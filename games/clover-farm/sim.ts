@@ -7,14 +7,14 @@
 // visitors are only for this session. The Play scene feeds it input and draws it; the autopilot
 // (bot.ts) drives it the same way.
 import {
-  CROPS, TREES, ANIMALS, BUILDINGS, DECOR, UPGRADES, VALUE, ITEM_XP, FEED_UNITS, START, CROP_IDS, TREE_IDS, ANIMAL_KINDS,
+  CROPS, TREES, ANIMALS, BUILDINGS, DECOR, DUCK, UPGRADES, VALUE, ITEM_XP, FEED_UNITS, START, CROP_IDS, TREE_IDS, ANIMAL_KINDS,
   BUILDING_KINDS, ITEM_IDS, SHOO_BONUS, ORDER_MARKUP, CART_BONUS, CART_LEVEL, SELL_RATE, FOX_LEVEL, DEER_LEVEL,
   bSpeed, bQueue, bUpgradeCost, charmBonus, parcelPrice, xpNeed, orderSlots, isCrop,
   type CropId, type TreeId, type AnimalKind, type ItemId, type Good, type VisitorKind, type BuildingKind, type DecorKind,
   type UpgradeId, type Recipe,
 } from './defs';
 import {
-  PLOTS, TREE_SLOTS, LOTS, DECOR_SLOTS, PENS, PARCELS, MARKET, SPAWN, COOP_DOOR, HEN_YARD, COOP_TROUGH, HOME_PLOTS, PLOT_SIZE,
+  PLOTS, TREE_SLOTS, LOTS, DECOR_SLOTS, PENS, PARCELS, MARKET, POND, SPAWN, COOP_DOOR, HEN_YARD, COOP_TROUGH, HOME_PLOTS, PLOT_SIZE,
   LOT_HALF, LAND_GATES, lotFront, collide, dist, inRect, onOwned, neighbours, parcelAt, type P2, type Circle, type Rect,
 } from './layout';
 
@@ -59,6 +59,8 @@ export interface FarmState {
   coopFood: number;
   buildings: (BuildingS | null)[];
   decor: (DecorKind | null)[];
+  /** Ducks on the home pond. */
+  ducks: number;
   store: Partial<Record<ItemId, number>>;
   orders: Order[];
   up: Record<UpgradeId, number>;
@@ -79,7 +81,7 @@ export function newFarm(): FarmState {
     plots: PLOTS.map(() => ({ crop: null, grow: 0, fert: false, nibble: 0 })),
     trees: TREE_SLOTS.map(() => ({ kind: null, grow: 0, fruit: 0 })),
     animals: [], penFood: PENS.map((_, i) => (i === 0 ? 6 : 0)), coopFood: 6,
-    buildings: LOTS.map(() => null), decor: DECOR_SLOTS.map(() => null), store: {}, orders: [],
+    buildings: LOTS.map(() => null), decor: DECOR_SLOTS.map(() => null), ducks: 0, store: {}, orders: [],
     up: { plots: 0, barn: 0, coop: 0, boots: 0 }, seed: 'wheat', tree: 'apple', nextId: 1, orderGap: 1, cartT: 240, played: 0,
     totals: { orders: 0, harvested: 0, collected: 0, made: 0, shooed: 0, sold: 0 },
   };
@@ -98,12 +100,12 @@ export interface Visitor {
   target: number; t: number; ex: number; ez: number; speed: number;
 }
 
-export type TargetKind = 'plot' | 'tree' | 'animal' | 'feeder' | 'coop' | 'coopFeed' | 'market' | 'lot' | 'decor' | 'land';
+export type TargetKind = 'plot' | 'tree' | 'animal' | 'feeder' | 'coop' | 'coopFeed' | 'market' | 'lot' | 'decor' | 'pond' | 'land';
 /** What USE would do here; `ok` false when it cannot. */
 export type Act =
   | 'plant' | 'poorSeed' | 'growing' | 'harvest' | 'barnFull' | 'plantTree' | 'poorTree' | 'pick'
   | 'collect' | 'notReady' | 'hungry' | 'feed' | 'needFeed' | 'troughFull' | 'eggs' | 'noEggs'
-  | 'market' | 'build' | 'work' | 'decorate' | 'buyLand';
+  | 'market' | 'build' | 'work' | 'decorate' | 'ducks' | 'buyLand';
 
 export interface Target { kind: TargetKind; i: number; act: Act; ok: boolean; x: number; z: number }
 
@@ -119,7 +121,7 @@ export type SimEvent =
   | { type: 'feed'; pen: number; units: number }
   | { type: 'made'; lot: number; item: Good; n: number }
   | { type: 'collected'; lot: number; n: number }
-  | { type: 'open'; what: 'market' | 'lot' | 'decor' | 'land'; i: number }
+  | { type: 'open'; what: 'market' | 'lot' | 'decor' | 'pond' | 'land'; i: number }
   | { type: 'orderDone'; id: number; reward: number; xp: number; cart: boolean }
   | { type: 'orderNew'; id: number; cart: boolean }
   | { type: 'orderGone'; id: number }
@@ -129,7 +131,7 @@ export type SimEvent =
   | { type: 'eaten'; plot: number }
   | { type: 'dog'; go: boolean }
   | { type: 'deny'; act: Act }
-  | { type: 'bought'; what: 'animal' | 'building' | 'decor' | 'upgrade' | 'parcel' | 'tree' | 'buildingUp'; id: string; i: number; cost: number }
+  | { type: 'bought'; what: 'animal' | 'building' | 'decor' | 'duck' | 'upgrade' | 'parcel' | 'tree' | 'buildingUp'; id: string; i: number; cost: number }
   | { type: 'levelUp'; level: number }
   | { type: 'xp'; n: number };
 
@@ -201,7 +203,7 @@ export class Sim {
   get storeRoom(): number { return Math.max(0, this.storeCap - this.stored); }
   get coopCap(): number { return START.coop + this.s.up.coop * START.coopStep; }
   get speed(): number { return START.speed * (1 + this.s.up.boots * START.speedStep); }
-  get charm(): number { let c = 0; for (const d of this.s.decor) if (d) c += DECOR[d].charm; return c; }
+  get charm(): number { let c = this.s.ducks * DUCK.charm; for (const d of this.s.decor) if (d) c += DECOR[d].charm; return c; }
   get ownedCount(): number { return this.s.owned.filter(Boolean).length; }
   has(it: ItemId): number { return this.s.store[it] ?? 0; }
 
@@ -375,6 +377,22 @@ export class Sim {
     return true;
   }
 
+  duckWhy(): Why {
+    if (DUCK.level > this.s.level) return 'level';
+    if (this.s.ducks >= DUCK.max) return 'max';
+    return DUCK.price > this.s.coins ? 'poor' : null;
+  }
+
+  /** One more duck on the home pond. */
+  buyDuck(): boolean {
+    if (this.duckWhy()) return false;
+    this.spend(DUCK.price, true);
+    this.s.ducks++;
+    this.addXp(Math.round(DUCK.price / 25));
+    this.events.push({ type: 'bought', what: 'duck', id: 'duck', i: this.s.ducks - 1, cost: DUCK.price });
+    return true;
+  }
+
   upgradeCost(id: UpgradeId): number | null {
     if (id === 'plots' && this.s.plotsOpen >= HOME_PLOTS) return null;
     return UPGRADES[id].cost(this.s.up[id]);
@@ -530,6 +548,8 @@ export class Sim {
       station('lot', i, lotFront(l), this.s.buildings[i] ? { act: 'work', ok: true } : { act: 'build', ok: true }, l);
     });
     DECOR_SLOTS.forEach((d, i) => { if (this.owns(d.parcel) && !this.s.decor[i]) station('decor', i, { x: d.x, z: d.z, r: 1.3 }, { act: 'decorate', ok: true }); });
+    // the pond's edge: ducks for it, once they are on sale and while it has room
+    if (DUCK.level <= this.s.level && this.s.ducks < DUCK.max) station('pond', 0, { x: POND.x, z: POND.z, r: POND.r + 1.7 }, { act: 'ducks', ok: true });
     for (const g of LAND_GATES) if (this.landOpen(g.parcel, g.from)) station('land', g.parcel, { x: g.x, z: g.z, r: 2.4 }, { act: 'buyLand', ok: true });
     for (const [i, a] of this.s.animals.entries()) {
       if (a.kind === 'chicken') continue;
@@ -630,6 +650,7 @@ export class Sim {
         this.events.push({ type: 'open', what: 'lot', i: t.i });
         break;
       case 'decor': p.busy = 0; this.events.push({ type: 'open', what: 'decor', i: t.i }); break;
+      case 'pond': p.busy = 0; this.events.push({ type: 'open', what: 'pond', i: 0 }); break;
       case 'land': p.busy = 0; this.events.push({ type: 'open', what: 'land', i: t.i }); break;
       default: break;
     }

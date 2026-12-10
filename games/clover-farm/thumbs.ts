@@ -5,7 +5,7 @@
 import Phaser from 'phaser';
 import { THREE, model } from '@core/three';
 import { BEASTS, flat, matte, partGeometry, posedBox } from './kit';
-import { buildingGeometry, decorGeometry, saleSignGeometry } from './props';
+import { buildingGeometry, decorGeometry, duckGeometry, saleSignGeometry } from './props';
 import { ITEM_IDS, ANIMAL_KINDS, BUILDING_KINDS, DECOR_KINDS, UPGRADE_IDS, type ItemId, type AnimalKind, type BuildingKind, type DecorKind, type UpgradeId } from './defs';
 import { clover } from './theme';
 
@@ -13,6 +13,7 @@ export const itemThumb = (it: ItemId): string => 'cf-item-' + it;
 export const animalThumb = (k: AnimalKind): string => 'cf-animal-' + k;
 export const buildingThumb = (k: BuildingKind): string => 'cf-bld-' + k;
 export const decorThumb = (k: DecorKind): string => 'cf-decor-' + k;
+export const DUCK_THUMB = 'cf-decor-duck';
 export const upgradeThumb = (id: UpgradeId): string => 'cf-up-' + id;
 export const LAND_THUMB = 'cf-land';
 export const ICON = {
@@ -156,6 +157,7 @@ export function makeThumbs(scene: Phaser.Scene, renderer: THREE.WebGLRenderer): 
   const bview = new THREE.Vector3(0.75, 0.6, 1.4);
   for (const b of BUILDING_KINDS) shoot(buildingThumb(b), () => mesh(buildingGeometry(b)), 1.12, bview);
   for (const d of DECOR_KINDS) shoot(decorThumb(d), () => mesh(decorGeometry(d)), 1.1);
+  shoot(DUCK_THUMB, () => { const w = mesh(duckGeometry(false)); w.rotation.y = 0.9; const m = mesh(duckGeometry(true)); m.position.set(0.42, 0, -0.28); m.rotation.y = 1.3; return group(cyl(0.62, 0.62, 0.03, 0x4aa3c8, -0.01, 28, 0.2, -0.12), w, m); }, 1.1);
   const up: Record<UpgradeId, () => THREE.Object3D> = {
     plots: plotProp,
     barn: () => mesh(partGeometry('fb:Barn')),

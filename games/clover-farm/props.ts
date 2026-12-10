@@ -184,3 +184,34 @@ export function treeSpotGeometry(): THREE.BufferGeometry {
 export function decorSpotGeometry(): THREE.BufferGeometry {
   return cached('decorSpot', () => join([colorBox(1.5, 0.05, 1.5, 0xcab894, 0, 0.025, 0), colorBox(1.2, 0.06, 1.2, 0xd8c8a4, 0, 0.03, 0)]));
 }
+
+/**
+ * A duck afloat, about 0.6 m long: its waterline at y = 0, facing +z. `mallard`: a brown drake
+ * with a green head; otherwise a white farm duck.
+ */
+export function duckGeometry(mallard: boolean): THREE.BufferGeometry {
+  return cached('duck:' + mallard, () => {
+    const body = mallard ? 0x9a7a5a : 0xf6f2e8, wing = mallard ? 0x6e5440 : 0xe2dccd;
+    const head = mallard ? 0x2f7a3e : 0xfbf8f0, bill = 0xf2a12e;
+    const egg = (r: number, c: number, x: number, y: number, z: number, sx: number, sy: number, sz: number, rx = 0) => {
+      const g = new THREE.IcosahedronGeometry(r, 1);
+      g.scale(sx, sy, sz);
+      return colored(g, c, x, y, z, 0, rx);
+    };
+    const parts = [
+      egg(0.2, body, 0, 0.06, 0, 0.82, 0.6, 1.3),
+      egg(0.14, wing, -0.13, 0.1, -0.03, 0.35, 0.45, 1.25, -0.12),
+      egg(0.14, wing, 0.13, 0.1, -0.03, 0.35, 0.45, 1.25, -0.12),
+      // the tail, tipped up
+      egg(0.09, wing, 0, 0.14, -0.27, 0.8, 0.45, 1.2, 0.55),
+      // the neck and the head
+      egg(0.08, mallard ? 0xf4f0e4 : body, 0, 0.18, 0.17, 0.9, 1.2, 0.9),
+      egg(0.105, head, 0, 0.3, 0.2, 0.92, 1, 1.05),
+      // the bill
+      egg(0.06, bill, 0, 0.28, 0.32, 0.85, 0.38, 1.45),
+    ];
+    // the eyes
+    for (const s of [-1, 1]) parts.push(colorBox(0.025, 0.03, 0.025, 0x1a1a1a, s * 0.085, 0.32, 0.26));
+    return join(parts);
+  });
+}

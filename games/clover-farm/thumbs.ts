@@ -16,6 +16,7 @@ export const decorThumb = (k: DecorKind): string => 'cf-decor-' + k;
 export const DUCK_THUMB = 'cf-decor-duck';
 export const upgradeThumb = (id: UpgradeId): string => 'cf-up-' + id;
 export const LAND_THUMB = 'cf-land';
+export const PATH_THUMB = 'cf-paths';
 export const ICON = {
   coin: 'cf-coin', star: 'cf-star', barn: 'cf-barnicon', value: 'cf-value', alert: 'cf-alert', clover: 'cf-clover', paw: 'cf-paw',
   lock: 'cf-lock', hammer: 'cf-hammer', check: 'cf-check', clock: 'cf-clock', heart: 'cf-heart', sun: 'cf-sun',
@@ -171,6 +172,14 @@ export function makeThumbs(scene: Phaser.Scene, renderer: THREE.WebGLRenderer): 
     sign.position.set(0.1, 0.2, 0.25);
     return group(mesh(partGeometry('hx:grass-forest')), sign);
   }, 1.1, new THREE.Vector3(0.6, 0.9, 1.2));
+  // a square of grass with a winding path across it, seen from above
+  shoot(PATH_THUMB, () => {
+    const g = group(box(1.7, 0.16, 1.7, 0x6fae46, 0, -0.08, 0), box(1.72, 0.12, 1.72, 0x7a5434, 0, -0.2, 0));
+    const at = (t: number): [number, number] => [-0.6 + t * 1.2, Math.sin(t * Math.PI * 1.6 + 0.4) * 0.38];
+    for (let k = 0; k <= 34; k++) { const [x, z] = at(k / 34); g.add(cyl(0.25, 0.25, 0.02, 0xa98656, 0.01, 16, x, z)); }
+    for (let k = 0; k <= 34; k++) { const [x, z] = at(k / 34); g.add(cyl(0.17, 0.17, 0.02, 0xc2a06a, 0.025, 16, x, z)); }
+    return g;
+  }, 1.05, new THREE.Vector3(0.25, 1.3, 1.0));
   if (!jobs.length) return;
 
   const ts = new THREE.Scene();

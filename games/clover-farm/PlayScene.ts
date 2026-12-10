@@ -9,7 +9,7 @@
 // landscape on every device (owner's choice): one 1280×720 layout.
 import Phaser from 'phaser';
 import {
-  ArcadeScene, t, hudChip, HudChip, HUD_MARGIN, HUD_ROW_Y, HUD_ROW2_Y, HUD_GAP, shake, storage, burst, txt,
+  ArcadeScene, t, hudChip, KitButton, HudChip, HUD_MARGIN, HUD_ROW_Y, HUD_ROW2_Y, HUD_GAP, shake, storage, burst, txt,
   showKeyHelp, Controls, TouchFace, touchIconTexture, labelAt, fitWidth, isModalOpen, registerStrings,
   type KeyHelpHint, type TouchIcon,
 } from '@core';
@@ -27,8 +27,10 @@ import { OrderBoard, CARD, Prompt, Bubbles, UI_DEPTH, pop, banner, glass } from 
 import { Panel, shopPanel, buildingPanel, marketPanel, landPanel, summaryPanel, confirmPanel, PANEL_DEPTH, type PanelHost } from './panel';
 import { loadFarm, saveFarm, clearFarm } from './save';
 import { Bot } from './bot';
+import { brushCells, brushCentre, pathBlocked, pathLand } from './paths';
+import { MEADOW, BARN, WOOD } from './theme';
 
-type Mode = 'play' | 'map' | 'ending';
+type Mode = 'play' | 'map' | 'paths' | 'ending';
 
 const HINTS_KEY = 'clover-farm:hints2';
 /** The camera: over the farmer's shoulder from the south, looking north, at a fixed tilt. */
@@ -53,6 +55,8 @@ export function grantDouble(): void {
 export const doubleOffered = (): boolean => lastSessionEarned > 0;
 
 export class PlayScene extends ArcadeScene {
+  /** P opens the paths' editor here (Esc and the button pause). */
+  protected pauseOnP = false;
   world!: World3D;
   sim!: Sim;
   view!: FarmView;
@@ -70,7 +74,7 @@ export class PlayScene extends ArcadeScene {
   /** A test stage was set up (no welcome for a new farm then). */
   private staged = false;
   private touchUi: Phaser.GameObjects.Components.Visible[] = [];
-  private touchShown = true;
+  private touchShown = 'play';
   private touch = false;
   keyboardUsed = false;
   private inputLock = 0;
@@ -97,6 +101,16 @@ export class PlayScene extends ArcadeScene {
   private mapSel = 0;
   private mapK = 0;
   private selBox: THREE.Mesh | null = null;
+  // the paths' editor
+  private pathTool: 'lay' | 'dig' = 'lay';
+  private pathUi: Phaser.GameObjects.GameObject[] = [];
+  private pathBtns: { lay: KitButton; dig: KitButton } | null = null;
+  private pathLabel: Phaser.GameObjects.Image | null = null;
+  private brush: THREE.Mesh | null = null;
+  /** USE held in the editor (it lays or digs up the path underfoot). */
+  private pathHeld = false;
+  private pathCell = -1;
+  private pathDenyT = 0;
 
   // state
   private focusPt = new THREE.Vector3();
@@ -136,6 +150,14 @@ export class PlayScene extends ArcadeScene {
     this.mapUi = [];
     this.mapK = 0;
     this.selBox = null;
+    this.pathTool = 'lay';
+    this.pathUi = [];
+    this.pathBtns = null;
+    this.pathLabel = null;
+    this.brush = null;
+    this.pathHeld = false;
+    this.pathCell = -1;
+    this.pathDenyT = 0;
     this.camKick = new THREE.Vector3();
     this.time3 = 0;
     this.saveT = AUTOSAVE;
@@ -163,11 +185,11 @@ export class PlayScene extends ArcadeScene {
     const sun = this.world.addLights({ extent: 26, dir: [-0.5, 1, 0.5], intensity: 2.2, ambient: 1.6, sky: 0xeaf6ff, ground: 0x6a7a4a });
     const hemi = this.world.scene.children.find((o) => (o as THREE.HemisphereLight).isHemisphereLight) as THREE.HemisphereLight;
     this.light = { hemi, sun };
-    this.farm = buildFarm(this.world.scene, t('market'));
+    this.farm = buildFarm(this.world.scene, t('market'), this.sim.paths);
     this.farm.clouds.set(this.sim.s.owned);
     this.view = new FarmView(this.world.scene);
     this.view.farmer.onStep = (run) => {
-      if (this.mode !== 'play' || this.panel) return;
+      if ((this.mode !== 'play' && this.mode !== 'paths') || this.panel) return;
       // a different one of the five each time; a run lands a little harder
       this.stepSound = (this.stepSound + 1 + Math.floor(Math.random() * (STEP_SOUNDS - 1))) % STEP_SOUNDS;
       this.sfx('step' + this.stepSound, { volume: run ? 0.16 : 0.11, rate: (run ? 1.06 : 0.97) + Math.random() * 0.06 });
@@ -285,7 +307,7 @@ export class PlayScene extends ArcadeScene {
     this.orders.visible = playing;
     this.orders.sync(sim.s.orders, dt, (it) => sim.has(it));
     this.dogFace?.setAvailable(sim.dogReady());
-    for (const f of this.faces) f.face.root.setVisible(this.mode !== 'ending');
+    for (const f of this.faces) f.face.root.setVisible(this.mode === 'play' || this.mode === 'map');
   }
 
   // ------------------------------------------------------------------ input
@@ -305,7 +327,7 @@ export class PlayScene extends ArcadeScene {
     }
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
       if (this.mode === 'ending') return;
-      if (!this.panel) for (const f of this.faces) if (f.face.contains(p.x, p.y)) { f.face.setHeld(true); return; }
+      if (!this.panel) for (const f of this.faces) if (f.face.root.visible && f.face.contains(p.x, p.y)) { f.face.setHeld(true); return; }
       if (this.panel || this.mode !== 'play') return;
       if (this.dogFace?.contains(p.x, p.y)) { this.keyQueue.dog = true; this.dogFace.setHeld(true); }
     });
@@ -314,7 +336,7 @@ export class PlayScene extends ArcadeScene {
       for (const f of this.faces) {
         const was = f.face.root.getData('held');
         f.face.setHeld(false);
-        if (!this.panel && this.mode !== 'ending' && f.face.contains(p.x, p.y) && p.getDistance() < 40) { f.act(); return; }
+        if (!this.panel && f.face.root.visible && f.face.contains(p.x, p.y) && p.getDistance() < 40) { f.act(); return; }
         void was;
       }
       if (this.mode === 'map' && !this.panel && p.getDistance() < 24) this.mapTap(p.x, p.y);
@@ -329,10 +351,12 @@ export class PlayScene extends ArcadeScene {
       if (this.panel) { this.panel.key(k); return; }
       if (isModalOpen(this)) return;
       if (this.mode === 'map') { this.mapKey(k); return; }
+      if (this.mode === 'paths') { this.pathKey(k, e); return; }
       if (k === 'q' || k === 'x') this.keyQueue.swap = true;
       else if (k === 'f' || k === 'j') this.keyQueue.dog = true;
       else if (k === 'b' || k === 'k' || k === 'tab') { e.preventDefault?.(); this.openShop(); }
       else if (k === 'm') this.toggleMap();
+      else if (k === 'p') this.editPaths(true);
       else if (k === 'h') this.askEndDay();
       else if (k >= '1' && k <= '7') {
         const crop = CROP_IDS[+k - 1];
@@ -349,7 +373,15 @@ export class PlayScene extends ArcadeScene {
     const swap = c.justB() || this.keyQueue.swap;
     const inp: SimInput = { mx: c.axisX, mz: c.axisY, use, usePressed, swap, dog: this.keyQueue.dog };
     this.keyQueue = { swap: false, dog: false };
-    if (this.inputLock > 0 || this.panel || this.mode !== 'play') return { mx: 0, mz: 0, use: false, usePressed: false, swap: false, dog: false };
+    const none: SimInput = { mx: 0, mz: 0, use: false, usePressed: false, swap: false, dog: false };
+    // the paths' editor: the farmer walks, USE lays or digs, the swap button changes the tool
+    this.pathHeld = false;
+    if (this.mode === 'paths' && !this.panel && this.inputLock <= 0) {
+      this.pathHeld = use;
+      if (swap) this.setPathTool(this.pathTool === 'lay' ? 'dig' : 'lay');
+      return { ...none, mx: inp.mx, mz: inp.mz };
+    }
+    if (this.inputLock > 0 || this.panel || this.mode !== 'play') return none;
     return inp;
   }
 
@@ -398,6 +430,7 @@ export class PlayScene extends ArcadeScene {
       if (this.keyHintT > 0) this.keyHintT -= dt;
       const inp = this.autopilot && !this.panel && this.mode === 'play' ? this.autopilot.update(dt) : this.readInput();
       sim.update(dt, inp);
+      if (this.mode === 'paths') this.updatePaths(dt);
       this.handleEvents(sim.events);
       sim.events.length = 0;
       if (this.mode === 'play' && !this.panel) target = sim.player.busy > 0 ? null : sim.target();
@@ -407,13 +440,16 @@ export class PlayScene extends ArcadeScene {
       if (this.hintCheckT <= 0) { this.hintCheckT = 1; this.checkHints(); }
     } else this.readInput();
     this.panel?.update(dt);
-    const showTouch = this.mode === 'play' && !this.panel;
-    if (showTouch !== this.touchShown) {
-      this.touchShown = showTouch;
+    // the stick and the buttons: in play and in the paths' editor (without the dog's button there)
+    const showTouch = (this.mode === 'play' || this.mode === 'paths') && !this.panel;
+    const touchKey = showTouch ? this.mode : '';
+    if (touchKey !== this.touchShown) {
+      this.touchShown = touchKey;
       for (const o of this.touchUi) {
         if (o instanceof Phaser.GameObjects.Arc) { if (!showTouch) o.setVisible(false); continue; }
-        o.setVisible(showTouch);
-        if (o instanceof Phaser.GameObjects.Container) for (const c of o.list) { const inp = (c as Phaser.GameObjects.Arc).input; if (inp) inp.enabled = showTouch; }
+        const show = showTouch && !(o === this.dogFace?.root && this.mode === 'paths');
+        o.setVisible(show);
+        if (o instanceof Phaser.GameObjects.Container) for (const c of o.list) { const inp = (c as Phaser.GameObjects.Arc).input; if (inp) inp.enabled = show; }
       }
     }
     if (this.selBox) {
@@ -452,7 +488,7 @@ export class PlayScene extends ArcadeScene {
     f.clouds.update(dt);
     // the farmer behind the stall (seen from the camera) would vanish under its awning: fade it
     const pl = this.sim.player;
-    const near = this.mode === 'play' && Math.hypot(pl.x - MARKET.x, pl.z - MARKET.z) < MARKET.r + 1.6 && pl.z < MARKET.z + 1.4;
+    const near = (this.mode === 'play' || this.mode === 'paths') && Math.hypot(pl.x - MARKET.x, pl.z - MARKET.z) < MARKET.r + 1.6 && pl.z < MARKET.z + 1.4;
     const op = f.stallTop[0].material as THREE.MeshLambertMaterial;
     const o = op.opacity + ((near ? 0.28 : 1) - op.opacity) * Math.min(1, dt * 8);
     for (const m of f.stallTop) { const mt = m.material as THREE.MeshLambertMaterial; mt.opacity = o; mt.depthWrite = o > 0.98; }
@@ -540,6 +576,7 @@ export class PlayScene extends ArcadeScene {
       refuse: (why, x, y) => this.refuse(why, x, y),
       openLand: (i) => this.openPanel(landPanel(this.host(), i)),
       openMap: () => this.toggleMap(true),
+      editPaths: () => this.editPaths(true),
       newFarm: () => this.askNewFarm(),
       lot: this.panelLot, slot: this.panelSlot,
       closed: () => this.panelClosed(),
@@ -572,6 +609,7 @@ export class PlayScene extends ArcadeScene {
   openShop(tab = 0): void {
     if (this.mode === 'ending' || this.isOver) return;
     if (this.mode === 'map') this.toggleMap(false);
+    if (this.mode === 'paths') this.editPaths(false);
     this.openPanel(shopPanel(this.host(), tab));
     this.showHint('h_shopTabs');
   }
@@ -580,6 +618,7 @@ export class PlayScene extends ArcadeScene {
   askEndDay(): void {
     if (this.mode === 'ending' || this.isOver) return;
     if (this.mode === 'map') this.toggleMap(false);
+    if (this.mode === 'paths') this.editPaths(false);
     const s = this.sim.session;
     this.save();
     this.openPanel(summaryPanel(this, {
@@ -637,6 +676,7 @@ export class PlayScene extends ArcadeScene {
   toggleMap(on = this.mode !== 'map'): void {
     if (this.mode === 'ending' || this.isOver) return;
     if (this.panel && on) return;
+    if (this.mode === 'paths') this.editPaths(false);
     for (const o of this.mapUi) o.destroy();
     this.mapUi = [];
     if (this.selBox) { this.selBox.removeFromParent(); this.selBox.geometry.dispose(); this.selBox = null; }
@@ -708,6 +748,117 @@ export class PlayScene extends ArcadeScene {
       return;
     }
     if ((k === 'enter' || k === ' ' || k === 'e') && !this.sim.s.owned[this.mapSel]) this.openPanel(landPanel(this.host(), this.mapSel));
+  }
+
+  // ------------------------------------------------------------------ the paths' editor
+
+  /**
+   * Opens (or closes) the paths' editor: the farmer walks as ever, and while USE is held the path
+   * goes down (LAY) or comes up (DIG UP) under the brush at their feet. The tools and DONE sit at
+   * the bottom; the shop, the map and the day's end wait until it closes.
+   */
+  editPaths(on = this.mode !== 'paths'): void {
+    if (this.mode === 'ending' || this.isOver) return;
+    if (on && (this.panel || this.mode === 'paths')) return;
+    if (!on && this.mode !== 'paths') return;
+    for (const o of this.pathUi) o.destroy();
+    this.pathUi = [];
+    this.pathBtns = null;
+    this.pathLabel = null;
+    if (this.brush) {
+      const m = this.brush.material as THREE.MeshBasicMaterial;
+      this.brush.removeFromParent(); this.brush.geometry.dispose(); m.map?.dispose(); m.dispose();
+      this.brush = null;
+    }
+    this.pathHeld = false;
+    this.pathCell = -1;
+    if (!on) { this.mode = 'play'; this.inputLock = 0.25; this.save(); this.sfx('whoosh', { volume: 0.35, rate: 1.2 }); return; }
+    if (this.mode === 'map') this.toggleMap(false);
+    this.mode = 'paths';
+    this.inputLock = 0.25;
+    this.prompt.hide();
+    this.hideHint();
+    this.keyHint?.close();
+    this.keyHint = null;
+    this.sfx('whoosh', { volume: 0.45 });
+    // the brush: a square of four cells round the farmer's feet
+    const c = document.createElement('canvas');
+    c.width = c.height = 64;
+    const g = c.getContext('2d')!;
+    g.strokeStyle = '#ffffff'; g.lineWidth = 6;
+    g.beginPath(); g.roundRect(6, 6, 52, 52, 12); g.stroke();
+    g.fillStyle = 'rgba(255,255,255,0.18)'; g.fill();
+    const tex = new THREE.CanvasTexture(c);
+    const plane = new THREE.PlaneGeometry(1.25, 1.25);
+    plane.rotateX(-Math.PI / 2);
+    this.brush = new THREE.Mesh(plane, new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
+    this.brush.renderOrder = 6;
+    this.world.scene.add(this.brush);
+    // the tools and DONE along the bottom, what to do over them
+    const { width, height } = this.scale;
+    // (on a touch screen a little left, clear of the USE and swap buttons)
+    const y = height - 62, d = UI_DEPTH + 6, cx = width / 2 - (this.touch ? 70 : 0);
+    const lay = new KitButton(this, cx - 200, y, { w: 180, h: 64, color: MEADOW, label: t('pathLay'), style: { size: 24 }, on: true }, () => this.setPathTool('lay')).setDepth(d);
+    const dig = new KitButton(this, cx, y, { w: 180, h: 64, color: BARN, label: t('pathDig'), style: { size: 24 } }, () => this.setPathTool('dig')).setDepth(d);
+    const done = new KitButton(this, cx + 200, y, { w: 180, h: 64, color: WOOD, label: t('pathDone'), style: { size: 24 } }, () => this.editPaths(false)).setDepth(d);
+    this.pathBtns = { lay, dig };
+    this.pathUi.push(lay, dig, done);
+    this.setPathTool(this.pathTool, true);
+  }
+
+  private setPathTool(tool: 'lay' | 'dig', quiet = false): void {
+    this.pathTool = tool;
+    this.pathCell = -1;
+    if (!quiet) this.sfx('move', { volume: 0.5 });
+    if (!this.pathBtns) return;
+    this.pathBtns.lay.setSelected(tool === 'lay');
+    this.pathBtns.dig.setSelected(tool === 'dig');
+    // what to do, over the tools, after the USE button's icon
+    this.pathUi = this.pathUi.filter((o) => { if (o === this.pathLabel || o.getData('pathIcon')) { o.destroy(); return false; } return true; });
+    const { width, height } = this.scale, y = height - 128, d = UI_DEPTH + 6, cx = width / 2 - (this.touch ? 70 : 0);
+    const label = fitWidth(labelAt(this, cx + 24, y, t(tool === 'lay' ? 'pathLayHint' : 'pathDigHint'), SCR.popStyle('#ffffff', 24, true)), width - 440).setDepth(d);
+    const icon = this.add.image(label.x - label.displayWidth / 2 - 28, y, touchIconTexture(this, 'use', 40)).setDepth(d).setData('pathIcon', true);
+    this.pathLabel = label;
+    this.pathUi.push(label, icon);
+  }
+
+  private pathKey(k: string, e: KeyboardEvent): void {
+    // DONE: P or Enter (on a pad, X); Esc pauses as everywhere
+    if (k === 'p' || k === 'enter' || k === 'f' || k === 'j') { this.editPaths(false); return; }
+    if (k === 'q' || k === 'x' || k === 'tab') { e.preventDefault?.(); this.setPathTool(this.pathTool === 'lay' ? 'dig' : 'lay'); }
+    else if (k === '1') this.setPathTool('lay');
+    else if (k === '2') this.setPathTool('dig');
+    else if (k === 'm') this.toggleMap(true);
+    else if (k === 'b' || k === 'k') this.openShop();
+    else if (k === 'h') this.askEndDay();
+  }
+
+  /** The brush follows the farmer; USE held lays or digs the cells under it. */
+  private updatePaths(dt: number): void {
+    const sim = this.sim, p = sim.player, lay = this.pathTool === 'lay';
+    this.pathDenyT = Math.max(0, this.pathDenyT - dt);
+    const c = brushCentre(p.x, p.z);
+    const cells = brushCells(p.x, p.z);
+    const bad = lay && cells.some((i) => !sim.paths[i] && (!pathLand(i, sim.s.owned) || pathBlocked(i)));
+    if (this.brush) {
+      this.brush.position.set(c.x, 0.07, c.z);
+      const m = this.brush.material as THREE.MeshBasicMaterial;
+      m.color.setHex(bad ? 0xff5a4a : lay ? 0xfff2c8 : 0xffa060);
+      m.opacity = (this.pathHeld ? 0.95 : 0.7) + Math.sin(this.time3 * 6) * 0.15;
+    }
+    if (!this.pathHeld) { this.pathCell = -1; return; }
+    const res = sim.paintPath(p.x, p.z, lay);
+    if (res.changed.length) {
+      this.farm.repaintPaths(res.changed, this.world.renderer);
+      // a soft thud of earth each time the brush moves on to new ground
+      const key = cells[0] ?? -1;
+      if (key !== this.pathCell) { this.pathCell = key; this.sfx(lay ? 'plant' : 'hay', { volume: 0.22, rate: 0.9 + Math.random() * 0.2 }); }
+    } else if (res.blocked && this.pathDenyT <= 0) {
+      this.pathDenyT = 1.4;
+      this.sfx('error', { volume: 0.3 });
+      const s = this.screen(p.x, 2.6, p.z);
+      pop(this, s.x, s.y, t('pathNo'), '#ff8a7a', 24);
+    }
   }
 
   // ------------------------------------------------------------------ hints
@@ -1121,6 +1272,7 @@ export class PlayScene extends ArcadeScene {
     else if (what === 'land') this.openPanel(landPanel(this.host(), arg));
     else if (what === 'summary') this.askEndDay();
     else if (what === 'map') this.toggleMap(true);
+    else if (what === 'paths') this.editPaths(true);
   }
 
   closePanel(): void { this.panel?.close(); }

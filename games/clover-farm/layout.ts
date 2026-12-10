@@ -121,6 +121,10 @@ export const COOP: P2 = { x: 14.6, z: -16.2 };
 export const COOP_DOOR: Circle = { x: 14.6, z: -13.4, r: 2.2 };
 export const HEN_YARD: Rect = { x0: 9.8, x1: 18.6, z0: -18.6, z1: -9.2 };
 export const COOP_TROUGH: P2 = { x: 11.4, z: -13.6 };
+/** The old windmill behind the field, the bushes round the yard and the hay at the silo's foot. */
+export const WINDMILL = { x: -11.6, z: -18.6, rot: 0.2 };
+export const HOME_BUSHES: P2[] = [{ x: -4.6, z: -8.8 }, { x: 4.4, z: -8.4 }, { x: -6.6, z: 6.8 }, { x: 3.6, z: 7.0 }, { x: -19, z: 3.2 }, { x: -17.6, z: 15.6 }, { x: 9.8, z: 18.6 }];
+export const HAY: Circle = { x: 4.1, z: -9.5, r: 1.6 };
 
 /** The home pasture (fenced, the gate a gap in the west fence). */
 PENS.push({

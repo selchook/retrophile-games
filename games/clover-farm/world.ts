@@ -42,7 +42,20 @@ export const THEME_GRASS: Record<ParcelTheme | 'home', string> = {
 const PPM = 12.8;
 const STALL = { x: MARKET.x, z: MARKET.z + 1.4 };
 
+/**
+ * The painted ground is the same every time: painted once a session (the menu's farm) and only
+ * uploaded again for the next world (painting it took a slow runner most of a second).
+ */
+let groundCanvas: HTMLCanvasElement | null = null;
+
 function groundTexture(): THREE.CanvasTexture {
+  const tex = new THREE.CanvasTexture((groundCanvas ??= paintGround()));
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}
+
+function paintGround(): HTMLCanvasElement {
   const S = Math.round(MAP * 2 * PPM);
   const c = document.createElement('canvas');
   c.width = c.height = S;
@@ -176,10 +189,7 @@ function groundTexture(): THREE.CanvasTexture {
   }
   // speckles
   for (let i = 0; i < 26000; i++) { g.fillStyle = r() < 0.5 ? 'rgba(255,255,200,0.07)' : 'rgba(0,40,0,0.08)'; g.fillRect(r() * S, r() * S, 2, 2); }
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
-  return tex;
+  return c;
 }
 
 /** A canvas texture for the stall's awning (red and white stripes). */

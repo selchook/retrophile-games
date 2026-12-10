@@ -33,8 +33,19 @@ import { MEADOW, BARN, WOOD } from './theme';
 type Mode = 'play' | 'map' | 'paths' | 'ending';
 
 const HINTS_KEY = 'clover-farm:hints2';
-/** The camera: over the farmer's shoulder from the south, looking north, at a fixed tilt. */
+/** The camera's turn and distance, kept between sessions. */
+const CAM_KEY = 'clover-farm:camera';
+/**
+ * The camera: over the farmer's shoulder at a fixed tilt, from the south and looking north until
+ * the player turns it (`off` turns round the farmer with the camera's yaw).
+ */
 export const CAM = { fov: 42, off: new THREE.Vector3(0, 12.5, 13), look: -1.2 };
+/** How far the play camera may come in and draw back (times its first distance). */
+const ZOOM_MIN = 0.6, ZOOM_MAX = 1.5;
+/** A turn of the C and V keys, and of the camera button. */
+const TURN_KEY = Math.PI / 4, TURN_BUTTON = Math.PI / 2;
+/** Two fingers that land within this many ms of each other pinch (one finger alone walks). */
+const PINCH_GAP = 250;
 /** The map view: high over the middle of the map. */
 const MAP_CAM = { off: new THREE.Vector3(0, 92, 64), look: 1.5 };
 const SKY0 = 0xa9d8f0;
@@ -100,6 +111,18 @@ export class PlayScene extends ArcadeScene {
   private mapUi: Phaser.GameObjects.GameObject[] = [];
   private mapSel = 0;
   private mapK = 0;
+  // the play camera: its turn (radians; 0 looks north, more turns the view left) and distance,
+  // each easing to its goal
+  private camYaw = 0;
+  private yawGoal = 0;
+  private zoom = 1;
+  private zoomGoal = 1;
+  /** The pointer turning the camera with the middle mouse button, and where it was. */
+  private camDrag: { id: number; x: number } | null = null;
+  /** Fingers down off the buttons (id → when and where), and the two that pinch. */
+  private fingers = new Map<number, { t: number }>();
+  private pinch: { a: number; b: number; d0: number; z0: number } | null = null;
+  private camSaveT = 0;
   private selBox: THREE.Mesh | null = null;
   // the paths' editor
   private pathTool: 'lay' | 'dig' = 'lay';
@@ -149,6 +172,13 @@ export class PlayScene extends ArcadeScene {
     this.keyHintT = 0;
     this.mapUi = [];
     this.mapK = 0;
+    const camSaved = storage.get<{ yaw?: number; zoom?: number }>(CAM_KEY, {});
+    this.camYaw = this.yawGoal = Number.isFinite(camSaved.yaw) ? camSaved.yaw! : 0;
+    this.zoom = this.zoomGoal = Phaser.Math.Clamp(Number.isFinite(camSaved.zoom) ? camSaved.zoom! : 1, ZOOM_MIN, ZOOM_MAX);
+    this.camDrag = null;
+    this.fingers = new Map();
+    this.pinch = null;
+    this.camSaveT = 0;
     this.selBox = null;
     this.pathTool = 'lay';
     this.pathUi = [];
@@ -231,6 +261,7 @@ export class PlayScene extends ArcadeScene {
   save(): void {
     if (this.resetting || !this.sim) return;
     saveFarm(this.sim.s);
+    this.saveCamera();
     this.saveT = AUTOSAVE;
   }
 
@@ -267,6 +298,7 @@ export class PlayScene extends ArcadeScene {
     btn(width - 52, 'home', () => this.askEndDay());
     btn(width - 52 - 92, 'map', () => this.toggleMap());
     btn(width - 52 - 184, 'shop', () => this.openShop());
+    btn(width - 52 - 276, 'camera', () => this.turnCamera(TURN_BUTTON, true));
     this.orders = new OrderBoard(this, width - HUD_MARGIN - CARD.w / 2, by + r + 18 + CARD.h / 2);
     this.prompt = new Prompt(this);
     this.bubbles = new Bubbles(this);
@@ -325,13 +357,52 @@ export class PlayScene extends ArcadeScene {
       this.dogFace = new TouchFace(this, width - 236, height - 236, { icon: 'ally', radius: 54, depth: 9500 });
       this.touchUi.push(this.dogFace.root);
     }
-    this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
+    this.input.on('pointerdown', (p: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
       if (this.mode === 'ending') return;
       if (!this.panel) for (const f of this.faces) if (f.face.root.visible && f.face.contains(p.x, p.y)) { f.face.setHeld(true); return; }
+      if (this.camFree()) {
+        // the middle mouse button turns the camera; two fingers that land together off the
+        // buttons pinch it nearer or further
+        if (!p.wasTouch && p.button === 1) this.camDrag = { id: p.id, x: p.x };
+        else if (p.wasTouch && !over.length && !this.dogFace?.contains(p.x, p.y)) {
+          const now = p.downTime;
+          for (const [id, f] of this.fingers) {
+            const q = this.input.manager.pointers.find((o) => o.id === id);
+            if (!this.pinch && q?.isDown && Math.abs(now - f.t) < PINCH_GAP) {
+              this.pinch = { a: id, b: p.id, d0: Math.max(40, Phaser.Math.Distance.Between(q.x, q.y, p.x, p.y)), z0: this.zoomGoal };
+            }
+          }
+          this.fingers.set(p.id, { t: now });
+        }
+      }
       if (this.panel || this.mode !== 'play') return;
       if (this.dogFace?.contains(p.x, p.y)) { this.keyQueue.dog = true; this.dogFace.setHeld(true); }
     });
+    this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
+      if (this.camDrag && p.id === this.camDrag.id) {
+        if (!p.isDown || !this.camFree()) { this.camDrag = null; return; }
+        this.yawGoal -= (p.x - this.camDrag.x) * 0.008;
+        this.camDrag.x = p.x;
+      }
+      const pi = this.pinch;
+      if (pi && (p.id === pi.a || p.id === pi.b)) {
+        const ps = this.input.manager.pointers, a = ps.find((o) => o.id === pi.a), b = ps.find((o) => o.id === pi.b);
+        if (!a?.isDown || !b?.isDown || !this.camFree()) { this.pinch = null; return; }
+        // fingers apart: nearer
+        this.setZoom(pi.z0 * pi.d0 / Math.max(20, Phaser.Math.Distance.Between(a.x, a.y, b.x, b.y)));
+      }
+    });
+    this.input.on('wheel', (_p: Phaser.Input.Pointer, _o: unknown, _dx: number, dy: number) => {
+      if (this.camFree()) this.setZoom(this.zoomGoal * Math.exp(Phaser.Math.Clamp(dy, -200, 200) * 0.0012));
+    });
+    const lift = (p: Phaser.Input.Pointer) => {
+      this.fingers.delete(p.id);
+      if (this.pinch && (p.id === this.pinch.a || p.id === this.pinch.b)) this.pinch = null;
+      if (this.camDrag?.id === p.id) this.camDrag = null;
+    };
+    this.input.on('pointerupoutside', lift);
     this.input.on('pointerup', (p: Phaser.Input.Pointer) => {
+      lift(p);
       this.dogFace?.setHeld(false);
       for (const f of this.faces) {
         const was = f.face.root.getData('held');
@@ -351,6 +422,8 @@ export class PlayScene extends ArcadeScene {
       if (this.panel) { this.panel.key(k); return; }
       if (isModalOpen(this)) return;
       if (this.mode === 'map') { this.mapKey(k); return; }
+      if (k === 'c' || k === 'v') { this.turnCamera(k === 'c' ? TURN_KEY : -TURN_KEY); return; }
+      if (k === '+' || k === '=' || k === '-' || k === '_') { this.setZoom(this.zoomGoal * (k === '-' || k === '_' ? 1.15 : 1 / 1.15)); return; }
       if (this.mode === 'paths') { this.pathKey(k, e); return; }
       if (k === 'q' || k === 'x') this.keyQueue.swap = true;
       else if (k === 'f' || k === 'j') this.keyQueue.dog = true;
@@ -371,7 +444,11 @@ export class PlayScene extends ArcadeScene {
     const use = c.a || !!this.keyE?.isDown;
     const usePressed = c.justA() || (!!this.keyE && Phaser.Input.Keyboard.JustDown(this.keyE));
     const swap = c.justB() || this.keyQueue.swap;
-    const inp: SimInput = { mx: c.axisX, mz: c.axisY, use, usePressed, swap, dog: this.keyQueue.dog };
+    // the stick and the keys push the way they point on the screen, however the camera is turned;
+    // two fingers pinching do not walk
+    const sn = Math.sin(this.camYaw), cs = Math.cos(this.camYaw);
+    const ix = this.pinch ? 0 : c.axisX, iy = this.pinch ? 0 : c.axisY;
+    const inp: SimInput = { mx: ix * cs + iy * sn, mz: -ix * sn + iy * cs, use, usePressed, swap, dog: this.keyQueue.dog };
     this.keyQueue = { swap: false, dog: false };
     const none: SimInput = { mx: 0, mz: 0, use: false, usePressed: false, swap: false, dog: false };
     // the paths' editor: the farmer walks, USE lays or digs, the swap button changes the tool
@@ -394,6 +471,34 @@ export class PlayScene extends ArcadeScene {
     return { x0: x0 + 6, x1: x1 - 6, z0: z0 + 5, z1: z1 - 3 };
   }
 
+  /** The play camera may be turned and drawn in or out (in play and the paths' editor). */
+  private camFree(): boolean {
+    return (this.mode === 'play' || this.mode === 'paths') && !this.panel && !isModalOpen(this);
+  }
+
+  /** Turns the play camera by `by` radians; `snap` lands on the next multiple of it. */
+  private turnCamera(by: number, snap = false): void {
+    if (!this.camFree()) return;
+    this.yawGoal = snap ? (Math.floor(this.yawGoal / by + 1e-3) + 1) * by : Math.round((this.yawGoal + by) / TURN_KEY) * TURN_KEY;
+    this.sfx('move', { volume: 0.35, rate: 1.15 });
+  }
+
+  private setZoom(z: number): void {
+    this.zoomGoal = Phaser.Math.Clamp(z, ZOOM_MIN, ZOOM_MAX);
+  }
+
+  /** The way the play camera looks over the ground (x, z), as a unit vector. */
+  private camForward(): { x: number; z: number } {
+    return { x: -Math.sin(this.camYaw), z: -Math.cos(this.camYaw) };
+  }
+
+  /** Where the sun's shadows centre: a little ahead of the focus, as far as the camera sees. */
+  private shadowFocus(): THREE.Vector3 {
+    if (this.mode === 'map') return new THREE.Vector3();
+    const f = this.camForward(), d = 4 * this.zoom;
+    return new THREE.Vector3(this.focusPt.x + f.x * d, 0, this.focusPt.z + f.z * d);
+  }
+
   private placeCamera(dt: number, snap = false): void {
     const p = this.sim.player, b = this.focusBounds();
     const fx = Phaser.Math.Clamp(p.x, b.x0, b.x1), fz = Phaser.Math.Clamp(p.z, b.z0, b.z1);
@@ -405,13 +510,35 @@ export class PlayScene extends ArcadeScene {
     const want = this.mode === 'map' ? 1 : 0;
     this.mapK = snap ? want : this.mapK + (want - this.mapK) * Math.min(1, dt * 3.2);
     const e = this.mapK * this.mapK * (3 - 2 * this.mapK);
+    // the turn and the distance ease to their goals (a turn takes the short way round)
+    const ek = snap ? 1 : Math.min(1, dt * 7);
+    this.camYaw += Phaser.Math.Angle.Wrap(this.yawGoal - this.camYaw) * ek;
+    if (Math.abs(this.camYaw) > Math.PI * 4) { const w = Phaser.Math.Angle.Wrap(this.camYaw) - this.camYaw; this.camYaw += w; this.yawGoal += w; }
+    this.zoom += (this.zoomGoal - this.zoom) * ek;
+    if (!snap) {
+      this.camSaveT -= dt;
+      if (this.camSaveT <= 0) { this.camSaveT = 2; this.saveCamera(); }
+    }
     const cam = this.world.camera;
-    const follow = new THREE.Vector3().copy(this.focusPt).add(CAM.off).add(this.camKick);
+    const sn = Math.sin(this.camYaw), cs = Math.cos(this.camYaw), fw = this.camForward();
+    const follow = new THREE.Vector3(CAM.off.z * sn, CAM.off.y, CAM.off.z * cs).multiplyScalar(this.zoom).add(this.focusPt).add(this.camKick);
     const top = new THREE.Vector3(0, 0, 0).add(MAP_CAM.off);
     cam.position.copy(follow).lerp(top, e);
-    const look = new THREE.Vector3(this.focusPt.x + this.camKick.x * 0.5, 0, this.focusPt.z + CAM.look).lerp(new THREE.Vector3(0, 0, MAP_CAM.look), e);
+    const lk = -CAM.look;
+    const look = new THREE.Vector3(this.focusPt.x + fw.x * lk + this.camKick.x * 0.5, 0, this.focusPt.z + fw.z * lk).lerp(new THREE.Vector3(0, 0, MAP_CAM.look), e);
     cam.lookAt(look);
+    // the sun's shadow box grows with the view, so a camera drawn back sees no edge to the shadows
+    const sc = this.light.sun.shadow.camera as THREE.OrthographicCamera, ext = 26 * Math.max(1, this.zoom * (1 - e) + e);
+    if (Math.abs(sc.right - ext) > 0.05) { sc.left = sc.bottom = -ext; sc.right = sc.top = ext; sc.updateProjectionMatrix(); }
+    // the clouds over the parcels for sale keep low on the far side of the view
+    this.farm.clouds.setView(fw.x * (1 - e), fw.z * (1 - e) - e);
     setFogFor(this.world.scene, cam.position.distanceTo(look));
+  }
+
+  private saveCamera(): void {
+    const yaw = Math.round(Phaser.Math.Angle.Wrap(this.yawGoal) * 1000) / 1000, zoom = Math.round(this.zoomGoal * 1000) / 1000;
+    const was = storage.get<{ yaw?: number; zoom?: number }>(CAM_KEY, {});
+    if (was.yaw !== yaw || was.zoom !== zoom) storage.set(CAM_KEY, { yaw, zoom });
   }
 
   private screen(x: number, y: number, z: number): { x: number; y: number; visible: boolean } {
@@ -458,7 +585,7 @@ export class PlayScene extends ArcadeScene {
       (this.selBox.material as THREE.MeshBasicMaterial).opacity = 0.25 + Math.sin(this.time3 * 5) * 0.12;
     }
     this.placeCamera(dt);
-    this.world.followSun(this.mode === 'map' ? new THREE.Vector3(0, 0, 0) : this.focusPt);
+    this.world.followSun(this.shadowFocus());
     this.view.update(dt, sim, target);
     this.dogBarks(dt);
     this.animateFarm(dt);
@@ -488,13 +615,15 @@ export class PlayScene extends ArcadeScene {
     f.clouds.update(dt);
     // the farmer behind the stall (seen from the camera) would vanish under its awning: fade it
     const pl = this.sim.player;
-    const near = (this.mode === 'play' || this.mode === 'paths') && Math.hypot(pl.x - MARKET.x, pl.z - MARKET.z) < MARKET.r + 1.6 && pl.z < MARKET.z + 1.4;
+    const fw = this.camForward();
+    const near = (this.mode === 'play' || this.mode === 'paths') && Math.hypot(pl.x - MARKET.x, pl.z - MARKET.z) < MARKET.r + 1.6
+      && (pl.x - MARKET.x) * fw.x + (pl.z - MARKET.z) * fw.z > -1.4;
     const op = f.stallTop[0].material as THREE.MeshLambertMaterial;
     const o = op.opacity + ((near ? 0.28 : 1) - op.opacity) * Math.min(1, dt * 8);
     for (const m of f.stallTop) { const mt = m.material as THREE.MeshLambertMaterial; mt.opacity = o; mt.depthWrite = o > 0.98; }
     const want = this.mode === 'ending' ? 0.96 : DAY_T;
     this.lightT += (want - this.lightT) * Math.min(1, dt * (this.mode === 'ending' ? 1.6 : 4));
-    setDayLight(this.world.scene, this.light, this.lightT, this.mode === 'map' ? new THREE.Vector3() : this.focusPt);
+    setDayLight(this.world.scene, this.light, this.lightT, this.shadowFocus());
   }
 
   private promptText(tg: Target): { s: string; icon: string | null } {

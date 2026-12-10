@@ -28,6 +28,7 @@ launch({
     { keys: ['B'], label: 'kh_shop' },
     { keys: ['M'], label: 'kh_map' },
     { keys: ['P'], label: 'kh_paths' },
+    { keys: ['C V', '+ -'], label: 'kh_camera' },
     { keys: ['H'], label: 'kh_home' },
     { keys: ['Esc'], label: 'kh_pause' },
   ],

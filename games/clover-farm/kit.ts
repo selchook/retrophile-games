@@ -512,14 +512,30 @@ export class Farmer {
 
   constructor(parent: THREE.Object3D, key = playerCharacter3d()) {
     const obj = model(key, { shadows: true });
-    obj.traverse((o) => {
-      const m = o as THREE.Mesh;
-      if (!m.isMesh) return;
+    const meshes: THREE.Mesh[] = [];
+    obj.traverse((o) => { if ((o as THREE.Mesh).isMesh) meshes.push(o as THREE.Mesh); });
+    // the farmer's silhouette where a building or a tree hides them (the camera turns): a copy
+    // of every part drawn only behind what is already there, before the farmer themself
+    for (const m of meshes) {
       m.frustumCulled = false;
       const src = m.material as THREE.MeshStandardMaterial;
       if (src.map) src.map.colorSpace = THREE.SRGBColorSpace;
       m.material = farmerSkin(src);
-    });
+      const ghost = farmerGhost(m.material as THREE.MeshLambertMaterial);
+      m.renderOrder = 2;
+      const sk = m as THREE.SkinnedMesh;
+      let g: THREE.Mesh;
+      if (sk.isSkinnedMesh) {
+        const gs = new THREE.SkinnedMesh(m.geometry, ghost);
+        gs.bindMode = sk.bindMode;
+        gs.bind(sk.skeleton, sk.bindMatrix);
+        g = gs;
+      } else g = new THREE.Mesh(m.geometry, ghost);
+      g.position.copy(m.position); g.quaternion.copy(m.quaternion); g.scale.copy(m.scale);
+      g.frustumCulled = false;
+      g.renderOrder = 1;
+      m.parent!.add(g);
+    }
     obj.scale.setScalar(FARMER_SCALE);
     this.root.add(obj);
     parent.add(this.root);
@@ -580,4 +596,20 @@ let skinMat: THREE.MeshLambertMaterial | null = null;
 function farmerSkin(src: THREE.MeshStandardMaterial): THREE.MeshLambertMaterial {
   if (!skinMat || skinMat.map !== (src.map ?? null)) skinMat = new THREE.MeshLambertMaterial({ map: src.map ?? null, side: THREE.DoubleSide });
   return skinMat;
+}
+
+/**
+ * The farmer's silhouette: flat blue, drawn only where something nearer already is. It is the
+ * skin's own kind of material with the same texture and sides (black, lit only by its emissive
+ * colour), so three.js draws it with the skin's shader and compiles nothing more at start.
+ */
+let ghostMat: THREE.MeshLambertMaterial | null = null;
+function farmerGhost(skin: THREE.MeshLambertMaterial): THREE.MeshLambertMaterial {
+  if (!ghostMat || ghostMat.map !== skin.map) {
+    ghostMat = new THREE.MeshLambertMaterial({
+      map: skin.map, side: skin.side, color: 0x000000, emissive: 0x3a5a8c,
+      depthFunc: THREE.GreaterDepth, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -12,
+    });
+  }
+  return ghostMat;
 }

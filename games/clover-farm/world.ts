@@ -473,7 +473,10 @@ function hexBackdrop(parent: THREE.Object3D): void {
       if (d < MAP + 4.2 || Math.hypot(x, z) > 150) continue;
       // no camera (play, the map view, the moves between them, the menu) ever sees past this
       // trapezoid; the tiles beyond it would only cost frame time
-      if (z < -81 || z > 56 || Math.abs(x) > 110 - 0.6 * z) continue;
+      // and no play camera, turned any way and drawn back as far as it goes, past this ring round
+      // the land its focus keeps to
+      const ring = Math.hypot(Math.max(0, Math.abs(x) - 34), Math.max(0, z - 37, -35 - z)) < 50;
+      if (!ring && (z < -81 || z > 56 || Math.abs(x) > 110 - 0.6 * z)) continue;
       const n = noise(x, z) + (r() - 0.5) * 0.5;
       let tile: (typeof HEX_TILES)[number] = 'grass';
       const far = d > MAP + 16;
@@ -711,6 +714,9 @@ export class CloudCover {
   private cover: number[] = PARCELS.map(() => 1);
   private going: boolean[] = PARCELS.map(() => false);
   private time = 0;
+  /** Where the camera looks, on the ground (a unit vector; north at first). */
+  private fx = 0;
+  private fz = -1;
 
   constructor(parent: THREE.Object3D) {
     const r = rnd(5);
@@ -731,12 +737,7 @@ export class CloudCover {
           x = side < 2 ? p.rect.x0 + a : side === 2 ? p.rect.x0 + 1.4 : p.rect.x1 - 1.4;
           z = side < 2 ? (side === 0 ? p.rect.z0 + 1.4 : p.rect.z1 - 1.4) : p.rect.z0 + a;
         }
-        let y = 0.9 + r() * 1.9, sc = 1.5 + r() * 1.7;
-        // the camera looks north: puffs near a parcel's north side stay low, so a farmer at the
-        // edge of the land to its north is never hidden behind them
-        const cap = 0.8 + (z - p.rect.z0) * 0.75;
-        if (y + sc * 0.72 > cap) { y = Math.max(0.4, Math.min(y, cap * 0.45)); sc = Math.max(0.9, (cap - y) / 0.72); }
-        this.base.push({ x, y, z, s: sc, p: r() * Math.PI * 2 });
+        this.base.push({ x, y: 0.9 + r() * 1.9, z, s: 1.5 + r() * 1.7, p: r() * Math.PI * 2 });
       }
     }
     parent.add(this.puffs, this.mist);
@@ -754,21 +755,34 @@ export class CloudCover {
 
   isCovered(i: number): boolean { return this.cover[i] > 0.5; }
 
+  /** The way the camera looks over the ground (x, z; any length). */
+  setView(x: number, z: number): void {
+    const l = Math.hypot(x, z) || 1;
+    this.fx = x / l; this.fz = z / l;
+  }
+
   update(dt: number): void {
     this.time += dt;
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), s = new THREE.Vector3();
     let n = 0;
+    const fx = this.fx, fz = this.fz;
     PARCELS.forEach((p, i) => {
       if (this.going[i]) { this.cover[i] = Math.max(0, this.cover[i] - dt / 1.8); if (this.cover[i] <= 0) this.going[i] = false; }
       const k = this.cover[i];
       const out = 1 - k;
+      const far = Math.max(p.rect.x0 * fx, p.rect.x1 * fx) + Math.max(p.rect.z0 * fz, p.rect.z1 * fz);
       for (let j = 0; j < PUFFS; j++) {
         const b = this.base[i * PUFFS + j];
         if (k <= 0.001) continue;
         const dx = b.x - p.c.x, dz = b.z - p.c.z, d = Math.hypot(dx, dz) || 1;
         const drift = Math.sin(this.time * 0.4 + b.p) * 0.5;
-        v.set(b.x + (dx / d) * out * 14 + drift, b.y + Math.sin(this.time * 0.6 + b.p) * 0.25 + out * 6, b.z + (dz / d) * out * 14);
-        const sc = b.s * (0.15 + 0.85 * k) * (1 + Math.sin(this.time * 0.8 + b.p) * 0.04);
+        // puffs near the parcel's far side (as the camera looks) stay low, so a farmer on the land
+        // beyond it is never hidden behind them
+        let y = b.y, bs = b.s;
+        const cap = 0.8 + (far - (b.x * fx + b.z * fz)) * 0.75;
+        if (y + bs * 0.72 > cap) { y = Math.max(0.4, Math.min(y, cap * 0.45)); bs = Math.max(0.9, (cap - y) / 0.72); }
+        v.set(b.x + (dx / d) * out * 14 + drift, y + Math.sin(this.time * 0.6 + b.p) * 0.25 + out * 6, b.z + (dz / d) * out * 14);
+        const sc = bs * (0.15 + 0.85 * k) * (1 + Math.sin(this.time * 0.8 + b.p) * 0.04);
         s.set(sc, sc * 0.72, sc);
         this.puffs.setMatrixAt(n++, m.compose(v, q.identity(), s));
       }

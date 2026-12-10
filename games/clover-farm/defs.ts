@@ -209,6 +209,8 @@ export const CART_BONUS = 1.6;
 export const CART_LEVEL = 6;
 /** Leftovers sell at the stall for this share of their value. */
 export const SELL_RATE = 0.5;
+/** Coins a new path cell (half a metre square) costs to lay; digging one up is free and pays nothing back. */
+export const PATH_PRICE = 1;
 /** Seconds of production that happen while the farm is closed, at most (offline progress). */
 export const OFFLINE_CAP = 2 * 60 * 60;
 /** Visitors start at these levels. */

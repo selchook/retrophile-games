@@ -14,7 +14,7 @@ import {
   type KeyHelpHint, type TouchIcon,
 } from '@core';
 import { World3D, THREE } from '@core/three';
-import { ANIMALS, BUILDINGS, CROPS, TREES, CROP_IDS, DECOR, unlocksAt, xpNeed, type CropId, type ItemId } from './defs';
+import { ANIMALS, BUILDINGS, CROPS, TREES, CROP_IDS, DECOR, PATH_PRICE, unlocksAt, xpNeed, type CropId, type ItemId } from './defs';
 import { Sim, type SimEvent, type SimInput, type Target, type Why } from './sim';
 import { SPAWN, MARKET, PLOTS, TREE_SLOTS, LOTS, DECOR_SLOTS, PENS, PARCELS, COOP_DOOR, COOP_TROUGH, POND, CELL, MAP, HOME, parcelAt, lotFront } from './layout';
 import { buildFarm, setFill, setDayLight, setFogFor, type FarmWorld, type DayLight } from './world';
@@ -24,7 +24,7 @@ import { decorHeight } from './props';
 import { makeThumbs, itemThumb, animalThumb, buildingThumb, decorThumb, DUCK_THUMB, LAND_THUMB, ICON } from './thumbs';
 import * as SCR from './screens';
 import { OrderBoard, CARD, Prompt, Bubbles, UI_DEPTH, pop, banner, glass } from './ui';
-import { Panel, shopPanel, buildingPanel, marketPanel, landPanel, summaryPanel, confirmPanel, PANEL_DEPTH, type PanelHost } from './panel';
+import { Panel, shopPanel, buildingPanel, marketPanel, landPanel, summaryPanel, confirmPanel, seedPanel, taskPanel, PANEL_DEPTH, type PanelHost } from './panel';
 import { loadFarm, saveFarm, clearFarm } from './save';
 import { Bot } from './bot';
 import { brushCells, brushCentre, pathBlocked, pathLand } from './paths';
@@ -134,6 +134,9 @@ export class PlayScene extends ArcadeScene {
   private pathHeld = false;
   private pathCell = -1;
   private pathDenyT = 0;
+  /** Coins the brush spent since the last coin pop, and seconds until the next one. */
+  private pathSpent = 0;
+  private pathPopT = 0;
 
   // state
   private focusPt = new THREE.Vector3();
@@ -144,14 +147,16 @@ export class PlayScene extends ArcadeScene {
   private denyT = 0;
   /** The footstep sound played last (step0 … step4). */
   private stepSound = 0;
-  /** Seconds until the running dog may bark again. */
-  private barkT = 3;
   private lightT = DAY_T;
   private flying = 0;
   private fresh = false;
   private resetting = false;
   private panelLot: number | null = null;
   private panelSlot: number | null = null;
+  /** The badge on the task board's button: how many goals wait to be claimed. */
+  private taskBadge!: Phaser.GameObjects.Container;
+  private taskFace!: TouchFace;
+  private shownReady = -1;
 
   createGame(): void {
     // the pause menu's button restarts the farm as it is: the core's own label
@@ -188,6 +193,8 @@ export class PlayScene extends ArcadeScene {
     this.pathHeld = false;
     this.pathCell = -1;
     this.pathDenyT = 0;
+    this.pathSpent = 0;
+    this.pathPopT = 0;
     this.camKick = new THREE.Vector3();
     this.time3 = 0;
     this.saveT = AUTOSAVE;
@@ -287,18 +294,27 @@ export class PlayScene extends ArcadeScene {
     // row two: the seed (a tap changes it)
     this.seedChip = hudChip(this, HUD_MARGIN, HUD_ROW2_Y, { icon: itemThumb(this.sim.s.seed), iconSize: 40, text: t('i_' + this.sim.s.seed) });
     this.seedChip.setSize(200, 44).setInteractive({ useHandCursor: true }).on('pointerdown', () => {
-      if (this.mode === 'play' && !this.panel) { this.sim.nextSeed(); this.sfx('move', { volume: 0.5 }); this.bumpChip(this.seedChip); }
+      if (this.mode === 'play' && !this.panel) this.openSeeds();
     });
-    // the round buttons under the pause: the shop, the map, end the day
+    // the round buttons under the pause: the shop, the tasks, the map, end the day
     const by = HUD_ROW2_Y + 26, r = 38;
     const btn = (x: number, icon: TouchIcon, act: () => void) => {
       const face = new TouchFace(this, x, by, { icon, radius: r, depth: 9000 });
       this.faces.push({ face, act });
+      return face;
     };
     btn(width - 52, 'home', () => this.askEndDay());
     btn(width - 52 - 92, 'map', () => this.toggleMap());
     btn(width - 52 - 184, 'shop', () => this.openShop());
-    btn(width - 52 - 276, 'camera', () => this.turnCamera(TURN_BUTTON, true));
+    this.taskFace = btn(width - 52 - 276, 'tasks', () => this.openTasks());
+    btn(width - 52 - 368, 'camera', () => this.turnCamera(TURN_BUTTON, true));
+    // a red badge on the tasks with the goals ready to claim
+    const bx = width - 52 - 276 + r * 0.72, bY = by - r * 0.72;
+    this.taskBadge = this.add.container(bx, bY).setDepth(9002).setVisible(false);
+    const dot = this.add.graphics();
+    dot.fillStyle(0xe5483a, 1).fillCircle(0, 0, 15).lineStyle(3, 0xffffff, 1).strokeCircle(0, 0, 15);
+    this.taskBadge.add([dot, txt(this, 0, 0, '1', { size: 20, color: '#ffffff' })]);
+    this.shownReady = -1;
     this.orders = new OrderBoard(this, width - HUD_MARGIN - CARD.w / 2, by + r + 18 + CARD.h / 2);
     this.prompt = new Prompt(this);
     this.bubbles = new Bubbles(this);
@@ -324,8 +340,10 @@ export class PlayScene extends ArcadeScene {
     const k = Math.min(1, sim.s.xp / xpNeed(sim.level));
     const g = this.xpBar;
     g.clear();
-    g.fillStyle(0x000000, 0.35).fillRoundedRect(0, -6, 88, 12, 6);
-    g.fillStyle(0x7ad8ff, 1).fillRoundedRect(0, -6, Math.max(12, 88 * k), 12, 6);
+    // the chip places its items by their centres: the bar is drawn round x = 0
+    g.fillStyle(0x000000, 0.35).fillRoundedRect(-44, -6, 88, 12, 6);
+    g.fillStyle(0x7ad8ff, 1).fillRoundedRect(-44, -6, Math.max(12, 88 * k), 12, 6);
+    g.lineStyle(1.5, 0xffffff, 0.35).strokeRoundedRect(-44, -6, 88, 12, 6);
     h.setRight(`${sim.stored}/${sim.storeCap}`, ICON.barn);
     h.rightChip.setTextColor(sim.storeRoom <= 0 ? '#ffb070' : '#ffffff');
     if (this.seedChip.icon?.texture.key !== itemThumb(sim.s.seed)) { this.seedChip.setIcon(itemThumb(sim.s.seed), undefined, 40); this.seedChip.setText(t('i_' + sim.s.seed)); }
@@ -336,6 +354,13 @@ export class PlayScene extends ArcadeScene {
     }
     const playing = this.mode === 'play';
     this.seedChip.setVisible(playing);
+    const ready = sim.goalsReady;
+    if (ready !== this.shownReady) {
+      if (ready > this.shownReady && this.shownReady >= 0) { this.tweens.killTweensOf(this.taskBadge); this.taskBadge.setScale(1.6); this.tweens.add({ targets: this.taskBadge, scale: 1, duration: 360, ease: 'Back.easeOut' }); }
+      this.shownReady = ready;
+      (this.taskBadge.list[1] as Phaser.GameObjects.Text).setText(String(ready));
+    }
+    this.taskBadge.setVisible(ready > 0 && this.taskFace.root.visible);
     this.orders.visible = playing;
     this.orders.sync(sim.s.orders, dt, (it) => sim.has(it));
     this.dogFace?.setAvailable(sim.dogReady());
@@ -427,6 +452,7 @@ export class PlayScene extends ArcadeScene {
       if (this.mode === 'paths') { this.pathKey(k, e); return; }
       if (k === 'q' || k === 'x') this.keyQueue.swap = true;
       else if (k === 'f' || k === 'j') this.keyQueue.dog = true;
+      else if (k === 't') this.openTasks();
       else if (k === 'b' || k === 'k' || k === 'tab') { e.preventDefault?.(); this.openShop(); }
       else if (k === 'm') this.toggleMap();
       else if (k === 'p') this.editPaths(true);
@@ -459,6 +485,8 @@ export class PlayScene extends ArcadeScene {
       return { ...none, mx: inp.mx, mz: inp.mz };
     }
     if (this.inputLock > 0 || this.panel || this.mode !== 'play') return none;
+    // the swap button opens the seed window (the number keys pick a seed at once)
+    if (swap) { this.openSeeds(); return none; }
     return inp;
   }
 
@@ -587,23 +615,11 @@ export class PlayScene extends ArcadeScene {
     this.placeCamera(dt);
     this.world.followSun(this.shadowFocus());
     this.view.update(dt, sim, target);
-    this.dogBarks(dt);
     this.animateFarm(dt);
     this.drawWorldUi(dt, target);
     this.updateHud(dt);
     this.stepHint(dt);
     this.denyT = Math.max(0, this.denyT - dt);
-  }
-
-  /** Now and then a bark or two from the dog while it runs (after the farmer or a visitor). */
-  private dogBarks(dt: number): void {
-    this.barkT -= dt;
-    const d = this.sim.dog;
-    if (d.speed < 3.5 || this.barkT > 0 || this.mode !== 'play' || this.panel || this.autopilot) return;
-    this.barkT = 4 + Math.random() * 6;
-    const x = this.screen(d.x, 0.6, d.z).x, rate = 0.82 + Math.random() * 0.1;
-    this.sfxAt('bark', x, { volume: 0.28, rate });
-    if (Math.random() < 0.55) this.time.delayedCall(190, () => this.sfxAt('bark', x, { volume: 0.24, rate: rate * 1.04 }));
   }
 
   /** The windmill, the troughs, the clouds, the stall's awning and the light. */
@@ -706,15 +722,17 @@ export class PlayScene extends ArcadeScene {
       openLand: (i) => this.openPanel(landPanel(this.host(), i)),
       openMap: () => this.toggleMap(true),
       editPaths: () => this.editPaths(true),
+      seedPicked: () => this.bumpChip(this.seedChip),
+      goalClaimed: (x, y, coins) => this.flyCoins(x, y, Math.min(10, 3 + Math.round(coins / 25))),
       newFarm: () => this.askNewFarm(),
       lot: this.panelLot, slot: this.panelSlot,
       closed: () => this.panelClosed(),
     };
   }
 
-  private refuse(why: Why, x: number, y: number): void {
+  private refuse(why: Why | 'goal', x: number, y: number): void {
     this.sfx('error', { volume: 0.5 });
-    const key = why === 'poor' ? 'poor' : why === 'level' ? 'r_level' : why === 'room' ? 'r_room' : why === 'lot' ? 'r_lot' : why === 'far' ? 'needNext' : why === 'max' ? 'maxed' : 'poor';
+    const key = why === 'goal' ? 'r_goal' : why === 'poor' ? 'poor' : why === 'level' ? 'r_level' : why === 'room' ? 'r_room' : why === 'lot' ? 'r_lot' : why === 'far' ? 'needNext' : why === 'max' ? 'maxed' : 'poor';
     pop(this, x, y, t(key), '#ff8a7a', 26, key !== 'poor');
   }
 
@@ -741,6 +759,20 @@ export class PlayScene extends ArcadeScene {
     if (this.mode === 'paths') this.editPaths(false);
     this.openPanel(shopPanel(this.host(), tab));
     this.showHint('h_shopTabs');
+  }
+
+  /** The seed window: every crop and sapling, with what each brings. */
+  openSeeds(): void {
+    if (this.mode !== 'play' || this.isOver) return;
+    this.openPanel(seedPanel(this.host()));
+  }
+
+  /** The task board: the goals and the orders. It opens on the orders while no goal is ready but one fits. */
+  openTasks(tab = 0): void {
+    if (this.mode === 'ending' || this.isOver) return;
+    if (this.mode === 'map') this.toggleMap(false);
+    if (this.mode === 'paths') this.editPaths(false);
+    this.openPanel(taskPanel(this.host(), tab));
   }
 
   /** The day's summary; END THE DAY there ends the session. */
@@ -945,7 +977,7 @@ export class PlayScene extends ArcadeScene {
     // what to do, over the tools, after the USE button's icon
     this.pathUi = this.pathUi.filter((o) => { if (o === this.pathLabel || o.getData('pathIcon')) { o.destroy(); return false; } return true; });
     const { width, height } = this.scale, y = height - 128, d = UI_DEPTH + 6, cx = width / 2 - (this.touch ? 70 : 0);
-    const label = fitWidth(labelAt(this, cx + 24, y, t(tool === 'lay' ? 'pathLayHint' : 'pathDigHint'), SCR.popStyle('#ffffff', 24, true)), width - 440).setDepth(d);
+    const label = fitWidth(labelAt(this, cx + 24, y, t(tool === 'lay' ? 'pathLayHint' : 'pathDigHint', { n: PATH_PRICE }), SCR.popStyle('#ffffff', 24, true)), width - 440).setDepth(d);
     const icon = this.add.image(label.x - label.displayWidth / 2 - 28, y, touchIconTexture(this, 'use', 40)).setDepth(d).setData('pathIcon', true);
     this.pathLabel = label;
     this.pathUi.push(label, icon);
@@ -968,25 +1000,35 @@ export class PlayScene extends ArcadeScene {
     this.pathDenyT = Math.max(0, this.pathDenyT - dt);
     const c = brushCentre(p.x, p.z);
     const cells = brushCells(p.x, p.z);
-    const bad = lay && cells.some((i) => !sim.paths[i] && (!pathLand(i, sim.s.owned) || pathBlocked(i)));
+    const fresh = lay ? cells.filter((i) => !sim.paths[i]) : [];
+    const bad = fresh.some((i) => !pathLand(i, sim.s.owned) || pathBlocked(i)) || (fresh.length > 0 && sim.coins < PATH_PRICE);
     if (this.brush) {
       this.brush.position.set(c.x, 0.07, c.z);
       const m = this.brush.material as THREE.MeshBasicMaterial;
       m.color.setHex(bad ? 0xff5a4a : lay ? 0xfff2c8 : 0xffa060);
       m.opacity = (this.pathHeld ? 0.95 : 0.7) + Math.sin(this.time3 * 6) * 0.15;
     }
+    // what the brush spent pops over the farmer now and then (not one pop a cell)
+    this.pathPopT = Math.max(0, this.pathPopT - dt);
+    if (this.pathSpent > 0 && (this.pathPopT <= 0 || !this.pathHeld)) {
+      const s = this.screen(p.x, 2.4, p.z);
+      pop(this, s.x, s.y, '−' + this.pathSpent, 'gold', 22);
+      this.pathSpent = 0;
+      this.pathPopT = 0.7;
+    }
     if (!this.pathHeld) { this.pathCell = -1; return; }
     const res = sim.paintPath(p.x, p.z, lay);
+    this.pathSpent += res.cost;
     if (res.changed.length) {
       this.farm.repaintPaths(res.changed, this.world.renderer);
       // a soft thud of earth each time the brush moves on to new ground
       const key = cells[0] ?? -1;
       if (key !== this.pathCell) { this.pathCell = key; this.sfx(lay ? 'plant' : 'hay', { volume: 0.22, rate: 0.9 + Math.random() * 0.2 }); }
-    } else if (res.blocked && this.pathDenyT <= 0) {
+    } else if ((res.blocked || res.poor) && this.pathDenyT <= 0) {
       this.pathDenyT = 1.4;
       this.sfx('error', { volume: 0.3 });
       const s = this.screen(p.x, 2.6, p.z);
-      pop(this, s.x, s.y, t('pathNo'), '#ff8a7a', 24);
+      pop(this, s.x, s.y, t(res.poor ? 'poor' : 'pathNo'), '#ff8a7a', 24);
     }
   }
 
@@ -1198,7 +1240,7 @@ export class PlayScene extends ArcadeScene {
           pop(this, s.x, s.y - 20, t('shooPop', { n: 4 }), 'gold', 28);
           fx.puff(ev.x, 0.3, ev.z, 0xc9a978, 12, { speed: 1.4, size: 0.12 });
           this.sfx('whoosh', { volume: 0.55 });
-          if (ev.by === 'dog') { this.view.dog.hop(); this.sfx('bark', { volume: 0.4 }); }
+          if (ev.by === 'dog') this.view.dog.hop();
           else this.showHint('h_dog');
           break;
         }
@@ -1211,7 +1253,7 @@ export class PlayScene extends ArcadeScene {
         }
         case 'dog': {
           const s = this.screen(sim.dog.x, 1.2, sim.dog.z);
-          if (ev.go) { pop(this, s.x, s.y - 20, t('dogGo'), '#ffe27a', 28); this.sfx('bark', { volume: 0.5 }); }
+          if (ev.go) { pop(this, s.x, s.y - 20, t('dogGo'), '#ffe27a', 28); this.sfx('whoosh', { volume: 0.4, rate: 1.2 }); }
           else { pop(this, s.x, s.y - 20, t('dogNo'), '#ffd0c0', 24, true); this.sfx('error', { volume: 0.3 }); }
           break;
         }
@@ -1226,6 +1268,11 @@ export class PlayScene extends ArcadeScene {
           break;
         case 'bought': this.onBought(ev); break;
         case 'levelUp': this.levelUp(ev.level); break;
+        case 'goalReady':
+          if (this.autopilot) break;
+          if (!this.panel) { banner(this, t('goalReady'), SCR.BANNER.green, 200, 1600); this.sfx('bell', { volume: 0.45 }); }
+          break;
+        case 'goalClaim': break;
         case 'xp': break;
       }
     }
@@ -1402,6 +1449,8 @@ export class PlayScene extends ArcadeScene {
     else if (what === 'summary') this.askEndDay();
     else if (what === 'map') this.toggleMap(true);
     else if (what === 'paths') this.editPaths(true);
+    else if (what === 'seeds') this.openSeeds();
+    else if (what === 'tasks') this.openTasks(arg);
   }
 
   closePanel(): void { this.panel?.close(); }

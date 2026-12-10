@@ -7,9 +7,10 @@
 // visitors are only for this session. The Play scene feeds it input and draws it; the autopilot
 // (bot.ts) drives it the same way.
 import { brushCells, pathBlocked, pathLand, defaultPaths, decodePaths, encodePaths } from './paths';
+import { GOALS, GOAL_SLOTS, newGoals, listedGoal, madeGoal, goalProgress, cropsAt, productsOf, makesAt, type Goal, type GoalsState, type Holdings } from './goals';
 import {
   CROPS, TREES, ANIMALS, BUILDINGS, DECOR, DUCK, UPGRADES, VALUE, ITEM_XP, FEED_UNITS, START, CROP_IDS, TREE_IDS, ANIMAL_KINDS,
-  BUILDING_KINDS, ITEM_IDS, SHOO_BONUS, ORDER_MARKUP, CART_BONUS, CART_LEVEL, SELL_RATE, FOX_LEVEL, DEER_LEVEL,
+  BUILDING_KINDS, ITEM_IDS, PATH_PRICE, SHOO_BONUS, ORDER_MARKUP, CART_BONUS, CART_LEVEL, SELL_RATE, FOX_LEVEL, DEER_LEVEL,
   bSpeed, bQueue, bUpgradeCost, charmBonus, parcelPrice, xpNeed, orderSlots, isCrop,
   type CropId, type TreeId, type AnimalKind, type ItemId, type Good, type VisitorKind, type BuildingKind, type DecorKind,
   type UpgradeId, type Recipe,
@@ -75,6 +76,10 @@ export interface FarmState {
   /** Seconds played (all sessions). */
   played: number;
   totals: { orders: number; harvested: number; collected: number; made: number; shooed: number; sold: number };
+  /** Tallies the goals count (goals.ts): `h:<item>`, `c:<item>`, `m:<item>`, order, sell, shoo, plant. */
+  count: Record<string, number>;
+  /** The task board's goals. */
+  goals: GoalsState;
 }
 
 export function newFarm(): FarmState {
@@ -87,6 +92,7 @@ export function newFarm(): FarmState {
     buildings: LOTS.map(() => null), decor: DECOR_SLOTS.map(() => null), ducks: 0, paths: null, store: {}, orders: [],
     up: { plots: 0, barn: 0, coop: 0, boots: 0 }, seed: 'wheat', tree: 'apple', nextId: 1, orderGap: 1, cartT: 240, played: 0,
     totals: { orders: 0, harvested: 0, collected: 0, made: 0, shooed: 0, sold: 0 },
+    count: {}, goals: newGoals(),
   };
 }
 
@@ -136,6 +142,9 @@ export type SimEvent =
   | { type: 'deny'; act: Act }
   | { type: 'bought'; what: 'animal' | 'building' | 'decor' | 'duck' | 'upgrade' | 'parcel' | 'tree' | 'buildingUp'; id: string; i: number; cost: number }
   | { type: 'levelUp'; level: number }
+  /** A goal on the board is done (once a session), or was claimed. */
+  | { type: 'goalReady'; id: string }
+  | { type: 'goalClaim'; id: string; coins: number; xp: number }
   | { type: 'xp'; n: number };
 
 export interface SimInput {
@@ -400,20 +409,24 @@ export class Sim {
   }
 
   /**
-   * Lays a path (on) or digs it up (off) under the brush at (x, z): the cells that changed, and
-   * whether a cell had to be left as it was (not the farm's land, or something there).
+   * Lays a path (on) or digs it up (off) under the brush at (x, z): the cells that changed, the
+   * coins they cost, and whether a cell had to be left as it was: `blocked` (not the farm's land,
+   * or something there) or `poor` (no coins for it). Each new cell costs PATH_PRICE (not an asset:
+   * the Farm Value does not change); digging up is free and pays nothing back.
    */
-  paintPath(x: number, z: number, on: boolean): { changed: number[]; blocked: boolean } {
+  paintPath(x: number, z: number, on: boolean): { changed: number[]; blocked: boolean; poor: boolean; cost: number } {
     const changed: number[] = [];
-    let blocked = false;
+    let blocked = false, poor = false, cost = 0;
     for (const i of brushCells(x, z)) {
       if (!!this.paths[i] === on) continue;
       if (on && (!pathLand(i, this.s.owned) || pathBlocked(i))) { blocked = true; continue; }
+      if (on && !this.spend(PATH_PRICE, false)) { poor = true; continue; }
+      if (on) cost += PATH_PRICE;
       this.paths[i] = on ? 1 : 0;
       changed.push(i);
     }
     if (changed.length) this.s.paths = encodePaths(this.paths);
-    return { changed, blocked };
+    return { changed, blocked, poor, cost };
   }
 
   upgradeCost(id: UpgradeId): number | null {
@@ -474,6 +487,7 @@ export class Sim {
     this.earn(o.reward);
     this.addXp(o.xp);
     this.s.totals.orders++;
+    this.tally('order', 1);
     this.session.orders++;
     this.s.orderGap = 4 + this.rand() * 4;
     this.events.push({ type: 'orderDone', id: o.id, reward: o.reward, xp: o.xp, cart: o.cart });
@@ -499,6 +513,7 @@ export class Sim {
     const coins = this.sellPrice(it) * n;
     this.earn(coins);
     this.s.totals.sold += n;
+    this.tally('sell', n);
     this.events.push({ type: 'sold', item: it, coins });
     return true;
   }
@@ -623,11 +638,13 @@ export class Sim {
           this.s.coins -= CROPS[c].seed;
           pl.crop = c; pl.grow = 0; pl.nibble = 0;
           pl.fert = this.take('fertiliser', 1);
+          this.tally('plant', 1);
           this.events.push({ type: 'plant', plot: t.i, crop: c, fert: pl.fert });
         } else if (t.act === 'harvest') {
           const item = pl.crop!;
           const n = this.store(item, CROPS[item].yield * (pl.fert ? 2 : 1));
           this.s.totals.harvested += n;
+          this.tally('h:' + item, n);
           this.addXp(ITEM_XP[item] * n);
           pl.crop = null; pl.grow = 0; pl.nibble = 0; pl.fert = false;
           this.events.push({ type: 'harvest', plot: t.i, item, n });
@@ -647,6 +664,7 @@ export class Sim {
           const n = this.store(item, TREES[item].yield);
           tr.fruit = 0;
           this.s.totals.harvested += n;
+          this.tally('h:' + item, n);
           this.addXp(ITEM_XP[item] * n);
           this.events.push({ type: 'pick', tree: t.i, item, n });
         }
@@ -662,6 +680,7 @@ export class Sim {
           a.ready = false; a.prod = 0;
         }
         this.s.totals.collected += n;
+        this.tally('c:egg', n);
         this.addXp(ITEM_XP.egg * n);
         this.events.push({ type: 'eggs', n });
         break;
@@ -702,6 +721,7 @@ export class Sim {
     const w = this.walkers.get(a.id);
     if (w) { w.state = 'idle'; w.t = 1.2; }
     this.s.totals.collected += n;
+    this.tally('c:' + d.product, n);
     this.addXp(ITEM_XP[d.product] * n);
     this.player.busy = 0.2;
     this.events.push({ type: 'collect', animal: a.id, item: d.product, n });
@@ -724,6 +744,13 @@ export class Sim {
     return true;
   }
 
+  /** The sapling the farmer plants at an empty tree spot. */
+  setTree(k: TreeId): boolean {
+    if (!this.treeKinds().includes(k)) return false;
+    this.s.tree = k;
+    return true;
+  }
+
   // ------------------------------------------------------------------ the update
 
   update(dt: number, inp: SimInput = NO_INPUT): void {
@@ -734,6 +761,80 @@ export class Sim {
     this.updateVisitors(dt);
     this.updateDog(dt, inp.dog);
     this.updateOrders(dt);
+    this.updateGoals();
+  }
+
+  // ------------------------------------------------------------------ the goals
+
+  private tally(key: string, n: number): void {
+    if (n > 0) this.s.count[key] = (this.s.count[key] ?? 0) + n;
+  }
+
+  /** What the farm holds, for the goals that look at it. */
+  holdings(): Holdings {
+    const s = this.s;
+    return {
+      level: s.level, land: this.ownedCount, decor: s.decor.filter(Boolean).length + s.ducks,
+      animals: (k) => s.animals.filter((a) => a.kind === k).length,
+      buildings: (k) => s.buildings.filter((b) => b?.kind === k).length,
+      upgrade: (k) => s.up[k],
+    };
+  }
+
+  goalProgress(g: Goal): number { return goalProgress(g, this.s.count, this.holdings()); }
+  goalDone(g: Goal): boolean { return this.goalProgress(g) >= g.n; }
+  /** Goals done and waiting to be claimed. */
+  get goalsReady(): number { return this.s.goals.active.filter((g) => this.goalDone(g)).length; }
+
+  /** Pays a done goal out (coins and XP) and brings the next one. */
+  claimGoal(id: string): boolean {
+    const gs = this.s.goals, g = gs.active.find((q) => q.id === id);
+    if (!g || !this.goalDone(g)) return false;
+    gs.active.splice(gs.active.indexOf(g), 1);
+    gs.claimed++;
+    this.earn(g.coins);
+    this.addXp(g.xp);
+    this.events.push({ type: 'goalClaim', id, coins: g.coins, xp: g.xp });
+    this.fillGoals();
+    return true;
+  }
+
+  /** Fills the board: the next listed goal the level allows, else one made up from the farm. */
+  fillGoals(): void {
+    const gs = this.s.goals, h = this.holdings();
+    while (gs.active.length < GOAL_SLOTS) {
+      let g: Goal | null = null;
+      while (!g && gs.next < GOALS.length && GOALS[gs.next].level <= this.s.level) {
+        const q = listedGoal(GOALS[gs.next++]);
+        q.base = this.s.count[q.key] ?? 0;
+        // a holding the farm already has is no goal
+        if (q.key.startsWith('have:') && goalProgress(q, this.s.count, h) >= q.n) g = null;
+        else g = q;
+      }
+      if (!g) {
+        const lv = this.s.level;
+        g = madeGoal({
+          level: lv, rand: seeded(gs.made * 7919 + 101),
+          crops: cropsAt(lv, this.s.trees.filter((t) => t.kind).map((t) => t.kind!)),
+          products: productsOf([...new Set(this.s.animals.map((a) => a.kind))]),
+          makes: makesAt(lv, this.s.buildings.flatMap((b) => (b ? [b.kind] : []))),
+        }, gs.made++, gs.active.map((q) => q.key));
+        g.base = this.s.count[g.key] ?? 0;
+      }
+      gs.active.push(g);
+    }
+  }
+
+  /** Goals announced this session (a done goal pops once). */
+  private goalsSaid = new Set<string>();
+
+  private updateGoals(): void {
+    if (this.s.goals.active.length < GOAL_SLOTS) this.fillGoals();
+    for (const g of this.s.goals.active) {
+      if (this.goalsSaid.has(g.id) || !this.goalDone(g)) continue;
+      this.goalsSaid.add(g.id);
+      this.events.push({ type: 'goalReady', id: g.id });
+    }
   }
 
   /**
@@ -776,6 +877,7 @@ export class Sim {
         if (b.queue.length) b.queue[0].t += q.t;
         for (let k = 0; k < r.n; k++) b.done.push(r.out);
         s.totals.made += r.n;
+        this.tally('m:' + r.out, r.n);
         this.addXp(ITEM_XP[r.out] * r.n);
         if (!quiet) this.events.push({ type: 'made', lot, item: r.out, n: r.n });
       }
@@ -968,6 +1070,7 @@ export class Sim {
     this.earn(SHOO_BONUS);
     this.addXp(2);
     this.s.totals.shooed++;
+    this.tally('shoo', 1);
     this.events.push({ type: 'shoo', id: v.id, kind: v.kind, by, x: v.x, z: v.z });
   }
 

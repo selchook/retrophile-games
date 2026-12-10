@@ -5,6 +5,7 @@ import { storage } from '@core';
 import { newFarm, type FarmState, type PlotS, type TreeS, type AnimalS, type BuildingS, type Order } from './sim';
 import { CROP_IDS, TREE_IDS, ANIMAL_KINDS, BUILDING_KINDS, DECOR_KINDS, ITEM_IDS, BUILDINGS, DUCK, OFFLINE_CAP, type ItemId } from './defs';
 import { decodePaths } from './paths';
+import { GOALS, GOAL_SLOTS, type Goal } from './goals';
 import { PLOTS, TREE_SLOTS, LOTS, DECOR_SLOTS, PENS, PARCELS } from './layout';
 
 export const SAVE_KEY = 'clover-farm:farm';
@@ -94,6 +95,19 @@ export function repair(raw: unknown): FarmState | null {
   f.played = num(r.played, 0, 0);
   const tot = obj(r.totals);
   for (const k of Object.keys(f.totals) as (keyof FarmState['totals'])[]) f.totals[k] = Math.floor(num(tot[k], 0, 0));
+  // the goals' tallies and board (saves from before the goals start with none)
+  const cnt = obj(r.count);
+  f.count = {};
+  for (const k of Object.keys(cnt).slice(0, 200)) if (/^[a-z:]{1,40}$/.test(k)) f.count[k] = Math.floor(num(cnt[k], 0, 0));
+  const g = obj(r.goals);
+  f.goals = {
+    next: Math.floor(num(g.next, 0, 0, GOALS.length)), made: Math.floor(num(g.made, 0, 0)), claimed: Math.floor(num(g.claimed, 0, 0)),
+    active: (Array.isArray(g.active) ? g.active : []).flatMap((x): Goal[] => {
+      const q = obj(x);
+      if (typeof q.id !== 'string' || typeof q.key !== 'string' || !/^[a-z0-9:]{1,40}$/.test(q.key)) return [];
+      return [{ id: q.id.slice(0, 20), key: q.key, n: Math.floor(num(q.n, 1, 1, 999)), base: Math.floor(num(q.base, 0, 0)), coins: Math.floor(num(q.coins, 0, 0, 9999)), xp: Math.floor(num(q.xp, 0, 0, 999)) }];
+    }).slice(0, GOAL_SLOTS),
+  };
   return f;
 }
 

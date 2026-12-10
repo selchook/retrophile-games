@@ -8,9 +8,10 @@
 import { THREE } from '@core/three';
 import { StaticBatch, colorBox, colored, matte, partGeometry, bladesPivot, flat, HEX_TILES } from './kit';
 import { troughGeometry } from './props';
+import { PATH_CELL, PATH_N, cellX, cellZ, cellAt, defaultPaths } from './paths';
 import {
   CELL, MAP, PARCELS, HOME, FIELD, PENS, LOTS, LOT_HALF, DECOR_SLOTS, PLOTS, TREE_SLOTS, WATERS, BRIDGES, HILLS, LAND_GATES,
-  MARKET, POND, WELL, BARN, SILO, TRACTOR, WATER_TOWER, COOP, COOP_TROUGH, HEN_YARD, SOLID_CIRCLES, inRect, type P2, type Rect, type ParcelTheme,
+  MARKET, POND, WELL, WINDMILL, HOME_BUSHES, BARN, SILO, TRACTOR, WATER_TOWER, COOP, COOP_TROUGH, HEN_YARD, SOLID_CIRCLES, inRect, type P2, type Rect, type ParcelTheme,
 } from './layout';
 
 export interface FarmWorld {
@@ -25,6 +26,8 @@ export interface FarmWorld {
   /** The stall's awning and sign: faded while the farmer works the stall behind them. */
   stallTop: THREE.Mesh[];
   clouds: CloudCover;
+  /** Paints the ground again round path cells that changed (and the tufts under them). */
+  repaintPaths(changed: number[], renderer: THREE.WebGLRenderer | null): void;
 }
 
 /** A tiny seeded random for the scenery (the same farm every time). */
@@ -43,18 +46,179 @@ const PPM = 12.8;
 const STALL = { x: MARKET.x, z: MARKET.z + 1.4 };
 
 /**
- * The painted ground is the same every time: painted once a session (the menu's farm) and only
- * uploaded again for the next world (painting it took a slow runner most of a second).
+ * The painted ground without its paths is the same every time: painted once a session (the menu's
+ * farm) and copied for every world (painting it took a slow runner most of a second).
  */
-let groundCanvas: HTMLCanvasElement | null = null;
+let baseCanvas: HTMLCanvasElement | null = null;
 
-function groundTexture(): THREE.CanvasTexture {
-  const tex = new THREE.CanvasTexture((groundCanvas ??= paintGround()));
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
-  return tex;
+/**
+ * How the paths are drawn: the cells are blurred into a smooth field (a Gaussian of PATH_SIGMA
+ * cells) and the tread, the rim and the soft shadow under the rim are where the field passes each
+ * level, so a path's edges and its joins with other paths come out round, not in steps of a cell.
+ */
+const PATH_SIGMA = 0.9;
+const PATH_LEVEL = { shadow: 0.12, rim: 0.28, tread: 0.45 };
+/** Half the width of an edge's fade, in field units (about a pixel). */
+const PATH_SOFT = 0.06;
+
+/** The paths' tread: packed earth with soft blotches and grit, a tile repeated over the map. */
+function paintTread(): HTMLCanvasElement {
+  const T = TREAD_SIZE;
+  const c = document.createElement('canvas');
+  c.width = c.height = T;
+  const g = c.getContext('2d')!;
+  const r = rnd(29);
+  g.fillStyle = '#c2a06a';
+  g.fillRect(0, 0, T, T);
+  for (let i = 0; i < 18; i++) {
+    const x = r() * T, y = r() * T, rr = 18 + r() * 60, col = r() < 0.5 ? 'rgba(222,196,140,0.35)' : 'rgba(150,112,64,0.25)';
+    // drawn again across the tile's edges, so the tile repeats without a seam
+    for (const ox of [-T, 0, T]) for (const oy of [-T, 0, T]) {
+      const gr = g.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, rr);
+      gr.addColorStop(0, col);
+      gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = gr;
+      g.fillRect(x + ox - rr, y + oy - rr, rr * 2, rr * 2);
+    }
+  }
+  for (let i = 0; i < 1900; i++) {
+    g.fillStyle = r() < 0.6 ? 'rgba(120,88,48,0.28)' : 'rgba(236,214,166,0.3)';
+    const d = 1 + r() * 1.2;
+    g.fillRect(r() * (T - 2), r() * (T - 2), d, d);
+  }
+  return c;
 }
 
+/**
+ * The ground of one world: the base copied, the paths painted over it. When cells change, the
+ * square round them is painted again and only that square goes to the GPU.
+ */
+export class Ground {
+  readonly tex: THREE.CanvasTexture;
+  private readonly canvas: HTMLCanvasElement;
+  private readonly g: CanvasRenderingContext2D;
+  private readonly field = new Float32Array(PATH_N * PATH_N);
+  private patch: HTMLCanvasElement | null = null;
+  private patchTex: THREE.Texture | null = null;
+
+  constructor(private readonly cells: Uint8Array) {
+    const base = (baseCanvas ??= paintGround());
+    const S = base.width;
+    this.canvas = document.createElement('canvas');
+    this.canvas.width = this.canvas.height = S;
+    this.g = this.canvas.getContext('2d', { willReadFrequently: false })!;
+    this.g.drawImage(base, 0, 0);
+    this.blur();
+    // only round the paths there are
+    const N = PATH_N, cp = PATH_CELL * PPM, m = Math.ceil(PATH_SIGMA * 3) + 2;
+    let g0 = N, g1 = -1, h0 = N, h1 = -1;
+    for (let i = 0; i < cells.length; i++) if (cells[i]) { const gx = i % N, gz = (i - gx) / N; g0 = Math.min(g0, gx); g1 = Math.max(g1, gx); h0 = Math.min(h0, gz); h1 = Math.max(h1, gz); }
+    if (g1 >= 0) {
+      const x0 = Math.max(0, Math.floor((g0 - m) * cp)), x1 = Math.min(S, Math.ceil((g1 + 1 + m) * cp));
+      const y0 = Math.max(0, Math.floor((h0 - m) * cp)), y1 = Math.min(S, Math.ceil((h1 + 1 + m) * cp));
+      this.paint(x0, y0, x1 - x0, y1 - y0);
+    }
+    this.tex = new THREE.CanvasTexture(this.canvas);
+    this.tex.colorSpace = THREE.SRGBColorSpace;
+    this.tex.anisotropy = 8;
+  }
+
+  /** Paints the ground again round cells that changed and sends that square to the GPU. */
+  update(changed: number[], renderer: THREE.WebGLRenderer | null): void {
+    if (!changed.length) return;
+    this.blur();
+    const S = this.canvas.width, cp = PATH_CELL * PPM, m = (Math.ceil(PATH_SIGMA * 3) + 1.5) * cp;
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const i of changed) {
+      const x = ((i % PATH_N) + 0.5) * cp, y = (Math.floor(i / PATH_N) + 0.5) * cp;
+      x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+    }
+    x0 = Math.max(0, Math.floor(x0 - m)); y0 = Math.max(0, Math.floor(y0 - m));
+    x1 = Math.min(S, Math.ceil(x1 + m)); y1 = Math.min(S, Math.ceil(y1 + m));
+    const w = x1 - x0, h = y1 - y0;
+    this.paint(x0, y0, w, h);
+    if (!renderer) { this.tex.needsUpdate = true; return; }
+    // the square on a canvas of its own: the texture's rows run from the bottom (flipY)
+    const pc = (this.patch ??= document.createElement('canvas'));
+    pc.width = w; pc.height = h;
+    pc.getContext('2d')!.drawImage(this.canvas, x0, y0, w, h, 0, 0, w, h);
+    const src = (this.patchTex ??= new THREE.Texture());
+    src.image = pc;
+    renderer.copyTextureToTexture(src, this.tex, null, new THREE.Vector2(x0, S - y0 - h));
+  }
+
+  /** The cells blurred (a separable Gaussian) into the field the paths are drawn from. */
+  private blur(): void {
+    const N = PATH_N, R = Math.ceil(PATH_SIGMA * 3), k: number[] = [];
+    for (let d = -R; d <= R; d++) k.push(Math.exp(-(d * d) / (2 * PATH_SIGMA * PATH_SIGMA)));
+    const sum = k.reduce((a, b) => a + b, 0);
+    for (let j = 0; j < k.length; j++) k[j] /= sum;
+    const tmp = new Float32Array(N * N), f = this.field, c = this.cells;
+    for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) {
+      let v = 0;
+      for (let d = -R; d <= R; d++) { const xx = x + d; if (xx >= 0 && xx < N && c[xx + z * N]) v += k[d + R]; }
+      tmp[x + z * N] = v;
+    }
+    for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) {
+      let v = 0;
+      for (let d = -R; d <= R; d++) { const zz = z + d; if (zz >= 0 && zz < N) v += tmp[x + zz * N] * k[d + R]; }
+      f[x + z * N] = v;
+    }
+  }
+
+  /** The base and the paths over one square of the canvas (pixels). */
+  private paint(x0: number, y0: number, w: number, h: number): void {
+    const base = baseData(), tread = treadData(), S = this.canvas.width, T = TREAD_SIZE;
+    const img = new ImageData(w, h), out = img.data;
+    for (let y = 0; y < h; y++) out.set(base.subarray(((y0 + y) * S + x0) * 4, ((y0 + y) * S + x0 + w) * 4), y * w * 4);
+    const N = PATH_N, f = this.field, cp = PATH_CELL * PPM;
+    const lo = PATH_LEVEL.shadow - PATH_SOFT * 2;
+    const ss = (e0: number, e1: number, v: number) => { const t = Math.max(0, Math.min(1, (v - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
+    // by the squares between four cells' middles: a square the field never reaches is left as it is
+    const gx0 = Math.max(0, Math.floor(x0 / cp - 0.5)), gx1 = Math.min(N - 2, Math.floor((x0 + w) / cp - 0.5));
+    const gz0 = Math.max(0, Math.floor(y0 / cp - 0.5)), gz1 = Math.min(N - 2, Math.floor((y0 + h) / cp - 0.5));
+    for (let gz = gz0; gz <= gz1; gz++) for (let gx = gx0; gx <= gx1; gx++) {
+      const a = f[gx + gz * N], b = f[gx + 1 + gz * N], c = f[gx + (gz + 1) * N], d = f[gx + 1 + (gz + 1) * N];
+      if (Math.max(a, b, c, d) < lo) continue;
+      const px0 = Math.max(x0, Math.ceil((gx + 0.5) * cp - 0.5)), px1 = Math.min(x0 + w, Math.ceil((gx + 1.5) * cp - 0.5));
+      const py0 = Math.max(y0, Math.ceil((gz + 0.5) * cp - 0.5)), py1 = Math.min(y0 + h, Math.ceil((gz + 1.5) * cp - 0.5));
+      for (let py = py0; py < py1; py++) {
+        const v = (py + 0.5) / cp - 0.5 - gz;
+        for (let px = px0; px < px1; px++) {
+          const u = (px + 0.5) / cp - 0.5 - gx;
+          const fv = (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v;
+          if (fv < lo) continue;
+          const sh = ss(PATH_LEVEL.shadow - PATH_SOFT * 2, PATH_LEVEL.rim, fv) * 0.35;
+          const rim = ss(PATH_LEVEL.rim - PATH_SOFT, PATH_LEVEL.rim + PATH_SOFT, fv);
+          const tr = ss(PATH_LEVEL.tread - PATH_SOFT, PATH_LEVEL.tread + PATH_SOFT, fv);
+          const o = ((py - y0) * w + (px - x0)) * 4, q = (((py % T) * T) + (px % T)) * 4;
+          for (let ch = 0; ch < 3; ch++) {
+            let col = out[o + ch];
+            col += (SHADOW_RGB[ch] - col) * sh;
+            col += (RIM_RGB[ch] - col) * rim;
+            col += (tread[q + ch] - col) * tr;
+            out[o + ch] = col;
+          }
+        }
+      }
+    }
+    this.g.putImageData(img, x0, y0);
+  }
+}
+
+const SHADOW_RGB = [120, 92, 52], RIM_RGB = [0xa9, 0x86, 0x56];
+const TREAD_SIZE = 512;
+let basePixels: Uint8ClampedArray | null = null;
+let treadPixels: Uint8ClampedArray | null = null;
+function baseData(): Uint8ClampedArray {
+  const c = (baseCanvas ??= paintGround());
+  return (basePixels ??= c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data);
+}
+function treadData(): Uint8ClampedArray {
+  return (treadPixels ??= paintTread().getContext('2d')!.getImageData(0, 0, TREAD_SIZE, TREAD_SIZE).data);
+}
+
+/** The ground under everything: the parcels' grass, the pens, fields, lots, the hen yard and the banks (the paths go over it). */
 function paintGround(): HTMLCanvasElement {
   const S = Math.round(MAP * 2 * PPM);
   const c = document.createElement('canvas');
@@ -81,69 +245,6 @@ function paintGround(): HTMLCanvasElement {
     g.fillStyle = 'rgba(176,220,104,0.22)';
     for (let x = pen.rect.x0; x < pen.rect.x1; x += 2) if (Math.round(x) % 4 === 0) g.fillRect(X(x), Z(pen.rect.z0), 2 * PPM, (pen.rect.z1 - pen.rect.z0) * PPM);
   }
-  // paths of packed earth: every path's rim first, then every path's tread, then the tread's grit,
-  // so where paths meet or cross they run into one another (a path drawn whole over another left
-  // its rim as a dark line across the other's tread)
-  const paths: [P2[], number][] = [
-    [[{ x: 0, z: -7.6 }, { x: 0, z: 2 }, { x: -1.2, z: 9.4 }], 2.8],
-    [[{ x: 0, z: 1.5 }, { x: 4, z: 2.1 }, { x: 7.6, z: 2.1 }], 2.2],
-    [[{ x: 0, z: -1 }, { x: -4.6, z: -1.4 }, { x: -8.4, z: -0.8 }], 2.2],
-    [[{ x: 3, z: -6 }, { x: 7, z: -8.4 }, { x: 11.6, z: -11.8 }], 1.8],
-  ];
-  // out to every neighbouring parcel's edge
-  for (const gt of LAND_GATES) {
-    if (gt.from !== -1) continue;
-    const inX = gt.along === 'z' ? gt.x - Math.sign(gt.x) * 6 : gt.x, inZ = gt.along === 'x' ? gt.z - Math.sign(gt.z) * 6 : gt.z;
-    paths.push([[{ x: inX * 0.4, z: inZ * 0.4 }, { x: inX, z: inZ }, { x: gt.x, z: gt.z }], 1.8]);
-  }
-  // where a path leaves another, a rounded fillet instead of a sharp corner
-  const segDist = (p: P2, a: P2, b: P2) => {
-    const dx = b.x - a.x, dz = b.z - a.z, l2 = dx * dx + dz * dz;
-    const t = l2 ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.z - a.z) * dz) / l2)) : 0;
-    return Math.hypot(p.x - a.x - dx * t, p.z - a.z - dz * t);
-  };
-  const forks: [P2, number][] = [];
-  paths.forEach(([pts, width], i) => paths.forEach(([other, ow], j) => {
-    if (i === j) return;
-    for (let k = 1; k < other.length; k++) if (segDist(pts[0], other[k - 1], other[k]) < ow * 0.5) { forks.push([pts[0], Math.min(width, ow)]); return; }
-  }));
-  const strokePaths = (ctx: CanvasRenderingContext2D, col: string, k: number, blur = 0) => {
-    ctx.save();
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.strokeStyle = ctx.fillStyle = col;
-    if (blur) { ctx.shadowColor = col; ctx.shadowBlur = blur; }
-    for (const [pts, width] of paths) {
-      ctx.lineWidth = width * PPM * k;
-      ctx.beginPath();
-      pts.forEach((p, i) => (i ? ctx.lineTo(X(p.x), Z(p.z)) : ctx.moveTo(X(p.x), Z(p.z))));
-      ctx.stroke();
-    }
-    for (const [p, width] of forks) { ctx.beginPath(); ctx.arc(X(p.x), Z(p.z), (width * k * 0.5 + 0.7) * PPM, 0, Math.PI * 2); ctx.fill(); }
-    ctx.restore();
-  };
-  strokePaths(g, 'rgba(120,92,52,0.35)', 1.18, 10);
-  strokePaths(g, '#a98656', 1);
-  // the tread on a layer of its own, so its grit and wheel ruts stay inside it
-  const tread = document.createElement('canvas');
-  tread.width = tread.height = S;
-  const tg = tread.getContext('2d')!;
-  strokePaths(tg, '#c2a06a', 0.74);
-  tg.globalCompositeOperation = 'source-atop';
-  for (let i = 0; i < 260; i++) {
-    const x = r() * S, y = r() * S, rr = 18 + r() * 60;
-    const gr = tg.createRadialGradient(x, y, 0, x, y, rr);
-    gr.addColorStop(0, r() < 0.5 ? 'rgba(222,196,140,0.35)' : 'rgba(150,112,64,0.25)');
-    gr.addColorStop(1, 'rgba(0,0,0,0)');
-    tg.fillStyle = gr;
-    tg.fillRect(x - rr, y - rr, rr * 2, rr * 2);
-  }
-  for (let i = 0; i < 30000; i++) {
-    tg.fillStyle = r() < 0.6 ? 'rgba(120,88,48,0.28)' : 'rgba(236,214,166,0.3)';
-    const d = 1 + r() * 1.2;
-    tg.fillRect(r() * S, r() * S, d, d);
-  }
-  g.drawImage(tread, 0, 0);
   // fields: tilled dirt with furrows, round every block of plots
   const bed = (b: Rect) => {
     g.fillStyle = '#7a5434';
@@ -286,7 +387,7 @@ export const SCENERY_SOLIDS: { x: number; z: number; r: number }[] = [];
 /** The layout's own solids (the scenery's trees join them once, after the first build). */
 const BASE_SOLIDS = SOLID_CIRCLES.length;
 
-function parcelScenery(st: StaticBatch, r: () => number): void {
+function parcelScenery(st: StaticBatch, r: () => number, grass: Tufts): void {
   for (const p of PARCELS) {
     const trees = TREES_OF[p.theme] ?? TREES_OF.home!;
     const n = DENSE[p.theme] ?? 8;
@@ -313,7 +414,7 @@ function parcelScenery(st: StaticBatch, r: () => number): void {
       const flower = p.theme === 'flowers' ? r() < 0.7 : p.theme === 'meadow' ? r() < 0.35 : r() < 0.12;
       const rock = p.theme === 'rocks' ? r() < 0.5 : r() < 0.08;
       const name = rock ? ['nt:Rock_1', 'nt:Rock_2', 'nt:Rock_3', 'nt:Rock_5', 'nt:Rock_Moss_2'][Math.floor(r() * 5)] : flower ? 'nt:Flowers' : r() < 0.5 ? 'nt:Grass_Short' : 'nt:Grass';
-      st.add(name, x, 0, z, r() * 6, rock && p.theme === 'rocks' ? 1.4 + r() * 1.4 : 0.7 + r() * 0.5);
+      grass.add(name, x, 0, z, r() * 6, rock && p.theme === 'rocks' ? 1.4 + r() * 1.4 : 0.7 + r() * 0.5);
     }
     if (p.theme === 'autumn') for (const [dx, dz, a] of [[6, 7, 0.3], [-8, 2, 1.4]]) if (clear(p.c.x + dx, p.c.z + dz, 0)) st.add('nt:WoodLog_Moss', p.c.x + dx, 0, p.c.z + dz, a, 1.1);
     if (p.theme === 'rocks') for (const c of SOLID_CIRCLES.slice(0, BASE_SOLIDS)) if (inRect(c, R)) st.add('nt:Rock_6', c.x, -0.1, c.z, r() * 6, c.r * 2.1);
@@ -387,15 +488,50 @@ function hexBackdrop(parent: THREE.Object3D): void {
   for (const mesh of st.buildChunks(parent, 36, { shadows: false })) mesh.receiveShadow = false;
 }
 
+/**
+ * The tufts, flowers and small rocks on the grass, by 16 m square of the map; none grows on a path,
+ * and a square is built again when a path covers or uncovers one of them.
+ */
+class Tufts {
+  private squares = new Map<string, { spots: [string, number, number, number, number][]; meshes: THREE.Mesh[] }>();
+  constructor(private readonly root: THREE.Object3D, private readonly cells: Uint8Array) {}
+  private static key(x: number, z: number): string { return Math.floor(x / 16) + ',' + Math.floor(z / 16); }
+  add(name: string, x: number, _y: number, z: number, rot: number, scale: number): this {
+    const k = Tufts.key(x, z);
+    (this.squares.get(k) ?? this.squares.set(k, { spots: [], meshes: [] }).get(k)!).spots.push([name, x, z, rot, scale]);
+    return this;
+  }
+  private onPath(x: number, z: number): boolean {
+    for (const dz of [-0.5, 0, 0.5]) for (const dx of [-0.5, 0, 0.5]) { const i = cellAt(x + dx, z + dz); if (i >= 0 && this.cells[i]) return true; }
+    return false;
+  }
+  private build(k: string): void {
+    const sq = this.squares.get(k);
+    if (!sq) return;
+    for (const m of sq.meshes) { m.removeFromParent(); m.geometry.dispose(); }
+    const st = new StaticBatch();
+    for (const [name, x, z, rot, scale] of sq.spots) if (!this.onPath(x, z)) st.add(name, x, 0, z, rot, scale);
+    sq.meshes = st.buildChunks(this.root, 16);
+  }
+  buildAll(): void { for (const k of this.squares.keys()) this.build(k); }
+  /** Builds again the squares round cells that changed. */
+  refresh(changed: number[]): void {
+    const keys = new Set<string>();
+    for (const i of changed) for (const d of [-0.6, 0.6]) for (const e of [-0.6, 0.6]) keys.add(Tufts.key(cellX(i) + d, cellZ(i) + e));
+    for (const k of keys) this.build(k);
+  }
+}
+
 /** Builds the whole map under `parent`. `marketLabel`: the stall's sign (MARKET / PAZAR). */
-export function buildFarm(parent: THREE.Object3D, marketLabel: string): FarmWorld {
+export function buildFarm(parent: THREE.Object3D, marketLabel: string, paths: Uint8Array = defaultPaths()): FarmWorld {
   const root = new THREE.Group();
   parent.add(root);
   const r = rnd(11);
   SCENERY_SOLIDS.length = 0;
 
   // the ground: the painted map; under it and round it the far country's grass
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(MAP * 2, MAP * 2), new THREE.MeshLambertMaterial({ map: groundTexture() }));
+  const painted = new Ground(paths);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(MAP * 2, MAP * 2), new THREE.MeshLambertMaterial({ map: painted.tex }));
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
   root.add(ground);
@@ -406,6 +542,7 @@ export function buildFarm(parent: THREE.Object3D, marketLabel: string): FarmWorl
   hexBackdrop(root);
 
   const st = new StaticBatch();
+  const tufts = new Tufts(root, paths);
   // the home farm: the barn (storage), the silo, the hen house, the well, the old windmill
   st.add('fb:Barn', BARN.x, 0, BARN.z, 0);
   st.add('fb:Silo', SILO.x, 0, SILO.z, 0);
@@ -448,7 +585,7 @@ export function buildFarm(parent: THREE.Object3D, marketLabel: string): FarmWorl
     st.add(TREES_OF.home![k], x, 0, z, r() * Math.PI * 2, 1.8 + r() * 0.4);
     SCENERY_SOLIDS.push({ x, z, r: 0.55 });
   }
-  for (const [x, z] of [[-4.6, -8.8], [4.4, -8.4], [-6.6, 6.8], [3.6, 7.0], [-19, 3.2], [-17.6, 15.6], [9.8, 18.6]]) st.add(r() < 0.5 ? 'nt:Bush_1' : 'nt:BushBerries_1', x, 0, z, r() * 6, 0.9 + r() * 0.3);
+  for (const { x, z } of HOME_BUSHES) st.add(r() < 0.5 ? 'nt:Bush_1' : 'nt:BushBerries_1', x, 0, z, r() * 6, 0.9 + r() * 0.3);
   // the pond's rim: a closed ring of flat stones, mossy here and there, reeds in a few clumps outside
   const RIM = 34;
   for (let k = 0; k < RIM; k++) {
@@ -465,13 +602,14 @@ export function buildFarm(parent: THREE.Object3D, marketLabel: string): FarmWorl
     const x = HOME.x0 + 1 + r() * 38, z = HOME.z0 + 1 + r() * 38;
     if (!clear(x, z, -0.3) || inRect({ x, z }, { x0: -4.6, x1: 4.6, z0: -16.4, z1: -7.4 }) || (Math.abs(x) < 2.4 && z > -8 && z < 10) || inRect({ x, z }, HEN_YARD, 0.5)
       || Math.hypot(x - POND.x, z - POND.z) < POND.r + 0.8 || inRect({ x, z }, { x0: -5, x1: 4, z0: 8, z1: 14 })) continue;
-    st.add(r() < 0.65 ? (r() < 0.5 ? 'nt:Grass_Short' : 'nt:Grass') : 'nt:Flowers', x, 0, z, r() * 6, 0.7 + r() * 0.5);
+    tufts.add(r() < 0.65 ? (r() < 0.5 ? 'nt:Grass_Short' : 'nt:Grass') : 'nt:Flowers', x, 0, z, r() * 6, 0.7 + r() * 0.5);
   }
-  parcelScenery(st, r);
+  parcelScenery(st, r, tufts);
   st.buildChunks(root, 16);
+  tufts.buildAll();
 
   // the windmill by the barn, its sails turned in the wind
-  const WM = { x: -11.6, z: -18.6, rot: 0.2 };
+  const WM = WINDMILL;
   const wm = new StaticBatch().add('fb:Windmill', WM.x, 0, WM.z, WM.rot, 0.8);
   wm.build(root);
   const pv = bladesPivot('Windmill');
@@ -532,7 +670,8 @@ export function buildFarm(parent: THREE.Object3D, marketLabel: string): FarmWorl
   // the trees are solid for the farmer (the same trees every build: added once)
   if (SOLID_CIRCLES.length === BASE_SOLIDS) SOLID_CIRCLES.push(...SCENERY_SOLIDS);
   const clouds = new CloudCover(root);
-  return { root, blades, bladesAxis: pv.axis, fills, water, stallTop: [aw, sign], clouds };
+  const repaintPaths = (changed: number[], renderer: THREE.WebGLRenderer | null) => { painted.update(changed, renderer); tufts.refresh(changed); };
+  return { root, blades, bladesAxis: pv.axis, fills, water, stallTop: [aw, sign], clouds, repaintPaths };
 }
 
 function mergeAll(list: THREE.BufferGeometry[]): THREE.BufferGeometry {

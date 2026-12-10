@@ -6,6 +6,7 @@
 // farm is one JSON-able `FarmState` (save.ts keeps it in the browser); the player, the dog and the
 // visitors are only for this session. The Play scene feeds it input and draws it; the autopilot
 // (bot.ts) drives it the same way.
+import { brushCells, pathBlocked, pathLand, defaultPaths, decodePaths, encodePaths } from './paths';
 import {
   CROPS, TREES, ANIMALS, BUILDINGS, DECOR, DUCK, UPGRADES, VALUE, ITEM_XP, FEED_UNITS, START, CROP_IDS, TREE_IDS, ANIMAL_KINDS,
   BUILDING_KINDS, ITEM_IDS, SHOO_BONUS, ORDER_MARKUP, CART_BONUS, CART_LEVEL, SELL_RATE, FOX_LEVEL, DEER_LEVEL,
@@ -61,6 +62,8 @@ export interface FarmState {
   decor: (DecorKind | null)[];
   /** Ducks on the home pond. */
   ducks: number;
+  /** The paths' cells (paths.ts bitset); null while the farm keeps its first paths. */
+  paths: string | null;
   store: Partial<Record<ItemId, number>>;
   orders: Order[];
   up: Record<UpgradeId, number>;
@@ -81,7 +84,7 @@ export function newFarm(): FarmState {
     plots: PLOTS.map(() => ({ crop: null, grow: 0, fert: false, nibble: 0 })),
     trees: TREE_SLOTS.map(() => ({ kind: null, grow: 0, fruit: 0 })),
     animals: [], penFood: PENS.map((_, i) => (i === 0 ? 6 : 0)), coopFood: 6,
-    buildings: LOTS.map(() => null), decor: DECOR_SLOTS.map(() => null), ducks: 0, store: {}, orders: [],
+    buildings: LOTS.map(() => null), decor: DECOR_SLOTS.map(() => null), ducks: 0, paths: null, store: {}, orders: [],
     up: { plots: 0, barn: 0, coop: 0, boots: 0 }, seed: 'wheat', tree: 'apple', nextId: 1, orderGap: 1, cartT: 240, played: 0,
     totals: { orders: 0, harvested: 0, collected: 0, made: 0, shooed: 0, sold: 0 },
   };
@@ -176,6 +179,8 @@ export class Sim {
   session = { earned: 0, xp: 0, orders: 0, levels: 0, value0: 0 };
   /** Solid circles and boxes of the buildings and decor (rebuilt when they change). */
   extra: { circles: Circle[]; rects: Rect[] } = { circles: [], rects: [] };
+  /** The paths, one byte a cell (paths.ts); kept in the save as a bitset once they change. */
+  readonly paths: Uint8Array;
   private foxT = 50;
   private deerT = 70;
   private visitorId = 1;
@@ -183,6 +188,7 @@ export class Sim {
   constructor(state: FarmState | null, seed = 1) {
     this.s = state ?? newFarm();
     this.rand = seeded(seed);
+    this.paths = decodePaths(this.s.paths) ?? defaultPaths();
     if (!state) {
       // the farm's first animals: two hens and a cow, a little fed
       this.addAnimal('chicken'); this.addAnimal('chicken'); this.addAnimal('cow');
@@ -391,6 +397,23 @@ export class Sim {
     this.addXp(Math.round(DUCK.price / 25));
     this.events.push({ type: 'bought', what: 'duck', id: 'duck', i: this.s.ducks - 1, cost: DUCK.price });
     return true;
+  }
+
+  /**
+   * Lays a path (on) or digs it up (off) under the brush at (x, z): the cells that changed, and
+   * whether a cell had to be left as it was (not the farm's land, or something there).
+   */
+  paintPath(x: number, z: number, on: boolean): { changed: number[]; blocked: boolean } {
+    const changed: number[] = [];
+    let blocked = false;
+    for (const i of brushCells(x, z)) {
+      if (!!this.paths[i] === on) continue;
+      if (on && (!pathLand(i, this.s.owned) || pathBlocked(i))) { blocked = true; continue; }
+      this.paths[i] = on ? 1 : 0;
+      changed.push(i);
+    }
+    if (changed.length) this.s.paths = encodePaths(this.paths);
+    return { changed, blocked };
   }
 
   upgradeCost(id: UpgradeId): number | null {

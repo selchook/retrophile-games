@@ -16,7 +16,7 @@ import {
 } from './defs';
 import { PARCELS, PLOTS, TREE_SLOTS, LOTS, DECOR_SLOTS, PENS } from './layout';
 import type { Sim, Why, Order } from './sim';
-import { itemThumb, animalThumb, buildingThumb, decorThumb, DUCK_THUMB, upgradeThumb, LAND_THUMB, ICON } from './thumbs';
+import { itemThumb, animalThumb, buildingThumb, decorThumb, DUCK_THUMB, upgradeThumb, LAND_THUMB, PATH_THUMB, ICON } from './thumbs';
 import * as SCR from './screens';
 import { PANEL, TILE, SUMMARY, CONFIRM, BARN, MEADOW, WOOD, SUN } from './theme';
 import { UI_DEPTH } from './ui';
@@ -288,6 +288,8 @@ export interface PanelHost {
   refuse(why: Why, x: number, y: number): void;
   openLand(i: number): void;
   openMap(): void;
+  /** Closes the shop and lets the farmer lay and dig up paths. */
+  editPaths(): void;
   newFarm(): void;
   /** A building or decor slot the shop was opened from (it builds there). */
   lot: number | null;
@@ -397,9 +399,12 @@ export function shopPanel(h: PanelHost, tab = 0): Panel {
         const rows: [string, string | number][] = [['st_value', sim.value], ['st_level', sim.level], ['st_charm', '+' + Math.round(charmBonus(sim.charm) * 100) + '%'], ['st_land', `${sim.ownedCount + 1}/${PARCELS.length + 1}`]];
         rows.forEach(([k, v], j) => {
           p.text(sx - 60, y - 30 + j * 30, t(k), SCR.TILE_NOTE, 260, 0);
-          p.add(new GlyphText(p.scene, sx + 330, y - 30 + j * 30, String(v), SCR.COUNT, 1));
+          p.add(new GlyphText(p.scene, sx + 166, y - 30 + j * 30, String(v), SCR.COUNT, 1));
         });
-        p.button(at(5).x + 10, y + 74, 240, 60, BARN, t('newFarm'), () => { p.close(); h.newFarm(); }, { size: 22 });
+        p.button(at(5).x + 10, y + 140, 240, 60, BARN, t('newFarm'), () => { p.close(); h.newFarm(); }, { size: 22 });
+        // the paths: free, laid and dug up on the farm itself
+        const pt = at(6);
+        p.tile(pt.x, pt.y, { thumb: PATH_THUMB, name: t('paths'), note: t('pathsNote'), tag: t('pathFree'), state: 'can', act: () => { p.close(); h.editPaths(); } });
       }
     },
   }, () => h.keys());

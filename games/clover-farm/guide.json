@@ -21,18 +21,22 @@
       "tr": "Hayvan, bina, süs, arazi ve çiftlik geliştirmeleri almak için dükkânı aç. Boş bir arsaya bina kur, sonra binayı kullanarak tariflerini sıraya koy ve ürünleri topla."
     },
     {
+      "en": "Lay your own paths, or dig up the old ones, for free: open Paths in the shop's Farm tab (or press P), then hold use and walk. Paths go anywhere on your land except fields, pens, lots, decor spots, water and buildings.",
+      "tr": "Kendi patikalarını döşe ya da eskilerini sök, hem de ücretsiz: dükkânın Çiftlik sekmesinde Patikalar'ı aç (ya da P'ye bas), sonra kullan düğmesini basılı tutup yürü. Patika arazinde tarla, ağıl, arsa, süs yeri, su ve bina dışında her yere döşenir."
+    },
+    {
       "en": "Press the house button when you want to stop. The farm is saved, its Farm Value is your score, and next time you carry on where you left off.",
       "tr": "Bırakmak istediğinde ev düğmesine bas. Çiftlik kaydedilir, Çiftlik Değeri puanın olur ve bir dahaki sefere kaldığın yerden devam edersin."
     }
   ],
   "controls": {
     "keyboard": {
-      "en": "WASD or the arrows walk; Space or E uses (hold it beside an animal). Q or 1–7 change the seed, F sends the dog, B opens the shop, M the map and H ends the day. In a panel the arrows move, Enter presses and Esc closes.",
-      "tr": "WASD ya da oklar yürütür; Boşluk ya da E kullanır (hayvanın yanında basılı tut). Q ya da 1–7 tohumu değiştirir, F köpeği gönderir, B dükkânı, M haritayı açar, H günü bitirir. Pencerelerde oklar gezer, Enter basar, Esc kapatır."
+      "en": "WASD or the arrows walk; Space or E uses (hold it beside an animal). Q or 1–7 change the seed, F sends the dog, B opens the shop, M the map, P the paths and H ends the day. In a panel the arrows move, Enter presses and Esc closes.",
+      "tr": "WASD ya da oklar yürütür; Boşluk ya da E kullanır (hayvanın yanında basılı tut). Q ya da 1–7 tohumu değiştirir, F köpeği gönderir, B dükkânı, M haritayı, P patikaları açar, H günü bitirir. Pencerelerde oklar gezer, Enter basar, Esc kapatır."
     },
     "touch": {
-      "en": "Drag on the left half to walk. The hand button uses, the arrows button changes the seed and the dog button sends the dog. The round buttons top right open the shop and the map and end the day; on the map, tap land to buy it.",
-      "tr": "Yürümek için sol yarıda sürükle. El düğmesi kullanır, oklu düğme tohumu değiştirir, köpek düğmesi köpeği gönderir. Sağ üstteki yuvarlak düğmeler dükkânı ve haritayı açar, günü bitirir; haritada satın almak için araziye dokun."
+      "en": "Drag on the left half to walk. The hand button uses, the arrows button changes the seed and the dog button sends the dog. The round buttons top right open the shop and the map and end the day; on the map, tap land to buy it. In the paths' editor, hold the hand button and walk to lay or dig up a path.",
+      "tr": "Yürümek için sol yarıda sürükle. El düğmesi kullanır, oklu düğme tohumu değiştirir, köpek düğmesi köpeği gönderir. Sağ üstteki yuvarlak düğmeler dükkânı ve haritayı açar, günü bitirir; haritada satın almak için araziye dokun. Patika düzenlerken el düğmesini basılı tutup yürüyerek patika döşer ya da sökersin."
     },
     "gamepad": {
       "en": "The left stick walks, A uses, B or LB changes the seed, X sends the dog, Y opens the shop, Back the map and LT ends the day. In a panel A presses, B closes and LB / RB change the tab.",
@@ -73,6 +77,10 @@
     {
       "en": "Twelve parcels of land under the clouds, each with its own scenery, and a map view of the whole farm.",
       "tr": "Bulutların altında, her biri kendi manzarasıyla on iki parsel ve tüm çiftliği gösteren bir harita."
+    },
+    {
+      "en": "Paths you lay and dig up yourself, round and narrow, joining smoothly where they meet.",
+      "tr": "Kendin döşeyip söktüğün, dar ve yuvarlak, kesiştikleri yerde düzgünce birleşen patikalar."
     }
   ],
   "faq": [

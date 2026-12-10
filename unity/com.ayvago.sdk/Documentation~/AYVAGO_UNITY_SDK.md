@@ -378,7 +378,7 @@ holds.
     a knocked machine with shake marks for NUDGE, a ball flying off with speed lines for KICK
     (a shot at goal), and for card and board games a curved arrow for UNDO, a bulb for HINT, a flag
     for GIVE UP, a fast-forward for AUTO FINISH and an arrow round a play triangle for RESTART
-    (play the level again). The symbol sits on a solid disc (or a
+    (play the level again), a house for HOME (end the day) and a stall under an awning for SHOP. The symbol sits on a solid disc (or a
     rounded pedal) in the colour that says what the button does: green drives, red stops, orange
     boosts, amber lights, blue shows the way and moves, violet picks up and drops, teal resets,
     slate for the camera and the horn, crimson hits, cyan dodges, indigo dashes, gold for a

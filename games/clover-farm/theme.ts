@@ -293,14 +293,11 @@ export function barnEmblem(c: CanvasRenderingContext2D, size: number): void {
 
 // ------------------------------------------------------------------ the theme
 
-/** The day's intro card (with news lines or without), the day's summary and the season's end. */
-export const INTRO_CARD = { w: 660, h: [360, 250] as const };
-export const SUMMARY = { w: 860, h: 520 };
-export const SEASON = { w: 820, h: 500 };
-/** The shop: three columns of rows on a wide board. */
-export const SHOP = { cols: 3, row: { w: 372, h: 108 }, gap: 14, padX: 30, head: 96, foot: 100 };
-export const SHOP_W = SHOP.padX * 2 + SHOP.cols * SHOP.row.w + (SHOP.cols - 1) * SHOP.gap;
-export const shopH = (n: number): number => SHOP.head + Math.ceil(n / SHOP.cols) * (SHOP.row.h + 10) + SHOP.foot;
+/** The panels on the plank board (shop, building, market, land), their tiles, and the ledger cards. */
+export const PANEL = { w: 1140, h: 640 };
+export const TILE = { w: 168, h: 214, gap: 12, cols: 6 };
+export const SUMMARY = { w: 760, h: 540 };
+export const CONFIRM = { w: 700, h: 420 };
 
 export const FARM_THEME: MenuTheme = {
   font: GRANDSTANDER,
@@ -323,10 +320,7 @@ export const FARM_THEME: MenuTheme = {
     lose: '#c8402e',
     win: '#ffcf3f',
     adColor: MEADOW,
-    titles: ['seasonWin', 'lostTrust'],
+    titles: ['dayEnded'],
   },
-  cards: [
-    { w: INTRO_CARD.w, h: INTRO_CARD.h[0] }, { w: INTRO_CARD.w, h: INTRO_CARD.h[1] },
-    { w: SUMMARY.w, h: SUMMARY.h }, { w: SEASON.w, h: SEASON.h },
-  ],
+  cards: [{ w: SUMMARY.w, h: SUMMARY.h }, { w: CONFIRM.w, h: CONFIRM.h }],
 };

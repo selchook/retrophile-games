@@ -10,8 +10,8 @@ game's rules updates its GDD in the same change. Regenerate this index with `nod
 
 ## Summary
 
-- **115 games.** 54 endless, 16 levels, 18 campaign, 19 match, 5 puzzle-set, 3 timed.
-- **57 can be won** (the result screen says so at least sometimes); 58 only end in a loss or a score.
+- **115 games.** 54 endless, 16 levels, 17 campaign, 19 match, 5 puzzle-set, 3 timed, 1 sandbox.
+- **56 can be won** (the result screen says so at least sometimes); 59 only end in a loss or a score.
 - **8 open questions and issues** across 6 games, listed in each GDD's last section.
 
 ## Games
@@ -34,7 +34,7 @@ game's rules updates its GDD in the same change. Regenerate this index with `nod
 | [Bug Blaster](../../games/bug-blaster/GDD.md) | endless | solo | none | The player loses the last life to a centipede segment, the spider or a flea. | 3–8 min (a wave takes 30–60 s; three lives plus an extra life every 6,000 points) | 0 |
 | [Cave Copter](../../games/cave-copter/GDD.md) | endless | solo | none | The helicopter takes its third bump against a wall or rock spike. | 30–90 s (speed 300→640 px/s; 1,000 m takes about 28 s) | 0 |
 | [City Defender](../../games/city-defender/GDD.md) | endless | solo | none | The last of the six cities is destroyed. | 4–10 min (a wave lasts 30–60 s plus a ~4 s tally; most players lose their cities between waves 6 and 12) | 0 |
-| [Clover Farm](../../games/clover-farm/GDD.md) | campaign | solo | Get through all seven days of the season with market trust (hearts) left. | Day 7's clock runs out (win, 0–3 stars), or the last heart is lost to a missed order (5 hearts on Normal, 8 on Easy). | 13–17 min (7 days of 100 s on Normal / 115 s on Easy, plus each day's intro card, summary and shop) | 1 |
+| [Clover Farm](../../games/clover-farm/GDD.md) | sandbox | solo | none (an endless farm); ending the day banks the Farm Value. | The player ends the day (house button, H or the pad's LT, then END THE DAY on the day's summary); the farm is saved and carries on next round. | 5–20 min (the player chooses when to end the day; first goals such as the feed mill take about 5 min) | 1 |
 | [Coaster Rush](../../games/coaster-rush/GDD.md) | endless | solo | none | The last train derails (3 on Normal, 5 on Easy) or the riders' happiness reaches zero and they ask for a refund. | 3–6 min (rough: 40–70 s per area, most rides end in areas 3–6; balance.ts measures it headless) | 0 |
 | [Coin Catcher](../../games/coin-catcher/GDD.md) | endless | solo | none | The player catches a bomb with the last of three lives. | 2–4 min (about 20–30 s per level at 15 catches a level; most players lose the third life between levels 5 and 10) | 0 |
 | [Color Bounce](../../games/color-bounce/GDD.md) | endless | solo | none | The ball lands on a colour that does not match its own (one wrong landing ends the run). | 0.5–2 min (one landing per 0.95 s at first, 0.58 s from floor 44; most runs end between floors 15 and 60) | 0 |

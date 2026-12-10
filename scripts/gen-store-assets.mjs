@@ -248,23 +248,25 @@ const CARD = {
     // frame 1: the puck streaking at the CPU's goal (later frames reach the goal and its replay)
     pick: 1,
   },
-  // Clover Farm's card shows a busy farm mid-season: the default capture caught the first morning
-  // (bare plots, no orders, a tutorial hint), so the stage jumps to day 4 with the autopilot's
-  // shopping, runs half the day forward on the game's own autopilot (crops growing and ripe, the
-  // animals in the pasture, orders on the board) and hides the hint line.
+  // Clover Farm's card shows a grown farm at work: the default capture caught a new farm's first
+  // minute (bare plots, a tutorial hint), so the stage grows the farm through the game's own test
+  // hook (testFarm('mid'): four parcels, the first buildings, crops at every stage, animals and
+  // orders), runs it forward on the game's own autopilot and hides the hint line.
   'clover-farm': {
     stage: `async () => {
       const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       const g = () => window.__ayvago?.game?.scene?.getScene('Play');
-      for (let i = 0; i < 300 && !(g() && g().sim && g().phase); i++) await sleep(100);
+      for (let i = 0; i < 300 && !(g() && g().sim && g().view); i++) await sleep(100);
       const p = g();
-      p.testDay(4, 220);
-      for (let i = 0; i < 100 && p.phase !== 'intro'; i++) await sleep(50);
-      p.fastForward(50);
+      p.testFarm('mid');
+      p.fastForward(20);
       p.auto(true);
       p.hideHint();
       p.hideHint = () => {};
       p.showHint = () => {};
+      p.hintQueue = [];
+      p.hint.setVisible(false);
+      p.hintIcon.setVisible(false);
       p.settle();
       await sleep(800);
     }`,

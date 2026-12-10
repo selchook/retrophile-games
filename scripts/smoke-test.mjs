@@ -52,7 +52,9 @@ const results = [];
 
 /** True when every error of a failed run is a flow step timeout. */
 function retryable(r) {
-  return r.errors.length > 0 && r.errors.every((e) => e.startsWith('flow: ') && /Timeout \d+ms exceeded/.test(e));
+  // Playwright reports some timeouts with a fraction ("locator.screenshot: Timeout 29981.38ms
+  // exceeded"): those are timeouts under load too.
+  return r.errors.length > 0 && r.errors.every((e) => e.startsWith('flow: ') && /Timeout [\d.]+ms exceeded/.test(e));
 }
 
 function report(r, note = '') {

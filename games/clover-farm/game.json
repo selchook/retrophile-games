@@ -1,0 +1,12 @@
+{
+  "id": "clover-farm",
+  "title": { "tr": "Yonca Çiftliği", "en": "Clover Farm" },
+  "description": { "tr": "Kendi küçük çiftliğini işlet! Tarlaya buğday, havuç, mısır ve balkabağı ek, kovanla sula ve olgunlaşınca hasat et. İnekleri sağ, koyunları ve alpakayı kırk, domuzlara trüf kazdır; yemliği samanla, suluğu suyla dolu tut ki hayvanlar mutlu olsun. Pazar tezgâhına gelen siparişleri süreleri bitmeden hazırla, tarlaya dadanan tilkileri ve yemliğe gelen geyikleri kovala ya da sadık köpeğini gönder. Her günün sonunda kazandığın altınlarla yeni parseller, fıskiye, büyük sepet ve yeni hayvanlar al. Yedi günlük sezonu bitir ve yıldızları topla; çok fazla sipariş kaçırırsan pazarın güveni biter.", "en": "Run your own little farm! Plant wheat, carrots, corn and pumpkins, water them with your can and harvest them when they ripen. Milk the cows, shear the sheep and the alpaca, let the pigs dig up truffles, and keep the feeder and the water trough full so the animals stay happy. Fill the market stall's orders before their time runs out, chase off the foxes that sneak into the field and the deer at the feeder, or send your loyal dog. After every day, spend your coins on more plots, a sprinkler, a bigger basket and new animals. Finish the seven-day season and collect the stars; miss too many orders and the market loses trust." },
+  "howTo": { "tr": "Dokunmatik: sol tarafta sürükleyerek yürü; el düğmesi ek, sula, hasat et, doldur ve teslim et (hayvanların yanında basılı tut); oklu düğme tohumu değiştirir, iki kişili düğme köpeği gönderir. Klavye: WASD / oklar yürü, Boşluk / E kullan, Q ya da 1–4 tohum, F köpek.", "en": "Touch: drag on the left to walk; the hand button plants, waters, harvests, fills and delivers (hold it beside an animal); the arrows button changes the seed, the two-figure button sends the dog. Keys: WASD / arrows walk, Space / E use, Q or 1–4 seed, F dog." },
+  "genres": ["casual", "arcade"],
+  "orientation": "landscape",
+  "controls": ["touch", "keyboard"],
+  "version": "1.0.0",
+  "credits": ["3D models: Quaternius Farm Buildings, Ultimate Animated Animals, Farm Animals and Ultimate Nature Pack (CC0) — quaternius.com; Kenney Nature Kit and Mini Characters (CC0) — kenney.nl", "Sound effects: Juhani Junkala (CC0) — opengameart.org; Kenney Impact, Interface and Foley Sounds (CC0) — kenney.nl"],
+  "platform": { "addedAt": "2026-12-10" }
+}

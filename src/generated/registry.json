@@ -1,5 +1,5 @@
 {
-  "count": 115,
+  "count": 116,
   "games": [
     {
       "id": "air-hockey",
@@ -68,6 +68,43 @@
       ],
       "engine": "phaser",
       "thumb": "thumbs/alien-invaders.png"
+    },
+    {
+      "id": "apex-cup",
+      "title": {
+        "tr": "Viraj Kupası",
+        "en": "Apex Cup"
+      },
+      "description": {
+        "tr": "Yukarıdan bakışlı, hızlı bir yarış şampiyonası! Üç kupa, on iki kıvrımlı pist: rampalardan uç, köprülerin üstünden ve altından geç, sekiz pistlerin kavşağında rakiplerinle burun buruna gel. Nitroyu ateşle, yayla nehirleri aş, ilk üçe gir; kazandığın parayla garajda motoru, lastikleri, turboyu ve gövdeyi geliştir. Arkadaşınla çevrimiçi de yarışabilirsin.",
+        "en": "A fast top-down racing championship! Three cups, twelve twisty circuits: fly off ramps, race over and under bridges and fight your rivals through the crossings of figure-eight tracks. Fire your nitro, spring over rivers, finish in the top three and spend your prize money in the garage on engine, tyres, turbo and body. You can race a friend online too."
+      },
+      "howTo": {
+        "tr": "Arabayı gerçek bir araba gibi sür, ilk üçe girerek yarışları geç. Dokunmatik: direksiyonu menüden seç (oklar, direksiyon simidi ya da eğim); sağda GAZ, FREN, NİTRO ve YAY. Klavye: ← → direksiyon, ↑ gaz, ↓ fren / geri, Boşluk ya da Z nitro, X ya da Shift yayla zıpla, R piste dön.",
+        "en": "Drive it like a real car and finish in the top three to go on. Touch: pick the steering on the menu (arrows, a wheel or tilt); GAS, BRAKE, NITRO and the SPRING are on the right. Keys: ← → steer, ↑ gas, ↓ brake / reverse, Space or Z nitro, X or Shift spring hop, R back on track."
+      },
+      "genres": [
+        "sports",
+        "arcade",
+        "action"
+      ],
+      "orientation": "adaptive",
+      "multiplayer": true,
+      "controls": [
+        "touch",
+        "keyboard",
+        "gamepad"
+      ],
+      "version": "1.0.0",
+      "credits": [
+        "3D models: Kenney Racing Kit and Nature Kit (CC0) — kenney.nl",
+        "Sound effects: Juhani Junkala (CC0) — opengameart.org"
+      ],
+      "platform": {
+        "addedAt": "2026-12-11"
+      },
+      "engine": "phaser",
+      "thumb": null
     },
     {
       "id": "archery",

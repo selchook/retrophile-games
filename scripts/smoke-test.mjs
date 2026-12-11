@@ -24,6 +24,7 @@ import { runsOf } from './orient-runs.mjs';
 import { FIXTURE_SLUG, isUnity, servable } from './game-list.mjs';
 import { useUnityFixture } from './unity-fixture.mjs';
 import { testPort } from './test-port.mjs';
+import { stallProbe, stallReport } from './stall-probe.mjs';
 
 const require = createRequire(import.meta.url);
 let playwright;
@@ -58,10 +59,10 @@ function retryable(r) {
 }
 
 function report(r, note = '') {
-  console.log(`${r.ok ? 'PASS' : 'FAIL'}  ${r.label}${note}${r.ok ? '' : '\n      ' + JSON.stringify(r.step) + '\n      ' + r.errors.join('\n      ')}`);
+  console.log(`${r.ok ? 'PASS' : 'FAIL'}  ${r.label}${note}${r.ok ? '' : '\n      ' + JSON.stringify(r.step) + '\n      ' + r.errors.join('\n      ')}${!r.ok && r.stall ? '\n      ' + r.stall : ''}`);
   // GitHub Actions: one annotation per failing game, readable without the full job log.
   if (!r.ok && process.env.GITHUB_ACTIONS) {
-    console.log(`::error title=smoke ${r.slug}::${JSON.stringify(r.step)} ${r.errors.join(' / ').replace(/\r?\n/g, ' ')}`);
+    console.log(`::error title=smoke ${r.slug}::${JSON.stringify(r.step)} ${[...r.errors, r.stall ?? ''].filter(Boolean).join(' / ').replace(/\r?\n/g, ' ')}`);
   }
 }
 
@@ -71,6 +72,8 @@ async function testGame(run) {
   const errors = [];
   const ctx = await browser.newContext(run.context ?? { viewport: { width: 540, height: 960 }, deviceScaleFactor: 1 });
   const vp = run.context?.viewport ?? { width: 540, height: 960 };
+  // frames, long tasks and scene changes, read back only when a step times out (stall-probe.mjs)
+  await ctx.addInitScript(stallProbe);
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
   page.on('console', (m) => { if (m.type() === 'error' && !/\[vite\]/.test(m.text())) errors.push('console: ' + m.text()); });
@@ -85,6 +88,10 @@ async function testGame(run) {
   const step = { intro: false, menu: false, play: false, gameOver: false, retry: false, nonBlank: false };
   // an adaptive game must boot in the orientation of its device
   if (run.expect) step.orientation = false;
+  // what the current step waits for, from when: a timeout's stall report covers that window
+  let mark = Date.now(), want = [];
+  const expect = (...scenes) => { mark = Date.now(); want = scenes; };
+  let stall;
   try {
     await page.goto(`${BASE}/games/${slug}/?lang=tr`, { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('#ayvago-boot canvas', { timeout: dev ? 30000 : 15000 });
@@ -92,6 +99,7 @@ async function testGame(run) {
     await page.waitForTimeout(1200);
     // Tap skips the intro. Near the top edge: the centre is where the menu's PLAY button
     // appears, and a tap landing there after the intro ended would start the round at once.
+    expect('Menu', 'Play');
     await page.mouse.click(Math.min(270, vp.width / 2), 40);
     await page.waitForFunction(() => ['Menu', 'Play'].some((k) => window.__ayvago?.game.scene.isActive(k)), null, { timeout: 15000 });
     step.menu = true;
@@ -110,6 +118,7 @@ async function testGame(run) {
       await page.locator('canvas').first().screenshot({ path: join(root, 'public', 'thumbs', `${slug}.png`) });
       if (land) await page.setViewportSize(vp);
     }
+    expect('Play');
     if (!(await page.evaluate(() => window.__ayvago?.game.scene.isActive('Play')))) await page.keyboard.press('Enter');
     await waitScene('Play', PLAY_START_MS);
     step.play = true;
@@ -141,9 +150,11 @@ async function testGame(run) {
     // the flow must survive a forced end of round
     // (if a stray input still left the round for the menu, start a fresh one first)
     if (await page.evaluate(() => window.__ayvago.game.scene.isActive('Menu'))) {
+      expect('Play');
       await page.keyboard.press('Enter');
       await waitScene('Play', PLAY_START_MS);
     }
+    expect('GameOver');
     const active = await scenes();
     if (active.includes('Pause')) { await page.keyboard.press('Escape'); await page.waitForTimeout(200); }
     await page.evaluate(() => {
@@ -158,6 +169,7 @@ async function testGame(run) {
     step.gameOver = true;
     // The result screen arms its Enter shortcut after a delay counted in game time, which runs
     // slower than wall time on a loaded machine: keep pressing for up to 15 s.
+    expect('Play');
     for (let i = 0; i < 20; i++) {
       await page.waitForTimeout(750);
       await page.keyboard.press('Enter');
@@ -168,10 +180,11 @@ async function testGame(run) {
     step.retry = true;
   } catch (e) {
     errors.push('flow: ' + String(e.message).split('\n')[0] + ' | active=' + (await scenes().catch(() => '?')));
+    stall = await stallReport(page, mark, { want }).catch((err) => 'stall: no report (' + String(err.message).split('\n')[0] + ')');
   }
   await ctx.close();
   const ok = Object.values(step).every(Boolean) && errors.length === 0;
-  return { slug, label: run.label, run, ok, step, errors: [...new Set(errors)].slice(0, 12) };
+  return { slug, label: run.label, run, ok, step, errors: [...new Set(errors)].slice(0, 12), stall };
 }
 
 /** A Unity game, through its test hooks. */

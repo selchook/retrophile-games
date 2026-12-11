@@ -3,14 +3,15 @@
 // by three.js (world.ts, view.ts) under a Phaser HUD: the farmer walks the land and works it, the
 // panels (panel.ts) run the shop, the buildings, the market and the land, the map view shows the
 // whole farm and the parcels for sale under their clouds. The farm saves itself every 20 seconds,
-// on pause and when the tab hides. END THE DAY (the house button, H) shows the day's summary and
-// then ends the session on the result screen with the farm's value as the score; the next session
-// carries on with the same farm. Nothing is ever lost and there is no game over. The game is
+// on pause and when the tab hides. There is no end of a round: the farm's value, the score, goes to
+// the platform whenever it changes (`sdk.progress`, the manifest's `scoring.submit: 'progress'`), and
+// the platform records the last one when the player leaves; the next visit carries on with the same
+// farm. Nothing is ever lost and there is no game over. The game is
 // landscape on every device (owner's choice): one 1280×720 layout.
 import Phaser from 'phaser';
 import {
   ArcadeScene, t, hudChip, KitButton, HudChip, HUD_MARGIN, HUD_ROW_Y, HUD_ROW2_Y, HUD_GAP, shake, storage, burst, txt,
-  showKeyHelp, Controls, TouchFace, touchIconTexture, labelAt, fitWidth, isModalOpen, registerStrings,
+  showKeyHelp, Controls, TouchFace, touchIconTexture, labelAt, fitWidth, isModalOpen, registerStrings, sdk,
   type KeyHelpHint, type TouchIcon,
 } from '@core';
 import { World3D, THREE } from '@core/three';
@@ -24,13 +25,13 @@ import { decorHeight } from './props';
 import { makeThumbs, itemThumb, animalThumb, buildingThumb, decorThumb, DUCK_THUMB, LAND_THUMB, ICON } from './thumbs';
 import * as SCR from './screens';
 import { OrderBoard, CARD, Prompt, Bubbles, UI_DEPTH, pop, banner, glass } from './ui';
-import { Panel, shopPanel, buildingPanel, marketPanel, landPanel, summaryPanel, confirmPanel, seedPanel, taskPanel, PANEL_DEPTH, type PanelHost } from './panel';
+import { Panel, shopPanel, buildingPanel, marketPanel, landPanel, confirmPanel, seedPanel, taskPanel, PANEL_DEPTH, type PanelHost } from './panel';
 import { loadFarm, saveFarm, clearFarm } from './save';
 import { Bot } from './bot';
 import { brushCells, brushCentre, pathBlocked, pathLand } from './paths';
 import { MEADOW, BARN, WOOD } from './theme';
 
-type Mode = 'play' | 'map' | 'paths' | 'ending';
+type Mode = 'play' | 'map' | 'paths';
 
 const HINTS_KEY = 'clover-farm:hints2';
 /** The camera's turn and distance, kept between sessions. */
@@ -52,19 +53,6 @@ const SKY0 = 0xa9d8f0;
 /** The farm works in a long, bright late morning. */
 const DAY_T = 0.4;
 const AUTOSAVE = 20;
-/** Coins the last session earned (the result screen's rewarded double adds them once more). */
-let lastSessionEarned = 0;
-
-/** The result screen's rewarded ad: the coins this session earned, once more (to spend, not to the score). */
-export function grantDouble(): void {
-  const farm = loadFarm()?.farm;
-  if (!farm || lastSessionEarned <= 0) return;
-  farm.coins += lastSessionEarned;
-  saveFarm(farm);
-  lastSessionEarned = 0;
-}
-export const doubleOffered = (): boolean => lastSessionEarned > 0;
-
 export class PlayScene extends ArcadeScene {
   /** P opens the paths' editor here (Esc and the button pause). */
   protected pauseOnP = false;
@@ -98,6 +86,8 @@ export class PlayScene extends ArcadeScene {
   private hudAt = { coins: -1, xp: -1, seedW: -1 };
   private shownCoins = 0;
   private shownValue = -1;
+  /** The farm's value last sent to the platform (GHA_SCORE). */
+  private reported = -1;
   private orders!: OrderBoard;
   private prompt!: Prompt;
   private bubbles!: Bubbles;
@@ -215,8 +205,7 @@ export class PlayScene extends ArcadeScene {
     this.sim = new Sim(farm, Math.floor(Math.random() * 1e9));
     const caught = farm && away > 30 ? this.sim.catchUp(away) : null;
     this.sim.events.length = 0;
-    this.sim.session.value0 = this.sim.value;
-    lastSessionEarned = 0;
+    this.reported = -1;
 
     this.world = new World3D(this, { fov: CAM.fov, near: 0.5, far: 260, background: SKY0, fog: { color: SKY0, near: 48, far: 120 } });
     const sun = this.world.addLights({ extent: 26, dir: [-0.5, 1, 0.5], intensity: 2.2, ambient: 1.6, sky: 0xeaf6ff, ground: 0x6a7a4a });
@@ -253,7 +242,7 @@ export class PlayScene extends ArcadeScene {
     } else {
       this.time.delayedCall(500, () => {
         if (!this.scene.isActive()) return;
-        banner(this, t('welcomeBack', { n: this.sim.s.day }), SCR.BANNER.gold, 220, 1800);
+        banner(this, t('welcomeBack'), SCR.BANNER.gold, 220, 1800);
         if (caught && (caught.made || caught.ripe || caught.eggs)) this.time.delayedCall(900, () => this.scene.isActive() && this.awayCard(caught));
       });
     }
@@ -296,20 +285,19 @@ export class PlayScene extends ArcadeScene {
     this.seedChip.setSize(200, 44).setInteractive({ useHandCursor: true }).on('pointerdown', () => {
       if (this.mode === 'play' && !this.panel) this.openSeeds();
     });
-    // the round buttons under the pause: the shop, the tasks, the map, end the day
+    // the round buttons under the pause: the map, the shop, the tasks, the camera
     const by = HUD_ROW2_Y + 26, r = 38;
     const btn = (x: number, icon: TouchIcon, act: () => void) => {
       const face = new TouchFace(this, x, by, { icon, radius: r, depth: 9000 });
       this.faces.push({ face, act });
       return face;
     };
-    btn(width - 52, 'home', () => this.askEndDay());
-    btn(width - 52 - 92, 'map', () => this.toggleMap());
-    btn(width - 52 - 184, 'shop', () => this.openShop());
-    this.taskFace = btn(width - 52 - 276, 'tasks', () => this.openTasks());
-    btn(width - 52 - 368, 'camera', () => this.turnCamera(TURN_BUTTON, true));
+    btn(width - 52, 'map', () => this.toggleMap());
+    btn(width - 52 - 92, 'shop', () => this.openShop());
+    this.taskFace = btn(width - 52 - 184, 'tasks', () => this.openTasks());
+    btn(width - 52 - 276, 'camera', () => this.turnCamera(TURN_BUTTON, true));
     // a red badge on the tasks with the goals ready to claim
-    const bx = width - 52 - 276 + r * 0.72, bY = by - r * 0.72;
+    const bx = width - 52 - 184 + r * 0.72, bY = by - r * 0.72;
     this.taskBadge = this.add.container(bx, bY).setDepth(9002).setVisible(false);
     const dot = this.add.graphics();
     dot.fillStyle(0xe5483a, 1).fillCircle(0, 0, 15).lineStyle(3, 0xffffff, 1).strokeCircle(0, 0, 15);
@@ -383,7 +371,6 @@ export class PlayScene extends ArcadeScene {
       this.touchUi.push(this.dogFace.root);
     }
     this.input.on('pointerdown', (p: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
-      if (this.mode === 'ending') return;
       if (!this.panel) for (const f of this.faces) if (f.face.root.visible && f.face.contains(p.x, p.y)) { f.face.setHeld(true); return; }
       if (this.camFree()) {
         // the middle mouse button turns the camera; two fingers that land together off the
@@ -442,7 +429,7 @@ export class PlayScene extends ArcadeScene {
     this.keyE = kb.addKey(Phaser.Input.Keyboard.KeyCodes.E, true, false);
     kb.on('keydown', (e: KeyboardEvent) => {
       this.keyboardUsed = true;
-      if (this.mode === 'ending' || this.isOver) return;
+      if (this.isOver) return;
       const k = e.key.toLowerCase();
       if (this.panel) { this.panel.key(k); return; }
       if (isModalOpen(this)) return;
@@ -456,7 +443,6 @@ export class PlayScene extends ArcadeScene {
       else if (k === 'b' || k === 'k' || k === 'tab') { e.preventDefault?.(); this.openShop(); }
       else if (k === 'm') this.toggleMap();
       else if (k === 'p') this.editPaths(true);
-      else if (k === 'h') this.askEndDay();
       else if (k >= '1' && k <= '7') {
         const crop = CROP_IDS[+k - 1];
         if (this.sim.setSeed(crop)) { this.sfx('move', { volume: 0.5 }); this.bumpChip(this.seedChip); }
@@ -581,19 +567,17 @@ export class PlayScene extends ArcadeScene {
     this.inputLock = Math.max(0, this.inputLock - dt);
     const sim = this.sim;
     let target: Target | null = null;
-    if (this.mode !== 'ending') {
-      if (this.keyHintT > 0) this.keyHintT -= dt;
-      const inp = this.autopilot && !this.panel && this.mode === 'play' ? this.autopilot.update(dt) : this.readInput();
-      sim.update(dt, inp);
-      if (this.mode === 'paths') this.updatePaths(dt);
-      this.handleEvents(sim.events);
-      sim.events.length = 0;
-      if (this.mode === 'play' && !this.panel) target = sim.player.busy > 0 ? null : sim.target();
-      this.saveT -= dt;
-      if (this.saveT <= 0) this.save();
-      this.hintCheckT -= dt;
-      if (this.hintCheckT <= 0) { this.hintCheckT = 1; this.checkHints(); }
-    } else this.readInput();
+    if (this.keyHintT > 0) this.keyHintT -= dt;
+    const inp = this.autopilot && !this.panel && this.mode === 'play' ? this.autopilot.update(dt) : this.readInput();
+    sim.update(dt, inp);
+    if (this.mode === 'paths') this.updatePaths(dt);
+    this.handleEvents(sim.events);
+    sim.events.length = 0;
+    if (this.mode === 'play' && !this.panel) target = sim.player.busy > 0 ? null : sim.target();
+    this.saveT -= dt;
+    if (this.saveT <= 0) this.save();
+    this.hintCheckT -= dt;
+    if (this.hintCheckT <= 0) { this.hintCheckT = 1; this.checkHints(); }
     this.panel?.update(dt);
     // the stick and the buttons: in play and in the paths' editor (without the dog's button there)
     const showTouch = (this.mode === 'play' || this.mode === 'paths') && !this.panel;
@@ -618,6 +602,9 @@ export class PlayScene extends ArcadeScene {
     this.animateFarm(dt);
     this.drawWorldUi(dt, target);
     this.updateHud(dt);
+    // the farm's value to the platform (after GHA_SESSION_START, so not from createGame): it keeps the
+    // last one and records it when the player leaves, as there is no end of a round
+    if (this.reported !== sim.value) { this.reported = sim.value; sdk.progress(sim.value); }
     this.stepHint(dt);
     this.denyT = Math.max(0, this.denyT - dt);
   }
@@ -637,8 +624,7 @@ export class PlayScene extends ArcadeScene {
     const op = f.stallTop[0].material as THREE.MeshLambertMaterial;
     const o = op.opacity + ((near ? 0.28 : 1) - op.opacity) * Math.min(1, dt * 8);
     for (const m of f.stallTop) { const mt = m.material as THREE.MeshLambertMaterial; mt.opacity = o; mt.depthWrite = o > 0.98; }
-    const want = this.mode === 'ending' ? 0.96 : DAY_T;
-    this.lightT += (want - this.lightT) * Math.min(1, dt * (this.mode === 'ending' ? 1.6 : 4));
+    this.lightT += (DAY_T - this.lightT) * Math.min(1, dt * 4);
     setDayLight(this.world.scene, this.light, this.lightT, this.shadowFocus());
   }
 
@@ -754,7 +740,7 @@ export class PlayScene extends ArcadeScene {
   }
 
   openShop(tab = 0): void {
-    if (this.mode === 'ending' || this.isOver) return;
+    if (this.isOver) return;
     if (this.mode === 'map') this.toggleMap(false);
     if (this.mode === 'paths') this.editPaths(false);
     this.openPanel(shopPanel(this.host(), tab));
@@ -769,42 +755,10 @@ export class PlayScene extends ArcadeScene {
 
   /** The task board: the goals and the orders. It opens on the orders while no goal is ready but one fits. */
   openTasks(tab = 0): void {
-    if (this.mode === 'ending' || this.isOver) return;
+    if (this.isOver) return;
     if (this.mode === 'map') this.toggleMap(false);
     if (this.mode === 'paths') this.editPaths(false);
     this.openPanel(taskPanel(this.host(), tab));
-  }
-
-  /** The day's summary; END THE DAY there ends the session. */
-  askEndDay(): void {
-    if (this.mode === 'ending' || this.isOver) return;
-    if (this.mode === 'map') this.toggleMap(false);
-    if (this.mode === 'paths') this.editPaths(false);
-    const s = this.sim.session;
-    this.save();
-    this.openPanel(summaryPanel(this, {
-      day: this.sim.s.day, earned: s.earned, orders: s.orders, levels: s.levels, value: this.sim.value, keys: () => this.keyboardUsed,
-      keep: () => this.panelClosed(), end: () => { this.panelClosed(); this.endDay(); },
-    }));
-    this.sfx('bell', { volume: 0.5 });
-  }
-
-  /** The day ends: the evening falls, the farm is saved, the result screen shows the farm's value. */
-  private endDay(): void {
-    if (this.mode === 'ending' || this.isOver) return;
-    this.mode = 'ending';
-    this.prompt.hide();
-    this.hideHint();
-    this.keyHint?.close();
-    lastSessionEarned = this.sim.session.earned;
-    this.sim.s.day++;
-    this.save();
-    this.view.farmer.act('emote-yes', 1);
-    this.sfx('fanfare', { volume: 0.6, exact: true });
-    this.setScore(this.sim.value);
-    // the result screen's button starts the next day on the same farm
-    registerStrings({ tr: { retry: 'YENİ GÜN' }, en: { retry: 'NEW DAY' } });
-    this.endGame({ banked: true, title: t('dayEnded'), delay: 1600 });
   }
 
   private askNewFarm(): void {
@@ -835,7 +789,7 @@ export class PlayScene extends ArcadeScene {
   // ------------------------------------------------------------------ the map view
 
   toggleMap(on = this.mode !== 'map'): void {
-    if (this.mode === 'ending' || this.isOver) return;
+    if (this.isOver) return;
     if (this.panel && on) return;
     if (this.mode === 'paths') this.editPaths(false);
     for (const o of this.mapUi) o.destroy();
@@ -919,7 +873,7 @@ export class PlayScene extends ArcadeScene {
    * the bottom; the shop, the map and the day's end wait until it closes.
    */
   editPaths(on = this.mode !== 'paths'): void {
-    if (this.mode === 'ending' || this.isOver) return;
+    if (this.isOver) return;
     if (on && (this.panel || this.mode === 'paths')) return;
     if (!on && this.mode !== 'paths') return;
     for (const o of this.pathUi) o.destroy();
@@ -991,7 +945,6 @@ export class PlayScene extends ArcadeScene {
     else if (k === '2') this.setPathTool('dig');
     else if (k === 'm') this.toggleMap(true);
     else if (k === 'b' || k === 'k') this.openShop();
-    else if (k === 'h') this.askEndDay();
   }
 
   /** The brush follows the farmer; USE held lays or digs the cells under it. */
@@ -1042,7 +995,6 @@ export class PlayScene extends ArcadeScene {
     if (s.level >= 3 && !s.buildings.some(Boolean)) this.showHint('h_build');
     if (PENS.some((p, i) => sim.owns(p.parcel) && sim.penCount(i) && s.penFood[i] <= 0)) this.showHint('h_feed');
     if (sim.storeRoom <= 0) this.showHint('h_barn');
-    if (s.played > 600 && this.time3 > 300) this.showHint('h_endDay');
     if (s.animals.some((a) => a.kind === 'chicken' && a.ready)) this.showHint('h_eggs');
   }
 
@@ -1440,13 +1392,12 @@ export class PlayScene extends ArcadeScene {
   /** Puts the farmer somewhere (screenshots). */
   goTo(x: number, z: number): void { this.sim.player.x = x; this.sim.player.z = z; this.sim.dog.x = x - 1.2; this.sim.dog.z = z + 1.2; this.settle(); }
 
-  /** Opens a panel by name (screenshots): 'shop', 'market', 'building', 'land', 'summary'. */
+  /** Opens a panel by name (screenshots): 'shop', 'market', 'building', 'land'. */
   openTest(what: string, arg = 0): void {
     if (what === 'shop') this.openShop(arg);
     else if (what === 'market') this.openPanel(marketPanel(this.host(), arg));
     else if (what === 'building') { const i = this.sim.s.buildings.findIndex(Boolean); if (i >= 0) this.openPanel(buildingPanel(this.host(), i)); }
     else if (what === 'land') this.openPanel(landPanel(this.host(), arg));
-    else if (what === 'summary') this.askEndDay();
     else if (what === 'map') this.toggleMap(true);
     else if (what === 'paths') this.editPaths(true);
     else if (what === 'seeds') this.openSeeds();

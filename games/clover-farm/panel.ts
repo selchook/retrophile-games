@@ -3,8 +3,8 @@
 // touch and mouse, and the arrow keys (the pad's stick and d-pad) move a sunflower focus ring to
 // the nearest piece in that direction, Enter / Space presses it, Q / E change the tab and Esc
 // closes the panel (it counts as a modal: Esc does not pause meanwhile). The farm keeps working
-// behind it. The panels themselves (shop, building, market, seeds, tasks, land, the day's summary
-// and the confirmations) are built by the functions below from the simulation's state, and rebuilt
+// behind it. The panels themselves (shop, building, market, seeds, tasks, land and the
+// confirmations) are built by the functions below from the simulation's state, and rebuilt
 // when that state changes.
 import Phaser from 'phaser';
 import {
@@ -19,7 +19,7 @@ import type { Sim, Why, Order } from './sim';
 import { goalSubject, type Goal } from './goals';
 import { itemThumb, animalThumb, buildingThumb, decorThumb, DUCK_THUMB, upgradeThumb, LAND_THUMB, PATH_THUMB, ICON } from './thumbs';
 import * as SCR from './screens';
-import { PANEL, TILE, SUMMARY, CONFIRM, BARN, MEADOW, WOOD, SUN } from './theme';
+import { PANEL, TILE, CONFIRM, BARN, MEADOW, WOOD, SUN } from './theme';
 import { UI_DEPTH } from './ui';
 
 export const PANEL_DEPTH = 9650;
@@ -43,7 +43,7 @@ export interface PanelOptions {
   /** Called every frame (live bars). */
   tick?: (p: Panel, dt: number) => void;
   onClose?: () => void;
-  /** No close button (the summary and confirmations have their own). */
+  /** No close button (the confirmations have their own). */
   noClose?: boolean;
   /** What Esc does on a panel without a close button. */
   onEscape?: () => void;
@@ -833,32 +833,6 @@ export function landPanel(h: PanelHost, i: number): Panel {
       p.focus = p.focus || 2;
     },
   }, () => h.keys());
-}
-
-/** The day's summary on the ledger: keep farming, or end the day (the result screen). */
-export function summaryPanel(scene: Phaser.Scene, o: { day: number; earned: number; orders: number; levels: number; value: number; keys: () => boolean; keep: () => void; end: () => void }): Panel {
-  return new Panel(scene, {
-    w: SUMMARY.w, h: SUMMARY.h, card: true, noClose: true, title: t('dayDone', { n: o.day }), onEscape: o.keep,
-    draw: (p) => {
-      const V = SCR.VALUE_COLORS;
-      const rows: [string, string, string][] = [
-        ['s_earned', '+' + o.earned, V.gold], ['s_orders', String(o.orders), V.plain], ['s_level', '+' + o.levels, o.levels ? V.good : V.plain],
-      ];
-      rows.forEach(([k, v, c], i) => {
-        const y = p.top + 140 + i * 54;
-        p.text(-300, y, t(k), SCR.SUM_ROW, 380, 0);
-        p.add(new GlyphText(p.scene, 300, y, v, SCR.sumValue(c), 1));
-      });
-      const vy = p.top + 330;
-      p.add(p.scene.add.image(-140, vy, ICON.value).setDisplaySize(64, 64));
-      p.text(-96, vy - 22, t('s_value'), SCR.SUM_ROW, 400, 0);
-      p.add(new GlyphText(p.scene, -96, vy + 16, String(o.value), { ...SCR.sumValue(V.gold), size: 40 }, 0));
-      const y = p.top + SUMMARY.h - 70;
-      p.button(-180, y, 300, 76, MEADOW, t('keepFarming'), () => { p.close(); o.keep(); }, { size: 24 });
-      p.button(170, y, 300, 76, BARN, t('endDay'), () => { p.close(); o.end(); }, { size: 26 });
-      p.focus = 1;
-    },
-  }, o.keys);
 }
 
 /** A yes / no question on the ledger (a new farm). */

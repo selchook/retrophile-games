@@ -5,11 +5,11 @@ engine: phaser-3d
 orientation: landscape
 structure: sandbox
 modes: [solo]
-win: none (an endless farm); ending the day banks the Farm Value.
-ends_when: The player ends the day (house button, H or the pad's LT, then END THE DAY on the day's summary); the farm is saved and carries on next round.
+win: none (an endless farm); the platform records the last Farm Value when the player leaves.
+ends_when: Never in the game; the player leaves (quit, a new visit, closing the page) and the platform records the last Farm Value sent (scoring.submit progress); the farm is saved and carries on next visit.
 won_flag: never
 levels: endless (player level from XP; unlocks run to level 14, twelve parcels of land)
-session: 5–20 min (the player chooses when to end the day; first goals such as the feed mill take about 5 min)
+session: 5–20 min (the player chooses when to leave; first goals such as the feed mill take about 5 min)
 score: Farm Value, every coin the farm has ever earned plus every coin put into land, animals, buildings, decor and upgrades; it never goes down.
 issues: 1
 ---
@@ -23,38 +23,39 @@ fill the market's orders and grow a small field into a farm of thirteen fields o
 
 ## Goal
 
-There is no win and no loss. Each round the player works the farm and ends the day when they like; the
-farm's value then becomes the round's score. Over many rounds the same saved farm grows: more land,
-animals, buildings and decor, and a higher Farm Value on the leaderboard.
+There is no win, no loss and no end of a round. The player works the farm as long as they like; the
+farm's value is the score, sent to the platform whenever it changes, and the platform records the last
+one when the player leaves. Over many visits the same saved farm grows: more land, animals, buildings
+and decor, and a higher Farm Value on the leaderboard.
 
 ## Core loop
 
 plant and collect → turn goods into products in the buildings → deliver orders at the market stall and
 claim the goals on the task board → spend the coins on animals, buildings, decor, upgrades and land →
-level up and unlock more → end the day.
+level up and unlock more → buy more land.
 
 ## Controls
 
 - **Keyboard:** WASD / arrows walk; Space or E uses (held beside an animal to milk, shear or collect);
   Q or X opens the seed window, 1–7 pick a seed at once; F or J sends the dog; B, K or Tab opens the
-  shop; T the task board; M the map; P the paths' editor; H ends the day; Esc pauses
-  (`PlayScene.ts:443-466`). C and V turn the camera 45°,
+  shop; T the task board; M the map; P the paths' editor; Esc pauses
+  (`PlayScene.ts:430-451`). C and V turn the camera 45°,
   a drag with the middle mouse button turns it freely, and the mouse wheel or + / − draw it in and out
   (`PlayScene.ts:385-430`, `508-520`). In the paths' editor Space or E
   held lays or digs, Q, X or Tab changes the tool, 1 and 2 pick one, and P, Enter or F closes it
-  (`PlayScene.ts:985-995`). In a panel the arrows move a focus ring, Enter /
+  (`PlayScene.ts:940-946`). In a panel the arrows move a focus ring, Enter /
   Space press, Q / E / Tab change the tab and Esc closes (`panel.ts`).
 - **Touch:** the left half is a stick; the hand button (A) uses, the arrows button (B) opens the seed
-  window, the dog button sends the dog (`PlayScene.ts:375-382`); the round house, map, shop, tasks and
+  window, the dog button sends the dog (`PlayScene.ts:375-382`); the round map, shop, tasks and
   camera buttons under the pause button (the camera turns 90° a tap; a red badge on the tasks counts the
   goals ready to claim) and a tap on the seed chip, which also opens the seed window
-  (`PlayScene.ts:295-320`). Two
+  (`PlayScene.ts:284-310`). Two
   fingers that land together off the buttons pinch the camera nearer or further (`PlayScene.ts:385-430`). On the map, a tap on land for sale opens it.
   In the paths' editor the hand button held lays or digs, the arrows button changes the tool, and the
   LAY, DIG UP and DONE buttons sit at the bottom.
 - **Gamepad:** the house mapping (A uses, B opens the seed window, X sends the dog, Y opens the shop,
-  Back the map, LB the seed window, RB uses) plus LT ends the day and RT opens the task board (`main.ts`,
-  `gamepad: { lt: 'KeyH', rt: 'KeyT' }`). In the paths'
+  Back the map, LB the seed window, RB uses) plus RT opens the task board (`main.ts`,
+  `gamepad: { rt: 'KeyT' }`). In the paths'
   editor A held lays or digs, B changes the tool and X closes it.
 
 ## Rules and mechanics
@@ -120,20 +121,21 @@ All rules live in the simulation (`sim.ts`), the numbers in `defs.ts`.
   The dog runs off without a sound.
 - **Upgrades** (`UPGRADES`): plots, barn, hen house and boots (walking speed).
 - **Saving and offline time** (`save.ts`): the farm is saved every 20 s, on pause, when the page hides
-  and when the day ends. On return the farm catches up for the time away, at most 2 hours (`OFFLINE_CAP`,
+  and when the scene shuts down (`PlayScene.ts:266`). On return the farm catches up for the time away, at most 2 hours (`OFFLINE_CAP`,
   `save.ts:120`, `sim.ts:888`).
 
 ## How a round ends
 
-- **Banked (the only ending):** the player ends the day. The house button, H or LT opens the day's summary
-  (`PlayScene.ts:779`); END THE DAY there (`panel.ts:858`) calls `endDay()` (`PlayScene.ts:793`), which
-  saves the farm, raises the day counter and calls `endGame({ banked: true, title: DAY DONE / GÜN BİTTİ })`
-  (`PlayScene.ts:807`). KEEP FARMING or Esc closes the summary and play goes on. The result screen's first button reads NEW DAY / YENİ GÜN (`PlayScene.ts:806`) and starts the next day on the same farm.
+- **None in the game.** The game never calls `endGame`: there is no result screen. Every frame the Farm
+  Value, when it has changed, goes to the platform as GHA_SCORE (`sdk.progress`, `PlayScene.ts:607`), and
+  `game.json` declares `platform.scoring.submit: 'progress'`. ayvago.com keeps the last value of the open
+  run and records it when the player leaves the game page, closes the tab, replays or starts a new
+  run (the platform's ADR 0036); a run with no value sent is dropped.
 - **Loss:** none. Nothing on the farm fails: orders expire without a penalty and wheat seed is free, so the
   farm can always earn again.
-- **Other:** quitting from the pause menu leaves without a result; the farm is still saved on shutdown
-  (`PlayScene.ts:264`). The result screen may offer one rewarded ad (`ads.double`) that adds the coins
-  the day earned again to the saved farm, to spend; the score is not changed (`PlayScene.ts:59`).
+- **Other:** quitting from the pause menu or RETRY there leaves the round; the farm is saved on shutdown
+  (`PlayScene.ts:266`) and the platform records the last value sent. There are no rewarded ads (no result
+  screen to offer them).
 
 ## Progression and difficulty
 
@@ -147,7 +149,8 @@ farm; the menu's New farm button (with a confirmation) starts again.
 
 The score is the Farm Value (`sim.ts:213`): every coin ever earned (orders, goals, stall sales, shooed visitors)
 plus every coin spent on assets (land, animals, buildings, decor, upgrades). Spending moves coins from one
-part to the other, so the value never drops. Higher is better; it is sent with GHA_END when the day ends.
+part to the other, so the value never drops. Higher is better; it is sent as GHA_SCORE whenever it changes, and the platform records the last one
+when the player leaves (`scoring.submit: 'progress'`).
 
 ## Modes
 
@@ -161,7 +164,7 @@ Solo only; one endless farm.
 ## Session length
 
 The player chooses. A first session (wheat, eggs and milk to the feed mill and the first parcel) takes
-5–10 minutes; later days, with queues to fill and land to buy, 10–20 minutes.
+5–10 minutes; later visits, with queues to fill and land to buy, 10–20 minutes.
 
 ## Presentation
 

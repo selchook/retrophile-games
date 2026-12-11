@@ -10,7 +10,7 @@
 // landscape on every device (owner's choice): one 1280×720 layout.
 import Phaser from 'phaser';
 import {
-  ArcadeScene, t, hudChip, KitButton, HudChip, HUD_MARGIN, HUD_ROW_Y, HUD_ROW2_Y, HUD_GAP, shake, storage, burst, txt,
+  ArcadeScene, t, hudChip, iconButton, KitButton, HudChip, HUD_MARGIN, HUD_ROW_Y, HUD_ROW2_Y, HUD_GAP, shake, storage, burst, txt,
   showKeyHelp, Controls, TouchFace, touchIconTexture, labelAt, fitWidth, isModalOpen, registerStrings, sdk,
   type KeyHelpHint, type TouchIcon,
 } from '@core';
@@ -83,6 +83,7 @@ export class PlayScene extends ArcadeScene {
   private xpChip!: HudChip;
   private xpBar!: Phaser.GameObjects.Graphics;
   private seedChip!: HudChip;
+  private camButton!: Phaser.GameObjects.Container;
   private hudAt = { coins: -1, xp: -1, seedW: -1 };
   private shownCoins = 0;
   private shownValue = -1;
@@ -285,7 +286,12 @@ export class PlayScene extends ArcadeScene {
     this.seedChip.setSize(200, 44).setInteractive({ useHandCursor: true }).on('pointerdown', () => {
       if (this.mode === 'play' && !this.panel) this.openSeeds();
     });
-    // the round buttons under the pause: the map, the shop, the tasks, the camera
+    // the camera beside the pause, a round piece of the same HUD glass (the barn's chip moves left for it)
+    this.camButton = iconButton(this, width - 52 - 92, 52, touchIconTexture(this, 'camera', 64), () => {
+      if (!this.panel) this.turnCamera(TURN_BUTTON, true);
+    }, 72).setScrollFactor(0).setDepth(9600);
+    h.reserveRight(92);
+    // the round buttons under the pause: the map, the shop, the tasks
     const by = HUD_ROW2_Y + 26, r = 38;
     const btn = (x: number, icon: TouchIcon, act: () => void) => {
       const face = new TouchFace(this, x, by, { icon, radius: r, depth: 9000 });
@@ -295,7 +301,6 @@ export class PlayScene extends ArcadeScene {
     btn(width - 52, 'map', () => this.toggleMap());
     btn(width - 52 - 92, 'shop', () => this.openShop());
     this.taskFace = btn(width - 52 - 184, 'tasks', () => this.openTasks());
-    btn(width - 52 - 276, 'camera', () => this.turnCamera(TURN_BUTTON, true));
     // a red badge on the tasks with the goals ready to claim
     const bx = width - 52 - 184 + r * 0.72, bY = by - r * 0.72;
     this.taskBadge = this.add.container(bx, bY).setDepth(9002).setVisible(false);
@@ -353,6 +358,7 @@ export class PlayScene extends ArcadeScene {
     this.orders.sync(sim.s.orders, dt, (it) => sim.has(it));
     this.dogFace?.setAvailable(sim.dogReady());
     for (const f of this.faces) f.face.root.setVisible(this.mode === 'play' || this.mode === 'map');
+    this.camButton.setVisible(this.mode === 'play' || this.mode === 'map');
   }
 
   // ------------------------------------------------------------------ input

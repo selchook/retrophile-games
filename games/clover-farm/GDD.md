@@ -46,10 +46,10 @@ level up and unlock more → buy more land.
   (`PlayScene.ts:940-946`). In a panel the arrows move a focus ring, Enter /
   Space press, Q / E / Tab change the tab and Esc closes (`panel.ts`).
 - **Touch:** the left half is a stick; the hand button (A) uses, the arrows button (B) opens the seed
-  window, the dog button sends the dog (`PlayScene.ts:375-382`); the round map, shop, tasks and
-  camera buttons under the pause button (the camera turns 90° a tap; a red badge on the tasks counts the
-  goals ready to claim) and a tap on the seed chip, which also opens the seed window
-  (`PlayScene.ts:284-310`). Two
+  window, the dog button sends the dog (`PlayScene.ts:375-382`); the camera button beside the pause button, a
+  round piece of the same HUD glass (it turns the camera 90° a tap), and the round map, shop and tasks
+  buttons under them (a red badge on the tasks counts the goals ready to claim) and a tap on the seed chip, which also opens the seed window
+  (`PlayScene.ts:284-312`). Two
   fingers that land together off the buttons pinch the camera nearer or further (`PlayScene.ts:385-430`). On the map, a tap on land for sale opens it.
   In the paths' editor the hand button held lays or digs, the arrows button changes the tool, and the
   LAY, DIG UP and DONE buttons sit at the bottom.

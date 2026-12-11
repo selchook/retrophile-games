@@ -73,7 +73,7 @@ const cardsNow = () => CARDS[isLandscape() ? 'landscape' : 'portrait'];
 export const panelCards = (): Array<{ w: number; h: number }> => [cardsNow().results, cardsNow().garage, cardsNow().standings];
 
 const UP_W = 262, UP_H = 250;
-const SUP = { landscape: { w: 366, h: 84 }, portrait: { w: 610, h: 80 } };
+const SUP = { landscape: { w: 460, h: 84 }, portrait: { w: 610, h: 84 } };
 const supNow = () => SUP[isLandscape() ? 'landscape' : 'portrait'];
 const BUY_W = 190, BUY_H = 62, SBUY_W = 150, SBUY_H = 58, CONT_W = 340, CONT_H = 84;
 const MONEY = '$0123456789,';
@@ -108,7 +108,7 @@ const S = {
 
 const INFO_W = 228;
 const UP_INFO: Record<Upgrade, string> = { engine: 'engineInfo', tyres: 'tyresInfo', turbo: 'turboInfo', body: 'bodyInfo' };
-const SUP_NAME: Record<Supply, string> = { tyresNew: 'tyresNew', nitro: 'nitroBuy', hop: 'hopBuy' };
+const SUP_NAME: Record<Supply, string> = { tyresNew: 'tyresNew', nitro: 'nitroBuy' };
 
 /** Paints every face, card line and price the three screens show (the theme's prebake). */
 export function prebakePanels(scene: Phaser.Scene): void {
@@ -264,8 +264,6 @@ export interface GarageState {
   levels: Record<Upgrade, number>;
   nitro: number;
   nitroCap: number;
-  hop: number;
-  hopCap: number;
   wear: number;
   nextTrack: string;
   tune: Tuning;
@@ -307,20 +305,16 @@ function drawIcon(g: Phaser.GameObjects.Graphics, k: Upgrade | Supply, s = 1): v
     g.fillStyle(0xe8554f).fillRoundedRect(u(-16), u(-22), u(32), u(46), u(9));
     g.fillStyle(0x9aa3ad).fillRect(u(-7), u(-30), u(14), u(9));
     g.fillStyle(0xffd23f).fillTriangle(u(4), u(-14), u(-9), u(6), u(0), u(4)).fillTriangle(u(-4), u(16), u(9), u(-4), u(0), u(-2));
-  } else {
-    g.lineStyle(u(5), 0x3fc46a);
-    g.beginPath();
-    for (let i = 0; i <= 5; i++) { const y = u(18 - i * 7); g.moveTo(u(-16), y); g.lineTo(u(16), y - u(4)); }
-    g.strokePath();
-    g.fillStyle(0xe9eef3).fillRoundedRect(u(-20), u(20), u(40), u(8), u(3)).fillRoundedRect(u(-20), u(-28), u(40), u(8), u(3));
   }
 }
 
 type Focus = { kind: 'up'; i: number } | { kind: 'sup'; i: number } | { kind: 'go' };
+const LAST_SUP = SUPPLIES.length - 1;
+const GO = 4 + SUPPLIES.length;
 
 export class GaragePanel extends Panel {
-  /** 0..3 upgrades, 4..6 supplies, 7 GO. */
-  private focus = 7;
+  /** 0..3 upgrades, 4..5 supplies, 6 GO. */
+  private focus = GO;
   private ups: { frame: Phaser.GameObjects.Image; pips: Phaser.GameObjects.Graphics; buy: KitButton; x: number }[] = [];
   private sups: { frame: Phaser.GameObjects.Image; stockA: Phaser.GameObjects.Image | null; stock: GlyphText; stockB: Phaser.GameObjects.Image | null; buy: KitButton; x: number; y: number }[] = [];
   private next!: KitButton;
@@ -360,8 +354,8 @@ export class GaragePanel extends Panel {
     });
     const sp = supNow();
     SUPPLIES.forEach((s, i) => {
-      const x = grid ? cx : cx + (i - 1) * (sp.w + 18);
-      const y = grid ? top + 720 + i * (sp.h + 14) : top + 430;
+      const x = grid ? cx : cx + (i - (SUPPLIES.length - 1) / 2) * (sp.w + 24);
+      const y = grid ? top + 748 + i * (sp.h + 24) : top + 430;
       const frame = scene.add.image(x, y + 4, '__DEFAULT');
       const icon = scene.add.graphics({ x: x - sp.w / 2 + 44, y });
       drawIcon(icon, s, 0.8);
@@ -381,7 +375,7 @@ export class GaragePanel extends Panel {
     const hintY = cy + H / 2 - 112;
     r.add(fitWidth(labelAt(scene, cx, hintY, state.touch ? state.nextTrack : t('garageHint') + '  ·  ' + state.nextTrack, S.hint), W - 60));
     this.next = new KitButton(scene, cx, cy + H / 2 - 56, { w: CONT_W, h: CONT_H, color: RED, label: t('nextRace'), style: S.btn }, () => this.go());
-    this.next.on('pointerover', () => this.setFocus(7));
+    this.next.on('pointerover', () => this.setFocus(GO));
     r.add(this.next);
     this.refresh();
   }
@@ -413,7 +407,7 @@ export class GaragePanel extends Panel {
   }
 
   private where(f: number): Focus {
-    return f < 4 ? { kind: 'up', i: f } : f < 7 ? { kind: 'sup', i: f - 4 } : { kind: 'go' };
+    return f < 4 ? { kind: 'up', i: f } : f < GO ? { kind: 'sup', i: f - 4 } : { kind: 'go' };
   }
 
   private key(code: string): void {
@@ -424,19 +418,19 @@ export class GaragePanel extends Panel {
     if (w.kind === 'up') {
       if (left) n = grid ? (w.i % 2 ? w.i - 1 : w.i) : Math.max(0, w.i - 1);
       else if (right) n = grid ? (w.i % 2 ? w.i : w.i + 1) : Math.min(3, w.i + 1);
-      else if (down) n = grid && w.i < 2 ? w.i + 2 : grid ? 4 : 4 + Math.min(2, Math.round(w.i * 2 / 3));
+      else if (down) n = grid && w.i < 2 ? w.i + 2 : grid ? 4 : 4 + (w.i < 2 ? 0 : 1);
       else if (up && grid && w.i >= 2) n = w.i - 2;
     } else if (w.kind === 'sup') {
       if (grid) {
         if (up) n = w.i === 0 ? 2 : 4 + w.i - 1;
-        else if (down) n = w.i === 2 ? 7 : 4 + w.i + 1;
+        else if (down) n = w.i === LAST_SUP ? GO : 4 + w.i + 1;
       } else {
         if (left) n = 4 + Math.max(0, w.i - 1);
-        else if (right) n = 4 + Math.min(2, w.i + 1);
-        else if (up) n = Math.min(3, Math.round(w.i * 1.5));
-        else if (down) n = 7;
+        else if (right) n = 4 + Math.min(LAST_SUP, w.i + 1);
+        else if (up) n = w.i === 0 ? 1 : 2;
+        else if (down) n = GO;
       }
-    } else if (up) n = grid ? 6 : 5;
+    } else if (up) n = grid ? 4 + LAST_SUP : 4;
     if (n !== f) { this.setFocus(n, true); return; }
     if (code === 'Enter' || code === 'Space' || code === 'KeyZ') {
       if (w.kind === 'go') { playSfx(this.scene, 'ui-click'); this.go(); }
@@ -488,13 +482,12 @@ export class GaragePanel extends Panel {
       const p = supplyPrice(k, s.tune);
       let full = false;
       if (k === 'tyresNew') { const n = Math.round(s.wear * 100); this.stockLine(c, getLang() === 'tr' ? `%${n}` : `${n}%`); full = s.wear < 0.02; }
-      else if (k === 'nitro') { this.stockLine(c, `${s.nitro}/${s.nitroCap}`); full = s.nitro >= s.nitroCap; }
-      else { this.stockLine(c, `${s.hop}/${s.hopCap}`); full = s.hop >= s.hopCap; }
+      else { this.stockLine(c, `${s.nitro}/${s.nitroCap}`); full = s.nitro >= s.nitroCap; }
       c.buy.setLabel(full ? t('maxed') : money(p));
       c.buy.setEnabled(!full && s.bank >= p);
       c.buy.setSelected(focused);
     });
-    this.next.setSelected(this.focus === 7);
+    this.next.setSelected(this.focus === GO);
   }
 }
 

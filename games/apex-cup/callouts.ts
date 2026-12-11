@@ -1,5 +1,5 @@
 // Apex Cup's words in play: the race card, the shouts (countdown, laps, the finish, wrong way,
-// splashes) and the small pops (cash, nitro, spring), painted as labels in the theme's Racing
+// splashes) and the small pops (cash, nitro, the drift's call), painted as labels in the theme's Racing
 // Sans One with gradient fills and dark ink, the same look as the results and the garage. The
 // fixed ones are painted ahead under the intro (the theme's prebake); a label is cached by its
 // string, so a pop of a new amount paints once.
@@ -30,10 +30,13 @@ export const SHOUT = {
   count: ['#ffd23f', 130], go: ['#7dff9a', 120], wrongWay: ['#ff6b6b', 60], lap: ['#ffffff', 60], finalLap: ['#ff9f43', 64],
   first: ['#ffd23f', 80], podium: ['#ffffff', 76], back: ['#ff7a7a', 76], splash: ['#6cc8ff', 56], landing: ['#ffb02e', 48],
 } as const satisfies Record<string, readonly [string, number]>;
-export const POP = { cash: ['#ffd23f', 28], nitro: ['#ff9f43', 28], hop: ['#7dff9a', 28], noMoney: ['#ff7a7a', 28], info: ['#ffffff', 26] } as const satisfies Record<string, readonly [string, number]>;
+export const POP = { cash: ['#ffd23f', 28], nitro: ['#ff9f43', 28], noMoney: ['#ff7a7a', 28], info: ['#ffffff', 26] } as const satisfies Record<string, readonly [string, number]>;
+/** The drift's call on release, in the colour of the boost's tier (the sparks' colours). */
+const DRIFT_POP = ['#ffffff', '#5fd4ff', '#ff9a2e'];
 
 export const shoutStyle = (k: keyof typeof SHOUT): LabelStyle => calloutStyle(SHOUT[k][0], SHOUT[k][1]);
 export const popStyle = (k: keyof typeof POP): LabelStyle => calloutStyle(POP[k][0], POP[k][1]);
+export const driftStyle = (tier: number): LabelStyle => calloutStyle(DRIFT_POP[tier] ?? DRIFT_POP[1], tier >= 2 ? 34 : 28);
 
 /** The race card's first line. */
 export const raceTitle = (cup: number, race: number): string => t('raceOf', { cup: loc(CUPS[cup].name).toUpperCase(), n: race + 1, m: RACES_PER_CUP });
@@ -54,7 +57,7 @@ export function prebakeCallouts(scene: Phaser.Scene): void {
   labelTexture(scene, t('bigLanding'), shoutStyle('landing'));
   labelTexture(scene, '+' + money(COIN_CASH), popStyle('cash'));
   labelTexture(scene, t('nitroPick'), popStyle('nitro'));
-  labelTexture(scene, t('hopPick'), popStyle('hop'));
+  for (const tier of [1, 2]) labelTexture(scene, t('driftCall'), driftStyle(tier));
   labelTexture(scene, t('back'), popStyle('info'));
   labelTexture(scene, t('noMoney'), popStyle('noMoney'));
   labelTexture(scene, t('hintSteer'), S_HINT_HEAD);

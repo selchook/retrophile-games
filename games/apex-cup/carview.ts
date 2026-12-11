@@ -1,7 +1,8 @@
 // Apex Cup: a race car in 3D. The Racing Kit car (body and four wheels from kit.ts), posed every
 // frame from the simulation: heading, height, a lean into the bends and a nose that dips under
-// braking, the wheels spinning and the front ones steering, a soft blob shadow on the road (the
-// sun's shadow does the rest), and the nitro flame.
+// braking, the nose up a ramp's slope and in the air with the flight, a squash on landing, the
+// wheels spinning and the front ones steering (counter-steered in a drift), a soft blob shadow on
+// the road (the sun's shadow does the rest), and the flame of the nitro or a drift boost.
 import { THREE } from '@core/three';
 import { carParts, rk } from './kit';
 import type { Car } from './sim';
@@ -23,6 +24,9 @@ export class CarView {
   private pitch = 0;
   private spin = 0;
   private lastV = 0;
+  private lastY: number | null = null;
+  /** Landing squash (0..1), springing back. */
+  private squash = 0;
   /** The chassis (body and wheels), leaned and pitched inside the root. */
   private chassis = new THREE.Group();
 
@@ -67,24 +71,35 @@ export class CarView {
     const vf = c.vx * Math.sin(c.h) + c.vz * Math.cos(c.h);
     const acc = dt > 0 ? (vf - this.lastV) / dt : 0;
     this.lastV = vf;
-    // lean out of the bend, nose down when braking, up in the air
+    // lean out of the bend, nose down when braking, along a ramp's slope, with the flight in the air
     const wantRoll = c.onGround ? Math.max(-0.12, Math.min(0.12, c.steerVis * Math.min(1, Math.abs(vf) / 12) * 0.1 + c.slip * 0.015)) : 0;
-    const wantPitch = c.onGround ? Math.max(-0.08, Math.min(0.08, -acc * 0.004)) : Math.max(-0.35, Math.min(0.3, -c.vy * 0.035));
+    // the road's slope under the car (a ramp): from how fast it rises against how fast it goes
+    const rise = dt > 0 && this.lastY !== null ? (c.y - this.lastY) / dt : 0;
+    this.lastY = c.y;
+    const slope = c.onGround && Math.abs(vf) > 1 ? Math.atan(Math.max(-0.6, Math.min(0.6, rise / Math.abs(vf)))) : 0;
+    const air = Math.atan2(c.vy, Math.max(4, Math.abs(vf)));
+    const wantPitch = c.onGround ? Math.max(-0.08, Math.min(0.08, -acc * 0.004)) - slope : Math.max(-0.4, Math.min(0.35, -air * 0.85));
     this.roll += (wantRoll - this.roll) * Math.min(1, dt * 8);
-    this.pitch += (wantPitch - this.pitch) * Math.min(1, dt * 6);
+    this.pitch += (wantPitch - this.pitch) * Math.min(1, dt * (c.onGround ? 12 : 6));
     this.chassis.rotation.set(this.pitch, 0, this.roll);
+    // landing: squashed flat and wide for a moment, then a little bounce
+    this.squash = Math.max(0, this.squash - dt * 4.5);
+    const sq = Math.sin(this.squash * Math.PI) * this.squash;
+    this.chassis.scale.set(1 + sq * 0.12, 1 - sq * 0.22, 1 + sq * 0.06);
     if (c.wobble > 0) this.chassis.rotation.z += Math.sin(t * 30) * 0.06 * c.wobble;
     this.spin += (vf * dt) / 0.12;
     this.wheels.forEach((w) => {
       const piv = w.parent!;
       w.rotation.x = this.spin;
-      if (piv.position.z > 0) piv.rotation.y = c.steerVis * 0.45;
+      // in a drift the front wheels point down the travel direction (counter-steer)
+      if (piv.position.z > 0) piv.rotation.y = c.drift !== 0 ? Math.max(-0.6, Math.min(0.6, c.slipNow)) : c.steerVis * 0.45;
     });
-    const boost = c.nitroT > 0;
-    this.flame.visible = boost;
-    if (boost) {
-      const f = 0.8 + Math.sin(t * 60) * 0.2;
+    const nitro = c.nitroT > 0, dboost = c.boostT > 0;
+    this.flame.visible = nitro || dboost;
+    if (nitro || dboost) {
+      const f = (0.8 + Math.sin(t * 60) * 0.2) * (nitro ? 1 : 0.75);
       this.flame.scale.set(f, f, 0.8 + Math.random() * 0.6);
+      this.flameMat.color.setHex(nitro ? 0x66d9ff : c.boostTier >= 2 ? 0xff9a2e : 0x5fd4ff);
     }
     // ghost blink after being put back on the track
     this.root.visible = c.out <= 0 && (c.ghost <= 0 || Math.floor(c.ghost * 10) % 2 === 0);
@@ -95,6 +110,11 @@ export class CarView {
     this.blobMat.opacity = 0.32 / (1 + hgt * 0.8);
     const k = 1 + hgt * 0.15;
     this.blob.scale.set(k, 1, k);
+  }
+
+  /** A landing of strength k (the vertical speed it came down with). */
+  land(k: number): void {
+    this.squash = Math.max(this.squash, Math.min(1, 0.35 + k * 0.06));
   }
 
   dispose(): void {

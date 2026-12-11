@@ -149,8 +149,6 @@ export class Car {
   throttle = 0;
   /** Over-the-air yaw spin from a bad landing (visual wobble). */
   spin = 0;
-  /** The road's climb rate under the car (a ramp's lip throws it up by this). */
-  climb = 0;
   constructor(public id: number, public spec: CarSpec) {}
   /** Counter-steer time (the sim's own bookkeeping). */
   get counter(): number { return this.counterT; }
@@ -417,7 +415,6 @@ export class Race {
     // height: the road surface (ramps, bridges), or flight
     const ys = w.y;
     if (c.onGround) {
-      const climb = (ys - prevY) / h;
       // the ground falls away faster than the car would drop: it flies (a ramp's lip, a crest)
       if (ys < prevY - 0.05) {
         c.onGround = false;
@@ -428,7 +425,6 @@ export class Race {
         if (c.vy > 1.5) this.ev('jump', c, c.vy);
       } else {
         c.y = ys;
-        c.climb = climb;
       }
     } else {
       c.airT += h;
@@ -444,7 +440,6 @@ export class Race {
         c.y = ys;
         c.vy = 0;
         c.onGround = true;
-        c.climb = 0;
         if (n.water) { this.splash(c); return; }
         if (ys - prevY > 0.6) {
           // came down short of a raised road (the far ramp's face): into the water

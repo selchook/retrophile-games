@@ -182,9 +182,11 @@ export interface Placed {
   bridge?: boolean;
   /** Placed by the builder for the corner run-off (sand, low walls, kerbs). */
   deco?: boolean;
+  /** A long ramp driven downhill (the landing side of a water jump). */
+  down?: boolean;
 }
 
-export type PickupKind = 'coin' | 'nitro' | 'hop';
+export type PickupKind = 'coin' | 'nitro';
 export interface PickupSpot {
   kind: PickupKind;
   x: number;
@@ -259,7 +261,7 @@ interface RawSample { x: number; z: number; y: number; wl: number; wr: number; s
  *   W water gap (between U and D) · X crossing (placed on the first pass, driven through on the second)
  *   K+ / K- shift one lane right / left (skew, 2) · C+ / C- half a lane (S-bend, 2)
  *   F{ ... | ... } a split: two routes rejoined by a merge (the first route is the main path)
- *   $ a row of coins on the next piece · n a nitro can · h a spring (hop) pickup
+ *   $ a row of coins on the next piece · n a nitro can
  */
 export function buildTrack(def: TrackDef): BuiltTrack {
   const placed: Placed[] = [];
@@ -322,8 +324,8 @@ export function buildTrack(def: TrackDef): BuiltTrack {
         forksRaw.push({ fromIdx: forkStart, toIdx: out.length - 1, raw: rawB });
         continue;
       }
-      const m = /^(\$|n|h)$/.exec(tk);
-      if (m) { pending.push(tk === '$' ? 'coin' : tk === 'n' ? 'nitro' : 'hop'); continue; }
+      const m = /^(\$|n)$/.exec(tk);
+      if (m) { pending.push(tk === '$' ? 'coin' : 'nitro'); continue; }
       const before = firstOf();
       const st = step(tk, out, pathNo);
       if (!st) { problems.push(`unknown token ${tk}`); continue; }
@@ -360,7 +362,7 @@ export function buildTrack(def: TrackDef): BuiltTrack {
         t = exitOf(d, 'N', f);
       } else {
         const f = fit(d, 'N', t);
-        place(d.model, f);
+        place(d.model, f, { down: true });
         addLine(out, d, f, 'N', 'S', 'rampDown', 0.5, 0.5);
         occupied.push({ box: d.box, f, tag: 'ramp', level: 0 });
         t = exitOf(d, 'S', f);

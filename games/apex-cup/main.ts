@@ -107,8 +107,8 @@ launch({
   },
   difficulty: true,
   menuOption: steeringOption,
-  // RT / LT are the pedals; Y puts the car back on the track
-  gamepad: { rt: 'ArrowUp', lt: 'ArrowDown', y: 'KeyR' },
+  // RT / LT are the pedals; B or RB held drifts (Shift); Y puts the car back on the track
+  gamepad: { rt: 'ArrowUp', lt: 'ArrowDown', b: 'ShiftLeft', rb: 'ShiftLeft', y: 'KeyR' },
   // red and white kerbs, chequered flags and livery buttons; a race car in a laurel behind the logo (theme.ts)
   menuTheme: APEX_THEME,
   // desktop key help (pause strip, the menu's how-to, the first keys at the start)
@@ -117,7 +117,7 @@ launch({
     { keys: ['W', 'Up'], label: 'kh_gas' },
     { keys: ['S', 'Down'], label: 'kh_brake' },
     { keys: ['Space', 'Z'], label: 'kh_nitro' },
-    { keys: ['X', 'Shift'], label: 'kh_hop' },
+    { keys: ['Shift'], label: 'kh_drift' },
     { keys: ['R'], label: 'kh_recover' },
     { keys: ['Esc'], label: 'kh_pause' },
   ],

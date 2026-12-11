@@ -3,19 +3,20 @@
 // touch and mouse, and the arrow keys (the pad's stick and d-pad) move a sunflower focus ring to
 // the nearest piece in that direction, Enter / Space presses it, Q / E change the tab and Esc
 // closes the panel (it counts as a modal: Esc does not pause meanwhile). The farm keeps working
-// behind it. The panels themselves (shop, building, market, land, the day's summary and the
-// confirmations) are built by the functions below from the simulation's state, and rebuilt when
-// that state changes.
+// behind it. The panels themselves (shop, building, market, seeds, tasks, land, the day's summary
+// and the confirmations) are built by the functions below from the simulation's state, and rebuilt
+// when that state changes.
 import Phaser from 'phaser';
 import {
   t, labelAt, fitWidth, GlyphText, FmtLine, KitButton, skinImage, themeCard, pushModal, burst,
 } from '@core';
 import {
-  ANIMALS, BUILDINGS, DECOR, DUCK, UPGRADES, VALUE, CROPS, ANIMAL_KINDS, BUILDING_KINDS, DECOR_KINDS, UPGRADE_IDS, START, ITEM_IDS,
+  ANIMALS, BUILDINGS, DECOR, DUCK, PATH_PRICE, UPGRADES, VALUE, CROPS, TREES, CROP_IDS, TREE_IDS, ANIMAL_KINDS, BUILDING_KINDS, DECOR_KINDS, UPGRADE_IDS, START, ITEM_IDS,
   bSpeed, bQueue, bUpgradeCost, charmBonus, type ItemId, type BuildingKind, type AnimalKind, type DecorKind, type UpgradeId, type Recipe,
 } from './defs';
 import { PARCELS, PLOTS, TREE_SLOTS, LOTS, DECOR_SLOTS, PENS } from './layout';
 import type { Sim, Why, Order } from './sim';
+import { goalSubject, type Goal } from './goals';
 import { itemThumb, animalThumb, buildingThumb, decorThumb, DUCK_THUMB, upgradeThumb, LAND_THUMB, PATH_THUMB, ICON } from './thumbs';
 import * as SCR from './screens';
 import { PANEL, TILE, SUMMARY, CONFIRM, BARN, MEADOW, WOOD, SUN } from './theme';
@@ -106,7 +107,7 @@ export class Panel {
     if (o.tabs) {
       const n = o.tabs.length, w = SCR.TAB.w, gap = 10, x0 = -((n - 1) * (w + gap)) / 2, y = this.top + 116;
       o.tabs.forEach((s, i) => {
-        const b = new KitButton(this.scene, x0 + i * (w + gap), y, { w, h: SCR.TAB.h, color: WOOD, label: s, style: SCR.TAB_LABEL, on: i === this.tab, sfx: null }, () => this.setTab(i));
+        const b = new KitButton(this.scene, x0 + i * (w + gap), y, { w, h: SCR.TAB.h, color: i === this.tab ? MEADOW : WOOD, label: s, style: SCR.TAB_LABEL, on: i === this.tab, sfx: null }, () => this.setTab(i));
         this.add(b);
         this.focusable(b.x, b.y, w, SCR.TAB.h, () => this.setTab(i));
       });
@@ -285,11 +286,15 @@ export interface PanelHost {
   /** A purchase went through at a point on screen (juice). */
   bought(x: number, y: number): void;
   /** A refusal: why (pops a callout at a point on screen). */
-  refuse(why: Why, x: number, y: number): void;
+  refuse(why: Why | 'goal', x: number, y: number): void;
   openLand(i: number): void;
   openMap(): void;
   /** Closes the shop and lets the farmer lay and dig up paths. */
   editPaths(): void;
+  /** A seed was chosen in the seed window. */
+  seedPicked(): void;
+  /** A goal's reward was claimed at a point on screen (coins fly to the wallet). */
+  goalClaimed(x: number, y: number, coins: number): void;
   newFarm(): void;
   /** A building or decor slot the shop was opened from (it builds there). */
   lot: number | null;
@@ -297,7 +302,7 @@ export interface PanelHost {
   closed(): void;
 }
 
-const why2state = (w: Why): 'can' | 'poor' | 'off' => (w === null ? 'can' : w === 'poor' ? 'poor' : 'off');
+const why2state = (w: Why | 'goal'): 'can' | 'poor' | 'off' => (w === null ? 'can' : w === 'poor' ? 'poor' : 'off');
 
 function tileXY(p: Panel, i: number, cols = TILE.cols, w = TILE.w, h = TILE.h, y0 = p.top + 168): { x: number; y: number } {
   const col = i % cols, row = Math.floor(i / cols);
@@ -402,9 +407,9 @@ export function shopPanel(h: PanelHost, tab = 0): Panel {
           p.add(new GlyphText(p.scene, sx + 166, y - 30 + j * 30, String(v), SCR.COUNT, 1));
         });
         p.button(at(5).x + 10, y + 140, 240, 60, BARN, t('newFarm'), () => { p.close(); h.newFarm(); }, { size: 22 });
-        // the paths: free, laid and dug up on the farm itself
+        // the paths: laid (a coin a cell) and dug up on the farm itself
         const pt = at(6);
-        p.tile(pt.x, pt.y, { thumb: PATH_THUMB, name: t('paths'), note: t('pathsNote'), tag: t('pathFree'), state: 'can', act: () => { p.close(); h.editPaths(); } });
+        p.tile(pt.x, pt.y, { thumb: PATH_THUMB, name: t('paths'), note: t('pathsNote', { n: PATH_PRICE }), price: PATH_PRICE, state: sim.coins >= PATH_PRICE ? 'can' : 'poor', act: () => { p.close(); h.editPaths(); } });
       }
     },
   }, () => h.keys());
@@ -545,30 +550,8 @@ export function marketPanel(h: PanelHost, tab = 0): Panel {
       // the barn's fill, top right by the close button
       const bx = p.left + PANEL.w - 250, by = p.top + 46;
       p.add(s.add.image(bx, by, ICON.barn).setDisplaySize(34, 34), new GlyphText(s, bx + 24, by, `${sim.stored}/${sim.storeCap}`, SCR.WALLET, 0));
-      if (p.tab === 0) {
-        const orders = sim.s.orders;
-        if (!orders.length) p.text(0, 0, t('noOrders'), SCR.BODY, 700);
-        orders.slice(0, 6).forEach((o: Order, i) => {
-          const col = i % 2, row = Math.floor(i / 2);
-          const w = 530, hh = 132, x = (col ? 1 : -1) * (w / 2 + 8), y = p.top + 168 + hh / 2 + row * (hh + 10);
-          p.add(skinImage(s, x, y, 'plate', w, hh, 'up', o.cart ? 0x9a6a1e : SCR.ROW_COLOR));
-          if (o.cart) p.add(s.add.image(x - w / 2 + 28, y - hh / 2 + 22, ICON.star).setDisplaySize(30, 30));
-          goodsRow(p, sim, x - w / 2 + 22, y - 16, o.lines.map((l) => [l.item, l.qty] as [ItemId, number]), 52);
-          // the reward
-          const rx = x + w / 2 - 210;
-          p.add(s.add.image(rx, y - 30, ICON.coin).setDisplaySize(30, 30), new GlyphText(s, rx + 20, y - 30, String(o.reward), SCR.WALLET, 0));
-          p.add(s.add.image(rx + 104, y - 30, ICON.star).setDisplaySize(26, 26), new GlyphText(s, rx + 122, y - 30, String(o.xp), SCR.COUNT, 0));
-          const can = sim.canFill(o);
-          p.button(x + w / 2 - 150, y + 26, 170, 58, can ? MEADOW : 0x6a6a5a, t('deliver'), () => {
-            const at = p.screen(x + w / 2 - 150, y + 26);
-            if (!sim.deliver(o.id)) h.refuse('poor', at.x, at.y);
-          }, { size: 22 });
-          p.button(x + w / 2 - 36, y + 26, 54, 58, BARN, '✕', () => { sim.skip(o.id); h.sfx('whoosh', { volume: 0.4 }); }, { size: 20 });
-          const bar = s.add.graphics({ x: x - w / 2 + 22, y: y + hh / 2 - 16 });
-          p.add(bar);
-          p.live['o' + o.id] = bar;
-        });
-      } else {
+      if (p.tab === 0) orderCards(p, h, true);
+      else {
         const items = ITEM_IDS.filter((it) => sim.has(it) > 0);
         if (!items.length) p.text(0, 0, t('barnEmpty'), SCR.BODY, 700);
         const cols = 8, w = 124, hh = 150;
@@ -588,18 +571,243 @@ export function marketPanel(h: PanelHost, tab = 0): Panel {
         p.text(0, p.top + PANEL.h - 40, t('sellNote', { n: Math.round(50) }), SCR.TILE_NOTE, 900);
       }
     },
-    tick: (p) => {
-      if (p.tab !== 0) return;
-      for (const o of sim.s.orders) {
-        const bar = p.live['o' + o.id];
-        if (!bar) continue;
-        const k = Math.max(0, o.time / o.max);
-        bar.clear();
-        bar.fillStyle(0x000000, 0.35).fillRoundedRect(0, -4, 220, 8, 4);
-        bar.fillStyle(k > 0.5 ? 0x5fd04a : k > 0.25 ? 0xf2b33a : 0xe2a02f, 1).fillRoundedRect(0, -4, Math.max(8, 220 * k), 8, 4);
+    tick: (p) => { if (p.tab === 0) orderBars(p, sim); },
+  }, () => h.keys());
+}
+
+/**
+ * The orders as two columns of cards: the goods with how many the barn has, the reward and the
+ * time left; at the stall (`deliver`) each has DELIVER, elsewhere (the task board) only its skip.
+ */
+function orderCards(p: Panel, h: PanelHost, deliver: boolean): void {
+  const sim = h.sim, s = p.scene, orders = sim.s.orders;
+  if (!orders.length) p.text(0, 0, t('noOrders'), SCR.BODY, 700);
+  orders.slice(0, 6).forEach((o: Order, i) => {
+    const col = i % 2, row = Math.floor(i / 2);
+    const w = 530, hh = 132, x = (col ? 1 : -1) * (w / 2 + 8), y = p.top + 168 + hh / 2 + row * (hh + 10);
+    const can = sim.canFill(o);
+    p.add(skinImage(s, x, y, 'plate', w, hh, 'up', o.cart ? 0x9a6a1e : SCR.ROW_COLOR));
+    if (o.cart) p.add(s.add.image(x - w / 2 + 28, y - hh / 2 + 22, ICON.star).setDisplaySize(30, 30));
+    goodsRow(p, sim, x - w / 2 + 22, y - 16, o.lines.map((l) => [l.item, l.qty] as [ItemId, number]), 52);
+    // the reward
+    const rx = x + w / 2 - 210;
+    p.add(s.add.image(rx, y - 30, ICON.coin).setDisplaySize(30, 30), new GlyphText(s, rx + 20, y - 30, String(o.reward), SCR.WALLET, 0));
+    p.add(s.add.image(rx + 104, y - 30, ICON.star).setDisplaySize(26, 26), new GlyphText(s, rx + 122, y - 30, String(o.xp), SCR.COUNT, 0));
+    if (deliver) {
+      p.button(x + w / 2 - 150, y + 26, 170, 58, can ? MEADOW : 0x6a6a5a, t('deliver'), () => {
+        const at = p.screen(x + w / 2 - 150, y + 26);
+        if (!sim.deliver(o.id)) h.refuse('poor', at.x, at.y);
+      }, { size: 22 });
+    } else if (can) {
+      // ready: the barn holds it all
+      p.add(s.add.image(x + w / 2 - 150, y + 26, ICON.check).setDisplaySize(44, 44));
+    }
+    p.button(x + w / 2 - 36, y + 26, 54, 58, BARN, '✕', () => { sim.skip(o.id); h.sfx('whoosh', { volume: 0.4 }); }, { size: 20 });
+    const bar = s.add.graphics({ x: x - w / 2 + 22, y: y + hh / 2 - 16 });
+    p.add(bar);
+    p.live['o' + o.id] = bar;
+  });
+}
+
+/** The orders' time bars (every frame). */
+function orderBars(p: Panel, sim: Sim): void {
+  for (const o of sim.s.orders) {
+    const bar = p.live['o' + o.id];
+    if (!bar) continue;
+    const k = Math.max(0, o.time / o.max);
+    bar.clear();
+    bar.fillStyle(0x000000, 0.35).fillRoundedRect(0, -4, 220, 8, 4);
+    bar.fillStyle(k > 0.5 ? 0x5fd04a : k > 0.25 ? 0xf2b33a : 0xe2a02f, 1).fillRoundedRect(0, -4, Math.max(8, 220 * k), 8, 4);
+  }
+}
+
+/** A bar of n / of, drawn into a panel at (x, y) left edge, w wide. */
+function progressBar(p: Panel, x: number, y: number, w: number, n: number, of: number, done: boolean): void {
+  const g = p.scene.add.graphics();
+  const k = Math.max(0, Math.min(1, n / of)), hh = 18;
+  g.fillStyle(0x000000, 0.35).fillRoundedRect(x, y - hh / 2, w, hh, hh / 2);
+  if (k > 0) g.fillStyle(done ? 0x7ee05a : 0xf2c23a, 1).fillRoundedRect(x, y - hh / 2, Math.max(hh, w * k), hh, hh / 2);
+  g.lineStyle(2, 0xfff4dc, 0.45).strokeRoundedRect(x, y - hh / 2, w, hh, hh / 2);
+  p.add(g, new GlyphText(p.scene, x + w + 14, y, `${n}/${of}`, SCR.COUNT, 0));
+}
+
+/** The seed window: every crop with its growing time, harvest and seed price, and the saplings. */
+export function seedPanel(h: PanelHost): Panel {
+  const sim = h.sim;
+  const sig = () => `${sim.coins}|${sim.level}|${sim.s.seed}|${sim.s.tree}|${sim.has('fertiliser')}`;
+  return new Panel(h.scene, {
+    w: PANEL.w, h: PANEL.h, title: t('seedTitle'), sig, onClose: () => h.closed(),
+    draw: (p) => {
+      const s = p.scene;
+      wallet(p, sim);
+      if (h.keys()) p.text(p.left + PANEL.w - 250, p.top + 46, t('seedKeys'), SCR.TILE_NOTE, 200);
+      // the crops, in the order they unlock (the number is their key)
+      const w = SCR.SEED_CARD.w, hh = SCR.SEED_CARD.h, gap = 10, n = CROP_IDS.length, x0 = -((n - 1) * (w + gap)) / 2, y = p.top + 100 + hh / 2;
+      CROP_IDS.forEach((c, i) => {
+        const d = CROPS[c], x = x0 + i * (w + gap), lock = d.level > sim.level, on = sim.s.seed === c;
+        const idx = p.focusable(x, y, w, hh, () => pick());
+        p.add(skinImage(s, x, y, 'plate', w, hh, on ? 'on' : 'up', lock ? SCR.TILE_COLOR.off : on ? SCR.SEED_ON : SCR.TILE_COLOR.can));
+        if (on) {
+          const ring = s.add.graphics();
+          ring.lineStyle(4, SUN, 1).strokeRoundedRect(x - w / 2 + 3, y - hh / 2 + 3, w - 6, hh - 6, 16);
+          p.add(ring);
+        }
+        p.add(new GlyphText(s, x - w / 2 + 16, y - hh / 2 + 20, String(i + 1), SCR.COUNT, 0.5).setAlpha(0.75));
+        p.add(s.add.image(x, y - hh / 2 + 76, itemThumb(c)).setDisplaySize(100, 100).setAlpha(lock ? 0.5 : 1));
+        p.add(fitWidth(labelAt(s, x, y - 2, t('i_' + c), SCR.TILE_NAME), w - 14));
+        // growing time and what a harvest brings
+        const ly = y + 34, ly2 = y + 66;
+        p.add(s.add.image(x - 36, ly, ICON.clock).setDisplaySize(24, 24), new GlyphText(s, x - 20, ly, clock(d.grow), SCR.COUNT, 0));
+        p.add(s.add.image(x - 36, ly2, itemThumb(c)).setDisplaySize(28, 28), new GlyphText(s, x - 20, ly2, `×${d.yield}`, SCR.COUNT, 0));
+        p.add(s.add.image(x + 24, ly2, ICON.coin).setDisplaySize(22, 22), new GlyphText(s, x + 38, ly2, String(VALUE[c]), SCR.COUNT, 0));
+        // the plate: locked, chosen, free or the seeds' price
+        const py = y + hh / 2 - 28, pw = w - 20;
+        if (lock) {
+          p.add(skinImage(s, x, py, 'plate', pw, SCR.PRICE.h, 'up', SCR.PRICE_COLOR.locked), s.add.image(x - 40, py - 2, ICON.lock).setDisplaySize(24, 24));
+          p.add(new FmtLine(s, x + 12, py - 2, SCR.PRICE_STYLE).set('lvN', { n: d.level }));
+        } else if (on) {
+          p.add(skinImage(s, x, py, 'plate', pw, SCR.PRICE.h, 'up', SCR.PRICE_COLOR.done));
+          p.add(fitWidth(labelAt(s, x, py - 2, t('seedOn'), SCR.PRICE_STYLE), pw - 12));
+        } else if (d.seed === 0) {
+          p.add(skinImage(s, x, py, 'plate', pw, SCR.PRICE.h, 'up', SCR.PRICE_COLOR.can));
+          p.add(fitWidth(labelAt(s, x, py - 2, t('seedFree'), SCR.PRICE_STYLE), pw - 12));
+        } else {
+          p.add(skinImage(s, x, py, 'plate', pw, SCR.PRICE.h, 'up', sim.coins >= d.seed ? SCR.PRICE_COLOR.can : SCR.PRICE_COLOR.poor));
+          const num = new GlyphText(s, x + 12, py - 2, String(d.seed), SCR.PRICE_STYLE, 0.5);
+          p.add(s.add.image(x + 12 - num.textWidth / 2 - 16, py - 2, ICON.coin).setDisplaySize(24, 24), num);
+        }
+        const pick = () => {
+          const at = p.screen(x, y);
+          if (lock) { h.refuse('level', at.x, at.y); return; }
+          sim.setSeed(c);
+          h.sfx('move', { volume: 0.5 });
+          h.seedPicked();
+          p.close();
+        };
+        const zone = s.add.zone(x, y, w, hh).setInteractive({ useHandCursor: true });
+        zone.on('pointerup', (q: Phaser.Input.Pointer) => { if (q.getDistance() < 30) pick(); });
+        zone.on('pointerover', (q: Phaser.Input.Pointer) => { if (!q.wasTouch) p.hover(idx); });
+        p.add(zone);
+      });
+      // the saplings for the tree spots (from their level)
+      const sy = p.top + 100 + hh + 34;
+      const trees = TREE_IDS.some((k) => TREES[k].level <= sim.level) ? TREE_IDS : [];
+      if (!trees.length) {
+        p.add(s.add.image(-200, sy + 46, itemThumb('apple')).setDisplaySize(60, 60).setAlpha(0.6));
+        p.add(new FmtLine(s, -160, sy + 46, SCR.BODY, 0).set('p_treeLater', { n: Math.min(...TREE_IDS.map((k) => TREES[k].level)) }));
+      } else {
+        p.text(p.left + 60, sy, t('saplings'), SCR.TILE_NAME, 300, 0);
+        const tw = 330, th = 92;
+        trees.forEach((k, i) => {
+          const d = TREES[k], x = p.left + 60 + tw / 2 + i * (tw + 14), y2 = sy + 56, on = sim.s.tree === k, lock = d.level > sim.level;
+          const idx = p.focusable(x, y2, tw, th, () => pickTree());
+          p.add(skinImage(s, x, y2, 'plate', tw, th, on ? 'on' : 'up', lock ? SCR.TILE_COLOR.off : on ? SCR.SEED_ON : SCR.TILE_COLOR.can));
+          if (on) { const ring = s.add.graphics(); ring.lineStyle(4, SUN, 1).strokeRoundedRect(x - tw / 2 + 3, y2 - th / 2 + 3, tw - 6, th - 6, 16); p.add(ring); }
+          p.add(s.add.image(x - tw / 2 + 46, y2, itemThumb(k)).setDisplaySize(64, 64));
+          p.add(fitWidth(labelAt(s, x - tw / 2 + 90, y2 - 18, t('i_' + k), SCR.TILE_NAME, 0), 150));
+          p.add(s.add.image(x - tw / 2 + 100, y2 + 18, ICON.clock).setDisplaySize(22, 22), new GlyphText(s, x - tw / 2 + 116, y2 + 18, clock(d.period), SCR.COUNT, 0));
+          p.add(new GlyphText(s, x - tw / 2 + 186, y2 + 18, `×${d.yield}`, SCR.COUNT, 0));
+          const px = x + tw / 2 - 64;
+          if (lock) {
+            p.add(skinImage(s, px, y2, 'plate', 104, 40, 'up', SCR.PRICE_COLOR.locked), s.add.image(px - 30, y2 - 2, ICON.lock).setDisplaySize(22, 22));
+            p.add(new FmtLine(s, px + 12, y2 - 2, SCR.PRICE_STYLE).set('lvN', { n: d.level }));
+          } else if (on) { p.add(skinImage(s, px, y2, 'plate', 104, 40, 'up', SCR.PRICE_COLOR.done)); p.add(fitWidth(labelAt(s, px, y2 - 2, t('seedOn'), SCR.PRICE_STYLE), 94)); }
+          else {
+            p.add(skinImage(s, px, y2, 'plate', 104, 40, 'up', sim.coins >= d.sapling ? SCR.PRICE_COLOR.can : SCR.PRICE_COLOR.poor));
+            const num = new GlyphText(s, px + 12, y2 - 2, String(d.sapling), SCR.PRICE_STYLE, 0.5);
+            p.add(s.add.image(px + 12 - num.textWidth / 2 - 16, y2 - 2, ICON.coin).setDisplaySize(22, 22), num);
+          }
+          const pickTree = () => {
+            if (lock) { const at = p.screen(x, y2); h.refuse('level', at.x, at.y); return; }
+            sim.setTree(k); h.sfx('move', { volume: 0.5 }); p.close();
+          };
+          const zone = s.add.zone(x, y2, tw, th).setInteractive({ useHandCursor: true });
+          zone.on('pointerup', (q: Phaser.Input.Pointer) => { if (q.getDistance() < 30) pickTree(); });
+          zone.on('pointerover', (q: Phaser.Input.Pointer) => { if (!q.wasTouch) p.hover(idx); });
+          p.add(zone);
+        });
       }
+      // the footer: what fertiliser does, and how much the barn holds
+      const fy = p.top + PANEL.h - 44;
+      const note = p.text(28, fy, t('seedFert'), SCR.TILE_NOTE, 860);
+      const ix = 28 - note.displayWidth / 2 - 60;
+      p.add(s.add.image(ix, fy, itemThumb('fertiliser')).setDisplaySize(44, 44), new GlyphText(s, ix + 18, fy + 14, '×' + sim.has('fertiliser'), SCR.COUNT, 0));
     },
   }, () => h.keys());
+}
+
+export const TASK_TABS = ['tabGoals', 'tabOrders'] as const;
+
+
+/** The task board: the goals (claim their rewards) and the orders waiting at the stall. */
+export function taskPanel(h: PanelHost, tab = 0): Panel {
+  const sim = h.sim;
+  const sig = () => `${sim.s.goals.active.map((g) => g.id + ':' + sim.goalProgress(g)).join()}|${sim.s.orders.map((o) => o.id + (sim.canFill(o) ? '+' : '')).join()}|${sim.coins}`;
+  return new Panel(h.scene, {
+    w: PANEL.w, h: PANEL.h, title: t('tasksTitle'), tabs: TASK_TABS.map((k) => t(k)), tab, sig, onClose: () => h.closed(),
+    draw: (p) => {
+      const s = p.scene;
+      wallet(p, sim);
+      if (p.tab === 1) {
+        orderCards(p, h, false);
+        p.text(0, p.top + PANEL.h - 40, t('ordersAtStall'), SCR.TILE_NOTE, 900);
+        return;
+      }
+      const done = sim.s.goals.claimed;
+      if (done) {
+        const bx = p.left + PANEL.w - 260, by = p.top + 46;
+        p.add(s.add.image(bx, by, ICON.check).setDisplaySize(32, 32));
+        p.add(fitWidth(labelAt(s, bx + 22, by, t('goalsDone', { n: done }), SCR.TILE_NOTE, 0), 150));
+      }
+      const w = SCR.GOAL_ROW.w, hh = SCR.GOAL_ROW.h;
+      sim.s.goals.active.forEach((g: Goal, i) => {
+        const y = p.top + 168 + hh / 2 + i * (hh + 12), x = 0;
+        const n = sim.goalProgress(g), ok = n >= g.n;
+        p.add(skinImage(s, x, y, 'plate', w, hh, 'up', ok ? SCR.SEED_ON : SCR.ROW_COLOR));
+        const { kind, id } = goalSubject(g.key);
+        // the picture: the item, animal, building ... or a symbol
+        const tx = x - w / 2 + 70;
+        p.add(s.add.image(tx, y, goalThumb(kind, id)).setDisplaySize(88, 88));
+        if (ok) p.add(s.add.image(tx + 34, y + 32, ICON.check).setDisplaySize(36, 36));
+        const title = t('g_' + kind) + (id ? ' · ' + t(subjectKey(kind) + id) : '');
+        p.add(fitWidth(labelAt(s, tx + 70, y - 24, title, { ...SCR.TILE_NAME, size: 26 }, 0), 520));
+        progressBar(p, tx + 70, y + 24, 420, n, g.n, ok);
+        // the reward and CLAIM
+        const rx = x + w / 2 - 380;
+        p.add(s.add.image(rx, y, ICON.coin).setDisplaySize(32, 32), new GlyphText(s, rx + 22, y, String(g.coins), SCR.WALLET, 0));
+        p.add(s.add.image(rx + 104, y, ICON.star).setDisplaySize(28, 28), new GlyphText(s, rx + 124, y, String(g.xp), SCR.WALLET, 0));
+        const bx = x + w / 2 - 110;
+        const b = p.button(bx, y, 170, 64, ok ? SCR.CLAIM_COLOR : 0x6a6a5a, t('claim'), () => {
+          const at = p.screen(bx, y);
+          if (sim.claimGoal(g.id)) { h.sfx('coin', { volume: 0.6 }); burst(s, at.x, at.y, [0xffcf3f, 0x9dff7a, 0xffffff], 18, 260); h.goalClaimed(at.x, at.y, g.coins); }
+          else h.refuse('goal', at.x, at.y);
+        }, { size: 24 });
+        if (ok) s.tweens.add({ targets: b, scale: 1.06, duration: 520, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      });
+      p.text(0, p.top + PANEL.h - 40, t('goalsNote'), SCR.TILE_NOTE, 900);
+    },
+    tick: (p) => { if (p.tab === 1) orderBars(p, sim); },
+  }, () => h.keys());
+}
+
+function subjectKey(kind: string): string {
+  return kind === 'animal' ? 'a_' : kind === 'build' ? 'b_' : kind === 'upgrade' ? 'u_' : 'i_';
+}
+
+function goalThumb(kind: string, id: string | null): string {
+  if (id) {
+    if (kind === 'animal') return animalThumb(id as AnimalKind);
+    if (kind === 'build') return buildingThumb(id as BuildingKind);
+    if (kind === 'upgrade') return upgradeThumb(id as UpgradeId);
+    return itemThumb(id as ItemId);
+  }
+  if (kind === 'land') return LAND_THUMB;
+  if (kind === 'decor') return decorThumb('flowerBed');
+  if (kind === 'order') return ICON.heart;
+  if (kind === 'sell') return ICON.coin;
+  if (kind === 'shoo') return ICON.paw;
+  if (kind === 'plant') return itemThumb('wheat');
+  return ICON.star;
 }
 
 /** Buying a parcel: what it holds, its price, BUY. */

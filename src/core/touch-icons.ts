@@ -12,14 +12,14 @@ export type TouchIcon =
   | 'attack' | 'dodge' | 'dash' | 'slide' | 'special' | 'bomb' | 'swap' | 'use'
   | 'ally' | 'left' | 'right' | 'breathe' | 'stroke' | 'manual' | 'stun' | 'drop'
   | 'launch' | 'nudge' | 'kick' | 'undo' | 'hint' | 'giveup' | 'auto' | 'restart'
-  | 'home' | 'shop';
+  | 'home' | 'shop' | 'tasks';
 
 export const TOUCH_ICONS: readonly TouchIcon[] = [
   'gas', 'brake', 'boost', 'lights', 'map', 'collect', 'recover', 'camera', 'jump', 'fire', 'horn',
   'attack', 'dodge', 'dash', 'slide', 'special', 'bomb', 'swap', 'use',
   'ally', 'left', 'right', 'breathe', 'stroke', 'manual', 'stun', 'drop',
   'launch', 'nudge', 'kick', 'undo', 'hint', 'giveup', 'auto', 'restart',
-  'home', 'shop',
+  'home', 'shop', 'tasks',
 ];
 
 /** A touch button's opacity at rest; it is solid (1) while held. */
@@ -32,7 +32,7 @@ export const TOUCH_REST_ALPHA = 0.7;
  * orange-red launches (a plunger), purple nudges, tangerine kicks (a shot at goal); in card and
  * puzzle games violet takes a move back, blue gives a hint, brick red gives up, amber finishes
  * by itself and pink starts the level over; a house in purple goes home (ends the day), an
- * orange stall opens the shop.
+ * orange stall opens the shop and a green clipboard opens the tasks (goals and orders).
  */
 export const TOUCH_COLORS: Record<TouchIcon, number> = {
   gas: 0x2fae5a,
@@ -72,6 +72,7 @@ export const TOUCH_COLORS: Record<TouchIcon, number> = {
   restart: 0xd6457f,
   home: 0x7a5ad0,
   shop: 0xe0782a,
+  tasks: 0x4a9a2a,
 };
 
 export function isTouchIcon(v: unknown): v is TouchIcon {
@@ -466,6 +467,20 @@ const GLYPHS: Record<TouchIcon, Glyph> = {
     rr(g, 10 * u, 62 * u, 80 * u, 12 * u, 3 * u);
     g.beginPath(); g.arc(38 * u, 56 * u, 7 * u, 0, Math.PI * 2); g.fill();
     g.beginPath(); g.arc(56 * u, 55 * u, 8 * u, 0, Math.PI * 2); g.fill();
+  },
+  // tasks, the goals and orders: a clipboard with its clip and three ticked lines
+  tasks: (g, u) => {
+    rr(g, 16 * u, 12 * u, 68 * u, 82 * u, 9 * u);
+    cut(g, () => {
+      rr(g, 34 * u, 6 * u, 32 * u, 16 * u, 5 * u);
+      for (let i = 0; i < 3; i++) {
+        const y = 38 + i * 19;
+        g.lineWidth = 5 * u; g.lineCap = 'round'; g.lineJoin = 'round';
+        g.beginPath(); g.moveTo(26 * u, y * u); g.lineTo(31 * u, (y + 5) * u); g.lineTo(39 * u, (y - 5) * u); g.stroke();
+        rr(g, 46 * u, (y - 3) * u, 28 * u, 6 * u, 3 * u);
+      }
+    });
+    rr(g, 38 * u, 4 * u, 24 * u, 14 * u, 4 * u);
   },
 };
 

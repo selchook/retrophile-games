@@ -19,6 +19,12 @@ export const PRICE_COLOR = { can: MEADOW, poor: 0x9a3a32, locked: 0x6a6a5a, done
 export const BTN = { w: 220, h: 64 };
 export const BTN_WIDE = { w: 320, h: 76 };
 export const TAB = { w: 176, h: 56 };
+/** The seed window's crop cards, and the colour of the chosen one (and of a goal that is done). */
+export const SEED_CARD = { w: 148, h: 262 };
+export const SEED_ON = 0x3f8a2a;
+/** A goal's row on the task board, and CLAIM once it is done (gold, to stand out from the green). */
+export const GOAL_ROW = { w: 1040, h: 124 };
+export const CLAIM_COLOR = 0xe0a21e;
 export const CLOSE = 64;
 
 /** Panel titles and tabs. */
@@ -62,12 +68,18 @@ export function prebakeScreens(scene: Phaser.Scene): void {
   for (const st of ['up', 'on'] as SkinState[]) for (const c of Object.values(TILE_COLOR)) skinTexture(scene, 'plate', TILE.w, TILE.h, st, c);
   for (const c of Object.values(PRICE_COLOR)) skinTexture(scene, 'plate', PRICE.w, PRICE.h, 'up', c);
   btn(TAB.w, TAB.h, WOOD, ['on']);
+  btn(TAB.w, TAB.h, MEADOW, ['on']);
+  // the seed window's cards and the task board's rows and CLAIM
+  for (const st of ['up', 'on'] as SkinState[]) for (const c of [TILE_COLOR.can, TILE_COLOR.off, SEED_ON]) skinTexture(scene, 'plate', SEED_CARD.w, SEED_CARD.h, st, c);
+  for (const c of [ROW_COLOR, SEED_ON]) skinTexture(scene, 'plate', GOAL_ROW.w, GOAL_ROW.h, 'up', c);
+  btn(170, 64, CLAIM_COLOR);
+  btn(170, 64, 0x6a6a5a);
   btn(BTN.w, BTN.h, MEADOW, ['off']);
   btn(BTN.w, BTN.h, BARN, ['off']);
   btn(BTN_WIDE.w, BTN_WIDE.h, MEADOW);
   btn(BTN_WIDE.w, BTN_WIDE.h, BARN);
   btn(CLOSE, CLOSE, BARN);
-  for (const k of ['tabAnimals', 'tabBuildings', 'tabDecor', 'tabLand', 'tabFarm', 'shopTitle', 'marketTitle', 'tabOrders', 'tabSell', 'mapTitle']) labelTexture(scene, t(k), k.startsWith('tab') ? TAB_LABEL : PANEL_TITLE);
+  for (const k of ['tabAnimals', 'tabBuildings', 'tabDecor', 'tabLand', 'tabFarm', 'shopTitle', 'marketTitle', 'tabOrders', 'tabSell', 'mapTitle', 'seedTitle', 'tasksTitle', 'tabGoals']) labelTexture(scene, t(k), k.startsWith('tab') ? TAB_LABEL : PANEL_TITLE);
   for (const it of ITEM_IDS) labelTexture(scene, t('i_' + it), TILE_NAME);
   for (const a of ANIMAL_KINDS) labelTexture(scene, t('a_' + a), TILE_NAME);
   for (const b of BUILDING_KINDS) { labelTexture(scene, t('b_' + b), TILE_NAME); labelTexture(scene, t('b_' + b), PANEL_TITLE); }

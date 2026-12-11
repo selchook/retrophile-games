@@ -26,14 +26,15 @@ launch({
     { keys: ['Q', '1 - 7'], label: 'kh_seed' },
     { keys: ['F'], label: 'kh_dog' },
     { keys: ['B'], label: 'kh_shop' },
+    { keys: ['T'], label: 'kh_tasks' },
     { keys: ['M'], label: 'kh_map' },
     { keys: ['P'], label: 'kh_paths' },
     { keys: ['C V', '+ -'], label: 'kh_camera' },
     { keys: ['H'], label: 'kh_home' },
     { keys: ['Esc'], label: 'kh_pause' },
   ],
-  // the pad: LT ends the day (the rest is the core's map: Y opens the shop as K, Back the map as M)
-  gamepad: { lt: 'KeyH' },
+  // the pad: LT ends the day, RT opens the tasks (the rest is the core's map: Y opens the shop as K, Back the map as M)
+  gamepad: { lt: 'KeyH', rt: 'KeyT' },
   // the result screen may offer the session's coins once more after a rewarded ad (to spend on
   // the farm; the score, the farm's value, does not change)
   ads: { double: { show: () => doubleOffered(), grant: () => grantDouble() } },
@@ -56,7 +57,6 @@ launch({
     loadAudio(l, 'error', J + 'negative-sounds/sfx-sounds-error3');
     loadAudio(l, 'ripe', J + 'simple-bleeps/sfx-sounds-blip2');
     loadAudio(l, 'alert', J + 'simple-bleeps/sfx-sounds-blip6');
-    loadAudio(l, 'bark', J + 'high-pitched-sounds/sfx-sounds-high3');
     loadAudio(l, 'buy', J + 'positive-sounds/sfx-sounds-powerup3');
     loadAudio(l, 'dayStart', J + 'positive-sounds/sfx-sounds-powerup10');
     loadAudio(l, 'fanfare', J + 'fanfares/sfx-sounds-fanfare1');

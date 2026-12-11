@@ -46,6 +46,7 @@ namespace Ayvago
         Restart,
         Home,
         Shop,
+        Tasks,
     }
 
     /// <summary>
@@ -124,6 +125,7 @@ namespace Ayvago
                 case AyvagoTouchIcon.Restart: return AyvagoUI.Hex("#d6457f");
                 case AyvagoTouchIcon.Home: return AyvagoUI.Hex("#7a5ad0");
                 case AyvagoTouchIcon.Shop: return AyvagoUI.Hex("#e0782a");
+                case AyvagoTouchIcon.Tasks: return AyvagoUI.Hex("#4a9a2a");
                 default: return AyvagoUI.Hex("#4a5a78");
             }
         }

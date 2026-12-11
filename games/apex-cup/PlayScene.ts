@@ -2,15 +2,15 @@
 // three rivals (or, online, one race against a friend with two bots). The simulation is sim.ts; this
 // scene builds each circuit in 3D (venue.ts), poses the cars, reads the controls, runs the race's
 // phases (fly-in, start lights, race, finish), the results, the garage and the cup standings, and
-// adds the juice: dust and smoke, tyre marks, the nitro flame, sparks, splashes, shakes and sounds.
+// adds the juice: dust and smoke, tyre marks, the nitro flame, drift sparks, splashes, shakes and sounds.
 import { Phaser, ArcadeScene, Controls, CarSteering, t, loc, storage, labelAt, fitWidth, Para, isEasy, isLandscape, showKeyHelp, keyHelpDue, TOUCH_COLORS, net, quickChat, isModalOpen, HUD_MARGIN, type CarPadButton, type KeyHelpHint, type QuickChat } from '@core';
 import { World3D, THREE } from '@core/three';
 import { buildTrack, locate, locateAll, pointAt, type BuiltTrack } from './track';
 import { TRACKS, CUPS, RACES_PER_CUP } from './tracks';
-import { Race, Car, Driver, seeded, LAPS, type Input, type RaceEvent, type CarSpec } from './sim';
+import { Race, Car, Driver, seeded, LAPS, NO_INPUT, type Input, type RaceEvent, type CarSpec } from './sim';
 import {
-  TUNING, STOCK, RIVALS, PLAYER_COLOR, CUP_POINTS, COIN_CASH, COIN_SCORE, CHAMPION_SCORE, HOP_CAP,
-  newRun, playerSpec, rivalSpec, rivalPace, raceIndex, prize, placeScore, trophyScore, nitroCap, upgradePrice, supplyPrice,
+  TUNING, STOCK, RIVALS, PLAYER_COLOR, CUP_POINTS, COIN_CASH, COIN_SCORE, CHAMPION_SCORE,
+  newRun, playerSpec, rivalSpec, rivalDriverPace, raceIndex, prize, placeScore, trophyScore, nitroCap, upgradePrice, supplyPrice,
   type Tuning, type RunState, type Upgrade, type Supply,
 } from './campaign';
 import { buildVenue, lookOf, type Venue } from './venue';
@@ -18,7 +18,7 @@ import { CarView, blobGeometry, type CarModel } from './carview';
 import { Particles, SkidMarks } from './fx3d';
 import { RaceHud, paintHudIcons } from './hud';
 import { ResultsPanel, GaragePanel, StandingsPanel, type ResultRow, type StandRow } from './panels';
-import { S_BANNER, S_BANNER_SUB, S_HINT_HEAD, S_HINT_BODY, S_NAME, S_NAME_ME, shoutStyle, popStyle, pop, placeShout, raceTitle } from './callouts';
+import { S_BANNER, S_BANNER_SUB, S_HINT_HEAD, S_HINT_BODY, S_NAME, S_NAME_ME, shoutStyle, popStyle, pop, placeShout, raceTitle, driftStyle } from './callouts';
 import { money } from './strings';
 import {
   SEND_MS, INTERP_MS, PHASES, packSnapshot, carState, unpackEvents, applyLerp, copyDiscrete,
@@ -34,11 +34,13 @@ const CAM = {
   landscape: { fov: 40, dist: 23, pitch: 1.0, ahead: 0.4, maxAhead: 6 },
   portrait: { fov: 50, dist: 34, pitch: 1.08, ahead: 0.34, maxAhead: 4.5 },
 };
-/** Right-thumb buttons on touch screens, from the bottom-right corner. */
+/** Right-thumb buttons on touch screens, from the bottom-right corner (DRIFT over GAS: a thumb on it holds both). */
 const PEDALS = {
-  landscape: { gas: { dx: 100, dy: 154, w: 150, h: 220 }, brake: { dx: 262, dy: 110, w: 132, h: 132 }, nitro: { dx: 262, dy: 272, r: 58 }, hop: { dx: 100, dy: 340, r: 54 } },
-  portrait: { gas: { dx: 90, dy: 150, w: 136, h: 210 }, brake: { dx: 230, dy: 110, w: 120, h: 124 }, nitro: { dx: 230, dy: 258, r: 54 }, hop: { dx: 90, dy: 330, r: 50 } },
+  landscape: { gas: { dx: 100, dy: 154, w: 150, h: 220 }, brake: { dx: 262, dy: 110, w: 132, h: 132 }, nitro: { dx: 262, dy: 272, r: 58 }, drift: { dx: 100, dy: 342, r: 56 } },
+  portrait: { gas: { dx: 90, dy: 150, w: 136, h: 210 }, brake: { dx: 230, dy: 110, w: 120, h: 124 }, nitro: { dx: 230, dy: 258, r: 54 }, drift: { dx: 90, dy: 332, r: 52 } },
 };
+/** Spark colours under the rear wheels: the drift's charge tier 1 and 2. */
+const TIER_COLORS = [0xffffff, 0x5fd4ff, 0xff9a2e];
 /** Where the race card, its line and a shout sit (y), per orientation. */
 const BANNER_Y = { landscape: [250, 318, 300], portrait: [420, 488, 520] };
 const HINT_KEY = 'apex-cup:hint';
@@ -51,6 +53,8 @@ const LATE_WAIT = 3.2;
 const MAX_RACE = 300;
 
 const tmpV = new THREE.Vector3();
+/** The guest's own car: these events come from its local step, not the host's snapshots. */
+const OWN_EVENTS = new Set<RaceEvent['type']>(['wall', 'jump', 'land', 'drift', 'tier', 'boost', 'spoil']);
 
 export class PlayScene extends ArcadeScene {
   // the world
@@ -60,8 +64,8 @@ export class PlayScene extends ArcadeScene {
   private views: CarView[] = [];
   venue: Venue | null = null;
   private pickupMeshes: THREE.Object3D[] = [];
-  private pickupGeo: Record<'coin' | 'nitro' | 'hop', THREE.BufferGeometry[]> | null = null;
-  private pickupMat: Record<'coin' | 'nitro' | 'hop', THREE.Material[]> | null = null;
+  private pickupGeo: Record<'coin' | 'nitro', THREE.BufferGeometry[]> | null = null;
+  private pickupMat: Record<'coin' | 'nitro', THREE.Material[]> | null = null;
   private dust!: Particles;
   private glow!: Particles;
   private marks!: SkidMarks;
@@ -109,6 +113,7 @@ export class PlayScene extends ArcadeScene {
   private hint: Phaser.GameObjects.Container | null = null;
   private keyHint: KeyHelpHint | null = null;
   private keyR: Phaser.Input.Keyboard.Key | null = null;
+  private keyDrift: Phaser.Input.Keyboard.Key | null = null;
   private engine: Phaser.Sound.BaseSound | null = null;
   private skidSnd = 0;
 
@@ -117,10 +122,10 @@ export class PlayScene extends ArcadeScene {
   private seat = 0;
   private chat: QuickChat | null = null;
   private sendAcc = 0;
-  private peerIn: InputMsg = { s: 0, t: 0, n: 0, h: 0 };
-  private peerSeen = { n: 0, h: 0 };
+  private peerIn: InputMsg = { s: 0, t: 0, n: 0, d: 0 };
+  private peerSeen = { n: 0 };
   private peerReady = false;
-  private myPress = { n: 0, h: 0 };
+  private myPress = { n: 0 };
   private evQueue: RaceEvent[] = [];
   private snaps: Array<{ at: number; s: Snapshot }> = [];
   private lastSnap: Snapshot | null = null;
@@ -155,10 +160,10 @@ export class PlayScene extends ArcadeScene {
     this.seat = this.online ? net.seat : 0;
     this.chat = null;
     this.sendAcc = 0;
-    this.peerIn = { s: 0, t: 0, n: 0, h: 0 };
-    this.peerSeen = { n: 0, h: 0 };
+    this.peerIn = { s: 0, t: 0, n: 0, d: 0 };
+    this.peerSeen = { n: 0 };
     this.peerReady = false;
-    this.myPress = { n: 0, h: 0 };
+    this.myPress = { n: 0 };
     this.evQueue = [];
     this.snaps = [];
     this.lastSnap = null;
@@ -183,12 +188,13 @@ export class PlayScene extends ArcadeScene {
     const buttons: CarPadButton[] = [
       { id: 'gas', shape: 'pedal', x: W - P.gas.dx, y: H - P.gas.dy, w: P.gas.w, h: P.gas.h, color: TOUCH_COLORS.gas, icon: 'gas', hit: { left: 8, top: 20, right: Infinity, bottom: Infinity } },
       { id: 'brake', shape: 'pedal', x: W - P.brake.dx, y: H - P.brake.dy, w: P.brake.w, h: P.brake.h, color: TOUCH_COLORS.brake, icon: 'brake', hit: { left: 30, top: 16, right: Infinity, bottom: Infinity } },
-      // a thumb on NITRO or the spring keeps the gas on
+      // a thumb on NITRO or DRIFT keeps the gas on; DRIFT is held through the bend
       { id: 'nitro', shape: 'round', x: W - P.nitro.dx, y: H - P.nitro.dy, r: P.nitro.r, color: TOUCH_COLORS.boost, icon: 'boost', count: true, holds: 'gas' },
-      { id: 'hop', shape: 'round', x: W - P.hop.dx, y: H - P.hop.dy, r: P.hop.r, color: TOUCH_COLORS.jump, icon: 'jump', count: true, holds: 'gas' },
+      { id: 'drift', shape: 'round', x: W - P.drift.dx, y: H - P.drift.dy, r: P.drift.r, color: TOUCH_COLORS.dodge, icon: 'dodge', holds: 'gas' },
     ];
     this.steering = new CarSteering(this, { touch: this.controls.touchUi, buttons });
     this.keyR = this.input.keyboard?.addKey(Phaser.Input.Keyboard.KeyCodes.R) ?? null;
+    this.keyDrift = this.input.keyboard?.addKey(Phaser.Input.Keyboard.KeyCodes.SHIFT) ?? null;
 
     // effects
     this.dust = new Particles(1100, false, H);
@@ -250,7 +256,9 @@ export class PlayScene extends ArcadeScene {
       for (const v of this.views) v.dispose();
       this.views = [];
       if (this.keyR) this.input.keyboard?.removeKey(this.keyR);
+      if (this.keyDrift) this.input.keyboard?.removeKey(this.keyDrift);
       this.keyR = null;
+      this.keyDrift = null;
     });
 
     if (this.online) this.setupOnline();
@@ -259,44 +267,28 @@ export class PlayScene extends ArcadeScene {
 
   // ---------------------------------------------------------------- shared kit
 
-  /** The pickups' meshes: a gold coin, a red nitro can, a green spring (shared geometry). */
+  /** The pickups' meshes: a gold coin and a red nitro can (shared geometry). */
   private buildPickupKit(): void {
     const coin = new THREE.CylinderGeometry(0.34, 0.34, 0.09, 18);
     coin.rotateZ(Math.PI / 2);
     const can = new THREE.CylinderGeometry(0.2, 0.2, 0.56, 12);
     const cap = new THREE.CylinderGeometry(0.09, 0.09, 0.14, 8);
     cap.translate(0, 0.34, 0);
-    const spring = new THREE.TorusGeometry(0.2, 0.06, 6, 14);
-    spring.rotateX(Math.PI / 2);
-    const plate = new THREE.CylinderGeometry(0.26, 0.26, 0.06, 14);
-    this.pickupGeo = { coin: [coin], nitro: [can, cap], hop: [spring, plate] };
+    this.pickupGeo = { coin: [coin], nitro: [can, cap] };
     this.pickupMat = {
       coin: [new THREE.MeshLambertMaterial({ color: 0xffc83a, emissive: 0x6a4a00 })],
       nitro: [new THREE.MeshLambertMaterial({ color: 0xe8554f, emissive: 0x501010 }), new THREE.MeshLambertMaterial({ color: 0xc9ced4 })],
-      hop: [new THREE.MeshLambertMaterial({ color: 0x3fc46a, emissive: 0x0c4020 }), new THREE.MeshLambertMaterial({ color: 0xe9eef3 })],
     };
   }
 
-  private pickupMesh(kind: 'coin' | 'nitro' | 'hop'): THREE.Object3D {
+  private pickupMesh(kind: 'coin' | 'nitro'): THREE.Object3D {
     const g = new THREE.Group();
     const geos = this.pickupGeo![kind], mats = this.pickupMat![kind];
-    if (kind === 'hop') {
-      for (let i = 0; i < 4; i++) {
-        const m = new THREE.Mesh(geos[0], mats[0]);
-        m.position.y = 0.12 + i * 0.12;
-        m.castShadow = true;
-        g.add(m);
-      }
-      const top = new THREE.Mesh(geos[1], mats[1]);
-      top.position.y = 0.6;
-      g.add(top);
-    } else {
-      geos.forEach((geo, i) => {
-        const m = new THREE.Mesh(geo, mats[i]);
-        m.castShadow = true;
-        g.add(m);
-      });
-    }
+    geos.forEach((geo, i) => {
+      const m = new THREE.Mesh(geo, mats[i]);
+      m.castShadow = true;
+      g.add(m);
+    });
     return g;
   }
 
@@ -343,7 +335,6 @@ export class PlayScene extends ArcadeScene {
       for (let i = 0; i < 4; i++) {
         const c = this.race.add(new Car(i, { ...STOCK }));
         c.nitro = 2;
-        c.hop = 1;
       }
       // bots on the front row, the two players side by side behind them
       this.race.grid(this.race.cars[2], 0);
@@ -361,14 +352,12 @@ export class PlayScene extends ArcadeScene {
     } else {
       const pl = this.race.add(new Car(0, playerSpec(this.run.levels)));
       pl.nitro = this.run.nitro;
-      pl.hop = this.run.hop;
       pl.wear = this.run.wear;
       RIVALS.forEach((r, i) => {
         const c = this.race.add(new Car(i + 1, rivalSpec(this.tune, idx, this.run.cup)));
         c.nitro = this.tune.rivalNitro + this.run.cup;
-        c.hop = this.run.cup > 0 ? 1 : 0;
         const d = new Driver(this.race, c, r.persona, rnd);
-        d.pace = rivalPace(this.tune, idx) * r.skill;
+        d.pace = rivalDriverPace(this.tune, r.skill);
         this.drivers.set(c, d);
         this.basePace.set(c, d.pace);
       });
@@ -382,7 +371,7 @@ export class PlayScene extends ArcadeScene {
     this.player = this.cars[this.seat];
     // the places on the grid (a still step: nothing moves before the start)
     this.race.step(0, new Map());
-    this.auto = new Driver(this.race, this.player, { lane: 0, corner: 0.95, nitroRate: 0.4, right: false, bully: 0, wobble: 0.02 }, rnd);
+    this.auto = new Driver(this.race, this.player, { lane: 0, corner: 0.95, nitroRate: 0.4, right: false, bully: 0, wobble: 0.02, drift: 0.5 }, rnd);
     this.auto.pace = 0.92;
 
     this.dust.clear();
@@ -432,7 +421,10 @@ export class PlayScene extends ArcadeScene {
     this.dust.update(dt);
     this.glow.update(dt);
     this.marks.update(dt);
-    if (this.venue) for (const [i, f] of this.venue.flags.entries()) f.rotation.z = Math.sin(this.elapsed * 3 + i) * 0.05;
+    if (this.venue) {
+      for (const [i, f] of this.venue.flags.entries()) f.rotation.z = Math.sin(this.elapsed * 3 + i) * 0.05;
+      this.venue.tick(this.elapsed);
+    }
   }
 
   /** Solo and the online host: the phases and the simulation. */
@@ -521,17 +513,17 @@ export class PlayScene extends ArcadeScene {
       const gap = ref - c.dist;
       d.pace = (this.basePace.get(c) ?? 1) * Phaser.Math.Clamp(1 + gap * 0.004, this.tune.bandMin, this.tune.bandMax);
       const delay = this.aiDelay.get(c) ?? 0;
-      if (delay > 0) { this.aiDelay.set(c, delay - dt); inputs.set(c, { steer: 0, throttle: 0, nitro: false, hop: false }); }
+      if (delay > 0) { this.aiDelay.set(c, delay - dt); inputs.set(c, NO_INPUT); }
       else inputs.set(c, d.think(dt));
     }
     if (pl.finished || this.autopilot) inputs.set(pl, this.auto.think(dt));
     else inputs.set(pl, this.playerInput(dt));
     if (this.online) {
       const g = this.cars[1];
-      const n = this.peerIn.n > this.peerSeen.n, h = this.peerIn.h > this.peerSeen.h;
-      this.peerSeen = { n: this.peerIn.n, h: this.peerIn.h };
+      const n = this.peerIn.n > this.peerSeen.n;
+      this.peerSeen = { n: this.peerIn.n };
       if (g.finished) inputs.set(g, this.autoFor(g).think(dt));
-      else inputs.set(g, { steer: this.peerIn.s, throttle: this.peerIn.t, nitro: n, hop: h });
+      else inputs.set(g, { steer: this.peerIn.s, throttle: this.peerIn.t, nitro: n, drift: this.peerIn.d > 0 });
     }
     this.race.step(dt, inputs);
     if (this.online) this.evQueue.push(...this.race.events);
@@ -554,9 +546,10 @@ export class PlayScene extends ArcadeScene {
 
   private playerInput(dt: number): Input {
     const c = this.controls, st = this.steering;
-    if (isModalOpen(this)) return { steer: st.steer(dt, 0), throttle: st.isDown('gas') ? 1 : 0, nitro: false, hop: false };
+    if (isModalOpen(this)) return { steer: st.steer(dt, 0), throttle: st.isDown('gas') ? 1 : 0, nitro: false, drift: false };
     const nitro = c.justA() || st.take('nitro');
-    const hop = c.justB() || st.take('hop');
+    // the drift is held (Shift, the pad's B / RB, the DRIFT button)
+    const drift = !!this.keyDrift?.isDown || st.isDown('drift');
     const steer = st.steer(dt, c.axisX);
     const gas = c.axisY < -0.3 || st.isDown('gas');
     const brake = c.axisY > 0.3 || st.isDown('brake');
@@ -565,7 +558,7 @@ export class PlayScene extends ArcadeScene {
       this.recoverCd = 2;
       this.race.respawn(this.player, 2);
     }
-    return { steer, throttle: brake ? -1 : gas ? 1 : 0, nitro, hop };
+    return { steer, throttle: brake ? -1 : gas ? 1 : 0, nitro, drift };
   }
 
   /** Wrong way: driving against the race for a moment shows the shout (again every few seconds). */
@@ -632,17 +625,45 @@ export class PlayScene extends ArcadeScene {
           if (mine || near > 0.3) this.sfx('jump', { volume: mine ? 0.55 : 0.25 * near });
           this.puff(e.x, e.y, e.z, 6, 0xcfc6b4);
           break;
-        case 'hop':
-          if (mine || near > 0.3) this.sfx('jump', { volume: mine ? 0.6 : 0.25 * near, rate: 1.35 });
-          this.puff(e.x, e.y, e.z, 8, 0xe9eef3);
-          break;
         case 'land':
           if (mine && this.landCd <= 0) {
             this.landCd = 0.2;
-            this.sfx('land', { volume: Math.min(0.8, 0.25 + e.k * 0.05) });
-            if (e.k > 7) this.camShake = Math.max(this.camShake, Math.min(0.8, e.k * 0.06));
-          }
+            this.sfx('land', { volume: Math.min(0.85, 0.3 + e.k * 0.05) });
+            this.sfx('bump', { volume: Math.min(0.5, 0.1 + e.k * 0.04), rate: 0.6 });
+            if (e.k > 5) this.camShake = Math.max(this.camShake, Math.min(0.7, e.k * 0.05));
+          } else if (near > 0.3) this.sfx('land', { volume: 0.25 * near });
+          this.views[e.car.id]?.land(e.k);
           this.puff(e.x, e.y, e.z, Math.min(18, 6 + Math.round(e.k)), 0xcfc6b4);
+          break;
+        case 'drift':
+          if (mine) this.sfx('skid', { volume: 0.3 });
+          break;
+        case 'tier': {
+          // the charge reached a tier: a burst of sparks in its colour under the rear wheels
+          const col = TIER_COLORS[e.k] ?? 0xffffff;
+          const c = e.car;
+          for (let i = 0; i < 10; i++) {
+            const a = Math.random() * Math.PI * 2;
+            this.glow.emit({ x: c.x - c.fx * 0.55, y: c.y + 0.15, z: c.z - c.fz * 0.55, vx: Math.cos(a) * 2.6, vy: 1 + Math.random() * 1.5, vz: Math.sin(a) * 2.6, life: 0.35, size: 0.34, alpha: 1, color: col, gravity: 6 });
+          }
+          if (mine) this.sfx('beep', { exact: true, rate: e.k === 2 ? 1.9 : 1.45, volume: 0.45 });
+          break;
+        }
+        case 'boost': {
+          // released after a good slide: a short burst, a flame in the tier's colour and a small call
+          if (mine) {
+            const s = this.world.toScreen(tmpV.set(e.car.x, e.car.y + 1.3, e.car.z));
+            pop(this, s.x, s.y, t('driftCall'), driftStyle(e.k));
+            this.sfx('nitro', { volume: 0.4 + 0.12 * e.k, rate: 1.25 });
+            this.fovKick = Math.max(this.fovKick, 0.45 * e.k);
+          } else if (near > 0.3) this.sfx('nitro', { volume: 0.2 * near, rate: 1.25 });
+          this.sparkle(e.car.x - e.car.fx * 0.6, e.car.y + 0.25, e.car.z - e.car.fz * 0.6, TIER_COLORS[e.k] ?? 0xffffff);
+          break;
+        }
+        case 'spoil':
+          // the slide went wrong (a spin, a wall, held far too long): the charge is gone
+          if (mine) this.sfx('nope', { volume: 0.3 });
+          this.puff(e.x, e.y, e.z, 6, 0xd8d8dc);
           break;
         case 'wobble':
           if (mine) this.shout(t('bigLanding'), shoutStyle('landing'), 520);
@@ -655,9 +676,9 @@ export class PlayScene extends ArcadeScene {
             pop(this, s.x, s.y, '+' + money(COIN_CASH), popStyle('cash'));
           } else {
             this.sfx('pick', { volume: 0.6 });
-            pop(this, s.x, s.y, t(e.kind === 'nitro' ? 'nitroPick' : 'hopPick'), popStyle(e.kind === 'nitro' ? 'nitro' : 'hop'));
+            pop(this, s.x, s.y, t('nitroPick'), popStyle('nitro'));
           }
-          this.sparkle(e.x, e.y + 0.6, e.z, e.kind === 'coin' ? 0xffd23f : e.kind === 'nitro' ? 0xff9f43 : 0x7dff9a);
+          this.sparkle(e.x, e.y + 0.6, e.z, e.kind === 'coin' ? 0xffd23f : 0xff9f43);
           break;
         }
         case 'splash':
@@ -727,7 +748,6 @@ export class PlayScene extends ArcadeScene {
       order.forEach((c, i) => (run.points[c.id] += CUP_POINTS[i]));
     }
     run.nitro = pl.nitro;
-    run.hop = pl.hop;
     run.wear = pl.wear;
     let note = '';
     if (!passed) {
@@ -805,10 +825,10 @@ export class PlayScene extends ArcadeScene {
     const run = this.run, tu = this.tune;
     const next = TRACKS[raceIndex(run.cup, run.race)];
     const state = {
-      bank: run.bank, levels: run.levels, nitro: run.nitro, nitroCap: nitroCap(run.levels.turbo), hop: run.hop, hopCap: HOP_CAP,
+      bank: run.bank, levels: run.levels, nitro: run.nitro, nitroCap: nitroCap(run.levels.turbo),
       wear: run.wear, nextTrack: t('nextTrack', { name: loc(next.name) }), tune: tu, touch: !!this.steering.pad,
     };
-    const sync = () => Object.assign(state, { bank: run.bank, nitro: run.nitro, nitroCap: nitroCap(run.levels.turbo), hop: run.hop, wear: run.wear });
+    const sync = () => Object.assign(state, { bank: run.bank, nitro: run.nitro, nitroCap: nitroCap(run.levels.turbo), wear: run.wear });
     const pay = (p: number): boolean => {
       if (run.bank < p) {
         this.sfx('nope', { volume: 0.6 });
@@ -829,12 +849,11 @@ export class PlayScene extends ArcadeScene {
       this.rhud.setCash(run.bank);
       return true;
     }, (s: Supply) => {
-      const full = s === 'tyresNew' ? run.wear < 0.02 : s === 'nitro' ? run.nitro >= nitroCap(run.levels.turbo) : run.hop >= HOP_CAP;
+      const full = s === 'tyresNew' ? run.wear < 0.02 : run.nitro >= nitroCap(run.levels.turbo);
       if (full) { this.sfx('nope', { volume: 0.6 }); return false; }
       if (!pay(supplyPrice(s, tu))) return false;
       if (s === 'tyresNew') run.wear = 0;
-      else if (s === 'nitro') run.nitro++;
-      else run.hop++;
+      else run.nitro++;
       sync();
       this.rhud.setCash(run.bank);
       return true;
@@ -849,7 +868,7 @@ export class PlayScene extends ArcadeScene {
       net.onScene(this, 'in', (d: InputMsg) => {
         if (!d) return;
         this.peerReady = true;
-        this.peerIn = { s: Phaser.Math.Clamp(+d.s || 0, -1, 1), t: Phaser.Math.Clamp(+d.t || 0, -1, 1), n: +d.n || 0, h: +d.h || 0 };
+        this.peerIn = { s: Phaser.Math.Clamp(+d.s || 0, -1, 1), t: Phaser.Math.Clamp(+d.t || 0, -1, 1), n: +d.n || 0, d: d.d ? 1 : 0 };
       });
     } else {
       net.onScene(this, 's', (d: Snapshot) => {
@@ -915,13 +934,12 @@ export class PlayScene extends ArcadeScene {
     this.phaseT += dt;
     if (this.phase === 'count') this.countdown();
     // the input, sent about 20 times a second (the presses as counters, so none is lost)
-    const inp = this.phase === 'race' && !this.player.finished ? (this.autopilot ? this.auto.think(dt) : this.playerInput(dt)) : { steer: 0, throttle: 0, nitro: false, hop: false };
+    const inp = this.phase === 'race' && !this.player.finished ? (this.autopilot ? this.auto.think(dt) : this.playerInput(dt)) : NO_INPUT;
     if (inp.nitro) this.myPress.n++;
-    if (inp.hop) this.myPress.h++;
     this.sendAcc += dt * 1000;
     if (this.sendAcc >= SEND_MS) {
       this.sendAcc = 0;
-      net.send('in', { s: Math.round(inp.steer * 100) / 100, t: inp.throttle, n: this.myPress.n, h: this.myPress.h } satisfies InputMsg);
+      net.send('in', { s: Math.round(inp.steer * 100) / 100, t: inp.throttle, n: this.myPress.n, d: inp.drift ? 1 : 0 } satisfies InputMsg);
     }
     if (this.phase !== 'race' && this.phase !== 'finish') return;
     // own car: predicted locally (the others' inputs are empty; their states are set below)
@@ -930,7 +948,7 @@ export class PlayScene extends ArcadeScene {
     const keep = others.map((c) => ({ c, x: c.x, z: c.z, y: c.y, h: c.h }));
     this.race.step(dt, inputs);
     // only the own car's physical feedback comes from the local step (the rest from the host)
-    this.onEvents(this.race.events.filter((e) => e.car === this.player && (e.type === 'wall' || e.type === 'jump' || e.type === 'land')));
+    this.onEvents(this.race.events.filter((e) => e.car === this.player && OWN_EVENTS.has(e.type)));
     for (const k of keep) { k.c.x = k.x; k.c.z = k.z; k.c.y = k.y; k.c.h = k.h; }
     this.interpolateOthers(others);
     this.checkWrongWay(dt);
@@ -942,7 +960,7 @@ export class PlayScene extends ArcadeScene {
     this.race.time = s.tm;
     this.race.pickups.forEach((p, i) => (p.alive = !s.p.includes(i)));
     if (this.phase === 'race' || this.phase === 'finish' || this.phase === 'count') {
-      this.onEvents(unpackEvents(s, this.cars).filter((e) => !(e.car === this.player && (e.type === 'wall' || e.type === 'jump' || e.type === 'land'))));
+      this.onEvents(unpackEvents(s, this.cars).filter((e) => !(e.car === this.player && OWN_EVENTS.has(e.type))));
     }
     if (s.ph >= PHASES.indexOf('race')) this.race.started = true;
     const me = carState(s, this.seat);
@@ -967,7 +985,7 @@ export class PlayScene extends ArcadeScene {
       c.h += dh * 0.12;
     }
     const nitroT = c.nitroT;
-    copyDiscrete(c, me);
+    copyDiscrete(c, me, true);
     c.onGround = me.onGround || c.onGround;
     if (me.boost) c.nitroT = Math.max(nitroT, me.nitroT);
     c.out = me.out ? 1 : 0;
@@ -1037,11 +1055,16 @@ export class PlayScene extends ArcadeScene {
       for (const side of [-1, 1]) {
         const wx = c.x + rx * side * 0.3 - fx * 0.42, wz = c.z + rz * side * 0.3 - fz * 0.42;
         const id = c.id + (side < 0 ? 'l' : 'r');
-        if (c.onGround && (slide > 2.4 || braking) && !off) {
-          this.marks.mark(id, wx, c.y, wz, Math.min(1, slide / 6 + (braking ? 0.4 : 0)));
-          if (Math.random() < dt * 22) this.dust.emit({ x: wx, y: c.y + 0.15, z: wz, vx: (Math.random() - 0.5) * 0.6, vy: 0.5 + Math.random() * 0.5, vz: (Math.random() - 0.5) * 0.6, life: 0.8, size: 0.7, grow: 1.6, alpha: 0.45, color: 0xd8d8dc, drag: 1.5 });
+        const drifting = c.drift !== 0 && c.onGround;
+        if (c.onGround && (slide > 2.4 || braking || drifting) && !off) {
+          this.marks.mark(id, wx, c.y, wz, Math.min(1, slide / 6 + (braking ? 0.4 : 0) + (drifting ? 0.35 : 0)), drifting ? 0.2 : 0.16);
+          if (Math.random() < dt * (drifting ? 34 : 22)) this.dust.emit({ x: wx, y: c.y + 0.15, z: wz, vx: (Math.random() - 0.5) * 0.6, vy: 0.5 + Math.random() * 0.5, vz: (Math.random() - 0.5) * 0.6, life: drifting ? 1 : 0.8, size: 0.7, grow: drifting ? 2 : 1.6, alpha: drifting ? 0.55 : 0.45, color: 0xd8d8dc, drag: 1.5 });
           if (c === this.player) skidding = true;
         } else this.marks.lift(id);
+        // the drift's charge: sparks in the tier's colour under the rear wheels
+        if (drifting && c.tier > 0 && Math.random() < dt * (c.tier > 1 ? 52 : 40)) {
+          this.glow.emit({ x: wx, y: c.y + 0.08, z: wz, vx: -c.vx * 0.12 + (Math.random() - 0.5) * 1.6, vy: 0.8 + Math.random() * 1.4, vz: -c.vz * 0.12 + (Math.random() - 0.5) * 1.6, life: 0.32, size: c.tier > 1 ? 0.44 : 0.36, alpha: 1, color: TIER_COLORS[c.tier], gravity: 8 });
+        }
         if (c.onGround && off && sp > 3 && Math.random() < dt * (c.surface === 'sand' ? 30 : 14)) {
           this.dust.emit({ x: wx, y: c.y + 0.1, z: wz, vx: -c.vx * 0.15 + (Math.random() - 0.5), vy: 0.6 + Math.random(), vz: -c.vz * 0.15 + (Math.random() - 0.5), life: 0.9, size: c.surface === 'sand' ? 0.8 : 0.55, grow: 1.4, alpha: 0.6, color: c.surface === 'sand' ? 0xe2c286 : 0x8fae5a, gravity: 2, drag: 1.2 });
         }
@@ -1134,7 +1157,7 @@ export class PlayScene extends ArcadeScene {
     this.rhud.setPlace(pl.place, this.cars.length);
     this.rhud.setLap(Math.min(LAPS, pl.lap + 1), LAPS);
     this.rhud.setCash(this.online ? 0 : this.run.bank + pl.coins * COIN_CASH);
-    this.rhud.setStock(pl.nitro, pl.hop);
+    this.rhud.setStock(pl.nitro);
     this.rhud.update(this.cars, this.colors, pl, this.online ? this.cars[1 - this.seat] : null);
     if (this.online) {
       const peer = this.cars[1 - this.seat];
@@ -1143,13 +1166,11 @@ export class PlayScene extends ArcadeScene {
       this.rhud.setRival(`${pname} ${t('posOf', { p: placeShout(peer.place).replace('!', ''), n: this.cars.length })}${ahead ? ' ▲' : ' ▼'}`);
     }
     this.steering.pad?.setCount('nitro', pl.nitro);
-    this.steering.pad?.setCount('hop', pl.hop);
   }
 
   private updateStock(): void {
     this.steering.pad?.setCount('nitro', this.player.nitro);
-    this.steering.pad?.setCount('hop', this.player.hop);
-    this.rhud.setStock(this.player.nitro, this.player.hop);
+    this.rhud.setStock(this.player.nitro);
   }
 
   private updateEngine(): void {

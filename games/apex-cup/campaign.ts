@@ -9,10 +9,16 @@ export const TUNING = {
   normal: {
     /** Retries: a 4th place costs one; none left ends the run. */
     entries: 3,
-    /** Rival pace (share of the stock car's top speed) in race 1, its rise per race and its cap. */
-    paceBase: 0.86, paceStep: 0.034, paceCap: 1.25,
+    /**
+     * Rival pace (share of the stock car's top speed) in race 1, its rise per race and its cap:
+     * the rivals' cars grow about as fast as a player's who spends the prize money in the garage
+     * (an Engine level every three or four races).
+     */
+    paceBase: 0.9, paceStep: 0.016, paceCap: 1.12,
+    /** Rival acceleration: its rise per race (share of the stock car's). */
+    accelStep: 0.012,
     /** Rival grip in race 1 and its rise per race. */
-    gripBase: 8.6, gripStep: 0.22,
+    gripBase: 8.8, gripStep: 0.1,
     /** Rubber band: rival pace when far ahead of / far behind the player. */
     bandMin: 0.93, bandMax: 1.07,
     /** Rival corner speed margin (share of the safe speed through a bend). */
@@ -26,8 +32,9 @@ export const TUNING = {
   },
   easy: {
     entries: 5,
-    paceBase: 0.8, paceStep: 0.026, paceCap: 1.08,
-    gripBase: 8.2, gripStep: 0.15,
+    paceBase: 0.85, paceStep: 0.014, paceCap: 1.0,
+    accelStep: 0.008,
+    gripBase: 8.4, gripStep: 0.07,
     bandMin: 0.9, bandMax: 1.03,
     corner: 0.92,
     rivalNitro: 0,
@@ -50,26 +57,29 @@ const LIST_PRICE: Record<Upgrade, number[]> = {
   body: [500, 1000, 1700, 2500],
 };
 /** Supplies bought one at a time in the garage. */
-export const SUPPLIES = ['tyresNew', 'nitro', 'hop'] as const;
+export const SUPPLIES = ['tyresNew', 'nitro'] as const;
 export type Supply = (typeof SUPPLIES)[number];
-const SUPPLY_PRICE: Record<Supply, number> = { tyresNew: 250, nitro: 160, hop: 110 };
+const SUPPLY_PRICE: Record<Supply, number> = { tyresNew: 250, nitro: 160 };
 /** Nitro cans carried: the Turbo upgrade adds room. */
 export const nitroCap = (turbo: number): number => 3 + turbo;
-export const HOP_CAP = 4;
 
 export const upgradePrice = (u: Upgrade, level: number, tu: Tuning): number => Math.round((LIST_PRICE[u][level] ?? 0) * tu.price / 10) * 10;
 export const supplyPrice = (s: Supply, tu: Tuning): number => Math.round(SUPPLY_PRICE[s] * tu.price / 10) * 10;
 
-/** The player's car from the garage levels and the tyres' wear. */
+/** What one garage level adds (shares of the stock car's value; the turbo's are added). */
+export const PER_LEVEL = { engineTop: 0.04, engineAccel: 0.045, tyresGrip: 0.06, tyresTurn: 0.02, body: 0.15, turboTop: 0.04, turboAcc: 0.15 } as const;
+
+/** The player's car from the garage levels. */
 export function playerSpec(lv: Record<Upgrade, number>): CarSpec {
+  const k = PER_LEVEL;
   return {
-    top: STOCK.top * (1 + 0.065 * lv.engine),
-    accel: STOCK.accel * (1 + 0.09 * lv.engine),
-    grip: STOCK.grip * (1 + 0.09 * lv.tyres),
-    turn: STOCK.turn * (1 + 0.035 * lv.tyres),
-    mass: STOCK.mass * (1 + 0.2 * lv.body),
-    nitroTop: STOCK.nitroTop + 0.05 * lv.turbo,
-    nitroAcc: STOCK.nitroAcc + 0.18 * lv.turbo,
+    top: STOCK.top * (1 + k.engineTop * lv.engine),
+    accel: STOCK.accel * (1 + k.engineAccel * lv.engine),
+    grip: STOCK.grip * (1 + k.tyresGrip * lv.tyres),
+    turn: STOCK.turn * (1 + k.tyresTurn * lv.tyres),
+    mass: STOCK.mass * (1 + k.body * lv.body),
+    nitroTop: STOCK.nitroTop + k.turboTop * lv.turbo,
+    nitroAcc: STOCK.nitroAcc + k.turboAcc * lv.turbo,
   };
 }
 
@@ -82,24 +92,32 @@ export function rivalPace(tu: Tuning, idx: number): number {
   return Math.min(tu.paceCap, tu.paceBase + tu.paceStep * idx);
 }
 
-/** A rival's car for a race: the stock car, faster and grippier as the championship goes on. */
+/**
+ * A rival's car for a race: the stock car, faster, quicker off the line and grippier as the
+ * championship goes on. Its top speed leaves room for the rubber band (bandMax), and its driver
+ * holds it to the race's pace (rivalDriverPace).
+ */
 export function rivalSpec(tu: Tuning, idx: number, cup: number): CarSpec {
   return {
     ...STOCK,
+    top: STOCK.top * rivalPace(tu, idx) * tu.bandMax,
     grip: tu.gripBase + tu.gripStep * idx,
     mass: 1 + 0.15 * cup,
-    accel: STOCK.accel * (1 + 0.05 * cup),
+    accel: STOCK.accel * (1 + tu.accelStep * idx),
   };
 }
+
+/** The pace a rival's driver aims at (a share of its car's top speed): the race's pace × its skill. */
+export const rivalDriverPace = (tu: Tuning, skill: number): number => skill / tu.bandMax;
 
 /** The three rivals: a name, a car and a way of driving. */
 export const RIVALS: Array<{ name: string; model: 'racecargreen' | 'racecarorange' | 'racecarwhite'; color: number; persona: Persona; skill: number }> = [
   // Kaan leans on people: bumps rather than goes round, quick in a straight line
-  { name: 'Kaan', model: 'racecargreen', color: 0x5fbf6a, skill: 1.0, persona: { lane: 0.25, corner: 0.96, nitroRate: 0.45, right: false, bully: 0.8, wobble: 0.08 } },
-  // Mila loves her gadgets: fires nitro early and often, takes the bold route
-  { name: 'Mila', model: 'racecarorange', color: 0xf0913a, skill: 0.985, persona: { lane: -0.25, corner: 0.93, nitroRate: 0.9, right: true, bully: 0.3, wobble: 0.12 } },
-  // Viktor drives a clean line: late on the brakes, rarely wrong
-  { name: 'Viktor', model: 'racecarwhite', color: 0xe9eef3, skill: 0.97, persona: { lane: 0, corner: 1.02, nitroRate: 0.3, right: false, bully: 0.1, wobble: 0.03 } },
+  { name: 'Kaan', model: 'racecargreen', color: 0x5fbf6a, skill: 1.0, persona: { lane: 0.25, corner: 0.96, nitroRate: 0.45, right: false, bully: 0.8, wobble: 0.08, drift: 0.35 } },
+  // Mila loves her gadgets: fires nitro early and often, takes the bold route, drifts most hairpins
+  { name: 'Mila', model: 'racecarorange', color: 0xf0913a, skill: 0.985, persona: { lane: -0.25, corner: 0.93, nitroRate: 0.9, right: true, bully: 0.3, wobble: 0.12, drift: 0.75 } },
+  // Viktor drives a clean line: late on the brakes, rarely wrong, seldom drifts
+  { name: 'Viktor', model: 'racecarwhite', color: 0xe9eef3, skill: 0.97, persona: { lane: 0, corner: 1.02, nitroRate: 0.3, right: false, bully: 0.1, wobble: 0.03, drift: 0.15 } },
 ];
 export const PLAYER_COLOR = 0xe8554f;
 
@@ -126,7 +144,6 @@ export interface RunState {
   bank: number;
   levels: Record<Upgrade, number>;
   nitro: number;
-  hop: number;
   wear: number;
   /** Cup points this cup: player then the three rivals. */
   points: number[];
@@ -138,7 +155,7 @@ export function newRun(tu: Tuning): RunState {
   return {
     cup: 0, race: 0, entries: tu.entries, bank: 0,
     levels: { engine: 0, tyres: 0, turbo: 0, body: 0 },
-    nitro: 2, hop: 1, wear: 0, points: [0, 0, 0, 0], trophies: [],
+    nitro: 2, wear: 0, points: [0, 0, 0, 0], trophies: [],
   };
 }
 

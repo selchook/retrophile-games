@@ -33,7 +33,7 @@ export const TRACKS: TrackDef[] = [
   {
     id: 'riverjump', seed: 61, theme: 'autumn',
     name: { en: 'River Leap', tr: 'Nehir Atlayışı' },
-    plan: 'S START $ U W D S R2s S S S R2 S n S S J S $ S S S S R2s S S S R2',
+    plan: 'S START $ S U W D S R2s S S S R2 S n S S J S $ S S S S S R2s S S S R2',
   },
   {
     id: 'overpass', seed: 71, theme: 'autumn',

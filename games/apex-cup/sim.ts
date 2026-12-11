@@ -8,6 +8,12 @@
 // substep (no tunnelling at any speed); the road surface gives the height (ramps, bridges) and the
 // kind of ground (road, kerb, grass, sand, water). Cars bump each other (two circles each, masses
 // from the Body upgrade); a car under a bridge never meets one on it.
+//
+// The drift: held at speed while steering into a bend, the rear steps out. The travel direction
+// turns tighter than the tyres alone allow while the body points further into the bend (the slip
+// angle), the speed bleeds a little, and the time spent sliding the right way charges a short
+// boost (two tiers) that fires on release. Steering the wrong way, sliding into a wall or holding
+// it far too long throws the charge away.
 import { TILE, locate, locateAll, nodeAt, pointAt, forkToMain, type BuiltTrack, type Path, type Node, type PickupKind } from './track';
 
 export const LAPS = 3;
@@ -22,11 +28,30 @@ const BRAKE = 24;
 const COAST = 2.2;
 /** Yaw rate at full lock (rad/s) before the speed factor. */
 const TURN = 2.9;
-/** Ramps throw the car up: the lip's climb rate is multiplied by this. */
-const RAMP_KICK = 1.65;
-const HOP_V = 6.2;
-const HOP_COOLDOWN = 1.1;
+/** Ramps throw the car up: the lip's climb rate is multiplied by this (a little more than the ramp's own slope, for airtime). */
+const RAMP_KICK = 1.45;
 export const NITRO_TIME = 1.5;
+/** The drift (see the header): the tuning in one place, so the headless checks read the same numbers. */
+export const DRIFT = {
+  /** Slowest speed a drift starts at, and the speed it ends under. */
+  minSpeed: 7, endSpeed: 4.6,
+  /** Steering needed to start (share of full lock). */
+  minSteer: 0.3,
+  /** Path turn rate against full-lock grip steering: with the wheel straight (the slide carries the car round) and at full lock into the bend; counter-steering straightens it. */
+  turnMin: 0.45, turnIn: 1.08,
+  /** Slip angle (rad): the body turned past the travel direction. */
+  slip: 0.52,
+  /** Speed bled per second while sliding, and the throttle's share (the tyres spin). */
+  drag: 0.55, power: 0.6,
+  /** Seconds of a good slide for boost tier 1 and 2; past `over` the charge is lost (held far too long). */
+  tier1: 0.6, tier2: 1.3, over: 3.4,
+  /** Boost on release per tier: seconds, top speed and acceleration factors. */
+  boostTime: [0, 0.5, 0.85], boostTop: 1.1, boostAcc: 1.55,
+  /** Counter-steering this hard for this long spins the car (a bad drift). */
+  spinSteer: 0.7, spinTime: 0.5,
+  /** Tyre wear per second of sliding at 12 units/s. */
+  wear: 0.03,
+} as const;
 const ROAD_HALF = 0.345 * TILE;
 const KERB_HALF = 0.418 * TILE;
 /** Seconds stuck (crawling while trying to drive) before a car is put back on the track. */
@@ -58,10 +83,14 @@ export interface Input {
   steer: number;
   throttle: number;
   nitro: boolean;
-  hop: boolean;
+  /** The drift control is held. */
+  drift: boolean;
 }
 
-export type EventType = 'bump' | 'wall' | 'land' | 'jump' | 'pick' | 'splash' | 'respawn' | 'lap' | 'finish' | 'nitro' | 'hop' | 'wobble';
+export const NO_INPUT: Input = { steer: 0, throttle: 0, nitro: false, drift: false };
+
+/** drift: a slide starts (k = direction); tier: the charge reached tier k; boost: released with tier k; spoil: the charge was lost. */
+export type EventType = 'bump' | 'wall' | 'land' | 'jump' | 'pick' | 'splash' | 'respawn' | 'lap' | 'finish' | 'nitro' | 'drift' | 'tier' | 'boost' | 'spoil' | 'wobble';
 export interface RaceEvent { type: EventType; car: Car; x: number; z: number; y: number; k: number; kind?: PickupKind }
 
 export class Car {
@@ -83,9 +112,23 @@ export class Car {
   finishTime = 0;
   place = 1;
   nitro = 0;
-  hop = 0;
   nitroT = 0;
-  hopCd = 0;
+  /** Drifting: the slide's direction (+1 / -1, the sign of the steering that started it), 0 when gripping. */
+  drift = 0;
+  /** Seconds of good sliding in this drift (the charge), and the tier it reached (0..2). */
+  driftT = 0;
+  tier = 0;
+  /** Seconds the slide has lasted, and of counter-steering. */
+  driftAge = 0;
+  private counterT = 0;
+  /** The travel direction while drifting (the body points `slipNow` further into the bend). */
+  driftDir = 0;
+  slipNow = 0;
+  /** Drift boost left (seconds) and its tier. */
+  boostT = 0;
+  boostTier = 0;
+  /** The drift control was held on the last step (a slide starts on a fresh press or a held one). */
+  driftHeld = false;
   wobble = 0;
   ghost = 0;
   /** Seconds left in the water before the car is put back (0: racing). */
@@ -109,6 +152,9 @@ export class Car {
   /** The road's climb rate under the car (a ramp's lip throws it up by this). */
   climb = 0;
   constructor(public id: number, public spec: CarSpec) {}
+  /** Counter-steer time (the sim's own bookkeeping). */
+  get counter(): number { return this.counterT; }
+  set counter(v: number) { this.counterT = v; }
   get fx(): number { return Math.sin(this.h); }
   get fz(): number { return Math.cos(this.h); }
 }
@@ -164,6 +210,8 @@ export class Race {
     c.d = w.d;
     c.sMain = w.s;
     c.nitroT = 0;
+    c.boostT = 0;
+    endDrift(c);
     c.wobble = 0;
     c.spin = 0;
     c.stuckT = 0;
@@ -182,13 +230,13 @@ export class Race {
     const SUB = Math.max(2, Math.ceil(dt / (1 / 120)));
     const h = dt / SUB;
     for (const c of this.cars) {
-      const inp = inputs.get(c) ?? { steer: 0, throttle: 0, nitro: false, hop: false };
+      const inp = inputs.get(c) ?? NO_INPUT;
       this.gadgets(c, inp);
     }
     for (let k = 0; k < SUB; k++) {
       for (const c of this.cars) {
         if (c.out > 0) continue;
-        const inp = inputs.get(c) ?? { steer: 0, throttle: 0, nitro: false, hop: false };
+        const inp = inputs.get(c) ?? NO_INPUT;
         this.drive(c, inp, h);
       }
       this.contacts();
@@ -206,14 +254,55 @@ export class Race {
       c.nitroT = NITRO_TIME;
       this.ev('nitro', c, 1);
     }
-    if (inp.hop && c.hop > 0 && c.onGround && c.hopCd <= 0) {
-      c.hop--;
-      c.hopCd = HOP_COOLDOWN;
-      c.onGround = false;
-      c.vy = HOP_V;
-      c.airT = 0;
-      this.ev('hop', c, 1);
+  }
+
+  /**
+   * The drift's start and end, once per substep before the car moves. Returns true while the car
+   * slides. A slide starts with the control held at speed on the ground while steering; it ends
+   * when the control is let go (the charge fires as a boost), when the car slows right down, leaves
+   * the ground, or spins from counter-steering.
+   */
+  private driftState(c: Car, inp: Input, steer: number, vf: number, h: number): boolean {
+    const held = inp.drift && this.started && !c.finished;
+    if (c.drift === 0) {
+      if (held && c.onGround && c.wobble <= 0 && vf > DRIFT.minSpeed && Math.abs(steer) > DRIFT.minSteer && c.surface !== 'water') {
+        c.drift = Math.sign(steer);
+        c.driftT = 0; c.tier = 0; c.driftAge = 0; c.counter = 0;
+        c.driftDir = Math.atan2(c.vx, c.vz);
+        c.slipNow = 0;
+        this.ev('drift', c, c.drift);
+      }
+      c.driftHeld = held;
+      return c.drift !== 0;
     }
+    c.driftAge += h;
+    const sp = Math.hypot(c.vx, c.vz);
+    const into = steer * c.drift;
+    if (into < -DRIFT.spinSteer) c.counter += h; else c.counter = Math.max(0, c.counter - h * 2);
+    if (!held || sp < DRIFT.endSpeed || !c.onGround || c.counter > DRIFT.spinTime || c.driftAge > DRIFT.over) {
+      if (c.counter > DRIFT.spinTime) {
+        // steered hard against the slide: the car snaps round and wobbles, the charge is gone
+        c.wobble = 0.6;
+        this.ev('spoil', c, 1);
+      } else if (c.driftAge > DRIFT.over) this.ev('spoil', c, 2);
+      else if (!held && c.tier > 0 && c.onGround) {
+        c.boostTier = c.tier;
+        c.boostT = DRIFT.boostTime[c.tier];
+        this.ev('boost', c, c.tier);
+      }
+      endDrift(c);
+      c.driftHeld = held;
+      return false;
+    }
+    // the charge: only a slide steered the right way, on the road, at a racing speed counts
+    if (into > 0.2 && sp > DRIFT.endSpeed + 1 && (c.surface === 'road' || c.surface === 'kerb')) {
+      c.driftT += h;
+      const tier = c.driftT >= DRIFT.tier2 ? 2 : c.driftT >= DRIFT.tier1 ? 1 : 0;
+      if (tier > c.tier) { c.tier = tier; this.ev('tier', c, tier); }
+    }
+    c.driftHeld = held;
+    void vf;
+    return true;
   }
 
   private surfaceAt(n: Node, d: number): Surface {
@@ -237,12 +326,16 @@ export class Race {
     c.throttle = thr;
     c.steerVis += (steer - c.steerVis) * Math.min(1, h * 12);
     const sp = c.spec;
-    if (c.onGround) {
+    const sliding = !held && this.driftState(c, inp, steer, vf, h);
+    if (c.onGround && sliding) {
+      this.slide(c, steer, thr, h);
+    } else if (c.onGround) {
       const sf = SURF[c.surface];
       const boost = c.nitroT > 0;
-      const top = sp.top * sf.top * (boost ? sp.nitroTop : 1);
-      const acc = sp.accel * sf.acc * (boost ? sp.nitroAcc : 1);
-      if (boost && thr >= 0) {
+      const dboost = c.boostT > 0 && !boost;
+      const top = sp.top * sf.top * (boost ? sp.nitroTop : dboost ? DRIFT.boostTop : 1);
+      const acc = sp.accel * sf.acc * (boost ? sp.nitroAcc : dboost ? DRIFT.boostAcc : 1);
+      if ((boost || dboost) && thr >= 0) {
         // nitro drives the car on its own (a thumb on NITRO keeps the gas on)
         vf += acc * (1 - vf / top) * h;
       } else if (thr > 0) {
@@ -256,7 +349,7 @@ export class Race {
         const co = COAST * h;
         vf = Math.abs(vf) <= co ? 0 : vf - Math.sign(vf) * co;
       }
-      if (vf > top && !boost) vf -= (vf - top) * 1.5 * h;
+      if (vf > top && !boost && !dboost) vf -= (vf - top) * 1.5 * h;
       vf -= vf * sf.drag * h;
       // steering: full effect from a walking pace, a little calmer at top speed
       const speedK = Math.max(-1, Math.min(1, vf / 3.5)) / (1 + 0.028 * Math.abs(vf));
@@ -272,10 +365,12 @@ export class Race {
       vf -= vf * 0.04 * h;
       c.vy -= GRAVITY * h;
     }
-    const nfx = Math.sin(c.h), nfz = Math.cos(c.h);
-    const nrx = -nfz, nrz = nfx;
-    c.vx = nfx * vf + nrx * vr;
-    c.vz = nfz * vf + nrz * vr;
+    if (!(c.onGround && sliding)) {
+      const nfx = Math.sin(c.h), nfz = Math.cos(c.h);
+      const nrx = -nfz, nrz = nfx;
+      c.vx = nfx * vf + nrx * vr;
+      c.vz = nfz * vf + nrz * vr;
+    }
     const ox = c.x, oz = c.z;
     c.x += c.vx * h;
     c.z += c.vz * h;
@@ -306,6 +401,12 @@ export class Race {
         c.vx *= 1 - Math.min(0.5, vn * 0.04);
         c.vz *= 1 - Math.min(0.5, vn * 0.04);
         if (vn > 1.6) this.ev('wall', c, vn);
+        // sliding into the wall: the slide and its charge are gone, and the scrape costs speed
+        if (c.drift !== 0 && vn > 1) {
+          endDrift(c);
+          c.vx *= 0.86; c.vz *= 0.86;
+          this.ev('spoil', c, 3);
+        }
         c.bumpT = 0;
       }
       w.d = sgn * wall;
@@ -318,11 +419,11 @@ export class Race {
     if (c.onGround) {
       const climb = (ys - prevY) / h;
       // the ground falls away faster than the car would drop: it flies (a ramp's lip, a crest)
-      if (ys < prevY - 0.05 && n.kind !== 'water') {
+      if (ys < prevY - 0.05) {
         c.onGround = false;
         c.airT = 0;
-        const lastClimb = c.climb;
-        c.vy = Math.max(0, lastClimb) * RAMP_KICK;
+        // the take-off follows the lip: the road's own slope just behind the drop, times the speed along it
+        c.vy = Math.max(0, lipSlope(path, w.i) * (c.vx * n.tx + c.vz * n.tz)) * RAMP_KICK;
         c.y = prevY;
         if (c.vy > 1.5) this.ev('jump', c, c.vy);
       } else {
@@ -332,8 +433,12 @@ export class Race {
     } else {
       c.airT += h;
       if (c.y <= ys) {
-        // landed: a hard landing or one at an angle wobbles the car for a moment
-        const impact = -c.vy;
+        // landed: a hard landing or one at an angle wobbles the car for a moment; coming down on
+        // a slope falling away (the far ramp of a river jump) is softer
+        const ahead = path.nodes[path.closed ? (w.i + 1) % path.nodes.length : Math.min(path.nodes.length - 1, w.i + 1)];
+        const segL = Math.hypot(ahead.x - n.x, ahead.z - n.z);
+        const fall = segL > 1e-3 ? Math.min(0, (ahead.y - n.y) / segL) : 0;
+        const impact = Math.max(0, -c.vy + fall * Math.max(0, c.vx * n.tx + c.vz * n.tz));
         const vdir = Math.atan2(c.vx, c.vz);
         const off = Math.abs(wrapPi(vdir - c.h));
         c.y = ys;
@@ -356,6 +461,36 @@ export class Race {
     if (c.onGround && n.water) this.splash(c);
     c.speed = Math.hypot(c.vx, c.vz);
     void ox; void oz;
+  }
+
+  /**
+   * One substep of a slide. The travel direction turns at the drift's rate (tighter than grip when
+   * steered into the bend, wider when counter-steered), the body leads it by the slip angle, the
+   * speed bleeds a little and the throttle pushes at reduced power.
+   */
+  private slide(c: Car, steer: number, thr: number, h: number): void {
+    const sp = c.spec, sf = SURF[c.surface];
+    let v = Math.hypot(c.vx, c.vz);
+    // a wall or a rival may have pushed the car: the slide carries on from where it really goes
+    if (v > 0.5) c.driftDir = Math.atan2(c.vx, c.vz);
+    const into = Math.max(-1, Math.min(1, steer * c.drift));
+    // how hard the slide turns: full lock into the bend closes it, counter-steer straightens it
+    const k = into >= 0 ? DRIFT.turnMin + (DRIFT.turnIn - DRIFT.turnMin) * into : DRIFT.turnMin * (1 + into);
+    const speedK = Math.min(1, v / 3.5) / (1 + 0.028 * v);
+    const grip = (1 - 0.3 * c.wear);
+    c.driftDir -= c.drift * TURN * sp.turn * speedK * k * grip * h;
+    const want = c.drift * DRIFT.slip * (0.75 + 0.25 * Math.max(0, into));
+    c.slipNow += (want - c.slipNow) * Math.min(1, h * 7);
+    // the body: further into the bend than the travel direction (the rear steps out)
+    c.h = c.driftDir - c.slipNow;
+    const top = sp.top * sf.top;
+    if (thr > 0 && v < top) v += sp.accel * sf.acc * DRIFT.power * thr * Math.cos(c.slipNow) * (1 - (v / top) ** 2 * 0.6) * h;
+    else if (thr < 0) v = Math.max(0, v + BRAKE * 0.6 * thr * h);
+    v -= v * (DRIFT.drag + sf.drag) * h;
+    c.vx = Math.sin(c.driftDir) * v;
+    c.vz = Math.cos(c.driftDir) * v;
+    c.slip = Math.sin(c.slipNow) * v * 1.6;
+    if (c.id === this.wearId) c.wear = Math.min(1, c.wear + DRIFT.wear * (v / 12) * h);
   }
 
   /** Keeps a car on the right path: inside a fork it takes whichever route's corridor it is in. */
@@ -396,13 +531,14 @@ export class Race {
     if (c.out > 0) return;
     c.out = this.splashTime;
     c.vx = c.vz = c.vy = 0;
+    endDrift(c);
     this.ev('splash', c, 1);
   }
 
   /** After the substeps: progress, laps, timers, being stuck. */
   private after(c: Car, dt: number): void {
     c.nitroT = Math.max(0, c.nitroT - dt);
-    c.hopCd = Math.max(0, c.hopCd - dt);
+    c.boostT = Math.max(0, c.boostT - dt);
     c.wobble = Math.max(0, c.wobble - dt);
     c.ghost = Math.max(0, c.ghost - dt);
     c.bumpT += dt;
@@ -521,8 +657,7 @@ export class Race {
         p.alive = false;
         p.back = p.kind === 'coin' ? 9 : 12;
         if (p.kind === 'coin') c.coins++;
-        else if (p.kind === 'nitro') c.nitro = Math.min(9, c.nitro + 1);
-        else c.hop = Math.min(9, c.hop + 1);
+        else c.nitro = Math.min(9, c.nitro + 1);
         this.ev('pick', c, 1, p.x, p.z, p.kind);
         break;
       }
@@ -559,6 +694,8 @@ export interface Persona {
   bully: number;
   /** Steering noise. */
   wobble: number;
+  /** Chance to drift a hairpin (0: never). */
+  drift?: number;
 }
 
 /** A driver: picks a point ahead on its path, steers at it, lifts and brakes for the bends. */
@@ -566,6 +703,9 @@ export class Driver {
   private wander: number;
   private nitroCd = 2;
   private laneNow = 0;
+  /** Drifting the current bend, and whether this bend was already decided. */
+  private drifting = false;
+  private bendSeen = false;
   /** Over the top-speed share: the rubber band and the cup set this. */
   pace = 1;
   constructor(private race: Race, readonly car: Car, readonly p: Persona, private rnd: () => number) {
@@ -613,15 +753,16 @@ export class Driver {
     let steer = Math.max(-1, Math.min(1, err * 2.6 + (this.rnd() - 0.5) * this.p.wobble));
     // speed for the bends ahead: the sharpest turn in the next stretch
     const span = 5 + sp * 1.15;
-    let maxK = 0;
+    let maxK = 0, bend = 0;
     let water = false, ramp = false;
     for (let dS = 1; dS < span; dS += 1.2) {
       const a = pointAt(path.closed || s + dS + 1 < path.length ? path : tr.main, s + dS, 0);
       const b = pointAt(path.closed || s + dS + 2 < path.length ? path : tr.main, s + dS + 1, 0);
-      const k = Math.abs(wrapPi(Math.atan2(b.tx, b.tz) - Math.atan2(a.tx, a.tz)));
+      const dk = wrapPi(Math.atan2(b.tx, b.tz) - Math.atan2(a.tx, a.tz));
+      const k = Math.abs(dk);
       // a bend further away matters less (there is room to brake)
       const fade = 1 - Math.max(0, dS - 4) / (span * 1.6);
-      maxK = Math.max(maxK, k * fade);
+      if (k * fade > maxK) { maxK = k * fade; bend = -Math.sign(dk); }
       const node = path.nodes[nodeAt(path.closed || s + dS < path.length ? path : tr.main, s + dS).i];
       if (node?.water) water = true;
       if (node?.kind === 'rampUp') ramp = true;
@@ -631,9 +772,21 @@ export class Driver {
     const vSafe = maxK > 0.002 ? Math.sqrt(latA / maxK) : 99;
     const vTop = c.spec.top * this.pace;
     const vWant = Math.min(vTop, vSafe);
-    let throttle = sp < vWant ? 1 : sp > vWant * 1.12 ? -1 : 0.2;
+    // the drift: in a hairpin, some drivers slide it (decided once per bend), and let go as the
+    // road straightens (the charge fires as a boost)
+    const hairpin = maxK > 0.15 && sp > DRIFT.minSpeed + 0.5 && !water && !ramp && c.onGround;
+    if (hairpin && !this.bendSeen) {
+      this.bendSeen = true;
+      this.drifting = this.rnd() < (this.p.drift ?? 0);
+    }
+    if (maxK < 0.07) { this.bendSeen = false; this.drifting = false; }
+    const slide = this.drifting && c.drift !== 0;
+    const vCorner = slide ? vSafe * 1.15 : this.drifting ? vSafe * 1.06 : vSafe;
+    const vWant2 = Math.min(vTop, vCorner);
+    let throttle = sp < vWant2 ? 1 : sp > vWant2 * 1.12 ? -1 : 0.2;
+    if (slide) throttle = sp < vWant2 ? 1 : 0.3;
     if (water || ramp) throttle = 1;
-    let nitro = false, hop = false;
+    let nitro = false;
     this.nitroCd -= dt;
     if (c.nitro > 0 && this.nitroCd <= 0 && maxK < 0.02 && sp > 4 && r.started) {
       if (this.rnd() < this.p.nitroRate * dt * 3 || (water && sp < c.spec.top * 0.85)) {
@@ -641,14 +794,49 @@ export class Driver {
         this.nitroCd = 3 + this.rnd() * 3;
       }
     }
-    if (water && c.hop > 0 && sp < c.spec.top * 0.7) hop = this.rnd() < dt * 2;
     // reversing out of a wall: when slow and facing far off the line
     if (c.stuckT > 0.8 || (Math.abs(err) > 1.6 && sp < 2)) {
       throttle = -1;
       steer = -steer;
+      this.drifting = false;
     }
-    return { steer, throttle, nitro, hop };
+    // a slide is steered by its travel direction (the body points further in)
+    if (slide) {
+      // aim the travel direction at a point further along the bend; never fight the slide hard
+      const far = path.closed || s + look * 1.5 < path.length ? pointAt(path, s + look * 1.5, this.laneNow * half * 0.69) : target;
+      const errV = wrapPi(c.driftDir - Math.atan2(far.x - c.x, far.z - c.z));
+      steer = Math.max(-1, Math.min(1, errV * 3));
+      if (steer * c.drift < -0.4) steer = -0.4 * c.drift;
+    }
+    // start a slide only inside the corner piece, steering the bend's way
+    const kind = path.nodes[c.hint].kind;
+    const inCorner = kind === 'small' || kind === 'large' || kind === 'larger';
+    const drift = this.drifting && inCorner && (c.drift !== 0 || Math.sign(steer) === bend);
+    return { steer, throttle, nitro, drift };
   }
+}
+
+/** The steepest climb (rise per unit) of the few segments behind node i: the slope of a ramp's lip. */
+function lipSlope(path: Path, i: number): number {
+  const ns = path.nodes, N = ns.length;
+  const at = (k: number) => ns[path.closed ? ((k % N) + N) % N : Math.max(0, Math.min(N - 1, k))];
+  let slope = 0;
+  for (let k = 0; k < 5; k++) {
+    const a = at(i - k - 1), b = at(i - k);
+    const ds = Math.hypot(b.x - a.x, b.z - a.z);
+    if (ds > 1e-3) slope = Math.max(slope, (b.y - a.y) / ds);
+  }
+  return Math.min(0.6, slope);
+}
+
+/** Ends a slide (no boost). */
+function endDrift(c: Car): void {
+  c.drift = 0;
+  c.driftT = 0;
+  c.tier = 0;
+  c.driftAge = 0;
+  c.counter = 0;
+  c.slipNow = 0;
 }
 
 function forkEnd(r: Race, c: Car): number {

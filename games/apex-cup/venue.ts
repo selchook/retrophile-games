@@ -56,6 +56,7 @@ export function buildVenue(tr: BuiltTrack, flat: THREE.Material): Venue {
   const group = new THREE.Group();
   const look = LOOKS[tr.def.theme];
   const rnd = seeded(tr.def.seed * 7 + 3);
+  const leaf = new THREE.Color(0x4a9e3c), leafDark = new THREE.Color(0x2f7a45);
   const owned: Array<{ dispose(): void }> = [];
 
   // ---------------- ground: a big field with soft patches of a second green (or sand)
@@ -245,7 +246,10 @@ export function buildVenue(tr: BuiltTrack, flat: THREE.Material): Venue {
           const list = isRock ? look.rocks : look.trees;
           const key = list[Math.floor(rnd() * list.length)];
           const s = (isRock ? 2.2 : 2.6) * (0.8 + rnd() * 0.5);
-          props.add(nk(key), propMatrix(nk(key), p.x + (rnd() - 0.5) * TILE * 0.8, p.z + (rnd() - 0.5) * TILE * 0.8, rnd() * Math.PI * 2, s));
+          // the kit's mint leaves turn a meadow green (a shade per tree)
+          const shade = 0.85 + rnd() * 0.3;
+          const tint = (name: string, col: THREE.Color) => (name === 'leafsGreen' || name === 'grass' ? leaf.clone().multiplyScalar(shade) : name === 'leafsDark' ? leafDark.clone().multiplyScalar(shade) : col);
+          props.add(nk(key), propMatrix(nk(key), p.x + (rnd() - 0.5) * TILE * 0.8, p.z + (rnd() - 0.5) * TILE * 0.8, rnd() * Math.PI * 2, s), tint);
         }
       }
     }
@@ -289,6 +293,7 @@ function nearestOn(path: Path, x: number, z: number, avoidS = NaN, avoid = 0): {
       if (ds < avoid) continue;
     }
     const w = locate(path, x, z, h, 0, 6);
+    if (!w) continue;
     if (avoid > 0) {
       let ds = Math.abs(w.s - avoidS);
       if (path.closed) ds = Math.min(ds, L - ds);

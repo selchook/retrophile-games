@@ -2,7 +2,7 @@
 // lap, the cash, the nitro and spring stock (desktop; the touch buttons carry their own counts),
 // the online rival, and a minimap of the circuit with a dot per car. Landscape puts them in one row
 // under the score; portrait stacks them in two rows. The small icons are painted once (in Boot).
-import { Phaser, hudChip, HudChip, HUD_ROW_Y, HUD_ROW2_Y, HUD_MARGIN, HUD_GAP, hudRightEdge, t, isLandscape } from '@core';
+import { Phaser, hudChip, HudChip, Hud, HUD_ROW_Y, HUD_ROW2_Y, HUD_CHIP_H, HUD_MARGIN, HUD_GAP, hudRightEdge, t, isLandscape } from '@core';
 import type { BuiltTrack } from './track';
 import type { Car } from './sim';
 import { ordinal, money } from './strings';
@@ -75,52 +75,60 @@ export class RaceHud {
   private xf = { x0: 0, z0: 0, k: 1, w: 0, h: 0 };
   private shown = { pos: -1, lap: -1, laps: -1, cash: -1, nitro: -1, hop: -1, rival: '' };
 
-  constructor(private scene: Phaser.Scene, o: { touch: boolean; online: boolean; rivalName?: string; useHud: boolean }) {
-    const land = isLandscape();
-    const W = scene.scale.width;
-    // landscape: one row under the score chip's row … the position and lap sit in the top row's
-    // middle; portrait: the second row
-    const rowA = HUD_ROW_Y, rowB = HUD_ROW2_Y;
-    this.pos = hudChip(scene, 0, 0, { text: '1/4', size: 30, icon: ICON.flag, iconSize: 30, minWidth: 104, color: '#ffe066' });
-    this.lap = hudChip(scene, 0, 0, { text: '', size: 24 });
+  private land = isLandscape();
+
+  constructor(private scene: Phaser.Scene, private o: { touch: boolean; online: boolean; rivalName?: string; hud: Hud | null }) {
+    const land = this.land;
+    this.pos = hudChip(scene, 0, 0, { text: '1/4', size: 28, icon: ICON.flag, iconSize: 28, minWidth: 100, color: '#ffe066' });
+    this.lap = hudChip(scene, 0, 0, { text: ' ', size: 24 });
     this.cash = hudChip(scene, 0, 0, { text: '$0', size: 24, icon: ICON.coin, iconSize: 28, color: '#ffe9a0' });
     this.nitro = hudChip(scene, 0, 0, { text: '0', size: 24, icon: ICON.nitro, iconSize: 30 });
     this.hop = hudChip(scene, 0, 0, { text: '0', size: 24, icon: ICON.hop, iconSize: 28 });
-    this.rival = o.online ? hudChip(scene, 0, 0, { text: o.rivalName ?? '', size: 22, color: '#bfe3ff' }) : null;
-    // the stock chips are for keyboards: the touch buttons show their own ×n
+    this.rival = o.online ? hudChip(scene, 0, 0, { text: o.rivalName ?? ' ', size: 22, color: '#bfe3ff' }) : null;
+    this.cash.setVisible(!o.online);
+    // the stock chips are for keyboards: the touch buttons show their own counts
     this.nitro.setVisible(!o.touch);
     this.hop.setVisible(!o.touch);
     const m = MAP[land ? 'landscape' : 'portrait'];
     this.mapBg = scene.add.graphics();
-    this.dots = scene.add.graphics();
     this.mapBg.setData('chipWidth', m.w);
-    this.dots.setData('chipWidth', 0);
-    this.map = hudChip(scene, 0, 0, { height: m.h + 16, items: [this.mapBg, this.dots], minWidth: m.w + 20 });
+    this.map = hudChip(scene, 0, 0, { height: m.h + 14, items: [this.mapBg], minWidth: m.w + 16 });
+    this.dots = scene.add.graphics();
+    this.map.add(this.dots);
+    this.map.setScrollFactor(0, 0, true);
     this.xf.w = m.w; this.xf.h = m.h;
-    // layout
-    if (land) {
-      // top row: score (core, left) … position, lap in the middle … cash right, under the pause: the map
-      const top = o.useHud ? rowA : rowA;
-      this.pos.setAnchor(W / 2 - 6, top, 'right');
-      this.lap.setAnchor(W / 2 + 6, top, 'left');
-      this.cash.setAnchor(hudRightEdge(scene), top, 'right');
-      this.nitro.setAnchor(HUD_MARGIN, rowB, 'left');
-      this.hop.setAnchor(HUD_MARGIN + 110, rowB, 'left');
-      this.map.setAnchor(W - HUD_MARGIN, rowB + 56, 'right');
+    this.layout();
+  }
+
+  /** Places the chips around the core's score and lives (call again after the lives change). */
+  layout(): void {
+    const s = this.scene, W = s.scale.width, M = HUD_MARGIN, G = HUD_GAP;
+    const hud = this.o.hud;
+    const rowA = HUD_ROW_Y, rowB = HUD_ROW2_Y;
+    const mh = this.xf.h + 14;
+    if (this.land) {
+      // top row: score … place + lap in the middle … cash, entries, pause; under the pause: the map
+      this.pos.setAnchor(W / 2 - G / 2, rowA, 'right');
+      this.lap.setAnchor(W / 2 + G / 2, rowA, 'left');
+      const livesL = hud && hud.livesChip.visible ? hud.livesChip.left - G : hudRightEdge(s);
+      this.cash.setAnchor(livesL, rowA, 'right');
+      this.map.setAnchor(W - M, rowB - HUD_CHIP_H / 2 + mh / 2, 'right');
+      this.nitro.setAnchor(M, rowB, 'left');
+      this.hop.setAnchor(M + this.nitro.chipWidth + G, rowB, 'left');
       if (this.rival) this.rival.setAnchor(W / 2, rowB, 'center');
     } else {
-      // portrait: row 1 score (core) and the pause; row 2: position, lap, cash; the map under them on the right
-      this.pos.setAnchor(HUD_MARGIN, rowB, 'left');
-      this.lap.setAnchor(HUD_MARGIN + 104 + HUD_GAP, rowB, 'left');
-      this.cash.setAnchor(W - HUD_MARGIN, rowB, 'right');
-      const row3 = rowB + 64;
-      this.nitro.setAnchor(HUD_MARGIN, row3, 'left');
-      this.hop.setAnchor(HUD_MARGIN + 110, row3, 'left');
-      this.map.setAnchor(W - HUD_MARGIN, row3 + 34, 'right');
-      if (this.rival) this.rival.setAnchor(HUD_MARGIN, o.touch ? row3 : row3 + 64, 'left');
+      // portrait: row 1 is the core's (score, entries, pause); row 2: place, lap … cash; the map under the cash
+      this.pos.setAnchor(M, rowB, 'left');
+      this.lap.setAnchor(M + this.pos.chipWidth + G, rowB, 'left');
+      this.cash.setAnchor(W - M, rowB, 'right');
+      const mapTop = rowB + HUD_CHIP_H / 2 + G;
+      this.map.setAnchor(W - M, this.o.online ? rowB - HUD_CHIP_H / 2 + mh / 2 : mapTop + mh / 2, 'right');
+      const row3 = rowB + HUD_CHIP_H + G;
+      this.nitro.setAnchor(M, row3, 'left');
+      this.hop.setAnchor(M + this.nitro.chipWidth + G, row3, 'left');
+      if (this.rival) this.rival.setAnchor(M, this.o.touch ? row3 : row3 + HUD_CHIP_H + G, 'left');
     }
-    // the map's top left (the chip is centred on its anchor line)
-    this.mapBg.setPosition(this.mapBg.x, this.mapBg.y);
+    this.dots.setPosition(this.mapBg.x, this.mapBg.y);
   }
 
   /** Draws the circuit into the map once per race. */
@@ -172,6 +180,7 @@ export class RaceHud {
     this.shown.pos = p;
     this.pos.setText(t('posOf', { p: ordinal(p), n }));
     this.pos.setTextColor(p === 1 ? '#ffe066' : p <= 3 ? '#ffffff' : '#ff9a8a');
+    if (!this.land) this.lap.setAnchor(HUD_MARGIN + this.pos.chipWidth + HUD_GAP, this.lap.y, 'left');
     if (up) this.scene.tweens.add({ targets: this.pos, scale: { from: 1.25, to: 1 }, duration: 260, ease: 'Back.easeOut' });
   }
 
@@ -202,12 +211,18 @@ export class RaceHud {
   }
 
   setVisible(v: boolean): void {
-    for (const c of [this.pos, this.lap, this.cash, this.map, this.rival]) c?.setVisible(v);
-    if (!v) { this.nitro.setVisible(false); this.hop.setVisible(false); }
+    for (const c of [this.pos, this.lap, this.map, this.rival]) c?.setVisible(v);
+    this.cash.setVisible(v && !this.o.online);
+    this.nitro.setVisible(v && !this.o.touch);
+    this.hop.setVisible(v && !this.o.touch);
+  }
+
+  destroy(): void {
+    for (const c of [this.pos, this.lap, this.cash, this.nitro, this.hop, this.map, this.rival]) c?.destroy();
   }
 
   /** The map chip's left edge and bottom (for placing other things clear of it). */
   get mapBox(): { left: number; bottom: number } {
-    return { left: this.map.left, bottom: this.map.y + (this.xf.h + 16) / 2 };
+    return { left: this.map.left, bottom: this.map.y + (this.xf.h + 14) / 2 };
   }
 }

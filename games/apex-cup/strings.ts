@@ -16,14 +16,14 @@ export const STRINGS = {
     tyresNew: 'YENİ LASTİK', nitroBuy: 'NİTRO', hopBuy: 'YAY',
     wearLine: 'Aşınma %{n}', stockLine: '{n}/{m}', maxed: 'TAM', nextRace: 'YARIŞA ÇIK', nextTrack: 'Sıradaki: {name}',
     garageHint: 'Oklarla seç · Enter ile al',
-    standings: '{cup} SIRALAMASI', trophy1: 'ALTIN KUPA SENİN!', trophy2: 'GÜMÜŞ DERECE', trophy3: 'BRONZ DERECE', trophy4: 'KUPA YOK',
+    standings: '{cup} SIRALAMASI', trophy1: 'KUPA SENİN!', trophy2: 'GÜMÜŞ DERECE', trophy3: 'BRONZ DERECE', trophy4: 'KUPA YOK',
     cupBonus: 'Kupa bonusu', nextCup: 'Sırada: {cup}',
     champion: 'ŞAMPİYON!', champDone: 'ŞAMPİYONA TAMAM!', outOfEntries: 'GİRİŞ HAKKI BİTTİ',
     countReady: 'HAZIR', bigLanding: 'SERT İNİŞ!', splash: 'SUYA DÜŞTÜN!', back: 'PİSTE DÖNDÜN',
     nitroPick: '+1 NİTRO', hopPick: '+1 YAY', lapRecord: 'TUR REKORU!',
     hintSteer: 'Yön', hintPedals: 'Sağda gaz, fren, nitro ve zıplama yayı',
     onlineRace: 'ÇEVRİMİÇİ YARIŞ', onlineSub: 'Eşit arabalar · {laps} tur', aheadOf: '{name} önde', behind: '{name} arkada',
-    youWinRace: 'RAKİBİNİ GEÇTİN!', youLoseRace: 'RAKİBİN ÖNDE BİTİRDİ',
+    noMoney: 'PARA YETMİYOR',
   },
   en: {
     kh_steer: 'Steer', kh_gas: 'Gas', kh_brake: 'Brake / reverse', kh_nitro: 'Nitro', kh_hop: 'Hop (spring)', kh_recover: 'Back on track',
@@ -46,7 +46,7 @@ export const STRINGS = {
     nitroPick: '+1 NITRO', hopPick: '+1 SPRING', lapRecord: 'LAP RECORD!',
     hintSteer: 'Steer', hintPedals: 'Gas, brake, nitro and the spring hop on the right',
     onlineRace: 'ONLINE RACE', onlineSub: 'Equal cars · {laps} laps', aheadOf: '{name} ahead', behind: '{name} behind',
-    youWinRace: 'YOU BEAT YOUR RIVAL!', youLoseRace: 'YOUR RIVAL FINISHED AHEAD',
+    noMoney: 'NOT ENOUGH CASH',
   },
 };
 

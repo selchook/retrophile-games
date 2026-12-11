@@ -37,6 +37,9 @@ export function loadKit(load: Phaser.Loader.LoaderPlugin): void {
 
 // ------------------------------------------------------------------ model parts
 
+/** How far the kit's colours are read as sRGB (0: as three.js loads them, 1: fully). */
+const COLOR_DEPTH = 1;
+
 interface Part { geo: THREE.BufferGeometry; color: THREE.Color; name: string }
 const partsCache = new Map<string, Part[]>();
 
@@ -67,7 +70,10 @@ export function partsOf(key: string): Part[] {
       if (!ng.attributes.normal) ng.computeVertexNormals();
       ng.applyMatrix4(m.matrixWorld);
       if (m.matrixWorld.determinant() < 0) ng = flipWinding(ng);
-      const c = ((mat as THREE.MeshStandardMaterial).color ?? new THREE.Color(1, 1, 1)).clone();
+      // Kenney's colour factors were authored as sRGB values: read most of the way that way for
+      // the kit's rich preview colours (read as linear they wash out to pastels)
+      const base = ((mat as THREE.MeshStandardMaterial).color ?? new THREE.Color(1, 1, 1)).clone();
+      const c = base.clone().lerp(base.clone().convertSRGBToLinear(), COLOR_DEPTH);
       parts!.push({ geo: ng, color: c, name: mat.name ?? '' });
     };
     if (mats.length === 1 || !m.geometry.groups.length) add(m.geometry, mats[0]);

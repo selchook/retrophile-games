@@ -130,6 +130,8 @@ export class Race {
   coinValue = 25;
   /** Easy mode: a softer water gap (the car is put back sooner). */
   splashTime = 1.1;
+  /** The car whose tyres wear (the solo player's; -1 online, where every car stays equal). */
+  wearId = 0;
 
   constructor(readonly track: BuiltTrack) {
     this.L = track.main.length;
@@ -264,7 +266,7 @@ export class Race {
       const grip = sp.grip * sf.grip * (1 - 0.38 * c.wear) * (c.wobble > 0 ? 0.45 : 1);
       vr *= Math.exp(-grip * h);
       c.slip = vr;
-      if (!held && c.id === 0) c.wear = Math.min(1, c.wear + (Math.abs(vr) * 0.0011 + Math.abs(vf) * 0.00002) * h * 60);
+      if (!held && c.id === this.wearId) c.wear = Math.min(1, c.wear + (Math.abs(vr) * 0.0011 + Math.abs(vf) * 0.00002) * h * 60);
     } else {
       c.h -= steer * 0.6 * h;
       vf -= vf * 0.04 * h;

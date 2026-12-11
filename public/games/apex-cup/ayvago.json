@@ -1,0 +1,80 @@
+{
+  "$schema": "https://ayvago.com/schemas/manifest.v1.json",
+  "id": "apexcup",
+  "title": {
+    "en": "Apex Cup",
+    "tr": "Viraj Kupası"
+  },
+  "description": {
+    "en": "A fast top-down racing championship! Three cups, twelve twisty circuits: fly off ramps, race over and under bridges and fight your rivals through the crossings of figure-eight tracks. Fire your nitro, spring over rivers, finish in the top three and spend your prize money in the garage on engine, tyres, turbo and body. You can race a friend online too.",
+    "tr": "Yukarıdan bakışlı, hızlı bir yarış şampiyonası! Üç kupa, on iki kıvrımlı pist: rampalardan uç, köprülerin üstünden ve altından geç, sekiz pistlerin kavşağında rakiplerinle burun buruna gel. Nitroyu ateşle, yayla nehirleri aş, ilk üçe gir; kazandığın parayla garajda motoru, lastikleri, turboyu ve gövdeyi geliştir. Arkadaşınla çevrimiçi de yarışabilirsin."
+  },
+  "category": "sports",
+  "categories": [
+    "sports",
+    "arcade",
+    "action"
+  ],
+  "tags": [
+    "multiplayer",
+    "apex",
+    "cup",
+    "retro"
+  ],
+  "entry": "https://ayvago-games-nine.vercel.app/games/apex-cup/",
+  "orientation": "any",
+  "input": [
+    "touch",
+    "keyboard",
+    "gamepad",
+    "mouse"
+  ],
+  "players": {
+    "min": 1,
+    "max": 2
+  },
+  "scoring": {
+    "metric": "points",
+    "order": "desc",
+    "format": "number",
+    "label": {
+      "en": "Score",
+      "tr": "Puan"
+    },
+    "minDurationMs": 3000,
+    "maxPerSecond": 1000,
+    "maxScore": 10000000
+  },
+  "ads": {
+    "rewarded": [],
+    "interstitial": []
+  },
+  "ageRating": "3+",
+  "sdkVersion": 2,
+  "assets": {
+    "icon": "/games/apex-cup/ayvago/icon-512.png",
+    "cover": "/games/apex-cup/ayvago/cover-1920x1080.jpg",
+    "screenshot": "/games/apex-cup/ayvago/screenshot.jpg",
+    "card": {
+      "en": "/games/apex-cup/ayvago/card-640x360.webp",
+      "tr": "/games/apex-cup/ayvago/card-tr-640x360.webp"
+    },
+    "card2x": {
+      "en": "/games/apex-cup/ayvago/card-1280x720.webp",
+      "tr": "/games/apex-cup/ayvago/card-tr-1280x720.webp"
+    },
+    "cardPortrait": {
+      "en": "/games/apex-cup/ayvago/card-portrait-360x640.webp",
+      "tr": "/games/apex-cup/ayvago/card-portrait-tr-360x640.webp"
+    },
+    "cardPortrait2x": {
+      "en": "/games/apex-cup/ayvago/card-portrait-720x1280.webp",
+      "tr": "/games/apex-cup/ayvago/card-portrait-tr-720x1280.webp"
+    },
+    "logo": {
+      "en": "/games/apex-cup/ayvago/logo-en.png",
+      "tr": "/games/apex-cup/ayvago/logo-tr.png"
+    }
+  },
+  "version": "1.0.0"
+}

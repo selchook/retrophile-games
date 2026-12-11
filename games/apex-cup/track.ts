@@ -673,6 +673,11 @@ export function locate(path: Path, x: number, z: number, hint: number, back = 12
       best = { i, u, s: a.s + segLen * u, d: (x - px) * lx + (z - pz) * lz, x: px, z: pz, y: a.y + (b.y - a.y) * u };
     }
   }
+  // an open path (a fork) searched from past its last segment: look at the last one
+  if (!best && !path.closed && (hint + ahead >= segs || hint - back < 0)) {
+    const h = Math.max(0, Math.min(segs - 1, hint));
+    if (h !== hint || back !== 0 || ahead !== 0) return locate(path, x, z, h, 0, 0);
+  }
   return best!;
 }
 

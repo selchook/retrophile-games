@@ -49,7 +49,8 @@ level up and unlock more → buy more land.
   window, the dog button sends the dog (`PlayScene.ts:375-382`); the camera button beside the pause button, a
   round piece of the same HUD glass (it turns the camera 90° a tap), and the round map, shop and tasks
   buttons under them (a red badge on the tasks counts the goals ready to claim) and a tap on the seed chip, which also opens the seed window
-  (`PlayScene.ts:284-312`). Two
+  (`PlayScene.ts:284-312`, the chip's tap read on `pointerup`, `PlayScene.ts:424-427`). The tag over the target ("Bina kur", "Hasat et", "Sağ (basılı tut)" …) works like
+  the hand button: a tap uses it, a hold keeps using it (`PlayScene.ts:396-398`, `ui.ts` `Prompt.contains`). Two
   fingers that land together off the buttons pinch the camera nearer or further (`PlayScene.ts:385-430`). On the map, a tap on land for sale opens it.
   In the paths' editor the hand button held lays or digs, the arrows button changes the tool, and the
   LAY, DIG UP and DONE buttons sit at the bottom.

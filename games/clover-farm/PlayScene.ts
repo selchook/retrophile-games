@@ -67,7 +67,9 @@ export class PlayScene extends ArcadeScene {
   private light!: DayLight;
   private controls!: Controls;
   private keyE: Phaser.Input.Keyboard.Key | null = null;
-  private keyQueue = { swap: false, dog: false };
+  private keyQueue = { swap: false, dog: false, use: false };
+  /** The pointer held on the prompt tag (it holds USE down), or -1. */
+  private promptHold = -1;
   private dogFace: TouchFace | null = null;
   private faces: { face: TouchFace; act: () => void }[] = [];
   /** A test stage was set up (no welcome for a new farm then). */
@@ -156,7 +158,8 @@ export class PlayScene extends ArcadeScene {
     this.autopilot = null;
     this.panel = null;
     this.keyE = null;
-    this.keyQueue = { swap: false, dog: false };
+    this.keyQueue = { swap: false, dog: false, use: false };
+    this.promptHold = -1;
     this.dogFace = null;
     this.faces = [];
     this.keyboardUsed = false;
@@ -283,9 +286,6 @@ export class PlayScene extends ArcadeScene {
     h.setRight(`${this.sim.stored}/${this.sim.storeCap}`, ICON.barn);
     // row two: the seed (a tap changes it)
     this.seedChip = hudChip(this, HUD_MARGIN, HUD_ROW2_Y, { icon: itemThumb(this.sim.s.seed), iconSize: 40, text: t('i_' + this.sim.s.seed) });
-    this.seedChip.setSize(200, 44).setInteractive({ useHandCursor: true }).on('pointerdown', () => {
-      if (this.mode === 'play' && !this.panel) this.openSeeds();
-    });
     // the camera beside the pause, a round piece of the same HUD glass (the barn's chip moves left for it)
     this.camButton = iconButton(this, width - 52 - 92, 52, touchIconTexture(this, 'camera', 64), () => {
       if (!this.panel) this.turnCamera(TURN_BUTTON, true);
@@ -343,7 +343,6 @@ export class PlayScene extends ArcadeScene {
     if (this.seedChip.chipWidth !== a.seedW) {
       a.seedW = this.seedChip.chipWidth;
       this.seedChip.setAnchor(HUD_MARGIN, HUD_ROW2_Y, 'left');
-      (this.seedChip.input?.hitArea as Phaser.Geom.Rectangle | undefined)?.setTo(0, -22, this.seedChip.chipWidth, 44);
     }
     const playing = this.mode === 'play';
     this.seedChip.setVisible(playing);
@@ -395,6 +394,8 @@ export class PlayScene extends ArcadeScene {
       }
       if (this.panel || this.mode !== 'play') return;
       if (this.dogFace?.contains(p.x, p.y)) { this.keyQueue.dog = true; this.dogFace.setHeld(true); }
+      // the tag over the target works like the USE button: a tap uses it, a hold keeps using it
+      else if (this.prompt.contains(p.x, p.y)) { this.keyQueue.use = true; this.promptHold = p.id; }
     });
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
       if (this.camDrag && p.id === this.camDrag.id) {
@@ -415,12 +416,15 @@ export class PlayScene extends ArcadeScene {
     });
     const lift = (p: Phaser.Input.Pointer) => {
       this.fingers.delete(p.id);
+      if (this.promptHold === p.id) this.promptHold = -1;
       if (this.pinch && (p.id === this.pinch.a || p.id === this.pinch.b)) this.pinch = null;
       if (this.camDrag?.id === p.id) this.camDrag = null;
     };
     this.input.on('pointerupoutside', lift);
     this.input.on('pointerup', (p: Phaser.Input.Pointer) => {
       lift(p);
+      // a tap on the seed chip opens the seed window (the chip's own hit area missed most taps)
+      if (this.mode === 'play' && !this.panel && p.getDistance() < 24 && this.seedChip.visible && this.seedChip.getBounds().contains(p.x, p.y)) { this.openSeeds(); return; }
       this.dogFace?.setHeld(false);
       for (const f of this.faces) {
         const was = f.face.root.getData('held');
@@ -459,15 +463,15 @@ export class PlayScene extends ArcadeScene {
 
   private readInput(): SimInput {
     const c = this.controls;
-    const use = c.a || !!this.keyE?.isDown;
-    const usePressed = c.justA() || (!!this.keyE && Phaser.Input.Keyboard.JustDown(this.keyE));
+    const use = c.a || !!this.keyE?.isDown || this.keyQueue.use || this.promptHold >= 0;
+    const usePressed = c.justA() || (!!this.keyE && Phaser.Input.Keyboard.JustDown(this.keyE)) || this.keyQueue.use;
     const swap = c.justB() || this.keyQueue.swap;
     // the stick and the keys push the way they point on the screen, however the camera is turned;
     // two fingers pinching do not walk
     const sn = Math.sin(this.camYaw), cs = Math.cos(this.camYaw);
     const ix = this.pinch ? 0 : c.axisX, iy = this.pinch ? 0 : c.axisY;
     const inp: SimInput = { mx: ix * cs + iy * sn, mz: -ix * sn + iy * cs, use, usePressed, swap, dog: this.keyQueue.dog };
-    this.keyQueue = { swap: false, dog: false };
+    this.keyQueue = { swap: false, dog: false, use: false };
     const none: SimInput = { mx: 0, mz: 0, use: false, usePressed: false, swap: false, dog: false };
     // the paths' editor: the farmer walks, USE lays or digs, the swap button changes the tool
     this.pathHeld = false;

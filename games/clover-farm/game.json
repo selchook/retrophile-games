@@ -6,7 +6,7 @@
   "genres": ["casual", "arcade"],
   "orientation": "landscape",
   "controls": ["touch", "keyboard", "gamepad"],
-  "version": "2.0.0",
+  "version": "2.0.1",
   "credits": [
     "3D models: Quaternius Farm Buildings, Ultimate Animated Animals, Farm Animals and Ultimate Nature Pack (CC0) — quaternius.com; Kenney Nature Kit, Hexagon Kit, Food Kit, Car Kit and Mini Characters (CC0) — kenney.nl; Chicken by mess110 (CC0) — opengameart.org",
     "Sound effects: Juhani Junkala (CC0) — opengameart.org; Kenney Impact, Interface and Foley Sounds (CC0) — kenney.nl"

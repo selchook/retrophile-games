@@ -2,7 +2,7 @@
 slug: apex-cup
 title: { en: Apex Cup, tr: Viraj Kupası }
 engine: phaser-3d
-orientation: adaptive
+orientation: landscape
 structure: campaign
 modes: [solo, online-2p]
 win: Solo, finish the Gold Cup's fourth race (top place in the Gold standings is the champion's ending); online, finish ahead of the other player.

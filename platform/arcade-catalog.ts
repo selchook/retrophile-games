@@ -142,11 +142,10 @@ export const ARCADE_GAMES: SeedGame[] = [
     category: 'sports',
     categories: ['sports', 'arcade', 'action'],
     tags: ['multiplayer', 'apex', 'cup', 'retro'],
-    orientation: 'any',
+    orientation: 'landscape',
     input: ['touch', 'keyboard', 'gamepad', 'mouse'],
-    version: '1.1.0',
+    version: '1.1.1',
     addedAt: '2026-12-11',
-    portraitCards: true,
     multiplayer: true,
   }),
   arcadeGame({

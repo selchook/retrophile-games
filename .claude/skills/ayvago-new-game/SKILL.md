@@ -26,7 +26,7 @@ This creates `index.html` (don't edit it beyond the title), `game.json`, `main.t
 - `title` / `description` / `howTo` need **both** `tr` and `en`. The Turkish must be natural, with correct characters (ç ğ ı İ ö ş ü).
 - `howTo` is shown on the menu. Keep it to 1–2 short sentences that cover BOTH touch and keyboard.
 - `genres` ⊆ `arcade, action, casual, puzzle, retro, sports, strategy, card, word`.
-- `orientation`: **`adaptive` (the default for every new game)**: landscape 1280×720 on desktops and tablets, portrait 720×1280 on phones, decided once at boot; lay out every screen for both (§7j). `portrait` or `landscape` fixes the size on every device: only for a game that truly cannot work in the other shape (say why in `docs/GAMES.md`).
+- `orientation`: **`adaptive` (the default for every new game)**: landscape 1280×720 on desktops and tablets, portrait 720×1280 on phones, decided once at boot; lay out every screen for both (§7j). `portrait` or `landscape` fixes the size on every device: only for a game that truly cannot work in the other shape, or when the owner asks (say why in `docs/GAMES.md`). A `landscape` game is turned sideways on phones by ayvago.com itself (fullscreen and the landscape lock on Android, the in-page mode with a "turn your phone" hint on iPhone; CLAUDE.md, "Landscape games open sideways on phones"): the game adds no rotate screen or lock of its own; drop its portrait cards, regenerate its store art and check the platform catalog lists it as `landscape` after the sync.
 
 ## 3. main.ts
 

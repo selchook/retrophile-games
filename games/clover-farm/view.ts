@@ -28,7 +28,9 @@ const _c = new THREE.Color();
 
 /** The four plants of a plot, offset from its centre. */
 const SPOTS: [number, number][] = [[-0.45, -0.45], [0.45, -0.45], [-0.45, 0.45], [0.45, 0.45]];
-const SOIL = new THREE.Color(0x7a5434), SOIL_RICH = new THREE.Color(0x4a3020);
+const SOIL = new THREE.Color(0x6e4a2c), SOIL_RICH = new THREE.Color(0x4a3020);
+/** A plot's two ridges: across the plot at the plants' rows, their half-width and the height above the field. */
+const RIDGES = [-0.45, 0.45], RIDGE_R = 0.42, RIDGE_H = 0.12;
 /** Where the cart for a big order parks, and where it drives in from. */
 export const CART_SPOT = { x: 5.4, z: 16.6, rot: -Math.PI / 2 };
 const CART_FROM = { x: 5.4, z: MAP + 12 };
@@ -71,7 +73,10 @@ export class FarmView {
 
   constructor(private parent: THREE.Object3D) {
     this.fx = new Fx(parent);
-    this.soil = new Instances(parent, new THREE.BoxGeometry(1.86, 0.14, 1.86), new THREE.MeshLambertMaterial({ color: 0xffffff }), PLOTS.length, { colors: true });
+    // a plot is two tilled ridges sunk into the field (no slab on top of it): a low, rounded
+    // mound of soil along each row of plants, half under the ground
+    const ridge = new THREE.CylinderGeometry(RIDGE_R, RIDGE_R, 1.84, 10, 1).rotateZ(Math.PI / 2).scale(1, RIDGE_H / RIDGE_R, 1);
+    this.soil = new Instances(parent, ridge, new THREE.MeshLambertMaterial({ color: 0xffffff }), PLOTS.length * 2, { colors: true });
     this.soil.mesh.receiveShadow = true;
     const names = new Set(Object.values(CROP_MODELS).flat());
     const cropMat = new THREE.MeshLambertMaterial({ vertexColors: true });
@@ -147,7 +152,7 @@ export class FarmView {
       if (!sim.plotOpen(i)) continue;
       const pl = s.plots[i], P = PLOTS[i];
       _c.copy(SOIL).lerp(SOIL_RICH, pl.fert ? 1 : 0);
-      this.soil.put(_m.compose(_v.set(P.x, 0.05, P.z), _q.identity(), _s.set(1, 1, 1)), _c);
+      for (const dz of RIDGES) this.soil.put(_m.compose(_v.set(P.x, 0, P.z + dz), _q.identity(), _s.set(1, 1, 1)), _c);
       if (!pl.crop) continue;
       const ripe = pl.grow >= 1;
       const name = cropModel(pl.crop, pl.grow);
@@ -158,7 +163,7 @@ export class FarmView {
       SPOTS.forEach(([dx, dz], k) => {
         const sway = ripe ? Math.sin(t * 2.2 + i + k) * 0.06 : 0;
         _q.setFromEuler(_e.set(sway, (i * 1.7 + k * 2.1) % 6.28, sway * 0.6));
-        inst.put(_m.compose(_v.set(P.x + dx, 0.11, P.z + dz), _q, _s.set(base, base, base)));
+        inst.put(_m.compose(_v.set(P.x + dx, RIDGE_H - 0.02, P.z + dz), _q, _s.set(base, base, base)));
       });
     }
     this.soil.end();

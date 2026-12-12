@@ -214,6 +214,11 @@ export class Prompt {
 
   deny(): void { this.shakeT = 0.3; }
 
+  /** A screen point on the tag (with a little room round it for a finger). */
+  contains(x: number, y: number): boolean {
+    return this.box.visible && Math.abs(x - this.box.x) <= this.halfW + 10 && Math.abs(y - this.box.y) <= 32;
+  }
+
   hide(): void { this.box.setVisible(false); this.key = ''; }
 }
 

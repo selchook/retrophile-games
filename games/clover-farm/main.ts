@@ -1,7 +1,7 @@
 import { launch, loadAudio, loadSfx, t, KitButton, type GameMeta } from '@core';
 import { World3D, THREE } from '@core/three';
 import meta from './game.json';
-import { PlayScene, CAM, grantDouble, doubleOffered } from './PlayScene';
+import { PlayScene, CAM } from './PlayScene';
 import { STRINGS } from './strings';
 import { loadKit, STEP_SOUNDS } from './kit';
 import { buildFarm, setFill, setDayLight } from './world';
@@ -19,7 +19,7 @@ launch({
   meta: meta as GameMeta,
   background: '#5e9a3c',
   physics: 'none',
-  // desktop: the keys on the first day and along the bottom of the pause (src/core/key-help.ts)
+  // desktop: the keys on the first visit and along the bottom of the pause (src/core/key-help.ts)
   keyHelp: [
     { keys: ['W A S D', 'Up Down Left Right'], label: 'kh_move' },
     { keys: ['Space', 'E'], label: 'kh_use' },
@@ -30,14 +30,10 @@ launch({
     { keys: ['M'], label: 'kh_map' },
     { keys: ['P'], label: 'kh_paths' },
     { keys: ['C V', '+ -'], label: 'kh_camera' },
-    { keys: ['H'], label: 'kh_home' },
     { keys: ['Esc'], label: 'kh_pause' },
   ],
-  // the pad: LT ends the day, RT opens the tasks (the rest is the core's map: Y opens the shop as K, Back the map as M)
-  gamepad: { lt: 'KeyH', rt: 'KeyT' },
-  // the result screen may offer the session's coins once more after a rewarded ad (to spend on
-  // the farm; the score, the farm's value, does not change)
-  ads: { double: { show: () => doubleOffered(), grant: () => grantDouble() } },
+  // the pad: RT opens the tasks (the rest is the core's map: Y opens the shop as K, Back the map as M)
+  gamepad: { rt: 'KeyT' },
   preload(scene) {
     const l = scene.load;
     loadKit(l);
@@ -116,7 +112,7 @@ launch({
     },
   },
   // barn boards, a ledger card, a split-rail fence and a red barn under a clover (theme.ts); the
-  // panels, the summary and the callouts in the same look (screens.ts paints them under the intro)
+  // panels, the ledger cards and the callouts in the same look (screens.ts paints them under the intro)
   menuTheme: { ...FARM_THEME, prebake: prebakeScreens },
   scenes: [PlayScene],
   strings: STRINGS,

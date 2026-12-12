@@ -1,5 +1,5 @@
 // Clover Farm's own screens in the menu theme (theme.ts): the shop, the building, the market and
-// the land panels on the plank board, the day's summary and the confirmations on the ledger card.
+// the land panels on the plank board, the confirmations on the ledger card.
 // The label styles they share live here, and `prebakeScreens` paints every board, plate, button and
 // fixed line of them in Boot under the Ayvago intro (the theme's `prebake`), so opening a panel
 // mostly only places images.
@@ -39,7 +39,7 @@ export const COUNT: LabelStyle = { size: 20, color: '#ffffff', stroke: S, stroke
 export const BIG_NUM: LabelStyle = { size: 30, color: '#ffe27a', stroke: S, strokeWidth: 5, shadow: false };
 export const BODY: LabelStyle = { size: 22, color: '#fff4dc', stroke: S, strokeWidth: 4, shadow: false, body: true };
 export const BTN_LABEL: LabelStyle = { size: 26 };
-/** The ledger cards (the day's summary, confirmations). */
+/** The ledger cards (the confirmations, the land). */
 export const SUM_TITLE: LabelStyle = { size: 46, color: '#c8402e', stroke: null, shadow: false };
 export const SUM_ROW: LabelStyle = { size: 26, color: INK, stroke: null, shadow: false, body: true };
 export const sumValue = (color: string): LabelStyle => ({ size: 30, color, stroke: null, shadow: false });
@@ -86,13 +86,11 @@ export function prebakeScreens(scene: Phaser.Scene): void {
   for (const d of DECOR_KINDS) labelTexture(scene, t('d_' + d), TILE_NAME);
   for (const u of UPGRADE_IDS) labelTexture(scene, t('u_' + u), TILE_NAME);
   for (const p of PARCELS) labelTexture(scene, t('land_' + p.theme), TILE_NAME);
-  for (const k of ['make', 'deliver', 'upgrade', 'buy', 'keepFarming', 'endDay', 'yes', 'no', 'openMap']) labelTexture(scene, t(k), BTN_LABEL);
+  for (const k of ['make', 'deliver', 'upgrade', 'buy', 'yes', 'no', 'openMap']) labelTexture(scene, t(k), BTN_LABEL);
   for (const k of ['full', 'noRoom', 'needLand', 'owned']) labelTexture(scene, t(k), TILE_NOTE);
   bakeFmt(scene, 'lvN', ['n'], TILE_NOTE);
   bakeFmt(scene, 'lvN', ['n'], PRICE_STYLE);
   for (const st of [PRICE_STYLE, WALLET, COUNT, BIG_NUM, TILE_NOTE]) glyphAtlas(scene, st);
-  labelTexture(scene, t('daySummary'), SUM_TITLE);
-  for (const k of ['s_earned', 's_orders', 's_level', 's_value']) labelTexture(scene, t(k), SUM_ROW);
   for (const c of Object.values(VALUE_COLORS)) glyphAtlas(scene, sumValue(c));
   for (const [k, c, s, body] of POPS) labelTexture(scene, t(k), popStyle(c, s, body));
 }

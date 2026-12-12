@@ -42,7 +42,7 @@ export interface Order { id: number; lines: OrderLine[]; reward: number; xp: num
 
 export interface FarmState {
   v: 2;
-  /** Days ended (END THE DAY) so far. */
+  /** Days ended under the old END THE DAY (no longer counted; kept so older saves load). */
   day: number;
   coins: number;
   /** Every coin ever earned (orders, sales, shooed visitors). */
@@ -184,8 +184,6 @@ export class Sim {
   events: SimEvent[] = [];
   /** USE held on an animal: seconds so far. */
   collectT = 0;
-  /** Coins and XP earned this session (the day's summary). */
-  session = { earned: 0, xp: 0, orders: 0, levels: 0, value0: 0 };
   /** Solid circles and boxes of the buildings and decor (rebuilt when they change). */
   extra: { circles: Circle[]; rects: Rect[] } = { circles: [], rects: [] };
   /** The paths, one byte a cell (paths.ts); kept in the save as a bitset once they change. */
@@ -205,7 +203,6 @@ export class Sim {
     }
     for (const a of this.s.animals) this.walker(a, true);
     this.rebuildSolids();
-    this.session.value0 = this.value;
   }
 
   // ------------------------------------------------------------------ derived
@@ -239,18 +236,15 @@ export class Sim {
     n = Math.round(n);
     this.s.coins += n;
     this.s.earned += n;
-    this.session.earned += n;
   }
 
   addXp(n: number): void {
     if (n <= 0) return;
     this.s.xp += n;
-    this.session.xp += n;
     this.events.push({ type: 'xp', n });
     while (this.s.xp >= xpNeed(this.s.level)) {
       this.s.xp -= xpNeed(this.s.level);
       this.s.level++;
-      this.session.levels++;
       this.events.push({ type: 'levelUp', level: this.s.level });
     }
   }
@@ -488,7 +482,6 @@ export class Sim {
     this.addXp(o.xp);
     this.s.totals.orders++;
     this.tally('order', 1);
-    this.session.orders++;
     this.s.orderGap = 4 + this.rand() * 4;
     this.events.push({ type: 'orderDone', id: o.id, reward: o.reward, xp: o.xp, cart: o.cart });
     return true;

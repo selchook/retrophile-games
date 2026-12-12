@@ -472,11 +472,13 @@ export class PauseScene extends Phaser.Scene {
       ];
       soundButton(this, land ? width - 70 : width / 2, land ? height - 70 : top + gap * 2 + 130);
     }
-    // desktop: the keyboard controls along the bottom (src/core/key-help.ts)
+    // desktop: the keyboard controls along the bottom (src/core/key-help.ts), kept clear of the buttons
     {
       const { width, height } = this.scale;
       const land = isLandscape();
-      keyHelpStrip(this, { y: height - (land ? 8 : 40), maxW: land ? width - 300 : width - 48, depth: 6 });
+      const y = height - (land ? 8 : 40);
+      const below = Math.max(...buttons.map((b) => b.getBounds().bottom)) + 12;
+      keyHelpStrip(this, { y, maxW: land ? width - 300 : width - 48, maxH: y - below, depth: 6 });
     }
     this.input.keyboard?.once('keydown-ESC', resume);
     this.input.keyboard?.once('keydown-P', resume);

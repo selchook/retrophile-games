@@ -205,13 +205,19 @@ export function refreshKeyHelp(scene: Phaser.Scene): void {
 
 /**
  * The pause screen's strip: every key in one band along the bottom of the screen, its bottom
- * edge at `y` (two or more lines when it does not fit `maxW`). Null when the device gets no key help.
+ * edge at `y` (two or more lines when it does not fit `maxW`). With `maxH` (the room under the
+ * pause buttons) a strip that would be taller draws its keys smaller until it fits, down to a
+ * readable minimum. Null when the device gets no key help.
  */
-export function keyHelpStrip(scene: Phaser.Scene, o: { y: number; maxW: number; depth?: number }): Phaser.GameObjects.Container | null {
+export function keyHelpStrip(scene: Phaser.Scene, o: { y: number; maxW: number; maxH?: number; depth?: number }): Phaser.GameObjects.Container | null {
   if (!keyHelpShown(scene)) return null;
   const { width } = scene.scale;
   const padX = 26, padY = 14;
-  const k = keyHelpBlock(scene, o.maxW - padX * 2);
+  let k = keyHelpBlock(scene, o.maxW - padX * 2);
+  for (let cap = 32; o.maxH && k.h + padY * 2 > o.maxH && cap >= MIN_STRIP_CAP; cap -= 2) {
+    k.obj.destroy();
+    k = keyHelpBlock(scene, o.maxW - padX * 2, { cap });
+  }
   const bw = k.w + padX * 2, bh = k.h + padY * 2;
   const c = scene.add.container(width / 2, o.y - bh / 2);
   const g = scene.add.graphics();
@@ -224,6 +230,9 @@ export function keyHelpStrip(scene: Phaser.Scene, o: { y: number; maxW: number; 
   scene.tweens.add({ targets: c, alpha: 1, duration: 200, delay: 60 });
   return c;
 }
+
+/** The smallest key cap the pause strip shrinks to (px) when it has to fit under the buttons. */
+const MIN_STRIP_CAP = 24;
 
 export interface KeyHelpHint {
   /** Fades the keys out now (the round ended early, say). */

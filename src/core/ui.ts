@@ -648,6 +648,13 @@ export class Hud {
     this.layout();
   }
 
+  /** Pixels kept free left of the pause button for a game's own round button there (default 0). */
+  private rightReserve = 0;
+  reserveRight(px: number): void {
+    this.rightReserve = px;
+    this.layout();
+  }
+
   /**
    * Places the chips: score left, lives and the right text right (clear of the pause button),
    * the centre chip between them. A right text that would run into the score moves under the
@@ -667,7 +674,7 @@ export class Hud {
     this.levelChip.setVisible(showCenter && center === this.levelChip);
     if (!v) return;
 
-    const top = HUD_ROW_Y, edge = hudRightEdge(s);
+    const top = HUD_ROW_Y, edge = hudRightEdge(s) - this.rightReserve;
     const scoreR = this.scoreChip.right;
     // the right group, from the pause button leftwards
     const place = (rightOnRow2: boolean): number => {

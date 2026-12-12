@@ -66,6 +66,15 @@ export const sdk = {
     if (board) result.board = board;
     adapter?.endGame(result);
   },
+  /**
+   * The running total of a game whose manifest says `scoring.submit: 'progress'` (an endless game
+   * with no game over): GHA_SCORE, sent whenever the total changes. The platform keeps the last one
+   * of the open run and records it when the player leaves, starts a new run or replays (the
+   * platform's ADR 0036), so such a game needs no GHA_END.
+   */
+  progress(score: number): void {
+    adapter?.submitScore(score);
+  },
   celebrate(): void {
     adapter?.celebrate();
   },

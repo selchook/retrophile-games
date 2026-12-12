@@ -296,7 +296,6 @@ export function barnEmblem(c: CanvasRenderingContext2D, size: number): void {
 /** The panels on the plank board (shop, building, market, land), their tiles, and the ledger cards. */
 export const PANEL = { w: 1140, h: 640 };
 export const TILE = { w: 168, h: 214, gap: 12, cols: 6 };
-export const SUMMARY = { w: 760, h: 540 };
 export const CONFIRM = { w: 700, h: 420 };
 
 export const FARM_THEME: MenuTheme = {
@@ -320,7 +319,6 @@ export const FARM_THEME: MenuTheme = {
     lose: '#c8402e',
     win: '#ffcf3f',
     adColor: MEADOW,
-    titles: ['dayEnded'],
   },
-  cards: [{ w: SUMMARY.w, h: SUMMARY.h }, { w: CONFIRM.w, h: CONFIRM.h }],
+  cards: [{ w: CONFIRM.w, h: CONFIRM.h }],
 };

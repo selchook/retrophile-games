@@ -2,7 +2,7 @@
 
 Retro arcade, aksiyon, casual ve bulmaca oyunlarını Ayvago platformu için üreten oyun fabrikası (stüdyo).
 Oyuncular oyunlarla [ayvago.com](https://ayvago.com) üzerinde buluşur: hesaplar, skor tabloları, temalar,
-yönetim paneli ve çevrimiçi odalar platform reposundadır (`selchook/ayvago`).
+yönetim paneli ve çevrimiçi odalar platform reposundadır (`selchook/retrophile`).
 
 - **Motor:** Phaser 3.90 + TypeScript + Vite
 - **Platform:** Mobil (dokunmatik) + masaüstü (klavye/fare)

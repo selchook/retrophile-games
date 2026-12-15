@@ -19,7 +19,7 @@ keeps the two identical.
 ## 1. How a Unity game reaches players
 
 ```
-Unity project (its own repo)  ──Ayvago → Build WebGL…──▶  studio repo selchook/ayvago-games
+Unity project (its own repo)  ──Ayvago → Build WebGL…──▶  studio repo selchook/retrophile-games
   + com.ayvago.sdk (git URL)                               public/games/<slug>/  (index.html, Build/, TemplateData/)
                                                            games/<slug>/         (game.json "engine": "unity", guide.json)
                                                                   │  gen-registry, gen-platform, store-assets, tests
@@ -137,7 +137,7 @@ The package lives in the studio repo at `unity/com.ayvago.sdk`. Every game insta
 Package Manager → **+** → **Add package from git URL…**:
 
 ```
-https://github.com/selchook/ayvago-games.git?path=/unity/com.ayvago.sdk
+https://github.com/selchook/retrophile-games.git?path=/unity/com.ayvago.sdk
 ```
 
 Append `#<commit>` to pin a version.
@@ -534,7 +534,7 @@ holds.
 ## 6. Leaderboards: how a score is recorded
 
 The platform's own code is the authority here. Every number below was checked against
-selchook/ayvago:
+selchook/retrophile:
 - `firebase/functions/src/sessions.ts`;
 - `docs/specs/leaderboards.md`;
 - ADR 0018;
@@ -657,7 +657,7 @@ platform's `games/{id}.scoring` can change them without a deploy.
 
 ## 7. What the studio repo needs for each Unity game
 
-In `selchook/ayvago-games`:
+In `selchook/retrophile-games`:
 
 | Path | Content |
 |---|---|

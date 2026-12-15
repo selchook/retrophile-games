@@ -1,7 +1,7 @@
 // Okey referee bench (protocol 2.10, platform ADR 0033): two Okey pages at one table with two
 // bots, the way ayvago.com seats them, with the platform's part played in the host page and no
 // Firebase. The referee is the platform's own engine: tools/okey-referee/referee.ts (a verbatim
-// copy of selchook/ayvago packages/shared/src/okey/referee.ts) and the callable's pure step
+// copy of selchook/retrophile packages/shared/src/okey/referee.ts) and the callable's pure step
 // (tools/okey-referee/table.ts), bundled by esbuild into the host page. The page answers every
 // GHA_REFEREE_ACT with GHA_REFEREE_RESULT after --latency ms (default 120; a `start` after 4 s
 // at least, like a cold function) and sends

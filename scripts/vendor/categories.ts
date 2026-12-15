@@ -1,5 +1,5 @@
-// Vendored verbatim from selchook/ayvago packages/shared/src (do not edit; re-copy on schema changes).
-// Catalog categories: the same genres as the Ayvago Arcade games (selchook/ayvago-games
+// Vendored verbatim from selchook/retrophile packages/shared/src (do not edit; re-copy on schema changes).
+// Catalog categories: the same genres as the Ayvago Arcade games (selchook/retrophile-games
 // game.json "genres"), in the same order. A game is listed under every category it has
 // (manifest "categories"); its primary "category" picks the icon and the breadcrumb.
 // Display labels live in the web app's message files under "categories.<key>".

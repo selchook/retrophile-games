@@ -1,4 +1,4 @@
-// The SeedGame / CatalogStatus types from selchook/ayvago packages/shared/src/seed-catalog.ts.
+// The SeedGame / CatalogStatus types from selchook/retrophile packages/shared/src/seed-catalog.ts.
 import type { GameManifestInput } from './manifest';
 
 export type CatalogStatus = 'live' | 'coming_soon';

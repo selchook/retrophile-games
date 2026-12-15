@@ -1,4 +1,4 @@
-// A stand-in for the platform's Okey referee callable (`tableAct` in selchook/ayvago
+// A stand-in for the platform's Okey referee callable (`tableAct` in selchook/retrophile
 // firebase/functions/src/table-referee.ts) for the studio's referee bench
 // (scripts/referee-harness.mjs). Never shipped: esbuild bundles it into the bench's host page.
 //

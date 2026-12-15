@@ -1,5 +1,5 @@
 // Validates every public/games/*/ayvago.json (and the generated platform catalog) against the
-// platform's own zod schema (vendored from selchook/ayvago) and checks the art exists with the
+// platform's own zod schema (vendored from selchook/retrophile) and checks the art exists with the
 // right dimensions (the logos: transparent PNGs within their size; the portrait cards on adaptive
 // games only), then the game guides
 // (platform/arcade-guides.json) against the platform's guide schema and the studio's writing rules.

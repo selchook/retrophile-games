@@ -10,7 +10,7 @@ namespace Ayvago.Editor
 {
     /// <summary>
     /// Ayvago → Build WebGL…: builds the game with the Ayvago template into a studio checkout
-    /// (selchook/ayvago-games) at public/games/&lt;slug&gt;/. It replaces only index.html, Build/ and
+    /// (selchook/retrophile-games) at public/games/&lt;slug&gt;/. It replaces only index.html, Build/ and
     /// TemplateData/ there (and StreamingAssets/ when the build has one); it never touches
     /// ayvago.json or ayvago/ (the store art the studio generates).
     /// The studio path is kept per machine (EditorPrefs); the slug per project
@@ -112,12 +112,12 @@ namespace Ayvago.Editor
 
         void OnGUI()
         {
-            EditorGUILayout.LabelField("Studio checkout (selchook/ayvago-games)", EditorStyles.boldLabel);
+            EditorGUILayout.LabelField("Studio checkout (selchook/retrophile-games)", EditorStyles.boldLabel);
             EditorGUILayout.BeginHorizontal();
             studio = EditorGUILayout.TextField(studio);
             if (GUILayout.Button("Browse…", GUILayout.Width(80f)))
             {
-                var picked = EditorUtility.OpenFolderPanel("The ayvago-games checkout", studio, "");
+                var picked = EditorUtility.OpenFolderPanel("The retrophile-games checkout", studio, "");
                 if (!string.IsNullOrEmpty(picked)) studio = picked;
             }
             EditorGUILayout.EndHorizontal();
@@ -220,10 +220,10 @@ namespace Ayvago.Editor
 
         static string Validate(string studioPath, string gameSlug)
         {
-            if (string.IsNullOrEmpty(studioPath) || !Directory.Exists(studioPath)) return "Pick the folder of your ayvago-games checkout.";
+            if (string.IsNullOrEmpty(studioPath) || !Directory.Exists(studioPath)) return "Pick the folder of your retrophile-games checkout.";
             var pkg = Path.Combine(studioPath, "package.json");
             if (!File.Exists(pkg) || !File.ReadAllText(pkg).Contains("\"ayvago-games\"") || !Directory.Exists(Path.Combine(studioPath, "games")))
-                return studioPath + " is not an ayvago-games checkout (no package.json named ayvago-games, or no games/).";
+                return studioPath + " is not a retrophile-games checkout (no package.json named ayvago-games, or no games/).";
             if (string.IsNullOrEmpty(gameSlug) || !SlugRule.IsMatch(gameSlug)) return "The slug is lower-case words joined by hyphens, like moon-rover.";
             var id = gameSlug.Replace("-", "");
             if (id.Length < 3 || id.Length > 32) return "The platform id (the slug without hyphens) must be 3 to 32 letters or digits.";

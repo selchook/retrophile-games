@@ -1,5 +1,5 @@
 // Ayvago platform bridge. Wraps the official platform adapter (src/core/ayvago/adapter.ts,
-// vendored verbatim from selchook/ayvago packages/platform-adapter) so every game speaks the
+// vendored verbatim from selchook/retrophile packages/platform-adapter) so every game speaks the
 // GHA_* protocol: inside the Ayvago iframe it talks to the platform (score sessions,
 // leaderboards, pause/mute/locale), on its own URL it falls back to standalone no-ops.
 import { createPlatformAdapter, type Difficulty, type GameResult, type PlatformAdapter } from './ayvago/adapter';

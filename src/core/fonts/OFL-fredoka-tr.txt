@@ -1,5 +1,5 @@
 Ayvago Fredoka TR (ayvago-fredoka-tr-600.woff, ayvago-fredoka-tr-700.woff): a Modified Version of
-Fredoka with its own family name (tools/build-fredoka-tr-font.py in selchook/ayvago-games).
+Fredoka with its own family name (tools/build-fredoka-tr-font.py in selchook/retrophile-games).
 
 Copyright 2016 The Fredoka Project Authors (https://github.com/hafontia/Fredoka-One)
 

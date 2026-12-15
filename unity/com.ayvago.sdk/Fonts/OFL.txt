@@ -395,7 +395,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 ==============================================================================
 Ayvago Fredoka TR (AyvagoFredokaTR-SemiBold.ttf, AyvagoFredokaTR-Bold.ttf): a Modified Version of
-Fredoka with its own family name (tools/build-fredoka-tr-font.py in selchook/ayvago-games)
+Fredoka with its own family name (tools/build-fredoka-tr-font.py in selchook/retrophile-games)
 ==============================================================================
 
 Copyright 2016 The Fredoka Project Authors (https://github.com/hafontia/Fredoka-One)
@@ -494,7 +494,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 ==============================================================================
 Ayvago Pixel TR (AyvagoPixelTR.ttf): a Modified Version of Press Start 2P with its own
-family name (tools/build-tr-font.py in selchook/ayvago-games)
+family name (tools/build-tr-font.py in selchook/retrophile-games)
 ==============================================================================
 
 Copyright 2012 The Press Start 2P Project Authors (cody@zone38.net), with Reserved Font Name "Press Start 2P"

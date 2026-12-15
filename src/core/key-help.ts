@@ -225,6 +225,7 @@ export function keyHelpStrip(scene: Phaser.Scene, o: { y: number; maxW: number; 
   g.fillStyle(0x0d1224, 0.82).fillRoundedRect(-bw / 2, -bh / 2, bw, bh, 22);
   g.lineStyle(2, 0xffffff, 0.14).strokeRoundedRect(-bw / 2, -bh / 2, bw, bh, 22);
   c.add([g, k.obj]);
+  c.setSize(bw, bh); // its drawn box, so callers can keep clear of it (strip.y - strip.height / 2 is its top)
   c.setDepth(o.depth ?? 5).setScrollFactor(0);
   c.setAlpha(0);
   scene.tweens.add({ targets: c, alpha: 1, duration: 200, delay: 60 });

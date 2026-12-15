@@ -472,13 +472,21 @@ export class PauseScene extends Phaser.Scene {
       ];
       soundButton(this, land ? width - 70 : width / 2, land ? height - 70 : top + gap * 2 + 130);
     }
-    // desktop: the keyboard controls along the bottom (src/core/key-help.ts), kept clear of the buttons
+    // desktop: the keyboard controls along the bottom (src/core/key-help.ts), kept clear of the buttons.
+    // In landscape the strip may run up to the sound button in the corner (its left edge ~110 px
+    // from the right). A strip still taller than the room under the buttons, once its keys are at
+    // their smallest, lifts the buttons instead of covering them.
     {
       const { width, height } = this.scale;
       const land = isLandscape();
       const y = height - (land ? 8 : 40);
-      const below = Math.max(...buttons.map((b) => b.getBounds().bottom)) + 12;
-      keyHelpStrip(this, { y, maxW: land ? width - 300 : width - 48, maxH: y - below, depth: 6 });
+      // the buttons' full size (they pop in from a smaller scale, so their bounds are smaller now)
+      const below = Math.max(...buttons.map((b) => b.y + b.height / 2)) + 12;
+      const strip = keyHelpStrip(this, { y, maxW: land ? width - 230 : width - 48, maxH: y - below, depth: 6 });
+      if (strip) {
+        const lift = below - (strip.y - strip.height / 2);
+        if (lift > 0) for (const b of buttons) b.y -= lift;
+      }
     }
     this.input.keyboard?.once('keydown-ESC', resume);
     this.input.keyboard?.once('keydown-P', resume);

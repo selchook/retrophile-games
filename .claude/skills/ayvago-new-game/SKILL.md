@@ -47,7 +47,8 @@ launch({
     loadSfx(scene.load, 'shoot', 'sfx-digital/audio/laser4');   // no extension: .ogg + .mp3 exist
   },
   menuDecor(scene) { /* optional sprites on the menu */ },
-  // menuTheme: { ... },          // optional: the game's own logo, buttons and frame (§7f)
+  menuTheme: { ... },            // required: the game's own logo, buttons and frame (§7f)
+  keyHelp: [ ... ],              // required for a keyboard game: its keys (§7h)
   scenes: [PlayScene],            // one scene MUST have key 'Play'
   strings: { tr: { hint: 'İpucu' }, en: { hint: 'Hint' } },   // extra keys for t()
 });
@@ -184,8 +185,9 @@ Other helpers from `@core`:
 10. **Characters move with their own limbs.** In a game with a player character, every move uses one of its poses (no extra limbs drawn on top). Screenshots with two characters show the ball, rope or tool meeting the real foot or hand.
 11. **Store art.** `node scripts/gen-store-assets.mjs <slug>` passes, the catalog cards (`card-640x360.webp`, Turkish `card-tr-640x360.webp`: the same frame) show real play with the logo clear of the action and the Turkish logo fits, and the logos (`logo-en.png`, `logo-tr.png`) read right in both languages (§8). An adaptive game also has its portrait cards (`card-portrait-360x640.webp`, `card-portrait-tr-360x640.webp`, from the phone run) showing real play with no void at any edge (§7j).
 12. **Game guide.** `games/<slug>/guide.json` is written from the game's real code in English and Turkish, has no TODO left and `npm run validate:platform` passes it (§7i).
-13. **Key help (every 3D game).** The game lists its real keyboard controls in `keyHelp` (TR + EN labels) and calls `showKeyHelp(this)` when play first starts. The screenshots (desktop, `?keyhelp`) show the keys in the menu's HOW TO PLAY box, along the bottom of the first play and in the pause strip, covering nothing important (§7h, "Keyboard key help").
+13. **Key help (every keyboard game, 2D and 3D).** The game lists its real keyboard controls in `keyHelp` (TR + EN labels) and calls `showKeyHelp(this)` when play first starts. The screenshots (desktop, `?keyhelp`) show the keys in the menu's HOW TO PLAY box, along the bottom of the first play and in the pause strip, covering nothing important (§7h, "Keyboard key help").
 14. **Design document and finale.** `games/<slug>/GDD.md` describes the finished game from its code, every way a round ends with its `file:line`, and `node scripts/gen-gdd-index.mjs` lists it in `docs/gdd/README.md`; `scripts/finale/<slug>.mjs` reaches every one of those endings and `node scripts/finale.mjs --dev <slug>` passes (§7l).
+15. **Menu theme (every game, 2D and 3D).** The game has its own `menuTheme` (§7f): its logo with an emblem it paints, a display face that covers Turkish, a skin and a frame; the pause and result screens wear it; its inner screens (maps, shops, level-clear panels) are built from the theme's pieces and prebaked; and the store art's cards, cover and logos show the themed logo. Screenshots of the menu, the pause, a result and every inner screen, in both orientations and both languages.
 
 ## 7. Verify
 
@@ -499,13 +501,14 @@ nothing, so a game that opts in looks and plays exactly as before.
   `adsEnabled: true` and checks the whole continue flow and the menu interstitial. Keyboard: C
   watches the ad on the result screen.
 
-## 7f. Menu theme (optional: the game's own logo, buttons and frame)
+## 7f. Menu theme (required: the game's own logo, buttons and frame)
 
-The core menu keeps one layout (logo, best, PLAY, the switches, the game's own row, how-to, the
-bottom row with sound, the Ayvago logo and language/leaderboard). A game may give it its own skin
-with `menuTheme` in `launch({...})` (`src/core/menu-theme.ts`); the live backdrop (`menuDecor`)
-stays. The pause overlay and the result screen follow it (below). Games without one look exactly
-as before. Pilot: `games/skull-isle/menu.ts`.
+**Every game has one, 2D and 3D alike (owner rule, 2026-12)**, and its inner screens use its
+pieces (Definition of Done 15). The core menu keeps one layout (logo, best, PLAY, the switches,
+the game's own row, how-to, the bottom row with sound, the Ayvago logo and language/leaderboard).
+The game gives it its own skin with `menuTheme` in `launch({...})` (`src/core/menu-theme.ts`); the live backdrop (`menuDecor`)
+stays. The pause overlay and the result screen follow it (below). Pilot: `games/skull-isle/menu.ts`;
+a calm 2D puzzle with its own painter skin, map and clear panel: `games/paradox-isles`.
 
 ```ts
 import { PIRATA_ONE } from '@core/fonts/pirata-one';
@@ -746,8 +749,8 @@ playable on a pad: give every action a key from the table below where it fits.
 ### Keyboard key help (desktop)
 
 A game lists its keyboard controls as key caps with `keyHelp` in its definition
-(`src/core/key-help.ts`). **Required for every 3D game** (Definition of Done 13); welcome in any
-game played with a keyboard. Reference: `games/moon-rover`.
+(`src/core/key-help.ts`). **Required for every game played with a keyboard, 2D and 3D**
+(Definition of Done 13). Reference: `games/moon-rover`.
 
 ```ts
 keyHelp: [

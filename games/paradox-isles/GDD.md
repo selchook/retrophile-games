@@ -173,6 +173,14 @@ with eased turns and a small shake; seams sparkle; gems burst. Sounds: Kenney im
 sounds plus Juhani Junkala's effects for every action; calm music from the core (`select` on the
 menu, `ending` on the islands).
 
+Menu theme (`theme.ts`, new-game skill §7f): Cinzel (SIL OFL, bundled in `src/core/fonts`) for the
+logo, headings and labels; a palette from the dawn sky and the blocks (apricot PLAY, sky-blue
+buttons, dusk boards); the logo's emblem is an impossible triangle of cubes painted on canvas (a
+Meadow, a Dunes and a Frost bar closing on a glowing pad); sky-stone buttons on an isometric side,
+a cloud card for the how-to, a bead-and-cube frame. The pause and result screens, the island map
+(`mapui.ts`: cloud cards, chapter-coloured stone pebbles) and the island-clear card (`clear.ts`)
+wear it; all of their textures are painted under the Ayvago intro (`prebakeMap`, `prebakeClear`).
+
 ## Open questions and issues
 
 - The run score resets on every PLAY while stars persist, so a player who already unlocked all

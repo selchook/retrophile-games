@@ -4,6 +4,7 @@ import { PlayScene } from './PlayScene';
 import { STRINGS } from './strings';
 import { makeArt } from './art';
 import { menuIsland } from './menu';
+import { PARADOX_THEME } from './theme';
 
 const ISO = 'isometric-blocks/spritesheet/alltiles_sheet';
 
@@ -68,6 +69,9 @@ launch({
   // the pad's LT restarts the island (R on the keyboard); the core mapping covers the rest
   gamepad: { lt: 'KeyR' },
   menuDecor: menuIsland,
+  // the game's own logo, emblem, sky-stone buttons and frame; the pause, the result, the map and
+  // the island-clear card wear it too (theme.ts)
+  menuTheme: PARADOX_THEME,
   scenes: [PlayScene],
   strings: STRINGS,
 });

@@ -3,7 +3,7 @@
 // clear panel. The rules live in model.ts; this file animates them and handles input.
 import Phaser from 'phaser';
 import {
-  ArcadeScene, Button, CHARACTER_FRAME, HUD_GAP, HUD_MARGIN, HUD_ROW2_Y, HUD_ROW_Y, HudChip, TouchFace, burst, flash, hudChip, hudRightEdge,
+  ArcadeScene, CHARACTER_FRAME, HUD_GAP, HUD_MARGIN, HUD_ROW2_Y, HUD_ROW_Y, HudChip, TouchFace, burst, flash, hudChip, hudRightEdge,
   inputMode, isLandscape, shake, showKeyHelp, t, txt, type TouchIcon,
 } from '@core';
 import { LEVELS } from './levels';
@@ -16,6 +16,7 @@ import { Sky } from './sky';
 import { ACCENTS } from './art';
 import { RunScore, levelPoints, levelStars, loadProgress, saveProgress, unlocked, type Progress } from './progress';
 import { MapUI } from './mapui';
+import { clearPanel } from './clear';
 
 type Mode = 'map' | 'level' | 'clear';
 
@@ -513,7 +514,6 @@ export class PlayScene extends ArcadeScene {
     const level = this.level!;
     const { width: W, height: H } = this.scale;
     const last = level.index === LAST;
-    const cw = this.land ? 600 : 640, ch = this.land ? 520 : 560;
     const cx = W / 2, cy = this.land ? H / 2 + 20 : H / 2 - 40;
     const c = this.add.container(cx, cy).setDepth(9200);
     this.clearUi = c;
@@ -522,50 +522,18 @@ export class PlayScene extends ArcadeScene {
     this.tweens.add({ targets: veil, alpha: 1, duration: 300 });
     c.once('destroy', () => veil.destroy());
     for (const b of this.buttons) b.face.setVisible(false);
-    const g = this.add.graphics();
-    g.fillStyle(0x0b1a33, 0.28).fillRoundedRect(-cw / 2, -ch / 2 + 10, cw, ch, 36);
-    g.fillStyle(0xffffff, 0.97).fillRoundedRect(-cw / 2, -ch / 2, cw, ch, 36);
-    g.lineStyle(3, ACCENTS[level.chapter], 1).strokeRoundedRect(-cw / 2 + 8, -ch / 2 + 8, cw - 16, ch - 16, 30);
-    c.add(g);
-    const ink = '#2b3a5c';
-    let y = -ch / 2 + 54;
-    c.add(txt(this, 0, y, t('clearTitle'), { title: true, size: 44, color: '#ffb02e', strokeThickness: 0 }));
-    y += 46;
-    c.add(txt(this, 0, y, level.name[this.langKey()], { size: 26, color: ink, strokeThickness: 0, shadow: false }));
-    y += 72;
-    for (let k = 0; k < 3; k++) {
-      const st = this.add.image((k - 1) * 104, y, 'pi-star').setScale(0).setTint(k < stars ? 0xffffff : 0x55607a).setAlpha(k < stars ? 1 : 0.45);
-      c.add(st);
-      this.tweens.add({ targets: st, scale: k === 1 ? 0.85 : 0.7, duration: 360, delay: 200 + k * 260, ease: 'Back.easeOut', onStart: () => { if (k < stars) this.sfx('star', { rate: 1 + k * 0.12 }); } });
-    }
-    y += 76;
-    const line = (label: string, v: string) => {
-      c.add(txt(this, -cw / 2 + 60, y, label, { size: 24, color: ink, strokeThickness: 0, shadow: false, align: 'left' }).setOrigin(0, 0.5));
-      c.add(txt(this, cw / 2 - 60, y, v, { size: 26, color: ink, strokeThickness: 0, shadow: false, title: true }).setOrigin(1, 0.5));
-      y += 36;
-    };
-    line(t('lineClear'), `+${pts.clear}`);
-    if (level.gems.length) line(`${t('lineGems')} ${pts.gems / 150}/${level.gems.length}`, `+${pts.gems}`);
-    line(t('lineMoves', { m: this.moves, p: level.par }), `+${pts.moves}`);
-    if (this.hinted) { c.add(txt(this, 0, y - 6, t('lineHint'), { size: 18, color: '#8a5a20', strokeThickness: 0, shadow: false })); y += 24; }
-    y += 6;
-    const runLine = gain > 0 ? t('runGain', { n: gain }) : t('runBest');
-    c.add(txt(this, 0, y, last ? t('allDone') : runLine, { size: 24, color: '#2f8a4a', strokeThickness: 0, shadow: false, title: true }));
-    const by = ch / 2 - 62;
     const next = () => { if (last) this.finishRun(); else this.openLevel(level.index + 1); };
     const replayLv = () => this.openLevel(level.index, true);
     const map = () => this.showMap();
     this.lastClear = { next, replay: replayLv, map };
-    if (last) {
-      c.add(new Button(this, 0, by, t('finish'), () => this.finishRun(), { width: 300, height: 82, color: 0x2f9e5a, size: 30 }));
-      // the run ends by itself after a moment
-      this.clearTimer = this.time.delayedCall(3600, () => this.finishRun());
-    } else {
-      const bw = this.land ? 170 : 180;
-      c.add(new Button(this, -bw - 20, by, t('mapBtn'), map, { width: bw, height: 82, color: 0x6a5acd, size: 26 }));
-      c.add(new Button(this, 0, by, t('replay'), replayLv, { width: bw, height: 82, color: 0x3d8bd4, size: 26 }));
-      c.add(new Button(this, bw + 20, by, t('next'), next, { width: bw, height: 82, color: 0x2f9e5a, size: 26 }));
-    }
+    // the themed card (clear.ts): everything on it was painted under the intro
+    const panel = clearPanel(this, 0, 0, {
+      level, stars, pts, moves: this.moves, hinted: this.hinted, gain, last,
+      sfx: (k, cfg) => this.sfx(k, cfg), next, replay: replayLv, map,
+    });
+    c.add(panel);
+    // the run ends by itself after a moment on the last island
+    if (last) this.clearTimer = this.time.delayedCall(3600, () => this.finishRun());
     c.setScale(0.6).setAlpha(0);
     this.tweens.add({ targets: c, scale: 1, alpha: 1, duration: 360, ease: 'Back.easeOut' });
     this.busy = false;

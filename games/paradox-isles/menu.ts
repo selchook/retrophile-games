@@ -35,8 +35,10 @@ export function menuIsland(scene: Phaser.Scene): void {
   const level = menuLevel();
   const island = new IslandView(scene, level, { knobs: false, heroScale: 0.56 });
   const box = island.bounds([], 0);
-  if (land) island.fit(box, { x: 30, y: 150, w: 330, h: 400 }, 0.62);
-  else island.fit(box, { x: 30, y: 6, w: W - 60, h: H * 0.2 }, 0.5);
+  // clear of the themed logo, PLAY and the how-to card: left of them in landscape, right of the
+  // best score in portrait
+  if (land) island.fit(box, { x: 24, y: 96, w: 300, h: 320 }, 0.62);
+  else island.fit(box, { x: 478, y: 392, w: 220, h: 170 }, 0.5);
   island.root.setDepth(-500).setAlpha(land ? 1 : 0.9);
   const cache = new GeoCache(level);
   const geo = cache.of(initialState(level));

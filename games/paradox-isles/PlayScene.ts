@@ -3,7 +3,7 @@
 // clear panel. The rules live in model.ts; this file animates them and handles input.
 import Phaser from 'phaser';
 import {
-  ArcadeScene, Button, HUD_GAP, HUD_MARGIN, HUD_ROW2_Y, HUD_ROW_Y, HudChip, TouchFace, burst, flash, hudChip, hudRightEdge,
+  ArcadeScene, Button, CHARACTER_FRAME, HUD_GAP, HUD_MARGIN, HUD_ROW2_Y, HUD_ROW_Y, HudChip, TouchFace, burst, flash, hudChip, hudRightEdge,
   inputMode, isLandscape, shake, showKeyHelp, t, txt, type TouchIcon,
 } from '@core';
 import { LEVELS } from './levels';
@@ -650,11 +650,27 @@ export class PlayScene extends ArcadeScene {
     }
     if (!this.island || !this.level) return;
     const m = this.island.knobAt(p.x, p.y);
-    if (m >= 0) {
+    if (m >= 0 && !this.tileBeatsKnob(p.x, p.y, m)) {
       this.drag = { m, x0: p.x, y0: p.y, v0: this.state!.mech[m], moved: false, want: this.state!.mech[m] };
       return;
     }
     this.tapStart = { x: p.x, y: p.y };
+  }
+
+  /**
+   * A crank knob reaches over the tops beside its block (on small islands and phones it covers
+   * a whole neighbouring top): a press nearer to the centre of a standable top than to the
+   * knob's centre walks there instead of turning the crank.
+   */
+  private tileBeatsKnob(x: number, y: number, m: number): boolean {
+    const island = this.island, geo = this.geo, level = this.level;
+    if (!island || !geo || !level || level.mechs[m].kind !== 'rotor') return false;
+    const lp = island.fromScene(x, y);
+    const hit = island.pick(geo, lp.x, lp.y);
+    if (!hit || !hit[1] || !geo.tiles.has(hit[0]) || hit[0] === level.mechs[m].handle) return false;
+    const tp = this.tilePoint(hit[0]), kp = island.knobScene(m);
+    if (!tp || !kp) return false;
+    return Math.hypot(tp.x - x, tp.y - y) < Math.hypot(kp.x - x, kp.y - y);
   }
 
   private onMove(p: Phaser.Input.Pointer): void {
@@ -826,7 +842,8 @@ export class PlayScene extends ArcadeScene {
     if (!island) return;
     island.update(dt);
     if (this.carried && island.hero) {
-      this.carried.setPosition(island.hero.x, island.hero.y - 100 * 0.56 - 18 + Math.sin(this.elapsed * 3) * 4);
+      // above the head (the pose's standing height at the hero's scale), bobbing a little
+      this.carried.setPosition(island.hero.x, island.hero.y - CHARACTER_FRAME.standHeight * island.hero.scaleX - 16 + Math.sin(this.elapsed * 3) * 4);
       this.carried.depth = island.hero.depth + 1;
       island.root.sort('depth');
     }

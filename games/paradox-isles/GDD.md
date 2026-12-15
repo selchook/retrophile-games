@@ -36,20 +36,25 @@ break) a join → walk across → collect gems → reach the pad → clear panel
 
 ## Controls
 
-- **Touch / mouse:** tap a top and the hero walks the shortest joined path there (`PlayScene.ts:688`,
-  `PlayScene.ts:703`); tap a crank knob to turn it one step; drag a pillar knob along its axis to
-  slide it notch by notch (`PlayScene.ts:641-686`). Four round `TouchFace` buttons (icons map,
+- **Touch / mouse:** tap a top and the hero walks the shortest joined path there (`PlayScene.ts:706`,
+  `PlayScene.ts:721`); tap a crank knob to turn it one step; drag a pillar knob along its axis to
+  slide it notch by notch (`PlayScene.ts:641-704`). A crank knob reaches over the tops beside its
+  block: a press nearer the centre of a standable top than the knob's centre walks
+  (`PlayScene.ts:665`). Four round `TouchFace` buttons (icons map,
   restart, hint, undo; a column at the right in landscape, a row at the bottom in portrait,
   `PlayScene.ts:109`).
 - **Keyboard:** arrows / WASD step along the iso diagonals (Up = up-right, Right = down-right,
-  Down = down-left, Left = up-left, `PlayScene.ts:723-755`); Space / Enter uses the selected handle
+  Down = down-left, Left = up-left, `PlayScene.ts:741-771`); Space / Enter uses the selected handle
   (turns a crank, grabs a pillar, then the arrows slide it and X lets go); Q / E / Tab pick another
   handle; Z / U / Backspace / J undo; R restart; H / K hint; M map. On the map the arrows pick an
   island, Enter / Space play it and E is END RUN. On the clear panel Enter / Space / N next,
   R replay, M map. Esc / P pause.
-- **Gamepad:** the core mapping turns the pad into these keys (D-pad walks, A uses, B lets go,
-  X undo, Y hint, LB / RB cycle handles); `gamepad` is not listed in `game.json` controls because
-  `npm run test:gamepad` was not run for it.
+- **Gamepad:** the core mapping turns the pad into these keys: D-pad / left stick step (and pick an
+  island on the map), A uses the selected handle (Space; Enter on the menu and result screens), B lets
+  go of a pillar (X), X or RT undo (J / Z), Y hint (K), LB / RB pick a handle (Q / E; RB twice on the
+  map is END RUN), Back opens the map (M), Start pauses (Esc). The game maps LT to R, restart
+  (`gamepad: { lt: 'KeyR' }` in `main.ts`). `npm run test:gamepad` passes and `gamepad` is listed in
+  `game.json` controls.
 
 ## Rules and mechanics
 
@@ -90,10 +95,10 @@ All rules are pure functions in `model.ts`; the scene only animates them.
   Enter or a 3.6 s timer call `finishRun()`, which calls
   `endGame({ win: true, title: t('winTitle') })` at `PlayScene.ts:577`. Title: ALL ISLES
   RESTORED! (TÜM ADALAR TAMAM!).
-- **Banked, end run:** END RUN on the island map, pressed twice within 2.5 s (`mapui.ts:127-131`),
+- **Banked, end run:** END RUN on the island map, pressed twice within 2.5 s (`mapui.ts:126-133`),
   calls `endGame({ banked: true, title: t('runBanked') })` at `PlayScene.ts:144`. Title: RUN BANKED
   (PUANLAR KAYDEDİLDİ). GHA_END sends `won: false`; the result screen is dressed like a win. It is
-  refused with a toast until the run has scored (`PlayScene.ts:135`).
+  refused with a toast until the run has scored (`mapui.ts:127`, `canEnd` at `PlayScene.ts:135`).
 - **Loss:** none; the game has no fail state.
 - **Continue:** no rewarded ads (`ads` is not set in `main.ts`).
 - **Other:** quitting from the pause menu leaves without a result.
@@ -115,10 +120,10 @@ chapter adds a mechanism and each island combines more of them:
 | 4 | Toppling Tower / Devrilen Kule | Meadow | tipping a tower (y-crank) | 17 |
 | 5 | Twin Cranks / İkiz Kollar | Meadow | two cranks, riding a bridge | 16 |
 | 6 | Rising Pillar / Yükselen Sütun | Dunes | pillar | 12 |
-| 7 | Sand Lift / Kum Asansörü | Dunes | riding a pillar | 12 |
+| 7 | Sand Lift / Kum Asansörü | Dunes | a raised pillar top lines up far behind | 12 |
 | 8 | Hidden Stair / Gizli Merdiven | Dunes | toggle plate | 15 |
-| 9 | Hold Fast / Sıkı Bas | Dunes | hold plate + crank | 14 |
-| 10 | Dune Gate / Kumul Kapısı | Dunes | pillars, plate and a 4-step crank | 23 |
+| 9 | Hold Fast / Sıkı Bas | Dunes | hold plate swinging an arm | 14 |
+| 10 | Dune Gate / Kumul Kapısı | Dunes | pillar, plate-raised bridge, 4-step crank | 23 |
 | 11 | First Key / İlk Anahtar | Frost | key and lock | 16 |
 | 12 | Frozen Lock / Donmuş Kilit | Frost | pillar + key | 20 |
 | 13 | Turning Isle / Dönen Ada | Frost | whole-island turn | 12 |

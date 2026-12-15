@@ -6987,8 +6987,8 @@
     },
     "paradox-isles": {
       "about": {
-        "en": "Paradox Isles is a calm puzzle game about paths that should not exist. Fifteen small islands float in a soft sky, built from blocks seen at an angle, and the rule is simple: where two walkways line up on your screen, they are joined. A ledge far behind a tower can meet one right in front of it, and your hero simply strolls across.\n\nEvery island hides a way to the glowing pad. Turn cranks to swing bridges round or tip a whole tower onto its side, slide stone pillars up and down, step on pressure plates that raise hidden stairs, carry keys to frozen locks and, high in the frost, turn an entire island to see it from a new side.\n\nThree chapters, Meadow, Dunes and Frost, each add a new trick. There is no timer and no way to fail: undo any move and ask for a hint when stuck.",
-        "tr": "Paradoks Adaları, var olmaması gereken yollar üzerine sakin bir bulmaca oyunudur. Yumuşak bir gökyüzünde, yandan görülen bloklarla kurulmuş on beş küçük ada süzülür. Kural basit: ekranında hizalanan iki yol birbirine bağlıdır. Bir kulenin çok gerisindeki çıkıntı tam önündeki çıkıntıyla buluşabilir ve kahramanın hiçbir tuhaflık yokmuş gibi karşıya yürür.\n\nHer ada, parlayan hedef taşına giden bir yol saklar. Köprüleri döndürmek ya da koca bir kuleyi yan yatırmak için kolları çevir, taş sütunları aşağı yukarı kaydır, gizli merdivenleri kaldıran basınç taşlarına bas, anahtarları donmuş kilitlere taşı. Ayaz bölümünde ise bütün adayı çevirip ona yeni bir yönden bak.\n\nAdalar üç bölüme ayrılır: Çayır, Kumul ve Ayaz. Her bölüm yeni bir numara getirir. Süre yok, kaybetmek yok: acele etme, istediğin hamleyi geri al, takılınca ipucu iste."
+        "en": "Paradox Isles is a calm puzzle game about paths that should not exist. Fifteen small islands float in a soft sky, built from blocks seen at an angle, and the rule is simple: where two walkways line up on your screen, they are joined. A ledge far behind a tower can meet one right in front of it, and your hero simply strolls across.\n\nEvery island hides a way to the glowing pad. Turn cranks to swing bridges or tip a tower over, slide pillars, step on plates that raise hidden stairs, carry keys to frozen locks and, in the frost, turn a whole island to see it from a new side.\n\nEach of the three chapters, Meadow, Dunes and Frost, adds a new trick. There is no timer and no way to fail.",
+        "tr": "Paradoks Adaları, var olmaması gereken yollar üzerine sakin bir bulmaca oyunudur. Yumuşak bir gökyüzünde, yandan görülen bloklarla kurulmuş on beş küçük ada süzülür. Kural basit: ekranında hizalanan iki yol birbirine bağlıdır. Bir kulenin çok gerisindeki çıkıntı tam önündeki çıkıntıyla buluşabilir ve kahramanın hiçbir tuhaflık yokmuş gibi karşıya yürür.\n\nHer ada, parlayan hedef taşına giden bir yol saklar. Köprüleri döndürmek ya da koca bir kuleyi yan yatırmak için kolları çevir, taş sütunları aşağı yukarı kaydır, gizli merdivenleri kaldıran basınç taşlarına bas, anahtarları donmuş kilitlere taşı. Ayaz bölümünde ise bütün adayı çevirip ona yeni bir yönden bak.\n\nAdalar üç bölüme ayrılır: Çayır, Kumullar ve Ayaz. Her bölüm yeni bir numara getirir. Süre yok, kaybetmek yok: acele etme, istediğin hamleyi geri al, takılınca ipucu iste."
       },
       "howToPlay": [
         {
@@ -7004,7 +7004,7 @@
           "tr": "Yeni yollar açmak için adayı değiştir: kolları çevir, sütunları düğmelerinden kaydır, basınç taşlarına bas, anahtarları kilitlerine götür."
         },
         {
-          "en": "Each island has two gems. A clear scores the island, 150 per gem and up to 400 for finishing within par. A hint halves the move bonus.",
+          "en": "Each island has two gems. A clear scores the island, 150 per gem and up to 400 for reaching par; a hint halves that bonus.",
           "tr": "Her adada iki mücevher var. Bir ada geçilince ada puanı, mücevher başına 150 puan ve hedefe pardaki kadar az hamleyle varırsan 400'e kadar hamle puanı kazanırsın. İpucu almak hamle puanını yarıya indirir."
         },
         {
@@ -7014,16 +7014,20 @@
       ],
       "controls": {
         "keyboard": {
-          "en": "Arrows or WASD step along the island's diagonals (Up = up-right, Right = down-right, Down = down-left, Left = up-left). Space or Enter turns the selected crank or grabs a pillar (arrows slide it, X lets go), Q and E pick a handle, Z undoes, R restarts, H hints, M opens the map.",
-          "tr": "Oklar ya da WASD adanın köşegenlerinde adım attırır: Yukarı sağ yukarıya, Sağ sağ aşağıya, Aşağı sol aşağıya, Sol sol yukarıya gider. Boşluk ya da Enter seçili kolu çevirir ya da sütunu tutar (sonra oklar onu kaydırır, X bırakır), Q ve E başka bir kol seçer, Z geri alır, R yeniden başlatır, H ipucu verir, M haritayı açar."
+          "en": "Arrows or WASD step along the diagonals (Up = up-right, Right = down-right). Space or Enter turns the selected crank or grabs a pillar (arrows slide it, X lets go); Q and E pick a handle, Z undoes, R restarts, H hints, M opens the map.",
+          "tr": "Oklar ya da WASD köşegenlerde adım attırır (Yukarı sağ yukarıya, Sağ sağ aşağıya). Boşluk ya da Enter seçili kolu çevirir ya da sütunu tutar (oklar onu kaydırır, X bırakır); Q ve E kol seçer, Z geri alır, R yeniden başlatır, H ipucu verir, M haritayı açar."
         },
         "touch": {
-          "en": "Tap a tile and the hero walks there. Tap a crank to turn it, drag a pillar's knob to slide it. The round corner buttons open the map, restart, hint and undo.",
-          "tr": "Bir taşa dokun, kahraman en kısa yoldan oraya yürür. Bir kolu çevirmek için ona dokun, bir sütunu kaydırmak için düğmesini sürükle. Köşedeki yuvarlak düğmeler haritayı açar, yeniden başlatır, ipucu verir ve geri alır."
+          "en": "Tap a tile to walk there, tap a crank to turn it and drag a pillar's knob to slide it. The four round buttons open the map, restart, hint and undo.",
+          "tr": "Yürümek için bir taşa, çevirmek için bir kola dokun; sütunu kaydırmak için düğmesini sürükle. Dört yuvarlak düğme haritayı açar, yeniden başlatır, ipucu verir ve geri alır."
         },
         "mouse": {
-          "en": "Click tiles to walk, click cranks to turn them and drag pillar knobs to slide them.",
-          "tr": "Yürümek için taşlara tıkla, kolları çevirmek için üstlerine tıkla, sütunları kaydırmak için düğmelerini sürükle."
+          "en": "Click tiles and cranks; drag pillar knobs.",
+          "tr": "Taşlara ve kollara tıkla, sütun düğmelerini sürükle."
+        },
+        "gamepad": {
+          "en": "The D-pad or stick steps like the arrows. A turns a crank or grabs a pillar (B lets go), LB and RB pick a handle, X undoes, Y hints, LT restarts, Back opens the map and Start pauses. On the map, A plays and RB twice ends the run.",
+          "tr": "Yön tuşları ya da çubuk oklar gibi adım attırır. A kolu çevirir ya da sütunu tutar (B bırakır), LB ve RB kol seçer, X geri alır, Y ipucu verir, LT yeniden başlatır, Back haritayı açar, Start duraklatır. Haritada A adayı açar, RB'ye iki kez basmak turu bitirir."
         }
       },
       "tips": [
@@ -7032,7 +7036,7 @@
           "tr": "Takıldığında adaya üç boyutlu bir şekil gibi bakmayı bırak, düz resme bak: ekranda değen her iki kenar bir yoldur."
         },
         {
-          "en": "A crank can only tip a tower over while your hero stands somewhere else, but a flat turning bridge carries the hero along.",
+          "en": "A crank tips a tower only while your hero stands elsewhere, but a flat turning bridge carries the hero along.",
           "tr": "Bir kol, kahramanın başka bir yerde durduğu sürece kuleyi yan yatırabilir; düz dönen bir köprü ise kahramanı da üstünde taşır."
         },
         {
@@ -7040,13 +7044,13 @@
           "tr": "Geri almak bedava ve ipucu, bulunduğun yerden bir sonraki hamleyi gösterir; gönül rahatlığıyla dene."
         },
         {
-          "en": "Three stars need both gems, a finish within par and no hint. Replaying an island in the same run only adds what beats your earlier result.",
-          "tr": "Üç yıldız için iki mücevher, parı aşmayan bir bitiş ve ipucusuz bir oyun gerekir. Aynı turda bir adayı yeniden oynamak, yalnızca önceki sonucunu geçen kısmı ekler."
+          "en": "Three stars need both gems, par and no hint. A replay in the same run adds only what beats your earlier result.",
+          "tr": "Üç yıldız için iki mücevher, par ve ipucusuz bir oyun gerekir. Aynı turda bir tekrar, yalnızca önceki sonucunu geçen kısmı ekler."
         }
       ],
       "features": [
         {
-          "en": "Fifteen hand-built islands in three chapters, each with a checked shortest solution",
+          "en": "Fifteen hand-built islands in three chapters, each solved and checked",
           "tr": "Üç bölümde on beş elle kurulmuş ada, her birinin denetlenmiş en kısa çözümüyle"
         },
         {
@@ -7079,7 +7083,7 @@
             "tr": "İlerlemem kaydediliyor mu?"
           },
           "a": {
-            "en": "Yes. Every island's stars stay in your browser, so opened islands stay open. The score belongs to one run and starts at zero on every PLAY.",
+            "en": "Yes. Stars stay in your browser, so opened islands stay open. The score belongs to one run and starts at zero on every PLAY.",
             "tr": "Evet. Her adanın yıldızları tarayıcında kalır, açtığın adalar açık kalır. Puan ise tek bir tura aittir: OYNA'ya her bastığında sıfırdan başlar."
           }
         },
@@ -7089,7 +7093,7 @@
             "tr": "Kol neden dönmedi?"
           },
           "a": {
-            "en": "A block would hit another one, or your hero stands on a piece that would tip over. Step off it or move the other piece first.",
+            "en": "A block would hit another, or your hero stands on a piece that would tip over: step off or move the other piece first.",
             "tr": "Ya bir blok başka birine çarpacak ya da kahramanın devrilecek bir parçanın üstünde duruyor. Önce oradan in ya da diğer parçayı oynat."
           }
         }

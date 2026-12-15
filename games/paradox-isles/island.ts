@@ -170,7 +170,7 @@ export class IslandView {
     const hx = this.hero?.x ?? 1e9, hy = (this.hero?.y ?? 1e9) - 40;
     for (const k of this.knobs.values()) {
       k.setScale(1 / this.root.scaleX);
-      if (this.riseT >= 1) k.setAlpha(Math.hypot(k.x - hx, k.y - hy) * this.root.scaleX < 70 ? 0.45 : 1);
+      if (this.riseT >= 1) k.setAlpha(Math.hypot(k.x - hx, k.y - hy) * this.root.scaleX < 70 ? 0.3 : 1);
     }
     if (this.hero && !this.heroFree && !this.heroWalk) {
       this.hero.setScale(this.heroScale * (this.hero.flipX ? 1 : 1), this.heroScale * (1 + Math.sin(this.clock * 2.6) * 0.012));

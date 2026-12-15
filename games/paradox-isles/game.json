@@ -5,7 +5,7 @@
   "howTo": { "tr": "Bir taşa dokun, kahraman oraya yürür. Çarklara dokun, sütun düğmelerini sürükle. Klavye: oklar adım atar (↑ sağ yukarı, → sağ aşağı), Boşluk kolu kullanır, Q/E kol seçer, Z geri alır, H ipucu verir.", "en": "Tap a tile and the hero walks there. Tap cranks and drag pillar knobs. Keyboard: arrows step (↑ up-right, → down-right), Space uses a handle, Q/E pick one, Z undoes, H gives a hint." },
   "genres": ["puzzle", "casual"],
   "orientation": "adaptive",
-  "controls": ["touch", "keyboard"],
+  "controls": ["touch", "keyboard", "gamepad"],
   "version": "1.0.0",
   "credits": ["Art & audio: Kenney (CC0) — kenney.nl", "Sound effects: Juhani Junkala (CC0)"],
   "platform": { "addedAt": "2026-12-15" }

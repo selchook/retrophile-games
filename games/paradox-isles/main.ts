@@ -65,6 +65,8 @@ launch({
     loadAudio(l, 'bank', J + 'general-sounds/positive-sounds/sfx-sounds-powerup2');
     l.once('complete', () => makeArt(scene));
   },
+  // the pad's LT restarts the island (R on the keyboard); the core mapping covers the rest
+  gamepad: { lt: 'KeyR' },
   menuDecor: menuIsland,
   scenes: [PlayScene],
   strings: STRINGS,

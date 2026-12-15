@@ -19,7 +19,7 @@ export class MapUI {
   private armed = 0;
   private land: boolean;
   private clock = 0;
-  private toastObj?: Phaser.GameObjects.Text;
+  private toastObj?: Phaser.GameObjects.Container;
 
   constructor(private scene: Phaser.Scene & { sfx: (k: string, c?: object) => void }, private progress: Progress, private pick: number, private cb: Callbacks) {
     const { width: W, height: H } = scene.scale;
@@ -135,7 +135,12 @@ export class MapUI {
   private toast(text: string): void {
     this.toastObj?.destroy();
     const { width: W, height: H } = this.scene.scale;
-    const o = txt(this.scene, W / 2, this.land ? H - 112 : H - 160, text, { size: 24, color: '#ffffff' }).setDepth(8100);
+    // a dark pill, like the island toasts, so it reads over the chapter cards' edge
+    const label = txt(this.scene, 0, 0, text, { size: 24, color: '#ffffff', strokeThickness: 0 });
+    const w = label.width + 44, h = 48;
+    const bg = this.scene.add.graphics();
+    bg.fillStyle(0x16233f, 0.78).fillRoundedRect(-w / 2, -h / 2, w, h, 24);
+    const o = this.scene.add.container(W / 2, this.land ? H - 118 : H - 168, [bg, label]).setDepth(8100);
     this.toastObj = o;
     this.scene.tweens.add({ targets: o, alpha: 0, delay: 1400, duration: 400, onComplete: () => o.destroy() });
   }

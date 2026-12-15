@@ -1204,7 +1204,7 @@ export const ARCADE_GAMES: SeedGame[] = [
     categories: ['puzzle', 'casual'],
     tags: ['paradox', 'isles', 'retro'],
     orientation: 'any',
-    input: ['touch', 'keyboard', 'mouse'],
+    input: ['touch', 'keyboard', 'gamepad', 'mouse'],
     addedAt: '2026-12-15',
     portraitCards: true,
   }),

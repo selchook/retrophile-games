@@ -38,7 +38,8 @@ break) a join → walk across → collect gems → reach the pad → clear panel
 
 - **Touch / mouse:** tap a top and the hero walks the shortest joined path there (`PlayScene.ts:706`,
   `PlayScene.ts:721`); tap a crank knob to turn it one step; drag a pillar knob along its axis to
-  slide it notch by notch (`PlayScene.ts:641-704`). A crank knob reaches over the tops beside its
+  slide it notch by notch (`PlayScene.ts:641-704`). A pillar knob sits on the middle of its handle
+  block's side that shows the most, so it moves to the other side when a neighbour hides one. A crank knob reaches over the tops beside its
   block: a press nearer the centre of a standable top than the knob's centre walks
   (`PlayScene.ts:665`). Four round `TouchFace` buttons (icons map,
   restart, hint, undo; a column at the right in landscape, a row at the bottom in portrait,
@@ -74,7 +75,12 @@ All rules are pure functions in `model.ts`; the scene only animates them.
   while the hero stands on it ("carried", `model.ts:419`). A turn that would overlap another block
   or the hero is refused ("blocked", `model.ts:429`).
 - **Island turn.** On the Frost islands a compass handle turns the whole island (hero included) a
-  quarter turn about z, which changes every visual join.
+  quarter turn about z, which changes every visual join. Islands 14 and 15 open already turned half
+  way round (`worldTurn({ start: 2 })`, `levels.ts`), the view in which the hero's start top is in
+  plain sight; in their other views a nearer block can hide it.
+- **Hidden hero.** When the view hides the top the hero stands on (only possible after an island
+  turn), a soft white silhouette of the hero is drawn over the island, so the player still sees
+  where he is (`island.ts`, `heroGhost`).
 - **Pillars (sliders).** A group slides along one axis between a min and max notch; the hero rides
   it when standing on it.
 - **Pressure plates.** A toggle plate flips a handle-less mechanism each time it is stepped on; a
@@ -127,8 +133,8 @@ chapter adds a mechanism and each island combines more of them:
 | 11 | First Key / İlk Anahtar | Frost | key and lock | 16 |
 | 12 | Frozen Lock / Donmuş Kilit | Frost | pillar + key | 20 |
 | 13 | Turning Isle / Dönen Ada | Frost | whole-island turn | 12 |
-| 14 | North Wind / Poyraz | Frost | turn + pillar | 19 |
-| 15 | Paradox Peak / Paradoks Zirvesi | Frost | turn + pillar + key | 24 |
+| 14 | North Wind / Poyraz | Frost | turn + pillar | 17 |
+| 15 | Paradox Peak / Paradoks Zirvesi | Frost | turn + pillar + key | 22 |
 
 Par is the fewest steps and handle clicks that collect both gems and reach the pad, found by the
 solver and stored with the level.
@@ -154,7 +160,7 @@ solution are current (`--write` refreshes them).
 
 ## Session length
 
-A full set at par is 246 moves; with thinking, undos and animations a first-time player needs
+A full set at par is 242 moves; with thinking, undos and animations a first-time player needs
 roughly 25 minutes, a returning player 10 minutes. Single islands take 30 s to 3 min.
 
 ## Presentation

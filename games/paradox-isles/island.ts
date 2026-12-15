@@ -5,7 +5,7 @@
 import Phaser from 'phaser';
 import { CHARACTER_FRAME } from '@core';
 import {
-  DIRS, HH, HW, VH, depthOf, layout, project,
+  DIRS, HH, HW, VH, cellOf, depthOf, layout, project,
   type Geometry, type Level, type Vec,
 } from './model';
 import { ACCENTS } from './art';
@@ -40,9 +40,13 @@ export class IslandView {
   private gone = new Set<number>();
   private plateOn = new Set<number>();
   readonly knobs = new Map<number, Phaser.GameObjects.Container>();
+  private knobFace = new Map<number, 'r' | 'l' | 't'>();
   private seams: Phaser.GameObjects.Image[] = [];
   private visualJoins: { a: number; b: number }[] = [];
   hero?: Phaser.GameObjects.Image;
+  /** A soft silhouette over everything, shown while the view hides the hero's top. */
+  private heroGhost?: Phaser.GameObjects.Image;
+  private heroHidden = false;
   private shadow?: Phaser.GameObjects.Image;
   private heroWalk: { from: number; to: number; t: number; visual: boolean } | null = null;
   heroPose = 'stand';
@@ -85,7 +89,9 @@ export class IslandView {
       level.mechs.forEach((m, i) => {
         if (m.handle === undefined) return;
         const tex = m.kind === 'slider' ? 'pi-slide' : m.world ? 'pi-turn' : 'pi-crank';
-        const face = scene.add.image(0, 0, tex).setDisplaySize(KNOB_PX, KNOB_PX);
+        // a pillar knob sits on the pillar's narrow side: drawn a little smaller (its tap area stays)
+        const px = m.kind === 'slider' ? 76 : KNOB_PX;
+        const face = scene.add.image(0, 0, tex).setDisplaySize(px, px);
         const ring = scene.add.image(0, 0, 'pi-glow').setDisplaySize(KNOB_PX * 1.6, KNOB_PX * 1.6).setTint(0xfff3b0).setAlpha(0).setBlendMode(Phaser.BlendModes.ADD);
         const c = scene.add.container(0, 0, [ring, face]);
         c.setData('ring', ring).setData('face', face);
@@ -100,7 +106,9 @@ export class IslandView {
     if (o.hero !== false) {
       this.shadow = scene.add.image(0, 0, 'pi-shadow').setOrigin(0.5);
       this.hero = scene.add.image(0, 0, 'pc-stand').setOrigin(0.5, CHARACTER_FRAME.originY).setScale(this.heroScale);
-      this.root.add([this.shadow, this.hero]);
+      this.heroGhost = scene.add.image(0, 0, 'pc-stand').setOrigin(0.5, CHARACTER_FRAME.originY).setTintFill(0xffffff).setAlpha(0);
+      this.heroGhost.depth = 1e6 - 10;
+      this.root.add([this.shadow, this.hero, this.heroGhost]);
     }
     this.refresh();
   }
@@ -175,6 +183,15 @@ export class IslandView {
     if (this.hero && !this.heroFree && !this.heroWalk) {
       this.hero.setScale(this.heroScale * (this.hero.flipX ? 1 : 1), this.heroScale * (1 + Math.sin(this.clock * 2.6) * 0.012));
     }
+    const ghost = this.heroGhost;
+    if (ghost && this.hero) {
+      const want = this.heroHidden && !this.heroWalk && this.riseT >= 1 ? 0.42 : 0;
+      ghost.setAlpha(ghost.alpha + (want - ghost.alpha) * Math.min(1, dt * 6));
+      ghost.setVisible(ghost.alpha > 0.01);
+      if (ghost.visible) {
+        ghost.setTexture(this.hero.texture.key).setFlipX(this.hero.flipX).setPosition(this.hero.x, this.hero.y).setScale(this.hero.scaleX, this.hero.scaleY);
+      }
+    }
   }
 
   /** Positions every sprite for the display values and sorts the container by depth. */
@@ -213,12 +230,19 @@ export class IslandView {
       const p = this.pos.get(m.handle);
       if (!p) return;
       const s = project(p);
-      if (m.kind === 'slider') { k.setPosition(s.x + HW * 0.5 + 22, s.y + HH * 0.5 + VH * 0.45); }
-      else k.setPosition(s.x, s.y - 26);
+      if (m.kind === 'slider') {
+        // on the middle of the handle's own face that shows most (it moves to the other side
+        // when a neighbour hides one), so the knob reads as part of its pillar
+        if (geo) this.knobFace.set(i, this.visibleFace(geo, m.handle));
+        const f = this.knobFace.get(i) ?? 'r';
+        if (f === 't') k.setPosition(s.x, s.y);
+        else k.setPosition(s.x + (f === 'r' ? 1 : -1) * HW * 0.5, s.y + HH * 0.5 + VH * 0.5);
+      } else k.setPosition(s.x, s.y - 26);
       k.depth = 1e6 + i;
       k.setAlpha(late);
     });
     this.placeHero();
+    if (geo) this.heroHidden = !geo.tiles.has(this.heroBlock);
     if (geo) this.setSeams(geo);
     this.root.sort('depth');
   }
@@ -275,6 +299,7 @@ export class IslandView {
         onComplete: () => {
           this.heroWalk = null;
           this.heroBlock = to;
+          this.heroHidden = false;
           this.dirty = true;
           done();
         },
@@ -380,6 +405,23 @@ export class IslandView {
 
   /** The visual joins on screen now (pairs of block ids). */
   get liveJoins(): { a: number; b: number }[] { return this.visualJoins; }
+
+  /** The face of a block that shows the most on screen: its right or left side, or its top. */
+  private visibleFace(geo: Geometry, id: number): 'r' | 'l' | 't' {
+    const p = geo.pos.get(id);
+    if (!p) return 'r';
+    const [u, v] = cellOf(p);
+    const mine = (uu: number, vv: number, h: 0 | 1, top: boolean) => {
+      const c = geo.halves.get(`${uu},${vv},${h}`);
+      return c && c[0] === id && c[1] === top ? 1 : 0;
+    };
+    const r = mine(u + 1, v, 0, false) + mine(u + 1, v + 1, 1, false);
+    const l = mine(u, v + 1, 1, false) + mine(u + 1, v + 1, 0, false);
+    const t = mine(u, v, 0, true) + mine(u, v, 1, true);
+    if (r >= l && r > 0) return 'r';
+    if (l > 0) return 'l';
+    return t > 0 ? 't' : 'r';
+  }
 
   /** The mechanism whose knob is under a scene point, or -1. */
   knobAt(x: number, y: number): number {

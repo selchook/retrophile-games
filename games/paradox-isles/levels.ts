@@ -258,7 +258,7 @@ export const LEVEL_SPECS: LevelSpec[] = [
   // 14 — turn the island and set the pillar: only one view and one height line up the high ledge
   {
     name: { en: 'North Wind', tr: 'Poyraz' }, chapter: 2, tip: 'tipTurn2',
-    par: 19, solution: 'm1 m1 s6 m1 m1 s23 s6 m1 m1 s0 s4 s8 m0 m0 m1 m1 m1 s13 s18',
+    par: 17, solution: 's6 m1 m1 s23 s6 m1 m1 s0 s4 s8 m0 m0 m1 m1 m1 s13 s18',
     build(b) {
       for (const [x, y] of [[0, 0], [1, 0], [0, 1], [-1, 0]]) { b.add(x, y, 0); b.add(x, y, -1, { walk: false }); }
       const pillar = b.line(1, 1, 0, 0, 0, -1, 3, { tile: b.pal.moving });
@@ -268,7 +268,8 @@ export const LEVEL_SPECS: LevelSpec[] = [
       for (const [x, y] of [[2, -1], [2, -2]]) { b.add(x, y, 3, { tile: b.pal.alt }); b.column(x, y, 2, -1); }
       const gem = b.add(2, 2, 2, { tile: b.pal.alt });
       b.column(2, 2, 1, -1);
-      b.worldTurn({ pivot: [0, 0, 0], handle: stone });
+      // the island opens turned half way round: the hero's start in plain view
+      b.worldTurn({ pivot: [0, 0, 0], handle: stone, start: 2 });
       b.setStart(b.id(0, 0, 0));
       b.setGoal(b.id(2, -2, 3));
       b.gem(gem);
@@ -278,7 +279,7 @@ export const LEVEL_SPECS: LevelSpec[] = [
   // 15 — everything at once: the key in one view, the pillar at the lock, the peak beyond
   {
     name: { en: 'Paradox Peak', tr: 'Paradoks Zirvesi' }, chapter: 2, tip: 'tipFinal',
-    par: 24, solution: 'm1 s6 m1 m1 m1 s26 s6 m1 s0 s4 s8 m0 m0 m0 m1 m1 s23 s8 m0- m0- s13 m1 s16 s19',
+    par: 22, solution: 's6 m1 m1 s26 s6 m1 s0 s4 s8 m0 m0 m0 m1 m1 s23 s8 m0- m0- s13 m1 s16 s19',
     build(b) {
       for (const [x, y] of [[0, 0], [1, 0], [0, 1], [-1, 0]]) { b.add(x, y, 0); b.add(x, y, -1, { walk: false }); }
       const pillar = b.line(1, 1, 0, 0, 0, -1, 3, { tile: b.pal.moving });
@@ -292,7 +293,8 @@ export const LEVEL_SPECS: LevelSpec[] = [
       b.key(keyTile, 'green');
       const gem = b.add(2, 2, 2, { tile: b.pal.alt });
       b.column(2, 2, 1, -1);
-      b.worldTurn({ pivot: [1, 1, 0], handle: stone });
+      // the island opens turned half way round: the hero's start in plain view
+      b.worldTurn({ pivot: [1, 1, 0], handle: stone, start: 2 });
       b.setStart(b.id(0, 0, 0));
       b.setGoal(b.id(3, 2, 1));
       b.gem(gem);

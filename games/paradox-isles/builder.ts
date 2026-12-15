@@ -125,8 +125,8 @@ export class Builder {
   }
 
   /** The whole island turns about a vertical axis through `pivot` (the compass stone `handle`). */
-  worldTurn(o: { pivot: Vec; handle: number; dir?: 1 | -1 }): number {
-    return this.rotor({ blocks: this.blocks.map((b) => b.id), axis: 'z', pivot: o.pivot, dir: o.dir ?? 1, steps: 4, handle: o.handle, world: true });
+  worldTurn(o: { pivot: Vec; handle: number; dir?: 1 | -1; start?: number }): number {
+    return this.rotor({ blocks: this.blocks.map((b) => b.id), axis: 'z', pivot: o.pivot, dir: o.dir ?? 1, steps: 4, handle: o.handle, start: o.start, world: true });
   }
 
   /** A group moved notch by notch along `axis` between min and max (by a handle, or a plate). */

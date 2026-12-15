@@ -1,6 +1,6 @@
-// Copied verbatim from selchook/ayvago packages/shared/src/okey/rules.ts (the original): do not edit here; CI compares the lines below this one with the platform's main.
+// Copied verbatim from selchook/retrophile packages/shared/src/okey/rules.ts (the original): do not edit here; CI compares the lines below this one with the platform's main.
 // Turkish Okey rules, pure and deterministic. The platform's Okey referee (referee.ts) runs them
-// on the server for online tables; the studio's Okey game (selchook/ayvago-games,
+// on the server for online tables; the studio's Okey game (selchook/retrophile-games,
 // games/okey/logic.ts) plays solo with the same rules. This file is the original (ADR 0033).
 //
 // 106 tiles: four colours × 1–13 × two copies, plus two false jokers. A face-up indicator

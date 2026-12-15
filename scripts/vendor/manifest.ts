@@ -1,4 +1,4 @@
-// Vendored verbatim from selchook/ayvago packages/shared/src (do not edit; re-copy on schema changes).
+// Vendored verbatim from selchook/retrophile packages/shared/src (do not edit; re-copy on schema changes).
 import { z } from 'zod';
 import { GAME_CATEGORIES, type GameCategory } from './categories';
 import type { Locale } from './locales';

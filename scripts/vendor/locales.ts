@@ -1,4 +1,4 @@
-// Vendored verbatim from selchook/ayvago packages/shared/src (do not edit; re-copy on schema changes).
+// Vendored verbatim from selchook/retrophile packages/shared/src (do not edit; re-copy on schema changes).
 // Locales the platform UI ships with. Adding one requires a messages file in apps/web/messages.
 export const SUPPORTED_LOCALES = ['en', 'tr'] as const;
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.3 (2026-12-15)
+
+- **New repository names.** The studio is now `selchook/retrophile-games` and the platform
+  `selchook/retrophile`. The package's git URL is
+  `https://github.com/selchook/retrophile-games.git?path=/unity/com.ayvago.sdk` (the old URL still
+  redirects), and its documentation, changelog links and Build WebGL… window name the new
+  repository. The studio checkout is still recognised by its `package.json` named `ayvago-games`.
+
 ## 0.4.2 (2026-12-06)
 
 - **A new loader.** The template's loader shows the game's themed logo in the player's language

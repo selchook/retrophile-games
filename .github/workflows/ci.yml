@@ -16,7 +16,7 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
-  # ayvago-games is the studio; ayvago.com (selchook/ayvago) is the platform. These checks keep
+  # retrophile-games is the studio; ayvago.com (selchook/retrophile) is the platform. These checks keep
   # the two in step: the platform pulls platform/arcade-catalog.ts from main by itself, so it must
   # be current, and the vendored adapter and Okey rules must be the platform's.
   platform-sync:
@@ -47,37 +47,37 @@ jobs:
       # warning (npm run check:unity runs it locally).
       - name: Unity package checks
         run: node scripts/check-unity.mjs
-      # selchook/ayvago is private: the file is read through the API with PLATFORM_READ_TOKEN, a
+      # selchook/retrophile is private: the file is read through the API with PLATFORM_READ_TOKEN, a
       # repository secret holding a read-only token for that repository (Contents: read). Without
       # the secret the check is skipped with a warning rather than failing every run.
       - name: Vendored adapter and Okey rules match the platform
         env:
           PLATFORM_READ_TOKEN: ${{ secrets.PLATFORM_READ_TOKEN }}
         run: |
-          url=https://api.github.com/repos/selchook/ayvago/contents/packages/platform-adapter/src/adapter.ts
+          url=https://api.github.com/repos/selchook/retrophile/contents/packages/platform-adapter/src/adapter.ts
           auth=()
           if [ -n "$PLATFORM_READ_TOKEN" ]; then auth=(-H "Authorization: Bearer $PLATFORM_READ_TOKEN"); fi
           if ! curl -fsSL "${auth[@]}" -H 'Accept: application/vnd.github.raw' "$url" -o "$RUNNER_TEMP/adapter.ts"; then
             if [ -z "$PLATFORM_READ_TOKEN" ]; then
-              echo "::warning file=src/core/ayvago/adapter.ts::selchook/ayvago is private and the PLATFORM_READ_TOKEN secret is not set, so the vendored adapter was not compared with the platform's."
+              echo "::warning file=src/core/ayvago/adapter.ts::selchook/retrophile is private and the PLATFORM_READ_TOKEN secret is not set, so the vendored adapter was not compared with the platform's."
               exit 0
             fi
-            echo "::error::Could not read packages/platform-adapter/src/adapter.ts from selchook/ayvago with PLATFORM_READ_TOKEN. Check that the token can read that repository."
+            echo "::error::Could not read packages/platform-adapter/src/adapter.ts from selchook/retrophile with PLATFORM_READ_TOKEN. Check that the token can read that repository."
             exit 1
           fi
           if ! diff -u "$RUNNER_TEMP/adapter.ts" src/core/ayvago/adapter.ts; then
-            echo "::error file=src/core/ayvago/adapter.ts::The vendored adapter differs from selchook/ayvago packages/platform-adapter/src/adapter.ts on main. Copy that file here verbatim."
+            echo "::error file=src/core/ayvago/adapter.ts::The vendored adapter differs from selchook/retrophile packages/platform-adapter/src/adapter.ts on main. Copy that file here verbatim."
             exit 1
           fi
           # Okey's rules (ADR 0033 in the platform repo): the platform's referee runs the original,
           # games/okey/logic.ts is a copy with one header line on top (compared without it).
-          rules=https://api.github.com/repos/selchook/ayvago/contents/packages/shared/src/okey/rules.ts
+          rules=https://api.github.com/repos/selchook/retrophile/contents/packages/shared/src/okey/rules.ts
           if ! curl -fsSL "${auth[@]}" -H 'Accept: application/vnd.github.raw' "$rules" -o "$RUNNER_TEMP/rules.ts"; then
-            echo "::error::Could not read packages/shared/src/okey/rules.ts from selchook/ayvago."
+            echo "::error::Could not read packages/shared/src/okey/rules.ts from selchook/retrophile."
             exit 1
           fi
           if ! tail -n +2 games/okey/logic.ts | diff -u "$RUNNER_TEMP/rules.ts" -; then
-            echo "::error file=games/okey/logic.ts::Okey's rules differ from selchook/ayvago packages/shared/src/okey/rules.ts on main. Copy that file below the header line verbatim."
+            echo "::error file=games/okey/logic.ts::Okey's rules differ from selchook/retrophile packages/shared/src/okey/rules.ts on main. Copy that file below the header line verbatim."
             exit 1
           fi
 

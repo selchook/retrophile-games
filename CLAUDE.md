@@ -4,7 +4,7 @@ HTML5 retro arcade / action / casual / puzzle games for the Ayvago platform.
 Phaser 3.90 + TypeScript + Vite, one shared runtime, one folder per game.
 
 **Role: the studio.** This repo makes the games. Players meet them on ayvago.com
-(`selchook/ayvago`), which owns accounts, leaderboards, themes, the admin panel and online rooms.
+(`selchook/retrophile`), which owns accounts, leaderboards, themes, the admin panel and online rooms.
 Games never talk to Firebase; they speak the GHA protocol to the platform page around them.
 Decision record: ADR 0011 in the platform repo.
 
@@ -16,7 +16,7 @@ src/core/three/    3D runtime (@core/three): World3D, GLB models via the Phaser 
 src/core/three/city/  procedural city generator (opt-in, via @core/three): plan data, terrain, kit buildings, open-world data, chunk-streamed CityView with a day–night cycle; docs/city-generator.md
 games/<slug>/      one game each: index.html, game.json, guide.json (the game page's written guide), GDD.md (its design document), main.ts, *.ts
                    a Unity game: only game.json ("engine": "unity") + guide.json + GDD.md + logo.ts (its themed logo, drawn by tools/unity-logo/ for the store art and the game's menu); its WebGL build is public/games/<slug>/ (index.html, Build/, TemplateData/)
-unity/com.ayvago.sdk/  the Unity package every Unity game installs (Package Manager git URL …/ayvago-games.git?path=/unity/com.ayvago.sdk): AyvagoSDK bridge, AyvagoRun (leaderboard rules), brand intro, WebGL template, Editor menu (build into public/games/<slug>/), fonts, Claude Code files; contract docs/unity/AYVAGO_UNITY_SDK.md
+unity/com.ayvago.sdk/  the Unity package every Unity game installs (Package Manager git URL …/retrophile-games.git?path=/unity/com.ayvago.sdk): AyvagoSDK bridge, AyvagoRun (leaderboard rules), brand intro, WebGL template, Editor menu (build into public/games/<slug>/), fonts, Claude Code files; contract docs/unity/AYVAGO_UNITY_SDK.md
 templates/game/    scaffold used by `npm run new-game`
 public/assets/     ayvago/ (boot intro PNGs, favicon, menu-logo.png: the menu's Ayvago Games logo) · kenney/<pack>/ (CC0 art + audio; car-kit, platformer-kit, nature-kit are GLB 3D kits) · quaternius/<pack>/ (CC0 GLB kits; downtown-megakit is the city generator's building kit) · thumbs/ (portal)
 platform/          arcade-catalog.ts (generated SeedGame entries) + arcade-guides.json (generated game guides); the platform pulls both from main
@@ -73,7 +73,7 @@ tools/             import-kenney.py (Kenney mirror), import-oga.py (CC0 audio fr
 - **Done means tested.** A game is done when the smoke test passes and it meets the Definition of Done in `.claude/skills/ayvago-new-game/SKILL.md`.
 - **Design document and finale.** Every game has `games/<slug>/GDD.md` (template `docs/gdd/TEMPLATE.md`): the game as its code builds it, with every way a round ends and its `file:line`. A change to a game's rules, levels, scoring or end conditions updates its GDD in the same change, then `node scripts/gen-gdd-index.mjs`, and keeps its finale recipe (`scripts/finale/<slug>.mjs`) passing (new-game skill §7l).
 
-## Ayvago platform integration (selchook/ayvago)
+## Ayvago platform integration (selchook/retrophile)
 
 - **Protocol.** Games run on ayvago.com inside a sandboxed iframe and speak the platform's GHA_* protocol (SDK v2). The protocol comes through the official adapter, vendored verbatim at `src/core/ayvago/adapter.ts`. Never edit it here; copy a new version from `packages/platform-adapter` in the platform repo.
 - **Wiring in `src/core/sdk.ts`.** All of this is automatic for every game, so games never talk to the platform themselves:

@@ -2,7 +2,7 @@
 
 This Unity project is a game for [ayvago.com](https://ayvago.com), the Ayvago web game platform.
 It is built for WebGL with the **Ayvago SDK** package (`com.ayvago.sdk`). It ships through the
-studio repo `selchook/ayvago-games`, where the build, its metadata and its store art live.
+studio repo `selchook/retrophile-games`, where the build, its metadata and its store art live.
 
 - **How to build a game here:** the skill `.claude/skills/ayvago-unity-game/SKILL.md`. Use it
   for every feature, screen and fix.
@@ -80,7 +80,7 @@ studio repo `selchook/ayvago-games`, where the build, its metadata and its store
 
 ## Delivering a build
 
-1. **Ayvago → Build WebGL…** into a local clone of `selchook/ayvago-games`, at
+1. **Ayvago → Build WebGL…** into a local clone of `selchook/retrophile-games`, at
    `public/games/<slug>/`. The menu remembers the studio path and the slug.
 2. In the studio, write `games/<slug>/game.json` (with `"engine": "unity"`) and
    `games/<slug>/guide.json`. `npm run new-game -- <slug> "<Title>" --unity` scaffolds both.

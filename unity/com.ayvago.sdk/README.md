@@ -15,7 +15,7 @@ Everything a Unity WebGL game needs to run on [ayvago.com](https://ayvago.com):
 - the **Ayvago WebGL template**, the **house fonts** and an **Ayvago menu** that builds into the studio.
 
 The contract behind all of it is `Documentation~/AYVAGO_UNITY_SDK.md`, the same file as
-`docs/unity/AYVAGO_UNITY_SDK.md` in [selchook/ayvago-games](https://github.com/selchook/ayvago-games).
+`docs/unity/AYVAGO_UNITY_SDK.md` in [selchook/retrophile-games](https://github.com/selchook/retrophile-games).
 
 Unity 2022.3 LTS or Unity 6, WebGL. The package depends only on uGUI. It works with the legacy
 Input Manager and with the Input System package.
@@ -25,7 +25,7 @@ Input Manager and with the Input System package.
 Package Manager → **+** → **Add package from git URL…**:
 
 ```
-https://github.com/selchook/ayvago-games.git?path=/unity/com.ayvago.sdk
+https://github.com/selchook/retrophile-games.git?path=/unity/com.ayvago.sdk
 ```
 
 Append `#<commit or tag>` to pin a version. Updating the package brings every fix to the game.
@@ -46,7 +46,7 @@ Append `#<commit or tag>` to pin a version. Updating the package brings every fi
    loads the next scene by itself; `?nointro` skips it.
 4. **Fonts.** Make TextMeshPro font assets from `Packages/Ayvago SDK/Fonts` into your own
    `Assets/` (see [Fonts](#fonts)).
-5. **Build: Ayvago → Build WebGL…** Pick the folder of your `ayvago-games` checkout and the game's
+5. **Build: Ayvago → Build WebGL…** Pick the folder of your `retrophile-games` checkout and the game's
    slug. The build goes to `public/games/<slug>/`, replacing only `index.html`, `Build/` and
    `TemplateData/` there.
 

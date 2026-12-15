@@ -66,9 +66,9 @@ def main(src):
     with open(os.path.join(ROOT, 'src', 'core', 'fonts', 'OFL-fredoka-tr.txt'), encoding='utf-8') as f:
         fredoka_tr = f.read().split('\n\n', 1)[1].strip()
     parts.append('=' * 78 + '\nAyvago Fredoka TR (AyvagoFredokaTR-SemiBold.ttf, AyvagoFredokaTR-Bold.ttf): a Modified Version of\n'
-                 'Fredoka with its own family name (tools/build-fredoka-tr-font.py in selchook/ayvago-games)\n' + '=' * 78 + '\n\n' + fredoka_tr + '\n')
+                 'Fredoka with its own family name (tools/build-fredoka-tr-font.py in selchook/retrophile-games)\n' + '=' * 78 + '\n\n' + fredoka_tr + '\n')
     parts.append('=' * 78 + '\nAyvago Pixel TR (AyvagoPixelTR.ttf): a Modified Version of Press Start 2P with its own\n'
-                 'family name (tools/build-tr-font.py in selchook/ayvago-games)\n' + '=' * 78 + '\n\n' + studio + '\n')
+                 'family name (tools/build-tr-font.py in selchook/retrophile-games)\n' + '=' * 78 + '\n\n' + studio + '\n')
     with open(os.path.join(OUT, 'OFL.txt'), 'w', encoding='utf-8') as f:
         f.write('\n'.join(parts))
 

@@ -1,6 +1,6 @@
 ---
 name: ayvago-unity-game
-description: Build, change or fix an Ayvago Unity (WebGL) game for ayvago.com with the com.ayvago.sdk package — scenes and the brand intro, menu / pause / result flow, leaderboard-safe runs (AyvagoRun), ads, key help, HUD chips, adaptive layout, TR/EN text and fonts, test hooks — and deliver the build into the studio repo selchook/ayvago-games. Use it for any work in this Unity project.
+description: Build, change or fix an Ayvago Unity (WebGL) game for ayvago.com with the com.ayvago.sdk package — scenes and the brand intro, menu / pause / result flow, leaderboard-safe runs (AyvagoRun), ads, key help, HUD chips, adaptive layout, TR/EN text and fonts, test hooks — and deliver the build into the studio repo selchook/retrophile-games. Use it for any work in this Unity project.
 ---
 
 # Building an Ayvago Unity game
@@ -12,7 +12,7 @@ Done (§9). Read the sections a task touches before you change code. This skill 
 ## 1. Check the setup first
 
 - The project is Unity 2022.3 LTS or Unity 6, with the WebGL module.
-- `Packages/manifest.json` has `"com.ayvago.sdk": "https://github.com/selchook/ayvago-games.git?path=/unity/com.ayvago.sdk"`.
+- `Packages/manifest.json` has `"com.ayvago.sdk": "https://github.com/selchook/retrophile-games.git?path=/unity/com.ayvago.sdk"`.
   If not, ask the owner to add it (Package Manager → Add package from git URL), or add it
   yourself and let Unity resolve it.
 - `Assets/WebGLTemplates/Ayvago/` exists. If not: **Ayvago → Install WebGL Template**.
@@ -345,7 +345,7 @@ Rules this shape keeps (contract §5.1, §6):
 
 ## 11. Deliver into the studio
 
-The studio is a local clone of `selchook/ayvago-games` (ask the owner where it is). Then:
+The studio is a local clone of `selchook/retrophile-games` (ask the owner where it is). Then:
 
 0. **Before a release build** (contract §7.1): the package at the studio's current `main`
    (`Packages/manifest.json`), then **Install WebGL Template** and **Apply Player Settings**;

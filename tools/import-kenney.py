@@ -56,7 +56,7 @@ PACKS = {
     'pixeluipack': 'pixel-ui', 'uipack_fixed': 'ui', 'kenney_casinoaudio': 'sfx-casino',
     'kenney_uiaudio': 'sfx-ui', 'onscreencontrols': 'onscreen-controls', 'hexagon-pack': 'hexagon',
     'platformer-pack-redux-360-assets': 'platformer', 'gameicons': 'game-icons',
-    'kenney_emotespack': 'emotes', 'kenneymedals': 'medals', 'kenney_foliagepack': 'foliage',
+    'kenney_emotespack': 'emotes', 'kenney_isometric-blocks': 'isometric-blocks', 'kenneymedals': 'medals', 'kenney_foliagepack': 'foliage',
     # 3D kits (GLB only)
     'carkit_v1.4': 'car-kit', 'kenney_platformerkit': 'platformer-kit', 'kenney_natureKit_2.1': 'nature-kit',
     'kenney_racingkit2': 'racing-kit', 'minigolf-kit-2.0': 'minigolf-kit',
@@ -418,6 +418,9 @@ for pack, short in PACKS.items():
             if ext not in KEEP or SKIP.search('/' + rel.replace(os.sep, '/')):
                 continue
             if ext == '.txt' and 'license' not in f.lower():
+                continue
+            # isometric-blocks: the complete tilesheet repeats the spritesheets (2.4 MB)
+            if short == 'isometric-blocks' and rel.lower().startswith('tilesheet'):
                 continue
             if short in PICK and ext == '.glb' and os.path.splitext(f)[0].lower() not in PICK[short]:
                 continue

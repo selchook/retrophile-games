@@ -2251,6 +2251,22 @@ const CARD = {
       p.spiderCd = 0.3;
     }`,
   },
+  // Paradox Isles opens on its island map: the stage opens Dune Gate (island 10, the sunset
+  // chapter) through the game's own loader and puts the hero six moves into its stored solution,
+  // on the high ledge beside the pillar knob and the crank, with the goal pad glowing below.
+  'paradox-isles': {
+    stage: `async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      for (let i = 0; i < 100 && p.mode !== 'map'; i++) await sleep(100);
+      p.progress.stars.fill(1);
+      p.openLevel(9, true);
+      for (let i = 0; i < 100 && (p.mode !== 'level' || p.busy); i++) await sleep(100);
+      await sleep(300);
+      p.jumpTo(6);
+      await sleep(900);
+    }`,
+  },
 };
 // Steps of the scripted play (see the capture loop) after which a card candidate is taken.
 const CAPTURES = [7, 11, 15, 19, 23];

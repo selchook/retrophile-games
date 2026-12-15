@@ -18,6 +18,7 @@ Load Kenney art with `kenney('<pack>/<path>')`; Kenney audio with
 | fonts | 0 | 0 |
 | game-icons | 416 | 0 |
 | hexagon | 312 | 0 |
+| isometric-blocks | 139 | 0 |
 | jingles | 0 | 17 |
 | jumper | 121 | 0 |
 | letter-tiles | 216 | 0 |

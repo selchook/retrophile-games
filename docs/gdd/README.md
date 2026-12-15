@@ -10,9 +10,9 @@ game's rules updates its GDD in the same change. Regenerate this index with `nod
 
 ## Summary
 
-- **116 games.** 54 endless, 16 levels, 18 campaign, 19 match, 5 puzzle-set, 3 timed, 1 sandbox.
-- **57 can be won** (the result screen says so at least sometimes); 59 only end in a loss or a score.
-- **10 open questions and issues** across 7 games, listed in each GDD's last section.
+- **117 games.** 54 endless, 16 levels, 18 campaign, 19 match, 6 puzzle-set, 3 timed, 1 sandbox.
+- **58 can be won** (the result screen says so at least sometimes); 59 only end in a loss or a score.
+- **11 open questions and issues** across 8 games, listed in each GDD's last section.
 
 ## Games
 
@@ -83,6 +83,7 @@ game's rules updates its GDD in the same change. Regenerate this index with `nod
 | [Okey](../../games/okey/GDD.md) | match | vs-ai, online-2p, online-4p | Have the highest point total, alone or shared, after the last hand of the match (5 hands solo; 1–21 at an online table). | The solo player or the host presses RESULTS after the last hand (any player at a refereed table); online, also a two-player room's opponent leaving. | 15–30 min (5 hands of 3–6 min each against bots) | 0 |
 | [Orbit Hop](../../games/orbit-hop/GDD.md) | endless | solo | none | The ship drifts off screen, burns up on a shrinking orbit or is hit by a comet (one life). | 1–3 min (15–40 planets at roughly 3–5 s per hop) | 0 |
 | [Paint Roll](../../games/paint-roll/GDD.md) | puzzle-set | solo | Clear a set of five levels (or level 60). | The fifth level of the set is cleared (SET COMPLETE!) or level 60 is cleared (ALL PAINTED!); there is no loss. | 3–8 min (five levels of 30–90 s each) | 0 |
+| [Paradox Isles](../../games/paradox-isles/GDD.md) | puzzle-set | solo | Clear island 15 (Paradox Peak). END RUN on the island map banks the run's score with win = false. | Clearing island 15, or pressing END RUN twice on the island map once the run has points; there is no loss. | 10–30 min per run (islands of 30 s–3 min; the whole set about 25 min for a first-time player) | 1 |
 | [Penalty Kick](../../games/penalty-kick/GDD.md) | campaign | vs-ai, online-2p | Solo, win three shoot-outs (quarter-final, semi-final, final); online, win the single shoot-out. | Solo, the player loses a shoot-out or wins the final; online, the shoot-out is decided or the opponent leaves or times out. | 3–4 min for a full cup (each shoot-out about 1 min); about 1–1.5 min online | 0 |
 | [Pinball](../../games/pinball/GDD.md) | endless | solo | none | The last ball drains (3 balls plus one extra ball per table cleared). | 3–8 min (three balls of 1–2 min each, plus an extra ball per cleared table) | 0 |
 | [Pipe Flow](../../games/pipe-flow/GDD.md) | levels | solo | none | The water stalls (three flow steps without filling a pipe) on the third failed level. | 5–8 min (about 30–50 s per grid; most runs end around level 8–12) | 0 |

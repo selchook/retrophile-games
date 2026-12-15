@@ -1,0 +1,529 @@
+// Paradox Isles: the puzzle model (pure, no Phaser). The scene, the solver, the hint and the
+// level checker all run on it, so what the game draws, what the hero may walk and what the
+// checker proves solvable are the same rules.
+//
+// World: a 3D grid of unit cubes (x, y, z), z up, drawn in one fixed isometric projection:
+//   screen x = (x - y) * HW,   screen y = (x + y) * HH - z * VH,   VH = 2 * HH
+// so the view axis is (1, 1, 1): a cube at (x+k, y+k, z+k) lands exactly on the cube at (x, y, z).
+// A cube's top face is the diamond at its SCREEN CELL (u, v) = (x - z, y - z); every cube in a
+// view-axis line shares that cell, and the nearest one (largest x + y + z, its "depth") hides it.
+//
+// The impossible-geometry rule (the heart of the game):
+// - Each screen cell is split into a left and a right half. A cube covers six half-cells: both
+//   halves of its own cell (its top face), and its two side faces (cells (u, v+1).R and
+//   (u+1, v+1).L on the left, (u+1, v).L and (u+1, v+1).R on the right). The nearest cube wins
+//   a half-cell (cubes of equal depth never overlap, so there is never a tie).
+// - A top is STANDABLE when its block is walkable and at least one half of its cell shows that
+//   top (a block on it would hide it, so nothing stands on a standable top).
+// - Two standable tops are JOINED when their cells are side by side on screen (one step in u or
+//   v) and the halves on both sides of the shared edge show those two tops. Same-height
+//   neighbours are joined this way like any floor; tops that only LINE UP ON SCREEN join too,
+//   even when their real heights and depths differ (a VISUAL join: the hero walks across it).
+// - Nothing else connects: a real step up or down shows a side face at the seam, so it never joins.
+//
+// Mechanisms move groups of blocks: rotors (a crank turns a group 90° about an axis), sliders
+// (a pillar or bar moved notch by notch by a handle, or by a pressure plate), and the whole
+// island's turn (a rotor about z holding every block). Keys open keyhole blocks of their colour.
+
+export type Vec = [number, number, number];
+export type Axis = 'x' | 'y' | 'z';
+export const KEY_COLORS = ['yellow', 'green', 'blue', 'orange'] as const;
+export type KeyColor = (typeof KEY_COLORS)[number];
+
+/** Projection in px of the Kenney isometric cubes (111×128: top diamond 111×64, sides 64 high). */
+export const HW = 55.5;
+export const HH = 32;
+export const VH = 64;
+
+export type Item =
+  | { kind: 'gem' }
+  | { kind: 'key'; color: KeyColor }
+  | { kind: 'goal' }
+  | { kind: 'plate'; plate: number };
+
+export interface BlockDef {
+  id: number;
+  pos: Vec;
+  /** Atlas frame (e.g. 'voxelTile_55.png' in the 'iso-voxel' atlas): `${atlas}:${frame}`. */
+  tile: string;
+  walk: boolean;
+  lock?: KeyColor;
+  item?: Item;
+  /** Index of the mechanism whose group this block belongs to (the island turn is not listed here). */
+  group?: number;
+}
+
+export interface RotorDef {
+  kind: 'rotor';
+  blocks: number[];
+  axis: Axis;
+  pivot: Vec;
+  /** +1 or -1: which way one turn goes (right hand about +axis for +1). */
+  dir: 1 | -1;
+  /** 4: a full turn in four clicks; 2: turns there and back. */
+  steps: 2 | 4;
+  /** The crank block (operated by a tap or Space); none when a plate drives it. */
+  handle?: number;
+  start: number;
+  /** The whole island turns (every block, the hero carried). */
+  world?: boolean;
+}
+
+export interface SliderDef {
+  kind: 'slider';
+  blocks: number[];
+  /** Unit step per notch. */
+  axis: Vec;
+  min: number;
+  max: number;
+  start: number;
+  /** The block carrying the drag handle; none when a plate drives it. */
+  handle?: number;
+}
+
+export type MechDef = RotorDef | SliderDef;
+
+export interface PlateDef {
+  block: number;
+  /** Index of the mechanism it drives (a rotor or slider with no handle). */
+  target: number;
+  /** 'toggle': flips each time the hero steps on; 'hold': on only while the hero stands on it. */
+  mode: 'toggle' | 'hold';
+  off: number;
+  on: number;
+}
+
+export interface Level {
+  index: number;
+  chapter: number;
+  name: { en: string; tr: string };
+  blocks: BlockDef[];
+  mechs: MechDef[];
+  plates: PlateDef[];
+  start: number;
+  goal: number;
+  gems: number[];
+  /** Fewest actions (steps + mechanism clicks) that collect every gem and reach the goal. */
+  par: number;
+  /** A shortest such solution (checked by check-levels.ts and used by the tests and the finale). */
+  solution: Action[];
+  /** A one-line tip shown when the level opens (string key) */
+  tip?: string;
+}
+
+/** One player action: a step onto a neighbouring top, or one click of a mechanism. */
+export type Action = { t: 'step'; to: number } | { t: 'mech'; m: number; d: 1 | -1 };
+
+export interface State {
+  hero: number;
+  /** Value per mechanism: a rotor's turn count (0..steps-1), a slider's offset. */
+  mech: number[];
+  /** Toggle plates that are on (bit per plate index). */
+  plates: number;
+  /** Key colours picked up (bit per KEY_COLORS index). */
+  taken: number;
+  /** Lock colours opened (keys used). */
+  opened: number;
+  /** Gems collected (bit per index in level.gems). */
+  gems: number;
+  won: boolean;
+}
+
+export const colorBit = (c: KeyColor): number => 1 << KEY_COLORS.indexOf(c);
+
+export function initialState(level: Level): State {
+  const s: State = { hero: level.start, mech: level.mechs.map((m) => m.start), plates: 0, taken: 0, opened: 0, gems: 0, won: false };
+  applyPlates(level, s);
+  return s;
+}
+
+export function cloneState(s: State): State {
+  return { ...s, mech: s.mech.slice() };
+}
+
+export function stateKey(s: State): string {
+  return `${s.hero}|${s.mech.join(',')}|${s.plates}|${s.taken}|${s.opened}|${s.gems}`;
+}
+
+/** The key of the geometry a state builds (everything that moves or removes blocks). */
+export function configKey(s: State): string {
+  return `${s.mech.join(',')}|${s.opened}`;
+}
+
+// ---------- geometry ----------
+
+export const cellOf = (p: Vec): [number, number] => [p[0] - p[2], p[1] - p[2]];
+export const depthOf = (p: Vec): number => p[0] + p[1] + p[2];
+export const project = (p: Vec): { x: number; y: number } => ({ x: (p[0] - p[1]) * HW, y: (p[0] + p[1]) * HH - p[2] * VH });
+
+/** Rotates v about `axis` by `quarter` quarter turns (any real number: animation uses fractions). */
+export function rotate(v: Vec, axis: Axis, angle: number): Vec {
+  const c = Math.cos(angle), s = Math.sin(angle);
+  const [x, y, z] = v;
+  if (axis === 'z') return [x * c - y * s, x * s + y * c, z];
+  if (axis === 'x') return [x, y * c - z * s, y * s + z * c];
+  return [x * c + z * s, y, -x * s + z * c];
+}
+
+const roundVec = (v: Vec): Vec => [Math.round(v[0]), Math.round(v[1]), Math.round(v[2])];
+
+/** A rotor's angle in radians for a turn value (fractional while animating). */
+export function rotorAngle(r: RotorDef, k: number): number {
+  return (r.dir * k * Math.PI) / 2;
+}
+
+/**
+ * Where every present block is for a state's mechanism values (`mech` may be fractional while
+ * a move animates: `exact` false then keeps the fractions). Opened locks are left out.
+ */
+export function layout(level: Level, mech: number[], opened: number, exact = true): Map<number, Vec> {
+  const out = new Map<number, Vec>();
+  const world = level.mechs.findIndex((m) => m.kind === 'rotor' && m.world);
+  for (const b of level.blocks) {
+    if (b.lock && opened & colorBit(b.lock)) continue;
+    let p: Vec = [b.pos[0], b.pos[1], b.pos[2]];
+    if (b.group !== undefined) p = mechMove(level.mechs[b.group], p, mech[b.group]);
+    if (world >= 0) p = mechMove(level.mechs[world], p, mech[world]);
+    out.set(b.id, exact ? roundVec(p) : p);
+  }
+  return out;
+}
+
+function mechMove(m: MechDef, p: Vec, value: number): Vec {
+  if (m.kind === 'slider') return [p[0] + m.axis[0] * value, p[1] + m.axis[1] * value, p[2] + m.axis[2] * value];
+  const rel: Vec = [p[0] - m.pivot[0], p[1] - m.pivot[1], p[2] - m.pivot[2]];
+  const r = rotate(rel, m.axis, rotorAngle(m, value));
+  return [r[0] + m.pivot[0], r[1] + m.pivot[1], r[2] + m.pivot[2]];
+}
+
+/** One half of a screen cell: 0 = left, 1 = right. */
+type HalfKey = string;
+const half = (u: number, v: number, h: 0 | 1): HalfKey => `${u},${v},${h}`;
+
+export interface Tile {
+  id: number;
+  pos: Vec;
+  cell: [number, number];
+  /** Which halves of its cell show this top: [left, right]. */
+  shows: [boolean, boolean];
+}
+
+export interface Join {
+  a: number;
+  b: number;
+  /** A visual join: the two tops only line up on screen (different heights or depths). */
+  visual: boolean;
+}
+
+export interface Geometry {
+  pos: Map<number, Vec>;
+  /** Voxel → block id. */
+  occ: Map<string, number>;
+  /** Standable tops by block id. */
+  tiles: Map<number, Tile>;
+  /** Neighbours of each standable top (block ids). */
+  adj: Map<number, number[]>;
+  joins: Join[];
+  /** Half-cell → [block id, is top]. */
+  halves: Map<HalfKey, [number, boolean]>;
+  /** False when two blocks share a voxel. */
+  valid: boolean;
+}
+
+export const vkey = (p: Vec): string => `${p[0]},${p[1]},${p[2]}`;
+
+/** Screen-cell steps in the order up-right, down-right, down-left, up-left (keyboard ↑ → ↓ ←). */
+export const DIRS: [number, number][] = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+/** The half of a cell that borders its neighbour in each DIRS direction. */
+const MY_HALF: (0 | 1)[] = [1, 1, 0, 0];
+
+export function geometry(level: Level, mech: number[], opened: number): Geometry {
+  const pos = layout(level, mech, opened);
+  const occ = new Map<string, number>();
+  let valid = true;
+  for (const [id, p] of pos) {
+    const k = vkey(p);
+    if (occ.has(k)) valid = false;
+    occ.set(k, id);
+  }
+  // nearest cube wins each half-cell
+  const halves = new Map<HalfKey, [number, boolean]>();
+  const depth = new Map<HalfKey, number>();
+  const cover = (k: HalfKey, id: number, d: number, top: boolean) => {
+    const cur = depth.get(k);
+    if (cur === undefined || d > cur) { depth.set(k, d); halves.set(k, [id, top]); }
+  };
+  for (const [id, p] of pos) {
+    const [u, v] = cellOf(p), d = depthOf(p);
+    cover(half(u, v, 0), id, d, true);
+    cover(half(u, v, 1), id, d, true);
+    cover(half(u, v + 1, 1), id, d, false);
+    cover(half(u + 1, v + 1, 0), id, d, false);
+    cover(half(u + 1, v, 0), id, d, false);
+    cover(half(u + 1, v + 1, 1), id, d, false);
+  }
+  const byId = new Map(level.blocks.map((b) => [b.id, b]));
+  const tiles = new Map<number, Tile>();
+  const cellTop = new Map<string, number>();
+  for (const [id, p] of pos) {
+    const b = byId.get(id)!;
+    if (!b.walk) continue;
+    const [u, v] = cellOf(p);
+    const l = halves.get(half(u, v, 0)), r = halves.get(half(u, v, 1));
+    const shows: [boolean, boolean] = [!!l && l[0] === id && l[1], !!r && r[0] === id && r[1]];
+    if (!shows[0] && !shows[1]) continue;
+    // nothing may sit on it (a block there would hide it anyway, but be explicit)
+    if (occ.has(vkey([p[0], p[1], p[2] + 1]))) continue;
+    tiles.set(id, { id, pos: p, cell: [u, v], shows });
+    cellTop.set(`${u},${v}`, id);
+  }
+  const adj = new Map<number, number[]>();
+  const joins: Join[] = [];
+  for (const t of tiles.values()) adj.set(t.id, []);
+  for (const t of tiles.values()) {
+    DIRS.forEach(([du, dv], i) => {
+      if (!t.shows[MY_HALF[i]]) return;
+      const nb = cellTop.get(`${t.cell[0] + du},${t.cell[1] + dv}`);
+      if (nb === undefined) return;
+      const o = tiles.get(nb)!;
+      if (!o.shows[1 - MY_HALF[i]]) return;
+      adj.get(t.id)!.push(nb);
+      if (t.id < nb) {
+        const real = t.pos[2] === o.pos[2] && Math.abs(t.pos[0] - o.pos[0]) + Math.abs(t.pos[1] - o.pos[1]) === 1;
+        joins.push({ a: t.id, b: nb, visual: !real });
+      }
+    });
+  }
+  return { pos, occ, tiles, adj, joins, halves, valid };
+}
+
+/** The screen direction (index in DIRS) from one standable top to a joined one, or -1. */
+export function dirBetween(g: Geometry, a: number, b: number): number {
+  const ta = g.tiles.get(a), tb = g.tiles.get(b);
+  if (!ta || !tb) return -1;
+  const du = tb.cell[0] - ta.cell[0], dv = tb.cell[1] - ta.cell[1];
+  return DIRS.findIndex(([x, y]) => x === du && y === dv);
+}
+
+/** Geometry cache per level (a configuration repeats often in the solver and in play). */
+export class GeoCache {
+  private map = new Map<string, Geometry>();
+  constructor(readonly level: Level) {}
+  of(s: State): Geometry {
+    const k = configKey(s);
+    let g = this.map.get(k);
+    if (!g) {
+      g = geometry(this.level, s.mech, s.opened);
+      if (this.map.size > 4000) this.map.clear();
+      this.map.set(k, g);
+    }
+    return g;
+  }
+}
+
+// ---------- rules ----------
+
+/** Why an action was refused (for the game's feedback). */
+export type Refusal = 'blocked' | 'carried' | 'limit' | 'nojoin' | 'over';
+
+export interface Outcome {
+  state: State;
+  /** What happened on arrival, for sounds and effects. */
+  events: Array<
+    | { e: 'gem'; block: number }
+    | { e: 'key'; color: KeyColor; block: number }
+    | { e: 'unlock'; color: KeyColor }
+    | { e: 'plate'; plate: number; on: boolean }
+    | { e: 'goal' }
+  >;
+  /** The geometry changed (a plate moved something, a lock opened). */
+  moved: boolean;
+}
+
+/** Sets every plate-driven mechanism from its plate (hold plates follow the hero). */
+function applyPlates(level: Level, s: State): void {
+  level.plates.forEach((p, i) => {
+    const on = p.mode === 'hold' ? s.hero === p.block : !!(s.plates & (1 << i));
+    s.mech[p.target] = on ? p.on : p.off;
+  });
+}
+
+/** True when the hero's voxel is free and no two blocks overlap. */
+export function validConfig(g: Geometry, hero: number): boolean {
+  if (!g.valid) return false;
+  const p = g.pos.get(hero);
+  if (!p) return false;
+  return !g.occ.has(vkey([p[0], p[1], p[2] + 1]));
+}
+
+/** The hero steps onto a joined top. */
+export function step(level: Level, cache: GeoCache, s: State, to: number): Outcome | Refusal {
+  if (s.won) return 'over';
+  const g = cache.of(s);
+  if (!g.adj.get(s.hero)?.includes(to)) return 'nojoin';
+  const n = cloneState(s);
+  n.hero = to;
+  const events: Outcome['events'] = [];
+  const before = configKey(n);
+  // plates
+  level.plates.forEach((p, i) => {
+    if (p.mode === 'toggle' && p.block === to) {
+      n.plates ^= 1 << i;
+      events.push({ e: 'plate', plate: i, on: !!(n.plates & (1 << i)) });
+    } else if (p.mode === 'hold' && (p.block === to) !== (p.block === s.hero)) {
+      events.push({ e: 'plate', plate: i, on: p.block === to });
+    }
+  });
+  applyPlates(level, n);
+  const g2 = cache.of(n);
+  if (!validConfig(g2, n.hero)) return 'blocked';
+  // pickups
+  const b = level.blocks.find((x) => x.id === to)!;
+  const gi = level.gems.indexOf(to);
+  if (gi >= 0 && !(n.gems & (1 << gi))) { n.gems |= 1 << gi; events.push({ e: 'gem', block: to }); }
+  if (b.item?.kind === 'key' && !(n.taken & colorBit(b.item.color))) {
+    n.taken |= colorBit(b.item.color);
+    events.push({ e: 'key', color: b.item.color, block: to });
+  }
+  openLocks(level, cache, n, events);
+  if (b.item?.kind === 'goal') { n.won = true; events.push({ e: 'goal' }); }
+  return { state: n, events, moved: configKey(n) !== before };
+}
+
+/** Locks next to the hero (beside his top or at head height) open with a held key of their colour. */
+function openLocks(level: Level, cache: GeoCache, n: State, events: Outcome['events']): void {
+  const held = n.taken & ~n.opened;
+  if (!held) return;
+  const g = cache.of(n);
+  const hp = g.pos.get(n.hero)!;
+  for (const lb of level.blocks) {
+    if (!lb.lock || !(held & colorBit(lb.lock)) || n.opened & colorBit(lb.lock)) continue;
+    const lp = g.pos.get(lb.id);
+    if (!lp) continue;
+    if (Math.abs(lp[0] - hp[0]) + Math.abs(lp[1] - hp[1]) === 1 && (lp[2] === hp[2] || lp[2] === hp[2] + 1)) {
+      n.opened |= colorBit(lb.lock);
+      events.push({ e: 'unlock', color: lb.lock });
+    }
+  }
+}
+
+/** One click of a mechanism with a handle (d: +1 / -1; rotors turn their own way). */
+export function operate(level: Level, cache: GeoCache, s: State, m: number, d: 1 | -1): Outcome | Refusal {
+  if (s.won) return 'over';
+  const def = level.mechs[m];
+  if (def.handle === undefined) return 'limit';
+  const n = cloneState(s);
+  if (def.kind === 'rotor') {
+    n.mech[m] = def.steps === 4 ? (s.mech[m] + 1) % 4 : 1 - s.mech[m];
+    // a group tumbling about a level axis would throw the hero off: it waits until he steps off
+    if (def.axis !== 'z' && !def.world && def.blocks.includes(s.hero)) return 'carried';
+  } else {
+    const v = s.mech[m] + d;
+    if (v < def.min || v > def.max) return 'limit';
+    n.mech[m] = v;
+    if (def.blocks.includes(s.hero) && (def.axis[0] !== 0 || def.axis[1] !== 0)) {
+      // sideways bars carry the hero too; nothing special
+    }
+  }
+  const g = cache.of(n);
+  if (!validConfig(g, n.hero)) return 'blocked';
+  const events: Outcome['events'] = [];
+  openLocks(level, cache, n, events);
+  return { state: n, events, moved: true };
+}
+
+/** Every action available in a state (for the solver and the hint). */
+export function actions(level: Level, cache: GeoCache, s: State): Action[] {
+  const out: Action[] = [];
+  for (const to of cache.of(s).adj.get(s.hero) ?? []) out.push({ t: 'step', to });
+  level.mechs.forEach((m, i) => {
+    if (m.handle === undefined) return;
+    if (m.kind === 'rotor') out.push({ t: 'mech', m: i, d: 1 });
+    else { out.push({ t: 'mech', m: i, d: 1 }); out.push({ t: 'mech', m: i, d: -1 }); }
+  });
+  return out;
+}
+
+export function apply(level: Level, cache: GeoCache, s: State, a: Action): Outcome | Refusal {
+  return a.t === 'step' ? step(level, cache, s, a.to) : operate(level, cache, s, a.m, a.d);
+}
+
+// ---------- solver ----------
+
+export interface Solved {
+  actions: Action[];
+  states: number;
+}
+
+/**
+ * Breadth-first search for the fewest actions from `from` to the goal, with every gem in `needGems`
+ * collected on the way (a bitmask over level.gems). Returns null when there is none (or the search
+ * passes `limit` states).
+ */
+export function solve(level: Level, from: State, needGems = 0, limit = 400000, cache = new GeoCache(level)): Solved | null {
+  const startKey = stateKey(from);
+  const prev = new Map<string, [string, Action] | null>([[startKey, null]]);
+  const states = new Map<string, State>([[startKey, from]]);
+  let frontier = [startKey];
+  while (frontier.length) {
+    const next: string[] = [];
+    for (const k of frontier) {
+      const s = states.get(k)!;
+      for (const a of actions(level, cache, s)) {
+        const r = apply(level, cache, s, a);
+        if (typeof r === 'string') continue;
+        const n = r.state;
+        if (n.won && (n.gems & needGems) !== needGems) continue;
+        const nk = stateKey(n) + (n.won ? '|W' : '');
+        if (prev.has(nk)) continue;
+        prev.set(nk, [k, a]);
+        if (n.won) {
+          const path: Action[] = [];
+          let cur: string = nk;
+          while (prev.get(cur)) { const [p, act] = prev.get(cur)!; path.unshift(act); cur = p; }
+          return { actions: path, states: prev.size };
+        }
+        states.set(nk, n);
+        next.push(nk);
+        if (prev.size > limit) return null;
+      }
+    }
+    frontier = next;
+  }
+  return null;
+}
+
+/** Replays actions from the level's start; returns the final state or the index that failed. */
+export function replay(level: Level, acts: Action[], cache = new GeoCache(level)): { state: State; failedAt: number } {
+  let s = initialState(level);
+  for (let i = 0; i < acts.length; i++) {
+    const r = apply(level, cache, s, acts[i]);
+    if (typeof r === 'string') return { state: s, failedAt: i };
+    s = r.state;
+  }
+  return { state: s, failedAt: -1 };
+}
+
+export const allGems = (level: Level): number => (1 << level.gems.length) - 1;
+
+/** Breadth-first path between two standable tops in one geometry (tap to walk). */
+export function pathTo(g: Geometry, from: number, to: number): number[] | null {
+  if (from === to) return [];
+  const prev = new Map<number, number>([[from, from]]);
+  const q = [from];
+  while (q.length) {
+    const c = q.shift()!;
+    for (const n of g.adj.get(c) ?? []) {
+      if (prev.has(n)) continue;
+      prev.set(n, c);
+      if (n === to) {
+        const out = [n];
+        let x = c;
+        while (x !== from) { out.unshift(x); x = prev.get(x)!; }
+        return out;
+      }
+      q.push(n);
+    }
+  }
+  return null;
+}

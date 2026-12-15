@@ -1,0 +1,71 @@
+import { launch, kenney, loadAudio, loadCharacter, loadSfx, type GameMeta } from '@core';
+import meta from './game.json';
+import { PlayScene } from './PlayScene';
+import { STRINGS } from './strings';
+import { makeArt } from './art';
+import { menuIsland } from './menu';
+
+const ISO = 'isometric-blocks/spritesheet/alltiles_sheet';
+
+launch({
+  meta: meta as GameMeta,
+  background: '#9fd0f0',
+  physics: 'none',
+  // calm music: the stage-select tune on the menu, the gentle ending theme on the islands
+  music: { menu: 'select', play: 'ending' },
+  keyHelp: [
+    { keys: ['Up Right Down Left', 'W D S A'], label: 'kh_move' },
+    { keys: ['Space', 'Enter'], label: 'kh_use' },
+    { keys: ['Q E'], label: 'kh_cycle' },
+    { keys: ['Z'], label: 'kh_undo' },
+    { keys: ['R'], label: 'kh_restart' },
+    { keys: ['H'], label: 'kh_hint' },
+    { keys: ['M'], label: 'kh_map' },
+    { keys: ['Esc'], label: 'kh_pause' },
+  ],
+  preload(scene) {
+    const l = scene.load;
+    l.atlasXML('iso', kenney(`${ISO}.png`), kenney(`${ISO}.xml`));
+    loadCharacter(l, { poses: ['stand', 'front', 'back', 'walk1', 'walk2', 'walkup1', 'walkup2', 'walkdown1', 'walkdown2', 'cheer1', 'cheer2', 'fall', 'jump'] });
+    const I = 'platformer/png/items/';
+    l.image('pi-gem-green', kenney(I + 'gemgreen.png'));
+    l.image('pi-gem-yellow', kenney(I + 'gemyellow.png'));
+    l.image('pi-gem-blue', kenney(I + 'gemblue.png'));
+    for (const c of ['yellow', 'green', 'blue']) l.image(`pi-key-${c}`, kenney(`${I}key${c}.png`));
+    l.image('pi-key-orange', kenney(I + 'keyred.png'));
+    l.image('pi-star', kenney(I + 'star.png'));
+    // footsteps per chapter: grass, sand (concrete), snow
+    loadSfx(l, 'step0', 'sfx-impact/audio/footstep_grass_002');
+    loadSfx(l, 'step1', 'sfx-impact/audio/footstep_concrete_001');
+    loadSfx(l, 'step2', 'sfx-impact/audio/footstep_snow_001');
+    loadSfx(l, 'rumble', 'sfx-foley/audio/rocks/stonedrag1');
+    loadSfx(l, 'slide', 'sfx-foley/audio/rocks/stonedrag3');
+    loadSfx(l, 'thud', 'sfx-impact/audio/impactmining_001');
+    const J = 'oga/junkala-sfx/';
+    loadAudio(l, 'crank', J + 'general-sounds/interactions/sfx-sounds-interaction5');
+    loadAudio(l, 'turn', J + 'movement/portals-and-transitions/sfx-movement-portal5');
+    loadAudio(l, 'gem', J + 'general-sounds/coins/sfx-coin-double3');
+    loadAudio(l, 'key', J + 'general-sounds/positive-sounds/sfx-sounds-powerup4');
+    loadAudio(l, 'unlock', J + 'movement/opening-doors/sfx-movement-dooropen2');
+    loadAudio(l, 'plateOn', J + 'general-sounds/buttons/sfx-sounds-button6');
+    loadAudio(l, 'plateOff', J + 'general-sounds/buttons/sfx-sounds-button7');
+    loadAudio(l, 'chime', J + 'general-sounds/high-pitched-sounds/sfx-sounds-high3');
+    loadAudio(l, 'seam', J + 'general-sounds/high-pitched-sounds/sfx-sounds-high1');
+    loadAudio(l, 'nope', J + 'general-sounds/negative-sounds/sfx-sounds-error3');
+    loadAudio(l, 'bump', J + 'general-sounds/simple-bleeps/sfx-sounds-blip1');
+    loadAudio(l, 'undo', J + 'general-sounds/menu-sounds/sfx-menu-move2');
+    loadAudio(l, 'restart', J + 'movement/portals-and-transitions/sfx-movement-portal2');
+    loadAudio(l, 'rise', J + 'movement/portals-and-transitions/sfx-movement-portal1');
+    loadAudio(l, 'land', J + 'movement/jumping-and-landing/sfx-movement-jump9-landing');
+    loadAudio(l, 'hint', J + 'general-sounds/interactions/sfx-sounds-interaction12');
+    loadAudio(l, 'tap', J + 'general-sounds/menu-sounds/sfx-menu-move1');
+    loadAudio(l, 'select', J + 'general-sounds/menu-sounds/sfx-menu-select2');
+    loadAudio(l, 'clear', J + 'general-sounds/fanfares/sfx-sounds-fanfare2');
+    loadAudio(l, 'star', J + 'general-sounds/coins/sfx-coin-single5');
+    loadAudio(l, 'bank', J + 'general-sounds/positive-sounds/sfx-sounds-powerup2');
+    l.once('complete', () => makeArt(scene));
+  },
+  menuDecor: menuIsland,
+  scenes: [PlayScene],
+  strings: STRINGS,
+});

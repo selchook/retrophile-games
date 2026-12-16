@@ -319,7 +319,7 @@ export const PARADOX_THEME: MenuTheme = {
   skin: stonePainter,
   // the sky stays bright: a light vignette, almost no dimming
   frame: { border: BEAD_BORDER, notes: cloudCard, vignette: 0.32, dim: 0.06 },
-  overlays: { win: '#ffe39a', lose: '#d9703a', titles: ['runBanked', 'winTitle'] },
+  overlays: { win: '#ffe39a', lose: '#d9703a', titles: ['chDone1', 'chDone2', 'chDone3', 'chDone4', 'winTitle'] },
   // the chapter cards (mapui.ts) and the island-clear card (clear.ts), per orientation
   // (getters: the theme is built before launch() decides the orientation)
   get cards() { return [mapCard(), clearCard()]; },

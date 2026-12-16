@@ -5,7 +5,8 @@
 // Run: npx tsx games/paradox-isles/check-levels.mjs [--write] [--map] [level numbers]
 //   --write  writes the found par and solution back into levels.ts
 //   --map    prints each level's screen cells (rows v, columns u): the height of every standable
-//            top, S start, G goal, * gem, K key, o plate, and the visual joins
+//            top, S start, G goal, * gem, K key, o plate, T a totem's head, H a ladder's top, and
+//            the visual joins and ladders
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -33,6 +34,8 @@ function map(level, s) {
     else if (level.gems.includes(t.id)) c = '*';
     else if (b.item?.kind === 'key') c = 'K';
     else if (b.item?.kind === 'plate') c = 'o';
+    else if (level.mechs.some((m) => m.kind === 'totem' && m.blocks.includes(t.id))) c = 'T';
+    else if (level.ladders.some((l) => l.block === t.id)) c = 'H';
     cells.set(`${t.cell[0]},${t.cell[1]}`, c + (t.shows[0] && t.shows[1] ? ' ' : t.shows[0] ? '<' : '>'));
     u0 = Math.min(u0, t.cell[0]); u1 = Math.max(u1, t.cell[0]); v0 = Math.min(v0, t.cell[1]); v1 = Math.max(v1, t.cell[1]);
   }
@@ -45,6 +48,7 @@ function map(level, s) {
   }
   const vis = g.joins.filter((j) => j.visual).map((j) => `${j.a}~${j.b}`);
   lines.push(`      visual joins: ${vis.join(' ') || 'none'}`);
+  if (level.ladders.length) lines.push(`      ladders: ${g.ladders.map((l) => `${l.a}${l.visual ? '~' : '-'}${l.b}`).join(' ') || 'none'}`);
   return lines.join('\n');
 }
 

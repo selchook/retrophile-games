@@ -1,17 +1,21 @@
 // Generated textures: sky gradients, clouds, the goal pad, plates, the crank and slider knobs,
 // sparkles, tile highlights. Drawn once on canvases (the first time a scene asks for them).
 import Phaser from 'phaser';
-import { HH, HW } from './model';
+import { HH, HW, VH } from './model';
+
+const VH_PX = VH;
 
 /** Sky colours per chapter: top, middle, horizon. */
 export const SKIES: [string, string, string][] = [
   ['#7cc4f2', '#bfe3f7', '#ffe9c9'],   // Meadow: clear blue to a warm haze
   ['#f3a26b', '#f7c79a', '#c8b4e8'],   // Dunes: apricot to lilac dusk
   ['#25466f', '#4f7fae', '#a6e3e9'],   // Frost: deep blue to an icy glow
+  ['#2fa9bf', '#9fe6df', '#fff0cc'],   // Lagoon: sea blue to a sunny sand haze
+  ['#2a1d4e', '#86406c', '#f4a35e'],   // Ember: indigo night to a warm glow on the horizon
 ];
 
 /** Accent colour per chapter (goal glow, sparkles, map). */
-export const ACCENTS = [0xfff2a8, 0xffd27a, 0x9ff6ff];
+export const ACCENTS = [0xfff2a8, 0xffd27a, 0x9ff6ff, 0xb8fff0, 0xffc27a];
 
 function canvasTex(scene: Phaser.Scene, key: string, w: number, h: number, draw: (c: CanvasRenderingContext2D) => void): void {
   if (scene.textures.exists(key)) return;
@@ -149,6 +153,45 @@ export function makeArt(scene: Phaser.Scene): void {
     c.save(); c.scale(1, 15 / 38); c.translate(0, 0);
     c.fillStyle = g; c.beginPath(); c.arc(40, 38, 38, 0, Math.PI * 2); c.fill();
     c.restore();
+  });
+
+  // ladders: wooden rails and rungs laid on a block's right face (+x) or, mirrored, its left face;
+  // the rails reach a little above the top edge (the texture's first 10 px)
+  for (const side of ['r', 'l'] as const) canvasTex(scene, `pi-ladder-${side}`, 56, 106, (c) => {
+    if (side === 'l') { c.translate(56, 0); c.scale(-1, 1); }
+    const topY = (f: number) => 10 + HH * (1 - f);
+    const rail = (f: number) => {
+      const x = f * HW;
+      c.beginPath(); c.moveTo(x, topY(f) - 9); c.lineTo(x, topY(f) + VH_PX); c.stroke();
+    };
+    const rungs = () => {
+      for (const h of [0.14, 0.39, 0.64, 0.89]) {
+        c.beginPath(); c.moveTo(0.2 * HW, topY(0.2) + h * VH_PX); c.lineTo(0.8 * HW, topY(0.8) + h * VH_PX); c.stroke();
+      }
+    };
+    c.lineCap = 'round';
+    c.strokeStyle = '#4a2a14'; c.lineWidth = 7; rungs();
+    c.strokeStyle = '#c98a4b'; c.lineWidth = 4; rungs();
+    c.strokeStyle = '#4a2a14'; c.lineWidth = 8; rail(0.2); rail(0.8);
+    c.strokeStyle = '#e2a663'; c.lineWidth = 5; rail(0.2); rail(0.8);
+    c.strokeStyle = 'rgba(255,240,200,0.6)'; c.lineWidth = 1.5;
+    c.beginPath(); c.moveTo(0.2 * HW - 1, topY(0.2) - 8); c.lineTo(0.2 * HW - 1, topY(0.2) + VH_PX); c.stroke();
+  });
+
+  // the totem's calm face: two eyes across the front edge of its head (one on each side face)
+  canvasTex(scene, 'pi-eyes', 112, 44, (c) => {
+    for (const [x, tilt] of [[30, 0.25], [82, -0.25]] as const) {
+      c.save();
+      c.translate(x, 18); c.rotate(tilt);
+      c.fillStyle = 'rgba(30,20,40,0.35)'; c.beginPath(); c.ellipse(0, 2, 11, 13, 0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#fffaf0'; c.beginPath(); c.ellipse(0, 0, 10, 12, 0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#2b1d33'; c.beginPath(); c.ellipse(0, 2, 5.5, 7, 0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#ffffff'; c.beginPath(); c.arc(-2, -1.5, 2.2, 0, Math.PI * 2); c.fill();
+      c.restore();
+    }
+    c.fillStyle = 'rgba(255,140,150,0.45)';
+    c.beginPath(); c.ellipse(16, 34, 7, 4, 0.25, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.ellipse(96, 34, 7, 4, -0.25, 0, Math.PI * 2); c.fill();
   });
 
   // padlock for locked levels on the map

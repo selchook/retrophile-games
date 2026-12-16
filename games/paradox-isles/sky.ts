@@ -63,7 +63,7 @@ export class Sky {
     });
     const p = PALETTES[chapter];
     this.isles.forEach((c) => c.each((img: Phaser.GameObjects.Image) => {
-      img.setFrame(img.frame.name === PALETTES[0].fill || img.frame.name === PALETTES[1].fill || img.frame.name === PALETTES[2].fill ? p.fill : p.top);
+      img.setFrame(PALETTES.some((q) => q.fill === img.frame.name) ? p.fill : p.top);
     }));
   }
 

@@ -22,8 +22,14 @@
 // - Nothing else connects: a real step up or down shows a side face at the seam, so it never joins.
 //
 // Mechanisms move groups of blocks: rotors (a crank turns a group 90° about an axis), sliders
-// (a pillar or bar moved notch by notch by a handle, or by a pressure plate), and the whole
-// island's turn (a rotor about z holding every block). Keys open keyhole blocks of their colour.
+// (a pillar or bar moved notch by notch by a handle, or by a pressure plate), the whole
+// island's turn (a rotor about z holding every block) and the totem (a stone friend that copies
+// the hero's steps on its own floor). Keys open keyhole blocks of their colour.
+//
+// Ladders hang on a block's side and join its top with the top shown at the ladder's foot. The
+// same rule as everywhere: the foot joins whatever top the screen shows there, so a ladder that
+// hangs over the void can land on a path far below it. Only a ladder on a face turned towards
+// the viewer is there to climb; one turned away (by a crank or the island turn) is not.
 
 export type Vec = [number, number, number];
 export type Axis = 'x' | 'y' | 'z';
@@ -81,7 +87,30 @@ export interface SliderDef {
   handle?: number;
 }
 
-export type MechDef = RotorDef | SliderDef;
+/**
+ * The totem: a column of blocks that copies every real step the hero takes on the totem's floor
+ * plane (same height, a neighbouring top) when the matching floor top is free, presses plates
+ * and lends its top as a stepping stone. Its value is the index of the floor top it stands on.
+ */
+export interface TotemDef {
+  kind: 'totem';
+  blocks: number[];
+  /** The floor blocks it may stand on (static blocks, never in a group). */
+  floor: number[];
+  /** The voxel its base takes above each floor block (floor pos + z 1). */
+  cells: Vec[];
+  start: number;
+  handle?: undefined;
+}
+
+export type MechDef = RotorDef | SliderDef | TotemDef;
+
+/** A ladder on one side of a block: from its top down `len` blocks, the side facing `dir` (x or y, before any turn). */
+export interface LadderDef {
+  block: number;
+  dir: Vec;
+  len: number;
+}
 
 export interface PlateDef {
   block: number;
@@ -100,6 +129,7 @@ export interface Level {
   blocks: BlockDef[];
   mechs: MechDef[];
   plates: PlateDef[];
+  ladders: LadderDef[];
   start: number;
   goal: number;
   gems: number[];
@@ -178,7 +208,7 @@ export function rotorAngle(r: RotorDef, k: number): number {
  */
 export function layout(level: Level, mech: number[], opened: number, exact = true): Map<number, Vec> {
   const out = new Map<number, Vec>();
-  const world = level.mechs.findIndex((m) => m.kind === 'rotor' && m.world);
+  const world = worldIndex(level);
   for (const b of level.blocks) {
     if (b.lock && opened & colorBit(b.lock)) continue;
     let p: Vec = [b.pos[0], b.pos[1], b.pos[2]];
@@ -191,9 +221,50 @@ export function layout(level: Level, mech: number[], opened: number, exact = tru
 
 function mechMove(m: MechDef, p: Vec, value: number): Vec {
   if (m.kind === 'slider') return [p[0] + m.axis[0] * value, p[1] + m.axis[1] * value, p[2] + m.axis[2] * value];
+  if (m.kind === 'totem') {
+    const c = m.cells[Math.round(value)] ?? m.cells[m.start], h = m.cells[m.start];
+    return [p[0] + c[0] - h[0], p[1] + c[1] - h[1], p[2] + c[2] - h[2]];
+  }
   const rel: Vec = [p[0] - m.pivot[0], p[1] - m.pivot[1], p[2] - m.pivot[2]];
   const r = rotate(rel, m.axis, rotorAngle(m, value));
   return [r[0] + m.pivot[0], r[1] + m.pivot[1], r[2] + m.pivot[2]];
+}
+
+const worldIndex = (level: Level): number => level.mechs.findIndex((m) => m.kind === 'rotor' && m.world);
+
+/** Where a point fixed to a block goes for mechanism values (its group, then the island turn). */
+function placePoint(level: Level, block: number, p: Vec, mech: number[]): Vec {
+  const b = level.blocks[block];
+  let q: Vec = [p[0], p[1], p[2]];
+  if (b.group !== undefined) q = mechMove(level.mechs[b.group], q, mech[b.group]);
+  const w = worldIndex(level);
+  if (w >= 0) q = mechMove(level.mechs[w], q, mech[w]);
+  return q;
+}
+
+/** The direction a ladder faces now (after its group and the island turn), rounded. */
+export function ladderDir(level: Level, l: LadderDef, mech: number[]): Vec {
+  const p = level.blocks[l.block].pos;
+  const a = placePoint(level, l.block, p, mech);
+  const b = placePoint(level, l.block, [p[0] + l.dir[0], p[1] + l.dir[1], p[2] + l.dir[2]], mech);
+  return roundVec([b[0] - a[0], b[1] - a[1], b[2] - a[2]]);
+}
+
+/** The screen face a ladder direction shows on: 1 the right face (+x), 2 the left face (+y), -1 hidden. */
+export const ladderFace = (d: Vec): number => (d[2] === 0 && d[0] === 1 && d[1] === 0 ? 1 : d[2] === 0 && d[0] === 0 && d[1] === 1 ? 2 : -1);
+
+/** The floor blocks the totems stand on in a state. */
+export function totemFloors(level: Level, s: { mech: number[] }): number[] {
+  const out: number[] = [];
+  level.mechs.forEach((m, i) => { if (m.kind === 'totem') out.push(m.floor[s.mech[i]]); });
+  return out;
+}
+
+/** Whether plate i is pressed in a state (toggle: its bit; hold: the hero or a totem on it). */
+export function plateOn(level: Level, s: State, i: number): boolean {
+  const p = level.plates[i];
+  if (p.mode === 'toggle') return !!(s.plates & (1 << i));
+  return s.hero === p.block || totemFloors(level, s).includes(p.block);
 }
 
 /** One half of a screen cell: 0 = left, 1 = right. */
@@ -215,6 +286,17 @@ export interface Join {
   visual: boolean;
 }
 
+/** A ladder that joins two tops now: `a` its block (the top), `b` the top at its foot. */
+export interface LadderJoin {
+  a: number;
+  b: number;
+  /** The foot only lines up on screen (not the real block under the ladder). */
+  visual: boolean;
+  /** 1: on the right face (+x), 2: on the left face (+y). */
+  face: number;
+  len: number;
+}
+
 export interface Geometry {
   pos: Map<number, Vec>;
   /** Voxel → block id. */
@@ -224,6 +306,9 @@ export interface Geometry {
   /** Neighbours of each standable top (block ids). */
   adj: Map<number, number[]>;
   joins: Join[];
+  ladders: LadderJoin[];
+  /** Screen direction (DIRS index) of a ladder move, keyed `${from}>${to}`. */
+  ladderDirs: Map<string, number>;
   /** Half-cell → [block id, is top]. */
   halves: Map<HalfKey, [number, boolean]>;
   /** False when two blocks share a voxel. */
@@ -294,11 +379,49 @@ export function geometry(level: Level, mech: number[], opened: number): Geometry
       }
     });
   }
-  return { pos, occ, tiles, adj, joins, halves, valid };
+  // ladders: from a standable top down its side to whatever top shows at the foot
+  const ladders: LadderJoin[] = [];
+  const ladderDirs = new Map<string, number>();
+  for (const l of level.ladders) {
+    const p = pos.get(l.block), t = tiles.get(l.block);
+    if (!p || !t) continue;
+    const d = ladderDir(level, l, mech);
+    const face = ladderFace(d);
+    if (face < 0 || !t.shows[MY_HALF[face]]) continue;
+    let clear = true;
+    for (let k = 0; k < l.len; k++) if (occ.has(vkey([p[0] + d[0], p[1] + d[1], p[2] - k]))) clear = false;
+    if (!clear) continue;
+    const foot: Vec = [p[0] + d[0], p[1] + d[1], p[2] - l.len];
+    const [fu, fv] = cellOf(foot);
+    const fb = cellTop.get(`${fu},${fv}`);
+    if (fb === undefined || fb === l.block) continue;
+    const back = (face + 2) % 4;
+    const ft = tiles.get(fb)!;
+    if (!ft.shows[MY_HALF[back]]) continue;
+    if (adj.get(l.block)!.includes(fb)) continue;
+    adj.get(l.block)!.push(fb);
+    adj.get(fb)!.push(l.block);
+    ladderDirs.set(`${l.block}>${fb}`, face);
+    ladderDirs.set(`${fb}>${l.block}`, back);
+    ladders.push({ a: l.block, b: fb, visual: vkey(ft.pos) !== vkey(foot), face, len: l.len });
+  }
+  return { pos, occ, tiles, adj, joins, ladders, ladderDirs, halves, valid };
+}
+
+/** The ladder join between two tops, if their link is a ladder. */
+export function ladderBetween(g: Geometry, a: number, b: number): LadderJoin | undefined {
+  return g.ladders.find((l) => (l.a === a && l.b === b) || (l.a === b && l.b === a));
+}
+
+/** The joined top one step from `from` in a screen direction (DIRS index), or undefined. */
+export function neighbourInDir(g: Geometry, from: number, dir: number): number | undefined {
+  return (g.adj.get(from) ?? []).find((n) => dirBetween(g, from, n) === dir);
 }
 
 /** The screen direction (index in DIRS) from one standable top to a joined one, or -1. */
 export function dirBetween(g: Geometry, a: number, b: number): number {
+  const ld = g.ladderDirs.get(`${a}>${b}`);
+  if (ld !== undefined) return ld;
   const ta = g.tiles.get(a), tb = g.tiles.get(b);
   if (!ta || !tb) return -1;
   const du = tb.cell[0] - ta.cell[0], dv = tb.cell[1] - ta.cell[1];
@@ -334,6 +457,7 @@ export interface Outcome {
     | { e: 'key'; color: KeyColor; block: number }
     | { e: 'unlock'; color: KeyColor }
     | { e: 'plate'; plate: number; on: boolean }
+    | { e: 'totem'; m: number; from: number; to: number }
     | { e: 'goal' }
   >;
   /** The geometry changed (a plate moved something, a lock opened). */
@@ -343,8 +467,7 @@ export interface Outcome {
 /** Sets every plate-driven mechanism from its plate (hold plates follow the hero). */
 function applyPlates(level: Level, s: State): void {
   level.plates.forEach((p, i) => {
-    const on = p.mode === 'hold' ? s.hero === p.block : !!(s.plates & (1 << i));
-    s.mech[p.target] = on ? p.on : p.off;
+    s.mech[p.target] = plateOn(level, s, i) ? p.on : p.off;
   });
 }
 
@@ -365,13 +488,36 @@ export function step(level: Level, cache: GeoCache, s: State, to: number): Outco
   n.hero = to;
   const events: Outcome['events'] = [];
   const before = configKey(n);
-  // plates
+  // a totem copies a real step taken on its own floor's plane, when its next floor top is free
+  const moved = new Set<number>();
+  const ta = g.tiles.get(s.hero)!, tb = g.tiles.get(to)!;
+  const real = ta.pos[2] === tb.pos[2] && Math.abs(ta.pos[0] - tb.pos[0]) + Math.abs(ta.pos[1] - tb.pos[1]) === 1;
+  if (real) {
+    level.mechs.forEach((m, i) => {
+      if (m.kind !== 'totem' || tb.pos[2] !== m.cells[0][2] - 1) return;
+      let d: Vec = [tb.pos[0] - ta.pos[0], tb.pos[1] - ta.pos[1], 0];
+      const w = worldIndex(level);
+      if (w >= 0) d = roundVec(rotate(d, 'z', -rotorAngle(level.mechs[w] as RotorDef, n.mech[w])));
+      const c = m.cells[n.mech[i]];
+      const j = m.cells.findIndex((q) => q[0] === c[0] + d[0] && q[1] === c[1] + d[1] && q[2] === c[2]);
+      if (j < 0) return;
+      const t = cloneState(n);
+      t.mech[i] = j;
+      if (!validConfig(cache.of(t), n.hero)) return;
+      events.push({ e: 'totem', m: i, from: n.mech[i], to: j });
+      n.mech[i] = j;
+      moved.add(m.floor[j]);
+    });
+  }
+  // plates: a toggle flips when the hero or a totem arrives on it; a hold plate follows them
   level.plates.forEach((p, i) => {
-    if (p.mode === 'toggle' && p.block === to) {
-      n.plates ^= 1 << i;
-      events.push({ e: 'plate', plate: i, on: !!(n.plates & (1 << i)) });
-    } else if (p.mode === 'hold' && (p.block === to) !== (p.block === s.hero)) {
-      events.push({ e: 'plate', plate: i, on: p.block === to });
+    if (p.mode === 'toggle') {
+      if (p.block === to || moved.has(p.block)) {
+        n.plates ^= 1 << i;
+        events.push({ e: 'plate', plate: i, on: !!(n.plates & (1 << i)) });
+      }
+    } else if (plateOn(level, s, i) !== plateOn(level, n, i)) {
+      events.push({ e: 'plate', plate: i, on: plateOn(level, n, i) });
     }
   });
   applyPlates(level, n);
@@ -417,14 +563,12 @@ export function operate(level: Level, cache: GeoCache, s: State, m: number, d: 1
     n.mech[m] = def.steps === 4 ? (s.mech[m] + 1) % 4 : 1 - s.mech[m];
     // a group tumbling about a level axis would throw the hero off: it waits until he steps off
     if (def.axis !== 'z' && !def.world && def.blocks.includes(s.hero)) return 'carried';
-  } else {
+  } else if (def.kind === 'slider') {
+    // a bar moving sideways carries the hero like a pillar does
     const v = s.mech[m] + d;
     if (v < def.min || v > def.max) return 'limit';
     n.mech[m] = v;
-    if (def.blocks.includes(s.hero) && (def.axis[0] !== 0 || def.axis[1] !== 0)) {
-      // sideways bars carry the hero too; nothing special
-    }
-  }
+  } else return 'limit';
   const g = cache.of(n);
   if (!validConfig(g, n.hero)) return 'blocked';
   const events: Outcome['events'] = [];

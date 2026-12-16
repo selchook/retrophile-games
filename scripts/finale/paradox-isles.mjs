@@ -1,7 +1,9 @@
-// Paradox Isles: 15 islands and no fail state. Clearing island 15 wins (the clear panel's FINISH,
-// or its timer, calls finishRun() -> endGame({ win: true }), games/paradox-isles/PlayScene.ts:577);
-// END RUN on the island map, pressed twice, banks the run (bankRun() -> endGame({ banked: true }),
-// games/paradox-isles/PlayScene.ts:144); there is no loss (games/paradox-isles/GDD.md).
+// Paradox Isles: 25 islands in 5 chapters and no fail state. Clearing a chapter's last island
+// shows the clear card with one button, and that button (or its timer) calls finishChapter():
+// island 25 is the win (endGame({ win: true }), games/paradox-isles/PlayScene.ts:577), the last
+// island of chapters 1-4 banks the campaign total under the chapter's heading
+// (endGame({ banked: true }), games/paradox-isles/PlayScene.ts:578); there is no loss
+// (games/paradox-isles/GDD.md).
 
 /** Opens island i through the game's own loader (earlier islands marked cleared) and waits for it. */
 async function openIsland(t, i) {
@@ -25,30 +27,25 @@ export default {
   cases: [{
     id: 'win',
     expect: 'win',
-    note: 'Island 15 (Paradox Peak) cleared: the hero steps onto the last pad and the run finishes.',
+    note: 'Island 25 (Ember Crown) cleared: the hero steps onto the last pad and FINISH ends the campaign.',
     timeout: 30000,
     run: async (t) => {
-      await openIsland(t, 14);
+      await openIsland(t, 24);
       await lastMove(t);
-      // the clear panel's FINISH ends the run by itself after a moment
+      // the clear card's FINISH ends the session by itself after a moment
     },
   }, {
-    id: 'banked',
+    id: 'chapter',
     expect: 'banked',
-    note: 'Run banked: island 1 cleared, then END RUN on the island map (E twice) keeps the points.',
+    note: 'Chapter complete: island 20 (Lighthouse, the Lagoon\'s last) cleared, CONTINUE banks the campaign total.',
     timeout: 30000,
     run: async (t) => {
-      await openIsland(t, 0);
+      await openIsland(t, 19);
       await lastMove(t);
       await t.until((p) => p.mode === 'clear' && !p.busy, null, 15000);
-      await t.wait(600);
-      // back to the island map, then END RUN twice
-      await t.key('KeyM');
-      await t.until((p) => p.mode === 'map', null, 5000);
-      await t.wait(600);
-      await t.key('KeyE', 60);
-      await t.wait(500);
-      await t.key('KeyE', 60);
+      await t.wait(900);
+      // the card's one button: CONTINUE (Enter)
+      await t.key('Enter', 60);
     },
   }],
 };

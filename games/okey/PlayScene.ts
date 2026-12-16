@@ -24,6 +24,11 @@ import {
 // ---------- layout (landscape 1280 × 720): the table's own in table.ts ----------
 const AVATAR = 78;
 const HUD_Y = 36;
+/**
+ * A tile dropped this far past the middle of a row's first or last slot (in slots) goes to that end
+ * of the row: the row's tiles make room for it.
+ */
+const EDGE = 0.2;
 /** Widest the turn hint may be: the discard piles on the left and right sit at its height. */
 const HINT_MAX = 640;
 /** HUD chips in turn order from me: me, right, top, left (play passes to the right). */
@@ -812,8 +817,11 @@ export class PlayScene extends ArcadeScene {
       this.sfx('slide', { volume: 0.25 });
     }
     u.ghost.setPosition(p.x + u.dx, p.y + u.dy).setAngle(Phaser.Math.Clamp((p.velocity?.x ?? 0) * 0.08, -8, 8));
-    // show the slot it would land in
+    // show where it would land: a bar at the rack's ends or between two tiles, else the free slot
     this.dropMark.clear();
+    const gt = this.rackTarget(u.ghost.x, u.ghost.y);
+    const gap = gt ? this.insertGap(-1, gt) : null;
+    if (gt && gap !== null && this.roomAt([...this.rack], gt.row, gap) >= 0) { this.gapBar(gt.row, gap); return; }
     const slot = this.dropSlot(u.ghost.x, u.ghost.y);
     if (slot >= 0) {
       const q = this.slotPos(slot);
@@ -832,7 +840,18 @@ export class PlayScene extends ArcadeScene {
       this.humanDraw(u.kind);
       return;
     }
-    const slot = this.canDraw(u.kind) ? this.dropSlot(u.ghost.x, u.ghost.y) : -1;
+    let slot = -1;
+    if (this.canDraw(u.kind)) {
+      // at the rack's ends or between two tiles: the others make room and the tile slides in there
+      const gt = this.rackTarget(u.ghost.x, u.ghost.y);
+      const gap = gt ? this.insertGap(-1, gt) : null;
+      if (gt && gap !== null) {
+        const rack = [...this.rack];
+        slot = this.roomAt(rack, gt.row, gap);
+        if (slot >= 0) { this.rack = rack; this.layoutRack(); }
+      }
+      if (slot < 0) slot = this.dropSlot(u.ghost.x, u.ghost.y);
+    }
     if (slot >= 0) {
       this.dropAt = { slot, x: u.ghost.x, y: u.ghost.y };
       u.ghost.destroy();
@@ -866,15 +885,59 @@ export class PlayScene extends ArcadeScene {
 
   /**
    * Where a rack tile dropped at (x, y) goes. Over the middle of the gap between two slots it goes
-   * between them; elsewhere onto the nearest slot.
+   * between them; past the first or the last slot's middle, to that end of the row (`edge`: the
+   * row's tiles make room); elsewhere onto the nearest slot.
    */
-  private rackTarget(x: number, y: number): { row: number; between: boolean; col: number } | null {
+  private rackTarget(x: number, y: number): { row: number; between: boolean; col: number; edge?: 'start' | 'end' } | null {
     if (y < ROW_Y[0] - 90 || y > ROW_Y[1] + 70) return null;
     const row = Math.abs(y - ROW_Y[0]) < Math.abs(y - ROW_Y[1]) ? 0 : 1;
     const fx = (x - RACK_X0) / SLOT; // slot centres at whole numbers
+    if (fx < -EDGE) return { row, between: false, col: 0, edge: 'start' };
+    if (fx > SLOTS - 1 + EDGE) return { row, between: false, col: SLOTS - 1, edge: 'end' };
     const c = Math.floor(fx), f = fx - c;
     if (f > 0.3 && f < 0.7 && c >= 0 && c < SLOTS - 1) return { row, between: true, col: c };
     return { row, between: false, col: Phaser.Math.Clamp(Math.round(fx), 0, SLOTS - 1) };
+  }
+
+  /**
+   * The gap a tile slides into (0..SLOTS: before that column of the row), or null for a plain
+   * move or swap: the row's two ends, and the gap between two other tiles.
+   */
+  private insertGap(id: number, t: { row: number; between: boolean; col: number; edge?: 'start' | 'end' }): number | null {
+    if (t.edge) return t.edge === 'start' ? 0 : SLOTS;
+    if (t.between && this.gapBetweenTiles(id, t.row, t.col)) return t.col + 1;
+    return null;
+  }
+
+  /**
+   * Makes room in `rack` at a row's gap: the tiles from the gap on move one slot right towards the
+   * nearest free slot, or, when there is none, the tiles before it move one slot left. Returns the
+   * freed slot, or -1 when the row is full.
+   */
+  private roomAt(rack: Array<number | null>, row: number, gap: number): number {
+    const start = row * SLOTS, end = start + SLOTS - 1, P = start + gap;
+    for (let j = P; j <= end; j++) {
+      if (rack[j] !== null) continue;
+      for (let k = j; k > P; k--) rack[k] = rack[k - 1];
+      rack[P] = null;
+      return P;
+    }
+    for (let j = P - 1; j >= start; j--) {
+      if (rack[j] !== null) continue;
+      for (let k = j; k < P - 1; k++) rack[k] = rack[k + 1];
+      rack[P - 1] = null;
+      return P - 1;
+    }
+    return -1;
+  }
+
+  /** The yellow bar (with arrow tips above and below) at a row's gap. */
+  private gapBar(row: number, gap: number): void {
+    const bx = Phaser.Math.Clamp(RACK_X0 + (gap - 0.5) * SLOT, RACK_X0 - SLOT / 2 + 6, RACK_X0 + (SLOTS - 0.5) * SLOT - 6), by = ROW_Y[row];
+    const g = this.dropMark;
+    g.fillStyle(0xffd23f, 1).fillRoundedRect(bx - 4, by - 44, 8, 88, 4);
+    // the dragged tile hides the bar itself, so arrow tips above and below point at the gap
+    g.fillTriangle(bx - 16, by - 62, bx + 16, by - 62, bx, by - 44).fillTriangle(bx - 16, by + 62, bx + 16, by + 62, bx, by + 44);
   }
 
   /** True when the gap between `left` and the slot after it lies between two other tiles. */
@@ -892,26 +955,18 @@ export class PlayScene extends ArcadeScene {
     const target = this.rackTarget(x, y);
     const from = this.rack.indexOf(id);
     if (!target || from < 0) return false;
-    const start = target.row * SLOTS, end = start + SLOTS - 1;
-    if (target.between && this.gapBetweenTiles(id, target.row, target.col)) {
+    const start = target.row * SLOTS;
+    const gap = this.insertGap(id, target);
+    if (gap !== null) {
+      // at an end of the row or between two tiles: the others make room and the tile slides in
       const rack = [...this.rack];
       rack[from] = null;
-      const L = start + target.col, R = L + 1;
-      // room to the right: the tiles from R onwards move one slot right
-      for (let j = R + 1; j <= end; j++) {
-        if (rack[j] !== null) continue;
-        for (let k = j; k > R; k--) rack[k] = rack[k - 1];
-        rack[R] = id;
+      const slot = this.roomAt(rack, target.row, gap);
+      if (slot >= 0) {
+        rack[slot] = id;
+        const changed = rack.some((v, i) => v !== this.rack[i]);
         this.rack = rack;
-        return true;
-      }
-      // otherwise to the left: the tiles up to L move one slot left
-      for (let j = L - 1; j >= start; j--) {
-        if (rack[j] !== null) continue;
-        for (let k = j; k < L; k++) rack[k] = rack[k + 1];
-        rack[L] = id;
-        this.rack = rack;
-        return true;
+        return changed;
       }
       // the row is full: fall back to a swap with the nearer tile
     }
@@ -928,12 +983,12 @@ export class PlayScene extends ArcadeScene {
     const g = this.dropMark.clear();
     const t = this.rackTarget(x, y);
     if (!t) return;
-    if (t.between && this.gapBetweenTiles(id, t.row, t.col)) {
-      const bx = RACK_X0 + (t.col + 0.5) * SLOT, by = ROW_Y[t.row];
-      g.fillStyle(0xffd23f, 1).fillRoundedRect(bx - 4, by - 44, 8, 88, 4);
-      // the dragged tile hides the bar itself, so arrow tips above and below point at the gap
-      g.fillTriangle(bx - 16, by - 62, bx + 16, by - 62, bx, by - 44).fillTriangle(bx - 16, by + 62, bx + 16, by + 62, bx, by + 44);
-      return;
+    const gap = this.insertGap(id, t);
+    if (gap !== null) {
+      const rack = [...this.rack];
+      const from = rack.indexOf(id);
+      if (from >= 0) rack[from] = null;
+      if (this.roomAt(rack, t.row, gap) >= 0) { this.gapBar(t.row, gap); return; }
     }
     const col = t.between ? t.col + (x - (RACK_X0 + (t.col + 0.5) * SLOT) < 0 ? 0 : 1) : t.col;
     const slot = t.row * SLOTS + col;

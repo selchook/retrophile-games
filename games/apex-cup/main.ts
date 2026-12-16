@@ -1,4 +1,4 @@
-import { launch, loadAudio, steeringOption, touchScreen, isLandscape, loadQuickChat, type GameMeta } from '@core';
+import { launch, loadAudio, touchScreen, isLandscape, loadQuickChat, type GameMeta } from '@core';
 import { World3D, THREE } from '@core/three';
 import meta from './game.json';
 import { PlayScene } from './PlayScene';
@@ -6,6 +6,7 @@ import { STRINGS } from './strings';
 import { loadKit, carParts, carMaterial } from './kit';
 import { chosenVehicle, type CarModel } from './vehicles';
 import { APEX_THEME } from './theme';
+import { GarageScene, garageOption } from './garage-menu';
 
 /** A turntable for the menu: asphalt with a red and white kerb round its rim. */
 function turntable(radius: number): THREE.Mesh {
@@ -76,8 +77,8 @@ launch({
   menuDecor(scene) {
     // two vehicles turning on kerb-ringed turntables, either side of the menu (landscape) or,
     // smaller, either side of PLAY (portrait, where the logo fills the width): the player's own
-    // (the open-wheel race car until one is picked in the garage) and the red racer (or the race car
-    // beside it)
+    // (the open-wheel race car until another is bought and picked in the garage) and the red racer
+    // (or the race car beside it)
     const land = isLandscape();
     const world = new World3D(scene, { background: null, shadows: true, fov: 34 });
     world.addLights({ ambient: 1.7, intensity: 2.3, extent: 16, dir: [-0.4, 1, 0.6] });
@@ -111,7 +112,9 @@ launch({
     };
   },
   difficulty: true,
-  menuOption: steeringOption,
+  // the GARAGE button (vehicles and upgrades, the wallet) on every device, and the shared
+  // STEERING switch on touch screens (garage-menu.ts)
+  menuOption: garageOption,
   // RT / LT are the pedals; B or RB held drifts (Shift); Y puts the car back on the track
   gamepad: { rt: 'ArrowUp', lt: 'ArrowDown', b: 'ShiftLeft', rb: 'ShiftLeft', y: 'KeyR' },
   // red and white kerbs, chequered flags and livery buttons; a race car in a laurel behind the logo (theme.ts)
@@ -126,6 +129,6 @@ launch({
     { keys: ['R'], label: 'kh_recover' },
     { keys: ['Esc'], label: 'kh_pause' },
   ],
-  scenes: [PlayScene],
+  scenes: [PlayScene, GarageScene],
   strings: STRINGS,
 });

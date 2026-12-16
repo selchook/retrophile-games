@@ -11,7 +11,7 @@ won_flag: sometimes
 levels: 12 circuits in 3 cups
 session: 25–40 min for the whole championship (12 races of 30–60 s plus garage visits); an online race 1–2 min
 score: Solo, place points and coins per race x cup multiplier, plus a trophy bonus per cup and 500 for the championship; online, place points and coins of the one race.
-issues: 2
+issues: 3
 ---
 
 # Apex Cup — game design document
@@ -20,33 +20,40 @@ issues: 2
 
 A top-down 3D racing championship in the spirit of Super Cars II: four small vehicles on twisty
 circuits built from real track pieces, with ramps, bridges, figure-eight crossings, split routes,
-sand and river jumps; nitro cans and a drift that charges a boost in the car, and a garage between
-races where the prize money buys a faster car.
+sand and river jumps; nitro cans and a drift that charges a boost in the car, and a garage (on the
+menu and between races) where the prize money, kept from championship to championship, buys a faster
+car and new looks.
 
 ## Goal
 
 One race: finish three laps in the top three. One run: get through Bronze, Silver and Gold
 (four circuits each) without running out of entries, and take the most cup points in the Gold Cup
-to be champion. Over many runs: a higher championship score.
+to be champion. Over many runs: a higher championship score, and a garage that grows (all four
+upgrades maxed, all five vehicles owned).
 
 ## Core loop
 
 Lights → race three laps (steer, brake, drift the hairpins, fire nitro, grab coins and refills) → results (prize money,
-cup points) → garage (upgrades, supplies, the vehicle) → next circuit; after every fourth circuit the cup's
-standings and a trophy.
+cup points, cash into the wallet) → garage (upgrades, vehicles, supplies) → next circuit; after every
+fourth circuit the cup's standings and a trophy. Between runs: the menu's GARAGE spends the wallet on
+upgrades and vehicles, and the next championship starts with them.
 
 ## Controls
 
 - **Keyboard:** ← → / A D steer, ↑ / W gas, ↓ / S brake (held at a standstill: reverse), Space / Z
-  nitro, Shift held to drift, R recover onto the track, Esc pause. The garage: arrows choose,
-  Enter / Space buy, the GO RACE button starts, ← from GO RACE reaches VEHICLE; in the vehicle
-  choice arrows browse, Enter picks, ↓ then Enter is DONE. `keyHelp` in `main.ts` and `showKeyHelp` when the
+  nitro, Shift held to drift, R recover onto the track, Esc pause. The garage: the arrows move
+  along a row and to the nearest stop in the row above or below (vehicles, upgrades, then supplies
+  and GO RACE or DONE; `GaragePanel.key`, `panels.ts`), Enter / Space buys, picks or presses; on the
+  menu G opens the garage and Esc closes it. `keyHelp` in `main.ts` and `showKeyHelp` when the
   first race starts.
 - **Touch:** the shared car steering (`steeringOption`: ARROWS, WHEEL, TILT) on the left thumb; on
   the right the pad's GAS (pedal), BRAKE (wide pedal), NITRO (bolt, shows the cans left) and DRIFT
-  (the house `dodge` icon in the DODGE colour, held) buttons (`PEDALS`, `PlayScene.ts:40`). Tapping a
-  garage board buys.
-- **Gamepad:** the house mapping plus `gamepad: { rt: 'ArrowUp', lt: 'ArrowDown', b: 'ShiftLeft', rb: 'ShiftLeft', y: 'KeyR' }` (`main.ts`): stick / D-pad steer (up gas, down brake), RT gas, LT brake, A nitro, B or RB held drift, Y recover, Start pauses; in the garage the stick chooses and A buys (`npm run test:gamepad` passes).
+  (the house `dodge` icon in the DODGE colour, held) buttons (`PEDALS`, `PlayScene.ts:40`). In the
+  garage a tap on an owned vehicle's tile picks it, a locked one is bought with its price button,
+  an upgrade or supply with its BUY button. The menu's GARAGE button sits under PLAY on touch screens
+  (the STEERING switch keeps the option slot).
+- **Gamepad:** the house mapping plus `gamepad: { rt: 'ArrowUp', lt: 'ArrowDown', b: 'ShiftLeft', rb: 'ShiftLeft', y: 'KeyR' }` (`main.ts`): stick / D-pad steer (up gas, down brake), RT gas, LT brake, A nitro, B or RB held drift, Y recover, Start pauses; in the garage the stick chooses and A buys (`npm run test:gamepad` passes); on the menu Y opens
+  the garage (it arrives as K, `garage-menu.ts`) and B closes it.
 
 ## Rules and mechanics
 
@@ -59,7 +66,7 @@ standings and a trophy.
   is put back after `splash` seconds (1.2 Normal, 0.8 Easy). A car stuck 2.6 s or driving the wrong
   way 4 s is put back too; R does it on demand. Cars bump each other by mass.
 - **Nitro:** 1.5 s (`NITRO_TIME`) of higher top speed and acceleration; the player carries
-  `3 + turbo level` cans.
+  `nitroCap` cans: 3 stock, 3 + ⌈2/3 × turbo level⌉ (4, 5, 5, 6, 7, 7 for levels 1–6).
 - **Drift** (`DRIFT`, `sim.ts:35`; `driftState` `sim.ts:263`, `slide` `sim.ts:466`): held above 7
   units/s while steering at least 30% into a bend, the rear steps out: the car turns up to 1.08x as
   tight, bleeds speed and drives at 60% power, with heavier tyre marks and smoke. Time held with the
@@ -75,47 +82,83 @@ standings and a trophy.
   and red nitro cans (refill one, picked up by any car).
 - **Tyres** wear when the player's car slides or drifts (`sim.ts:360`, `sim.ts:488`); worn tyres grip
   up to 38% less. New tyres in the garage reset the wear.
-- **Vehicles** (`vehicles.ts`, owner request in 1.2): Kenney Car Kit 3.1 (`public/assets/kenney/car-kit-3`).
-  The player drives one of five, picked in the garage's VEHICLE screen (`panels.ts:VehiclePanel`,
-  opened by the VEHICLE button left of GO RACE): the open-wheel race car (`race`, the default),
-  the red racer (`sedan-sports`), the futuristic racer (`race-future`), the tractor and the fire
-  truck. The choice is stored in the browser (`apex-cup:vehicle`), so the next run starts with it,
-  and swaps the player's model at once (`PlayScene.setVehicle`). It is a look only: every vehicle
-  drives with the same `CarSpec` and the same collision box (`CAR_HALF_W` / `CAR_HALF_L`, `sim.ts:21`),
-  so the leaderboard stays fair. Each model is scaled uniformly into the old race car's footprint
-  (`FIT` 1.4 x 0.78, the fire truck 1.5 long; `kit.ts:carParts`): the tractor comes out shorter, the
-  fire truck narrower. Wheels spin by their own radius and the front pair steers; skid marks, drift
-  smoke and sparks sit under each model's own rear wheels and the nitro flame at its tail. Online
-  the seats are fixed: the host's race car, the guest's futuristic racer, Kaan's and Mila's cars.
+- **Vehicles** (`vehicles.ts`): Kenney Car Kit 3.1 (`public/assets/kenney/car-kit-3`). Five for
+  the player, in the garage's vehicle strip (`panels.ts:GaragePanel`): the open-wheel race car
+  (`race`, free and owned from the start), the red racer (`sedan-sports`, $2,500), the futuristic
+  racer (`race-future`, $4,500), the tractor ($6,500) and the fire truck ($9,000): 22,500 for all
+  four. Bought once with the wallet and kept (`apex-cup:owned`); buying one also picks it. An owned
+  one is picked with a tap on its tile; the choice is kept (`apex-cup:vehicle`) and swaps the
+  player's model at once between races (`PlayScene.setVehicle`); on the menu the turntable shows it
+  when the garage closes. Vehicles are a look only (owner decision for 1.3): every vehicle drives
+  with the same `CarSpec` and the same collision box (`CAR_HALF_W` / `CAR_HALF_L`, `sim.ts:21`), so
+  the leaderboard stays fair; the garage says so above the strip. Migration: a player whose 1.2 pick
+  (when every vehicle was free) is not the race car is granted that vehicle the first time 1.3 reads
+  the garage (`ownedVehicles`), so nobody loses their pick. Each model is scaled uniformly into the
+  old race car's footprint (`FIT` 1.4 x 0.78, the fire truck 1.5 long; `kit.ts:carParts`): the
+  tractor comes out shorter, the fire truck narrower. Wheels spin by their own radius and the front
+  pair steers; skid marks, drift smoke and sparks sit under each model's own rear wheels and the
+  nitro flame at its tail. Online the seats are fixed: the host's race car, the guest's futuristic
+  racer, Kaan's and Mila's cars.
 - **Rivals** (`campaign.ts:RIVALS`): Kaan (green hatchback; bumps, quick on straights), Mila
   (orange luxury SUV; nitro early and often, takes the bold route of a split, drifts), Viktor
-  (police car; clean line). Their cars grow about as fast as a
-  player's who spends the prize money (`rivalSpec`, `campaign.ts:101`): pace (`rivalPace`) Normal
+  (police car; clean line). Their cars grow race by race through every championship, the same in
+  every run whatever the player owns (`rivalSpec`, `campaign.ts:119`): pace (`rivalPace`) Normal
   0.90 + 0.016 per race (1.08 of the stock top speed in the last race, cap 1.12), acceleration
   +1.2% and grip +0.1 (from 8.8) per race, mass +15% per cup; a soft rubber band keeps them within
   0.93–1.07 of that pace (the car's top speed leaves room for the band, `rivalDriverPace`).
-- **Garage** (`panels.ts:GaragePanel`, `PER_LEVEL` `campaign.ts:71`): per level, engine +4% top speed
-  and +4.5% acceleration, tyres +6% grip and +2% turn (and fresh tyres), turbo +0.04 nitro top
-  speed, +0.15 nitro acceleration and one more can, body +15% mass for bumps; four levels each, list
-  prices in `campaign.ts` (Easy x0.7); supplies: new tyres 250, nitro can 160.
-- **Balance** (headless autopilot against the three rivals, 3 seeds each): on the Gold Cup's last
-  circuit a stock car finishes 4th about 3.5 s behind, engine 4 alone 3rd, and a full upgrade path
-  (engine 4, tyres 3, turbo 2, body 2) wins by about 1.3 s; a player who spends the prize money as
-  it comes stays within about 1.5 s of the best rival in every race of the championship.
+- **Garage** (`panels.ts:GaragePanel`, one window since 1.3): the vehicle strip on top, the four
+  upgrade boards under it, and between races the two supplies beside GO RACE; from the menu's
+  GARAGE button (`garage-menu.ts`: the `Garage` scene over the paused menu) the same window without
+  supplies and with DONE. It shows the wallet (CASH). Per level (`PER_LEVEL`, `campaign.ts:86`;
+  4/6 of the 1.2 step, so level 6 is the 1.2 car at level 4): engine +2.67% top speed and +3%
+  acceleration, tyres +4% grip and +1.33% turn (and fresh tyres during a run), turbo +0.027 nitro
+  top speed, +0.1 nitro acceleration and more cans, body +10% mass for bumps; six levels each
+  (`MAX_LEVEL`).
+- **Economy** (1.3, `progress.ts`): the wallet (`apex-cup:cash`), the upgrade levels
+  (`apex-cup:levels`) and the vehicles (`apex-cup:owned`) are kept in the browser and survive new
+  runs and reloads; `newRun` only resets the run's entries, cup points, trophies, nitro (2) and
+  tyre wear (0). Solo races pay their prize money and coin cash into the wallet
+  (`PlayScene.finalize`); the race HUD shows the wallet plus this race's coins. Online races use the
+  stock car for everyone and pay nothing. Prices are the same in Easy and Normal (the levels are
+  kept for both); an Easy race pays 60% (`TUNING.easy.earn`, prize and coins, rounded).
+
+  | Level | 1 | 2 | 3 | 4 | 5 | 6 | Total |
+  |---|---|---|---|---|---|---|---|
+  | Engine | 600 | 1,500 | 3,200 | 6,200 | 11,000 | 17,500 | 40,000 |
+  | Tyres | 400 | 1,000 | 2,300 | 4,500 | 7,800 | 12,500 | 28,500 |
+  | Turbo | 500 | 1,200 | 2,700 | 5,200 | 9,000 | 14,000 | 32,600 |
+  | Body | 300 | 800 | 1,900 | 3,600 | 6,400 | 10,400 | 23,400 |
+
+  All four maxed: 124,500; with the four vehicles: 147,000. A won championship pays 22,080 in prizes
+  (1,200 / 1,800 / 2,520 per Bronze / Silver / Gold win, `PRIZE` x `PRIZE_FACTOR`, four races
+  each) plus about 2,000–4,000 in coins (25 each; a race has two or three rows of three coins
+  that come back after 9 s), so maxing the upgrades takes about five good championships, everything
+  about six (Easy: about nine). The first levels are cheap so a new player's money goes a long way
+  in the Bronze Cup. Supplies are run consumables, bought between races only: new tyres 250, a
+  nitro can 160 (Easy x0.7, `TUNING.easy.supply`: cheaper consumables for practice runs, and they
+  cannot carry over into Normal).
+- **Balance** (a headless autopilot at 92% pace against the three rivals, 3 seeds each; the
+  1.2 numbers still hold for the same car since the rival curves and a level-6 car are unchanged):
+  on race 1 a fresh level-0 car places 4th, 1st and 2nd (within ±0.7 s of the best rival), so the
+  first race is winnable; on the Gold Cup's last circuit a stock car finishes 4th or 3rd about 5 s
+  behind and a fully maxed car wins by 0.2–1.4 s (2–3 s on the other Gold circuits), so the end
+  stays a race. A simulated career (the autopilot buying the cheapest next level after every
+  race) runs out of entries in its first championship around the Silver Cup, wins every later one,
+  and has all four upgrades maxed after its sixth (Easy: ninth).
 
 ## How a round ends
 
-- **Loss, out of entries:** a 4th place costs one entry (`PlayScene.ts:762`); with none left the
-  results' CONTINUE ends the run, "OUT OF ENTRIES", `win: false` (`PlayScene.ts:793`).
+- **Loss, out of entries:** a 4th place costs one entry (`PlayScene.ts:772`); with none left the
+  results' CONTINUE ends the run, "OUT OF ENTRIES", `win: false` (`PlayScene.ts:803`).
 - **Win, champion:** the Gold Cup's standings close after its fourth race; first place in them is
-  "CHAMPION!", any other rank "CHAMPIONSHIP OVER", both `win: true` (`PlayScene.ts:820`).
+  "CHAMPION!", any other rank "CHAMPIONSHIP OVER", both `win: true` (`PlayScene.ts:830`).
 - **A race itself** ends when the player crosses the line (3.2 s for the others to come home), 3.2 s
   after the third rival is home while the player is still out (`LATE_WAIT`), or after 300 s
-  (`MAX_RACE`) (`PlayScene.ts:599–609`). It never ends the run by itself; a 4th place sends the
+  (`MAX_RACE`) (`PlayScene.ts:607–616`). It never ends the run by itself; a 4th place sends the
   player back to the garage to run the same circuit again.
 - **Online:** the host ends the race when both players are home + 1.6 s, 25 s after the first
-  player is home, or at 300 s (`PlayScene.ts:591–597`), sends the finishing order to the guest and
-  both screens call `endGame` with the same order (`PlayScene.ts:946`): ahead of the other player
+  player is home, or at 300 s (`PlayScene.ts:598–604`), sends the finishing order to the guest and
+  both screens call `endGame` with the same order (`PlayScene.ts:943`): ahead of the other player
   "YOU WIN" (`win: true`), behind "YOU LOSE". The opponent leaving ends the round for the one left
   with the core's notice, `win: true` (`src/core/ArcadeScene.ts:101`).
 - Quitting from the pause menu (solo only; online has no pause). No continue is offered.
@@ -126,7 +169,9 @@ Twelve circuits, each harder than the last (`tracks.ts`): the Bronze Cup has loo
 first sand; Silver adds figure-eight crossings, bridges over the road, a river jump and a split;
 Gold mixes all of them. Rivals get faster every race and heavier every cup. The menu's Easy option
 (`TUNING.easy`) gives 5 entries instead of 3, slower rivals (0.85 + 0.014, cap 1.0), a weaker
-rubber band, no rival nitro at the start, cheaper garage prices and a shorter splash.
+rubber band, no rival nitro at the start, cheaper supplies and a shorter splash, but its races pay
+60% of the money (the garage's prices are the same). Across runs the garage is the progression:
+the wallet, the upgrade levels and the vehicles are kept (Economy above).
 
 ## Scoring and records
 
@@ -138,8 +183,8 @@ nothing. Higher is better. Online the score is the race's place points (x1) plus
 ## Modes
 
 - **Solo:** the championship above, against three AI rivals.
-- **Online (2 players + 2 bots):** one race on a Silver or Gold Cup circuit picked from `net.seed` (`PlayScene.ts:307`), four equal stock
-  cars (2 nitro cans each, no garage, no tyre wear). The host simulates the whole race
+- **Online (2 players + 2 bots):** one race on a Silver or Gold Cup circuit picked from `net.seed` (`PlayScene.ts:314`), four equal stock
+  cars (2 nitro cans each, no garage, no tyre wear, nothing paid into the wallet). The host simulates the whole race
   including both bots and sends 20 snapshots a second (`online.ts:packSnapshot`); the guest sends
   its steering, throttle, nitro presses and the drift it holds 20 times a second (the host drives
   the guest's car with them), predicts its own car and
@@ -170,11 +215,18 @@ Racing Sans One, chequered pit-board panels). Kenney Racing Kit for track and pr
 Kit 3.1 for the vehicles (textured with the kit's colour map), Kenney Nature Kit for trees and rocks, Juhani Junkala's retro effects for every sound (engine loop pitched
 by speed, skids, beeps, bumps, splash, coins, fanfare). A high north-up chase camera with
 look-ahead, a fly-in before the lights, skid marks, smoke, dust, nitro glow, a shake on hits.
-The player's platform character is not used (the drivers are inside the cars).
+The player's platform character is not used (the drivers are inside the cars). Versions: 1.1
+drift, 1.1.1 landscape on every device, 1.2 Car Kit vehicles, 1.3 one garage window (vehicles and
+upgrades together, also on the menu) and a lasting wallet, upgrades and vehicles.
 
 ## Open questions and issues
 
 - Online the score shares the solo leaderboard but can only reach about 100 + coins, far below a
-  championship score (`PlayScene.ts:943`); a separate online board would make it comparable.
+  championship score (`PlayScene.ts:940`); a separate online board would make it comparable.
 - A run that reaches the Gold Cup's end always gets `win: true`, even ranked fourth in its standings
-  (`PlayScene.ts:820`, "CHAMPIONSHIP OVER"): finishing the championship counts as completing it.
+  (`PlayScene.ts:830`, "CHAMPIONSHIP OVER"): finishing the championship counts as completing it.
+- Since 1.3 the upgrades are kept, so the leaderboard rewards players who have raced longer: a
+  maxed car wins the Gold circuits by 2–3 s in the headless check, a new player's first run rarely
+  reaches the Gold Cup. If late championships feel too easy, the rivals' pace could follow the
+  player's upgrade levels (`rivalSpec`, `campaign.ts:119`); if first runs feel too hard, the first
+  levels could be cheaper still (`LIST_PRICE`, `campaign.ts:65`).

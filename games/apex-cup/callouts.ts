@@ -6,7 +6,7 @@
 import { Phaser, t, loc, labelAt, labelTexture, fitWidth, shadeColor, bakePara, type LabelStyle } from '@core';
 import { ordinal, money } from './strings';
 import { TRACKS, CUPS, RACES_PER_CUP } from './tracks';
-import { COIN_CASH } from './campaign';
+import { TUNING, coinCash } from './campaign';
 import { LAPS } from './sim';
 
 const INK = '#16181d';
@@ -55,7 +55,7 @@ export function prebakeCallouts(scene: Phaser.Scene): void {
   for (let p = 1; p <= 4; p++) labelTexture(scene, placeShout(p), shoutStyle(p === 1 ? 'first' : p < 4 ? 'podium' : 'back'));
   labelTexture(scene, t('splash'), shoutStyle('splash'));
   labelTexture(scene, t('bigLanding'), shoutStyle('landing'));
-  labelTexture(scene, '+' + money(COIN_CASH), popStyle('cash'));
+  for (const tu of [TUNING.normal, TUNING.easy]) labelTexture(scene, '+' + money(coinCash(1, tu)), popStyle('cash'));
   labelTexture(scene, t('nitroPick'), popStyle('nitro'));
   for (const tier of [1, 2]) labelTexture(scene, t('driftCall'), driftStyle(tier));
   labelTexture(scene, t('back'), popStyle('info'));

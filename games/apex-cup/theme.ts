@@ -9,6 +9,7 @@ import { shadeColor, STEERING_PIECES, type MenuTheme, type SkinPainter, type Bor
 import { RACING_SANS_ONE } from '@core/fonts/racing-sans-one';
 import { prebakePanels, PANEL_PIECES, panelCards } from './panels';
 import { prebakeCallouts } from './callouts';
+import { GARAGE_PIECES } from './garage-menu';
 
 export const RED = 0xe23b2e, ASPHALT = 0x2c313b, YELLOW = 0xffd23f, GREEN = 0x2f9e55, BLUE = 0x2f6fd6;
 export const INK = '#16181d';
@@ -284,8 +285,8 @@ export const APEX_THEME: MenuTheme = {
     emblem: { draw: cupEmblem, size: 190, overlap: 0.4 },
   },
   skin: liveryPainter,
-  // the steering switch (touch screens) and the garage's boards in the same skin
-  pieces: [...STEERING_PIECES, ...PANEL_PIECES],
+  // the steering switch (touch screens), the menu's GARAGE button and the garage's boards in the same skin
+  pieces: [...STEERING_PIECES, ...GARAGE_PIECES, ...PANEL_PIECES],
   frame: { border: KERB_BORDER, notes: pitBoard, vignette: 0.5, dim: 0 },
   overlays: { lose: '#c22a1e', titles: ['champion', 'champDone', 'outOfEntries'] },
   // the results, the garage and the cup standings of this run's orientation (a getter: the theme is

@@ -42,10 +42,10 @@ one tile onto your corner → when the 14 kept tiles are complete, FINISH → ha
   Sort pairs buttons; a quick-chat button top left.
 - **Keyboard:** ← → select a tile, Shift + ← → move it; 1 / Q draw from the middle, 2 / W take the left
   tile; Space / Enter draw, then throw; F finish; S / D sort runs / pairs; Tab / I player card; Enter
-  presses NEXT HAND / RESULTS (`games/okey/PlayScene.ts:1021-1049, 1328, 1338`). Esc or P pauses solo games.
+  presses NEXT HAND / RESULTS (`games/okey/PlayScene.ts:1039-1067, 1383, 1392`). Esc or P pauses solo games.
 - **Key help (desktop):** the keys as key caps in the menu's HOW TO PLAY card and along the bottom of
-  the pause screen (`keyHelp`, `games/okey/main.ts:63-71`), and once, the first round on a desktop,
-  over the rack's lower shelf (`showKeyHelp`, `PlayScene.ts:303`).
+  the pause screen (`keyHelp`, `games/okey/main.ts:65-73`), and once, the first round on a desktop,
+  over the rack's lower shelf (`showKeyHelp`, `PlayScene.ts:313`).
 
 ## Rules and mechanics
 
@@ -66,23 +66,23 @@ travel online; a refereed table runs the same rules on the platform's server.
 - **Finish:** throw the 15th tile while the other 14 form sets (3–4 of a number in different colours)
   and runs (3+ consecutive in one colour, 12-13-1 allowed), or seven pairs (`winKind`,
   `logic.ts:276-288`). When an okey is spare, the finishing throw always uses it, on every screen
-  (`PlayScene.ts:603-612`, `findFinish`, `logic.ts:304-330`).
+  (`PlayScene.ts:621-630`, `findFinish`, `logic.ts:304-330`).
 - **Points per hand:** 2, ×2 for seven pairs, ×2 for throwing the okey: 2, 4 or 8
-  (`handPoints`, `logic.ts:342-344`; `endHand`, `PlayScene.ts:1134-1142`; a refereed table takes the
+  (`handPoints`, `logic.ts:342-344`; `endHand`, `PlayScene.ts:1168-1176`; a refereed table takes the
   referee's points). Only the winner scores.
-- **Empty pile:** drawing from an empty middle pile ends the hand with no winner (`PlayScene.ts:589-593`).
+- **Empty pile:** drawing from an empty middle pile ends the hand with no winner (`PlayScene.ts:607-611`).
 - **Bots** (`logic.ts:353-436`; the choice of move, `botDraw` / `botThrow` in `games/okey/table.ts:134-155`,
   is shared by the Play scene and the menu's live table): value a hand by tiles in groups, near-groups, wilds and pairs. Normal
   (all online bots): low discard noise 0.2, takes a discard when it improves the hand by 1.5, always
   finishes with a spare okey. Easy (solo only): noise 2.5, edge 3, ignores a wanted discard 35% of the
   time, finishes with a spare okey only 10% of the time. Bots play after 0.65–1.15 s.
 - **Turn clock:** online only, 30 s by default (a table sets 5–300 s); when it runs out the player's
-  own game plays the move, and the host does so 5 s later for a throttled tab (`PlayScene.ts:34-37,
-  1916-1963`). Solo has no clock; a bot may ask the player to hurry after 22 s. At a refereed table the
+  own game plays the move, and the host does so 5 s later for a throttled tab (`PlayScene.ts:39-42,
+  1966-2013`). Solo has no clock; a bot may ask the player to hurry after 22 s. At a refereed table the
   clock is display only, counted from the view's `turnStartedAt` / `turnMs` on the server's clock as
-  this device estimates it (`PlayScene.ts:1584-1586, 1935-1939`): the platform page claims an overdue
+  this device estimates it (`PlayScene.ts:1634-1636, 1985-1989`): the platform page claims an overdue
   turn 5 s past it and the server plays it (marked "time is up" on the player's screen); as a safety
-  net the next present player's game claims it 4 s later still (`PlayScene.ts:1903-1913`).
+  net the next present player's game claims it 4 s later still (`PlayScene.ts:1953-1963`).
 
 ## How a round ends
 
@@ -90,17 +90,17 @@ The round is a match of several hands.
 
 - **Hand end:** a player finishes, or the middle pile runs out; a hand panel shows this hand's and the
   total points; the solo player (or the host) presses NEXT HAND, and RESULTS after the last hand
-  (`PlayScene.ts:1316-1343`). At a refereed table any player presses it (the `next` act with the hand
-  number, so a second press does nothing; `PlayScene.ts:1323-1329, 1884-1896`).
+  (`PlayScene.ts:1369-1397`). At a refereed table any player presses it (the `next` act with the hand
+  number, so a second press does nothing; `PlayScene.ts:1379-1384, 1934-1946`).
 - **Match end (win or loss):** `this.endGame({ win, title, delay: 300 })`
-  (`games/okey/PlayScene.ts:1363`); at a refereed table once the referee's view says `done`
-  (`PlayScene.ts:1633-1636`). `win: true` when the player's total is the highest, alone or
+  (`games/okey/PlayScene.ts:1413`; the title and win flag from `matchTitle`, `games/okey/screens.ts`); at a refereed table once the referee's view says `done`
+  (`PlayScene.ts:1683-1686`). `win: true` when the player's total is the highest, alone or
   shared with others, and above 0. Titles: "YOU WON THE MATCH!" (alone on top), "Shared first place:
   <names>" / "Ortak birinci: <names>" (a shared first place, the player among them), "Nobody finished
   a hand" (every total 0) or "Winner: <names>".
 - **Online two-player room, opponent leaves:** the core ends with `win: true`, "Your opponent left"
   (`src/core/ArcadeScene.ts:95`). At a table (protocol 2.7) a leaving player's seat is played by a bot
-  and the match goes on (`PlayScene.ts:1462-1477`); at a refereed table the server plays it (the view
+  and the match goes on (`PlayScene.ts:1512-1527`); at a refereed table the server plays it (the view
   marks it away).
 - **Other:** quitting from the pause menu (solo only).
 - **Win reachable?** Yes: win more points than each of the three bots over 5 hands. Against Normal
@@ -116,7 +116,7 @@ history and per-seat stats (hands won, okey finishes, pairs finishes, streak) ar
 
 ## Scoring and records
 
-The leaderboard score is the player's match points × 100 (`PlayScene.ts:1100, 1359`), so a single
+The leaderboard score is the player's match points × 100 (`PlayScene.ts:1111, 1411`), so a single
 match is worth 0 to 4,000 (five eight-point hands). Higher is better; Easy matches do not set the best.
 Online match scores stay off the leaderboard.
 
@@ -126,24 +126,24 @@ Online match scores stay off the leaderboard.
 - **Online room (2 players):** the two people plus two Normal bots.
 - **Online table (`"multiplayer": 4`, protocol 2.7):** up to four people, bots fill empty seats and stand
   in for anyone who drops; the table sets hands per match (1–21) and seconds per turn. A returning
-  player asks the host for the game so far and resumes (`main.ts:51-59`). Quick chat; the host's
+  player asks the host for the game so far and resumes (`main.ts:53-61`). Quick chat; the host's
   game plays bots and absent players; host hand-over is supported.
 - **Refereed online table (protocol 2.10, `net.referee === 'okey'`; platform ADR 0033):** the platform's
   server deals, keeps every rack and the pile, checks each move and plays the bots and away seats. The
-  game is a thin client (`PlayScene.ts:1523-1913`, state parsing in `games/okey/referee-view.ts`): the
+  game is a thin client (`PlayScene.ts:1573-1963`, state parsing in `games/okey/referee-view.ts`): the
   host's game sends `start` when the round begins (again after a finished match, for a rematch;
-  `PlayScene.ts:1548-1574`), everyone waits for the first state ("Dealing the tiles…"); the player's
+  `PlayScene.ts:1598-1624`), everyone waits for the first state ("Dealing the tiles…"); the player's
   draw, take, throw and finish go as `move` acts (a throw shows at once, the rest when the state
   comes; a refused move is drawn again from the latest state with a short word for "not your turn",
   "not finished" and connection problems; after an accepted move the next one waits until the
   screen shows the referee's state with it (the view and the player's rack arrive separately), so a
-  quick second tap is not sent; `PlayScene.ts:1853-1881`). Each state's log plays out one
+  quick second tap is not sent; `PlayScene.ts:1903-1931`). Each state's log plays out one
   move at a time (another seat's draw as a face-down tile, a take or throw with its tile;
-  `PlayScene.ts:1602-1656, 1728-1768`), then the screen settles on the view: discards, counts, the
-  pile, whose turn, scores, away seats, the winner's rack at the hand's end (`PlayScene.ts:1795-1822`).
+  `PlayScene.ts:1652-1706, 1778-1818`), then the screen settles on the view: discards, counts, the
+  pile, whose turn, scores, away seats, the winner's rack at the hand's end (`PlayScene.ts:1845-1872`).
   The player's own arrangement of the rack is kept; only tiles that came or went move
-  (`PlayScene.ts:1828-1850`). A player whose menu opens during a match (a reload) sits straight down
-  at it (`main.ts:38-50`). None of the old act / next / hello / sync messages are sent; quick chat
+  (`PlayScene.ts:1878-1900`). A player whose menu opens during a match (a reload) sits straight down
+  at it (`main.ts:40-52`). None of the old act / next / hello / sync messages are sent; quick chat
   still is. Tested with `node scripts/referee-harness.mjs --dev`, which runs the platform's own
   referee engine (`tools/okey-referee/`) in the bench's host page.
 
@@ -163,9 +163,11 @@ match is about 15–30 minutes. Online length depends on the table's settings.
 
 2D, modern style (card / strategy / casual genres), **landscape only**: a green felt table, painted
 tiles, four seats with portraits. The player's platform character is used for their own seat, and the
-bots get the characters nobody chose (`PlayScene.ts:231-239`). Juice: drawn tiles arc across the
+bots get the characters nobody chose (`PlayScene.ts:238-246`). Juice: drawn tiles arc across the
 table, the okey finish gets a celebration, bursts and chips sounds, a pulsing turn ring and timer.
-Sounds: Kenney `sfx-casino` and `sfx-interface`, plus `oga/junkala-sfx` fanfare and coins.
+Sounds: Kenney `sfx-casino` and `sfx-interface`, plus `oga/junkala-sfx` fanfare and coins. No
+background music on the menu or at the table (owner request, 1.7.0: `music: { menu: false, play:
+false }`, `main.ts:13`); every sound effect stays.
 
 - **Why landscape only:** the player's rack holds 14 tiles a row (up to 15 with the drawn one) at a
   size that can be read and dragged, with four seats, four discard corners and the middle pile round
@@ -179,7 +181,23 @@ Sounds: Kenney `sfx-casino` and `sfx-interface`, plus `oga/junkala-sfx` fanfare 
   the rack's dark groove; a maple rail with the four colours' dots runs round the screen with a
   false-joker tile in each corner; the how-to, pause and result screens sit on a rack (maple round a
   dark shelf).
-- **Live backdrop** (`menuDecor`, `main.ts:34-37`; `DemoTable`, `table.ts:162-414`): four Normal
+- **In-game screens in the theme** (1.7.0, `games/okey/screens.ts`): the rack's Sort runs / Sort
+  pairs (blue), THROW (red; its grey 'off' face until a tile is picked, a tap then says so) and
+  FINISH (gold, pulsing) are the theme's tile keys with painted labels; the hand panel and the okey
+  finish banner sit on the theme's rack card, the panel's rows in the rack's dark groove (mine with
+  a rim in my colour, the winner's lit in gold, a little crown on the leader's portrait, a BOT
+  tile), its NEXT HAND / RESULTS a red tile key and the guest's "the host starts the next hand"
+  line painted; the turn hint, the seats' name plates and the game's notices sit on a
+  maple-rimmed groove; YOUR TURN and the okey's ×2 in painted gold. Every HUD chip (the scoreboard,
+  the pile count and the indicator caption, the pause and chat buttons) is the same maple-rimmed
+  groove (`OKEY_THEME.hud`), its names, scores and the hand counter painted (digits from glyph
+  atlases). Everything is painted under the Ayvago intro in the current language
+  (`prebakeOkey`, from `menuTheme.prebake`), and again at a round's start for what is missing (an
+  online game's Boot paints no theme, or the language changed), so opening the hand panel or the
+  banner adds no texture. The only live Text is a player's name at an online table (any text
+  from the platform), set in Baloo 2 in the same colours. The solo result titles naming bots
+  ("Winner: Ayşe", "Shared first place: You, Zeynep") are painted ahead too.
+- **Live backdrop** (`menuDecor`, `main.ts:36-39`; `DemoTable`, `table.ts:162-414`): four Normal
   bots play real hands on the Play scene's table, drawn by the same code where the Play scene puts
   it: the middle pile and indicator, the discard corners, the three seats' fans of tiles and the
   bottom seat's tiles face up on the rack, with the same flights. No avatars, names, chips or buttons,
@@ -187,7 +205,7 @@ Sounds: Kenney `sfx-casino` and `sfx-interface`, plus `oga/junkala-sfx` fanfare 
   finished hand flies its last tile to the middle in a glow and a new hand is dealt, a drawn-out hand
   is dealt again (`table.ts:376-413`). At an online table the menu shows the still table only
   (`drawStillTable`, `table.ts:417-423`), so nothing plays moves while the platform's referee or the
-  host owns the game; the table-rejoin code (`main.ts:38-59`) is unchanged.
+  host owns the game; the table-rejoin code (`main.ts:40-61`) is unchanged.
 
 ## Open questions and issues
 

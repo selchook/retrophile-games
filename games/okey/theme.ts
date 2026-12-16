@@ -10,6 +10,7 @@
 import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
 import { BALOO_2 } from '@core/fonts/baloo-2';
 import { NUM_COLORS } from './art';
+import { prebakeOkey, railChip, PANEL, BANNER } from './screens';
 
 const RED = 0xd7263d, BLUE = 0x1f5fb8, DARK = 0x2a170a, GOLD = 0xffc83d;
 const MAPLE_HI = '#d39558', MAPLE = '#a8683a', MAPLE_LO = '#6e3f1c';
@@ -294,4 +295,10 @@ export const OKEY_THEME: MenuTheme = {
   skin: tilePainter,
   frame: { border: RACK_BORDER, notes: rackCard, vignette: 0.5, dim: 0.26 },
   overlays: { lose: '#ff9f80', win: '#ffd23f', titles: ['matchWon', 'noWinner'] },
+  // the in-game screens (screens.ts): the hand panel and the okey banner on the rack card, every
+  // chip of the HUD (the scoreboard, the pile and indicator captions, the pause and chat buttons) a
+  // maple-rimmed groove, and every key, label and digit of the table painted under the intro
+  cards: [{ w: PANEL.w, h: PANEL.h }, { w: BANNER.w, h: BANNER.h }],
+  hud: { pad: 10, chip: (c, w, h, pad) => railChip(c, pad, pad, w, h), font: BALOO_2, text: '#fff6e2', caption: '#ffd23f' },
+  prebake: (scene) => prebakeOkey(scene),
 };

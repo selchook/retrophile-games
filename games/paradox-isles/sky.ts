@@ -3,6 +3,9 @@
 import Phaser from 'phaser';
 import { PALETTES } from './builder';
 
+/** The chapter whose sky is night with stars. */
+const STARLIGHT = 7;
+
 interface Drift { obj: Phaser.GameObjects.Image | Phaser.GameObjects.Container; speed: number; w: number }
 
 export class Sky {
@@ -10,6 +13,8 @@ export class Sky {
   private fade?: Phaser.GameObjects.Image;
   private drifts: Drift[] = [];
   private isles: Phaser.GameObjects.Container[] = [];
+  /** Twinkling stars, shown on the Starlight chapter's night sky. */
+  private stars: Phaser.GameObjects.Image[] = [];
   chapter: number;
 
   constructor(private scene: Phaser.Scene, chapter: number, o: { front?: boolean } = {}) {
@@ -23,6 +28,12 @@ export class Sky {
       this.isles.push(c);
       scene.tweens.add({ targets: c, y: c.y - 10, duration: 3200 + i * 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     });
+    for (let i = 0; i < 28; i++) {
+      const st = scene.add.image(Math.random() * W, Math.random() * H * 0.75, 'pi-spark')
+        .setScale(0.25 + Math.random() * 0.35).setDepth(-990).setScrollFactor(0).setAlpha(0.8).setVisible(chapter === STARLIGHT);
+      scene.tweens.add({ targets: st, alpha: 0.2, duration: 900 + Math.random() * 1600, yoyo: true, repeat: -1, delay: Math.random() * 1500, ease: 'Sine.easeInOut' });
+      this.stars.push(st);
+    }
     const n = W > H ? 7 : 8;
     for (let i = 0; i < n; i++) {
       const img = scene.add.image(Math.random() * W, (0.08 + Math.random() * 0.84) * H, `pi-cloud-${i % 3}`)
@@ -61,6 +72,7 @@ export class Sky {
       targets: this.bg, alpha: 1, duration: 600,
       onComplete: () => { old.destroy(); if (this.fade === old) this.fade = undefined; this.bg.setDepth(-1000); },
     });
+    for (const st of this.stars) st.setVisible(chapter === STARLIGHT);
     const p = PALETTES[chapter];
     this.isles.forEach((c) => c.each((img: Phaser.GameObjects.Image) => {
       img.setFrame(PALETTES.some((q) => q.fill === img.frame.name) ? p.fill : p.top);

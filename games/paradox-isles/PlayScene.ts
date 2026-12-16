@@ -1,17 +1,18 @@
 // Paradox Isles: the play scene. One scene holds the whole session: the island map (pick an
 // island), the islands themselves (walk, cranks, pillars, plates, keys, the island turn, ladders,
-// totems) and the clear panel. The score is the campaign total (every island at its best, saved);
-// clearing a chapter's last island ends the session on the result screen. The rules live in
-// model.ts; this file animates them and handles input.
+// totems, rafts, sun and moon stones, moon gates), the clear card and the chapter-complete panel.
+// The score is the campaign total (every island at its best, saved, reported to the platform as
+// it changes); clearing the last island of all ends the session on the win screen. The rules live
+// in model.ts; this file animates them and handles input.
 import Phaser from 'phaser';
 import {
-  ArcadeScene, CHARACTER_FRAME, HUD_GAP, HUD_MARGIN, HUD_ROW2_Y, HUD_ROW_Y, HudChip, TouchFace, burst, flash, hudChip, hudRightEdge,
-  inputMode, isLandscape, sdk, shake, showKeyHelp, t, txt, type TouchIcon,
+  ArcadeScene, CHARACTER_FRAME, HUD_GAP, HUD_MARGIN, HUD_ROW2_Y, HUD_ROW_Y, HudChip, TouchFace, burst, duckMusic, flash, hudChip, hudRightEdge,
+  inputMode, isLandscape, restoreMusic, sdk, shake, showKeyHelp, t, txt, type TouchIcon,
 } from '@core';
 import { LEVELS } from './levels';
 import {
-  DIRS, GeoCache, HH, HW, KEY_COLORS, allGems, apply, colorBit, dirBetween, initialState, ladderBetween, neighbourInDir, operate, pathTo,
-  plateOn, project, replay, solve, step,
+  DIRS, GeoCache, HH, HW, KEY_COLORS, allGems, apply, colorBit, dirBetween, doorBetween, initialState, ladderBetween, neighbourInDir, operate, pathTo,
+  plateOn, project, replay, solve, step, tapMech,
   type Action, type Geometry, type Level, type Outcome, type Refusal, type State,
 } from './model';
 import { GEM_TEX, IslandView, KEY_TEX, type Rect } from './island';
@@ -20,16 +21,19 @@ import { ACCENTS } from './art';
 import { campaignTotal, levelPoints, levelStars, loadProgress, recordClear, saveProgress, unlocked, type Progress } from './progress';
 import { MapUI } from './mapui';
 import { clearPanel } from './clear';
+import { chapterJingle, chapterPanel, confetti, type ChapterPanel } from './chapter';
 
-type Mode = 'map' | 'level' | 'clear';
+type Mode = 'map' | 'level' | 'clear' | 'chapter';
 
 interface Snapshot { state: State; moves: number }
 
 const STEP_MS = 210;
 const LAST = LEVELS.length - 1;
-/** The last island of its chapter: clearing it ends the session on the result screen. */
+/** The last island of its chapter: clearing it opens the chapter-complete panel (the last of all: the win). */
 export const chapterEnd = (i: number): boolean => i === LAST || LEVELS[i + 1].chapter !== LEVELS[i].chapter;
-/** The island the map points at after a chapter's result (kept across restarts of the scene). */
+/** The first island of a chapter. */
+const chapterStart = (ch: number): number => LEVELS.findIndex((l) => l.chapter === ch);
+/** The island the map points at after the final result (kept across restarts of the scene). */
 let resumePick: number | null = null;
 
 export class PlayScene extends ArcadeScene {
@@ -68,6 +72,8 @@ export class PlayScene extends ArcadeScene {
   private clearUi?: Phaser.GameObjects.Container;
   private clearTimer?: Phaser.Time.TimerEvent;
   private lastClear?: { next: () => void; replay: () => void; map: () => void };
+  /** The chapter-complete panel while it is open. */
+  private chapterUi?: { panel: ChapterPanel; veil: Phaser.GameObjects.Rectangle };
 
   // UI
   private buttons: { face: TouchFace; icon: TouchIcon; act: () => void }[] = [];
@@ -90,6 +96,7 @@ export class PlayScene extends ArcadeScene {
     this.selected = -1; this.manualSelect = false; this.grabbed = -1; this.gen = 0; this.drag = null; this.tapStart = null;
     this.carried = undefined; this.sparkT = 0; this.keyUsed = false; this.hintObjs = []; this.tip = undefined; this.toastObj = undefined;
     this.clearUi = undefined; this.clearTimer = undefined; this.lastClear = undefined; this.map = undefined; this.buttons = [];
+    this.chapterUi = undefined;
     this.pick = resumePick !== null && unlocked(this.progress, resumePick) ? resumePick : this.firstOpen();
     resumePick = null;
     this.sky = new Sky(this, LEVELS[this.pick].chapter, { front: false });
@@ -220,7 +227,10 @@ export class PlayScene extends ArcadeScene {
     };
     level.mechs.forEach((m, i) => {
       if (m.kind === 'rotor' && m.world) return;
-      const vals = m.kind === 'rotor' ? Array.from({ length: m.steps }, (_, k) => k) : m.kind === 'totem' ? m.cells.map((_, k) => k) : [m.min, m.max];
+      const vals = m.kind === 'rotor' ? Array.from({ length: m.steps }, (_, k) => k)
+        : m.kind === 'totem' ? m.cells.map((_, k) => k)
+        : m.kind === 'track' ? m.stops.map((_, k) => k)
+        : m.kind === 'phase' ? [0, 1] : [m.min, m.max];
       for (const v of vals) { const mm = base.slice(); mm[i] = v; merge(island.bounds(mm, 0)); }
     });
     // the island turn: frame the whole turn (a square around its pivot)
@@ -236,6 +246,7 @@ export class PlayScene extends ArcadeScene {
   }
 
   private closeLevel(): void {
+    this.closeChapter();
     this.clearHint();
     this.clearTimer?.remove(); this.clearTimer = undefined;
     this.clearUi?.destroy(); this.clearUi = undefined; this.lastClear = undefined;
@@ -312,14 +323,25 @@ export class PlayScene extends ArcadeScene {
     this.updateChips();
     const dir = dirBetween(geoBefore, before.hero, to);
     const ladder = ladderBetween(geoBefore, before.hero, to);
+    const door = ladder ? undefined : doorBetween(geoBefore, before.hero, to);
     const visual = ladder ? ladder.visual : geoBefore.joins.some((j) => j.visual && ((j.a === before.hero && j.b === to) || (j.b === before.hero && j.a === to)));
     if (ladder) {
       this.sfx('climb', { volume: 0.6 });
       this.time.delayedCall(STEP_MS * 1.2, () => { if (g === this.gen) this.sfx('climb', { volume: 0.5 }); });
+    } else if (door) {
+      this.sfx('gate', { volume: 0.7 });
+      const a = island.toScene(island.topOf(before.hero).x, island.topOf(before.hero).y);
+      burst(this, a.x, a.y - 40, [0xffffff, ACCENTS[level.chapter]], 12, 120);
+      this.time.delayedCall(STEP_MS * 1.4, () => {
+        if (g !== this.gen || !this.island) return;
+        const b = this.island.toScene(this.island.topOf(to).x, this.island.topOf(to).y);
+        burst(this, b.x, b.y - 40, [0xffffff, ACCENTS[level.chapter]], 16, 160);
+      });
     } else this.sfx(`step${level.chapter}`, { volume: 0.55 });
-    if (visual) this.sfx('seam', { volume: 0.5 });
+    if (visual && !door) this.sfx('seam', { volume: 0.5 });
     // a totem copying the step walks beside the hero
-    const walks = [island.walk(before.hero, to, dir, visual, ladder ? STEP_MS * (1.6 + ladder.len * 0.7) : visual ? STEP_MS + 60 : STEP_MS, this.moves, ladder)];
+    const ms = ladder ? STEP_MS * (1.6 + ladder.len * 0.7) : door ? STEP_MS * 2.8 : visual ? STEP_MS + 60 : STEP_MS;
+    const walks = [island.walk(before.hero, to, dir, visual, ms, this.moves, ladder, door)];
     const totems = r.events.filter((e) => e.e === 'totem');
     if (totems.length) {
       const mech = island.mech.map(Math.round);
@@ -364,7 +386,10 @@ export class PlayScene extends ArcadeScene {
         this.toast(t('keyGot'));
       } else if (ev.e === 'plate') {
         island.setPlate(ev.plate, ev.on);
-        this.sfx(ev.on ? 'plateOn' : 'plateOff');
+        const look = level.plates[ev.plate].look;
+        if (look === 'bell') this.sfx('bell');
+        else if (look === 'sail') this.sfx('sail', { volume: 0.7 });
+        else this.sfx(ev.on ? 'plateOn' : 'plateOff');
       } else if (ev.e === 'unlock') {
         this.unlockFx(ev.color);
       }
@@ -374,9 +399,17 @@ export class PlayScene extends ArcadeScene {
     if (r.moved || r.state.opened !== before.opened) {
       island.setOpened(r.state.opened);
       if (r.state.mech.some((v, i) => v !== Math.round(island.mech[i]))) {
+        // a raft sailing its whole rail takes longer; the sun and moon stones fade over
+        let ms = 520;
+        level.mechs.forEach((m, i) => {
+          const d = Math.abs(r.state.mech[i] - Math.round(island.mech[i]));
+          if (!d) return;
+          if (m.kind === 'track') ms = Math.max(ms, 260 + d * 300);
+          if (m.kind === 'phase') { this.phaseFx(); ms = Math.max(ms, 640); }
+        });
         this.sfx('rumble', { volume: 0.6 });
         island.hideSeams();
-        await island.animate(r.state.mech, 520);
+        await island.animate(r.state.mech, ms, 'Sine.easeInOut');
         if (g !== this.gen) return;
       }
       this.afterGeometry();
@@ -406,21 +439,38 @@ export class PlayScene extends ArcadeScene {
       this.sfx('rumble', { volume: 0.7 });
       if (knob) this.tweens.add({ targets: knob, angle: knob.angle + 360 * def.dir, duration: 620, ease: 'Sine.easeInOut' });
       if (def.world) shake(this, 0.004, 500);
+    } else if (def.kind === 'track') {
+      this.sfx('crank');
+      this.sfx('rumble', { volume: 0.6 });
+      if (knob) this.tweens.add({ targets: knob, angle: knob.angle + 180, duration: 520, ease: 'Sine.easeInOut' });
+    } else if (def.kind === 'phase') {
+      this.phaseFx();
+      if (knob) this.tweens.add({ targets: knob, angle: knob.angle + 180, duration: 600, ease: 'Back.easeInOut' });
     } else {
       this.sfx('slide', { volume: 0.7 });
       if (knob) this.tweens.add({ targets: knob, scale: { from: knob.scale * 0.85, to: knob.scale }, duration: 200, ease: 'Back.easeOut' });
     }
     island.hideSeams();
-    await island.animate(r.state.mech, def.kind === 'rotor' ? (def.world ? 900 : 640) : 230, def.kind === 'rotor' ? 'Cubic.easeInOut' : 'Sine.easeOut');
+    const dist = def.kind === 'track' ? (def.loop ? 1 : Math.abs(r.state.mech[m] - before.mech[m])) : 1;
+    const ms = def.kind === 'rotor' ? (def.world ? 900 : 640) : def.kind === 'track' ? 260 + 300 * dist : def.kind === 'phase' ? 640 : 230;
+    await island.animate(r.state.mech, ms, def.kind === 'slider' ? 'Sine.easeOut' : def.kind === 'phase' ? 'Sine.easeInOut' : 'Cubic.easeInOut');
     if (g !== this.gen) return false;
     this.state = r.state;
-    if (def.kind === 'rotor') { this.sfx('thud', { volume: 0.6 }); shake(this, 0.002, 140); }
+    if (def.kind === 'rotor' || def.kind === 'track') { this.sfx('thud', { volume: 0.6 }); shake(this, 0.002, 140); }
     for (const ev of r.events) if (ev.e === 'unlock') this.unlockFx(ev.color);
     island.setOpened(r.state.opened);
     this.syncCarried();
     this.afterGeometry();
     this.busy = false;
     return true;
+  }
+
+  /** The sun and moon stones swap: a chime and a soft flash in the chapter's light. */
+  private phaseFx(): void {
+    this.sfx('phase', { volume: 0.8 });
+    const { width: W, height: H } = this.scale;
+    const glow = this.add.rectangle(W / 2, H / 2, W, H, ACCENTS[this.level?.chapter ?? 0], 0.22).setDepth(450).setBlendMode(Phaser.BlendModes.ADD);
+    this.tweens.add({ targets: glow, alpha: 0, duration: 700, ease: 'Quad.easeOut', onComplete: () => glow.destroy() });
   }
 
   /** The geometry changed: new joins chime and sparkle, a walk in progress is checked. */
@@ -544,7 +594,7 @@ export class PlayScene extends ArcadeScene {
     this.tweens.add({ targets: veil, alpha: 1, duration: 300 });
     c.once('destroy', () => veil.destroy());
     for (const b of this.buttons) b.face.setVisible(false);
-    const next = () => { if (ends) this.finishChapter(); else this.openLevel(level.index + 1); };
+    const next = () => { if (last) this.finishChapter(); else if (ends) this.showChapter(level.chapter); else this.openLevel(level.index + 1); };
     const replayLv = () => this.openLevel(level.index, true);
     const map = () => this.showMap();
     this.lastClear = { next, replay: replayLv, map };
@@ -554,28 +604,75 @@ export class PlayScene extends ArcadeScene {
       sfx: (k, cfg) => this.sfx(k, cfg), next, replay: replayLv, map,
     });
     c.add(panel);
-    // a chapter's last island ends the session by itself after a moment (the card's one button
-    // does it at once): the result screen shows the campaign total
-    if (ends) this.clearTimer = this.time.delayedCall(4200, () => this.finishChapter());
+    // a chapter's last island goes on by itself after a moment (the card's one button does it at
+    // once): to the chapter-complete panel, or after the last island of all to the win screen
+    if (ends) this.clearTimer = this.time.delayedCall(4200, next);
     c.setScale(0.6).setAlpha(0);
     this.tweens.add({ targets: c, scale: 1, alpha: 1, duration: 360, ease: 'Back.easeOut' });
     this.busy = false;
   }
 
   /**
-   * A chapter's last island is cleared: the session ends on the core result screen with the
-   * campaign total. The final island is the game's win; any other chapter is banked (the
-   * player keeps the score, `won` false, dressed like a win) under the chapter's own heading.
+   * The last island of all is cleared: the session ends on the core result screen with the
+   * campaign total, the game's win.
    */
   private finishChapter(): void {
-    if (this.isOver || !this.level) return;
+    if (this.isOver || !this.level || this.level.index !== LAST) return;
     this.clearTimer?.remove();
-    const level = this.level;
-    const next = Math.min(level.index + 1, LAST);
-    resumePick = unlocked(this.progress, next) ? next : level.index;
+    resumePick = LAST;
     this.sfx('bank', { exact: true });
-    if (level.index === LAST) this.endGame({ win: true, title: t('winTitle'), delay: 300 });
-    else this.endGame({ banked: true, title: t(`chDone${level.chapter + 1}`), delay: 300 });
+    this.endGame({ win: true, title: t('winTitle'), delay: 300 });
+  }
+
+  /**
+   * A chapter's last island (chapters 1-7) is cleared: the chapter-complete panel replaces the
+   * clear card, with confetti and a bright fanfare. REPLAY plays the chapter again from its first
+   * island, CONTINUE opens the next chapter's first. The session goes on: the campaign total
+   * already reached the platform (GHA_SCORE on every change, `scoring.submit: 'progress'`).
+   */
+  showChapter(ch: number): void {
+    if (this.mode !== 'clear' || this.chapterUi || ch >= LEVELS[LAST].chapter) return;
+    this.clearTimer?.remove(); this.clearTimer = undefined;
+    const old = this.clearUi;
+    this.clearUi = undefined;
+    this.lastClear = undefined;
+    if (old) this.tweens.add({ targets: old, scale: 0.7, alpha: 0, duration: 220, ease: 'Quad.easeIn', onComplete: () => old.destroy() });
+    this.mode = 'chapter';
+    this.busy = false;
+    const { width: W, height: H } = this.scale;
+    const veil = this.add.rectangle(W / 2, H / 2, W, H, 0x0b1a33, 0.36).setDepth(9150).setAlpha(0);
+    this.tweens.add({ targets: veil, alpha: 1, duration: 300 });
+    for (const b of this.buttons) b.face.setVisible(false);
+    const panel = chapterPanel(this, W / 2, this.land ? H / 2 + 24 : H / 2 - 20, {
+      chapter: ch, progress: this.progress, total: campaignTotal(this.progress),
+      sfx: (k, cfg) => this.sfx(k, cfg),
+      replay: () => this.leaveChapter(chapterStart(ch)),
+      next: () => this.leaveChapter(chapterStart(ch + 1)),
+    });
+    panel.root.setDepth(9200).setScale(0.5).setAlpha(0);
+    this.tweens.add({ targets: panel.root, scale: 1, alpha: 1, duration: 420, delay: 120, ease: 'Back.easeOut' });
+    this.chapterUi = { panel, veil };
+    // the celebration: confetti in the chapter's colours, a fanfare over the lowered music
+    confetti(this, ch, 9300);
+    duckMusic();
+    chapterJingle(this, (k, cfg) => this.sfx(k, cfg));
+    this.time.delayedCall(2600, () => { if (this.chapterUi?.panel === panel) restoreMusic(); });
+    const g = this.gen;
+    this.time.delayedCall(300, () => { if (g === this.gen) burst(this, W / 2, this.land ? 170 : 300, [0xffffff, 0xffd25a, 0xff8fb8, 0x7fd8ff], 36, 360); });
+  }
+
+  /** Leaves the chapter panel for an island (REPLAY / CONTINUE). */
+  private leaveChapter(i: number): void {
+    if (this.mode !== 'chapter') return;
+    restoreMusic();
+    this.openLevel(Phaser.Math.Clamp(i, 0, LAST));
+  }
+
+  private closeChapter(): void {
+    if (!this.chapterUi) return;
+    this.chapterUi.panel.root.destroy();
+    this.chapterUi.veil.destroy();
+    this.chapterUi = undefined;
   }
 
   private langKey(): 'en' | 'tr' {
@@ -665,7 +762,7 @@ export class PlayScene extends ArcadeScene {
    */
   private tileBeatsKnob(x: number, y: number, m: number): boolean {
     const island = this.island, geo = this.geo, level = this.level;
-    if (!island || !geo || !level || level.mechs[m].kind !== 'rotor') return false;
+    if (!island || !geo || !level || !tapMech(level.mechs[m])) return false;
     const lp = island.fromScene(x, y);
     const hit = island.pick(geo, lp.x, lp.y);
     if (!hit || !hit[1] || !geo.tiles.has(hit[0]) || hit[0] === level.mechs[m].handle) return false;
@@ -692,7 +789,7 @@ export class PlayScene extends ArcadeScene {
     this.drag = null;
     if (d && this.level) {
       const def = this.level.mechs[d.m];
-      if (def.kind === 'rotor' && !d.moved) void this.doMech(d.m, 1);
+      if (tapMech(def) && !d.moved) void this.doMech(d.m, 1);
       // a plain tap on a pillar knob goes through to the top under it (the knob may cover a path)
       else if (def.kind === 'slider' && !d.moved && d.want === d.v0 && this.state?.mech[d.m] === d.v0) this.tapAt(p.x, p.y);
       return;
@@ -711,7 +808,7 @@ export class PlayScene extends ArcadeScene {
     const hit = island.pick(geo, lp.x, lp.y);
     if (hit) {
       const m = level.mechs.findIndex((mm) => mm.handle === hit[0]);
-      if (m >= 0 && level.mechs[m].kind === 'rotor') { void this.doMech(m, 1); return; }
+      if (m >= 0 && tapMech(level.mechs[m])) { void this.doMech(m, 1); return; }
     }
     let target = hit && hit[1] && geo.tiles.has(hit[0]) ? hit[0] : -1;
     if (target < 0) target = island.nearestTile(geo, lp.x, lp.y, Math.max(HW * 0.9, 46 / island.scale));
@@ -743,6 +840,17 @@ export class PlayScene extends ArcadeScene {
     if (this.isOver || !this.scene.isActive()) return;
     const c = e.code;
     if (this.mode === 'map') { this.map?.key(c); return; }
+    if (this.mode === 'chapter') {
+      const p = this.chapterUi?.panel;
+      if (!p) return;
+      if (c === 'ArrowLeft' || c === 'KeyA' || c === 'KeyQ') p.focus(-1);
+      else if (c === 'ArrowRight' || c === 'KeyD' || c === 'KeyE' || c === 'Tab') { e.preventDefault?.(); p.focus(1); }
+      else if (c === 'Enter' || c === 'Space') p.press();
+      else if (c === 'KeyN') this.chapterUi && this.leaveChapter(chapterStart((this.level?.chapter ?? 0) + 1));
+      else if (c === 'KeyR') this.leaveChapter(chapterStart(this.level?.chapter ?? 0));
+      else if (c === 'KeyM') { restoreMusic(); this.showMap(); }
+      return;
+    }
     if (this.mode === 'clear') {
       if (!this.lastClear || this.busy) return;
       if (c === 'Enter' || c === 'Space' || c === 'KeyN') this.lastClear.next();
@@ -816,7 +924,7 @@ export class PlayScene extends ArcadeScene {
   private useSelected(): void {
     if (this.selected < 0 || !this.level) return;
     const def = this.level.mechs[this.selected];
-    if (def.kind === 'rotor') { void this.doMech(this.selected, 1); return; }
+    if (tapMech(def)) { void this.doMech(this.selected, 1); return; }
     this.grabbed = this.grabbed === this.selected ? -1 : this.selected;
     this.sfx('ui-select', { volume: 0.5 });
   }

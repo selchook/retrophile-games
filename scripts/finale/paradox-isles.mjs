@@ -1,9 +1,8 @@
-// Paradox Isles: 25 islands in 5 chapters and no fail state. Clearing a chapter's last island
-// shows the clear card with one button, and that button (or its timer) calls finishChapter():
-// island 25 is the win (endGame({ win: true }), games/paradox-isles/PlayScene.ts:577), the last
-// island of chapters 1-4 banks the campaign total under the chapter's heading
-// (endGame({ banked: true }), games/paradox-isles/PlayScene.ts:578); there is no loss
-// (games/paradox-isles/GDD.md).
+// Paradox Isles: 40 islands in 8 chapters and no fail state. The last island of chapters 1-7 opens
+// the in-game chapter-complete panel (REPLAY / CONTINUE), which is not an ending: the session goes
+// on. Clearing island 40 shows the clear card with one button (FINISH), and that button or its
+// timer calls finishChapter(): endGame({ win: true }) at games/paradox-isles/PlayScene.ts:624.
+// There is no loss (games/paradox-isles/GDD.md).
 
 /** Opens island i through the game's own loader (earlier islands marked cleared) and waits for it. */
 async function openIsland(t, i) {
@@ -27,25 +26,12 @@ export default {
   cases: [{
     id: 'win',
     expect: 'win',
-    note: 'Island 25 (Ember Crown) cleared: the hero steps onto the last pad and FINISH ends the campaign.',
+    note: 'Island 40 (Starlight Crown) cleared: the hero steps onto the last pad and FINISH ends the campaign.',
     timeout: 30000,
     run: async (t) => {
-      await openIsland(t, 24);
+      await openIsland(t, 39);
       await lastMove(t);
       // the clear card's FINISH ends the session by itself after a moment
-    },
-  }, {
-    id: 'chapter',
-    expect: 'banked',
-    note: 'Chapter complete: island 20 (Lighthouse, the Lagoon\'s last) cleared, CONTINUE banks the campaign total.',
-    timeout: 30000,
-    run: async (t) => {
-      await openIsland(t, 19);
-      await lastMove(t);
-      await t.until((p) => p.mode === 'clear' && !p.busy, null, 15000);
-      await t.wait(900);
-      // the card's one button: CONTINUE (Enter)
-      await t.key('Enter', 60);
     },
   }],
 };

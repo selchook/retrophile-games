@@ -30,6 +30,15 @@
 // same rule as everywhere: the foot joins whatever top the screen shows there, so a ladder that
 // hangs over the void can land on a path far below it. Only a ladder on a face turned towards
 // the viewer is there to climb; one turned away (by a crank or the island turn) is not.
+//
+// Chapters 6-8 add three more mechanisms:
+// - Rafts on rails (tracks): a group carried along a list of stops, round a loop by a wheel or
+//   from one end to the other by a sail plate on the raft (it sails as soon as the hero steps
+//   aboard) or a bell plate on the shore (it calls the raft over).
+// - Sun and moon stones (phase): two layers of blocks of which only one is there at a time; a
+//   dial or a plate swaps them, and with them every join they make or break.
+// - Moon gates (doors): two arches joined to each other, open only while the screen shows both
+//   of their tops (a gate the view hides, or a layer takes away, is shut).
 
 export type Vec = [number, number, number];
 export type Axis = 'x' | 'y' | 'z';
@@ -49,6 +58,8 @@ export type Item =
 
 export interface BlockDef {
   id: number;
+  /** A sun (0) or moon (1) stone: there only while its phase mechanism (its group) shows that layer. */
+  phase?: 0 | 1;
   pos: Vec;
   /** Atlas frame (e.g. 'voxelTile_55.png' in the 'iso-voxel' atlas): `${atlas}:${frame}`. */
   tile: string;
@@ -103,7 +114,40 @@ export interface TotemDef {
   handle?: undefined;
 }
 
-export type MechDef = RotorDef | SliderDef | TotemDef;
+/**
+ * A raft on rails: its blocks carried along `stops` (offsets from where they were built; the
+ * value is the stop index, fractional while it moves). A loop goes round with its wheel (`handle`);
+ * an open track is moved by plates (a sail on the raft, a bell on the shore).
+ */
+export interface TrackDef {
+  kind: 'track';
+  blocks: number[];
+  stops: Vec[];
+  loop: boolean;
+  start: number;
+  handle?: number;
+}
+
+/** Sun and moon stones: its blocks with `phase` 0 are there at value 0, those with 1 at value 1. */
+export interface PhaseDef {
+  kind: 'phase';
+  blocks: number[];
+  start: number;
+  handle?: number;
+}
+
+export type MechDef = RotorDef | SliderDef | TotemDef | TrackDef | PhaseDef;
+
+/** Mechanisms worked by a tap (one click each): cranks, the island turn, a loop raft's wheel, the sun-and-moon dial. */
+export const tapMech = (m: MechDef): boolean => m.kind === 'rotor' || m.kind === 'track' || m.kind === 'phase';
+
+/** A pair of moon gates: arches on two tops, each facing `dirA` / `dirB` (x or y, before any turn). */
+export interface DoorDef {
+  a: number;
+  b: number;
+  dirA: Vec;
+  dirB: Vec;
+}
 
 /** A ladder on one side of a block: from its top down `len` blocks, the side facing `dir` (x or y, before any turn). */
 export interface LadderDef {
@@ -120,6 +164,8 @@ export interface PlateDef {
   mode: 'toggle' | 'hold';
   off: number;
   on: number;
+  /** How it is drawn: a stone plate, a sail on a raft or a bell on the shore. */
+  look?: 'plate' | 'sail' | 'bell';
 }
 
 export interface Level {
@@ -130,6 +176,7 @@ export interface Level {
   mechs: MechDef[];
   plates: PlateDef[];
   ladders: LadderDef[];
+  doors: DoorDef[];
   start: number;
   goal: number;
   gems: number[];
@@ -211,6 +258,7 @@ export function layout(level: Level, mech: number[], opened: number, exact = tru
   const world = worldIndex(level);
   for (const b of level.blocks) {
     if (b.lock && opened & colorBit(b.lock)) continue;
+    if (b.phase !== undefined && Math.round(mech[b.group!]) !== b.phase) continue;
     let p: Vec = [b.pos[0], b.pos[1], b.pos[2]];
     if (b.group !== undefined) p = mechMove(level.mechs[b.group], p, mech[b.group]);
     if (world >= 0) p = mechMove(level.mechs[world], p, mech[world]);
@@ -219,8 +267,24 @@ export function layout(level: Level, mech: number[], opened: number, exact = tru
   return out;
 }
 
+/** A track's offset at a (fractional) stop value: between two stops in a straight line. */
+export function trackOffset(m: TrackDef, value: number): Vec {
+  const n = m.stops.length;
+  let v = m.loop ? ((value % n) + n) % n : Math.max(0, Math.min(n - 1, value));
+  const i = Math.floor(v + 1e-9);
+  const f = v - i;
+  const a = m.stops[i % n], b = m.stops[m.loop ? (i + 1) % n : Math.min(i + 1, n - 1)];
+  v = f;
+  return [a[0] + (b[0] - a[0]) * v, a[1] + (b[1] - a[1]) * v, a[2] + (b[2] - a[2]) * v];
+}
+
 function mechMove(m: MechDef, p: Vec, value: number): Vec {
   if (m.kind === 'slider') return [p[0] + m.axis[0] * value, p[1] + m.axis[1] * value, p[2] + m.axis[2] * value];
+  if (m.kind === 'phase') return p;
+  if (m.kind === 'track') {
+    const o = trackOffset(m, value), h = m.stops[m.start];
+    return [p[0] + o[0] - h[0], p[1] + o[1] - h[1], p[2] + o[2] - h[2]];
+  }
   if (m.kind === 'totem') {
     const c = m.cells[Math.round(value)] ?? m.cells[m.start], h = m.cells[m.start];
     return [p[0] + c[0] - h[0], p[1] + c[1] - h[1], p[2] + c[2] - h[2]];
@@ -242,13 +306,26 @@ function placePoint(level: Level, block: number, p: Vec, mech: number[]): Vec {
   return q;
 }
 
-/** The direction a ladder faces now (after its group and the island turn), rounded. */
-export function ladderDir(level: Level, l: LadderDef, mech: number[]): Vec {
-  const p = level.blocks[l.block].pos;
-  const a = placePoint(level, l.block, p, mech);
-  const b = placePoint(level, l.block, [p[0] + l.dir[0], p[1] + l.dir[1], p[2] + l.dir[2]], mech);
+/** Where a block is for mechanism values, present or not (a moon stone by day: its ghost). */
+export function blockPos(level: Level, block: number, mech: number[]): Vec {
+  return placePoint(level, block, level.blocks[block].pos, mech);
+}
+
+/** The direction a side of a block faces now (after its group and the island turn), rounded. */
+export function facing(level: Level, block: number, dir: Vec, mech: number[]): Vec {
+  const p = level.blocks[block].pos;
+  const a = placePoint(level, block, p, mech);
+  const b = placePoint(level, block, [p[0] + dir[0], p[1] + dir[1], p[2] + dir[2]], mech);
   return roundVec([b[0] - a[0], b[1] - a[1], b[2] - a[2]]);
 }
+
+/** The direction a ladder faces now (after its group and the island turn), rounded. */
+export function ladderDir(level: Level, l: LadderDef, mech: number[]): Vec {
+  return facing(level, l.block, l.dir, mech);
+}
+
+/** The screen direction (DIRS index) of a level direction: +x down-right, +y down-left, -x up-left, -y up-right. */
+export const screenDir = (d: Vec): number => (d[0] === 1 ? 1 : d[0] === -1 ? 3 : d[1] === 1 ? 2 : d[1] === -1 ? 0 : -1);
 
 /** The screen face a ladder direction shows on: 1 the right face (+x), 2 the left face (+y), -1 hidden. */
 export const ladderFace = (d: Vec): number => (d[2] === 0 && d[0] === 1 && d[1] === 0 ? 1 : d[2] === 0 && d[0] === 0 && d[1] === 1 ? 2 : -1);
@@ -297,6 +374,14 @@ export interface LadderJoin {
   len: number;
 }
 
+/** An open pair of moon gates and the screen direction each arch faces (DIRS index). */
+export interface DoorJoin {
+  a: number;
+  b: number;
+  faceA: number;
+  faceB: number;
+}
+
 export interface Geometry {
   pos: Map<number, Vec>;
   /** Voxel → block id. */
@@ -307,7 +392,9 @@ export interface Geometry {
   adj: Map<number, number[]>;
   joins: Join[];
   ladders: LadderJoin[];
-  /** Screen direction (DIRS index) of a ladder move, keyed `${from}>${to}`. */
+  /** Open moon gates (both tops on screen). */
+  doors: DoorJoin[];
+  /** Screen direction (DIRS index) of a ladder or gate move, keyed `${from}>${to}`. */
   ladderDirs: Map<string, number>;
   /** Half-cell → [block id, is top]. */
   halves: Map<HalfKey, [number, boolean]>;
@@ -405,12 +492,27 @@ export function geometry(level: Level, mech: number[], opened: number): Geometry
     ladderDirs.set(`${fb}>${l.block}`, back);
     ladders.push({ a: l.block, b: fb, visual: vkey(ft.pos) !== vkey(foot), face, len: l.len });
   }
-  return { pos, occ, tiles, adj, joins, ladders, ladderDirs, halves, valid };
+  // moon gates: open while both tops are on screen
+  const doors: DoorJoin[] = [];
+  for (const d of level.doors) {
+    if (!tiles.has(d.a) || !tiles.has(d.b)) continue;
+    const faceA = screenDir(facing(level, d.a, d.dirA, mech)), faceB = screenDir(facing(level, d.b, d.dirB, mech));
+    if (!adj.get(d.a)!.includes(d.b)) { adj.get(d.a)!.push(d.b); adj.get(d.b)!.push(d.a); }
+    ladderDirs.set(`${d.a}>${d.b}`, faceA);
+    ladderDirs.set(`${d.b}>${d.a}`, faceB);
+    doors.push({ a: d.a, b: d.b, faceA, faceB });
+  }
+  return { pos, occ, tiles, adj, joins, ladders, doors, ladderDirs, halves, valid };
 }
 
 /** The ladder join between two tops, if their link is a ladder. */
 export function ladderBetween(g: Geometry, a: number, b: number): LadderJoin | undefined {
   return g.ladders.find((l) => (l.a === a && l.b === b) || (l.a === b && l.b === a));
+}
+
+/** The open gate pair between two tops, if their link is a moon gate. */
+export function doorBetween(g: Geometry, a: number, b: number): DoorJoin | undefined {
+  return g.doors.find((d) => (d.a === a && d.b === b) || (d.a === b && d.b === a));
 }
 
 /** The joined top one step from `from` in a screen direction (DIRS index), or undefined. */
@@ -464,12 +566,26 @@ export interface Outcome {
   moved: boolean;
 }
 
-/** Sets every plate-driven mechanism from its plate (hold plates follow the hero). */
+/**
+ * Sets every plate-driven mechanism from its plates (hold plates follow the hero). Several plates
+ * may drive one mechanism (a raft's sail and the bell on the shore): each toggle plate flips it,
+ * and a held hold plate flips it once more.
+ */
 function applyPlates(level: Level, s: State): void {
+  const on = new Map<number, boolean>(), held = new Map<number, boolean>();
   level.plates.forEach((p, i) => {
-    s.mech[p.target] = plateOn(level, s, i) ? p.on : p.off;
+    if (p.mode === 'toggle') on.set(p.target, (on.get(p.target) ?? false) !== plateOn(level, s, i));
+    else held.set(p.target, (held.get(p.target) ?? false) || plateOn(level, s, i));
+  });
+  level.plates.forEach((p) => {
+    const flip = !!(s.plates & handleBit(level, p.target));
+    s.mech[p.target] = ((on.get(p.target) ?? false) !== (held.get(p.target) ?? false)) !== flip ? p.on : p.off;
   });
 }
+
+/** A handle on a plate-driven mechanism (a dial beside the totem's plate) flips it like one more toggle plate: its bit in `plates`. */
+const handleBit = (level: Level, m: number): number => 1 << (level.plates.length + m);
+const plateDriven = (level: Level, m: number): boolean => level.plates.some((p) => p.target === m);
 
 /** True when the hero's voxel is free and no two blocks overlap. */
 export function validConfig(g: Geometry, hero: number): boolean {
@@ -477,6 +593,24 @@ export function validConfig(g: Geometry, hero: number): boolean {
   const p = g.pos.get(hero);
   if (!p) return false;
   return !g.occ.has(vkey([p[0], p[1], p[2] + 1]));
+}
+
+/**
+ * A raft sailing from one end of its rail to the other passes every stop between them: each must
+ * be clear (no block in its way, the hero's head free), or it cannot go.
+ */
+function sweepClear(level: Level, cache: GeoCache, before: number[], n: State): boolean {
+  for (let i = 0; i < level.mechs.length; i++) {
+    const m = level.mechs[i];
+    if (m.kind !== 'track' || before[i] === n.mech[i]) continue;
+    const a = before[i], b = n.mech[i], d = b > a ? 1 : -1;
+    for (let k = a + d; k !== b; k += d) {
+      const t = cloneState(n);
+      t.mech[i] = k;
+      if (!validConfig(cache.of(t), n.hero)) return false;
+    }
+  }
+  return true;
 }
 
 /** The hero steps onto a joined top. */
@@ -522,7 +656,7 @@ export function step(level: Level, cache: GeoCache, s: State, to: number): Outco
   });
   applyPlates(level, n);
   const g2 = cache.of(n);
-  if (!validConfig(g2, n.hero)) return 'blocked';
+  if (!validConfig(g2, n.hero) || !sweepClear(level, cache, s.mech, n)) return 'blocked';
   // pickups
   const b = level.blocks.find((x) => x.id === to)!;
   const gi = level.gems.indexOf(to);
@@ -563,6 +697,15 @@ export function operate(level: Level, cache: GeoCache, s: State, m: number, d: 1
     n.mech[m] = def.steps === 4 ? (s.mech[m] + 1) % 4 : 1 - s.mech[m];
     // a group tumbling about a level axis would throw the hero off: it waits until he steps off
     if (def.axis !== 'z' && !def.world && def.blocks.includes(s.hero)) return 'carried';
+  } else if ((def.kind === 'phase' || (def.kind === 'track' && !def.loop)) && plateDriven(level, m)) {
+    // a dial or wheel beside plates: one more flip on top of theirs
+    n.plates ^= handleBit(level, m);
+    applyPlates(level, n);
+  } else if (def.kind === 'track') {
+    // the wheel takes a loop raft on to its next stop (an open track's wheel goes back and forth)
+    n.mech[m] = def.loop ? (s.mech[m] + 1) % def.stops.length : s.mech[m] === 0 ? def.stops.length - 1 : 0;
+  } else if (def.kind === 'phase') {
+    n.mech[m] = 1 - s.mech[m];
   } else if (def.kind === 'slider') {
     // a bar moving sideways carries the hero like a pillar does
     const v = s.mech[m] + d;
@@ -570,7 +713,7 @@ export function operate(level: Level, cache: GeoCache, s: State, m: number, d: 1
     n.mech[m] = v;
   } else return 'limit';
   const g = cache.of(n);
-  if (!validConfig(g, n.hero)) return 'blocked';
+  if (!validConfig(g, n.hero) || !sweepClear(level, cache, s.mech, n)) return 'blocked';
   const events: Outcome['events'] = [];
   openLocks(level, cache, n, events);
   return { state: n, events, moved: true };
@@ -582,7 +725,7 @@ export function actions(level: Level, cache: GeoCache, s: State): Action[] {
   for (const to of cache.of(s).adj.get(s.hero) ?? []) out.push({ t: 'step', to });
   level.mechs.forEach((m, i) => {
     if (m.handle === undefined) return;
-    if (m.kind === 'rotor') out.push({ t: 'mech', m: i, d: 1 });
+    if (tapMech(m)) out.push({ t: 'mech', m: i, d: 1 });
     else { out.push({ t: 'mech', m: i, d: 1 }); out.push({ t: 'mech', m: i, d: -1 }); }
   });
   return out;

@@ -9,6 +9,7 @@ import { shadeColor, type BorderStyle, type MenuTheme, type SkinPainter } from '
 import { CINZEL } from '@core/fonts/cinzel';
 import { prebakeMap, mapCard } from './mapui';
 import { prebakeClear, clearCard } from './clear';
+import { prebakeChapter, chapterCard } from './chapter';
 
 export const INK = '#26365e';
 export const SKY = 0x5f9fd8, APRICOT = 0xee8f55, DUSK = 0x2c4a78, GLOW = 0xfff0b0;
@@ -319,10 +320,10 @@ export const PARADOX_THEME: MenuTheme = {
   skin: stonePainter,
   // the sky stays bright: a light vignette, almost no dimming
   frame: { border: BEAD_BORDER, notes: cloudCard, vignette: 0.32, dim: 0.06 },
-  overlays: { win: '#ffe39a', lose: '#d9703a', titles: ['chDone1', 'chDone2', 'chDone3', 'chDone4', 'winTitle'] },
-  // the chapter cards (mapui.ts) and the island-clear card (clear.ts), per orientation
-  // (getters: the theme is built before launch() decides the orientation)
-  get cards() { return [mapCard(), clearCard()]; },
-  prebake: (scene) => { prebakeMap(scene); prebakeClear(scene); },
+  overlays: { win: '#ffe39a', lose: '#d9703a', titles: ['winTitle'] },
+  // the chapter cards (mapui.ts), the island-clear card (clear.ts) and the chapter-complete panel
+  // (chapter.ts), per orientation (getters: the theme is built before launch() decides the orientation)
+  get cards() { return [mapCard(), clearCard(), chapterCard()]; },
+  prebake: (scene) => { prebakeMap(scene); prebakeClear(scene); prebakeChapter(scene); },
 };
 

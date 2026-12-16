@@ -33,16 +33,25 @@ launch({
     l.image('pi-gem-yellow', kenney(I + 'gemyellow.png'));
     l.image('pi-gem-blue', kenney(I + 'gemblue.png'));
     l.image('pi-gem-red', kenney(I + 'gemred.png'));
+    // Canyon's amethyst, Blossom's rose diamond, Starlight's star gem
+    l.image('pi-gem-purple', kenney('puzzle/png/element_purple_diamond_glossy.png'));
+    l.image('pi-gem-rose', kenney('puzzle/png/element_red_diamond_glossy.png'));
+    l.image('pi-gem-star', kenney('physics/png/other/stardiamond.png'));
     for (const c of ['yellow', 'green', 'blue']) l.image(`pi-key-${c}`, kenney(`${I}key${c}.png`));
     l.image('pi-key-orange', kenney(I + 'keyred.png'));
     l.image('pi-star', kenney(I + 'star.png'));
-    // footsteps per chapter: grass, sand (concrete), snow, the Lagoon's boards, the Ember's stone;
-    // ladder rungs; the totem's heavy stone step
+    // footsteps per chapter: grass, sand (concrete), snow, the Lagoon's boards, the Ember's stone,
+    // the Canyon's rock, the Blossom's soft petals (carpet), the Starlight's stone bricks; ladder
+    // rungs; the totem's heavy stone step
     loadSfx(l, 'step0', 'sfx-impact/audio/footstep_grass_002');
     loadSfx(l, 'step1', 'sfx-impact/audio/footstep_concrete_001');
     loadSfx(l, 'step2', 'sfx-impact/audio/footstep_snow_001');
     loadSfx(l, 'step3', 'sfx-impact/audio/footstep_wood_001');
     loadSfx(l, 'step4', 'sfx-impact/audio/footstep_concrete_003');
+    loadSfx(l, 'step5', 'sfx-impact/audio/footstep_concrete_000');
+    loadSfx(l, 'step6', 'sfx-impact/audio/footstep_carpet_001');
+    loadSfx(l, 'step7', 'sfx-impact/audio/footstep_concrete_004');
+    loadSfx(l, 'bell', 'sfx-impact/audio/impactbell_heavy_001');
     loadSfx(l, 'climb', 'sfx-impact/audio/footstep_wood_003');
     loadSfx(l, 'totem', 'sfx-foley/audio/rocks/stonehit2');
     loadSfx(l, 'rumble', 'sfx-foley/audio/rocks/stonedrag1');
@@ -70,6 +79,12 @@ launch({
     loadAudio(l, 'clear', J + 'general-sounds/fanfares/sfx-sounds-fanfare2');
     loadAudio(l, 'star', J + 'general-sounds/coins/sfx-coin-single5');
     loadAudio(l, 'bank', J + 'general-sounds/positive-sounds/sfx-sounds-powerup2');
+    // the moon gates, the sun-and-moon dial, a sail filling, and the chapter fanfare (a bright
+    // major sting played as a cadence, chapter.ts)
+    loadAudio(l, 'gate', J + 'movement/portals-and-transitions/sfx-movement-portal3');
+    loadAudio(l, 'phase', J + 'general-sounds/high-pitched-sounds/sfx-sounds-high5');
+    loadAudio(l, 'sail', J + 'movement/portals-and-transitions/sfx-movement-portal6');
+    loadAudio(l, 'fanfare', J + 'general-sounds/fanfares/sfx-sounds-fanfare3');
     l.once('complete', () => makeArt(scene));
   },
   // the pad's LT restarts the island (R on the keyboard); the core mapping covers the rest

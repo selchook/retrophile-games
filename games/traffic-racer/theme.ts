@@ -1,4 +1,4 @@
-// Traffic Racer's menu theme (src/core/menu-theme.ts): the motorway in the game's retro look
+// Lane Weaver's menu theme (src/core/menu-theme.ts): the motorway in the game's retro look
 // (Press Start 2P with the house's full-height Turkish İ, Ö and Ü in front of it) and the road's
 // own colours: roadworks orange, the information signs' blue, the lane paint's white and yellow,
 // the asphalt and the player's red car. The main button (PLAY, RESUME, RETRY) is an orange

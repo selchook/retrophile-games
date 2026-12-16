@@ -1,11 +1,11 @@
 {
   "id": "alien-invaders",
   "title": { "tr": "Uzaylı İstilası", "en": "Alien Invaders" },
-  "description": { "tr": "Adım adım yaklaşan uzaylı filosunu sığınakların arkasından vur. Gizemli UFO'yu yakala, filo azaldıkça hızlanır!", "en": "Shoot the marching alien fleet from behind your bunkers. Catch the mystery UFO — the fewer aliens left, the faster they come!" },
+  "description": { "tr": "Adım adım yaklaşan uzaylı filosunu enerji kalkanlarının arkasından vur. Ödül gemisini erken yakala; filo azaldıkça hızlanır!", "en": "Shoot the marching alien fleet from behind your energy shields. Catch the bounty ship early — the fewer aliens left, the faster they come!" },
   "howTo": { "tr": "Dokunmatik: soldaki çubukla gemiyi kaydır, sağdaki ateş düğmesine bas. Klavye: ok tuşlarıyla gemiyi kaydır, Boşluk ile ateş et.", "en": "Touch: slide with the stick on the left, fire with the button on the right. Keyboard: arrow keys move, Space fires." },
   "genres": ["arcade", "action", "retro"],
   "orientation": "adaptive",
   "controls": ["touch", "keyboard"],
-  "version": "1.3.0",
+  "version": "1.4.0",
   "credits": ["Art & audio: Kenney (CC0) — kenney.nl", "Sound effects: Juhani Junkala (CC0) — opengameart.org"]
 }

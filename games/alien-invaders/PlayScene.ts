@@ -3,12 +3,15 @@ import { ArcadeScene, Controls, burst, shake, popup, txt, t, rng, isEasy, showKe
 import { BankedShip } from './BankedShip';
 import {
   COLS, ROWS, SPX, SPY, ROW_KEYS, ROW_PTS, ROW_TINT, CELL, BW, BH, PLAYER_Y, BUNKER_Y, GROUND_Y, MARCH_RATES,
-  type Bunker, addGround, addStarfield, buildBunkers, drawBunker, makeShip,
+  SHIELD_CYAN, SHIELD_DEEP, type Bunker, addGround, addStarfield, buildBunkers, drawBunker, makeShip,
 } from './field';
 import { FW, FH, FieldFrame, fieldFlash, sidePanels } from './frame';
 import { paintSides, panelLayout } from './sides';
 
 type Img = Phaser.GameObjects.Image;
+
+/** The bounty ship pays BOUNTY_MIN on its way out, up to BOUNTY_MAX as it enters (`bountyValue`). */
+export const BOUNTY_MIN = 100, BOUNTY_MAX = 300;
 
 interface Alien { img: Img; row: number; col: number; alive: boolean }
 interface Bullet { img: Img; vy: number }
@@ -88,26 +91,28 @@ export class PlayScene extends ArcadeScene {
 
   /**
    * Landscape: the cabinet beside the field (sides.ts), the level chip under the score and the
-   * score advance table (the mystery UFO, then the three row colours at this level's points).
+   * BOUNTY board: a tile for each fleet row (top, middle, bottom) at this level's worth, and the
+   * bounty ship's range.
    */
   private buildSides(L: ReturnType<typeof panelLayout>): void {
     const touch = this.controls.touchUi;
     sidePanels(this, touch ? 'ai-sides-touch' : 'ai-sides-keys', this.view.screen, -1000, (c, w, h, f) => paintSides(c, w, h, f, touch ? 'touch' : 'keys'));
     this.levelChip = hudChip(this, HUD_MARGIN, HUD_ROW2_Y, { label: t('level'), text: '1' });
-    const rows: [string, number][] = [['mystery', 0.55], [ROW_KEYS[0][0], 0.5], [ROW_KEYS[1][0], 0.5], [ROW_KEYS[3][0], 0.5]];
-    rows.forEach(([key, sc], i) => {
-      const y = L.rows[i];
-      this.add.image(L.iconX, y, key).setScale(sc).setScrollFactor(0).setDepth(-990);
-      this.tableTexts.push(txt(this, L.textX, y, '', { title: true, size: 24, color: i ? '#ffd23f' : '#ff4fa3' }).setOrigin(0, 0.5).setScrollFactor(0).setDepth(-990));
+    txt(this, L.head[0], L.head[1], t('bounty'), { title: true, size: 18, color: '#ffd23f' }).setScrollFactor(0).setDepth(-990);
+    const tiles: [string, number][] = [[ROW_KEYS[0][0], 0.46], [ROW_KEYS[1][0], 0.46], [ROW_KEYS[3][0], 0.46], ['mystery', 0.5]];
+    tiles.forEach(([key, sc], i) => {
+      const [x, y] = L.tiles[i];
+      this.add.image(x, y - 18, key).setScale(sc).setScrollFactor(0).setDepth(-990);
+      this.tableTexts.push(txt(this, x, y + 36, '', { title: true, size: i === 3 ? 15 : 20, color: i === 3 ? '#ff4fa3' : '#ffd23f' }).setScrollFactor(0).setDepth(-990));
     });
   }
 
-  /** The level in the HUD (portrait: the core's flag chip; landscape: the chip and table beside the field). */
+  /** The level in the HUD (portrait: the core's flag chip; landscape: the chip and the BOUNTY board beside the field). */
   private showLevel(): void {
     if (!this.levelChip) { this.hud.setLevel(this.level); return; }
     this.levelChip.setText(this.level);
     const mult = 1 + Math.floor((this.level - 1) / 3);
-    ['?', ROW_PTS[0] * mult, ROW_PTS[1] * mult, ROW_PTS[3] * mult].forEach((v, i) => this.tableTexts[i]?.setText(String(v)));
+    [ROW_PTS[0] * mult, ROW_PTS[1] * mult, ROW_PTS[3] * mult, `${BOUNTY_MIN}-${BOUNTY_MAX}`].forEach((v, i) => this.tableTexts[i]?.setText(String(v)));
   }
 
   /** Pans by where it happens on the screen (landscape: through the field's frame). */
@@ -165,7 +170,7 @@ export class PlayScene extends ArcadeScene {
         if (dx * dx + dy * dy <= radius * radius + 1 && (dx === 0 && dy === 0 || rng.chance(0.7))) b.cells[ny * BW + nx] = 0;
       }
       drawBunker(b);
-      burst(this, x, y, [0x5dff7a, 0x2a8a3a], 6, 120);
+      burst(this, x, y, [SHIELD_CYAN, SHIELD_DEEP], 6, 120);
       this.sfxAt('chip', x, { volume: 0.3 });
       return true;
     }
@@ -183,7 +188,7 @@ export class PlayScene extends ArcadeScene {
     return null;
   }
 
-  // ---------- mystery UFO warble (a quiet loop only while it crosses) ----------
+  // ---------- bounty ship warble (a quiet loop only while it crosses) ----------
   private ufoLoop: Phaser.Sound.BaseSound | null = null;
 
   private startUfoLoop(): void {
@@ -334,6 +339,18 @@ export class PlayScene extends ArcadeScene {
     this.sfxAt('bomb', s.img.x, { volume: 0.18 });
   }
 
+  /**
+   * The bounty ship's worth when hit: 300 as it enters, falling in steps of 50 to 100 as it crosses
+   * (the share of its path still ahead of it, rounded to quarters).
+   */
+  private bountyValue(): number {
+    const u = this.ufo;
+    if (!u) return BOUNTY_MIN;
+    const path = FW + 140;
+    const ahead = u.vx > 0 ? (FW + 70 - u.img.x) / path : (u.img.x + 70) / path;
+    return BOUNTY_MIN + 50 * Math.round(4 * Phaser.Math.Clamp(ahead, 0, 1));
+  }
+
   // ---------- loop ----------
   updateGame(_time: number, delta: number): void {
     const dt = delta / 1000;
@@ -389,7 +406,7 @@ export class PlayScene extends ArcadeScene {
         }
       }
       if (!hit && this.ufo && Math.abs(this.ufo.img.x - s.img.x) < 46 && Math.abs(this.ufo.img.y - s.img.y) < 30) {
-        const pts = rng.pick([50, 100, 150, 300]);
+        const pts = this.bountyValue();
         this.addScore(pts, this.ufo.img.x, this.ufo.img.y);
         popup(this, this.ufo.img.x, this.ufo.img.y + 50, t('mystery'), '#ff4fa3', 20);
         burst(this, this.ufo.img.x, this.ufo.img.y, [0xff4fa3, 0xffd23f, 0xffffff], 40, 380);
@@ -409,7 +426,7 @@ export class PlayScene extends ArcadeScene {
       b.img.y += b.vy * dt;
       b.img.angle += 360 * dt;
       let hit = b.img.y > GROUND_Y;
-      if (hit) burst(this, b.img.x, GROUND_Y, [0x5dff7a, 0xec3013], 6, 100);
+      if (hit) burst(this, b.img.x, GROUND_Y, [SHIELD_CYAN, 0xec3013], 6, 100);
       if (!hit && this.sweepBunker(b.img.x, y0, b.img.y, 2) !== null) hit = true;
       if (!hit && !this.dead && Math.abs(b.img.x - this.player.x) < 30 && Math.abs(b.img.y - this.player.y) < 22) {
         if (this.invuln <= 0) {
@@ -421,7 +438,7 @@ export class PlayScene extends ArcadeScene {
       if (hit && this.bombs[i] === b) { b.img.destroy(); this.bombs.splice(i, 1); }
     }
 
-    // mystery UFO
+    // the bounty ship
     if (this.ufo) {
       this.ufo.img.x += this.ufo.vx * dt;
       this.ufo.img.y = 135 + Math.sin(this.elapsed * 5) * 6;

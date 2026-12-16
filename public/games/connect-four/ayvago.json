@@ -2,7 +2,7 @@
   "$schema": "https://ayvago.com/schemas/manifest.v1.json",
   "id": "connectfour",
   "title": {
-    "en": "Connect Four",
+    "en": "Four in a Row",
     "tr": "Dört Bağla"
   },
   "description": {
@@ -75,5 +75,5 @@
       "tr": "/games/connect-four/ayvago/logo-tr.png"
     }
   },
-  "version": "1.2.0"
+  "version": "1.2.1"
 }

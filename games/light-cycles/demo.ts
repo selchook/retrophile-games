@@ -5,7 +5,7 @@ import { menuFieldCamera } from './frame';
 import { FIELD_REGION, paintSides } from './sides';
 import { CELL, X0, Y0, ME, RIVAL_COLORS, type RiderView, makeTextures, drawFloor, drawWalls, paintSegment, makeRider, placeRider } from './view';
 
-// The menu's live backdrop: an arcade cabinet's attract mode. Two light cycles duel on the real
+// The menu's live backdrop: an arcade cabinet's attract mode. Two light bikes duel on the real
 // arena (arena.ts: the Play scene's grid, spawns, obstacles and the rivals' own brains; view.ts:
 // its floor, trails and heads, where the Play scene puts them). Both ride on the Play scene's
 // rival brains (Hunter and Cutter). A round opens well under way (both trails already long), and

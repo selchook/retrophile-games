@@ -1,9 +1,9 @@
-// Light Cycles' menu theme (src/core/menu-theme.ts): a neon grid cabinet in the game's own retro
+// Light Trails' menu theme (src/core/menu-theme.ts): a neon grid cabinet in the game's own retro
 // look (Press Start 2P, with the house's full-height Turkish İ, Ö and Ü in front of it) and
 // colours: the player's cyan, the rivals' orange, the arena's violet rim and grid and the
 // obstacles' pink on near-black. The buttons are dark glass plates on the grid with stepped pixel
 // corners and a hard neon tube round them (PLAY cyan, the rest violet), and the big ones carry a
-// pixel light cycle trailing its wall; two light trails run round the screen, turning at right
+// pixel light bike trailing its wall; two light trails run round the screen, turning at right
 // angles in the corners, the how-to glows on a black grid screen in a violet tube, and two cycles
 // cut across each other on the grid behind the logo. Hard edges, no blur: every piece is painted
 // once on a canvas under the Ayvago intro; nothing here runs in play.
@@ -17,7 +17,7 @@ const rgba = (c: number, a = 1): string => `rgba(${(c >> 16) & 255},${(c >> 8) &
 
 // ------------------------------------------------------------------ pixel art
 
-/** The light cycle seen from above, nose to the right (12 x 7 cells): k body, w canopy. */
+/** The light bike seen from above, nose to the right (12 x 7 cells): k body, w canopy. */
 const CYCLE = ['..kkkkkkk...', '.kkwwwkkkkk.', 'kkkwwwkkkkkk', 'kkkkkkkkkkkk', 'kkkwwwkkkkkk', '.kkwwwkkkkk.', '..kkkkkkk...'];
 
 /** Draws the cycle with `p` px cells, nose right, its top-left at (x, y). */
@@ -65,7 +65,7 @@ function trail(c: CanvasRenderingContext2D, x1: number, y1: number, x2: number, 
  * outline, a hard neon tube in the piece's colour round it (a wide faint band, the tube, a white
  * core line on top) and a lit top band; a press sinks it and brightens the tube. Hover wears a gold
  * tube, the chosen switch segment a cyan one, a disabled plate is slate. Wide buttons carry a pixel
- * light cycle at the left end trailing its wall along the bottom. The track is a slot of grid.
+ * light bike at the left end trailing its wall along the bottom. The track is a slot of grid.
  */
 const gridPainter: SkinPainter = (c, kind, w, h, o) => {
   const P = o.palette;
@@ -95,7 +95,7 @@ const gridPainter: SkinPainter = (c, kind, w, h, o) => {
   c.fillStyle = rgba(col, 0.25); c.fillRect(0, dy, w, Math.round(h * 0.38));
   c.fillStyle = 'rgba(255,255,255,0.12)'; c.fillRect(0, dy, w, 3);
   if (kind === 'button' && w >= 260 && h >= 70 && !off) {
-    // a light cycle at the left end, its wall running back along the bottom
+    // a light bike at the left end, its wall running back along the bottom
     const p = Math.max(3, Math.round(h / 26));
     const cy = dy + h - 7 * p - Math.round(h * 0.14), cx = Math.round(h * 0.18);
     trail(c, -4, cy + 3.5 * p, cx + p, cy + 3.5 * p, col, Math.max(2, p * 0.6));
@@ -124,7 +124,7 @@ const gridCard: NotesPainter = (c, w, h) => {
   trail(c, w - 20, 26, w - 60, 26, ORANGE, 2); trail(c, w - 60, 26, w - 60, 40, ORANGE, 2);
 };
 
-/** The emblem: two light cycles cutting across each other on the grid, a spark where they near. */
+/** The emblem: two light bikes cutting across each other on the grid, a spark where they near. */
 export function cyclesEmblem(c: CanvasRenderingContext2D, size: number): void {
   const u = size / 200;
   const halo = c.createRadialGradient(size / 2, size * 0.45, 6 * u, size / 2, size * 0.45, 100 * u);

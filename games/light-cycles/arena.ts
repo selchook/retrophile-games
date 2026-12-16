@@ -1,4 +1,4 @@
-// Light-cycle arena: a grid of cells, two cycles that move one cell per tick and leave a trail.
+// Light-trail arena: a grid of cells, two cycles that move one cell per tick and leave a trail.
 export const COLS = 34;
 export const ROWS = 50;
 export const DX = [0, 1, 0, -1];

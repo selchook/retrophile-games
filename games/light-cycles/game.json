@@ -1,12 +1,12 @@
 {
   "id": "light-cycles",
   "title": {
-    "tr": "Işık Motorları",
-    "en": "Light Cycles"
+    "tr": "Işık İzleri",
+    "en": "Light Trails"
   },
   "description": {
-    "tr": "Neon ızgarada ışık motorunla yarış, arkanda kalan duvarla rakibi sıkıştır! Beş turun üçünü alan kazanır, her turda hız artar. Her rakip bir öncekinden daha kurnaz. Çevrimiçi bir arkadaşınla da oyna.",
-    "en": "Race your light cycle across a neon grid and box your rival in with the wall you leave behind! First to three rounds wins, and every round is faster. Each rival is craftier than the last. Play a friend online too."
+    "tr": "Neon ızgarada motorunla yarış, arkanda kalan duvarla rakibi sıkıştır! Beş turun üçünü alan kazanır, her turda hız artar. Her rakip bir öncekinden daha kurnaz. Çevrimiçi bir arkadaşınla da oyna.",
+    "en": "Race your light bike across a neon grid and box your rival in with the wall you leave behind! First to three rounds wins, and every round is faster. Each rival is craftier than the last. Play a friend online too."
   },
   "howTo": {
     "tr": "Ekranda bir yere bas ve sürükle: çıkan kumanda kolu yön verir. Klavyede oklar ya da WASD, Z / X ile sola / sağa dön. Duvara veya ize çarpan turu kaybeder.",
@@ -23,7 +23,7 @@
     "keyboard"
   ],
   "multiplayer": true,
-  "version": "1.3.0",
+  "version": "1.3.1",
   "credits": [
     "Art: Kenney (CC0) — kenney.nl",
     "Sound effects: Juhani Junkala (CC0) — opengameart.org"

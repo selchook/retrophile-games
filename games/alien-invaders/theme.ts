@@ -1,51 +1,22 @@
 // Alien Invaders' menu theme (src/core/menu-theme.ts): an arcade cabinet in its attract mode, in
 // the game's own retro look (Press Start 2P, with the house's full-height Turkish İ, Ö and Ü in
-// front of it) and colours: the bunkers' phosphor green, the fleet's orange, blue and green rows,
-// the mystery UFO's pink and the gold of the level banners on a deep-space violet. The buttons are
+// front of it) and colours: CRT phosphor green, the fleet's orange, blue and green rows, the
+// bounty ship's pink and the gold of the level banners on a deep-space violet. The buttons are
 // chunky cabinet keys with stepped pixel corners, hard bevels and CRT scan lines (PLAY a green
 // phosphor key, the rest violet), hover and the chosen switch segment wear a gold or green rim; a
-// marquee of marching pixel invaders runs round the screen with the mystery UFO in each corner, the
-// how-to glows on a CRT screen in its bezel, and a pixel invader over a bunker, hit by the laser
-// base's shot, stands behind the logo. Hard edges, no blur: every piece is painted once on a
+// marquee of the game's own pixel aliens (art.ts: the one-eyed watcher and the crystal moth) runs
+// round the screen with the ringed bounty ship in each corner, the how-to glows on a CRT screen in
+// its bezel, and a watcher over a hexagonal energy shield, hit by the laser base's shot, stands
+// behind the logo. Hard edges, no blur: every piece is painted once on a
 // canvas under the Ayvago intro; nothing here runs in play.
 import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
+import { BOUNTY, MOTH, WATCHER, paintShield, sprite } from './art';
 
 export const GREEN = 0x27a844, PHOSPHOR = 0x5dff7a, VIOLET = 0x3a2c7c, SPACE = 0x0c0a1e, GOLD = 0xffd23f;
 export const ORANGE = 0xec7a2c, BLUE = 0x3e9ec4, ROWGREEN = 0x6fa35a, PINK = 0xff4fa3;
 export const INK = '#06040f';
 
 export const rgba = (c: number, a = 1): string => `rgba(${(c >> 16) & 255},${(c >> 8) & 255},${c & 255},${a})`;
-
-// ------------------------------------------------------------------ pixel art
-
-export const CRAB = [
-  ['..k.....k..', '...k...k...', '..kkkkkkk..', '.kk.kkk.kk.', 'kkkkkkkkkkk', 'k.kkkkkkk.k', 'k.k.....k.k', '...kk.kk...'],
-  ['..k.....k..', 'k..k...k..k', 'k.kkkkkkk.k', 'kkk.kkk.kkk', 'kkkkkkkkkkk', '.kkkkkkkkk.', '..k.....k..', '.k.......k.'],
-];
-const SQUID = [
-  ['...kk...', '..kkkk..', '.kkkkkk.', 'kk.kk.kk', 'kkkkkkkk', '..k..k..', '.k.kk.k.', 'k.k..k.k'],
-  ['...kk...', '..kkkk..', '.kkkkkk.', 'kk.kk.kk', 'kkkkkkkk', '.k.kk.k.', 'k......k', '.k....k.'],
-];
-export const UFO = ['.....kkkkkk.....', '...kkkkkkkkkk...', '..kkkkkkkkkkkk..', '.kk.kk.kk.kk.kk.', 'kkkkkkkkkkkkkkkk', '..kkk..kk..kkk..', '...k........k...'];
-
-/** Draws a pixel sprite (rows of 'k' and '.') with `p` px cells, its top-left at (x, y). */
-export function sprite(c: CanvasRenderingContext2D, rows: string[], x: number, y: number, p: number, color: string): void {
-  c.fillStyle = color;
-  rows.forEach((r, j) => [...r].forEach((ch, i) => { if (ch === 'k') c.fillRect(x + i * p, y + j * p, p, p); }));
-}
-
-/** The game's bunker (the same 15 x 10 cells, an arch underneath) with `p` px cells. */
-export function bunker(c: CanvasRenderingContext2D, x: number, y: number, p: number, bite = false): void {
-  const W = 15, H = 10;
-  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
-    const corner = (j === 0 && (i < 3 || i > W - 4)) || (j === 1 && (i < 2 || i > W - 3)) || (j === 2 && (i < 1 || i > W - 2));
-    const arch = j >= 6 && i >= 4 && i <= W - 5 && !(j === 6 && (i === 4 || i === W - 5));
-    const bitten = bite && ((j <= 1 && i >= 9 && i <= 11) || (j === 2 && i === 10));
-    if (corner || arch || bitten) continue;
-    c.fillStyle = j < 2 ? '#8dff9f' : '#5dff7a';
-    c.fillRect(x + i * p, y + j * p, p, p);
-  }
-}
 
 /** A rectangle with stepped pixel corners of `k` px. */
 export function chamfer(x: number, y: number, w: number, h: number, k: number): Path2D {
@@ -69,7 +40,7 @@ export function scanlines(c: CanvasRenderingContext2D, x: number, y: number, w: 
  * The cabinet key: a face in the piece's colour inside stepped pixel corners and an ink outline,
  * with a hard bevel (light top and left bands, dark bottom and right) and scan lines; a press
  * inverts the bevel and sinks the face. Hover wears a gold rim, the chosen switch segment a green
- * phosphor one, a disabled key is slate. Wide keys carry a ghost invader at the left end. The
+ * phosphor one, a disabled key is slate. Wide keys carry a ghost watcher at the left end. The
  * track is a dark slot of screen with a green line; the board a CRT panel.
  */
 const cabinetPainter: SkinPainter = (c, kind, w, h, o) => {
@@ -104,7 +75,7 @@ const cabinetPainter: SkinPainter = (c, kind, w, h, o) => {
     c.fillStyle = rgba(shadeColor(col, 0.2)); c.fillRect(b + 4, dy + b + 3, w - 2 * b - 8, 3);
     if (kind === 'button' && w >= 260 && h >= 70) {
       const p = Math.round(h / 30);
-      sprite(c, CRAB[0], b + 14, dy + (h - 8 * p) / 2, p, rgba(shadeColor(col, -0.35), 0.8));
+      sprite(c, WATCHER[0], b + 14, dy + (h - 10 * p) / 2, p, rgba(shadeColor(col, -0.35), 0.8));
     }
   }
   scanlines(c, 0, dy, w, h, 4, 0.1);
@@ -129,38 +100,40 @@ export const crtCard: NotesPainter = (c, w, h) => {
   scanlines(c, 12, 12, w - 24, h - 24, 3, 0.35);
   c.restore();
   c.lineWidth = 2; c.strokeStyle = rgba(PHOSPHOR, 0.7); c.stroke(chamfer(15, 15, w - 30, h - 30, 10));
-  // a little invader in the top corners, as on a marquee (the text keeps the rest of the screen)
-  sprite(c, CRAB[0], 24, 22, 2, rgba(ORANGE, 0.9));
-  sprite(c, CRAB[1], w - 24 - 22, 22, 2, rgba(BLUE, 0.9));
+  // a little alien in the top corners, as on a marquee (the text keeps the rest of the screen)
+  sprite(c, WATCHER[0], 24, 22, 2, rgba(ORANGE, 0.9), rgba(0xfff1dc, 0.9));
+  sprite(c, MOTH[1], w - 24 - 22, 24, 2, rgba(BLUE, 0.9), rgba(0xd8f6ff, 0.9));
 };
 
-/** The emblem: a pixel invader over the game's bunker, hit by the laser base's shot. */
+/** The emblem: the one-eyed watcher over the game's hexagonal shield, hit by the laser base's shot. */
 export function invaderEmblem(c: CanvasRenderingContext2D, size: number): void {
   const u = size / 200;
   const halo = c.createRadialGradient(size / 2, size * 0.36, 6 * u, size / 2, size * 0.4, 100 * u);
   halo.addColorStop(0, 'rgba(93,255,122,0.4)'); halo.addColorStop(1, 'rgba(93,255,122,0)');
   c.fillStyle = halo; c.fillRect(0, 0, size, size);
-  const p = Math.round(10 * u), iw = 11 * p, ix = Math.round((size - iw) / 2), iy = Math.round(18 * u);
-  // the invader, outlined in ink
-  for (const [ox, oy] of [[-3, 0], [3, 0], [0, -3], [0, 3]]) sprite(c, CRAB[0], ix + ox * u, iy + oy * u, p, INK);
-  sprite(c, CRAB[0], ix, iy, p, rgba(ORANGE));
+  const rows = WATCHER[0];
+  const p = Math.round(9 * u), iw = rows[0].length * p, ix = Math.round((size - iw) / 2), iy = Math.round(12 * u);
+  // the watcher, outlined in ink, its eye white with a dark pupil
+  for (const [ox, oy] of [[-3, 0], [3, 0], [0, -3], [0, 3]]) sprite(c, rows, ix + ox * u, iy + oy * u, p, INK);
+  sprite(c, rows, ix, iy, p, rgba(ORANGE), '#fff6e8');
   c.fillStyle = 'rgba(255,255,255,0.35)';
-  for (let i = 0; i < 11; i++) if (CRAB[0][0][i] === 'k' || CRAB[0][2][i] === 'k') c.fillRect(ix + i * p, iy + (CRAB[0][0][i] === 'k' ? 0 : 2) * p, p, Math.round(p * 0.35));
+  for (let i = 0; i < rows[0].length; i++) if (rows[0][i] === 'k') c.fillRect(ix + i * p, iy, p, Math.round(p * 0.35));
   // the shot rising into it, and the spark where it hits
-  const sx = Math.round(size / 2 - 2 * u), top = iy + 8 * p + 4 * u;
-  c.fillStyle = INK; c.fillRect(sx - 3 * u, top, 10 * u, 62 * u);
-  c.fillStyle = '#7fd8ff'; c.fillRect(sx, top + 2 * u, 4 * u, 58 * u);
+  const sx = Math.round(size / 2 - 2 * u), top = iy + rows.length * p + 4 * u;
+  c.fillStyle = INK; c.fillRect(sx - 3 * u, top, 10 * u, 56 * u);
+  c.fillStyle = '#7fd8ff'; c.fillRect(sx, top + 2 * u, 4 * u, 52 * u);
   c.fillStyle = '#ffffff'; c.fillRect(sx + u, top + 2 * u, 2 * u, 16 * u);
   c.fillStyle = '#ffd23f';
   for (const [dx, dy] of [[-14, -4], [14, -4], [-8, -12], [8, -12], [0, -16]]) c.fillRect(sx + dx * u, top + dy * u, 4 * u, 4 * u);
-  // a bomb falling to the side and the bunker below
-  c.fillStyle = rgba(0xec3013); for (const [dx, dy] of [[0, 0], [4, 4], [0, 8], [4, 12]]) c.fillRect(size * 0.2 + dx * u, iy + 9 * p + dy * u, 4 * u, 4 * u);
+  // a bomb falling to the side and the shield below
+  c.fillStyle = rgba(0xec3013); for (const [dx, dy] of [[0, 0], [4, 4], [0, 8], [4, 12]]) c.fillRect(size * 0.2 + dx * u, iy + 11 * p + dy * u, 4 * u, 4 * u);
   const bp = Math.round(6 * u), bx = Math.round((size - 15 * bp) / 2), by = Math.round(size - 10 * bp - 8 * u);
-  c.fillStyle = INK; c.fillRect(bx - 3 * u, by - 3 * u, 15 * bp + 6 * u, 10 * bp + 6 * u);
-  bunker(c, bx, by, bp, true);
+  // the shield's outline in ink: its hexagon nudged a few pixels each way under it
+  for (const [ox, oy] of [[-3, 0], [3, 0], [0, -3], [0, 3]]) paintShield(c, bx + ox * u, by + oy * u, bp, true, INK);
+  paintShield(c, bx, by, bp, true);
 }
 
-/** Round the screen: a marquee of marching pixel invaders in the fleet's row colours. */
+/** Round the screen: a marquee of the game's own marching pixel aliens in the fleet's row colours. */
 export const MARQUEE: BorderStyle = {
   thick: 24,
   inset: 6,
@@ -170,9 +143,9 @@ export const MARQUEE: BorderStyle = {
     c.fillStyle = rgba(PHOSPHOR, 0.75); c.fillRect(0, thick - 3, len, 2);
     const cols = [ORANGE, BLUE, ROWGREEN];
     for (let x = 14, k = 0; x < len - 30; x += 46, k++) {
-      const squid = k % 4 === 3;
-      const rows = squid ? SQUID[k % 2] : CRAB[k % 2];
-      sprite(c, rows, x + (squid ? 3 : 0), 3, 2, rgba(squid ? PINK : cols[k % 3]));
+      const moth = k % 3 === 2;
+      const rows = moth ? MOTH[k % 2] : WATCHER[k % 2];
+      sprite(c, rows, x + (moth ? 2 : 0), moth ? 4 : 2, 2, rgba(moth ? PINK : cols[k % 3]), moth ? '#ffd6ea' : '#ffffff');
     }
   },
   corner: {
@@ -183,7 +156,7 @@ export const MARQUEE: BorderStyle = {
       c.fillStyle = rgba(VIOLET); c.fill(chamfer(3, 3, size - 6, size - 6, 8));
       c.fillStyle = rgba(0x1c1640); c.fill(chamfer(7, 7, size - 14, size - 14, 6));
       c.lineWidth = 2; c.strokeStyle = rgba(GOLD); c.stroke(chamfer(7, 7, size - 14, size - 14, 6));
-      sprite(c, UFO, (size - 32) / 2, (size - 14) / 2, 2, rgba(PINK));
+      sprite(c, BOUNTY, (size - 34) / 2, (size - 16) / 2, 2, rgba(PINK), '#fff0f8');
     },
   },
 };

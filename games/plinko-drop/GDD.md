@@ -1,6 +1,6 @@
 ---
 slug: plinko-drop
-title: { en: Plinko Drop, tr: Plinko }
+title: { en: Peg Drop, tr: Top Düşür }
 engine: phaser
 orientation: adaptive
 structure: endless
@@ -14,7 +14,7 @@ score: Pocket values (5–100) × golden ball × gate × combo, peg / bumper / s
 issues: 0
 ---
 
-# Plinko Drop — game design document
+# Peg Drop — game design document
 
 ## Pitch
 

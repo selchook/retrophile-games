@@ -1,4 +1,4 @@
-// Plinko Drop's menu theme (src/core/menu-theme.ts): Shrikhand, a prize-show peg board under the
+// Peg Drop's menu theme (src/core/menu-theme.ts): Shrikhand, a prize-show peg board under the
 // studio lights, in the game's own neon (the board's violet, the jackpot's pink, the gold balls
 // and the pockets' colours). The buttons are glossy marquee panels with a row of chaser bulbs
 // along their foot (PLAY the jackpot pink, the rest violet), the switches sit in a dark glass

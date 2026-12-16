@@ -1,6 +1,6 @@
 ---
 slug: lunar-lander
-title: { en: Lunar Lander, tr: Ay İnişi }
+title: { en: Moon Landing, tr: Ay İnişi }
 engine: phaser
 orientation: adaptive
 structure: endless
@@ -14,11 +14,11 @@ score: 50 × pad multiplier per landing, doubled for a PERFECT, plus 25 × level
 issues: 0
 ---
 
-# Lunar Lander — game design document
+# Moon Landing — game design document
 
 ## Pitch
 
-The arcade classic: rotate a small lunar module, feather its engine against gravity and wind, and set
+A thrust-and-gravity landing game: rotate a small lunar module, feather its engine against gravity and wind, and set
 it down gently on the narrow pads of a jagged moon surface with one shared tank of fuel.
 
 ## Goal
@@ -144,7 +144,7 @@ speed chips over the right, the key caps on the left wall at the bottom, and on 
 button on the right wall, clear of the field. Banners are drawn at full size over the same spot of
 the field as in portrait.
 
-**Menu** (`theme.ts`, `demo.ts`, `pilot.ts`): a 1979 lunar-module arcade cabinet in Press Start 2P.
+**Menu** (`theme.ts`, `demo.ts`, `pilot.ts`): a retro lunar-module arcade cabinet in Press Start 2P.
 Hard-edged pixel hull plates with stepped corners (PLAY in crinkled gold foil, the rest riveted
 slate; a green landing-light rim on hover, amber on the chosen segment), runway lights round the
 screen with a pixel Earth in each corner, the how-to on a telemetry screen (black glass, a faint

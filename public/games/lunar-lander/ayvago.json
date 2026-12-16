@@ -2,7 +2,7 @@
   "$schema": "https://ayvago.com/schemas/manifest.v1.json",
   "id": "lunarlander",
   "title": {
-    "en": "Lunar Lander",
+    "en": "Moon Landing",
     "tr": "Ay İnişi"
   },
   "description": {
@@ -74,5 +74,5 @@
       "tr": "/games/lunar-lander/ayvago/logo-tr.png"
     }
   },
-  "version": "1.2.0"
+  "version": "1.2.1"
 }

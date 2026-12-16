@@ -2,12 +2,12 @@
   "$schema": "https://ayvago.com/schemas/manifest.v1.json",
   "id": "neonpong",
   "title": {
-    "en": "Neon Pong",
-    "tr": "Neon Pong"
+    "en": "Neon Paddle",
+    "tr": "Neon Raket"
   },
   "description": {
-    "en": "Vertical Pong in neon! Be first to 7 against a smarter opponent every round.",
-    "tr": "Neon ışıklı dikey Pong! Her turda daha akıllı bir rakibe karşı 7 sayıya ilk ulaşan sen ol."
+    "en": "A vertical paddle duel in neon! Be first to 7 against a smarter opponent every round.",
+    "tr": "Neon ışıklı dikey raket düellosu! Her turda daha akıllı bir rakibe karşı 7 sayıya ilk ulaşan sen ol."
   },
   "category": "arcade",
   "categories": [
@@ -75,5 +75,5 @@
       "tr": "/games/neon-pong/ayvago/logo-tr.png"
     }
   },
-  "version": "1.3.0"
+  "version": "1.3.1"
 }

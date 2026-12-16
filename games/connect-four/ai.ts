@@ -1,4 +1,4 @@
-// Connect Four AI: negamax + alpha-beta with iterative deepening and a hard time budget.
+// Four in a Row AI: negamax + alpha-beta with iterative deepening and a hard time budget.
 export const COLS = 7;
 export const ROWS = 6;
 const ORDER = [3, 2, 4, 1, 5, 0, 6];

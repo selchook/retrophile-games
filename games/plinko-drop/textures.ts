@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import type { BallKind } from './sim';
 
-// Painted canvas textures for Plinko Drop: background, pegs, balls, bumpers, bars, stars.
+// Painted canvas textures for Peg Drop: background, pegs, balls, bumpers, bars, stars.
 // Made once per game (textures are global), used by the play scene and the menu decor.
 
 type Ctx = CanvasRenderingContext2D;

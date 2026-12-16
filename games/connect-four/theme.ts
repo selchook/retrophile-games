@@ -1,4 +1,4 @@
-// Connect Four's menu theme (src/core/menu-theme.ts): Baloo 2, the classic toy in a blue toy-box
+// Four in a Row's menu theme (src/core/menu-theme.ts): Baloo 2, the classic toy in a blue toy-box
 // room. Buttons are moulded plastic in the game's colours (PLAY the red chip's red, the rest the
 // frame's blue) standing on a darker plastic lip, with a yellow rim for hover and the chosen
 // switch segment; the switch sits in a slot of the blue frame, a blue rail with holes runs round

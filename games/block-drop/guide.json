@@ -1,20 +1,20 @@
 {
   "about": {
-    "en": "Block Drop is a falling-block puzzle in a classic well ten columns wide and twenty rows deep. Seven kinds of pieces come down one at a time; you slide and rotate each one into place, and every row filled from wall to wall disappears. The game ends when the stack leaves no room for the next piece.\n\nIt plays by the modern rules that reward planning. Pieces come from a shuffled bag of all seven, so the one you need is never far away. A ghost outline shows where the piece will land, the NEXT panel shows three pieces ahead, and HOLD keeps one aside for later. Pieces kick off the walls when rotated, and a piece resting on the stack still gives you half a second to slide it.\n\nEvery 10 lines the level rises and the well changes colour. At level 1 a piece falls one row per second; by level 11 it crosses the whole well in under a second, and past level 12 it keeps getting a little faster while the time a resting piece waits before locking shrinks toward a third of a second.",
-    "tr": "Blok Düşür, on sütun genişliğinde ve yirmi satır derinliğinde klasik bir kuyuda oynanan düşen blok bulmacası. Yedi çeşit parça tek tek iner; her birini kaydırıp döndürerek yerine oturtursun, duvardan duvara dolan her satır silinir. Yığın sıradaki parçaya yer bırakmadığında oyun biter.\n\nOyun, plan yapanı ödüllendiren modern kurallarla oynanır. Parçalar yedisini de içeren karışık bir torbadan gelir, aradığın parça hiçbir zaman uzakta kalmaz. Silik bir gölge parçanın ineceği yeri, SIRADAKİ paneli sonraki üç parçayı gösterir; SAKLA ile bir parçayı sonraya ayırırsın. Parçalar duvara dayalıyken de itilerek döner ve yığına değen parçayı kilitlenmeden önce yarım saniye daha kaydırabilirsin.\n\nHer 10 satırda seviye atlarsın, kuyunun rengi değişir. 1. seviyede parça saniyede bir satır iner; 11. seviyede kuyuyu baştan sona bir saniyeden kısa sürede geçer. 12. seviyeden sonra da biraz daha hızlanmaya devam eder, yığına değen parçanın kilitlenmeden önce beklediği süre de saniyenin üçte birine doğru kısalır."
+    "en": "Block Drop is a falling-block puzzle in a glass case eleven columns wide and twenty-one rows deep. Seven kinds of pieces, made of glowing candy gems, come down one at a time; you slide and rotate each one into place, and every row filled from wall to wall pops. The game ends when the stack leaves no room for the next piece.\n\nIt rewards planning. Pieces come from a shuffled bag of all seven, so the one you need is never far away. Sparkles show where the falling piece will land, the NEXT panel shows three pieces ahead, and STASH keeps one aside for later. Pieces kick off the walls when rotated, and a piece resting on the stack still gives you half a second to slide it. Each piece wears its own motif, a ring, a dot, a diamond, a star, a plus, twin dots or a cross, so you can tell them apart in any colour.\n\nEvery 10 lines the level rises and the whole well, stack included, changes into a new candy palette. At level 1 a piece falls one row per second; by level 11 it crosses the whole well in under a second, and past level 12 it keeps getting a little faster while the time a resting piece waits before locking shrinks toward a third of a second.",
+    "tr": "Blok Düşür, on bir sütun genişliğinde ve yirmi bir satır derinliğinde bir cam kasada oynanan düşen blok bulmacası. Parlayan şeker taşlarından yapılmış yedi çeşit parça tek tek iner; her birini kaydırıp döndürerek yerine oturtursun, duvardan duvara dolan her satır patlar. Yığın sıradaki parçaya yer bırakmadığında oyun biter.\n\nOyun plan yapanı ödüllendirir. Parçalar yedisini de içeren karışık bir torbadan gelir, aradığın parça hiçbir zaman uzakta kalmaz. Işıltılar düşen parçanın ineceği yeri, SIRADAKİ paneli sonraki üç parçayı gösterir; SAKLA ile bir parçayı sonraya ayırırsın. Parçalar duvara dayalıyken de itilerek döner ve yığına değen parçayı kilitlenmeden önce yarım saniye daha kaydırabilirsin. Her parçanın kendi deseni var: halka, nokta, elmas, yıldız, artı, ikiz nokta ya da çarpı; böylece hangi renkte olursa olsun parçaları ayırt edersin.\n\nHer 10 satırda seviye atlarsın ve yığın dahil bütün kuyu yeni bir şeker paletine bürünür. 1. seviyede parça saniyede bir satır iner; 11. seviyede kuyuyu baştan sona bir saniyeden kısa sürede geçer. 12. seviyeden sonra da biraz daha hızlanmaya devam eder, yığına değen parçanın kilitlenmeden önce beklediği süre de saniyenin üçte birine doğru kısalır."
   },
   "howToPlay": [
     {
-      "en": "Move and rotate the falling piece until its ghost sits where you want it, then let it fall, soft-drop it or hard-drop it to land at once.",
-      "tr": "Düşen parçayı gölgesi istediğin yere oturana kadar kaydır ve döndür; sonra kendi düşmesini bekle, yavaşça indir ya da tek hamlede bırak."
+      "en": "Move and rotate the falling piece until its landing sparkles sit where you want it, then let it fall, soft-drop it or hard-drop it to land at once.",
+      "tr": "Düşen parçayı iniş ışıltıları istediğin yere gelene kadar kaydır ve döndür; sonra kendi düşmesini bekle, yavaşça indir ya da tek hamlede bırak."
     },
     {
-      "en": "Fill a row to clear it. One piece clearing one to four rows makes a SINGLE, DOUBLE, TRIPLE or QUAD.",
-      "tr": "Dolan satır silinir. Tek parçayla bir ile dört satır silmenin adı TEK, ÇİFT, ÜÇLÜ ya da DÖRTLÜ."
+      "en": "Fill a row to pop it. One piece clearing one to four rows makes a LINE, DOUBLE, TRIPLE or QUAD.",
+      "tr": "Dolan satır patlar. Tek parçayla bir ile dört satır silmenin adı SATIR, ÇİFT, ÜÇLÜ ya da DÖRTLÜ."
     },
     {
-      "en": "Use HOLD to swap the falling piece with the one you stored, once per piece.",
-      "tr": "SAKLA ile düşen parçayı sakladığın parçayla değiştir; her parçada bir kez."
+      "en": "Use STASH to swap the falling piece with the one you put aside, once per piece.",
+      "tr": "SAKLA ile düşen parçayı kenara ayırdığın parçayla değiştir; her parçada bir kez."
     },
     {
       "en": "Every 10 lines speed things up. The game is over when the stack reaches the top.",
@@ -23,34 +23,34 @@
   ],
   "controls": {
     "keyboard": {
-      "en": "← → or A / D move, ↓ or S soft-drops, ↑, W or X rotate clockwise, Z or Q the other way, Space hard-drops, C or Shift holds. Esc or P pauses.",
+      "en": "← → or A / D move, ↓ or S soft-drops, ↑, W or X rotate clockwise, Z or Q the other way, Space hard-drops, C or Shift stashes. Esc or P pauses.",
       "tr": "← → ya da A / D kaydırır, ↓ ya da S yavaşça indirir, ↑, W ya da X saat yönünde, Z ya da Q ters yönde döndürür, Boşluk bırakır, C ya da Shift saklar. Esc ya da P duraklatır."
     },
     "touch": {
-      "en": "Six buttons under the well (on a tablet held sideways, three on each side of it), or gestures on the board: drag sideways to move, drag down to soft-drop, tap to rotate, flick down to hard-drop, flick up to hold.",
+      "en": "Six buttons under the well (on a tablet held sideways, three on each side of it), or gestures on the board: drag sideways to move, drag down to soft-drop, tap to rotate, flick down to hard-drop, flick up to stash.",
       "tr": "Kuyunun altındaki altı düğmeyi (yan tutulan tablette kuyunun iki yanında üçer düğme) ya da tahtadaki hareketleri kullan: yana sürükle kaydır, aşağı sürükle indir, dokun döndür, aşağı hızlıca kaydır bırak, yukarı kaydır sakla."
     },
     "mouse": {
-      "en": "Drag on the board as with a finger: sideways moves, down soft-drops, a click rotates, a flick down hard-drops, a flick up holds. Clicking the HOLD box also holds.",
+      "en": "Drag on the board as with a finger: sideways moves, down soft-drops, a click rotates, a flick down hard-drops, a flick up stashes. Clicking the STASH box also stashes.",
       "tr": "Tahtada parmakla oynar gibi sürükle: yana sürükle kaydır, aşağı sürükle indir, tıkla döndür, aşağı hızlıca çek bırak, yukarı çek sakla. SAKLA kutusuna tıklamak da saklar."
     },
     "gamepad": {
-      "en": "D-pad or left stick moves (↑ rotates, ↓ soft-drops). A hard-drops, B rotates clockwise, LB or RT the other way, clicking the left stick holds, Start pauses.",
+      "en": "D-pad or left stick moves (↑ rotates, ↓ soft-drops). A hard-drops, B rotates clockwise, LB or RT the other way, clicking the left stick stashes, Start pauses.",
       "tr": "Yön tuşları ya da sol çubuk kaydırır (↑ döndürür, ↓ indirir). A bırakır, B saat yönünde, LB ya da RT ters yönde döndürür; sol çubuğa basmak saklar, Start duraklatır."
     }
   },
   "tips": [
     {
-      "en": "Keep the stack flat with one column open against a wall, then drop an I piece in for a QUAD: 800 points at level 1, against 100 for a single row.",
-      "tr": "Yığını düz tut, duvar dibinde tek sütunu boş bırak ve oraya bir I parçası indirip DÖRTLÜ yap: 1. seviyede tek satırın 100 puanına karşı 800 puan."
+      "en": "Keep the stack flat with one column open against a wall, then drop an I piece (the one with rings) in for a QUAD: 900 points at level 1, against 100 for a single row.",
+      "tr": "Yığını düz tut, duvar dibinde tek sütunu boş bırak ve oraya bir I parçası (halkalı olan) indirip DÖRTLÜ yap: 1. seviyede tek satırın 100 puanına karşı 900 puan."
     },
     {
-      "en": "Two QUADs in a row are BACK TO BACK and the second one scores half as much again.",
-      "tr": "Arka arkaya iki DÖRTLÜ, ART ARDA sayılır ve ikincisi yarısı kadar fazla puan getirir."
+      "en": "Two QUADs in a row make a STREAK and the second one scores half as much again.",
+      "tr": "Arka arkaya iki DÖRTLÜ bir SERİ yapar ve ikincisi yarısı kadar fazla puan getirir."
     },
     {
-      "en": "Clearing lines with piece after piece builds a COMBO worth 50 × combo × level extra points.",
-      "tr": "Parça parça üst üste satır silmek, 50 × kombo × seviye ek puan değerinde KOMBO kurar."
+      "en": "Clearing lines with piece after piece builds a COMBO worth 40 × combo × level extra points.",
+      "tr": "Parça parça üst üste satır silmek, 40 × kombo × seviye ek puan değerinde KOMBO kurar."
     },
     {
       "en": "When an alarm sounds and the top of the well glows red, stop building and clear rows until the glow fades.",
@@ -59,16 +59,16 @@
   ],
   "features": [
     {
-      "en": "Seven-piece bag, ghost piece, three-piece preview and HOLD",
-      "tr": "Yedili torba, gölge parça, üç parçalık önizleme ve SAKLA"
+      "en": "Candy-gem pieces with their own motifs, a seven-piece bag, landing sparkles, a three-piece preview and STASH",
+      "tr": "Kendi desenleri olan şeker taşı parçalar, yedili torba, iniş ışıltıları, üç parçalık önizleme ve SAKLA"
     },
     {
       "en": "Wall kicks and a short lock delay for last-moment slides",
       "tr": "Duvardan itilerek dönme ve son anda kaydırmaya izin veren kısa kilit süresi"
     },
     {
-      "en": "A faster level and a new well colour every 10 lines",
-      "tr": "Her 10 satırda daha hızlı bir seviye ve yeni bir kuyu rengi"
+      "en": "A faster level and a new candy palette for the whole well every 10 lines",
+      "tr": "Her 10 satırda daha hızlı bir seviye ve bütün kuyu için yeni bir şeker paleti"
     },
     {
       "en": "Big on-screen buttons and swipe gestures for phones",
@@ -82,8 +82,8 @@
         "tr": "Puan nasıl hesaplanıyor?"
       },
       "a": {
-        "en": "One to four rows score 100, 300, 500 or 800 points times the level. BACK TO BACK adds 50%, combos add 50 × combo × level, and every row a piece falls by soft or hard drop adds 1 or 2 points.",
-        "tr": "Bir ile dört satır, seviyeyle çarpılarak 100, 300, 500 ya da 800 puan getirir. ART ARDA %50 ekler, kombo 50 × kombo × seviye ekler; yavaş indirmede parçanın geçtiği her satır 1, bırakmada 2 puandır."
+        "en": "One to four rows score 100, 280, 520 or 900 points times the level. A STREAK adds 50%, combos add 40 × combo × level, and every row a piece falls by soft or hard drop adds 1 or 2 points.",
+        "tr": "Bir ile dört satır, seviyeyle çarpılarak 100, 280, 520 ya da 900 puan getirir. SERİ %50 ekler, kombo 40 × kombo × seviye ekler; yavaş indirmede parçanın geçtiği her satır 1, bırakmada 2 puandır."
       }
     },
     {

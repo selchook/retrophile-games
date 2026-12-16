@@ -735,16 +735,17 @@ const CARD = {
     }`,
   },
   // Block Drop's cards show a round well under way instead of the first piece over an empty well:
-  // the stage builds a level-4 stack with a four-row well down its middle through the game's own
-  // grid and view, stores a T in HOLD and lines the falling I piece up over the gap, its ghost and
-  // lane of light showing where it will land (its gravity held off, so it stays there).
+  // the stage builds a level-4 stack in the 11-wide well with a deep gap down its fifth column
+  // through the game's own grid and view, puts a T in STASH and lines the falling I piece up over
+  // the gap, its landing sparkles and lane of light showing where it will land (its gravity held
+  // off, so it stays there).
   'block-drop': {
     stage: `async () => {
       const p = window.__ayvago.game.scene.getScene('Play');
       const ix = { I: 0, J: 1, L: 2, O: 3, S: 4, T: 5, Z: 6 };
-      const rows = ['.....L.T..', '.S...L.TT.', 'SS..LL.T..', 'ST.Z.ZOOLL', 'TTTJ.ZZOOL', 'LSSJ.IIIIZ', 'LSSJ.OOTZZ', 'LLJJ.OOTTZ'];
-      for (let y = 0; y < 22; y++) for (let x = 0; x < 10; x++) {
-        const ch = y >= 14 ? rows[y - 14][x] : '.';
+      const rows = ['.....L.T...', '.S...L.TT..', 'SS...L.T.ZZ', 'ST.Z.ZOOLLZ', 'TTTJ.ZZOOLJ', 'LSSJ.IIIIZJ', 'LSSJ.OOTZZJ', 'LLJJ.OOTTZJ'];
+      for (let y = 0; y < 23; y++) for (let x = 0; x < 11; x++) {
+        const ch = y >= 15 ? rows[y - 15][x] : '.';
         p.grid[y][x] = ch === '.' ? -1 : ix[ch];
       }
       p.level = 4; p.lines = 34; p.setScore(12850); p.updateHud(); p.view.applyTheme(3);

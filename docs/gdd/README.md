@@ -12,7 +12,7 @@ game's rules updates its GDD in the same change. Regenerate this index with `nod
 
 - **117 games.** 54 endless, 16 levels, 18 campaign, 19 match, 6 puzzle-set, 3 timed, 1 sandbox.
 - **58 can be won** (the result screen says so at least sometimes); 59 only end in a loss or a score.
-- **11 open questions and issues** across 8 games, listed in each GDD's last section.
+- **12 open questions and issues** across 8 games, listed in each GDD's last section.
 
 ## Games
 
@@ -20,7 +20,7 @@ game's rules updates its GDD in the same change. Regenerate this index with `nod
 |---|---|---|---|---|---|---|
 | [Air Hockey](../../games/air-hockey/GDD.md) | match | vs-ai, online-2p | Score 7 goals before the opponent does. | Either side reaches 7 goals (online also when the opponent leaves). | 3–5 min (first to 7 is 7–13 goals, each a 10–20 s rally plus a 3 s goal sequence) | 0 |
 | [Alien Invaders](../../games/alien-invaders/GDD.md) | endless | solo | none | The player loses the last life to bombs, or any alien marches down to the ship's line (instant loss). | 3–8 min (a 40-alien fleet takes about 1–2 min to clear; most players lose three lives within 3–5 fleets) | 0 |
-| [Apex Cup](../../games/apex-cup/GDD.md) | campaign | solo, online-2p | Solo, finish the Gold Cup's fourth race (top place in the Gold standings is the champion's ending); online, finish ahead of the other player. | Solo, the last entry is lost on a 4th place or the Gold Cup's standings are closed; online, both players are home (or 25 s after the first, or 300 s), or the opponent leaves. | 25–40 min for the whole championship (12 races of 30–60 s plus garage visits); an online race 1–2 min | 2 |
+| [Apex Cup](../../games/apex-cup/GDD.md) | campaign | solo, online-2p | Solo, finish the Gold Cup's fourth race (top place in the Gold standings is the champion's ending); online, finish ahead of the other player. | Solo, the last entry is lost on a 4th place or the Gold Cup's standings are closed; online, both players are home (or 25 s after the first, or 300 s), or the opponent leaves. | 25–40 min for the whole championship (12 races of 30–60 s plus garage visits); an online race 1–2 min | 3 |
 | [Archery](../../games/archery/GDD.md) | endless | solo | none | The player fails a round (the round's points can no longer be reached with the arrows left, or five arrows fall short). | 2–5 min (about 25–30 s a round; an average player clears 4–6 rounds, a good one keeps going past round 10) | 0 |
 | [Asteroid Storm](../../games/asteroid-storm/GDD.md) | endless | solo | none | The ship loses its last life (3 on Normal, 5 on Easy) to a rock, a UFO or a UFO shot. | 3–6 min (a wave takes 30–60 s, most runs end on waves 5–8) | 0 |
 | [Astro Crew](../../games/astro-crew/GDD.md) | campaign | solo | Beat the Magma King in mission 12 (Galaxy saved!); a run may start at any unlocked planet. | The hero falls or a defended dome is destroyed (one rewarded continue per run), or mission 12 is won. | 15–40 min (missions run 3–6 min against 210–300 s pars; a run is usually 3–8 missions with draft and base screens) | 0 |

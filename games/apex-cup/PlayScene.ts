@@ -10,16 +10,17 @@ import { TRACKS, CUPS, RACES_PER_CUP } from './tracks';
 import { Race, Car, Driver, seeded, LAPS, NO_INPUT, type Input, type RaceEvent, type CarSpec } from './sim';
 import {
   TUNING, STOCK, RIVALS, PLAYER_COLOR, CUP_POINTS, COIN_CASH, COIN_SCORE, CHAMPION_SCORE,
-  newRun, playerSpec, rivalSpec, rivalDriverPace, raceIndex, prize, placeScore, trophyScore, nitroCap, upgradePrice, supplyPrice,
-  type Tuning, type RunState, type Upgrade, type Supply,
+  newRun, playerSpec, rivalSpec, rivalDriverPace, raceIndex, prize, coinCash, placeScore, trophyScore, nitroCap, supplyPrice,
+  type Tuning, type RunState, type Supply,
 } from './campaign';
 import { buildVenue, lookOf, type Venue } from './venue';
 import { CarView, blobGeometry } from './carview';
 import { carMaterial } from './kit';
-import { chosenVehicle, setChosenVehicle, vehicleOf, type CarModel, type VehicleId } from './vehicles';
+import { chosenVehicle, vehicleOf, type CarModel, type VehicleId } from './vehicles';
+import { cash, addCash, spend, levels, type Purchase } from './progress';
 import { Particles, SkidMarks } from './fx3d';
 import { RaceHud, paintHudIcons } from './hud';
-import { ResultsPanel, GaragePanel, StandingsPanel, VehiclePanel, type ResultRow, type StandRow } from './panels';
+import { ResultsPanel, GaragePanel, StandingsPanel, type ResultRow, type StandRow } from './panels';
 import { S_BANNER, S_BANNER_SUB, S_HINT_HEAD, S_HINT_BODY, S_NAME, S_NAME_ME, shoutStyle, popStyle, pop, placeShout, raceTitle, driftStyle } from './callouts';
 import { money } from './strings';
 import {
@@ -108,6 +109,10 @@ export class PlayScene extends ArcadeScene {
   // the championship
   tune: Tuning = TUNING.normal;
   run!: RunState;
+  /** The wallet at the start of the race (the HUD adds this race's coins to it). */
+  purse = 0;
+  /** The garage panel while it is open (a test hook). */
+  garage: GaragePanel | null = null;
 
   // ui
   private controls!: Controls;
@@ -178,6 +183,8 @@ export class PlayScene extends ArcadeScene {
     this.portrait = !isLandscape();
     this.tune = isEasy() && !this.online ? TUNING.easy : TUNING.normal;
     this.run = newRun(this.tune);
+    this.purse = 0;
+    this.garage = null;
 
     const cam = CAM[this.portrait ? 'portrait' : 'landscape'];
     this.world = new World3D(this, { fov: cam.fov, background: 0x9fd6ff, fog: { color: 0xcfeaff, near: cam.dist + 22, far: cam.dist + 90 }, far: 260 });
@@ -358,7 +365,7 @@ export class PlayScene extends ArcadeScene {
         this.basePace.set(c, d.pace);
       }
     } else {
-      const pl = this.race.add(new Car(0, playerSpec(this.run.levels)));
+      const pl = this.race.add(new Car(0, playerSpec(levels())));
       pl.nitro = this.run.nitro;
       pl.wear = this.run.wear;
       RIVALS.forEach((r, i) => {
@@ -397,7 +404,8 @@ export class PlayScene extends ArcadeScene {
     this.rhud.setVisible(true);
     this.rhud.setLap(1, LAPS);
     this.rhud.setPlace(this.player.place, this.cars.length);
-    this.rhud.setCash(this.run.bank);
+    this.purse = this.online ? 0 : cash();
+    this.rhud.setCash(this.purse);
     this.rhud.layout();
     this.steering.begin();
     this.steering.pad?.setVisible(true);
@@ -681,7 +689,7 @@ export class PlayScene extends ArcadeScene {
           const s = this.world.toScreen(tmpV.set(e.x, e.y + 1.2, e.z));
           if (e.kind === 'coin') {
             this.sfx('coin', { volume: 0.5 });
-            pop(this, s.x, s.y, '+' + money(COIN_CASH), popStyle('cash'));
+            pop(this, s.x, s.y, '+' + money(coinCash(1, this.tune)), popStyle('cash'));
           } else {
             this.sfx('pick', { volume: 0.6 });
             pop(this, s.x, s.y, t('nitroPick'), popStyle('nitro'));
@@ -748,9 +756,11 @@ export class PlayScene extends ArcadeScene {
     const run = this.run, cup = run.cup, pl = this.player;
     const place = order.indexOf(pl) + 1;
     const passed = place <= 3;
-    const prizeMoney = prize(place, cup);
-    const coinCash = pl.coins * COIN_CASH;
-    run.bank += prizeMoney + coinCash;
+    // the earnings go into the player's wallet for good (Easy: 60% of them)
+    const prizeMoney = prize(place, cup, this.tune);
+    const coinMoney = coinCash(pl.coins, this.tune);
+    addCash(prizeMoney + coinMoney);
+    this.purse = cash();
     if (passed) {
       this.setScore(this.score + placeScore(place, cup) + pl.coins * COIN_SCORE);
       order.forEach((c, i) => (run.points[c.id] += CUP_POINTS[i]));
@@ -766,10 +776,10 @@ export class PlayScene extends ArcadeScene {
     }
     const rows: ResultRow[] = order.map((c, i) => ({
       name: this.names[c.id], color: this.colors[c.id], time: times[i],
-      prize: c === pl ? prizeMoney : prize(i + 1, cup), pts: passed ? CUP_POINTS[i] : 0, player: c === pl,
+      prize: c === pl ? prizeMoney : prize(i + 1, cup, this.tune), pts: passed ? CUP_POINTS[i] : 0, player: c === pl,
     }));
     this.toPanels('results');
-    new ResultsPanel(this, { rows, coins: coinCash, earned: prizeMoney + coinCash, note, button: t('cont') }, () => this.afterResults(passed));
+    new ResultsPanel(this, { rows, coins: coinMoney, earned: prizeMoney + coinMoney, note, button: t('cont') }, () => this.afterResults(passed));
   }
 
   /** Stops the race's look for the panels: the HUD chips, the pad and the hints go. */
@@ -827,58 +837,45 @@ export class PlayScene extends ArcadeScene {
     });
   }
 
-  private openGarage(quick = false): void {
+  /**
+   * The garage between races: the lasting upgrades and vehicles (progress.ts, paid from the
+   * wallet) and this run's supplies; GO RACE starts the next circuit.
+   */
+  openGarage(): void {
     this.phase = 'garage';
     this.phaseT = 0;
     const run = this.run, tu = this.tune;
     const next = TRACKS[raceIndex(run.cup, run.race)];
-    const state = {
-      bank: run.bank, levels: run.levels, nitro: run.nitro, nitroCap: nitroCap(run.levels.turbo),
-      wear: run.wear, nextTrack: t('nextTrack', { name: loc(next.name) }), tune: tu, touch: !!this.steering.pad,
-    };
-    const sync = () => Object.assign(state, { bank: run.bank, nitro: run.nitro, nitroCap: nitroCap(run.levels.turbo), wear: run.wear });
-    const pay = (p: number): boolean => {
-      if (run.bank < p) {
-        this.sfx('nope', { volume: 0.6 });
-        pop(this, this.scale.width / 2, this.portrait ? 160 : 150, t('noMoney'), popStyle('noMoney'));
-        return false;
-      }
-      run.bank -= p;
-      this.sfx('buy', { volume: 0.7 });
-      return true;
-    };
-    new GaragePanel(this, state, (u: Upgrade) => {
-      const lvl = run.levels[u];
-      if (lvl >= 4) { this.sfx('nope', { volume: 0.6 }); return false; }
-      if (!pay(upgradePrice(u, lvl, tu))) return false;
-      run.levels[u] = lvl + 1;
-      if (u === 'tyres') run.wear = 0;
-      sync();
-      this.rhud.setCash(run.bank);
-      return true;
-    }, (s: Supply) => {
-      const full = s === 'tyresNew' ? run.wear < 0.02 : run.nitro >= nitroCap(run.levels.turbo);
-      if (full) { this.sfx('nope', { volume: 0.6 }); return false; }
-      if (!pay(supplyPrice(s, tu))) return false;
-      if (s === 'tyresNew') run.wear = 0;
-      else run.nitro++;
-      sync();
-      this.rhud.setCash(run.bank);
-      return true;
-    }, () => this.startRace(), () => this.openVehicles(), vehicleOf(this.vehicle).model, quick);
-  }
-
-  /** The garage's VEHICLE screen: the player's pick, then back to the garage. */
-  openVehicles(): void {
-    this.phase = 'garage';
-    new VehiclePanel(this, this.vehicle, (id) => this.setVehicle(id), () => this.openGarage(true));
+    const syncCash = () => { this.purse = cash(); this.rhud.setCash(this.purse); };
+    this.garage = new GaragePanel(this, {
+      touch: !!this.steering.pad,
+      run: {
+        tune: tu,
+        nextTrack: t('nextTrack', { name: loc(next.name) }),
+        supplies: () => ({ nitro: run.nitro, cap: nitroCap(levels().turbo), wear: run.wear }),
+        buySupply: (s: Supply): Purchase => {
+          const full = s === 'tyresNew' ? run.wear < 0.02 : run.nitro >= nitroCap(levels().turbo);
+          if (full) return 'max';
+          if (!spend(supplyPrice(s, tu))) return 'cash';
+          if (s === 'tyresNew') run.wear = 0;
+          else run.nitro++;
+          syncCash();
+          return 'ok';
+        },
+      },
+      onUpgrade: (u) => {
+        if (u === 'tyres') run.wear = 0;
+        syncCash();
+      },
+      onVehicle: (id) => { this.setVehicle(id); syncCash(); },
+      onClose: () => { this.garage = null; this.startRace(); },
+    });
   }
 
   /** Changes the player's vehicle (a look only) and keeps the choice for the next runs. */
   setVehicle(id: VehicleId): void {
     if (this.online || id === this.vehicle) return;
     this.vehicle = id;
-    setChosenVehicle(id);
     const old = this.views[0];
     if (!old) return;
     const v = new CarView(vehicleOf(id).model, this.carMat, this.blobGeo);
@@ -1188,7 +1185,7 @@ export class PlayScene extends ArcadeScene {
     const pl = this.player;
     this.rhud.setPlace(pl.place, this.cars.length);
     this.rhud.setLap(Math.min(LAPS, pl.lap + 1), LAPS);
-    this.rhud.setCash(this.online ? 0 : this.run.bank + pl.coins * COIN_CASH);
+    this.rhud.setCash(this.online ? 0 : this.purse + coinCash(pl.coins, this.tune));
     this.rhud.setStock(pl.nitro);
     this.rhud.update(this.cars, this.colors, pl, this.online ? this.cars[1 - this.seat] : null);
     if (this.online) {

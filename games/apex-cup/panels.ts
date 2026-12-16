@@ -4,14 +4,19 @@
 // livery buttons and boards, labels in Racing Sans One. Every face, card and fixed line is painted
 // in Boot under the Ayvago intro (`prebakePanels`, the theme's `prebake`), and the changing numbers
 // (times, prices, cash, stock) are set from painted glyphs, so opening a screen only places images.
-// Adaptive: landscape shows the garage's four boards in a row on a wide card; portrait (phones)
-// two by two on a tall one. The garage's VEHICLE button opens the vehicle choice (VehiclePanel):
-// five tiles with a picture of each Car Kit vehicle (rendered offline, render-cars.mjs).
+// The garage is one window (1.3): a strip of the five vehicles on top (owned ones picked, locked
+// ones bought), the four upgrade boards under it, and between races the supplies beside GO RACE.
+// The same panel opens from the menu's GARAGE button (garage-menu.ts) with a DONE button instead:
+// the wallet, the levels and the vehicles are the player's for good (progress.ts, vehicles.ts).
+// Landscape (every device since 1.1.1) lays it out on a wide card; the portrait layout is kept for
+// an adaptive build (a tall column).
 import { Phaser, t, loc, getLang, isLandscape, playSfx, themeCard, labelTexture, skinTexture, type LabelStyle, labelAt, fitWidth, GlyphText, Para, KitButton, bakeButton, bakePara, glyphAtlas, labelWidth } from '@core';
 import { money, ordinal, clock } from './strings';
 import { TRACKS, CUPS } from './tracks';
 import { UPGRADES, SUPPLIES, MAX_LEVEL, TUNING, upgradePrice, supplyPrice, type Upgrade, type Supply, type Tuning } from './campaign';
-import { VEHICLES, iconKey, type CarModel, type VehicleId } from './vehicles';
+import { VEHICLES, iconKey, chosenVehicle, setChosenVehicle, ownsVehicle, type VehicleId } from './vehicles';
+import { cash, levels, buyUpgrade, buyVehicle, type Purchase } from './progress';
+import { popStyle } from './callouts';
 
 // The dim backdrop sits under the HUD (score and hearts stay bright); the panel over the touch
 // controls (9500) and under the pause button (9600).
@@ -70,20 +75,23 @@ class Panel {
 // ------------------------------------------------------------------ sizes and styles
 
 const CARDS = {
-  landscape: { results: { w: 880, h: 580 }, garage: { w: 1180, h: 620 }, standings: { w: 820, h: 600 } },
-  portrait: { results: { w: 690, h: 660 }, garage: { w: 690, h: 1120 }, standings: { w: 660, h: 720 } },
+  landscape: { results: { w: 880, h: 580 }, garage: { w: 1200, h: 636 }, standings: { w: 820, h: 600 } },
+  portrait: { results: { w: 690, h: 660 }, garage: { w: 700, h: 1230 }, standings: { w: 660, h: 720 } },
 };
 const cardsNow = () => CARDS[isLandscape() ? 'landscape' : 'portrait'];
 /** The cards of this run's orientation (the theme's `cards` getter). */
 export const panelCards = (): Array<{ w: number; h: number }> => [cardsNow().results, cardsNow().garage, cardsNow().standings];
 
-const UP_W = 262, UP_H = 250;
-const SUP = { landscape: { w: 460, h: 84 }, portrait: { w: 610, h: 84 } };
+/** The upgrade boards; the supply boards (one row with GO RACE in landscape); their buttons. */
+const UP_W = 266, UP_H = 206;
+const SUP_H = 84;
+const SUP = { landscape: { w: 380, h: SUP_H }, portrait: { w: 340, h: SUP_H } };
 const supNow = () => SUP[isLandscape() ? 'landscape' : 'portrait'];
-const BUY_W = 190, BUY_H = 62, SBUY_W = 150, SBUY_H = 58, CONT_W = 340, CONT_H = 84;
-/** The garage's VEHICLE button; the vehicle tiles, their PICK buttons and the chosen tile's board. */
-const VEH_W = 270, VT_W = 208, VT_H = 300, VB_W = 172, VB_H = 56;
-const BLUE = 0x2f6fd6, CHOSEN = 0x1f6b3c;
+const BUY_W = 190, BUY_H = 56, SBUY_W = 150, SBUY_H = 58, CONT_W = 340, CONT_H = 84;
+/** The vehicle tiles and their buttons (SELECT, CHOSEN, or a padlock and the price). */
+const TILE_W = 210, TILE_H = 160, TB_W = 176, TB_H = 40;
+export const BLUE = 0x2f6fd6;
+const CHOSEN = 0x1f6b3c, ORANGE = 0xe8891c;
 const MONEY = '$0123456789,';
 const GREEN = 0x2f9e55, RED = 0xe23b2e, DARK = 0x2c313b, YELLOW = 0xffd23f, INK = '#16181d';
 
@@ -108,15 +116,16 @@ const S = {
   supName: { size: 24 } as LabelStyle,
   stock: { size: 20, color: '#dfe3e8', stroke: null, shadow: false, body: true } as LabelStyle,
   hint: { size: 19, color: '#4a525c', stroke: null, shadow: false, body: true } as LabelStyle,
-  sub: { size: 22, color: '#2a2e35', stroke: null, shadow: false, body: true } as LabelStyle,
-  vehBtn: { size: 30 } as LabelStyle,
+  vsub: { size: 19, color: '#4a525c', stroke: null, shadow: false, body: true } as LabelStyle,
+  vname: { size: 22 } as LabelStyle,
+  tbtn: { size: 22 } as LabelStyle,
   btn: { size: 32 } as LabelStyle,
   price: { size: 26 } as LabelStyle,
   trophy: { size: 40, fill: ['#fff6d0', '#ffd23f', '#d9901a'], stroke: INK } as LabelStyle,
   bonus: { size: 28, color: '#1f7a3a', stroke: null, shadow: false } as LabelStyle,
 };
 
-const INFO_W = 228;
+const INFO_W = 244;
 const UP_INFO: Record<Upgrade, string> = { engine: 'engineInfo', tyres: 'tyresInfo', turbo: 'turboInfo', body: 'bodyInfo' };
 const SUP_NAME: Record<Supply, string> = { tyresNew: 'tyresNew', nitro: 'nitroBuy' };
 
@@ -139,49 +148,48 @@ export function prebakePanels(scene: Phaser.Scene): void {
   labelTexture(scene, t('coinsLine'), S.line); labelTexture(scene, t('earnedLine'), { ...S.line, size: 26 });
   for (const k of ['entryLost', 'lastEntry', 'outNote']) labelTexture(scene, t(k), S.note);
   // garage
+  bakeButton(scene, 'button', CONT_W, CONT_H, RED, false, true);
   labelTexture(scene, t('garage'), S.title);
   labelTexture(scene, `${t('bank')}:`, S.bank);
-  for (const tu of [TUNING.normal, TUNING.easy]) {
-    for (const u of UPGRADES) for (let l = 0; l < MAX_LEVEL; l++) labelTexture(scene, money(upgradePrice(u, l, tu)), S.price);
-    for (const s of SUPPLIES) labelTexture(scene, money(supplyPrice(s, tu)), S.price);
-  }
+  labelTexture(scene, t('vehSub'), S.vsub);
+  for (const u of UPGRADES) for (let l = 0; l < MAX_LEVEL; l++) labelTexture(scene, money(upgradePrice(u, l)), S.price);
+  for (const tu of [TUNING.normal, TUNING.easy]) for (const s of SUPPLIES) labelTexture(scene, money(supplyPrice(s, tu)), S.price);
   for (const u of UPGRADES) {
     labelTexture(scene, t(u), S.upName);
     bakePara(scene, t(UP_INFO[u]), S.info, INFO_W);
   }
   for (const s of SUPPLIES) labelTexture(scene, t(SUP_NAME[s]), S.supName);
   glyphAtlas(scene, S.stock, '0123456789/%');
-  for (const k of ['wearLine', 'stockLine']) for (const part of t(k, { n: '\u0001', m: '\u0001' }).split('\u0001')) if (part.trim()) labelTexture(scene, part, S.stock);
   labelTexture(scene, t('maxed'), S.price);
   for (const tr of TRACKS) {
     const next = t('nextTrack', { name: loc(tr.name) });
     labelTexture(scene, next, S.hint);
     labelTexture(scene, t('garageHint') + '  ·  ' + next, S.hint);
   }
+  labelTexture(scene, t('garageHintMenu'), S.hint);
+  labelTexture(scene, t('done'), S.btn);
+  labelTexture(scene, t('noMoney'), popStyle('noMoney'));
+  // the vehicle strip
+  for (const c of [GREEN, BLUE, ORANGE]) bakeButton(scene, 'button', TB_W, TB_H, c, true, true);
+  for (const k of ['pick', 'picked']) labelTexture(scene, t(k), S.tbtn);
+  for (const v of VEHICLES) {
+    labelTexture(scene, t(v.name), S.vname);
+    if (v.price) labelTexture(scene, money(v.price), S.tbtn);
+  }
   // standings
   for (const c of CUPS) labelTexture(scene, t('standings', { cup: loc(c.name).toUpperCase() }), { ...S.title, size: 40 });
   for (let i = 1; i <= 4; i++) labelTexture(scene, t('trophy' + i), S.trophy);
   labelTexture(scene, t('cupBonus'), S.line);
   for (const c of CUPS) labelTexture(scene, t('nextCup', { cup: loc(c.name) }), S.hint);
-  // the vehicle choice
-  bakeButton(scene, 'button', VEH_W, CONT_H, BLUE, false, true);
-  bakeButton(scene, 'button', VB_W, VB_H, GREEN, true, true);
-  labelTexture(scene, t('vehicle'), S.vehBtn);
-  labelTexture(scene, t('vehTitle'), S.title);
-  labelTexture(scene, t('vehSub'), S.sub);
-  labelTexture(scene, t('vehHint'), S.hint);
-  for (const k of ['pick', 'picked']) labelTexture(scene, t(k), S.price);
-  for (const v of VEHICLES) labelTexture(scene, t(v.name), S.upName);
-  labelTexture(scene, t('done'), S.btn);
 }
 
-/** The garage's boards: dark carbon, plain and focused (a yellow rim). */
+/** The garage's boards and vehicle tiles: dark carbon (the chosen vehicle's green), plain and focused (a yellow rim). */
 export const PANEL_PIECES = [
   { kind: 'board' as const, w: UP_W, h: UP_H, color: DARK, states: ['up', 'on'] as Array<'up' | 'on'> },
-  { kind: 'board' as const, w: SUP.landscape.w, h: SUP.landscape.h, color: DARK, states: ['up', 'on'] as Array<'up' | 'on'> },
-  { kind: 'board' as const, w: SUP.portrait.w, h: SUP.portrait.h, color: DARK, states: ['up', 'on'] as Array<'up' | 'on'> },
-  { kind: 'board' as const, w: VT_W, h: VT_H, color: DARK, states: ['up', 'on'] as Array<'up' | 'on'> },
-  { kind: 'board' as const, w: VT_W, h: VT_H, color: CHOSEN, states: ['up', 'on'] as Array<'up' | 'on'> },
+  { kind: 'board' as const, w: SUP.landscape.w, h: SUP_H, color: DARK, states: ['up', 'on'] as Array<'up' | 'on'> },
+  { kind: 'board' as const, w: SUP.portrait.w, h: SUP_H, color: DARK, states: ['up', 'on'] as Array<'up' | 'on'> },
+  { kind: 'board' as const, w: TILE_W, h: TILE_H, color: DARK, states: ['up', 'on'] as Array<'up' | 'on'> },
+  { kind: 'board' as const, w: TILE_W, h: TILE_H, color: CHOSEN, states: ['up', 'on'] as Array<'up' | 'on'> },
 ];
 
 function glyphs(scene: Phaser.Scene, x: number, y: number, s: string, o: LabelStyle, align: 0 | 0.5 | 1, chars = MONEY): GlyphText {
@@ -281,15 +289,26 @@ export class ResultsPanel extends Panel {
 
 // ------------------------------------------------------------------ the garage
 
-export interface GarageState {
-  bank: number;
-  levels: Record<Upgrade, number>;
-  nitro: number;
-  nitroCap: number;
-  wear: number;
-  nextTrack: string;
-  tune: Tuning;
+/**
+ * What the garage works on. The wallet, the upgrade levels and the vehicles are the player's for
+ * good (progress.ts, vehicles.ts) and the panel reads and buys them itself; a run adds its
+ * supplies and GO RACE (`run`), the menu's garage only a DONE button.
+ */
+export interface GarageModel {
   touch: boolean;
+  /** Between races: the run's supplies, their prices and the next circuit. Null on the menu. */
+  run: null | {
+    tune: Tuning;
+    nextTrack: string;
+    supplies: () => { nitro: number; cap: number; wear: number };
+    buySupply: (s: Supply) => Purchase;
+  };
+  /** After an upgrade was bought (the run: fresh tyres, the HUD's cash). */
+  onUpgrade?: (u: Upgrade) => void;
+  /** The player's vehicle changed (picked or bought). */
+  onVehicle?: (id: VehicleId) => void;
+  /** GO RACE (a run) or DONE (the menu). */
+  onClose: () => void;
 }
 
 /** The upgrade and supply icons, drawn with Phaser graphics round (0, 0). */
@@ -330,302 +349,274 @@ function drawIcon(g: Phaser.GameObjects.Graphics, k: Upgrade | Supply, s = 1): v
   }
 }
 
-type Focus = { kind: 'up'; i: number } | { kind: 'sup'; i: number } | { kind: 'go' } | { kind: 'veh' };
-const LAST_SUP = SUPPLIES.length - 1;
-const GO = 4 + SUPPLIES.length;
-/** The VEHICLE button, left of GO RACE. */
-const VEH = GO + 1;
-
-export class GaragePanel extends Panel {
-  /** 0..3 upgrades, 4..5 supplies, 6 GO. */
-  private focus = GO;
-  private ups: { frame: Phaser.GameObjects.Image; pips: Phaser.GameObjects.Graphics; buy: KitButton; x: number }[] = [];
-  private sups: { frame: Phaser.GameObjects.Image; stockA: Phaser.GameObjects.Image | null; stock: GlyphText; stockB: Phaser.GameObjects.Image | null; buy: KitButton; x: number; y: number }[] = [];
-  private next!: KitButton;
-  private veh!: KitButton;
-  private bankLabel!: Phaser.GameObjects.Image;
-  private bankText!: GlyphText;
-  private grid = !isLandscape();
-
-  constructor(
-    scene: Phaser.Scene, private state: GarageState, private onBuyUp: (u: Upgrade) => boolean, private onBuySup: (s: Supply) => boolean,
-    private onNext: () => void, private onVehicle: () => void, vehicle: CarModel, quick = false,
-  ) {
-    super(scene, (code) => this.key(code), quick);
-    if (quick) this.focus = VEH;
-    const grid = this.grid;
-    const { w: W, h: H } = cardsNow().garage;
-    const cx = scene.scale.width / 2, cy = grid ? scene.scale.height / 2 + 20 : 392;
-    const r = this.root;
-    const top = cy - H / 2;
-    r.add(themeCard(scene, cx, cy, W, H));
-    r.add(labelAt(scene, cx, top + 46, t('garage'), S.title));
-    this.bankLabel = labelAt(scene, cx, top + 88, `${t('bank')}:`, S.bank, 0);
-    this.bankText = glyphs(scene, cx, top + 88, '', S.bank, 0);
-    r.add([this.bankLabel, this.bankText]);
-    UPGRADES.forEach((u, i) => {
-      const x = grid ? cx + ((i % 2) - 0.5) * 300 : cx + (i - 1.5) * 280;
-      const y = grid ? top + 254 + Math.floor(i / 2) * 280 : top + 252;
-      const frame = scene.add.image(x, y + 7, '__DEFAULT');
-      const icon = scene.add.graphics({ x, y: y - 86 });
-      drawIcon(icon, u);
-      const name = fitWidth(labelAt(scene, x, y - 44, t(u), S.upName), UP_W - 24);
-      const info = new Para(scene, x, y - 26, t(UP_INFO[u]), S.info, INFO_W, 0.5, 20);
-      const pips = scene.add.graphics({ x, y: y + 38 });
-      const buy = new KitButton(scene, x, y + 84, { w: BUY_W, h: BUY_H, color: GREEN, style: S.price, tapWhenOff: true, sfx: null }, () => this.buyUp(i));
-      r.add([frame, icon, name, info, pips, buy]);
-      const zone = scene.add.zone(x, y, UP_W, UP_H).setInteractive();
-      zone.on('pointerover', () => this.setFocus(i));
-      r.addAt(zone, 1);
-      this.ups.push({ frame, pips, buy, x });
-      frame.setScale(0.9);
-      scene.tweens.add({ targets: frame, scale: 1, duration: 260, delay: 60 * i, ease: 'Back.easeOut' });
-    });
-    const sp = supNow();
-    SUPPLIES.forEach((s, i) => {
-      const x = grid ? cx : cx + (i - (SUPPLIES.length - 1) / 2) * (sp.w + 24);
-      const y = grid ? top + 748 + i * (sp.h + 24) : top + 430;
-      const frame = scene.add.image(x, y + 4, '__DEFAULT');
-      const icon = scene.add.graphics({ x: x - sp.w / 2 + 44, y });
-      drawIcon(icon, s, 0.8);
-      const nx = x - sp.w / 2 + 88;
-      const name = labelAt(scene, nx, y - 15, t(SUP_NAME[s]), S.supName, 0);
-      const room = sp.w - 88 - SBUY_W - 26;
-      if (name.displayWidth > room) name.setScale(room / name.width);
-      const stock = glyphs(scene, nx, y + 19, '', S.stock, 0, '0123456789/%');
-      const bx = x + sp.w / 2 - SBUY_W / 2 - 14;
-      const buy = new KitButton(scene, bx, y, { w: SBUY_W, h: SBUY_H, color: GREEN, style: S.price, tapWhenOff: true, sfx: null }, () => this.buySup(i));
-      r.add([frame, icon, name, stock, buy]);
-      const zone = scene.add.zone(x, y, sp.w, sp.h).setInteractive();
-      zone.on('pointerover', () => this.setFocus(4 + i));
-      r.addAt(zone, 1);
-      this.sups.push({ frame, stockA: null, stock, stockB: null, buy, x: bx, y });
-    });
-    const hintY = cy + H / 2 - 112;
-    r.add(fitWidth(labelAt(scene, cx, hintY, state.touch ? state.nextTrack : t('garageHint') + '  ·  ' + state.nextTrack, S.hint), W - 60));
-    // GO RACE in the middle, the VEHICLE button (a picture of the player's car) to its left
-    const by = cy + H / 2 - 56;
-    const gx = grid ? cx + 130 : cx, vx = grid ? cx - 180 : cx - W / 2 + 40 + VEH_W / 2;
-    this.next = new KitButton(scene, gx, by, { w: CONT_W, h: CONT_H, color: RED, label: t('nextRace'), style: S.btn }, () => this.go());
-    this.next.on('pointerover', () => this.setFocus(GO));
-    this.veh = new KitButton(scene, vx, by, { w: VEH_W, h: CONT_H, color: BLUE, label: t('vehicle'), style: S.vehBtn, sfx: null }, () => this.vehicle());
-    const pic = scene.add.image(-VEH_W / 2 + 62, -2, iconKey(vehicle)).setScale(0.34);
-    this.veh.addContent(pic);
-    if (this.veh.label) { this.veh.label.x = 46; fitWidth(this.veh.label, VEH_W - 136); }
-    this.veh.on('pointerover', () => this.setFocus(VEH));
-    r.add([this.next, this.veh]);
-    this.refresh();
-  }
-
-  private vehicle(): void {
-    if (this.closed) return;
-    playSfx(this.scene, 'ui-click');
-    this.close(true);
-    this.onVehicle();
-  }
-
-  private go(): void {
-    if (this.closed) return;
-    this.close();
-    this.onNext();
-  }
-
-  private buyUp(i: number): void {
-    if (this.closed) return;
-    this.setFocus(i);
-    const ok = this.onBuyUp(UPGRADES[i]);
-    const c = this.ups[i];
-    if (ok) this.scene.tweens.add({ targets: c.frame, scale: { from: 1.06, to: 1 }, duration: 260, ease: 'Back.easeOut' });
-    else this.scene.tweens.add({ targets: c.buy, x: c.x + 10, duration: 50, yoyo: true, repeat: 3 });
-    this.refresh();
-  }
-
-  private buySup(i: number): void {
-    if (this.closed) return;
-    this.setFocus(4 + i);
-    const ok = this.onBuySup(SUPPLIES[i]);
-    const c = this.sups[i];
-    if (ok) this.scene.tweens.add({ targets: c.frame, scale: { from: 1.05, to: 1 }, duration: 240, ease: 'Back.easeOut' });
-    else this.scene.tweens.add({ targets: c.buy, x: c.x + 10, duration: 50, yoyo: true, repeat: 3 });
-    this.refresh();
-  }
-
-  private where(f: number): Focus {
-    return f < 4 ? { kind: 'up', i: f } : f < GO ? { kind: 'sup', i: f - 4 } : f === GO ? { kind: 'go' } : { kind: 'veh' };
-  }
-
-  private key(code: string): void {
-    const f = this.focus, w = this.where(f), grid = this.grid;
-    const left = code === 'ArrowLeft' || code === 'KeyA', right = code === 'ArrowRight' || code === 'KeyD';
-    const up = code === 'ArrowUp' || code === 'KeyW', down = code === 'ArrowDown' || code === 'KeyS';
-    let n = f;
-    if (w.kind === 'up') {
-      if (left) n = grid ? (w.i % 2 ? w.i - 1 : w.i) : Math.max(0, w.i - 1);
-      else if (right) n = grid ? (w.i % 2 ? w.i : w.i + 1) : Math.min(3, w.i + 1);
-      else if (down) n = grid && w.i < 2 ? w.i + 2 : grid ? 4 : 4 + (w.i < 2 ? 0 : 1);
-      else if (up && grid && w.i >= 2) n = w.i - 2;
-    } else if (w.kind === 'sup') {
-      if (grid) {
-        if (up) n = w.i === 0 ? 2 : 4 + w.i - 1;
-        else if (down) n = w.i === LAST_SUP ? GO : 4 + w.i + 1;
-      } else {
-        if (left) n = 4 + Math.max(0, w.i - 1);
-        else if (right) n = 4 + Math.min(LAST_SUP, w.i + 1);
-        else if (up) n = w.i === 0 ? 1 : 2;
-        else if (down) n = GO;
-      }
-    } else if (w.kind === 'go') {
-      if (up) n = grid ? 4 + LAST_SUP : 4;
-      else if (left) n = VEH;
-    } else {
-      if (up) n = grid ? 4 + LAST_SUP : 4;
-      else if (right) n = GO;
-    }
-    if (n !== f) { this.setFocus(n, true); return; }
-    if (code === 'Enter' || code === 'Space' || code === 'KeyZ') {
-      if (w.kind === 'go') { playSfx(this.scene, 'ui-click'); this.go(); }
-      else if (w.kind === 'veh') this.vehicle();
-      else if (w.kind === 'up') this.buyUp(w.i);
-      else this.buySup(w.i);
-    }
-  }
-
-  private setFocus(i: number, sound = false): void {
-    if (i === this.focus) return;
-    this.focus = i;
-    if (sound) playSfx(this.scene, 'move', { volume: 0.5 });
-    this.refresh();
-  }
-
-  /** Puts a translated line with one number in it ("Wear {n}%", "{n}/{m}") in the stock slot. */
-  private stockLine(c: GaragePanel['sups'][number], s: string): void {
-    c.stock.setText(s);
-  }
-
-  refresh(): void {
-    const s = this.state;
-    this.bankText.setText(money(s.bank));
-    const lw = labelWidth(`${t('bank')}:`, S.bank) + 10;
-    const x0 = this.scene.scale.width / 2 - (lw + this.bankText.textWidth) / 2;
-    this.bankLabel.x = x0;
-    this.bankText.x = x0 + lw;
-    UPGRADES.forEach((u, i) => {
-      const c = this.ups[i];
-      const lvl = s.levels[u];
-      const focused = this.focus === i;
-      c.frame.setTexture(skinTexture(this.scene, 'board', UP_W, UP_H, focused ? 'on' : 'up', DARK));
-      c.pips.clear();
-      for (let k = 0; k < MAX_LEVEL; k++) {
-        c.pips.fillStyle(k < lvl ? 0x7dff9a : 0x1b1e24, 1).fillRoundedRect(-78 + k * 40, -8, 34, 16, 4);
-        c.pips.lineStyle(1.5, 0x000000, 0.6).strokeRoundedRect(-78 + k * 40, -8, 34, 16, 4);
-      }
-      const max = lvl >= MAX_LEVEL;
-      const p = upgradePrice(u, lvl, s.tune);
-      c.buy.setLabel(max ? t('maxed') : money(p));
-      c.buy.setEnabled(!max && s.bank >= p);
-      c.buy.setSelected(focused);
-    });
-    const sp = supNow();
-    SUPPLIES.forEach((k, i) => {
-      const c = this.sups[i];
-      const focused = this.focus === 4 + i;
-      c.frame.setTexture(skinTexture(this.scene, 'board', sp.w, sp.h, focused ? 'on' : 'up', DARK));
-      const p = supplyPrice(k, s.tune);
-      let full = false;
-      if (k === 'tyresNew') { const n = Math.round(s.wear * 100); this.stockLine(c, getLang() === 'tr' ? `%${n}` : `${n}%`); full = s.wear < 0.02; }
-      else { this.stockLine(c, `${s.nitro}/${s.nitroCap}`); full = s.nitro >= s.nitroCap; }
-      c.buy.setLabel(full ? t('maxed') : money(p));
-      c.buy.setEnabled(!full && s.bank >= p);
-      c.buy.setSelected(focused);
-    });
-    this.next.setSelected(this.focus === GO);
-    this.veh.setSelected(this.focus === VEH);
-  }
+/** A padlock round (0, 0), `s` px per unit (about 20 × 26 units). */
+function drawLock(g: Phaser.GameObjects.Graphics, s: number, color = 0xffd23f): Phaser.GameObjects.Graphics {
+  const u = (v: number) => v * s;
+  g.clear();
+  g.lineStyle(u(4), 0x16181d, 1).beginPath(); g.arc(0, u(-4), u(7), Math.PI, 0); g.strokePath();
+  g.lineStyle(u(2.2), 0xdfe3e8, 1).beginPath(); g.arc(0, u(-4), u(7), Math.PI, 0); g.strokePath();
+  g.fillStyle(0x16181d, 1).fillRoundedRect(u(-11), u(-5), u(22), u(18), u(4));
+  g.fillStyle(color, 1).fillRoundedRect(u(-9.5), u(-3.5), u(19), u(15), u(3));
+  g.fillStyle(0x16181d, 1).fillCircle(0, u(2.5), u(2.6)).fillRect(u(-1.2), u(2.5), u(2.4), u(5.5));
+  return g;
 }
 
-// ------------------------------------------------------------------ the vehicle choice
+/** The garage's layout for this run's orientation. */
+function garageLayout(land: boolean, scene: Phaser.Scene) {
+  const { w: W, h: H } = cardsNow().garage;
+  const cx = scene.scale.width / 2, cy = land ? 394 : scene.scale.height / 2 + 18;
+  const top = cy - H / 2;
+  if (land) {
+    const row = cx - 570;
+    return {
+      W, H, cx, cy, top,
+      title: { x: cx - W / 2 + 48, y: top + 44, ax: 0 as const },
+      cash: { x: cx + W / 2 - 150, y: top + 44, ax: 1 as const },
+      sub: { x: cx, y: top + 82 },
+      tile: (i: number) => ({ x: cx + (i - 2) * (TILE_W + 14), y: top + 178 }),
+      up: (i: number) => ({ x: cx + (i - 1.5) * (UP_W + 16), y: top + 372 }),
+      sup: (i: number) => ({ x: row + SUP.landscape.w / 2 + i * (SUP.landscape.w + 20), y: top + 530 }),
+      go: { x: row + 2 * (SUP.landscape.w + 20) + CONT_W / 2, y: top + 530 },
+      done: { x: cx, y: top + 530 },
+      hint: { x: cx, y: top + 604 },
+    };
+  }
+  return {
+    W, H, cx, cy, top,
+    title: { x: cx, y: top + 48, ax: 0.5 as const },
+    cash: { x: cx, y: top + 96, ax: 0.5 as const },
+    sub: { x: cx, y: top + 136 },
+    tile: (i: number) => (i < 3 ? { x: cx + (i - 1) * (TILE_W + 12), y: top + 232 } : { x: cx + (i - 3.5) * (TILE_W + 12), y: top + 400 }),
+    up: (i: number) => ({ x: cx + ((i % 2) - 0.5) * (UP_W + 16), y: top + 600 + Math.floor(i / 2) * 218 }),
+    sup: (i: number) => ({ x: cx + (i - 0.5) * (SUP.portrait.w + 8), y: top + 986 }),
+    go: { x: cx, y: top + 1146 },
+    done: { x: cx, y: top + 1146 },
+    hint: { x: cx, y: top + 1074 },
+  };
+}
+
+/** A button's label and whether it can be pressed (a disabled button's label is faded, also a new one). */
+function relabel(btn: KitButton, s: string, enabled: boolean): void {
+  btn.setLabel(s).setEnabled(enabled);
+  btn.label?.setAlpha(enabled ? 1 : 0.6);
+}
+
+/** A thing the arrows can reach: where it is (for up / down / left / right) and what Enter does. */
+interface Stop { x: number; y: number; act: () => void }
 
 /**
- * The garage's VEHICLE screen: five tiles (picture, name, PICK), the player's vehicle on a green
- * board. A look only: the line under the title says every vehicle drives the same.
+ * The garage: the vehicle strip on top (owned ones picked with a tap, locked ones bought), the
+ * four upgrade boards under it, and during a run the two supplies beside GO RACE; on the menu a
+ * DONE button. Arrows move the focus between the rows, Enter / Space presses.
  */
-export class VehiclePanel extends Panel {
-  /** 0..4 the tiles, 5 DONE. */
-  private focus: number;
-  private tiles: { frame: Phaser.GameObjects.Image; pic: Phaser.GameObjects.Image; btn: KitButton; x: number }[] = [];
-  private done: KitButton;
-  private grid = !isLandscape();
+export class GaragePanel extends Panel {
+  /** The stop the keys are on (read by the tests). */
+  focus = 0;
+  private stops: Stop[] = [];
+  private tiles: { frame: Phaser.GameObjects.Image; pic: Phaser.GameObjects.Image; lock: Phaser.GameObjects.Graphics; btn: KitButton; tag: Phaser.GameObjects.Graphics; x: number; stop: number }[] = [];
+  private ups: { frame: Phaser.GameObjects.Image; pips: Phaser.GameObjects.Graphics; buy: KitButton; x: number; stop: number }[] = [];
+  private sups: { frame: Phaser.GameObjects.Image; stock: GlyphText; buy: KitButton; x: number; stop: number }[] = [];
+  private close_!: KitButton;
+  private closeStop = 0;
+  private bankLabel!: Phaser.GameObjects.Image;
+  private bankText!: GlyphText;
+  private lay: ReturnType<typeof garageLayout>;
+  private supW: number;
 
-  constructor(scene: Phaser.Scene, private chosen: VehicleId, private onPick: (id: VehicleId) => void, private onDone: () => void) {
-    super(scene, (code) => this.key(code), true);
-    const grid = this.grid;
-    const { w: W, h: H } = cardsNow().garage;
-    const cx = scene.scale.width / 2, cy = grid ? scene.scale.height / 2 + 20 : 392;
-    const top = cy - H / 2;
+  constructor(scene: Phaser.Scene, private model: GarageModel) {
+    super(scene, (code) => this.key(code));
+    const land = isLandscape();
+    const L = (this.lay = garageLayout(land, scene));
+    this.supW = supNow().w;
     const r = this.root;
-    r.add(themeCard(scene, cx, cy, W, H));
-    r.add(fitWidth(labelAt(scene, cx, top + 46, t('vehTitle'), S.title), W - 80));
-    r.add(fitWidth(labelAt(scene, cx, top + 92, t('vehSub'), S.sub), W - 70));
-    this.focus = Math.max(0, VEHICLES.findIndex((v) => v.id === chosen));
+    r.add(themeCard(scene, L.cx, L.cy, L.W, L.H));
+    r.add(fitWidth(labelAt(scene, L.title.x, L.title.y, t('garage'), S.title, L.title.ax), 360));
+    this.bankLabel = labelAt(scene, L.cash.x, L.cash.y, `${t('bank')}:`, S.bank, 0);
+    this.bankText = glyphs(scene, L.cash.x, L.cash.y, '', S.bank, 0);
+    r.add([this.bankLabel, this.bankText]);
+    r.add(fitWidth(labelAt(scene, L.sub.x, L.sub.y, t('vehSub'), S.vsub), L.W - 90));
+
+    // the vehicles
     VEHICLES.forEach((v, i) => {
-      const x = grid ? (i < 3 ? cx + (i - 1) * 222 : cx + (i - 3.5) * 222) : cx + (i - 2) * 222;
-      const y = grid ? top + 300 + (i < 3 ? 0 : 340) : top + 306;
+      const { x, y } = L.tile(i);
       const frame = scene.add.image(x, y + 7, '__DEFAULT');
-      const pic = scene.add.image(x, y - 62, iconKey(v.model)).setScale(0.6);
-      const name = fitWidth(labelAt(scene, x, y + 38, t(v.name), S.upName), VT_W - 20);
-      const btn = new KitButton(scene, x, y + 100, { w: VB_W, h: VB_H, color: GREEN, style: S.price, sfx: null }, () => this.pick(i));
-      r.add([frame, pic, name, btn]);
-      const zone = scene.add.zone(x, y, VT_W, VT_H).setInteractive();
-      zone.on('pointerover', () => this.setFocus(i));
-      zone.on('pointerup', () => this.pick(i));
+      const pic = scene.add.image(x, y - 34, iconKey(v.model)).setScale(0.44);
+      const lock = drawLock(scene.add.graphics({ x: x + TILE_W / 2 - 30, y: y - TILE_H / 2 + 30 }), 1.25);
+      const name = fitWidth(labelAt(scene, x, y + 18, t(v.name), S.vname), TILE_W - 20);
+      const btn = new KitButton(scene, x, y + 52, { w: TB_W, h: TB_H, color: GREEN, style: S.tbtn, tapWhenOff: true, sfx: null }, () => this.vehicleTap(i, true));
+      const tag = drawLock(scene.add.graphics({ x: -TB_W / 2 + 26, y: 0 }), 0.85, 0xffffff);
+      btn.addContent(tag);
+      r.add([frame, pic, lock, name, btn]);
+      const stop = this.addStop(x, y, () => this.vehicleTap(i, true));
+      const zone = scene.add.zone(x, y, TILE_W, TILE_H).setInteractive({ useHandCursor: true });
+      zone.on('pointerover', () => this.setFocus(stop));
+      zone.on('pointerup', () => this.vehicleTap(i, false));
       r.addAt(zone, 1);
-      this.tiles.push({ frame, pic, btn, x });
+      this.tiles.push({ frame, pic, lock, btn, tag, x, stop });
       frame.setScale(0.9);
-      scene.tweens.add({ targets: frame, scale: 1, duration: 260, delay: 50 * i, ease: 'Back.easeOut' });
+      scene.tweens.add({ targets: frame, scale: 1, duration: 260, delay: 40 * i, ease: 'Back.easeOut' });
     });
-    r.add(fitWidth(labelAt(scene, cx, cy + H / 2 - 112, t('vehHint'), S.hint), W - 60));
-    this.done = new KitButton(scene, cx, cy + H / 2 - 56, { w: CONT_W, h: CONT_H, color: GREEN, label: t('done'), style: S.btn }, () => this.finish());
-    this.done.on('pointerover', () => this.setFocus(VEHICLES.length));
-    r.add(this.done);
+
+    // the upgrades
+    UPGRADES.forEach((u, i) => {
+      const { x, y } = L.up(i);
+      const frame = scene.add.image(x, y + 7, '__DEFAULT');
+      const icon = scene.add.graphics({ x: x - 86, y: y - 66 });
+      drawIcon(icon, u, 0.62);
+      const name = fitWidth(labelAt(scene, x - 48, y - 66, t(u), S.upName, 0), UP_W - 80);
+      const info = new Para(scene, x, y - 44, t(UP_INFO[u]), S.info, INFO_W, 0.5, 19);
+      const pips = scene.add.graphics({ x, y: y + 12 });
+      const stop = this.addStop(x, y, () => this.buyUp(i));
+      const buy = new KitButton(scene, x, y + 56, { w: BUY_W, h: BUY_H, color: GREEN, style: S.price, tapWhenOff: true, sfx: null }, () => this.buyUp(i));
+      r.add([frame, icon, name, info, pips, buy]);
+      const zone = scene.add.zone(x, y, UP_W, UP_H).setInteractive();
+      zone.on('pointerover', () => this.setFocus(stop));
+      r.addAt(zone, 1);
+      this.ups.push({ frame, pips, buy, x, stop });
+      frame.setScale(0.9);
+      scene.tweens.add({ targets: frame, scale: 1, duration: 260, delay: 200 + 60 * i, ease: 'Back.easeOut' });
+    });
+
+    // the run's supplies (new tyres, nitro cans)
+    const run = model.run;
+    if (run) {
+      const sw = this.supW;
+      SUPPLIES.forEach((s, i) => {
+        const { x, y } = L.sup(i);
+        const frame = scene.add.image(x, y + 4, '__DEFAULT');
+        const pad = land ? 82 : 70;
+        const icon = scene.add.graphics({ x: x - sw / 2 + pad / 2, y });
+        drawIcon(icon, s, land ? 0.8 : 0.66);
+        const nx = x - sw / 2 + pad;
+        const name = labelAt(scene, nx, y - 15, t(SUP_NAME[s]), S.supName, 0);
+        const room = sw - pad - SBUY_W - 22;
+        if (name.displayWidth > room) name.setScale(room / name.width);
+        const stock = glyphs(scene, nx, y + 19, '', S.stock, 0, '0123456789/%');
+        const bx = x + sw / 2 - SBUY_W / 2 - 14;
+        const stop = this.addStop(x, y, () => this.buySup(i));
+        const buy = new KitButton(scene, bx, y, { w: SBUY_W, h: SBUY_H, color: GREEN, style: S.price, tapWhenOff: true, sfx: null }, () => this.buySup(i));
+        r.add([frame, icon, name, stock, buy]);
+        const zone = scene.add.zone(x, y, sw, SUP_H).setInteractive();
+        zone.on('pointerover', () => this.setFocus(stop));
+        r.addAt(zone, 1);
+        this.sups.push({ frame, stock, buy, x: bx, stop });
+      });
+    }
+
+    // the hint line and GO RACE / DONE
+    const hint = run
+      ? (model.touch ? run.nextTrack : t('garageHint') + '  ·  ' + run.nextTrack)
+      : (model.touch ? '' : t('garageHintMenu'));
+    if (hint) r.add(fitWidth(labelAt(scene, L.hint.x, L.hint.y, hint, S.hint), L.W - 80));
+    const at = run ? L.go : L.done;
+    this.closeStop = this.addStop(at.x, at.y, () => this.finish());
+    this.close_ = run
+      ? new KitButton(scene, at.x, at.y, { w: CONT_W, h: CONT_H, color: RED, label: t('nextRace'), style: S.btn, sfx: null }, () => this.finish())
+      : new KitButton(scene, at.x, at.y, { w: CONT_W, h: CONT_H, color: GREEN, label: t('done'), style: S.btn, sfx: null }, () => this.finish());
+    this.close_.on('pointerover', () => this.setFocus(this.closeStop));
+    r.add(this.close_);
+    // a run starts on GO RACE, the menu's garage on the player's vehicle
+    this.focus = run ? this.closeStop : this.tiles[Math.max(0, VEHICLES.findIndex((v) => v.id === chosenVehicle().id))].stop;
     this.refresh();
   }
 
-  private pick(i: number): void {
-    if (this.closed) return;
-    const v = VEHICLES[i];
-    this.setFocus(i);
-    if (v.id === this.chosen) return;
-    this.chosen = v.id;
-    this.onPick(v.id);
-    playSfx(this.scene, 'pick', { volume: 0.6 });
-    const c = this.tiles[i];
-    this.scene.tweens.add({ targets: c.frame, scale: { from: 1.07, to: 1 }, duration: 280, ease: 'Back.easeOut' });
-    this.scene.tweens.add({ targets: c.pic, y: c.pic.y - 16, duration: 140, yoyo: true, ease: 'Quad.easeOut' });
-    this.refresh();
+  private addStop(x: number, y: number, act: () => void): number {
+    this.stops.push({ x, y, act });
+    return this.stops.length - 1;
   }
 
   private finish(): void {
     if (this.closed) return;
-    this.close(true);
-    this.onDone();
+    playSfx(this.scene, 'ui-click');
+    if (this.model.run) this.close();
+    else this.close(true);
+    this.model.onClose();
   }
 
+  /** "Not enough cash" over a button, and a shake. */
+  private deny(target: KitButton, x0: number, cashShort: boolean): void {
+    playSfx(this.scene, 'nope', { volume: 0.6 });
+    this.scene.tweens.killTweensOf(target);
+    target.x = x0;
+    this.scene.tweens.add({ targets: target, x: x0 + 10, duration: 50, yoyo: true, repeat: 3, onComplete: () => { target.x = x0; } });
+    if (!cashShort) return;
+    const img = fitWidth(labelAt(this.scene, x0, target.y - 40, t('noMoney'), popStyle('noMoney')), 360);
+    this.root.add(img);
+    this.scene.tweens.add({ targets: img, y: img.y - 54, alpha: 0, duration: 800, ease: 'Cubic.easeOut', onComplete: () => img.destroy() });
+  }
+
+  /** A vehicle tile or its button: pick an owned one; buy a locked one (its button, or Enter). */
+  private vehicleTap(i: number, buy: boolean): void {
+    if (this.closed) return;
+    const v = VEHICLES[i], c = this.tiles[i];
+    this.setFocus(c.stop);
+    if (!ownsVehicle(v.id)) {
+      if (!buy) return;
+      const res = buyVehicle(v.id);
+      if (res !== 'ok') { this.deny(c.btn, c.x, res === 'cash'); this.refresh(); return; }
+      playSfx(this.scene, 'buy', { volume: 0.7 });
+      this.scene.tweens.add({ targets: c.frame, scale: { from: 1.1, to: 1 }, duration: 320, ease: 'Back.easeOut' });
+      this.scene.tweens.add({ targets: c.pic, y: c.pic.y - 22, duration: 170, yoyo: true, ease: 'Quad.easeOut' });
+      this.scene.cameras.main.flash(160, 255, 236, 160, false);
+      this.model.onVehicle?.(v.id);
+      this.refresh();
+      return;
+    }
+    if (chosenVehicle().id === v.id) return;
+    setChosenVehicle(v.id);
+    playSfx(this.scene, 'pick', { volume: 0.6 });
+    this.scene.tweens.add({ targets: c.frame, scale: { from: 1.07, to: 1 }, duration: 280, ease: 'Back.easeOut' });
+    this.scene.tweens.add({ targets: c.pic, y: c.pic.y - 16, duration: 140, yoyo: true, ease: 'Quad.easeOut' });
+    this.model.onVehicle?.(v.id);
+    this.refresh();
+  }
+
+  private buyUp(i: number): void {
+    if (this.closed) return;
+    const c = this.ups[i];
+    this.setFocus(c.stop);
+    const res = buyUpgrade(UPGRADES[i]);
+    if (res !== 'ok') { this.deny(c.buy, c.x, res === 'cash'); this.refresh(); return; }
+    playSfx(this.scene, 'buy', { volume: 0.7 });
+    this.scene.tweens.add({ targets: c.frame, scale: { from: 1.06, to: 1 }, duration: 260, ease: 'Back.easeOut' });
+    this.scene.tweens.add({ targets: c.pips, scale: { from: 1.25, to: 1 }, duration: 300, ease: 'Back.easeOut' });
+    this.model.onUpgrade?.(UPGRADES[i]);
+    this.refresh();
+  }
+
+  private buySup(i: number): void {
+    const run = this.model.run;
+    if (this.closed || !run) return;
+    const c = this.sups[i];
+    this.setFocus(c.stop);
+    const res = run.buySupply(SUPPLIES[i]);
+    if (res !== 'ok') { this.deny(c.buy, c.x, res === 'cash'); this.refresh(); return; }
+    playSfx(this.scene, 'buy', { volume: 0.7 });
+    this.scene.tweens.add({ targets: c.frame, scale: { from: 1.05, to: 1 }, duration: 240, ease: 'Back.easeOut' });
+    this.refresh();
+  }
+
+  /** Arrows: along a row, or to the nearest stop in the row above / below. */
   private key(code: string): void {
-    const n = VEHICLES.length, f = this.focus, grid = this.grid;
     const left = code === 'ArrowLeft' || code === 'KeyA', right = code === 'ArrowRight' || code === 'KeyD';
     const up = code === 'ArrowUp' || code === 'KeyW', down = code === 'ArrowDown' || code === 'KeyS';
-    let to = f;
-    if (f < n) {
-      if (left) to = Math.max(0, f - 1);
-      else if (right) to = Math.min(n - 1, f + 1);
-      else if (down) to = grid && f < 3 ? Math.min(n - 1, f + 3) : n;
-      else if (up && grid && f >= 3) to = f - 3;
-    } else if (up) to = VEHICLES.findIndex((v) => v.id === this.chosen);
-    if (to !== f) { this.setFocus(to, true); return; }
-    if (code === 'Enter' || code === 'Space' || code === 'KeyZ') {
-      if (f < n) this.pick(f);
-      else { playSfx(this.scene, 'ui-click'); this.finish(); }
+    if (left || right || up || down) {
+      const here = this.stops[this.focus];
+      let best = -1, bestD = Infinity;
+      this.stops.forEach((s, i) => {
+        if (i === this.focus) return;
+        const dx = s.x - here.x, dy = s.y - here.y;
+        const row = Math.abs(dy) < 30;
+        let d = Infinity;
+        if ((left && row && dx < 0) || (right && row && dx > 0)) d = Math.abs(dx);
+        else if ((up && dy < -30) || (down && dy > 30)) d = Math.abs(dy) * 4 + Math.abs(dx);
+        if (d < bestD) { bestD = d; best = i; }
+      });
+      if (best >= 0) this.setFocus(best, true);
+      return;
     }
+    if (code === 'Enter' || code === 'Space' || code === 'KeyZ') this.stops[this.focus]?.act();
+    else if (code === 'Escape' && !this.model.run) this.finish();
   }
 
   private setFocus(i: number, sound = false): void {
@@ -635,16 +626,63 @@ export class VehiclePanel extends Panel {
     this.refresh();
   }
 
-  private refresh(): void {
+  refresh(): void {
+    const sc = this.scene, L = this.lay;
+    const purse = cash();
+    // the wallet: right-aligned left of the pause corner (landscape), centred (portrait)
+    this.bankText.setText(money(purse));
+    const lw = labelWidth(`${t('bank')}:`, S.bank) + 10;
+    const x0 = L.cash.ax === 1 ? L.cash.x - lw - this.bankText.textWidth : L.cash.x - (lw + this.bankText.textWidth) / 2;
+    this.bankLabel.x = x0;
+    this.bankText.x = x0 + lw;
+    const mine = chosenVehicle().id;
     VEHICLES.forEach((v, i) => {
       const c = this.tiles[i];
-      const mine = v.id === this.chosen, focused = this.focus === i;
-      c.frame.setTexture(skinTexture(this.scene, 'board', VT_W, VT_H, focused ? 'on' : 'up', mine ? CHOSEN : DARK));
-      c.btn.setLabel(t(mine ? 'picked' : 'pick'));
-      c.btn.setEnabled(!mine);
-      c.btn.setSelected(focused && !mine);
+      const own = ownsVehicle(v.id), chosen = v.id === mine, focused = this.focus === c.stop;
+      c.frame.setTexture(skinTexture(sc, 'board', TILE_W, TILE_H, focused ? 'on' : 'up', chosen ? CHOSEN : DARK));
+      c.pic.setAlpha(own ? 1 : 0.55);
+      c.lock.setVisible(!own);
+      c.tag.setVisible(!own);
+      // the chosen one: a green CHOSEN; another owned one: a blue SELECT; a locked one: a padlock and its price
+      if (own) relabel(c.btn.setLook(chosen ? GREEN : BLUE, chosen || focused), t(chosen ? 'picked' : 'pick'), true);
+      else {
+        relabel(c.btn.setLook(ORANGE, focused), money(v.price), purse >= v.price);
+        if (c.btn.label) { c.btn.label.x = 14; fitWidth(c.btn.label, TB_W - 66); }
+      }
     });
-    this.done.setSelected(this.focus === VEHICLES.length);
+    const lv = levels();
+    UPGRADES.forEach((u, i) => {
+      const c = this.ups[i];
+      const l = lv[u];
+      const focused = this.focus === c.stop;
+      c.frame.setTexture(skinTexture(sc, 'board', UP_W, UP_H, focused ? 'on' : 'up', DARK));
+      c.pips.clear();
+      const pw = 30, gap = 5, x0p = -(MAX_LEVEL * (pw + gap) - gap) / 2;
+      for (let k = 0; k < MAX_LEVEL; k++) {
+        c.pips.fillStyle(k < l ? 0x7dff9a : 0x1b1e24, 1).fillRoundedRect(x0p + k * (pw + gap), -7, pw, 14, 4);
+        c.pips.lineStyle(1.5, 0x000000, 0.6).strokeRoundedRect(x0p + k * (pw + gap), -7, pw, 14, 4);
+      }
+      const max = l >= MAX_LEVEL;
+      const p = upgradePrice(u, l);
+      relabel(c.buy, max ? t('maxed') : money(p), !max && purse >= p);
+      c.buy.setSelected(focused);
+    });
+    const run = this.model.run;
+    if (run) {
+      const st = run.supplies();
+      SUPPLIES.forEach((k, i) => {
+        const c = this.sups[i];
+        const focused = this.focus === c.stop;
+        c.frame.setTexture(skinTexture(sc, 'board', this.supW, SUP_H, focused ? 'on' : 'up', DARK));
+        const p = supplyPrice(k, run.tune);
+        let full = false;
+        if (k === 'tyresNew') { const n = Math.round(st.wear * 100); c.stock.setText(getLang() === 'tr' ? `%${n}` : `${n}%`); full = st.wear < 0.02; }
+        else { c.stock.setText(`${st.nitro}/${st.cap}`); full = st.nitro >= st.cap; }
+        relabel(c.buy, full ? t('maxed') : money(p), !full && purse >= p);
+        c.buy.setSelected(focused);
+      });
+    }
+    this.close_.setSelected(this.focus === this.closeStop);
   }
 }
 

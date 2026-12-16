@@ -16,7 +16,7 @@ export default {
         await t.until(raceOn, null, 90000);
         await t.play((p) => {
           p.run.entries = 1; p.hud.setLives(1, 3);
-          p.run.bank = 2400; p.setScore(415);
+          p.setScore(415);
           // the player sits well behind the three rivals on the last lap and does not drive
           p.lineUp([22, 3, 5, 7]);
           p.player.vx = p.player.vz = 0;
@@ -37,7 +37,7 @@ export default {
         // the last race of the championship: the Gold Cup's fourth circuit
         await t.play((p) => {
           p.run.cup = 2; p.run.race = 3; p.run.points = [26, 20, 18, 12];
-          p.run.trophies = [1, 2]; p.run.bank = 5200; p.setScore(2650);
+          p.run.trophies = [1, 2]; p.setScore(2650);
           p.startRace();
         });
         await t.until(raceOn, null, 120000);

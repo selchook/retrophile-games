@@ -4,6 +4,7 @@
 // the GDD read the same numbers.
 import { CUPS, RACES_PER_CUP, TRACKS } from './tracks';
 import type { CarSpec, Persona } from './sim';
+import type { CarModel } from './vehicles';
 
 export const TUNING = {
   normal: {
@@ -110,14 +111,17 @@ export function rivalSpec(tu: Tuning, idx: number, cup: number): CarSpec {
 /** The pace a rival's driver aims at (a share of its car's top speed): the race's pace × its skill. */
 export const rivalDriverPace = (tu: Tuning, skill: number): number => skill / tu.bandMax;
 
-/** The three rivals: a name, a car and a way of driving. */
-export const RIVALS: Array<{ name: string; model: 'racecargreen' | 'racecarorange' | 'racecarwhite'; color: number; persona: Persona; skill: number }> = [
-  // Kaan leans on people: bumps rather than goes round, quick in a straight line
-  { name: 'Kaan', model: 'racecargreen', color: 0x5fbf6a, skill: 1.0, persona: { lane: 0.25, corner: 0.96, nitroRate: 0.45, right: false, bully: 0.8, wobble: 0.08, drift: 0.35 } },
-  // Mila loves her gadgets: fires nitro early and often, takes the bold route, drifts most hairpins
-  { name: 'Mila', model: 'racecarorange', color: 0xf0913a, skill: 0.985, persona: { lane: -0.25, corner: 0.93, nitroRate: 0.9, right: true, bully: 0.3, wobble: 0.12, drift: 0.75 } },
-  // Viktor drives a clean line: late on the brakes, rarely wrong, seldom drifts
-  { name: 'Viktor', model: 'racecarwhite', color: 0xe9eef3, skill: 0.97, persona: { lane: 0, corner: 1.02, nitroRate: 0.3, right: false, bully: 0.1, wobble: 0.03, drift: 0.15 } },
+/**
+ * The three rivals: a name, a vehicle (Car Kit 3.1, a look only: every car shares the physics
+ * and the collision box), its paint for the HUD and the tables, and a way of driving.
+ */
+export const RIVALS: Array<{ name: string; model: CarModel; color: number; persona: Persona; skill: number }> = [
+  // Kaan leans on people: bumps rather than goes round, quick in a straight line (green hatchback)
+  { name: 'Kaan', model: 'hatchback-sports', color: 0x5fbf6a, skill: 1.0, persona: { lane: 0.25, corner: 0.96, nitroRate: 0.45, right: false, bully: 0.8, wobble: 0.08, drift: 0.35 } },
+  // Mila loves her gadgets: fires nitro early and often, takes the bold route, drifts most hairpins (orange luxury SUV)
+  { name: 'Mila', model: 'suv-luxury', color: 0xf5b32e, skill: 0.985, persona: { lane: -0.25, corner: 0.93, nitroRate: 0.9, right: true, bully: 0.3, wobble: 0.12, drift: 0.75 } },
+  // Viktor drives a clean line: late on the brakes, rarely wrong, seldom drifts (white police car)
+  { name: 'Viktor', model: 'police', color: 0xe9eef3, skill: 0.97, persona: { lane: 0, corner: 1.02, nitroRate: 0.3, right: false, bully: 0.1, wobble: 0.03, drift: 0.15 } },
 ];
 export const PLAYER_COLOR = 0xe8554f;
 

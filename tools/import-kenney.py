@@ -35,7 +35,12 @@ unzip them as <dir>/kenney_retro-fantasy-kit/ and <dir>/kenney_hexagon-kit/ (Lic
 Models/GLB format/). The Retro Fantasy Kit's textures keep their camel-case names
 (cobblestoneAlternative.png), as its GLBs reference them. `games/hex-realm/import-kit.mjs` copies
 the same files.
-  python3 tools/import-kenney.py <dir> retro-fantasy-kit hexagon-kit"""
+  python3 tools/import-kenney.py <dir> retro-fantasy-kit hexagon-kit
+
+Car Kit 3.1 came the same way (the owner's zip, for Apex Cup's vehicles). It is a newer, textured
+version of the Car Kit 1.4 in car-kit/ (other games load that one, so it stays as it is) and goes
+to car-kit-3/; unzip it as <dir>/kenney_car-kit/ (License.txt + Models/GLB format/):
+  python3 -I tools/import-kenney.py <dir> car-kit-3"""
 import os, re, shutil, subprocess, sys
 
 SRC = sys.argv[1]
@@ -114,6 +119,9 @@ PACKS = {
     # <dir>/kenney_retro-fantasy-kit/ and <dir>/kenney_hexagon-kit/ (License.txt + Models/GLB format/)
     'kenney_retro-fantasy-kit': 'retro-fantasy-kit',
     'kenney_hexagon-kit': 'hexagon-kit',
+    # Car Kit 3.1: the owner's uploaded zip, unpacked as <dir>/kenney_car-kit/ (License.txt +
+    # Models/GLB format/ with Textures/colormap.png); a new folder beside the old car-kit (1.4)
+    'kenney_car-kit': 'car-kit-3',
 }
 # Kits imported only in part: the models the games load (plus the shared texture and the license).
 PICK = {
@@ -371,6 +379,9 @@ FILES['retro-fantasy-kit'] = (['License.txt'] + [f'Models/GLB format/Textures/{n
                               + [f'Models/GLB format/{n}.glb' for n in RETRO_FANTASY_KIT])
 FILES['hexagon-kit'] = ['License.txt', 'Models/GLB format/Textures/colormap.png'] + [f'Models/GLB format/{n}.glb' for n in HEXAGON_KIT]
 # kits whose GLBs reference textures with capitals in their names: those keep their case
+# Car Kit 3.1: the vehicles Apex Cup drives (games/apex-cup/vehicles.ts); wheels are nodes inside each model
+CAR_KIT_3 = ['race', 'race-future', 'sedan-sports', 'tractor', 'firetruck', 'hatchback-sports', 'suv-luxury', 'police']
+FILES['car-kit-3'] = ['License.txt', 'Models/GLB format/Textures/colormap.png'] + [f'Models/GLB format/{n}.glb' for n in CAR_KIT_3]
 KEEP_TEXTURE_CASE = {'retro-fantasy-kit'}
 
 def norm_file(rel):

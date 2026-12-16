@@ -14,10 +14,12 @@ import {
   type Tuning, type RunState, type Upgrade, type Supply,
 } from './campaign';
 import { buildVenue, lookOf, type Venue } from './venue';
-import { CarView, blobGeometry, type CarModel } from './carview';
+import { CarView, blobGeometry } from './carview';
+import { carMaterial } from './kit';
+import { chosenVehicle, setChosenVehicle, vehicleOf, type CarModel, type VehicleId } from './vehicles';
 import { Particles, SkidMarks } from './fx3d';
 import { RaceHud, paintHudIcons } from './hud';
-import { ResultsPanel, GaragePanel, StandingsPanel, type ResultRow, type StandRow } from './panels';
+import { ResultsPanel, GaragePanel, StandingsPanel, VehiclePanel, type ResultRow, type StandRow } from './panels';
 import { S_BANNER, S_BANNER_SUB, S_HINT_HEAD, S_HINT_BODY, S_NAME, S_NAME_ME, shoutStyle, popStyle, pop, placeShout, raceTitle, driftStyle } from './callouts';
 import { money } from './strings';
 import {
@@ -45,9 +47,9 @@ const TIER_COLORS = [0xffffff, 0x5fd4ff, 0xff9a2e];
 const BANNER_Y = { landscape: [250, 318, 300], portrait: [420, 488, 520] };
 const HINT_KEY = 'apex-cup:hint';
 const CAR_NAMES = ['you', 'Kaan', 'Mila', 'Viktor'];
-/** Online: host, guest, two bots. */
-const ONLINE_MODELS: CarModel[] = ['racecarred', 'racecarwhite', 'racecargreen', 'racecarorange'];
-const ONLINE_COLORS = [PLAYER_COLOR, 0xe9eef3, 0x5fbf6a, 0xf0913a];
+/** Online: host (the open-wheel race car), guest (the futuristic racer), two bots (Kaan's and Mila's cars). */
+const ONLINE_MODELS: CarModel[] = ['race', 'race-future', RIVALS[0].model, RIVALS[1].model];
+const ONLINE_COLORS = [PLAYER_COLOR, 0x4f86e8, RIVALS[0].color, RIVALS[1].color];
 /** Seconds before a race with every rival home ends for a player still on track. */
 const LATE_WAIT = 3.2;
 const MAX_RACE = 300;
@@ -60,6 +62,10 @@ export class PlayScene extends ArcadeScene {
   // the world
   world!: World3D;
   private flat!: THREE.MeshLambertMaterial;
+  /** The vehicles' material (the Car Kit's colour map). */
+  private carMat!: THREE.MeshLambertMaterial;
+  /** The player's vehicle (solo; the garage's VEHICLE screen changes it). */
+  vehicle: VehicleId = 'open';
   private blobGeo!: THREE.BufferGeometry;
   private views: CarView[] = [];
   venue: Venue | null = null;
@@ -179,6 +185,7 @@ export class PlayScene extends ArcadeScene {
     sun.shadow.mapSize.set(2048, 2048);
     sun.shadow.camera.far = 160;
     this.flat = new THREE.MeshLambertMaterial({ vertexColors: true });
+    this.carMat = carMaterial();
     this.blobGeo = blobGeometry();
 
     // the controls: keys from the core; on touch screens the car pad (steering + four buttons)
@@ -212,14 +219,15 @@ export class PlayScene extends ArcadeScene {
     this.marker.renderOrder = 2;
     this.world.scene.add(this.marker);
 
-    // the cars: the player's red car and the three rivals (online: host, guest and two bots)
-    const models: CarModel[] = this.online ? ONLINE_MODELS : ['racecarred', ...RIVALS.map((r) => r.model)];
+    // the cars: the player's chosen vehicle and the three rivals (online: host, guest and two bots)
+    this.vehicle = chosenVehicle().id;
+    const models: CarModel[] = this.online ? ONLINE_MODELS : [chosenVehicle().model, ...RIVALS.map((r) => r.model)];
     this.colors = this.online ? ONLINE_COLORS : [PLAYER_COLOR, ...RIVALS.map((r) => r.color)];
     this.names = this.online
       ? [0, 1, 2, 3].map((i) => (i === this.seat ? t('you') : i < 2 ? (net.peerName || t('opponent')) : RIVALS[i - 2].name))
       : CAR_NAMES.map((n) => (n === 'you' ? t('you') : n));
     for (const m of models) {
-      const v = new CarView(m, this.flat, this.blobGeo);
+      const v = new CarView(m, this.carMat, this.blobGeo);
       this.views.push(v);
       this.world.scene.add(v.root, v.shadow);
     }
@@ -819,7 +827,7 @@ export class PlayScene extends ArcadeScene {
     });
   }
 
-  private openGarage(): void {
+  private openGarage(quick = false): void {
     this.phase = 'garage';
     this.phaseT = 0;
     const run = this.run, tu = this.tune;
@@ -857,7 +865,28 @@ export class PlayScene extends ArcadeScene {
       sync();
       this.rhud.setCash(run.bank);
       return true;
-    }, () => this.startRace());
+    }, () => this.startRace(), () => this.openVehicles(), vehicleOf(this.vehicle).model, quick);
+  }
+
+  /** The garage's VEHICLE screen: the player's pick, then back to the garage. */
+  openVehicles(): void {
+    this.phase = 'garage';
+    new VehiclePanel(this, this.vehicle, (id) => this.setVehicle(id), () => this.openGarage(true));
+  }
+
+  /** Changes the player's vehicle (a look only) and keeps the choice for the next runs. */
+  setVehicle(id: VehicleId): void {
+    if (this.online || id === this.vehicle) return;
+    this.vehicle = id;
+    setChosenVehicle(id);
+    const old = this.views[0];
+    if (!old) return;
+    const v = new CarView(vehicleOf(id).model, this.carMat, this.blobGeo);
+    this.world.scene.remove(old.root, old.shadow);
+    old.dispose();
+    this.views[0] = v;
+    this.world.scene.add(v.root, v.shadow);
+    this.poseAll(0);
   }
 
   // ---------------------------------------------------------------- online
@@ -1048,12 +1077,15 @@ export class PlayScene extends ArcadeScene {
     for (const c of this.cars) {
       if (c.out > 0) { this.marks.lift(c.id + 'l'); this.marks.lift(c.id + 'r'); continue; }
       const fx = c.fx, fz = c.fz, rx = -fz, rz = fx;
+      // the rear wheels and the tail of this car's model (every model has its own)
+      const view = this.views[c.id];
+      const wx0 = view ? view.rearX * 0.92 : 0.3, wz0 = view ? -view.rearZ : 0.42, tail = view ? -view.tailZ + 0.15 : 0.85;
       const sp = c.speed;
       const slide = Math.abs(c.slip);
       const braking = c.throttle < 0 && sp > 6;
       const off = c.surface === 'grass' || c.surface === 'sand';
       for (const side of [-1, 1]) {
-        const wx = c.x + rx * side * 0.3 - fx * 0.42, wz = c.z + rz * side * 0.3 - fz * 0.42;
+        const wx = c.x + rx * side * wx0 - fx * wz0, wz = c.z + rz * side * wx0 - fz * wz0;
         const id = c.id + (side < 0 ? 'l' : 'r');
         const drifting = c.drift !== 0 && c.onGround;
         if (c.onGround && (slide > 2.4 || braking || drifting) && !off) {
@@ -1070,7 +1102,7 @@ export class PlayScene extends ArcadeScene {
         }
       }
       if (c.nitroT > 0 && Math.random() < dt * 40) {
-        this.glow.emit({ x: c.x - fx * 0.85, y: c.y + 0.25, z: c.z - fz * 0.85, vx: -fx * 2 + (Math.random() - 0.5), vy: 0.3, vz: -fz * 2 + (Math.random() - 0.5), life: 0.35, size: 0.6, grow: -1, alpha: 0.9, color: Math.random() < 0.5 ? 0x66d9ff : 0xffb347 });
+        this.glow.emit({ x: c.x - fx * tail, y: c.y + 0.25, z: c.z - fz * tail, vx: -fx * 2 + (Math.random() - 0.5), vy: 0.3, vz: -fz * 2 + (Math.random() - 0.5), life: 0.35, size: 0.6, grow: -1, alpha: 0.9, color: Math.random() < 0.5 ? 0x66d9ff : 0xffb347 });
       }
     }
     // the screech of the player's tyres (a short sample, now and then while sliding)

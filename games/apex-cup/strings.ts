@@ -24,6 +24,9 @@ export const STRINGS = {
     hintSteer: 'Yön', hintPedals: 'Sağda gaz, fren, nitro ve drift: drifti virajda basılı tut, bırakınca hızlanırsın',
     onlineRace: 'ÇEVRİMİÇİ YARIŞ', onlineSub: 'Eşit arabalar · {laps} tur', aheadOf: '{name} önde', behind: '{name} arkada',
     noMoney: 'PARA YETMİYOR',
+    vehicle: 'ARAÇ', vehTitle: 'ARACINI SEÇ', vehSub: 'Hepsinin sürüşü aynı: farkı garajdaki geliştirmeler yaratır',
+    vehHint: 'Oklarla gez · Enter ile seç', pick: 'SEÇ', picked: 'SEÇİLDİ', done: 'TAMAM',
+    veh_open: 'YARIŞ ARABASI', veh_racer: 'KIRMIZI YARIŞÇI', veh_future: 'GELECEK', veh_tractor: 'TRAKTÖR', veh_firetruck: 'İTFAİYE',
   },
   en: {
     kh_steer: 'Steer', kh_gas: 'Gas', kh_brake: 'Brake / reverse', kh_nitro: 'Nitro', kh_drift: 'Drift (hold)', kh_recover: 'Back on track',
@@ -47,6 +50,9 @@ export const STRINGS = {
     hintSteer: 'Steer', hintPedals: 'Gas, brake, nitro and drift on the right: hold DRIFT through a bend, let go for a burst',
     onlineRace: 'ONLINE RACE', onlineSub: 'Equal cars · {laps} laps', aheadOf: '{name} ahead', behind: '{name} behind',
     noMoney: 'NOT ENOUGH CASH',
+    vehicle: 'VEHICLE', vehTitle: 'CHOOSE YOUR VEHICLE', vehSub: 'They all drive the same: your garage upgrades make the difference',
+    vehHint: 'Arrows to browse · Enter to pick', pick: 'PICK', picked: 'CHOSEN', done: 'DONE',
+    veh_open: 'OPEN-WHEELER', veh_racer: 'RED RACER', veh_future: 'FUTURE', veh_tractor: 'TRACTOR', veh_firetruck: 'FIRE TRUCK',
   },
 };
 

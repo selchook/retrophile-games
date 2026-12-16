@@ -63,6 +63,7 @@ platformer-kit block is about 1.27 wide). Regenerate them with `node tools/index
 | kit | models | source |
 |---|---|---|
 | car-kit | 28 | Kenney Car Kit: cars, trucks, a tractor, loose wheels |
+| car-kit-3 | 8 | Kenney Car Kit 3.1 (the owner's zip, in part), textured with a shared `models/gltf_format/Textures/colormap.png`: the open-wheel race car `race`, the futuristic racer `race-future`, the red sports car with a spoiler `sedan-sports`, `tractor` (big rear wheels), `firetruck`, the green `hatchback-sports`, the orange `suv-luxury` and the black and white `police` car. Each model has a `body` node (a `spoiler` or `grill` under it) and four wheel nodes `wheel-front-left/right`, `wheel-back-left/right` centred on their hubs; the car faces +z. `icons/` holds a 320×200 picture of the five Apex Cup offers the player (`games/apex-cup/render-cars.mjs`). Only the files a game uses are imported (`FILES` in `tools/import-kenney.py`) |
 | platformer-kit | 74 | Kenney Platformer Kit: grass and snow blocks, coins, crates, spikes, hearts, trees, fences, flags |
 | nature-kit | 329 | Kenney Nature Kit: trees, rocks, plants, cliffs, paths, tents, log bridges |
 | minigolf-kit | 57 | Kenney Minigolf Kit 2.0: course tiles (straights, corners, ramps, hills, bumps, gaps, tunnels, splits, holes), a castle, a windmill with separate sails, flags, balls, clubs |

@@ -1,9 +1,11 @@
 // Apex Cup: the 3D kit. Loads the Kenney Racing Kit 2.0 pieces (and a few Nature Kit trees and
-// rocks), and merges static geometry: every placed piece's parts are transformed, their flat glTF
+// rocks, and the Car Kit 3.1 vehicles), and merges static geometry: every placed piece's parts are transformed, their flat glTF
 // colours baked into vertex colours, and the whole venue becomes a handful of meshes (one draw
 // call for the ground pieces, one for the props, one for the bridges the camera can see through).
 import Phaser from 'phaser';
 import { THREE, model, loadKenney3d } from '@core/three';
+import { kenney } from '@core';
+import { CAR_MODELS, VEHICLES, FIT, FIT_LEN, iconKey, type CarModel } from './vehicles';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 /** Every Racing Kit model the game uses (file names in racing-kit/models/gltf_format). */
@@ -18,7 +20,6 @@ export const RACING = [
   'flagcheckers', 'flagred', 'flaggreen', 'bannertowerred', 'bannertowergreen', 'billboard', 'billboardlow',
   'lightpostlarge', 'lightred', 'lightreddouble', 'pitsgarage', 'pitsgarageclosed', 'pitsoffice', 'pitsofficeroof',
   'treelarge', 'treesmall', 'pylon', 'radarequipment', 'camera_exclusive', 'overheadlights',
-  'racecarred', 'racecargreen', 'racecarorange', 'racecarwhite',
 ] as const;
 
 /** Nature Kit trees, rocks and bushes for the three looks (park, desert, autumn). */
@@ -29,10 +30,13 @@ export const NATURE = [
 
 export const rk = (name: string): string => 'rk:' + name;
 export const nk = (name: string): string => 'nk:' + name;
+export const ck = (name: string): string => 'ck:' + name;
 
 export function loadKit(load: Phaser.Loader.LoaderPlugin): void {
   for (const n of RACING) loadKenney3d(load, rk(n), 'racing-kit', n);
   for (const n of NATURE) loadKenney3d(load, nk(n), 'nature-kit', n);
+  for (const n of CAR_MODELS) loadKenney3d(load, ck(n), 'car-kit-3', n);
+  for (const v of VEHICLES) load.image(iconKey(v.model), kenney(`car-kit-3/icons/${v.model}.png`));
 }
 
 // ------------------------------------------------------------------ model parts
@@ -148,70 +152,85 @@ export class Merger {
   }
 }
 
-/** A race car as one geometry with vertex colours (wheels separately, so they can turn). */
-export interface CarParts { body: THREE.BufferGeometry; wheels: Array<{ pos: THREE.Vector3; geo: THREE.BufferGeometry }> }
-const carCache = new Map<string, CarParts>();
+/**
+ * A vehicle as two geometries (position, normal, uv for the kit's shared colour map): the body
+ * (paint, glass, trim, a spoiler or a grill) and each wheel centred on its hub, with where the
+ * hub sits, its radius and whether it steers.
+ */
+export interface CarParts {
+  body: THREE.BufferGeometry;
+  wheels: Array<{ pos: THREE.Vector3; geo: THREE.BufferGeometry; radius: number; front: boolean }>;
+  /** The fitted size (x width, y height, z length) in world units. */
+  size: THREE.Vector3;
+}
+const carCache = new Map<CarModel, CarParts>();
+/** The four road wheels (a spare wheel on a tailgate is part of the body). */
+const WHEEL = /^wheel-(front|back)-(left|right)$/;
+
+/** A non-indexed copy with only position, normal and uv. */
+function plain(g: THREE.BufferGeometry): THREE.BufferGeometry {
+  const ng = g.index ? g.toNonIndexed() : g.clone();
+  for (const a of Object.keys(ng.attributes)) if (a !== 'position' && a !== 'normal' && a !== 'uv') ng.deleteAttribute(a);
+  if (!ng.attributes.normal) ng.computeVertexNormals();
+  return ng;
+}
 
 /**
- * The kit car centred on its wheelbase, standing on y = 0, facing +z: the body (the paint,
- * glass and trim) and one wheel geometry with the four wheel centres. Shared by every race (the
- * geometries live for the session; they are never in a world's freed set because each car mesh
- * is built from clones).
+ * A Car Kit 3.1 vehicle centred on its footprint, standing on y = 0, facing +z, scaled uniformly
+ * into the race car's footprint (`FIT`): every vehicle takes the same room on the road whatever
+ * its shape. Shared by every race (the geometries live for the session; a world that frees them
+ * on shutdown only drops their GPU copy, uploaded again on next use).
  */
-export function carParts(key: string): CarParts {
-  let cp = carCache.get(key);
+export function carParts(name: CarModel): CarParts {
+  let cp = carCache.get(name);
   if (cp) return cp;
-  const root = model(key, { shadows: false });
+  const root = model(ck(name), { shadows: false });
   root.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(root);
+  const sz = box.getSize(new THREE.Vector3());
+  const s = Math.min((FIT_LEN[name] ?? FIT.len) / sz.z, FIT.wid / sz.x);
   const cx = (box.min.x + box.max.x) / 2, cz = (box.min.z + box.max.z) / 2, y0 = box.min.y;
-  const shift = new THREE.Matrix4().makeTranslation(-cx, -y0, -cz);
+  const fit = new THREE.Matrix4().makeScale(s, s, s).multiply(new THREE.Matrix4().makeTranslation(-cx, -y0, -cz));
   const bodyGeos: THREE.BufferGeometry[] = [];
-  const wheels: Array<{ pos: THREE.Vector3; geo: THREE.BufferGeometry }> = [];
+  const wheels: CarParts['wheels'] = [];
   root.traverse((o) => {
     const m = o as THREE.Mesh;
     if (!m.isMesh) return;
-    const isWheel = /wheel/i.test(o.name) || /wheel/i.test(o.parent?.name ?? '');
-    const mats = Array.isArray(m.material) ? m.material : [m.material];
-    const geos: THREE.BufferGeometry[] = [];
-    const add = (g: THREE.BufferGeometry, mat: THREE.Material) => {
-      const ng = g.index ? g.toNonIndexed() : g.clone();
-      for (const a of Object.keys(ng.attributes)) if (a !== 'position' && a !== 'normal') ng.deleteAttribute(a);
-      geos.push(bake(ng, ((mat as THREE.MeshStandardMaterial).color ?? new THREE.Color(1, 1, 1)).clone()));
-    };
-    if (mats.length === 1 || !m.geometry.groups.length) add(m.geometry, mats[0]);
-    else for (const gr of m.geometry.groups) {
-      const sub = m.geometry.clone();
-      sub.clearGroups();
-      if (sub.index) sub.setIndex(Array.from(sub.index.array).slice(gr.start, gr.start + gr.count));
-      add(sub, mats[gr.materialIndex ?? 0]);
-      sub.dispose();
-    }
-    const one = mergeGeometries(geos, false)!;
-    geos.forEach((g) => g.dispose());
-    if (isWheel) {
-      const node = /wheel/i.test(o.name) ? o : o.parent!;
-      const c = new THREE.Vector3();
-      one.computeBoundingBox();
-      one.boundingBox!.getCenter(c);
-      // the wheel's centre in car space
-      const wc = c.clone().applyMatrix4(m.matrixWorld).applyMatrix4(shift);
-      // each wheel's own geometry centred on its axle (the left and right hubs face out)
-      const g = one.clone();
+    const g = plain(m.geometry);
+    if (WHEEL.test(o.name)) {
+      g.computeBoundingBox();
+      const c = g.boundingBox!.getCenter(new THREE.Vector3());
+      const r = ((g.boundingBox!.max.y - g.boundingBox!.min.y) / 2) * s;
+      // the hub in car space; the wheel's own geometry centred on it (the hubs face out)
+      const pos = c.clone().applyMatrix4(m.matrixWorld).applyMatrix4(fit);
       g.applyMatrix4(new THREE.Matrix4().makeTranslation(-c.x, -c.y, -c.z));
-      g.applyMatrix4(new THREE.Matrix4().extractRotation(m.matrixWorld));
-      wheels.push({ pos: wc, geo: g });
-      one.dispose();
-      void node;
+      const turn = m.matrixWorld.clone().setPosition(0, 0, 0);
+      g.applyMatrix4(turn).applyMatrix4(new THREE.Matrix4().makeScale(s, s, s));
+      wheels.push({ pos, geo: g, radius: r, front: pos.z > 0 });
     } else {
-      one.applyMatrix4(m.matrixWorld);
-      one.applyMatrix4(shift);
-      bodyGeos.push(one);
+      g.applyMatrix4(m.matrixWorld).applyMatrix4(fit);
+      bodyGeos.push(g);
     }
   });
   const body = mergeGeometries(bodyGeos, false)!;
   bodyGeos.forEach((g) => g.dispose());
-  cp = { body, wheels };
-  carCache.set(key, cp);
+  cp = { body, wheels, size: sz.multiplyScalar(s) };
+  carCache.set(name, cp);
   return cp;
+}
+
+/** The kit's colour map (every Car Kit 3.1 model shares its layout): the vehicles' one texture. */
+export function carTexture(): THREE.Texture | null {
+  let tex: THREE.Texture | null = null;
+  model(ck(CAR_MODELS[0]), { shadows: false }).traverse((o) => {
+    const mat = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
+    if (!tex && mat?.map) tex = mat.map;
+  });
+  return tex;
+}
+
+/** A matte material for the vehicles (one per world; the texture is the loaded model's, kept). */
+export function carMaterial(): THREE.MeshLambertMaterial {
+  // a touch brighter than the map: the cars are small from the high camera and must pop off the road
+  return new THREE.MeshLambertMaterial({ map: carTexture(), color: new THREE.Color(1.12, 1.12, 1.12) });
 }

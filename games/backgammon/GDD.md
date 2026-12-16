@@ -163,7 +163,9 @@ platform characters' front poses (the player's own character, the peer's or a ra
 computer) and per-side stats (match points, games, gammons, hits, pips, borne off). Juice: dice
 tumbles, sliding checkers, hit bursts and shakes, banners for games and the match, confetti bursts,
 pulsing match dots. Sounds: Kenney `sfx-casino` (dice, chips) and `sfx-impact` (wood), `oga/junkala-sfx`
-(menu, blips, power-up, fanfare, negative).
+(menu, blips, power-up, fanfare, negative). No background music since 1.5.2 (owner request): the
+menu and the board are quiet but for the sound effects (`music: { menu: false, play: false }` in
+`main.ts`).
 
 **Menu (1.5).** Its own theme (`theme.ts`, `TAVLA_THEME`): a mother-of-pearl tavla box, Berkshire Swash
 in brass over şeşbeş (a six and a five) rolled in front of an ivory and an ebony checker, walnut

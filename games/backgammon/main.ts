@@ -42,6 +42,8 @@ launch({
     new DemoTable(scene, scene.add.layer().setDepth(-100));
   },
   menuTheme: TAVLA_THEME,
+  // no background music on the menu or at the board: only the dice, checkers and stings (owner request)
+  music: { menu: false, play: false },
   // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
   keyHelp: [
     { keys: ['Left Right', 'A D'], label: 'kh_pick' },

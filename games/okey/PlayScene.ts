@@ -3,7 +3,7 @@ import {
   ArcadeScene, burst, flash, shake, net, t, currentGame, themeCard, GlyphText, fitWidth, labelWidth,
   quickChat, isModalOpen, openPlayerCard, isPlayerCardOpen, portraitKey, avatar, lifetimeRows, recordMatch,
   playerCharacter, peerCharacter, otherCharacters, isCharacterId, isEasy, hudChip, HudChip, showKeyHelp,
-  type QuickChat, type CharacterId,
+  TouchFace, playSfx, type QuickChat, type CharacterId, type TouchIcon,
 } from '@core';
 import {
   analyse, botDiscard, deal, faceOf, findFinish, makeTiles, rng, winKind, BOT_EASY, BOT_NORMAL,
@@ -16,13 +16,19 @@ import {
 } from './table';
 import { NETWORK_REASONS, readRack, readView, sameEntry, type RefEntry, type RefRack, type RefView, type RefWin } from './referee-view';
 import {
-  ST, RACK_KEY, PANEL_KEY, PANEL, BANNER, ROW, KEY_BLUE, KEY_RED, KEY_GOLD, GAIN_GLYPHS,
+  ST, PANEL_KEY, PANEL, BANNER, ROW, KEY_RED, RACK_KEY_R, GAIN_GLYPHS,
   FmtText, Line, TileKey, label, pill, sizePill, rowKey, crownKey, botTagKey, discKey, hudName, rowName, hudShort, plateShort,
   matchTitle, prebakeOkey, type LabelObj,
 } from './screens';
 
 // ---------- layout (landscape 1280 × 720): the table's own in table.ts ----------
 const AVATAR = 78;
+/**
+ * The rack's icon keys (round touch faces, screens.ts) between the turn hint and the rack: their row
+ * and places. THROW and FINISH never show together, so they share the place right of the sort keys.
+ */
+const KEY_Y = 472;
+const KEY_X = { runs: 480, pairs: 580, play: 760 };
 const HUD_Y = 36;
 /**
  * A tile dropped this far past the middle of a row's first or last slot (in slots) goes to that end
@@ -172,10 +178,10 @@ export class PlayScene extends ArcadeScene {
   private hint!: Line;
   private hintBg!: Phaser.GameObjects.NineSlice | Phaser.GameObjects.Image;
   private rackGlow!: Phaser.GameObjects.Graphics;
-  private sortRunsBtn!: TileKey;
-  private sortPairsBtn!: TileKey;
-  private discardBtn!: TileKey;
-  private finishBtn!: TileKey;
+  private sortRunsBtn!: TouchFace;
+  private sortPairsBtn!: TouchFace;
+  private discardBtn!: TouchFace;
+  private finishBtn!: TouchFace;
   private overlay: Phaser.GameObjects.GameObject[] = [];
   private chat!: QuickChat;
   // ---- server referee (protocol 2.10): the platform deals, keeps the racks and plays the bots ----
@@ -421,16 +427,44 @@ export class PlayScene extends ArcadeScene {
     this.dropMark = this.add.graphics().setDepth(45);
     this.hintBg = pill(this, W / 2, 398, 'wait', 200).setDepth(19).setVisible(false);
     this.hint = new Line(this, W / 2, 398).setDepth(20);
-    // the rack's keys: okey tiles on their side (the theme's skin), the labels painted under the intro
-    const by = 462;
-    const key = (x: number, color: number, k: string, act: () => void, off = false): TileKey =>
-      new TileKey(this, x, by, { w: RACK_KEY.w, h: RACK_KEY.h, color, label: t(k), style: ST.rackKey, tapWhenOff: off }, act).setDepth(30);
-    this.sortRunsBtn = key(378, KEY_BLUE, 'sortRuns', () => this.sortRack('runs'));
-    this.sortPairsBtn = key(560, KEY_BLUE, 'sortPairs', () => this.sortRack('pairs'));
-    // THROW is off (grey) until a tile is picked; a tap then says so
-    this.discardBtn = key(742, KEY_RED, 'discard', () => this.humanDiscard(), true);
-    this.finishBtn = key(924, KEY_GOLD, 'finish', () => this.humanFinish());
-    this.tweens.add({ targets: this.finishBtn, scale: 1.08, duration: 420, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    // the rack's keys: house icons on round touch faces (icons, not words): sort into runs, sort into
+    // pairs, then THROW (a tile flying off) and FINISH (a crown), which never show together
+    this.sortRunsBtn = this.rackKey(KEY_X.runs, 'runs', () => this.sortRack('runs'));
+    this.sortPairsBtn = this.rackKey(KEY_X.pairs, 'pairs', () => this.sortRack('pairs'));
+    // THROW is dimmed until a tile is picked; a tap then says to pick one
+    this.discardBtn = this.rackKey(KEY_X.play, 'discard', () => this.humanDiscard());
+    this.finishBtn = this.rackKey(KEY_X.play, 'finish', () => this.humanFinish());
+    // FINISH pulses: a gold glow breathes out round it whenever it shows
+    const glow = this.add.circle(0, 0, RACK_KEY_R + 3, 0xffd23f, 0.6);
+    this.finishBtn.root.addAt(glow, 0);
+    this.tweens.add({ targets: glow, scale: 1.15, alpha: 0.15, duration: 520, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+  }
+
+  /**
+   * A rack key: a round touch face with a house icon (src/core/touch-button.ts), held while
+   * pressed and acting on release, only when the press began on it (a tile dragged over it does
+   * nothing). A dimmed key still answers (THROW says to pick a tile first) but without the click.
+   */
+  private rackKey(x: number, icon: TouchIcon, act: () => void): TouchFace {
+    const b = new TouchFace(this, x, KEY_Y, { icon, radius: RACK_KEY_R, depth: 30 });
+    let down = false;
+    b.disc.setInteractive({ useHandCursor: true });
+    b.disc.on('pointerdown', (_p: Phaser.Input.Pointer, _x: number, _y: number, ev: Phaser.Types.Input.EventData) => {
+      ev?.stopPropagation?.();
+      if (!b.root.visible || isModalOpen(this)) return;
+      down = true;
+      b.setHeld(true);
+    });
+    b.disc.on('pointerout', () => { down = false; b.setHeld(false); });
+    b.disc.on('pointerup', () => {
+      const was = down;
+      down = false;
+      b.setHeld(false);
+      if (!was || !b.root.visible || isModalOpen(this)) return;
+      if (b.root.getData('off') !== true) playSfx(this, 'ui-click');
+      act();
+    });
+    return b;
   }
 
   /** The scoreboard pill at the top (a HUD chip): a chip per player in turn order, the hand in the middle. */
@@ -1142,8 +1176,9 @@ export class PlayScene extends ArcadeScene {
     const myTurn = this.myTurn() && this.phase !== 'over';
     const fin = myTurn && this.phase === 'discard' ? this.myFinish() : null;
     this.finishBtn.setVisible(!!fin);
-    // THROW shows its 'off' face until a tile is picked (a tap then says to pick one)
-    this.discardBtn.setVisible(myTurn && this.phase === 'discard' && !fin).setEnabled(this.selected !== null);
+    // THROW is dimmed until a tile is picked (a tap then says to pick one)
+    this.discardBtn.setVisible(myTurn && this.phase === 'discard' && !fin).setAvailable(this.selected !== null);
+    this.discardBtn.root.setData('off', this.selected === null);
     let hint: { kind: 'mine' | 'wait'; key: string; vars?: Record<string, string> } | null = null;
     if (this.phase !== 'over') {
       if (myTurn) hint = { kind: 'mine', key: this.phase === 'draw' ? 'yourDraw' : fin ? (fin.withOkey ? 'canFinishOkey' : 'canFinish') : 'yourDiscard' };
@@ -2065,8 +2100,8 @@ export class PlayScene extends ArcadeScene {
     if (seat !== this.me) return;
     if (timed) {
       // my clock under the hint, ticking in the last five seconds
-      g.fillStyle(0x000000, 0.35).fillRoundedRect(W / 2 - 120, 424, 240, 8, 4);
-      g.fillStyle(col, 1).fillRoundedRect(W / 2 - 120, 424, 240 * left, 8, 4);
+      g.fillStyle(0x000000, 0.35).fillRoundedRect(W / 2 - 120, 422, 240, 8, 4);
+      g.fillStyle(col, 1).fillRoundedRect(W / 2 - 120, 422, 240 * left, 8, 4);
       const secs = Math.ceil((this.turnMs - spent) / 1000);
       if (secs <= 5 && secs > 0 && secs !== this.lastTick) { this.lastTick = secs; this.sfx('tick', { volume: 0.45, exact: true }); }
       if (left <= 0 && now - this.autoAt > 450) this.autoPlay();

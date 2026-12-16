@@ -1,6 +1,7 @@
 // Okey's in-game screens in the menu theme's look (theme.ts): the istaka's maple and dark shelf, the
-// tiles' ivory and enamel, Baloo 2 labels. The rack's SORT / THROW / FINISH keys and the hand panel's
-// NEXT HAND are okey tiles lying on their side (the theme's skin, `KitButton`); the hand panel and the
+// tiles' ivory and enamel, Baloo 2 labels. The hand panel's NEXT HAND is an okey tile lying on its
+// side (the theme's skin, `KitButton`; the rack's SORT / THROW / FINISH keys are house touch icons on
+// round faces, `TouchFace`, in the Play scene); the hand panel and the
 // okey banner sit on the theme's rack card (`themeCard`); the turn hint and the seats' name plates on
 // a maple-rimmed groove (a 3-slice); the hand panel's rows in the rack's groove; every fixed line is
 // a label painted once (`labelTexture`) and every number is set from a glyph atlas.
@@ -12,8 +13,8 @@
 import Phaser from 'phaser';
 import {
   t, labelAt, labelWidth, labelTexture, glyphAtlas, FmtLine, fmtParts, bakeFmt, bakeButton, KitButton,
-  themeText, bake, menuTheme, playSfx, overlayTheme, overlayHeadingStyle, NUMERIC_GLYPHS,
-  type LabelStyle, type KitButtonOptions,
+  themeText, bake, menuTheme, playSfx, overlayTheme, overlayHeadingStyle, NUMERIC_GLYPHS, touchIconTexture,
+  type LabelStyle, type KitButtonOptions, type TouchIcon,
 } from '@core';
 import { SEAT_HEX } from './table';
 
@@ -22,10 +23,11 @@ import { SEAT_HEX } from './table';
 const INK = '#1d1d24';
 const MAPLE_HI = '#d39558', MAPLE = '#a8683a', MAPLE_LO = '#6e3f1c';
 const GOLD_FILL = ['#fff7c8', '#ffd23f', '#c07a10'];
-/** The tile keys' enamel: the theme's blue (sorting), the tiles' red (throw, next hand) and the okey's gold (finish). */
-export const KEY_BLUE = 0x1f5fb8, KEY_RED = 0xd7263d, KEY_GOLD = 0xd99a1e;
-/** The rack keys and the hand panel's key (face sizes). */
-export const RACK_KEY = { w: 170, h: 66 };
+/** The hand panel's key: the tiles' red enamel, and its face size. */
+export const KEY_RED = 0xd7263d;
+/** The rack's keys: house touch icons on round faces (`TouchFace`) of this radius (80 px across). */
+export const RACK_KEY_R = 40;
+export const RACK_ICONS: readonly TouchIcon[] = ['runs', 'pairs', 'discard', 'finish'];
 export const PANEL_KEY = { w: 330, h: 72 };
 /** The hand panel and the okey banner: the theme's rack card (declared in OKEY_THEME.cards). */
 export const PANEL = { x: 640, y: 379, w: 920, h: 610 };
@@ -34,7 +36,6 @@ export const ROW = { w: 780, h: 46 };
 
 /** Label styles (shared by the screens and the prebake, so the painted keys match). */
 export const ST = {
-  rackKey: { size: 24 } as LabelStyle,
   panelKey: { size: 30 } as LabelStyle,
   hintMine: { size: 25, color: '#fff3c4' } as LabelStyle,
   hintWait: { size: 25, color: '#d6ecdd' } as LabelStyle,
@@ -357,12 +358,9 @@ export const soloNames = (): string[] => [t('you'), t('bot0'), t('bot1'), t('bot
  */
 export function prebakeOkey(scene: Phaser.Scene): void {
   if (!menuTheme()) return;
-  // the tile keys: the rack's (THROW can be off: no tile picked) and the hand panel's
-  bakeButton(scene, 'button', RACK_KEY.w, RACK_KEY.h, KEY_BLUE);
-  bakeButton(scene, 'button', RACK_KEY.w, RACK_KEY.h, KEY_RED, true);
-  bakeButton(scene, 'button', RACK_KEY.w, RACK_KEY.h, KEY_GOLD);
+  // the hand panel's tile key, and the rack keys' icons (drawn at the size TouchFace shows them)
   bakeButton(scene, 'button', PANEL_KEY.w, PANEL_KEY.h, KEY_RED);
-  for (const k of ['sortRuns', 'sortPairs', 'discard', 'finish']) labelTexture(scene, t(k), ST.rackKey);
+  for (const icon of RACK_ICONS) touchIconTexture(scene, icon, RACK_KEY_R * 1.24);
   for (const k of ['nextHand', 'results']) labelTexture(scene, t(k), ST.panelKey);
   // the shapes
   for (const k of ['mine', 'wait', 'plate'] as PillKind[]) pillKey(scene, k, 44);

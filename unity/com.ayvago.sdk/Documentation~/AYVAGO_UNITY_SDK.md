@@ -378,12 +378,15 @@ holds.
     a knocked machine with shake marks for NUDGE, a ball flying off with speed lines for KICK
     (a shot at goal), and for card and board games a curved arrow for UNDO, a bulb for HINT, a flag
     for GIVE UP, a fast-forward for AUTO FINISH and an arrow round a play triangle for RESTART
-    (play the level again), a house for HOME (end the day), a stall under an awning for SHOP and a clipboard for TASKS. The symbol sits on a solid disc (or a
+    (play the level again), a house for HOME (end the day), a stall under an awning for SHOP, a clipboard for TASKS, and for
+    tile and card games (okey, rummy) three rising tiles for SORT RUNS, two alike tiles for SORT PAIRS,
+    a tile flying off for DISCARD (throw) and a crown for FINISH (go out). The symbol sits on a solid disc (or a
     rounded pedal) in the colour that says what the button does: green drives, red stops, orange
     boosts, amber lights, blue shows the way and moves, violet picks up and drops, teal resets,
     slate for the camera and the horn, crimson hits, cyan dodges, indigo dashes, gold for a
     special, lime stuns, orange-red launches, purple nudges, tangerine kicks; violet undoes,
-    blue hints, brick gives up, amber finishes by itself and pink starts the level over.
+    blue hints, brick gives up, amber finishes by itself and pink starts the level over; blue sorts
+    a hand, red throws a tile away and gold finishes the hand.
   - Use `AyvagoTouchButton.Create(parent, AyvagoTouchIcon.Gas, size, position)`: it draws exactly
     that, at **70% opacity at rest** (`AyvagoTouchIcons.RestAlpha`) and solid, slightly smaller,
     while held, with multi-touch and thumb sliding. The icons are the same drawings as the Phaser

@@ -12,14 +12,14 @@ export type TouchIcon =
   | 'attack' | 'dodge' | 'dash' | 'slide' | 'special' | 'bomb' | 'swap' | 'use'
   | 'ally' | 'left' | 'right' | 'breathe' | 'stroke' | 'manual' | 'stun' | 'drop'
   | 'launch' | 'nudge' | 'kick' | 'undo' | 'hint' | 'giveup' | 'auto' | 'restart'
-  | 'home' | 'shop' | 'tasks';
+  | 'home' | 'shop' | 'tasks' | 'runs' | 'pairs' | 'discard' | 'finish';
 
 export const TOUCH_ICONS: readonly TouchIcon[] = [
   'gas', 'brake', 'boost', 'lights', 'map', 'collect', 'recover', 'camera', 'jump', 'fire', 'horn',
   'attack', 'dodge', 'dash', 'slide', 'special', 'bomb', 'swap', 'use',
   'ally', 'left', 'right', 'breathe', 'stroke', 'manual', 'stun', 'drop',
   'launch', 'nudge', 'kick', 'undo', 'hint', 'giveup', 'auto', 'restart',
-  'home', 'shop', 'tasks',
+  'home', 'shop', 'tasks', 'runs', 'pairs', 'discard', 'finish',
 ];
 
 /** A touch button's opacity at rest; it is solid (1) while held. */
@@ -32,7 +32,9 @@ export const TOUCH_REST_ALPHA = 0.7;
  * orange-red launches (a plunger), purple nudges, tangerine kicks (a shot at goal); in card and
  * puzzle games violet takes a move back, blue gives a hint, brick red gives up, amber finishes
  * by itself and pink starts the level over; a house in purple goes home (ends the day), an
- * orange stall opens the shop and a green clipboard opens the tasks (goals and orders).
+ * orange stall opens the shop and a green clipboard opens the tasks (goals and orders); in tile
+ * and card games (rummy, okey) blue sorts the hand into runs or pairs, red throws a tile away and
+ * gold finishes the hand (goes out, declares the win).
  */
 export const TOUCH_COLORS: Record<TouchIcon, number> = {
   gas: 0x2fae5a,
@@ -73,6 +75,10 @@ export const TOUCH_COLORS: Record<TouchIcon, number> = {
   home: 0x7a5ad0,
   shop: 0xe0782a,
   tasks: 0x4a9a2a,
+  runs: 0x1f5fb8,
+  pairs: 0x1f5fb8,
+  discard: 0xd7263d,
+  finish: 0xd99a1e,
 };
 
 export function isTouchIcon(v: unknown): v is TouchIcon {
@@ -481,6 +487,48 @@ const GLYPHS: Record<TouchIcon, Glyph> = {
       }
     });
     rr(g, 38 * u, 4 * u, 24 * u, 14 * u, 4 * u);
+  },
+  // sort into runs (1-2-3): three tiles rising like a staircase, with one, two and three pips
+  runs: (g, u) => {
+    for (let i = 0; i < 3; i++) {
+      const x = 8 + i * 30, y = 44 - i * 18;
+      rr(g, x * u, y * u, 26 * u, 48 * u, 6 * u);
+      cut(g, () => {
+        for (let k = 0; k <= i; k++) {
+          g.beginPath(); g.arc((x + 13) * u, (y + 24 + (k - i / 2) * 12) * u, 5 * u, 0, Math.PI * 2); g.fill();
+        }
+      });
+    }
+  },
+  // sort into pairs (sets): two alike tiles side by side, the same pips, a bracket under them
+  pairs: (g, u) => {
+    for (const x of [16, 52]) {
+      rr(g, x * u, 10 * u, 32 * u, 54 * u, 7 * u);
+      cut(g, () => {
+        for (const y of [27, 47]) { g.beginPath(); g.arc((x + 16) * u, y * u, 6 * u, 0, Math.PI * 2); g.fill(); }
+      });
+    }
+    g.strokeStyle = '#ffffff';
+    line(g, u, 7, [[18, 74], [18, 86], [82, 86], [82, 74]]);
+  },
+  // discard, throw a tile or card away: a tile flying off to the side, speed lines behind it
+  discard: (g, u) => {
+    g.save();
+    g.translate(62 * u, 50 * u);
+    g.rotate(0.38);
+    rr(g, -21 * u, -30 * u, 42 * u, 60 * u, 8 * u);
+    cut(g, () => { g.beginPath(); g.arc(0, 0, 9 * u, 0, Math.PI * 2); g.fill(); });
+    g.restore();
+    rr(g, 8 * u, 32 * u, 22 * u, 8 * u, 4 * u);
+    rr(g, 4 * u, 48 * u, 22 * u, 8 * u, 4 * u);
+    rr(g, 8 * u, 64 * u, 22 * u, 8 * u, 4 * u);
+  },
+  // finish, go out, declare the win: a crown with a gem
+  finish: (g, u) => {
+    poly(g, u, [[12, 76], [12, 32], [32, 52], [50, 22], [68, 52], [88, 32], [88, 76]]);
+    for (const [x, y] of [[12, 28], [50, 18], [88, 28]]) { g.beginPath(); g.arc(x * u, y * u, 7 * u, 0, Math.PI * 2); g.fill(); }
+    rr(g, 12 * u, 80 * u, 76 * u, 12 * u, 5 * u);
+    cut(g, () => poly(g, u, [[50, 50], [58, 61], [50, 72], [42, 61]]));
   },
 };
 

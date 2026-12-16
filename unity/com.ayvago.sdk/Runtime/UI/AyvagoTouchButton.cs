@@ -47,6 +47,10 @@ namespace Ayvago
         Home,
         Shop,
         Tasks,
+        Runs,
+        Pairs,
+        Discard,
+        Finish,
     }
 
     /// <summary>
@@ -84,7 +88,8 @@ namespace Ayvago
         /// shows the way and moves (jump, left, right), violet picks up and drops, teal resets, slate
         /// for the camera and the horn; crimson hits, cyan dodges, indigo dashes, gold for a special,
         /// lime stuns, orange-red launches, purple nudges; for card and board games violet undoes, blue
-        /// hints, brick gives up and amber finishes by itself.
+        /// hints, brick gives up and amber finishes by itself; in tile and card games blue sorts into
+        /// runs or pairs, red throws a tile away and gold finishes the hand.
         /// </summary>
         public static Color Color(AyvagoTouchIcon icon)
         {
@@ -126,6 +131,10 @@ namespace Ayvago
                 case AyvagoTouchIcon.Home: return AyvagoUI.Hex("#7a5ad0");
                 case AyvagoTouchIcon.Shop: return AyvagoUI.Hex("#e0782a");
                 case AyvagoTouchIcon.Tasks: return AyvagoUI.Hex("#4a9a2a");
+                case AyvagoTouchIcon.Runs: return AyvagoUI.Hex("#1f5fb8");
+                case AyvagoTouchIcon.Pairs: return AyvagoUI.Hex("#1f5fb8");
+                case AyvagoTouchIcon.Discard: return AyvagoUI.Hex("#d7263d");
+                case AyvagoTouchIcon.Finish: return AyvagoUI.Hex("#d99a1e");
                 default: return AyvagoUI.Hex("#4a5a78");
             }
         }

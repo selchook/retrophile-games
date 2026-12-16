@@ -9,8 +9,8 @@
     "en": "Classic Turkish Okey: find the okey from the indicator, arrange your tiles into runs and sets, then throw your last tile to finish. Play three bots on your own, or up to four people at an online table where bots take the empty seats."
   },
   "howTo": {
-    "tr": "Taş çek, sonra bir taş at. 14 taşın seri ve perlere ya da 7 çifte dizilince BİTİR. Okey her taşın yerine geçer; boştaki okeyi atarak bitirirsen puan ×2. Taşları sürükleyerek istakanı düzenle.",
-    "en": "Draw a tile, then throw one. When your 14 tiles form runs and sets, or seven pairs, press FINISH. The okey is wild; finish by throwing a spare okey for double points. Drag tiles to arrange your rack."
+    "tr": "Taş çek, sonra bir taş at. 14 taşın seri ve perlere ya da 7 çifte dizilince taca basıp bitir. Okey her taşın yerine geçer; boştaki okeyi atarak bitirirsen puan ×2. Taşları sürükleyerek istakanı düzenle.",
+    "en": "Draw a tile, then throw one. When your 14 tiles form runs and sets, or seven pairs, press the crown to finish. The okey is wild; finish by throwing a spare okey for double points. Drag tiles to arrange your rack."
   },
   "genres": [
     "card",
@@ -24,7 +24,7 @@
     "mouse"
   ],
   "multiplayer": 4,
-  "version": "1.7.0",
+  "version": "1.7.1",
   "credits": [
     "Art: painted in code. Audio: Kenney (CC0) — kenney.nl",
     "Sound effects: Juhani Junkala (CC0) — opengameart.org"

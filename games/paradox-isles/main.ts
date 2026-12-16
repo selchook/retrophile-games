@@ -27,18 +27,24 @@ launch({
   preload(scene) {
     const l = scene.load;
     l.atlasXML('iso', kenney(`${ISO}.png`), kenney(`${ISO}.xml`));
-    loadCharacter(l, { poses: ['stand', 'front', 'back', 'walk1', 'walk2', 'walkup1', 'walkup2', 'walkdown1', 'walkdown2', 'cheer1', 'cheer2', 'fall', 'jump'] });
+    loadCharacter(l, { poses: ['stand', 'front', 'back', 'walk1', 'walk2', 'walkup1', 'walkup2', 'walkdown1', 'walkdown2', 'cheer1', 'cheer2', 'fall', 'jump', 'climb1', 'climb2'] });
     const I = 'platformer/png/items/';
     l.image('pi-gem-green', kenney(I + 'gemgreen.png'));
     l.image('pi-gem-yellow', kenney(I + 'gemyellow.png'));
     l.image('pi-gem-blue', kenney(I + 'gemblue.png'));
+    l.image('pi-gem-red', kenney(I + 'gemred.png'));
     for (const c of ['yellow', 'green', 'blue']) l.image(`pi-key-${c}`, kenney(`${I}key${c}.png`));
     l.image('pi-key-orange', kenney(I + 'keyred.png'));
     l.image('pi-star', kenney(I + 'star.png'));
-    // footsteps per chapter: grass, sand (concrete), snow
+    // footsteps per chapter: grass, sand (concrete), snow, the Lagoon's boards, the Ember's stone;
+    // ladder rungs; the totem's heavy stone step
     loadSfx(l, 'step0', 'sfx-impact/audio/footstep_grass_002');
     loadSfx(l, 'step1', 'sfx-impact/audio/footstep_concrete_001');
     loadSfx(l, 'step2', 'sfx-impact/audio/footstep_snow_001');
+    loadSfx(l, 'step3', 'sfx-impact/audio/footstep_wood_001');
+    loadSfx(l, 'step4', 'sfx-impact/audio/footstep_concrete_003');
+    loadSfx(l, 'climb', 'sfx-impact/audio/footstep_wood_003');
+    loadSfx(l, 'totem', 'sfx-foley/audio/rocks/stonehit2');
     loadSfx(l, 'rumble', 'sfx-foley/audio/rocks/stonedrag1');
     loadSfx(l, 'slide', 'sfx-foley/audio/rocks/stonedrag3');
     loadSfx(l, 'thud', 'sfx-impact/audio/impactmining_001');

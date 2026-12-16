@@ -1,5 +1,7 @@
 // The island-clear card: the island's name, its stars popping in, the points line by line, what
-// the run gained, and MAP / REPLAY / NEXT (FINISH after the last island). It wears the menu theme
+// the campaign total gained, and MAP / REPLAY / NEXT. A chapter's last island says CHAPTER
+// COMPLETE and has one button, CONTINUE (FINISH after the very last island), which ends the
+// session on the result screen. It wears the menu theme
 // (theme.ts): a cloud card, Cinzel headings, sky-stone buttons, values in painted glyphs. Every
 // texture is painted under the Ayvago intro (`prebakeClear`), so showing it only places images.
 import Phaser from 'phaser';
@@ -15,7 +17,7 @@ const INK = '#26365e';
 const MAP_C = 0x6a5acd, REPLAY_C = 0x3d8bd4, NEXT_C = 0x2f9e5a;
 const BTN_H = 82;
 const BTN_W = (): number => (isLandscape() ? 170 : 180);
-const FINISH_W = 300;
+const FINISH_W = 320;
 
 /** The card's size in this orientation (declared in the theme's `cards`). */
 export const clearCard = (): { w: number; h: number } => (isLandscape() ? { w: 600, h: 520 } : { w: 640, h: 560 });
@@ -32,16 +34,16 @@ const BTN: LabelStyle = { size: 26 };
 
 /** Paints the card's every texture in the current language (Boot, under the Ayvago intro). */
 export function prebakeClear(scene: Phaser.Scene): void {
-  labelTexture(scene, t('clearTitle'), TITLE);
+  for (const k of ['clearTitle', 'chapterTitle']) labelTexture(scene, t(k), TITLE);
   for (const l of LEVELS) labelTexture(scene, upper(loc(l.name)), NAME);
   for (const k of ['lineClear', 'lineGems']) labelTexture(scene, t(k), LINE);
   labelTexture(scene, t('lineHint'), HINT);
   bakeFmt(scene, 'lineMoves', ['m', 'p'], LINE);
   glyphAtlas(scene, LINE);
   glyphAtlas(scene, VAL);
-  bakeFmt(scene, 'runGain', ['n'], RUN);
-  for (const k of ['runBest', 'allDone']) labelTexture(scene, t(k), RUN);
-  for (const k of ['mapBtn', 'replay', 'next', 'finish']) labelTexture(scene, t(k), BTN);
+  bakeFmt(scene, 'totalGain', ['n'], RUN);
+  labelTexture(scene, t('bestStays'), RUN);
+  for (const k of ['mapBtn', 'replay', 'next', 'finish', 'continue']) labelTexture(scene, t(k), BTN);
   for (const c of [MAP_C, REPLAY_C, NEXT_C]) bakeButton(scene, 'button', BTN_W(), BTN_H, c);
   bakeButton(scene, 'button', FINISH_W, BTN_H, NEXT_C);
 }
@@ -53,7 +55,10 @@ export interface ClearView {
   moves: number;
   hinted: boolean;
   gain: number;
+  /** The game's last island. */
   last: boolean;
+  /** The last island of its chapter (the last island included): one button into the result. */
+  ends: boolean;
   sfx: (key: string, cfg?: object) => void;
   next: () => void;
   replay: () => void;
@@ -66,7 +71,7 @@ export function clearPanel(scene: Phaser.Scene, x: number, y: number, v: ClearVi
   const c = scene.add.container(x, y);
   c.add(themeCard(scene, 0, 0, cw, ch));
   let yy = -ch / 2 + 60;
-  c.add(fitWidth(labelAt(scene, 0, yy, t('clearTitle'), TITLE), cw - 60));
+  c.add(fitWidth(labelAt(scene, 0, yy, t(v.ends ? 'chapterTitle' : 'clearTitle'), TITLE), cw - 60));
   yy += 50;
   c.add(fitWidth(labelAt(scene, 0, yy, upper(loc(v.level.name)), NAME), cw - 80));
   yy += 70;
@@ -92,12 +97,11 @@ export function clearPanel(scene: Phaser.Scene, x: number, y: number, v: ClearVi
   line(new FmtLine(scene, left, yy, LINE, 0).set('lineMoves', { m: v.moves, p: lv.par }), v.pts.moves);
   if (v.hinted) { c.add(fitWidth(labelAt(scene, 0, yy - 6, t('lineHint'), HINT), cw - 80)); yy += 24; }
   yy += 8;
-  if (v.last) c.add(fitWidth(labelAt(scene, 0, yy, t('allDone'), RUN), cw - 60));
-  else if (v.gain > 0) c.add(new FmtLine(scene, 0, yy, RUN, 0.5).set('runGain', { n: v.gain }));
-  else c.add(fitWidth(labelAt(scene, 0, yy, t('runBest'), RUN), cw - 60));
+  if (v.gain > 0) c.add(new FmtLine(scene, 0, yy, RUN, 0.5).set('totalGain', { n: v.gain }));
+  else c.add(fitWidth(labelAt(scene, 0, yy, t('bestStays'), RUN), cw - 60));
   const by = ch / 2 - 64;
-  if (v.last) {
-    c.add(new KitButton(scene, 0, by, { w: FINISH_W, h: BTN_H, color: NEXT_C, label: t('finish'), style: BTN }, v.next));
+  if (v.ends) {
+    c.add(new KitButton(scene, 0, by, { w: FINISH_W, h: BTN_H, color: NEXT_C, label: t(v.last ? 'finish' : 'continue'), style: BTN }, v.next));
   } else {
     const bw = BTN_W();
     c.add(new KitButton(scene, -bw - 20, by, { w: bw, h: BTN_H, color: MAP_C, label: t('mapBtn'), style: BTN }, v.map));

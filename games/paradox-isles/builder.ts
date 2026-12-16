@@ -1,7 +1,7 @@
 // Level builder: levels.ts describes each island with these helpers (pure, no Phaser).
 // Blocks are placed either by their real grid position (x, y, z) or, for the illusions, by the
 // SCREEN cell their top should show in and a height: at(u, v, z) = (u + z, v + z, z).
-import type { Axis, BlockDef, Item, KeyColor, Level, MechDef, PlateDef, Vec } from './model';
+import type { Axis, BlockDef, Item, KeyColor, LadderDef, Level, MechDef, PlateDef, Vec } from './model';
 
 export interface Palette {
   /** Walkable tops with nothing on them. */
@@ -18,17 +18,25 @@ export interface Palette {
   goal: string;
   /** Decorative solid blocks (columns, walls). */
   solid: string;
+  /** The totem's base and its walkable head (Ember). */
+  totem?: [string, string];
 }
 
 const V = (n: number): string => `voxelTile_${String(n).padStart(2, '0')}.png`;
 const P = (n: number): string => `platformerTile_${String(n).padStart(2, '0')}.png`;
 const A = (n: number): string => `abstractTile_${String(n).padStart(2, '0')}.png`;
 
-/** One look per chapter: Meadow (grass and dirt), Dunes (sand and sandstone), Frost (snow, ice, glass). */
+/**
+ * One look per chapter: Meadow (grass and dirt), Dunes (sand and sandstone), Frost (snow, ice,
+ * glass), Lagoon (sea-green stone, lime ledges, a sunny sand goal) and Ember (warm red stone on
+ * dark rock, carved puzzle blocks, a carved totem).
+ */
 export const PALETTES: Palette[] = [
   { top: V(55), fill: V(53), alt: V(10), moving: V(26), crank: V(14), goal: V(16), solid: V(9) },
   { top: V(1), fill: P(7), alt: P(3), moving: P(29), crank: P(22), goal: P(28), solid: P(11) },
   { top: V(13), fill: V(9), alt: P(15), moving: P(20), crank: A(20), goal: A(21), solid: V(48) },
+  { top: A(5), fill: A(27), alt: A(13), moving: A(7), crank: A(23), goal: A(4), solid: A(26) },
+  { top: A(30), fill: A(31), alt: A(22), moving: A(24), crank: A(19), goal: A(8), solid: A(9), totem: [A(28), A(29)] },
 ];
 
 export const LOCK_TILES: Record<KeyColor, string> = { yellow: P(40), green: P(41), blue: P(47), orange: P(46) };
@@ -53,6 +61,7 @@ export class Builder {
   blocks: BlockDef[] = [];
   mechs: MechDef[] = [];
   plates: PlateDef[] = [];
+  ladders: LadderDef[] = [];
   start = -1;
   goal = -1;
   gems: number[] = [];
@@ -144,6 +153,45 @@ export class Builder {
     this.blocks[block].item = { kind: 'plate', plate: i };
   }
 
+  /**
+   * A ladder on the side of block `id` facing (dx, dy), from its top down `len` blocks: it joins
+   * the block's top with the top shown at its foot.
+   */
+  ladder(id: number, dx: number, dy: number, len: number): void {
+    if (Math.abs(dx) + Math.abs(dy) !== 1) throw new Error('a ladder faces x or y');
+    this.ladders.push({ block: id, dir: [dx, dy, 0], len });
+  }
+
+  /**
+   * The totem: a column `height` blocks tall standing on `start`, free to walk over the `floor`
+   * blocks (static tops at one height). It copies the hero's steps on that plane.
+   */
+  totem(o: { floor: number[]; start: number; height?: number }): number {
+    const h = o.height ?? 2;
+    const z0 = this.blocks[o.floor[0]].pos[2];
+    for (const f of o.floor) {
+      const b = this.blocks[f];
+      if (b.pos[2] !== z0) throw new Error('a totem floor is flat');
+      if (b.group !== undefined) throw new Error('a totem floor does not move');
+    }
+    const base = this.blocks[o.start].pos;
+    const [lo, hi] = this.pal.totem ?? [this.pal.moving, this.pal.moving];
+    const col: number[] = [];
+    for (let k = 1; k <= h; k++) col.push(this.add(base[0], base[1], base[2] + k, { tile: k === h ? hi : lo, walk: k === h }));
+    const i = this.mechs.length;
+    this.mechs.push({
+      kind: 'totem', blocks: col, floor: o.floor.slice(),
+      cells: o.floor.map((f) => { const p = this.blocks[f].pos; return [p[0], p[1], p[2] + 1] as Vec; }),
+      start: o.floor.indexOf(o.start),
+    });
+    if (o.floor.indexOf(o.start) < 0) throw new Error('the totem starts on its floor');
+    for (const b of col) this.group(b, i);
+    return i;
+  }
+
+  /** The blocks a mechanism moves (a totem's column: base first, its head last). */
+  mechBlocks(m: number): number[] { return this.mechs[m].blocks; }
+
   private group(id: number, m: number): void {
     const b = this.blocks[id];
     if (b.group !== undefined && b.group !== m) throw new Error(`block ${id} in two groups`);
@@ -170,7 +218,7 @@ export class Builder {
     }
     if (this.start < 0 || this.goal < 0) throw new Error(`level ${index + 1}: start and goal needed`);
     return {
-      index, chapter: spec.chapter, name: spec.name, blocks: this.blocks, mechs: this.mechs, plates: this.plates,
+      index, chapter: spec.chapter, name: spec.name, blocks: this.blocks, mechs: this.mechs, plates: this.plates, ladders: this.ladders,
       start: this.start, goal: this.goal, gems: this.gems, par: spec.par, solution: decodeSolution(spec.solution), tip: spec.tip,
     };
   }

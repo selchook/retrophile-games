@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { ensurePixel, rng } from '@core';
 import {
   COLS, ROWS, SPX, SPY, ROW_KEYS, ROW_TINT, CELL, BW, BH, PLAYER_Y, BUNKER_Y, GROUND_Y,
-  type Bunker, addGround, addStarfield, buildBunkers, drawBunker, makeShip,
+  SHIELD_CYAN, SHIELD_DEEP, type Bunker, addGround, addStarfield, buildBunkers, drawBunker, makeShip,
 } from './field';
 import { FW, menuFrame, sidePanels } from './frame';
 import { paintSides } from './sides';
@@ -21,7 +21,7 @@ interface Bolt { img: Img; vy: number; seen?: boolean }
 
 export function invadersDemo(scene: Phaser.Scene): void {
   // the field's own width; landscape frames it in the middle as in the Play scene (frame.ts), with
-  // the sky and the invader marquee beside it
+  // the sky and the alien marquee beside it
   const width = FW;
   const view = menuFrame(scene);
   if (view.land) sidePanels(scene, 'ai-sides-menu', view.screen, -60, (c, w, h, f) => paintSides(c, w, h, f, 'menu')).setData('screen', true);
@@ -71,7 +71,7 @@ export function invadersDemo(scene: Phaser.Scene): void {
         const cx = Math.floor((x - b.x) / CELL), cy = Math.floor((y - b.y) / CELL);
         if (cx < 0 || cy < 0 || cx >= BW || cy >= BH || !b.cells[cy * BW + cx]) continue;
         erode(b, cx, cy, radius);
-        pop(x, y, [0x5dff7a, 0x2a8a3a], 6, 120);
+        pop(x, y, [SHIELD_CYAN, SHIELD_DEEP], 6, 120);
         return true;
       }
     }
@@ -267,7 +267,7 @@ export function invadersDemo(scene: Phaser.Scene): void {
       b.img.y += b.vy * dt;
       b.img.angle += 360 * dt;
       let hit = b.img.y > GROUND_Y;
-      if (hit) pop(b.img.x, GROUND_Y, [0x5dff7a, 0xec3013], 6, 100);
+      if (hit) pop(b.img.x, GROUND_Y, [SHIELD_CYAN, 0xec3013], 6, 100);
       if (!hit) hit = sweep(b.img.x, y0, b.img.y, 2);
       if (!hit && ship.visible && dead <= 0 && invuln <= 0 && Math.abs(b.img.x - ship.x) < 30 && Math.abs(b.img.y - ship.y) < 22) {
         shipDown();

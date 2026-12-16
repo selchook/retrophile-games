@@ -1,7 +1,7 @@
 {
   "about": {
-    "en": "Alien Invaders is a take on the classic fixed-shooter: forty aliens in five rows of eight march side to side above you, drop one row each time they reach a wall, and rain bombs on your ship. Four green bunkers stand between you and them. Every hit, theirs or yours, chips pieces off, and aliens that march low enough chew through them.\n\nThe fleet speeds up as it thins out, so the last few aliens rush across the screen. Every 15 to 25 seconds a pink mystery UFO crosses the top for a bonus. Clear the whole fleet and a new one appears with fresh bunkers, starting a little lower and dropping bombs faster, and from the fourth level on every alien is worth double.\n\nYou lose a life to each bomb that hits you. The run ends when your lives are gone, or at once if any alien reaches your ship's line.",
-    "tr": "Uzaylı İstilası, klasik sabit ekran nişancı oyununun bir yorumu: sekizerli beş sıra hâlinde kırk uzaylı tepende sağa sola yürür, duvara her değişinde bir sıra aşağı iner ve gemine bomba yağdırır. Seninle onların arasında dört yeşil sığınak var. Senin de onların da her atışı sığınaklardan parça koparır; yeterince alçalan uzaylılar sığınakları kemirerek geçer.\n\nFilo azaldıkça hızlanır, son kalan birkaç uzaylı ekranı koşarak geçer. 15 ila 25 saniyede bir, pembe gizemli bir UFO tepeden geçer ve vurana bonus verir. Filonun tamamını temizlediğinde yeni sığınaklarla yeni bir filo gelir; her seferinde biraz daha aşağıdan başlar, daha sık bomba atar ve 4. seviyeden itibaren her uzaylı iki kat puan getirir.\n\nSana isabet eden her bomba bir can götürür. Canların bittiğinde ya da herhangi bir uzaylı geminin hizasına indiğinde oyun hemen biter."
+    "en": "Alien Invaders is a fixed shooter: forty aliens in five rows of eight march side to side above you, drop one row each time they reach a wall, and rain bombs on your ship. Four hexagonal energy shields stand between you and them. Every hit, theirs or yours, knocks cells out of them, and aliens that march low enough chew straight through.\n\nThe fleet speeds up as it thins out, so the last few aliens rush across the screen. Every 15 to 25 seconds a pink bounty ship crosses the top: hit it as it enters for 300 points, or later for less. Clear the whole fleet and a new one appears with fresh shields, starting a little lower and dropping bombs faster, and from the fourth level on every alien is worth double.\n\nYou lose a life to each bomb that hits you. The run ends when your lives are gone, or at once if any alien reaches your ship's line.",
+    "tr": "Uzaylı İstilası sabit ekranlı bir nişancı oyunu: sekizerli beş sıra hâlinde kırk uzaylı tepende sağa sola yürür, duvara her değişinde bir sıra aşağı iner ve gemine bomba yağdırır. Seninle onların arasında altıgen dört enerji kalkanı var. Senin de onların da her atışı kalkanlardan parça koparır; yeterince alçalan uzaylılar kalkanları delip geçer.\n\nFilo azaldıkça hızlanır, son kalan birkaç uzaylı ekranı koşarak geçer. 15 ila 25 saniyede bir, pembe bir ödül gemisi tepeden geçer: ekrana girer girmez vurursan 300 puan, geç kalırsan daha az alırsın. Filonun tamamını temizlediğinde yeni kalkanlarla yeni bir filo gelir; her seferinde biraz daha aşağıdan başlar, daha sık bomba atar ve 4. seviyeden itibaren her uzaylı iki kat puan getirir.\n\nSana isabet eden her bomba bir can götürür. Canların bittiğinde ya da herhangi bir uzaylı geminin hizasına indiğinde oyun hemen biter."
   },
   "howToPlay": [
     {
@@ -9,12 +9,12 @@
       "tr": "Gemini aşağıda sağa sola kaydır ve ateş et. Ekranda aynı anda yalnızca bir lazerin olabilir; her ıska sana zaman kaybettirir."
     },
     {
-      "en": "Shoot the aliens before the fleet marches down to you. Hide under a bunker when bombs fall, but remember your own shots wear it down too.",
-      "tr": "Filo sana inmeden uzaylıları vur. Bomba yağarken sığınağın altına saklan, ama kendi atışlarının da sığınağı aşındırdığını unutma."
+      "en": "Shoot the aliens before the fleet marches down to you. Hide under a shield when bombs fall, but remember your own shots wear it down too.",
+      "tr": "Filo sana inmeden uzaylıları vur. Bomba yağarken bir kalkanın altına saklan, ama kendi atışlarının da kalkanı aşındırdığını unutma."
     },
     {
-      "en": "Shoot the mystery UFO when it crosses the top of the screen for 50 to 300 bonus points.",
-      "tr": "Gizemli UFO ekranın tepesinden geçerken onu vur, 50 ile 300 arası bonus puan kazan."
+      "en": "Shoot the bounty ship when it crosses the top of the screen. It is worth 300 as it comes in and loses 50 at every quarter of the way across, down to 100.",
+      "tr": "Ödül gemisi ekranın tepesinden geçerken onu vur. Girerken 300 puan eder, yolun her çeyreğinde 50 puan kaybeder ve 100'e kadar düşer."
     },
     {
       "en": "Clear the fleet to reach the next level. After a hit you respawn in the centre, blinking and safe for a moment.",
@@ -41,8 +41,8 @@
       "tr": "Bombaları vurup her birinden 5 puan alabilirsin. Biri tam üstüne geliyorsa ve atışın hazırsa, kaçmak yerine ona ateş etmek çoğu zaman daha güvenlidir."
     },
     {
-      "en": "The UFO only shows up while six or more aliens are alive. Leave a few standing late in a level if you want another chance at it, but not so low that they invade.",
-      "tr": "UFO yalnızca en az altı uzaylı hayattayken gelir. Bir şans daha istiyorsan seviyenin sonunda birkaç uzaylıyı bırak, ama istila edecek kadar alçalmalarına izin verme."
+      "en": "The bounty ship only shows up while six or more aliens are alive, and it is worth most the moment it appears. Keep your shot ready near the side it comes from.",
+      "tr": "Ödül gemisi yalnızca en az altı uzaylı hayattayken gelir ve belirdiği an en değerlidir. Geldiği kenara yakın dur ve atışını hazır tut."
     },
     {
       "en": "On later levels the aliens aim more of their bombs at the column above you, so keep moving between shots instead of parking under the fleet.",
@@ -55,12 +55,12 @@
       "tr": "Azaldıkça hızlanan kırk uzaylılık filo"
     },
     {
-      "en": "Four bunkers that crumble cell by cell",
-      "tr": "Parça parça dağılan dört sığınak"
+      "en": "Four hexagonal energy shields that crumble cell by cell",
+      "tr": "Parça parça dağılan dört altıgen enerji kalkanı"
     },
     {
-      "en": "A mystery UFO with a random bonus",
-      "tr": "Rastgele bonuslu gizemli UFO"
+      "en": "A bounty ship that pays most when you hit it early",
+      "tr": "Erken vurulduğunda en çok puan veren ödül gemisi"
     },
     {
       "en": "Easy mode with five lives and a slower fleet",
@@ -74,8 +74,8 @@
         "tr": "Puan nasıl hesaplanıyor?"
       },
       "a": {
-        "en": "Aliens in the top row are worth 30, the two middle rows 20 and the two bottom rows 10. That doubles from level 4 and triples from level 7. Clearing a level adds 250 × the level, a downed bomb 5 and the UFO 50, 100, 150 or 300.",
-        "tr": "En üst sıradaki uzaylılar 30, ortadaki iki sıra 20, alttaki iki sıra 10 puan değerindedir. Bu değer 4. seviyeden itibaren iki, 7. seviyeden itibaren üç katına çıkar. Seviyeyi bitirmek 250 × seviye, vurulan bomba 5, UFO ise 50, 100, 150 ya da 300 puan getirir."
+        "en": "Aliens in the top row are worth 50, the two middle rows 25 and the two bottom rows 15. That doubles from level 4 and triples from level 7. Clearing a level adds 250 × the level, a downed bomb 5 and the bounty ship 100 to 300 (more the earlier you hit it).",
+        "tr": "En üst sıradaki uzaylılar 50, ortadaki iki sıra 25, alttaki iki sıra 15 puan değerindedir. Bu değer 4. seviyeden itibaren iki, 7. seviyeden itibaren üç katına çıkar. Seviyeyi bitirmek 250 × seviye, vurulan bomba 5, ödül gemisi ise 100 ile 300 arası puan getirir (ne kadar erken vurursan o kadar çok)."
       }
     },
     {

@@ -1,4 +1,4 @@
-import { launch, loadAudio, kenney, type GameMeta } from '@core';
+import { launch, loadAudio, type GameMeta } from '@core';
 import meta from './game.json';
 import { PlayScene } from './PlayScene';
 import { blockDropDemo } from './demo';
@@ -13,17 +13,15 @@ launch({
   physics: 'none',
   preload(scene) {
     const l = scene.load;
-    for (const c of ['red', 'blue', 'green', 'yellow', 'grey']) l.image(`sq-${c}`, kenney(`puzzle/png/element_${c}_square_glossy.png`));
-    l.image('sq-purple', kenney('puzzle/png/element_purple_cube_glossy.png'));
-    l.image('spark', kenney('puzzle/png/particlestar.png'));
+    // the pieces are the game's own candy gems, painted in code (art.ts); only sounds load here
     loadAudio(l, 'move', J + 'general-sounds/menu-sounds/sfx-menu-move4');
     loadAudio(l, 'rotate', J + 'general-sounds/menu-sounds/sfx-menu-move2');
     loadAudio(l, 'lock1', J + 'movement/jumping-and-landing/sfx-movement-jump15-landing');
     loadAudio(l, 'lock2', J + 'movement/jumping-and-landing/sfx-movement-jump18-landing');
     loadAudio(l, 'harddrop', J + 'general-sounds/impacts/sfx-sounds-impact8');
-    loadAudio(l, 'hold', J + 'general-sounds/interactions/sfx-sounds-interaction7');
+    loadAudio(l, 'stash', J + 'general-sounds/interactions/sfx-sounds-interaction7');
     loadAudio(l, 'line', J + 'general-sounds/positive-sounds/sfx-sounds-powerup5');
-    loadAudio(l, 'tetris', J + 'general-sounds/fanfares/sfx-sounds-fanfare1');
+    loadAudio(l, 'quad', J + 'general-sounds/fanfares/sfx-sounds-fanfare1');
     loadAudio(l, 'combo', J + 'general-sounds/coins/sfx-coin-double1');
     loadAudio(l, 'levelup', J + 'general-sounds/positive-sounds/sfx-sounds-powerup8');
     loadAudio(l, 'bad', J + 'general-sounds/negative-sounds/sfx-sounds-error14');
@@ -39,18 +37,18 @@ launch({
     { keys: ['Down', 'S'], label: 'kh_soft' },
     { keys: ['Space'], label: 'kh_hard' },
     { keys: ['Up', 'X', 'Z'], label: 'kh_rotate' },
-    { keys: ['C', 'Shift'], label: 'kh_hold' },
+    { keys: ['C', 'Shift'], label: 'kh_stash' },
     { keys: ['Esc'], label: 'kh_pause' },
   ],
   scenes: [PlayScene],
   strings: {
     tr: {
-      hold: 'SAKLA', next: 'SIRADAKİ', lines: 'SATIR', single: 'TEK!', double: 'ÇİFT!', triple: 'ÜÇLÜ!', tetris: 'DÖRTLÜ!', b2b: 'ART ARDA!', levelUp: 'SEVİYE ATLADIN!',
-      kh_move: 'Kaydır', kh_soft: 'Yavaş indir', kh_hard: 'Hızlı bırak', kh_rotate: 'Döndür (Z: ters)', kh_hold: 'Sakla',
+      stash: 'SAKLA', next: 'SIRADAKİ', lines: 'SATIR', clear1: 'SATIR!', clear2: 'ÇİFT!', clear3: 'ÜÇLÜ!', quad: 'DÖRTLÜ!', streak: 'SERİ!', levelUp: 'SEVİYE ATLADIN!',
+      kh_move: 'Kaydır', kh_soft: 'Yavaş indir', kh_hard: 'Hızlı bırak', kh_rotate: 'Döndür (Z: ters)', kh_stash: 'Sakla',
     },
     en: {
-      hold: 'HOLD', next: 'NEXT', lines: 'LINES', single: 'SINGLE!', double: 'DOUBLE!', triple: 'TRIPLE!', tetris: 'QUAD!', b2b: 'BACK TO BACK!', levelUp: 'LEVEL UP!',
-      kh_move: 'Move', kh_soft: 'Soft drop', kh_hard: 'Hard drop', kh_rotate: 'Rotate (Z: back)', kh_hold: 'Hold',
+      stash: 'STASH', next: 'NEXT', lines: 'LINES', clear1: 'LINE!', clear2: 'DOUBLE!', clear3: 'TRIPLE!', quad: 'QUAD!', streak: 'STREAK!', levelUp: 'LEVEL UP!',
+      kh_move: 'Move', kh_soft: 'Soft drop', kh_hard: 'Hard drop', kh_rotate: 'Rotate (Z: back)', kh_stash: 'Stash',
     },
   },
 });

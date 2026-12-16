@@ -1,4 +1,4 @@
-// Neon Pong's menu theme (src/core/menu-theme.ts): a neon table cabinet in the game's own retro look
+// Neon Paddle's menu theme (src/core/menu-theme.ts): a neon table cabinet in the game's own retro look
 // (Press Start 2P, with the house's full-height Turkish İ, Ö and Ü in front of it) and colours:
 // the CPU's hot pink, the player's cyan, the ball's yellow and the table's violet grid on deep
 // purple. The buttons are the game's paddles (a bright bar with dark end caps, a hard white shine

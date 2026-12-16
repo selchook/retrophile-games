@@ -1,16 +1,25 @@
 import Phaser from 'phaser';
 import { ArcadeScene, burst, shake, flash, popup, t, txt, hudChip, HudChip, TouchFace, showKeyHelp } from '@core';
-import { THEMES, makeGlass } from './art';
+import { THEMES, gemKey, makeGlass } from './art';
 import {
-  W, H, HIDDEN, CELL, BX, BY, ADD, PIECES, SHAPES, COLORS_FX, WellView, emptyGrid, fits, srsRotate, fullRows, wellRegion, type Active,
+  W, H, HIDDEN, CELL, BX, BY, ADD, PIECES, SHAPES, SPAWN_X, WellView, emptyGrid, fits, rotatePiece, fullRows, wellRegion, type Active,
 } from './board';
 import { FieldFrame } from './frame';
 
-const PANEL_X = 602;
+const PANEL_X = 612;
+/** The side panels' width (STASH, NEXT, the LINES chip). */
+const PANEL_W = 176;
+
+/** Points for one piece clearing 1, 2, 3 or 4 rows, times the level. */
+export const LINE_POINTS = [0, 100, 280, 520, 900];
+/** A STREAK (a four-row clear right after another) multiplies the second one. */
+export const STREAK_MULT = 1.5;
+/** A chain (pieces clearing rows one after another) adds this × chain × level. */
+export const CHAIN_POINTS = 40;
 
 /**
  * Where the side panel's pieces sit. Portrait: in the field, right of the well (as before 1.3).
- * Landscape: on the screen camera, HOLD in the left panel and NEXT with the LINES chip in the right.
+ * Landscape: on the screen camera, STASH in the left panel and NEXT with the LINES chip in the right.
  */
 interface Panel { holdX: number; nextX: number; top: number; nextTop: number; linesY: number; screen: boolean }
 const PORTRAIT_PANEL: Panel = { holdX: PANEL_X, nextX: PANEL_X, top: 146, nextTop: 318, linesY: 730, screen: false };
@@ -33,7 +42,8 @@ export class PlayScene extends ArcadeScene {
   private level = 1;
   private lines = 0;
   private combo = -1;
-  private b2b = false;
+  /** The last clear was four rows: another one now is a STREAK. */
+  private streak = false;
   private fallT = 0;
   private lockT = 0;
   private lockResets = 0;
@@ -57,7 +67,7 @@ export class PlayScene extends ArcadeScene {
     this.grid = []; this.cells = []; this.pieceImgs = []; this.ghostImgs = []; this.nextImgs = []; this.holdImgs = [];
     this.bag = []; this.queue = []; this.holdP = -1; this.holdUsed = false; this.level = 1; this.lines = 0;
     this.danger = false;
-    this.combo = -1; this.b2b = false; this.fallT = 0; this.lockT = 0; this.lockResets = 0; this.active = null;
+    this.combo = -1; this.streak = false; this.fallT = 0; this.lockT = 0; this.lockResets = 0; this.active = null;
     this.phase = 'play'; this.phaseT = 0; this.clearRows = []; this.drag = null;
     this.held = { left: null, right: null, down: null };
     this.touchHeld = { left: false, right: false, down: false };
@@ -77,8 +87,8 @@ export class PlayScene extends ArcadeScene {
     this.pieceImgs = this.view.pieceImgs;
     this.dangerGlow = this.view.dangerGlow;
     const sf = this.panel.screen ? 0 : 1;
-    for (let i = 0; i < 12; i++) this.nextImgs.push(this.add.image(0, 0, 'sq-grey').setDepth(3).setVisible(false).setScrollFactor(sf));
-    for (let i = 0; i < 4; i++) this.holdImgs.push(this.add.image(0, 0, 'sq-grey').setDepth(3).setVisible(false).setScrollFactor(sf));
+    for (let i = 0; i < 12; i++) this.nextImgs.push(this.add.image(0, 0, gemKey(0, 0)).setDepth(3).setVisible(false).setScrollFactor(sf));
+    for (let i = 0; i < 4; i++) this.holdImgs.push(this.add.image(0, 0, gemKey(0, 0)).setDepth(3).setVisible(false).setScrollFactor(sf));
 
     this.buildPanel();
     this.buildButtons();
@@ -99,22 +109,22 @@ export class PlayScene extends ArcadeScene {
 
   private buildPanel(): void {
     const P = this.panel, sf = P.screen ? 0 : 1;
-    const box = (x: number, y: number, h: number) => this.add.image(x, y + h / 2, makeGlass(this, 192, h)).setDepth(-0.5).setScrollFactor(sf);
-    txt(this, P.holdX, P.top - 18, t('hold'), { title: true, size: 18, color: '#ff4fa3' }).setScrollFactor(sf);
+    const box = (x: number, y: number, h: number) => this.add.image(x, y + h / 2, makeGlass(this, PANEL_W, h)).setDepth(-0.5).setScrollFactor(sf);
+    txt(this, P.holdX, P.top - 18, t('stash'), { title: true, size: 18, color: '#ff4fa3' }).setScrollFactor(sf);
     box(P.holdX, P.top, 120);
-    const holdZone = this.add.zone(P.holdX, P.top + 60, 192, 150).setScrollFactor(sf).setInteractive();
+    const holdZone = this.add.zone(P.holdX, P.top + 60, PANEL_W, 150).setScrollFactor(sf).setInteractive();
     holdZone.on('pointerdown', () => this.hold());
     txt(this, P.nextX, P.nextTop - 18, t('next'), { title: true, size: 18, color: '#3ee6ff' }).setScrollFactor(sf);
     box(P.nextX, P.nextTop, 360);
     // the level is the HUD's flag chip; the cleared lines get a chip of their own under NEXT
-    this.linesChip = hudChip(this, P.nextX, P.linesY, { align: 'center', label: t('lines'), text: '0', size: 24, minWidth: 192, height: 56, accent: 0x5dff7a });
+    this.linesChip = hudChip(this, P.nextX, P.linesY, { align: 'center', label: t('lines'), text: '0', size: 24, minWidth: PANEL_W, height: 56, accent: 0x5dff7a });
   }
 
   /**
    * Six round touch faces under the well (touch devices only; a keyboard plays without them): left,
-   * right and soft drop (held, with auto-repeat), hold (the house swap icon), hard drop and rotate.
+   * right and soft drop (held, with auto-repeat), stash (the house swap icon), hard drop and rotate.
    * The soft drop is the house arrow turned down, the rotation the house round arrow. Landscape:
-   * on the screen camera, the moves (left, right, soft drop) at the foot of the left panel and hold,
+   * on the screen camera, the moves (left, right, soft drop) at the foot of the left panel and stash,
    * hard drop and rotate at the foot of the right one.
    */
   private buildButtons(): void {
@@ -171,7 +181,7 @@ export class PlayScene extends ArcadeScene {
   }
 
   /**
-   * Gestures on the well: drag to move and soft drop, flick down to hard drop, flick up to hold, tap
+   * Gestures on the well: drag to move and soft drop, flick down to hard drop, flick up to stash, tap
    * to rotate. Landscape: the pointer maps through the well's zoom into field units first, so every
    * distance is measured in cells as in portrait; a touch beside the well (the panels) is no gesture.
    */
@@ -220,7 +230,7 @@ export class PlayScene extends ArcadeScene {
   private spawn(p?: number): void {
     const piece = p ?? this.queue.shift()!;
     if (p === undefined) this.queue.push(this.fromBag());
-    const a: Active = { p: piece, rot: 0, x: 3, y: 0 };
+    const a: Active = { p: piece, rot: 0, x: SPAWN_X, y: 0 };
     this.fallT = 0; this.lockT = 0; this.lockResets = 0;
     if (!this.fits(a.p, a.rot, a.x, a.y)) {
       this.active = a;
@@ -260,7 +270,7 @@ export class PlayScene extends ArcadeScene {
     const a = this.active;
     if (!a || this.phase !== 'play' || this.isOver) return;
     if (PIECES[a.p].name === 'O') { this.sfx('rotate', { volume: 0.25 }); return; }
-    if (srsRotate(this.grid, a, dir)) {
+    if (rotatePiece(this.grid, a, dir)) {
       this.touchLock();
       this.sfx('rotate', { volume: 0.35 });
       this.render();
@@ -278,18 +288,18 @@ export class PlayScene extends ArcadeScene {
     if (n > 0) this.addScore(n * 2);
     // falling trail
     for (const [cx, cy] of SHAPES[a.p][a.rot]) {
-      const tr = this.add.rectangle(this.px(a.x + cx), (this.py(y0 + cy) + this.py(a.y + cy)) / 2, CELL - 10, Math.max(CELL, n * CELL), COLORS_FX[a.p], 0.25).setDepth(1);
+      const tr = this.add.rectangle(this.px(a.x + cx), (this.py(y0 + cy) + this.py(a.y + cy)) / 2, CELL - 10, Math.max(CELL, n * CELL), this.view.color(a.p), 0.25).setDepth(1);
       this.tweens.add({ targets: tr, alpha: 0, scaleX: 0.2, duration: 220, onComplete: () => tr.destroy() });
     }
     // impact: dust under the bottom cells and a flash along the landing edge
     const cells = SHAPES[a.p][a.rot];
-    let minX = 9, maxX = 0, bottom = 0;
+    let minX = W - 1, maxX = 0, bottom = 0;
     for (const [cx, cy] of cells) {
       minX = Math.min(minX, a.x + cx); maxX = Math.max(maxX, a.x + cx); bottom = Math.max(bottom, a.y + cy);
-      if (!cells.some(([ox, oy]) => ox === cx && oy === cy + 1)) burst(this, this.px(a.x + cx), this.py(a.y + cy) + CELL / 2, [0xffffff, COLORS_FX[a.p]], 6, 180);
+      if (!cells.some(([ox, oy]) => ox === cx && oy === cy + 1)) burst(this, this.px(a.x + cx), this.py(a.y + cy) + CELL / 2, [0xffffff, this.view.color(a.p)], 6, 180);
     }
     if (n > 1) {
-      const beam = this.add.image((this.px(minX) + this.px(maxX)) / 2, this.py(bottom) + CELL / 2, 'bd-beam').setBlendMode(ADD).setTint(COLORS_FX[a.p])
+      const beam = this.add.image((this.px(minX) + this.px(maxX)) / 2, this.py(bottom) + CELL / 2, 'bd-beam').setBlendMode(ADD).setTint(this.view.color(a.p))
         .setDisplaySize((maxX - minX + 1) * CELL + 40, 40).setDepth(5);
       this.tweens.add({ targets: beam, alpha: 0, scaleY: 0.1, duration: 240, onComplete: () => beam.destroy() });
     }
@@ -302,13 +312,13 @@ export class PlayScene extends ArcadeScene {
     const a = this.active;
     if (!a || this.phase !== 'play' || this.isOver || this.holdUsed) { if (this.holdUsed) this.sfx('bad', { volume: 0.25 }); return; }
     this.holdUsed = true;
-    this.sfx('hold', { volume: 0.45 });
+    this.sfx('stash', { volume: 0.45 });
     const prev = this.holdP;
     this.holdP = a.p;
     this.active = null;
     if (prev >= 0) this.spawn(prev); else this.spawn();
     this.renderPreviews();
-    this.onPanel(() => burst(this, this.panel.holdX, this.panel.top + 60, COLORS_FX[this.holdP], 10, 160));
+    this.onPanel(() => burst(this, this.panel.holdX, this.panel.top + 60, this.view.color(this.holdP), 10, 160));
   }
 
   private touchLock(): void {
@@ -359,18 +369,18 @@ export class PlayScene extends ArcadeScene {
   private scoreLines(full: number[]): void {
     const n = full.length;
     this.combo++;
-    const base = [0, 100, 300, 500, 800][n];
+    const base = LINE_POINTS[n];
     const quad = n === 4;
     let pts = base * this.level;
-    const b2b = quad && this.b2b;
-    if (b2b) pts = Math.round(pts * 1.5);
-    this.b2b = quad;
-    if (this.combo > 0) pts += 50 * this.combo * this.level;
+    const streak = quad && this.streak;
+    if (streak) pts = Math.round(pts * STREAK_MULT);
+    this.streak = quad;
+    if (this.combo > 0) pts += CHAIN_POINTS * this.combo * this.level;
     const midY = this.py(full[Math.floor(n / 2)]);
     this.addScore(pts, BX + W * CELL / 2, midY - 40);
-    const label = t(['', 'single', 'double', 'triple', 'tetris'][n]);
-    const extra = b2b ? `\n${t('b2b')}` : this.combo > 0 ? `\n${t('combo')} x${this.combo}` : '';
-    const big = quad || b2b || this.combo >= 2;
+    const label = t(['', 'clear1', 'clear2', 'clear3', 'quad'][n]);
+    const extra = streak ? `\n${t('streak')}` : this.combo > 0 ? `\n${t('combo')} x${this.combo}` : '';
+    const big = quad || streak || this.combo >= 2;
     const msg = txt(this, BX + W * CELL / 2, midY + 20, label + extra, { title: true, size: quad ? 34 : 26, color: quad ? '#ffd23f' : '#3ee6ff' }).setDepth(50);
     // landscape: the banner keeps its portrait screen size (scaled against the zoom), inside the well
     const k = this.frame.land ? Math.min(1 / this.frame.zoom, (W * CELL) / Math.max(1, msg.width)) : 1;
@@ -392,8 +402,8 @@ export class PlayScene extends ArcadeScene {
       const ring = this.add.image(BX + W * CELL / 2, midY, 'bd-ring').setBlendMode(ADD).setTint(0xffd23f).setScale(0.2).setDepth(48);
       this.tweens.add({ targets: ring, scale: 6, alpha: 0, duration: 600, ease: 'Cubic.easeOut', onComplete: () => ring.destroy() });
     }
-    for (const y of full) for (let x = 0; x < W; x += 2) burst(this, this.px(x), this.py(y), [COLORS_FX[this.grid[y][x]], 0xffffff], 6, 260);
-    if (quad) { shake(this, 0.014, 260); flash(this, 0xffd23f, 160); this.sfx('tetris', { volume: 0.75, exact: true }); }
+    for (const y of full) for (let x = 0; x < W; x += 2) burst(this, this.px(x), this.py(y), [this.view.color(this.grid[y][x]), 0xffffff], 6, 260);
+    if (quad) { shake(this, 0.014, 260); flash(this, 0xffd23f, 160); this.sfx('quad', { volume: 0.75, exact: true }); }
     else { shake(this, 0.004 * n, 140); this.sfx('line', { volume: 0.55, rate: 1 + (n - 1) * 0.12 }); }
     if (this.combo > 0) this.sfx('combo', { volume: 0.5, exact: true, rate: Math.min(1.5, 1 + this.combo * 0.07), delay: 0.18 });
 

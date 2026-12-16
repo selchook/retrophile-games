@@ -1,12 +1,12 @@
 {
   "id": "block-drop",
   "title": { "tr": "Blok Düşür", "en": "Block Drop" },
-  "description": { "tr": "Düşen yedi farklı bloğu döndür ve yerleştir, satırları tamamlayıp temizle. Her 10 satırda seviye atlar, bloklar hızlanır.", "en": "Rotate and place seven kinds of falling blocks to complete and clear lines. Every 10 lines the level rises and the blocks fall faster." },
-  "howTo": { "tr": "Alttaki tuşlarla ya da tahtada sürükleyerek oyna: dokun = döndür, aşağı hızlı kaydır = bırak, yukarı = sakla. Klavye: oklar, Boşluk, C.", "en": "Use the buttons or drag on the board: tap = rotate, flick down = drop, flick up = hold. Keyboard: arrows, Space, C." },
+  "description": { "tr": "Düşen yedi çeşit şeker taşı parçayı döndür ve yerleştir, satırları tamamlayıp patlat. Her 10 satırda seviye atlar, parçalar hızlanır ve kuyu yeni renklere bürünür.", "en": "Rotate and place seven kinds of falling candy-gem pieces to complete and pop lines. Every 10 lines the level rises, the pieces fall faster and the well takes on new flavours." },
+  "howTo": { "tr": "Alttaki tuşlarla ya da tahtada sürükleyerek oyna: dokun = döndür, aşağı hızlı kaydır = bırak, yukarı = sakla. Klavye: oklar, Boşluk, C.", "en": "Use the buttons or drag on the board: tap = rotate, flick down = drop, flick up = stash. Keyboard: arrows, Space, C." },
   "genres": ["puzzle", "retro", "arcade"],
   "orientation": "adaptive",
   "controls": ["touch", "keyboard", "gamepad"],
-  "version": "1.3.0",
-  "credits": ["Art & audio: Kenney (CC0) — kenney.nl"],
+  "version": "1.4.0",
+  "credits": ["Art: drawn in code for this game", "Sound effects: Juhani Junkala (CC0) — opengameart.org"],
   "platform": { "addedAt": "2026-10-28" }
 }

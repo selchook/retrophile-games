@@ -1,6 +1,6 @@
 ---
 slug: neon-pong
-title: { en: Neon Pong, tr: Neon Pong }
+title: { en: Neon Paddle, tr: Neon Raket }
 engine: phaser
 orientation: adaptive
 structure: match
@@ -14,11 +14,11 @@ score: Solo, 5 + rally per return, 100 × round + 10 × rally per point won, 500
 issues: 0
 ---
 
-# Neon Pong — game design document
+# Neon Paddle — game design document
 
 ## Pitch
 
-Classic Pong stood on its end in neon: slide your paddle at the bottom of a tall table, angle the ball
+A two-paddle ball duel stood on its end in neon: slide your paddle at the bottom of a tall table, angle the ball
 off the paddle's edge, curve it with spin, and beat a CPU that gets sharper every match. Or play a friend
 online.
 
@@ -120,7 +120,7 @@ points, pitch rising with the rally. Sounds from `oga/junkala-sfx`. No platform 
     table at its centre line and cyan pixel corners frame it (`sides.ts`, `paintSides`; hard edges,
     no blur). Popups, bursts and banners stay on the table and scale with it. The online guest's
     mirrored view is unchanged; only the framing differs.
-- **Menu theme** (`theme.ts`, 1.2): a neon-table cabinet. Retro Press Start 2P, a pink NEON PONG logo
+- **Menu theme** (`theme.ts`, 1.2): a neon-table cabinet. Retro Press Start 2P, a pink NEON PADDLE logo
   with a cyan rim over a pixel emblem (two paddles and a ball), paddle-shaped buttons in cyan and pink
   with dark end caps, a dashed net border, a table-styled notes card and themed result overlays.
 - **Attract mode** (`demo.ts`): behind the menu two CPU paddles (tiers 3 and 4 of the `AI` table) rally

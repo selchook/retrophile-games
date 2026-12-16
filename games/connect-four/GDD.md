@@ -1,6 +1,6 @@
 ---
 slug: connect-four
-title: { en: Connect Four, tr: Dört Bağla }
+title: { en: Four in a Row, tr: Dört Bağla }
 engine: phaser
 orientation: adaptive
 structure: endless
@@ -14,7 +14,7 @@ score: Solo, 100 × rival level + 10 per move under 22 + 25 × streak per won ro
 issues: 0
 ---
 
-# Connect Four — game design document
+# Four in a Row — game design document
 
 ## Pitch
 

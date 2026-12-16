@@ -2,8 +2,8 @@
   "$schema": "https://ayvago.com/schemas/manifest.v1.json",
   "id": "trafficracer",
   "title": {
-    "en": "Traffic Racer",
-    "tr": "Trafik Yarışçısı"
+    "en": "Lane Weaver",
+    "tr": "Şerit Avcısı"
   },
   "description": {
     "en": "Weave through busy highway traffic! Chain near misses for combos, hit the boost to double your points while it drinks your fuel, grab coins and fuel cans and drive as far as you can.",
@@ -74,5 +74,5 @@
       "tr": "/games/traffic-racer/ayvago/logo-tr.png"
     }
   },
-  "version": "1.3.0"
+  "version": "1.3.1"
 }

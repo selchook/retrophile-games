@@ -1,47 +1,36 @@
-// Block Drop's menu theme (src/core/menu-theme.ts): a falling-block arcade cabinet at night, in the
+// Block Drop's menu theme (src/core/menu-theme.ts): a candy-gem arcade cabinet at night, in the
 // game's retro pixel look (Press Start 2P with the house's full-height Turkish İ, Ö and Ü in front
-// of it) and the colours of its glossy Kenney blocks and the well's neon violet rim. The buttons
-// are rows of bevelled blocks, like a piece lying in the well (PLAY the red Z block, the rest the
-// violet T), with a hard drop under them that a press closes; hover and the chosen switch segment
-// wear a gold outline. A row of little cabinet lights runs round the screen with a block bracket
-// in each corner, the how-to sits on a panel of the dark glass well with a strip of the seven
-// colours along its foot, and a T piece falling onto a stack whose full row flashes stands behind the
-// logo. Hard edges, no blur: every piece is painted once on a canvas under the Ayvago intro.
+// of it) and the flavours of its first level's candy palette (pink, lilac, mint and butter; art.ts)
+// with the well frame's neon violet. The buttons are glossy candy bars with a little gem set into
+// each end (PLAY in pink, the rest lilac), sunk when pressed; hover and the chosen switch segment
+// wear a gold rounded outline. A row of little cabinet lights runs round the screen with a cluster of three
+// gems in each corner, the how-to sits on a panel of the dark glass well with four candies along
+// its foot, and a candy piece falling onto a stack whose full row flashes stands behind the logo.
+// Every piece is painted once on a canvas under the Ayvago intro.
 import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
+import { FLAVOUR, THEMES, paintGem } from './art';
 
-const RED = 0xe2403a, VIOLET = 0x6c46c8, NIGHT = 0x0c0a24, GOLD = 0xffd23f, RIM = 0x8b5cff;
-/** The seven pieces' colours: I, J, L, O, S, T, Z. */
-const SEVEN = [0x3ec8ff, 0x4f6bff, 0xff9a2e, 0xffd23f, 0x7fd23a, 0xa45cf0, 0xf23737];
+const NIGHT = 0x0c0a24, GOLD = 0xffd23f, RIM = 0x8b5cff;
+/** The first level's four candy flavours: pink, lilac, mint, butter. */
+const CANDY = THEMES[0].candy;
+const PINK = CANDY[0], LILAC = 0x7a5ad8;
 const INK = '#0b0720';
 
 const rgba = (c: number, a = 1): string => `rgba(${(c >> 16) & 255},${(c >> 8) & 255},${c & 255},${a})`;
 
-/**
- * One glossy block, as on the Kenney squares: a dark outline, a light bevel on the top and the
- * left, a dark one on the right and the bottom, the face and two gloss pixels top-left.
- */
-function block(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, col: number, b?: number): void {
-  x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h);
-  const e = b ?? Math.max(3, Math.round(Math.min(w, h) * 0.16));
-  const o = Math.max(2, Math.round(e * 0.45));
-  c.fillStyle = INK; c.fillRect(x, y, w, h);
-  const ix = x + o, iy = y + o, iw = w - 2 * o, ih = h - 2 * o;
-  const quad = (pts: number[][], fill: string): void => {
-    c.fillStyle = fill;
-    c.beginPath(); c.moveTo(pts[0][0], pts[0][1]);
-    for (const [px, py] of pts.slice(1)) c.lineTo(px, py);
-    c.closePath(); c.fill();
-  };
-  quad([[ix, iy], [ix + iw, iy], [ix + iw - e, iy + e], [ix + e, iy + e]], rgba(shadeColor(col, 0.45)));
-  quad([[ix, iy], [ix + e, iy + e], [ix + e, iy + ih - e], [ix, iy + ih]], rgba(shadeColor(col, 0.22)));
-  quad([[ix + iw, iy], [ix + iw, iy + ih], [ix + iw - e, iy + ih - e], [ix + iw - e, iy + e]], rgba(shadeColor(col, -0.25)));
-  quad([[ix, iy + ih], [ix + e, iy + ih - e], [ix + iw - e, iy + ih - e], [ix + iw, iy + ih]], rgba(shadeColor(col, -0.42)));
-  c.fillStyle = rgba(col); c.fillRect(ix + e, iy + e, iw - 2 * e, ih - 2 * e);
-  const g = Math.max(2, Math.round(e * 0.6));
-  c.fillStyle = 'rgba(255,255,255,0.75)';
-  c.fillRect(ix + e + g * 0.5, iy + e + g * 0.5, g, g);
-  c.fillRect(ix + e + g * 2, iy + e + g * 0.5, g, g);
-  c.fillRect(ix + e + g * 0.5, iy + e + g * 2, g, g);
+function rr(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number): void {
+  c.beginPath();
+  c.moveTo(x + r, y);
+  c.arcTo(x + w, y, x + w, y + h, r);
+  c.arcTo(x + w, y + h, x, y + h, r);
+  c.arcTo(x, y + h, x, y, r);
+  c.arcTo(x, y, x + w, y, r);
+  c.closePath();
+}
+
+/** Piece `p` (I J L O S T Z = 0..6) as a gem of the first level, its motif on it. */
+function gem(c: CanvasRenderingContext2D, x: number, y: number, s: number, p: number): void {
+  paintGem(c, x, y, s, CANDY[FLAVOUR[p]], p);
 }
 
 /** A strip of the dark glass well: smoked fill, faint cell squares, a neon violet rim in hard pixels. */
@@ -56,13 +45,26 @@ function well(c: CanvasRenderingContext2D, w: number, h: number, cell: number, r
   c.fillStyle = 'rgba(0,0,0,0.45)'; c.fillRect(0, 0, w, 4); c.fillRect(0, 0, 4, h);
 }
 
+/** A glossy candy bar in `col`: a soft rounded slab lit from above, a gloss band along its top. */
+function candyBar(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, col: number): void {
+  const r = Math.min(h * 0.42, 26);
+  rr(c, x, y, w, h, r); c.fillStyle = rgba(shadeColor(col, -0.62)); c.fill();
+  const i = Math.max(2, h * 0.05);
+  const g = c.createLinearGradient(0, y, 0, y + h);
+  g.addColorStop(0, rgba(shadeColor(col, 0.35))); g.addColorStop(0.5, rgba(col)); g.addColorStop(1, rgba(shadeColor(col, -0.3)));
+  rr(c, x + i, y + i, w - 2 * i, h - 2 * i, r - i); c.fillStyle = g; c.fill();
+  c.lineWidth = Math.max(1.5, h * 0.03); c.strokeStyle = rgba(shadeColor(col, 0.55), 0.6);
+  rr(c, x + i * 2.2, y + i * 2.2, w - i * 4.4, h - i * 4.4, r - i * 2); c.stroke();
+  rr(c, x + r * 0.6, y + h * 0.12, w - r * 1.2, h * 0.22, h * 0.11); c.fillStyle = 'rgba(255,255,255,0.4)'; c.fill();
+}
+
 /**
- * The block skin. Buttons are a row of bevelled blocks in their colour (one block per square of
- * the button) on a hard drop that a press closes; plates and knobs are one block. Hover and the
- * chosen segment get a gold outline; a disabled piece is a grey block. The switch track and the
- * boards are strips of the dark well.
+ * The candy skin. Buttons are a glossy candy bar in their colour with a small candy gem set into
+ * each end; plates and knobs are one gem. A press sinks the face. Hover and the chosen segment get
+ * a gold rounded outline; a disabled piece is slate. The switch track and the boards are strips of
+ * the dark well.
  */
-const blockPainter: SkinPainter = (c, kind, w, h, o) => {
+const candyPainter: SkinPainter = (c, kind, w, h, o) => {
   const P = o.palette;
   const down = o.state === 'down', off = o.state === 'off', over = o.state === 'over', on = o.state === 'on';
   if (kind === 'track' || kind === 'board') {
@@ -70,23 +72,27 @@ const blockPainter: SkinPainter = (c, kind, w, h, o) => {
     return;
   }
   const col = off ? 0x5a5870 : o.color;
-  const dy = down ? 5 : 0;
-  // the drop under the block row
-  c.fillStyle = 'rgba(0,0,0,0.6)'; c.fillRect(2, 7, w - 2, h - 3);
-  const bh = h - 6;
-  const n = kind === 'button' ? Math.max(1, Math.round(w / bh)) : 1;
-  for (let i = 0; i < n; i++) {
-    const x0 = Math.round((w * i) / n), x1 = Math.round((w * (i + 1)) / n);
-    block(c, x0, dy, x1 - x0, bh, col, Math.max(4, Math.round(Math.min(bh, x1 - x0) * 0.13)));
+  const dy = down ? 4 : 0;
+  const bh = h - 6, r = Math.min(bh * 0.42, 26);
+  c.fillStyle = 'rgba(0,0,0,0.6)'; rr(c, 2, 7, w - 2, h - 5, r); c.fill();
+  if (kind === 'button' && w > bh * 1.6) {
+    candyBar(c, 0, dy, w, bh, col);
+    const g = Math.round(bh * 0.42);
+    if (w >= bh * 2.6) {
+      paintGem(c, bh * 0.3, dy + (bh - g) / 2, g, shadeColor(col, 0.25), -1);
+      paintGem(c, w - bh * 0.3 - g, dy + (bh - g) / 2, g, shadeColor(col, 0.25), -1);
+    }
+  } else {
+    const s = Math.min(w, bh);
+    paintGem(c, (w - s) / 2, dy + (bh - s) / 2, s, col, -1);
   }
   if (over || on) {
-    c.fillStyle = rgba(over ? P.trim : GOLD);
-    c.fillRect(-4, dy - 4, w + 8, 4); c.fillRect(-4, dy + bh, w + 8, 4);
-    c.fillRect(-4, dy - 4, 4, bh + 8); c.fillRect(w, dy - 4, 4, bh + 8);
+    c.lineWidth = 4; c.strokeStyle = rgba(over ? P.trim : GOLD);
+    rr(c, -2, dy - 2, w + 4, bh + 4, r + 2); c.stroke();
   }
 };
 
-/** The how-to card and the pause and result screens' card: a panel of the dark well with a seven-colour strip at its foot. */
+/** The how-to card and the pause and result screens' card: a panel of the dark well with four candies at its foot. */
 const wellCard: NotesPainter = (c, w, h) => {
   c.fillStyle = 'rgba(0,0,0,0.5)'; c.fillRect(8, 10, w, h);
   // a stepped pixel frame: violet rim, ink edge, notched corners
@@ -97,28 +103,29 @@ const wellCard: NotesPainter = (c, w, h) => {
   c.fillRect(3, n + 3, 4, h - 2 * n - 6); c.fillRect(w - 7, n + 3, 4, h - 2 * n - 6);
   for (const [x, y] of [[7, 7], [w - 11, 7], [7, h - 11], [w - 11, h - 11]]) c.fillRect(x, y, 4, 4);
   c.fillStyle = 'rgba(10,8,32,0.97)'; c.fillRect(10, 10, w - 20, h - 20);
-  const s = 40;
-  c.fillStyle = 'rgba(255,255,255,0.03)';
-  for (let y = 14; y + s - 6 <= h - 10; y += s) for (let x = 14; x + s - 6 <= w - 10; x += s) c.fillRect(x + 2, y + 2, s - 8, s - 8);
+  c.fillStyle = 'rgba(255,255,255,0.05)';
+  for (let y = 30; y < h - 16; y += 40) for (let x = 30; x < w - 16; x += 40) { c.beginPath(); c.arc(x, y, 2, 0, Math.PI * 2); c.fill(); }
   c.fillStyle = 'rgba(0,0,0,0.45)'; c.fillRect(10, 10, w - 20, 4);
-  // the seven pieces' colours along the bottom edge, as little blocks (the top edge carries the emblem)
-  const b = 16, gap = 4, run = SEVEN.length * b + (SEVEN.length - 1) * gap;
-  SEVEN.forEach((col, i) => block(c, (w - run) / 2 + i * (b + gap), h - b / 2 - 2, b, b, col, 3));
+  // four candies along the bottom edge (the top edge carries the emblem)
+  const b = 20, gap = 6, run = 4 * b + 3 * gap;
+  [0, 5, 2, 3].forEach((p, i) => gem(c, (w - run) / 2 + i * (b + gap), h - b / 2 - 2, b, p));
 };
 
-/** The emblem: a T piece falling with speed streaks onto a stack whose full row flashes white. */
+/** The emblem: a candy S piece falling with speed streaks onto a stack whose full row flashes white. */
 export function dropEmblem(c: CanvasRenderingContext2D, size: number): void {
-  const u = size / 100, s = 11 * u, e = Math.max(2, Math.round(s * 0.16));
+  const u = size / 100, s = 11 * u;
   const halo = c.createRadialGradient(size / 2, size / 2, 4 * u, size / 2, size / 2, 50 * u);
-  halo.addColorStop(0, 'rgba(139,92,255,0.45)'); halo.addColorStop(1, 'rgba(139,92,255,0)');
+  halo.addColorStop(0, 'rgba(255,122,184,0.4)'); halo.addColorStop(1, 'rgba(255,122,184,0)');
   c.fillStyle = halo; c.fillRect(0, 0, size, size);
   const x0 = 50 * u - 4 * s, y0 = 92 * u;
   // the stack: three rows of an 8-wide well, the middle one full and flashing white
-  const rows = ['Z..OO.TS', '########', 'JJ.LLTTT'];
+  const rows = ['ZL..OOT.', '########', 'JJ.LLITT'];
   const idx: Record<string, number> = { I: 0, J: 1, L: 2, O: 3, S: 4, T: 5, Z: 6 };
   rows.forEach((row, r) => [...row].forEach((ch, k) => {
     if (ch === '.') return;
-    block(c, x0 + k * s, y0 - (3 - r) * s, s, s, ch === '#' ? 0xfff4c8 : SEVEN[idx[ch]], e);
+    const x = x0 + k * s, y = y0 - (3 - r) * s;
+    if (ch === '#') { paintGem(c, x, y, s, 0xfff4d8, -1); return; }
+    gem(c, x, y, s, idx[ch]);
   }));
   // the flash spilling out of the full row
   const fy = y0 - 2 * s + s / 2;
@@ -126,17 +133,17 @@ export function dropEmblem(c: CanvasRenderingContext2D, size: number): void {
   c.fillRect(x0 - 14 * u, fy - 1.5 * u, 12 * u, 3 * u); c.fillRect(x0 + 8 * s + 2 * u, fy - 1.5 * u, 12 * u, 3 * u);
   c.fillStyle = 'rgba(255,230,140,0.6)';
   c.fillRect(x0 - 20 * u, fy - 1 * u, 4 * u, 2 * u); c.fillRect(x0 + 8 * s + 16 * u, fy - 1 * u, 4 * u, 2 * u);
-  // the falling T piece, lined up with the gap it will fill, and its streaks
-  const tx = x0 + 1 * s, ty = 22 * u;
-  c.fillStyle = 'rgba(164,92,240,0.5)';
-  for (const k of [0, 1, 2]) c.fillRect(tx + k * s + 3 * u, ty - 16 * u, s - 6 * u, 14 * u);
+  // the falling S piece, lined up with the gap it will fill, and its streaks
+  const tx = x0 + 2 * s, ty = 18 * u;
+  const cells: Array<[number, number]> = [[1, 0], [2, 0], [0, 1], [1, 1]];
+  c.fillStyle = rgba(PINK, 0.45);
+  for (const k of [1, 2]) c.fillRect(tx + k * s + 3 * u, ty - 14 * u, s - 6 * u, 12 * u);
   c.fillStyle = 'rgba(255,255,255,0.55)';
-  for (const k of [0, 2]) c.fillRect(tx + k * s + 4.5 * u, ty - 24 * u, 2 * u, 6 * u);
-  for (const k of [0, 1, 2]) block(c, tx + k * s, ty, s, s, SEVEN[5], e);
-  block(c, tx + s, ty + s, s, s, SEVEN[5], e);
+  for (const k of [1, 2]) c.fillRect(tx + k * s + 4.5 * u, ty - 22 * u, 2 * u, 6 * u);
+  for (const [cx, cy] of cells) gem(c, tx + cx * s, ty + cy * s, s, 4);
 }
 
-/** Round the screen: a row of cabinet lights (alternating pink and cyan) on a dark rail, a block bracket in each corner. */
+/** Round the screen: a row of cabinet lights (alternating pink and cyan) on a dark rail, three candies in each corner. */
 const LIGHT_BORDER: BorderStyle = {
   thick: 14,
   inset: 8,
@@ -155,10 +162,11 @@ const LIGHT_BORDER: BorderStyle = {
     size: 60,
     inset: 4,
     draw(c, size) {
-      // a J-shaped bracket of five blocks hugging the corner
-      const s = size / 3;
-      const cells: Array<[number, number, number]> = [[0, 0, SEVEN[3]], [1, 0, SEVEN[6]], [2, 0, SEVEN[0]], [0, 1, SEVEN[4]], [0, 2, SEVEN[5]]];
-      for (const [x, y, col] of cells) block(c, x * s, y * s, s, s, col, 3);
+      // a cluster of three candies hugging the corner
+      const s = size / 2.2;
+      gem(c, 0, 0, s, 3);
+      gem(c, s * 1.05, 0, s * 0.8, 0);
+      gem(c, 0, s * 1.05, s * 0.8, 2);
     },
   },
 };
@@ -168,24 +176,24 @@ export const BLOCK_DROP_THEME: MenuTheme = {
   font: 'Ayvago Pixel TR", "Press Start 2P',
   fontScale: 0.66,
   palette: {
-    primary: RED, secondary: VIOLET, board: NIGHT, trim: GOLD,
+    primary: PINK, secondary: LILAC, board: NIGHT, trim: GOLD,
     label: '#ffffff', labelStroke: INK, muted: '#a99ad8', accent: '#ffd23f',
     heading: '#ff8ac8', body: '#eee8ff', icon: 0xffffff, shade: 0x05031a,
   },
   logo: {
-    fill: ['#fffbe0', '#ffd23f', '#ff8a2e'],
+    fill: ['#fff4fa', '#ffb8da', '#ff5fa2'],
     outline: INK,
     outlineWidth: 0.16,
     rim: '#8b5cff',
     depth: '#2c1470',
     bevel: false,
-    shadow: 'rgba(139,92,255,0.55)',
+    shadow: 'rgba(255,95,162,0.5)',
     size: 84,
     upper: true,
     lineHeight: 1.15,
     emblem: { draw: dropEmblem, size: 200, overlap: 0.2 },
   },
-  skin: blockPainter,
+  skin: candyPainter,
   frame: { border: LIGHT_BORDER, notes: wellCard, vignette: 0.5, dim: 0.38 },
   overlays: { lose: '#ff8ac8', win: '#5dff7a' },
 };

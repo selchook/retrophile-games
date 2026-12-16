@@ -50,7 +50,7 @@ launch({
   ],
   scenes: [PlayScene],
   strings: {
-    tr: { invaded: 'İSTİLA EDİLDİ!', mystery: 'GİZEMLİ UFO!', oneUp: '+1 CAN', kh_move: 'Gemiyi kaydır', kh_fire: 'Ateş et' },
-    en: { invaded: 'INVADED!', mystery: 'MYSTERY UFO!', oneUp: '1UP!', kh_move: 'Slide the ship', kh_fire: 'Fire' },
+    tr: { invaded: 'İSTİLA EDİLDİ!', mystery: 'ÖDÜL GEMİSİ!', bounty: 'ÖDÜL', oneUp: '+1 CAN', kh_move: 'Gemiyi kaydır', kh_fire: 'Ateş et' },
+    en: { invaded: 'INVADED!', mystery: 'BOUNTY SHIP!', bounty: 'BOUNTY', oneUp: '1UP!', kh_move: 'Slide the ship', kh_fire: 'Fire' },
   },
 });

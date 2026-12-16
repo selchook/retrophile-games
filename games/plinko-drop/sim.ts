@@ -1,4 +1,4 @@
-// Plinko Drop board model: layouts, ball physics and scoring rules.
+// Peg Drop board model: layouts, ball physics and scoring rules.
 // No Phaser in here, so the same code runs in the game and in headless balance runs.
 
 export const L = 40, R = 680, W = R - L;

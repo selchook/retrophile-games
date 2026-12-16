@@ -1,6 +1,6 @@
 ---
 slug: light-cycles
-title: { en: Light Cycles, tr: Işık Motorları }
+title: { en: Light Trails, tr: Işık İzleri }
 engine: phaser
 orientation: adaptive
 structure: levels
@@ -14,11 +14,11 @@ score: Solo, 5 × rival number per 50 cells ridden, 100 × rival number + cells 
 issues: 0
 ---
 
-# Light Cycles — game design document
+# Light Trails — game design document
 
 ## Pitch
 
-A Tron-style duel on a neon grid: two light cycles never stop and leave solid walls of light behind
+A trail duel on a neon grid: two light bikes never stop and leave solid walls of light behind
 them. Cut your rival off so it crashes first. Solo, beat five ever-smarter rivals in a row to become
 champion; online, duel a friend.
 
@@ -148,7 +148,7 @@ neutral, portal, fanfare, negative). No platform character.
     rival's orange from the upper right (`sides.ts`, `paintSides`; hard edges, no blur). Banners,
     popups and bursts stay on the arena.
 - **Menu theme** (`theme.ts`, version 1.2): a neon grid cabinet. Press Start 2P with the house's
-  Turkish capitals, an ice-cyan pixel logo with an orange rim over two pixel light cycles cutting past
+  Turkish capitals, an ice-cyan pixel logo with an orange rim over two pixel light bikes cutting past
   a pink block on the grid, buttons that are dark glass plates on the grid in a hard neon tube (PLAY
   cyan, the rest violet; big ones carry a cycle trailing its wall), a cyan and an orange trail running
   round the screen, the how-to on a black grid screen in a violet tube. The pause and result screens

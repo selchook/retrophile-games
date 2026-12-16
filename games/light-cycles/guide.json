@@ -1,7 +1,7 @@
 {
   "about": {
-    "en": "Light Cycles is a duel on a neon grid 34 cells wide and 50 cells tall. Your blue cycle and your rival's never stop, and each leaves a solid wall of light behind it. Hit the outer wall, an obstacle or any trail, your own included, and you lose the round. The rider who stays alive longer takes the point; if both crash on the same tick, nobody scores.\n\nThe first to win three rounds takes the match. In the solo game you face five rivals in a row: Rookie, Drifter, Hunter, Cutter and Ghost. Each rides faster and thinks further ahead than the last: the Rookie now and then turns the wrong way, while the Ghost fights for territory and, once you are walled apart, fills its own space without wasting a cell. From the second rival on, pink blocks appear on the grid from round two. Beat all five and you are CHAMPION; lose a single match and the run is over.\n\nYou can also ride against a friend in an online match.",
-    "tr": "Işık Motorları, 34 hücre genişliğinde ve 50 hücre yüksekliğinde neon bir ızgarada geçen bir düello. Senin mavi motorun da rakibininki de hiç durmaz ve ikisi de arkasında katı bir ışık duvarı bırakır. Dış duvara, bir engele ya da kendi izin dahil herhangi bir ize çarparsan turu kaybedersin. Daha uzun ayakta kalan sayıyı alır; ikiniz aynı anda çarparsanız kimse sayı alamaz.\n\nÜç turu ilk kazanan maçı alır. Tek kişilik oyunda sırayla beş rakiple karşılaşırsın: Çaylak, Gezgin, Avcı, Kesici ve Hayalet. Her biri bir öncekinden daha hızlı sürer ve daha ileriyi düşünür. Çaylak arada bir yanlış yöne döner; Hayalet ise alan kapmak için savaşır ve aranız duvarla ayrıldığında kendi bölgesini tek hücre boşa harcamadan doldurur. İkinci rakipten başlayarak her maçın ikinci turundan itibaren ızgarada pembe bloklar belirir. Beşini de yenersen ŞAMPİYON olursun; tek bir maç kaybetmek oyunu bitirir.\n\nÇevrimiçi maçta bir arkadaşınla da yarışabilirsin."
+    "en": "Light Trails is a duel on a neon grid 34 cells wide and 50 cells tall. Your blue bike and your rival's never stop, and each leaves a solid wall of light behind it. Hit the outer wall, an obstacle or any trail, your own included, and you lose the round. The rider who stays alive longer takes the point; if both crash on the same tick, nobody scores.\n\nThe first to win three rounds takes the match. In the solo game you face five rivals in a row: Rookie, Drifter, Hunter, Cutter and Ghost. Each rides faster and thinks further ahead than the last: the Rookie now and then turns the wrong way, while the Ghost fights for territory and, once you are walled apart, fills its own space without wasting a cell. From the second rival on, pink blocks appear on the grid from round two. Beat all five and you are CHAMPION; lose a single match and the run is over.\n\nYou can also ride against a friend in an online match.",
+    "tr": "Işık İzleri, 34 hücre genişliğinde ve 50 hücre yüksekliğinde neon bir ızgarada geçen bir düello. Senin mavi motorun da rakibininki de hiç durmaz ve ikisi de arkasında katı bir ışık duvarı bırakır. Dış duvara, bir engele ya da kendi izin dahil herhangi bir ize çarparsan turu kaybedersin. Daha uzun ayakta kalan sayıyı alır; ikiniz aynı anda çarparsanız kimse sayı alamaz.\n\nÜç turu ilk kazanan maçı alır. Tek kişilik oyunda sırayla beş rakiple karşılaşırsın: Çaylak, Gezgin, Avcı, Kesici ve Hayalet. Her biri bir öncekinden daha hızlı sürer ve daha ileriyi düşünür. Çaylak arada bir yanlış yöne döner; Hayalet ise alan kapmak için savaşır ve aranız duvarla ayrıldığında kendi bölgesini tek hücre boşa harcamadan doldurur. İkinci rakipten başlayarak her maçın ikinci turundan itibaren ızgarada pembe bloklar belirir. Beşini de yenersen ŞAMPİYON olursun; tek bir maç kaybetmek oyunu bitirir.\n\nÇevrimiçi maçta bir arkadaşınla da yarışabilirsin."
   },
   "howToPlay": [
     {
@@ -23,7 +23,7 @@
   ],
   "controls": {
     "keyboard": {
-      "en": "Arrow keys or WASD point the cycle up, down, left or right on the screen; Z or Q turns left and X or E turns right from the rider's point of view, which is easier when heading down the screen. Esc or P pauses a solo game.",
+      "en": "Arrow keys or WASD point the bike up, down, left or right on the screen; Z or Q turns left and X or E turns right from the rider's point of view, which is easier when heading down the screen. Esc or P pauses a solo game.",
       "tr": "Ok tuşları ya da WASD motoru ekranda yukarı, aşağı, sola ya da sağa çevirir; Z ya da Q sürücünün gözünden sola, X ya da E sağa döndürür, bu da ekranda aşağı giderken işini kolaylaştırır. Esc ya da P tek kişilik oyunu duraklatır."
     },
     "touch": {
@@ -41,7 +41,7 @@
       "tr": "Aranız tamamen kapandığında kovalamayı bırak. Kendi alanını duvar boyunca sık, gidip gelen çizgilerle doldur; ortadan geçen uzun bir düz çizgi sonra lazım olacak hücreleri harcar."
     },
     {
-      "en": "Never ride head-on into the rival's next cell. If you both enter the same cell, both cycles crash and the round gives no point to anyone.",
+      "en": "Never ride head-on into the rival's next cell. If you both enter the same cell, both bikes crash and the round gives no point to anyone.",
       "tr": "Rakibin gideceği hücreye kafa kafaya dalma. İkiniz aynı hücreye girerseniz iki motor da çarpar ve o tur kimseye sayı vermez."
     }
   ],
@@ -90,7 +90,7 @@
         "tr": "Kolay modu var mı?"
       },
       "a": {
-        "en": "Yes. On Easy the cycles ride 8 to 12 cells a second instead of 9 to almost 17, the rivals think like simpler riders (the Ghost plays like the Normal Hunter) and sometimes react late. Easy runs are practice and stay off the leaderboard.",
+        "en": "Yes. On Easy the bikes ride 8 to 12 cells a second instead of 9 to almost 17, the rivals think like simpler riders (the Ghost plays like the Normal Hunter) and sometimes react late. Easy runs are practice and stay off the leaderboard.",
         "tr": "Evet. Kolay'da motorlar saniyede 9 ila 17'ye yakın yerine 8 ila 12 hücre gider, rakipler daha basit sürücüler gibi düşünür (Hayalet, Normal'deki Avcı gibi oynar) ve bazen geç tepki verir. Kolay oyunlar antrenman sayılır, sıralamaya girmez."
       }
     }

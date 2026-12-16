@@ -1,14 +1,14 @@
 // The menu's live backdrop: an attract-mode round of the real game, drawn by the Play scene's own
 // well view (board.ts) and played by a simple bot. Every piece is scored over every rotation and
 // column (stack height, holes, bumpiness, lines), then turned, slid and dropped like a player's:
-// it falls a row at a time with its ghost and lane of light, or is hard-dropped; full rows flash,
-// shed shards and collapse as in play. It opens mid-game on a half-built stack, plays a little
+// it falls a row at a time with its landing sparkles and lane of light, or is hard-dropped; full
+// rows pop and collapse as in play. It opens mid-game on a half-built stack, plays a little
 // loosely while the stack is low and carefully when it is high, and if it ever tops out the stack
 // greys, the well empties and a new round starts in the next colour theme. No HUD, no score, no
 // sound, no platform calls; every depth sits under the menu's vignette (-50).
 import Phaser from 'phaser';
 import {
-  W, H, HIDDEN, CELL, SHAPES, COLORS_FX, ADD, FIELD_W, WellView, emptyGrid, fits, srsRotate, landingY, fullRows, wellRegion, type Active, type Grid,
+  W, H, HIDDEN, CELL, SHAPES, SPAWN_X, ADD, FIELD_W, WellView, emptyGrid, fits, rotatePiece, landingY, fullRows, wellRegion, type Active, type Grid,
 } from './board';
 import { menuFieldCamera } from './frame';
 
@@ -38,7 +38,7 @@ function clearFull(g: Grid): number {
 /** The classic placement score: low and flat, no holes, lines welcome. */
 function evaluate(g: Grid, p: number, rot: number, x: number): number {
   // reachable from the spawn column at the top of the well, sliding along row 1
-  for (let k = Math.min(3, x); k <= Math.max(3, x); k++) if (!fits(g, p, rot, k, 1)) return -Infinity;
+  for (let k = Math.min(SPAWN_X, x); k <= Math.max(SPAWN_X, x); k++) if (!fits(g, p, rot, k, 1)) return -Infinity;
   const a: Active = { p, rot, x, y: 1 };
   a.y = landingY(g, a);
   const c = g.map((row) => row.slice());
@@ -108,14 +108,14 @@ export function blockDropDemo(scene: Phaser.Scene): void {
       place(grid, b);
       clearFull(grid);
     }
-    for (const row of view.cells) for (const im of row) { scene.tweens.killTweensOf(im); im.setScale((CELL - 2) / 32); }
+    for (const row of view.cells) for (const im of row) { scene.tweens.killTweensOf(im); im.setDisplaySize(CELL - 2, CELL - 2); }
     view.renderBoard(grid);
     spawn();
   };
 
   const spawn = (): void => {
     const p = next();
-    const b: Active = { p, rot: 0, x: 3, y: 0 };
+    const b: Active = { p, rot: 0, x: SPAWN_X, y: 0 };
     if (!fits(grid, b.p, b.rot, b.x, b.y) || stackHeight(grid) >= H - HIDDEN - 2) { topOut(); return; }
     if (fits(grid, b.p, b.rot, b.x, b.y + 1)) b.y++;
     a = b;
@@ -167,7 +167,7 @@ export function blockDropDemo(scene: Phaser.Scene): void {
     b.y = landingY(grid, b);
     const n = b.y - y0;
     for (const [cx, cy] of SHAPES[b.p][b.rot]) {
-      const tr = scene.add.rectangle(view.px(b.x + cx), (view.py(y0 + cy) + view.py(b.y + cy)) / 2, CELL - 10, Math.max(CELL, n * CELL), COLORS_FX[b.p], 0.25)
+      const tr = scene.add.rectangle(view.px(b.x + cx), (view.py(y0 + cy) + view.py(b.y + cy)) / 2, CELL - 10, Math.max(CELL, n * CELL), view.color(b.p), 0.25)
         .setDepth(view.d(1));
       scene.tweens.add({ targets: tr, alpha: 0, scaleX: 0.2, duration: 220, onComplete: () => tr.destroy() });
     }
@@ -175,7 +175,7 @@ export function blockDropDemo(scene: Phaser.Scene): void {
       const cells = SHAPES[b.p][b.rot];
       const xs = cells.map(([cx]) => b.x + cx), bottom = Math.max(...cells.map(([, cy]) => b.y + cy));
       const beam = scene.add.image((view.px(Math.min(...xs)) + view.px(Math.max(...xs))) / 2, view.py(bottom) + CELL / 2, 'bd-beam')
-        .setBlendMode(ADD).setTint(COLORS_FX[b.p]).setDisplaySize((Math.max(...xs) - Math.min(...xs) + 1) * CELL + 40, 40).setDepth(view.d(5));
+        .setBlendMode(ADD).setTint(view.color(b.p)).setDisplaySize((Math.max(...xs) - Math.min(...xs) + 1) * CELL + 40, 40).setDepth(view.d(5));
       scene.tweens.add({ targets: beam, alpha: 0, scaleY: 0.1, duration: 240, onComplete: () => beam.destroy() });
     }
     lock();
@@ -196,7 +196,7 @@ export function blockDropDemo(scene: Phaser.Scene): void {
     if (!a) { spawn(); return; }
     const b = a;
     if (state === 'move') {
-      if (plan && b.rot !== plan.rot) { if (!srsRotate(grid, b, 1)) plan.rot = b.rot; }
+      if (plan && b.rot !== plan.rot) { if (!rotatePiece(grid, b, 1)) plan.rot = b.rot; }
       else if (plan && b.x !== plan.x) {
         const dir = Math.sign(plan.x - b.x);
         if (fits(grid, b.p, b.rot, b.x + dir, b.y)) b.x += dir; else plan.x = b.x;

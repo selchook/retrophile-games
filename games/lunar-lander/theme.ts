@@ -1,4 +1,4 @@
-// Lunar Lander's menu theme (src/core/menu-theme.ts): a 1979 lunar-module arcade cabinet in the
+// Moon Landing's menu theme (src/core/menu-theme.ts): a retro lunar-module arcade cabinet in the
 // game's own retro look (Press Start 2P, with the house's full-height Turkish İ, Ö and Ü in front
 // of it) and colours: the module's gold foil and silver cabin, the moon's slate rock, the pads'
 // green landing lights and their amber flags on black space. The buttons are hard-edged pixel

@@ -6,8 +6,8 @@
     "tr": "Uzaylı İstilası"
   },
   "description": {
-    "en": "Shoot the marching alien fleet from behind your bunkers. Catch the mystery UFO — the fewer aliens left, the faster they come!",
-    "tr": "Adım adım yaklaşan uzaylı filosunu sığınakların arkasından vur. Gizemli UFO'yu yakala, filo azaldıkça hızlanır!"
+    "en": "Shoot the marching alien fleet from behind your energy shields. Catch the bounty ship early — the fewer aliens left, the faster they come!",
+    "tr": "Adım adım yaklaşan uzaylı filosunu enerji kalkanlarının arkasından vur. Ödül gemisini erken yakala; filo azaldıkça hızlanır!"
   },
   "category": "arcade",
   "categories": [
@@ -74,5 +74,5 @@
       "tr": "/games/alien-invaders/ayvago/logo-tr.png"
     }
   },
-  "version": "1.3.0"
+  "version": "1.4.0"
 }

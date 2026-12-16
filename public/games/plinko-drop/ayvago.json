@@ -2,8 +2,8 @@
   "$schema": "https://ayvago.com/schemas/manifest.v1.json",
   "id": "plinkodrop",
   "title": {
-    "en": "Plinko Drop",
-    "tr": "Plinko"
+    "en": "Peg Drop",
+    "tr": "Top Düşür"
   },
   "description": {
     "en": "Drop balls through ever-changing peg boards! Aim golden, heavy, splitting and ghost balls at multiplier pockets, chain combos and earn three stars on every board.",
@@ -73,5 +73,5 @@
       "tr": "/games/plinko-drop/ayvago/logo-tr.png"
     }
   },
-  "version": "1.3.0"
+  "version": "1.3.1"
 }

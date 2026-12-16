@@ -2,36 +2,34 @@ import Phaser from 'phaser';
 import { rng } from '@core';
 import { BankedShip } from './BankedShip';
 import { FW } from './frame';
+import { SH, SW, SHIELD_FACET, shieldCells, shieldShade } from './art';
 
 // The playfield of Alien Invaders, shared by the Play scene and the menu's attract-mode demo
-// (demo.ts): the fleet's grid and sprites, the bunkers' cells and drawing, the star field, the
+// (demo.ts): the fleet's grid and sprites, the energy shields' cells and drawing, the star field, the
 // ground line and the player's ship. The rules live in PlayScene.ts; nothing here plays a sound
 // or touches the score.
 
 export const COLS = 8, ROWS = 5, SPX = 72, SPY = 62;
 export const ROW_KEYS = [['alien-red1', 'alien-red5'], ['alien-blue3', 'alien-blue2'], ['alien-blue3', 'alien-blue2'], ['alien-green2', 'alien-green3'], ['alien-green2', 'alien-green3']];
-export const ROW_PTS = [30, 20, 20, 10, 10];
+/** Each row's bounty (times the level multiplier): 50 for the top row, 25 for the middle two, 15 for the bottom two. */
+export const ROW_PTS = [50, 25, 25, 15, 15];
 export const ROW_TINT = [0xec7a2c, 0x3e9ec4, 0x3e9ec4, 0x6fa35a, 0x6fa35a];
-export const CELL = 8, BW = 15, BH = 10;
+export const CELL = 8, BW = SW, BH = SH;
 export const PLAYER_Y = 1110, BUNKER_Y = 950, GROUND_Y = 1165;
-export const MARCH_RATES = [0.62, 0.56, 0.5, 0.45];
-/** The bunkers' phosphor green and their lit top rows. */
-export const BUNKER_GREEN = 0x5dff7a, BUNKER_TOP = 0x8dff9f;
+/** The march's four-step hop (low, high, middle, top): the fleet's own rhythm. */
+export const MARCH_RATES = [0.5, 0.63, 0.56, 0.75];
+/** The shields' energy cyan (the ground line, the chips knocked off them). */
+export const SHIELD_CYAN = SHIELD_FACET, SHIELD_DEEP = 0x1a6fb0;
 
+/** The playfield's shields (called bunkers in the code): hexagonal energy cells (art.ts). */
 export interface Bunker { x: number; y: number; cells: Uint8Array; g: Phaser.GameObjects.Graphics }
 
-/** A fresh bunker's cells: a block with rounded top corners and an arch cut out underneath. */
+/** A fresh shield's cells: a long hexagon of energy, pointed at both ends. */
 export function bunkerCells(): Uint8Array {
-  const cells = new Uint8Array(BW * BH);
-  for (let y = 0; y < BH; y++) for (let x = 0; x < BW; x++) {
-    const corner = (y === 0 && (x < 3 || x > BW - 4)) || (y === 1 && (x < 2 || x > BW - 3)) || (y === 2 && (x < 1 || x > BW - 2));
-    const arch = y >= 6 && x >= 4 && x <= BW - 5 && !(y === 6 && (x === 4 || x === BW - 5));
-    cells[y * BW + x] = corner || arch ? 0 : 1;
-  }
-  return cells;
+  return shieldCells();
 }
 
-/** The four bunkers in their row, each drawn on its own graphics at `depth`. */
+/** The four shields in their row, each drawn on its own graphics at `depth`. */
 export function buildBunkers(scene: Phaser.Scene, depth: number): Bunker[] {
   const width = FW;   // the field's own width in both orientations (frame.ts)
   const out: Bunker[] = [];
@@ -48,7 +46,7 @@ export function drawBunker(b: Bunker): void {
   b.g.clear();
   for (let y = 0; y < BH; y++) for (let x = 0; x < BW; x++) {
     if (!b.cells[y * BW + x]) continue;
-    b.g.fillStyle(y < 2 ? BUNKER_TOP : BUNKER_GREEN).fillRect(b.x + x * CELL, b.y + y * CELL, CELL, CELL);
+    b.g.fillStyle(shieldShade(b.cells, x, y)).fillRect(b.x + x * CELL, b.y + y * CELL, CELL, CELL);
   }
 }
 
@@ -61,9 +59,9 @@ export function addStarfield(scene: Phaser.Scene, depth: number): void {
   }
 }
 
-/** The green ground line under the ship. */
+/** The cyan ground line under the ship. */
 export function addGround(scene: Phaser.Scene, depth: number): void {
-  scene.add.rectangle(0, GROUND_Y, FW, 4, BUNKER_GREEN).setOrigin(0).setAlpha(0.8).setDepth(depth);
+  scene.add.rectangle(0, GROUND_Y, FW, 4, SHIELD_CYAN).setOrigin(0).setAlpha(0.8).setDepth(depth);
 }
 
 /** The player's laser base: the green Kenney ship that banks as it slides, with its engine flames. */

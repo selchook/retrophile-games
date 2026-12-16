@@ -1,6 +1,6 @@
 ---
 slug: traffic-racer
-title: { en: Traffic Racer, tr: Trafik Yarışçısı }
+title: { en: Lane Weaver, tr: Şerit Avcısı }
 engine: phaser
 orientation: adaptive
 structure: endless
@@ -14,7 +14,7 @@ score: 1 point per 10 m, 25 per coin, 20 per fuel can, 50 × combo per near miss
 issues: 0
 ---
 
-# Traffic Racer — game design document
+# Lane Weaver — game design document
 
 ## Pitch
 

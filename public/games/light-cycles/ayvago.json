@@ -2,12 +2,12 @@
   "$schema": "https://ayvago.com/schemas/manifest.v1.json",
   "id": "lightcycles",
   "title": {
-    "en": "Light Cycles",
-    "tr": "Işık Motorları"
+    "en": "Light Trails",
+    "tr": "Işık İzleri"
   },
   "description": {
-    "en": "Race your light cycle across a neon grid and box your rival in with the wall you leave behind! First to three rounds wins, and every round is faster. Each rival is craftier than the last. Play a friend online too.",
-    "tr": "Neon ızgarada ışık motorunla yarış, arkanda kalan duvarla rakibi sıkıştır! Beş turun üçünü alan kazanır, her turda hız artar. Her rakip bir öncekinden daha kurnaz. Çevrimiçi bir arkadaşınla da oyna."
+    "en": "Race your light bike across a neon grid and box your rival in with the wall you leave behind! First to three rounds wins, and every round is faster. Each rival is craftier than the last. Play a friend online too.",
+    "tr": "Neon ızgarada motorunla yarış, arkanda kalan duvarla rakibi sıkıştır! Beş turun üçünü alan kazanır, her turda hız artar. Her rakip bir öncekinden daha kurnaz. Çevrimiçi bir arkadaşınla da oyna."
   },
   "category": "arcade",
   "categories": [
@@ -75,5 +75,5 @@
       "tr": "/games/light-cycles/ayvago/logo-tr.png"
     }
   },
-  "version": "1.3.0"
+  "version": "1.3.1"
 }

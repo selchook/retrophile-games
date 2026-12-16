@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import {
-  ArcadeScene, Button, burst, flash, shake, net, t, txt, popup, COLORS, upper, currentGame,
+  ArcadeScene, burst, flash, shake, net, t, currentGame, themeCard, GlyphText, fitWidth, labelWidth,
   quickChat, isModalOpen, openPlayerCard, isPlayerCardOpen, portraitKey, avatar, lifetimeRows, recordMatch,
   playerCharacter, peerCharacter, otherCharacters, isCharacterId, isEasy, hudChip, HudChip, showKeyHelp,
   type QuickChat, type CharacterId,
@@ -15,6 +15,11 @@ import {
   arc, botDraw, botThrow, cornerTiles, drawCentre, drawCornerFrames, drawFelt, seatFan, slotPos, sortedIds,
 } from './table';
 import { NETWORK_REASONS, readRack, readView, sameEntry, type RefEntry, type RefRack, type RefView, type RefWin } from './referee-view';
+import {
+  ST, RACK_KEY, PANEL_KEY, PANEL, BANNER, ROW, KEY_BLUE, KEY_RED, KEY_GOLD, GAIN_GLYPHS,
+  FmtText, Line, TileKey, label, pill, sizePill, rowKey, crownKey, botTagKey, discKey, hudName, rowName, hudShort, plateShort,
+  matchTitle, prebakeOkey, type LabelObj,
+} from './screens';
 
 // ---------- layout (landscape 1280 × 720): the table's own in table.ts ----------
 const AVATAR = 78;
@@ -78,14 +83,14 @@ interface SeatStats { won: number; okey: number; pairs: number; streak: number }
 interface SeatUi {
   avatar: Phaser.GameObjects.Container;
   /** "BOT · disconnected" under a player whose seat a bot plays meanwhile. */
-  note: Phaser.GameObjects.Text;
-  plate: Phaser.GameObjects.Graphics;
-  name: Phaser.GameObjects.Text;
-  count: Phaser.GameObjects.Text;
-  countBg: Phaser.GameObjects.Graphics;
+  note: Phaser.GameObjects.Container;
+  name: LabelObj | null;
+  /** The number of tiles in the seat's hand, on an ivory disc. */
+  count: GlyphText;
+  countBg: Phaser.GameObjects.Image;
   backs: Phaser.GameObjects.Container;
 }
-interface Chip { name: Phaser.GameObjects.Text; pts: Phaser.GameObjects.Text }
+interface Chip { name: LabelObj; pts: GlyphText; badge: Phaser.GameObjects.Image }
 
 const newStats = (): SeatStats[] => [0, 1, 2, 3].map(() => ({ won: 0, okey: 0, pairs: 0, streak: 0 }));
 
@@ -149,6 +154,7 @@ export class PlayScene extends ArcadeScene {
   // table furniture
   private pileImg!: Phaser.GameObjects.Image;
   private pileText!: HudChip;
+  private pileLine!: FmtText;
   private indImg!: Phaser.GameObjects.Image;
   private cornerImgs: (Phaser.GameObjects.Image | null)[] = [null, null, null, null];
   private cornerUnder: (Phaser.GameObjects.Image | null)[] = [null, null, null, null];
@@ -156,14 +162,15 @@ export class PlayScene extends ArcadeScene {
   private chips: Chip[] = [];
   private hudG!: Phaser.GameObjects.Graphics;
   private fxG!: Phaser.GameObjects.Graphics;
-  private handText!: Phaser.GameObjects.Text;
-  private hint!: Phaser.GameObjects.Text;
-  private hintBg!: Phaser.GameObjects.Graphics;
+  private handText!: FmtText;
+  /** The turn hint (its `text` is read by the test benches) on a maple-rimmed groove. */
+  private hint!: Line;
+  private hintBg!: Phaser.GameObjects.NineSlice | Phaser.GameObjects.Image;
   private rackGlow!: Phaser.GameObjects.Graphics;
-  private sortRunsBtn!: Button;
-  private sortPairsBtn!: Button;
-  private discardBtn!: Button;
-  private finishBtn!: Button;
+  private sortRunsBtn!: TileKey;
+  private sortPairsBtn!: TileKey;
+  private discardBtn!: TileKey;
+  private finishBtn!: TileKey;
   private overlay: Phaser.GameObjects.GameObject[] = [];
   private chat!: QuickChat;
   // ---- server referee (protocol 2.10): the platform deals, keeps the racks and plays the bots ----
@@ -283,6 +290,9 @@ export class PlayScene extends ArcadeScene {
     this.refClaimed = -1;
     this.refBack = null;
 
+    // the in-game screens' pieces (screens.ts): painted in Boot under the intro; an online game's
+    // Boot paints no theme, so whatever is missing is painted now, before play, not when a screen opens
+    prebakeOkey(this);
     this.buildTable();
     this.buildHud();
     this.bindInput();
@@ -349,10 +359,12 @@ export class PlayScene extends ArcadeScene {
     // centre pile and indicator (table.ts)
     const centre = drawCentre(this);
     this.pileImg = centre.pileImg.setInteractive({ useHandCursor: true });
-    // the tiles left in the pile, and the indicator's caption beside it, in small chips
-    this.pileText = hudChip(this, PILE.x - 4, PILE.y + 60, { align: 'center', size: 20, height: 34, depth: 3 });
+    // the tiles left in the pile, and the indicator's caption beside it, in small chips (painted words, glyph digits)
+    this.pileLine = new FmtText(this, 0, 0, ST.chip);
+    this.pileText = hudChip(this, PILE.x - 4, PILE.y + 60, { align: 'center', height: 34, depth: 3, items: [this.pileLine] });
     this.indImg = centre.indImg;
-    hudChip(this, IND.x + 4, IND.y + 60, { align: 'center', text: t('indicator'), size: 20, height: 34, color: '#ffe8a3', depth: 3 });
+    const ind = new Line(this, 0, 0).set('indicator', {}, ST.chipInd);
+    hudChip(this, IND.x + 4, IND.y + 60, { align: 'center', height: 34, depth: 3, items: [ind] });
     // tap to draw, or drag the tile onto the rack (see startPull)
     this.pileImg.on('pointerdown', (p: Phaser.Input.Pointer) => this.startPull('draw', p));
 
@@ -365,30 +377,34 @@ export class PlayScene extends ArcadeScene {
       // a little fan of face-down tiles beside the avatar (table.ts)
       const backs = seatFan(this, r);
       const av = avatar(this, p.x, p.y, AVATAR, { portrait: s.portrait, color: SEAT_COL[r], name: s.name, ring: SEAT_COL[r] }).setDepth(5);
-      const plate = this.add.graphics().setDepth(5);
-      const name = txt(this, p.x, p.y + 64, '', { size: 22, color: '#ffffff' }).setDepth(6);
-      const countBg = this.add.graphics().setDepth(6);
-      const count = txt(this, p.x + 34, p.y - 32, '', { size: 18, color: '#1b1d2e', strokeThickness: 0, shadow: false }).setDepth(7);
+      // the tiles in hand: a number on an ivory disc at the portrait's shoulder
+      const countBg = this.add.image(p.x + 34, p.y - 31, discKey(this, 30)).setDepth(6);
+      const count = new GlyphText(this, p.x + 34, p.y - 32, '', ST.count).setDepth(7);
       // a player who left: a bot plays the seat until they come back
-      const note = txt(this, p.x, p.y + 104, `${t('botTag')}\n${t('standIn')}`, { size: 16, color: '#ffd27a' }).setDepth(6).setVisible(false);
-      note.setAlign('center').setLineSpacing(-4);
-      // across the table it sits beside the avatar, clear of the middle pile
-      if (r === 2) note.setPosition(p.x + 54, p.y + 8).setOrigin(0, 0.5).setAlign('left');
-      if (r === 0) { av.setVisible(false); name.setVisible(false); count.setVisible(false); }
+      // (across the table it sits beside the avatar, clear of the middle pile)
+      const ax = r === 2 ? 0 : 0.5;
+      const note = this.add.container(r === 2 ? p.x + 54 : p.x, r === 2 ? p.y + 8 : p.y + 104).setDepth(6).setVisible(false);
+      note.add([label(this, 0, -9, t('botTag'), ST.note, ax), label(this, 0, 9, t('standIn'), ST.note, ax)]);
+      let name: LabelObj | null = null;
+      if (r === 0) { av.setVisible(false); count.setVisible(false); countBg.setVisible(false); }
       else {
-        name.setText(s.name.length > 12 ? s.name.slice(0, 11) + '…' : s.name);
-        const w = name.width + (s.bot ? 64 : 28);
-        plate.fillStyle(0x0b1020, 0.62).fillRoundedRect(p.x - w / 2, p.y + 48, w, 34, 17);
+        // the name on a maple-rimmed plate, a BOT tile beside a bot's
+        const shown = plateShort(s.name);
+        const nw = Math.min(150, labelWidth(shown, ST.plateName));
+        const w = nw + (s.bot ? 70 : 30);
+        pill(this, p.x, p.y + 65, 'plate', w, 34).setDepth(5);
+        const nx = s.bot ? p.x - w / 2 + 15 : p.x - nw / 2;
+        name = fitWidth(label(this, nx, p.y + 65, shown, ST.plateName, 0), 150).setDepth(6);
         if (s.bot) {
-          name.setX(p.x - 18);
-          plate.fillStyle(0x3b6bd6, 1).fillRoundedRect(p.x + w / 2 - 50, p.y + 54, 42, 22, 11);
-          txt(this, p.x + w / 2 - 29, p.y + 65, t('botTag'), { size: 14, color: '#ffffff', strokeThickness: 0, shadow: false }).setDepth(6);
+          const tx = p.x + w / 2 - 30;
+          this.add.image(tx, p.y + 66, botTagKey(this)).setDepth(6);
+          label(this, tx, p.y + 65, t('botTag'), ST.tag).setDepth(6);
         }
         // tap the seat for the player's card
         const zone = this.add.zone(p.x, p.y + 18, 150, 140).setInteractive({ useHandCursor: true }).setDepth(8);
         zone.on('pointerup', () => this.openCard(seat));
       }
-      this.seatUi.push({ avatar: av, note, plate, name, count, countBg, backs });
+      this.seatUi.push({ avatar: av, note, name, count, countBg, backs });
     }
     // the discard corners
     drawCornerFrames(this);
@@ -398,15 +414,17 @@ export class PlayScene extends ArcadeScene {
     this.fxG = this.add.graphics().setDepth(4);
     this.rackGlow = this.add.graphics().setDepth(-4);
     this.dropMark = this.add.graphics().setDepth(45);
-    this.hintBg = this.add.graphics().setDepth(19);
-    this.hint = txt(this, W / 2, 398, '', { size: 25, color: '#fff3c4' }).setDepth(20);
+    this.hintBg = pill(this, W / 2, 398, 'wait', 200).setDepth(19).setVisible(false);
+    this.hint = new Line(this, W / 2, 398).setDepth(20);
+    // the rack's keys: okey tiles on their side (the theme's skin), the labels painted under the intro
     const by = 462;
-    const opt = (color: number, size = 22) => ({ width: 170, height: 66, size, color });
-    this.sortRunsBtn = new Button(this, 378, by, t('sortRuns'), () => this.sortRack('runs'), opt(0x2f6b4a, 21));
-    this.sortPairsBtn = new Button(this, 560, by, t('sortPairs'), () => this.sortRack('pairs'), opt(0x2f6b4a, 21));
-    this.discardBtn = new Button(this, 742, by, t('discard'), () => this.humanDiscard(), opt(COLORS.red, 24));
-    this.finishBtn = new Button(this, 924, by, t('finish'), () => this.humanFinish(), opt(0xd99a1e, 24));
-    for (const b of [this.sortRunsBtn, this.sortPairsBtn, this.discardBtn, this.finishBtn]) b.setDepth(30);
+    const key = (x: number, color: number, k: string, act: () => void, off = false): TileKey =>
+      new TileKey(this, x, by, { w: RACK_KEY.w, h: RACK_KEY.h, color, label: t(k), style: ST.rackKey, tapWhenOff: off }, act).setDepth(30);
+    this.sortRunsBtn = key(378, KEY_BLUE, 'sortRuns', () => this.sortRack('runs'));
+    this.sortPairsBtn = key(560, KEY_BLUE, 'sortPairs', () => this.sortRack('pairs'));
+    // THROW is off (grey) until a tile is picked; a tap then says so
+    this.discardBtn = key(742, KEY_RED, 'discard', () => this.humanDiscard(), true);
+    this.finishBtn = key(924, KEY_GOLD, 'finish', () => this.humanFinish());
     this.tweens.add({ targets: this.finishBtn, scale: 1.08, duration: 420, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
   }
 
@@ -414,20 +432,19 @@ export class PlayScene extends ArcadeScene {
   private buildHud(): void {
     hudChip(this, PILL.x + PILL.w / 2, HUD_Y, { align: 'center', height: 56, minWidth: PILL.w, depth: 8999 });
     this.hudG = this.add.graphics().setDepth(9000);
-    this.handText = txt(this, W / 2, HUD_Y, '', { title: true, size: 24, color: '#ffffff' }).setDepth(9002);
+    this.handText = new FmtText(this, W / 2, HUD_Y, ST.hudHand).setDepth(9002);
     this.chips = [];
     for (let r = 0; r < 4; r++) {
       const seat = (this.me + r) % 4;
       const x = CHIP_X[r];
-      const label = r === 0 ? t('you') : this.seats[seat].name;
-      const name = txt(this, x - CHIP_W / 2 + 30, HUD_Y, label.length > 9 ? label.slice(0, 8) + '…' : label, { title: true, size: 22, color: SEAT_HEX[r] }).setOrigin(0, 0.5).setDepth(9002);
+      const shown = hudShort(r === 0 ? t('you') : this.seats[seat].name);
       // long names shrink to fit between the dot and the points badge
-      const room = CHIP_W - 30 - 48;
-      if (name.width > room) name.setScale(room / name.width);
-      const pts = txt(this, x + CHIP_W / 2 - 24, HUD_Y, '0', { title: true, size: 21, color: '#1b1d2e', strokeThickness: 0, shadow: false }).setDepth(9003);
+      const name = fitWidth(label(this, x - CHIP_W / 2 + 30, HUD_Y, shown, hudName(r), 0), CHIP_W - 30 - 48).setDepth(9002);
+      const badge = this.add.image(x + CHIP_W / 2 - 24, HUD_Y + 1, discKey(this, 34)).setDepth(9002);
+      const pts = new GlyphText(this, x + CHIP_W / 2 - 24, HUD_Y, '0', ST.hudPts).setDepth(9003);
       const zone = this.add.zone(x, HUD_Y, CHIP_W, 52).setInteractive({ useHandCursor: true }).setDepth(9004);
       zone.on('pointerup', () => this.openCard(seat));
-      this.chips.push({ name, pts });
+      this.chips.push({ name, pts, badge });
     }
   }
 
@@ -440,17 +457,18 @@ export class PlayScene extends ArcadeScene {
       const x = CHIP_X[r];
       const active = seat === this.turn && this.phase !== 'over';
       if (active) {
-        g.fillStyle(SEAT_COL[r], 0.26).fillRoundedRect(x - CHIP_W / 2, HUD_Y - 22, CHIP_W, 44, 22);
-        g.lineStyle(2, SEAT_COL[r], 0.95).strokeRoundedRect(x - CHIP_W / 2, HUD_Y - 22, CHIP_W, 44, 22);
+        g.fillStyle(SEAT_COL[r], 0.24).fillRoundedRect(x - CHIP_W / 2, HUD_Y - 20, CHIP_W, 40, 20);
+        g.lineStyle(2, SEAT_COL[r], 0.95).strokeRoundedRect(x - CHIP_W / 2, HUD_Y - 20, CHIP_W, 40, 20);
       }
       g.fillStyle(this.away.has(seat) ? 0x6b7280 : SEAT_COL[r], 1).fillCircle(x - CHIP_W / 2 + 16, HUD_Y, 7);
-      // points in a badge; the leader's is gold
+      // points on an ivory disc; the leader's is gold
       const lead = leader > 0 && this.scores[seat] === leader;
-      g.fillStyle(lead ? 0xffd23f : 0xe9edf7, 1).fillCircle(x + CHIP_W / 2 - 24, HUD_Y, 17);
-      this.chips[r].pts.setText(String(this.scores[seat]));
-      this.chips[r].name.setAlpha(this.away.has(seat) ? 0.5 : 1);
+      const c = this.chips[r];
+      c.badge.setTexture(discKey(this, 34, lead));
+      c.pts.setText(String(this.scores[seat]));
+      c.name.setAlpha(this.away.has(seat) ? 0.5 : 1);
     }
-    this.handText.setText(t('handOf', { n: this.hand + 1, m: this.handsPerMatch }));
+    this.handText.set('handOf', { n: this.hand + 1, m: this.handsPerMatch });
   }
 
   // ---------- hand flow ----------
@@ -541,7 +559,7 @@ export class PlayScene extends ArcadeScene {
 
   private myTurnCue(): void {
     this.sfx('turn', { volume: 0.6, exact: true });
-    const cue = txt(this, W / 2, 506, t('yourTurn'), { title: true, size: 44, color: '#ffd23f' }).setDepth(60).setScale(0.3).setAlpha(0);
+    const cue = label(this, W / 2, 506, t('yourTurn'), ST.cue).setDepth(60).setScale(0.3).setAlpha(0);
     this.tweens.add({ targets: cue, scale: 1, alpha: 1, duration: 260, ease: 'Back.easeOut' });
     this.tweens.add({ targets: cue, alpha: 0, y: 470, delay: 750, duration: 380, onComplete: () => cue.destroy() });
   }
@@ -986,7 +1004,7 @@ export class PlayScene extends ArcadeScene {
     if (!this.canDiscard()) return;
     // a hand that can finish never throws a tile away: the throw finishes it (with the okey if spare)
     if (this.myFinish()) { this.humanFinish(); return; }
-    if (this.selected === null) { this.flashHint(t('pickTile')); return; }
+    if (this.selected === null) { this.flashHint('pickTile'); return; }
     this.doAct({ s: this.me, a: 'discard', id: this.selected, n: this.log.length });
   }
 
@@ -994,7 +1012,7 @@ export class PlayScene extends ArcadeScene {
     if (!this.canDiscard()) return;
     // the best finish: a spare okey is always the tile thrown (×2); otherwise the picked tile
     const fin = findFinish(this.hands[this.me], this.tiles, this.okey, this.selected);
-    if (!fin) { this.flashHint(t('cantFinish')); this.sfx('bad', { volume: 0.4 }); return; }
+    if (!fin) { this.flashHint('cantFinish'); this.sfx('bad', { volume: 0.4 }); return; }
     this.doAct({ s: this.me, a: 'finish', id: fin.discard, n: this.log.length });
   }
 
@@ -1052,7 +1070,8 @@ export class PlayScene extends ArcadeScene {
   private refresh(): void {
     // refereed, before the first deal: no counts yet
     const dealing = this.ref && !this.refDealt;
-    this.pileText.setText(t('left', { n: this.pile.length })).setVisible(!dealing);
+    this.pileLine.set('left', { n: this.pile.length });
+    this.pileText.layout().setVisible(!dealing);
     this.pileImg.setVisible(this.pile.length > 0);
     for (let seat = 0; seat < 4; seat++) {
       const r = this.rel(seat);
@@ -1060,36 +1079,28 @@ export class PlayScene extends ArcadeScene {
       if (r === 0) continue;
       const n = this.hands[seat]?.length ?? 0;
       ui.count.setText(String(n)).setVisible(!dealing);
-      const p = SEAT_POS[r];
-      ui.countBg.clear();
-      if (!dealing) ui.countBg.fillStyle(0xfff3c4, 1).fillCircle(p.x + 34, p.y - 32, 15).lineStyle(2, 0x1b1d2e, 0.5).strokeCircle(p.x + 34, p.y - 32, 15);
-      ui.name.setColor(this.away.has(seat) ? '#9aa4b2' : '#ffffff');
+      ui.countBg.setVisible(!dealing);
+      if (this.away.has(seat)) ui.name?.setTint(0x9aa4b2); else ui.name?.clearTint();
       ui.avatar.setAlpha(this.away.has(seat) ? 0.55 : 1);
       ui.note.setVisible(this.away.has(seat) && !this.seats[seat].bot);
     }
     const myTurn = this.myTurn() && this.phase !== 'over';
     const fin = myTurn && this.phase === 'discard' ? this.myFinish() : null;
     this.finishBtn.setVisible(!!fin);
-    this.discardBtn.setVisible(myTurn && this.phase === 'discard' && !fin).setAlpha(this.selected === null ? 0.55 : 1);
-    let hint = '';
-    let col = '#cfe9d8';
+    // THROW shows its 'off' face until a tile is picked (a tap then says to pick one)
+    this.discardBtn.setVisible(myTurn && this.phase === 'discard' && !fin).setEnabled(this.selected !== null);
+    let hint: { kind: 'mine' | 'wait'; key: string; vars?: Record<string, string> } | null = null;
     if (this.phase !== 'over') {
-      if (myTurn) {
-        col = '#fff3c4';
-        hint = this.phase === 'draw' ? t('yourDraw') : fin ? (fin.withOkey ? t('canFinishOkey') : t('canFinish')) : t('yourDiscard');
-      } else if (this.turn === this.me) hint = this.ref ? '' : this.yielded ? t('timeUp') : t('backNextTurn');
-      else hint = t('waitingFor', { name: this.seats[this.turn].name });
+      if (myTurn) hint = { kind: 'mine', key: this.phase === 'draw' ? 'yourDraw' : fin ? (fin.withOkey ? 'canFinishOkey' : 'canFinish') : 'yourDiscard' };
+      else if (this.turn === this.me) hint = this.ref ? null : { kind: 'wait', key: this.yielded ? 'timeUp' : 'backNextTurn' };
+      else hint = { kind: 'wait', key: 'waitingFor', vars: { name: this.seats[this.turn].name } };
     }
-    if (this.ref && !this.refDealt) hint = t('refDealing');
-    // the hint stays between the discard piles on either side (a long translation shrinks)
-    this.hint.setText(hint).setColor(col).setScale(1);
-    if (this.hint.width > HINT_MAX) this.hint.setScale(HINT_MAX / this.hint.width);
-    const g = this.hintBg.clear();
-    if (hint) {
-      const w = this.hint.displayWidth + 48;
-      g.fillStyle(myTurn ? 0x3a2a05 : 0x0b1020, myTurn ? 0.82 : 0.5).fillRoundedRect(W / 2 - w / 2, 398 - 22, w, 44, 22);
-      if (myTurn) g.lineStyle(2, fin?.withOkey ? 0xffc83d : 0xffd23f, 0.9).strokeRoundedRect(W / 2 - w / 2, 398 - 22, w, 44, 22);
-    }
+    if (this.ref && !this.refDealt) hint = { kind: 'wait', key: 'refDealing' };
+    const style = hint?.kind === 'mine' ? ST.hintMine : ST.hintWait;
+    if (hint) this.hint.set(hint.key, hint.vars ?? {}, style); else this.hint.plain('', style);
+    this.fitHint();
+    this.hintBg.setVisible(!!hint);
+    if (hint) sizePill(this, this.hintBg, hint.kind, this.hint.textWidth * this.hint.scale + 44);
     // the rack lights up on my turn
     this.rackGlow.clear();
     if (myTurn) this.rackGlow.lineStyle(4, 0xffd23f, 0.85).strokeRoundedRect(W / 2 - (SLOTS * SLOT + 36) / 2 + 2, ROW_Y[0] - 56, SLOTS * SLOT + 32, 192, 18);
@@ -1100,9 +1111,32 @@ export class PlayScene extends ArcadeScene {
     this.setScore(this.scores[this.me] * 100);
   }
 
-  private flashHint(s: string): void {
-    this.hint.setText(s).setColor('#ff8a7a');
-    this.tweens.add({ targets: this.hint, scale: { from: 1.15, to: 1 }, duration: 220 });
+  /** The hint stays between the discard piles on either side (a long translation shrinks). */
+  private fitHint(): void {
+    this.hint.setScale(1);
+    if (this.hint.textWidth > HINT_MAX) this.hint.setScale(HINT_MAX / this.hint.textWidth);
+  }
+
+  /** A word of warning in the hint's place (red), with a little jolt. */
+  private flashHint(key: string): void {
+    this.hint.set(key, {}, ST.hintBad);
+    this.fitHint();
+    const k = this.hint.scale;
+    this.hintBg.setVisible(true);
+    sizePill(this, this.hintBg, 'wait', this.hint.textWidth * k + 44);
+    this.tweens.add({ targets: this.hint, scale: { from: k * 1.15, to: k }, duration: 220 });
+  }
+
+  /** The core's notices (a player left, came back, a new host) and the game's own, on a maple-rimmed groove at the top. */
+  notice(message: string): void {
+    const box = this.add.container(W / 2, 140).setDepth(9700).setScrollFactor(0);
+    const lbl = label(this, 0, 0, message, ST.notice);
+    const k = Math.min(1, (W - 160) / Math.max(1, labelWidth(message, ST.notice)));
+    lbl.setScale(k);
+    box.add([pill(this, 0, 2, 'wait', labelWidth(message, ST.notice) * k + 56, 56), lbl]);
+    box.setAlpha(0).setScale(0.85);
+    this.tweens.add({ targets: box, alpha: 1, scale: 1, duration: 200, ease: 'Back.easeOut' });
+    this.tweens.add({ targets: box, alpha: 0, delay: 2200, duration: 500, onComplete: () => box.destroy() });
   }
 
   // ---------- player cards ----------
@@ -1208,40 +1242,56 @@ export class PlayScene extends ArcadeScene {
         ov.push(ring);
         this.tweens.add({ targets: ring, scale: 4, alpha: 0, delay: k * 220, duration: 900, ease: 'Cubic.easeOut' });
       }
-      const band = this.add.graphics().setDepth(111);
-      band.fillStyle(0x1a1203, 0.9).fillRoundedRect(W / 2 - 440, 430, 880, 116, 30);
-      band.lineStyle(4, 0xffd23f, 1).strokeRoundedRect(W / 2 - 440, 430, 880, 116, 30);
-      const title = txt(this, W / 2, 472, t('okeyFinish'), { title: true, size: 44, color: '#ffd23f' }).setDepth(112);
-      const who = txt(this, W / 2, 518, seat === this.me ? t('okeyFinishYou') : t('okeyFinishBy', { name: this.seats[seat].name }), { size: 26, color: '#fff3c4' }).setDepth(112);
+      // the banner: the theme's rack card, the title in gold, who threw it in ivory
+      const band = themeCard(this, BANNER.x, BANNER.y, BANNER.w, BANNER.h).setDepth(111);
+      const title = fitWidth(label(this, W / 2, BANNER.y - 24, t('okeyFinish'), ST.bannerTitle), BANNER.w - 90).setDepth(112);
+      const who = new Line(this, W / 2, BANNER.y + 26).setDepth(112);
+      if (seat === this.me) who.set('okeyFinishYou', {}, ST.bannerWho);
+      else who.set('okeyFinishBy', { name: this.seats[seat].name }, ST.bannerWho);
+      if (who.textWidth > BANNER.w - 90) who.setScale((BANNER.w - 90) / who.textWidth);
       ov.push(band, title, who);
       for (const o of [band, title, who]) {
         o.setAlpha(0);
         this.tweens.add({ targets: o, alpha: 1, duration: 220 });
       }
-      this.tweens.add({ targets: title, scale: { from: 0.4, to: 1 }, duration: 420, ease: 'Back.easeOut' });
-      if (seat === this.me) popup(this, W / 2, 380, '×2', '#ffd23f', 54);
+      this.tweens.add({ targets: title, scale: { from: title.scale * 0.4, to: title.scale }, duration: 420, ease: 'Back.easeOut' });
+      if (seat === this.me) {
+        // ×2 in painted gold, rising over the okey
+        const x2 = new GlyphText(this, W / 2, 380, '×2', ST.x2).setDepth(113).setScale(0.3);
+        ov.push(x2);
+        this.tweens.add({ targets: x2, scale: 1, duration: 300, ease: 'Back.easeOut' });
+        this.tweens.add({ targets: x2, y: 330, alpha: 0, delay: 900, duration: 700, ease: 'Quad.easeIn' });
+      }
       this.time.delayedCall(2100, then);
     });
   }
 
+  /**
+   * The hand's result on the theme's rack card (screens.ts): the title, how the hand was won with
+   * the points, the winning hand grouped with the last tile, and the four players' rows in the
+   * rack's groove (this hand, the total and a bar), best first. Every line and digit is painted
+   * ahead; only the names of players at an online table are live Text.
+   */
   private showHandPanel(win: { seat: number; kind: WinKind; withOkey: boolean; last: number } | null, pts: number): void {
     this.clearOverlay();
     const ov: Phaser.GameObjects.GameObject[] = [];
     const add = <T extends Phaser.GameObjects.GameObject>(o: T): T => { ov.push(o); return o; };
     const D = 101;
     add(this.add.rectangle(0, 0, W, 720, 0x000000, 0.55).setOrigin(0).setDepth(100).setInteractive());
-    const panel = add(this.add.graphics().setDepth(D));
-    const px = 180, py = 74, pw = 920, ph = 610;
-    panel.fillStyle(0x000000, 0.35).fillRoundedRect(px, py + 10, pw, ph, 30);
-    panel.fillStyle(0x10281b, 0.97).fillRoundedRect(px, py, pw, ph, 30);
-    panel.lineStyle(3, win?.withOkey ? 0xffc83d : 0xffd23f, 0.85).strokeRoundedRect(px, py, pw, ph, 30);
-    let title: string, color: string;
-    if (!win) { title = t('pileOut'); color = '#cfe9d8'; }
-    else {
-      title = win.seat === this.me ? t('handWonYou') : t('handWon', { name: this.seats[win.seat].name });
-      color = win.seat === this.me ? '#5dff7a' : '#ffd23f';
+    add(themeCard(this, PANEL.x, PANEL.y, PANEL.w, PANEL.h).setDepth(D));
+    const head = add(new Line(this, W / 2, 120).setDepth(D + 1));
+    if (!win) head.set('pileOut', {}, ST.titleDraw);
+    else if (win.seat === this.me) head.set('handWonYou', {}, ST.titleMe);
+    else head.set('handWon', { name: this.seats[win.seat].name }, ST.titleOther);
+    if (head.textWidth > PANEL.w - 100) head.setScale((PANEL.w - 100) / head.textWidth);
+    if (win) {
+      // how it was won, and the points: "Sets and runs · Finished with the okey   +4"
       const how = [win.kind === 'pairs' ? t('withPairs') : t('normalWin'), win.withOkey ? t('withOkey') : ''].filter(Boolean).join(' · ');
-      add(txt(this, W / 2, 160, `${how}   +${pts}`, { size: 26, color: '#fff3c4' }).setDepth(D + 1));
+      const hw = labelWidth(how, ST.how), gap = 22;
+      const gain = add(new GlyphText(this, 0, 168, `+${pts}`, ST.pts, 0).setDepth(D + 1));
+      const x0 = W / 2 - (hw + gap + gain.textWidth) / 2;
+      add(label(this, x0, 168, how, ST.how, 0).setDepth(D + 1));
+      gain.setX(x0 + hw + gap);
       // the winning hand, grouped, and the thrown tile at the end
       const hand = this.hands[win.seat];
       const a = analyse(hand, this.tiles, this.okey);
@@ -1249,55 +1299,58 @@ export class PlayScene extends ArcadeScene {
       const ends = new Set<number>();
       if (win.kind === 'pairs') order.forEach((_, i) => { if (i % 2 === 1) ends.add(i); });
       else { let acc = 0; for (const g of a.groups) { acc += g.length; ends.add(acc - 1); } }
-      const step = 52, gap = 14;
-      const total = (order.length + 1) * step + (ends.size) * gap;
+      const step = 52, sep = 14;
+      const total = (order.length + 1) * step + (ends.size) * sep;
       let x = W / 2 - total / 2 + step / 2;
       let k = 0;
       order.forEach((id, i) => {
-        const img = add(this.add.image(x, 232, tileKey(this.tiles[id])).setScale(0.72).setDepth(D + 1).setAlpha(0));
+        const img = add(this.add.image(x, 234, tileKey(this.tiles[id])).setScale(0.72).setDepth(D + 1).setAlpha(0));
         if (faceOf(this.tiles[id], this.okey).wild) img.setTint(0xfff1c4);
-        this.tweens.add({ targets: img, alpha: 1, y: { from: 206, to: 232 }, delay: 35 * k++, duration: 240, ease: 'Back.easeOut' });
+        this.tweens.add({ targets: img, alpha: 1, y: { from: 208, to: 234 }, delay: 35 * k++, duration: 240, ease: 'Back.easeOut' });
         x += step;
-        if (ends.has(i)) x += gap;
+        if (ends.has(i)) x += sep;
       });
-      const last = add(this.add.image(x, 232, tileKey(this.tiles[win.last])).setScale(0.72).setDepth(D + 1).setAngle(8));
+      const last = add(this.add.image(x, 234, tileKey(this.tiles[win.last])).setScale(0.72).setDepth(D + 1).setAngle(8));
       if (win.withOkey) {
         last.setTint(0xfff1c4);
-        const halo = add(this.add.image(x, 232, 'ok-glow').setTint(0xffc83d).setBlendMode(Phaser.BlendModes.ADD).setDepth(D).setScale(1.1));
+        const halo = add(this.add.image(x, 234, 'ok-glow').setTint(0xffc83d).setBlendMode(Phaser.BlendModes.ADD).setDepth(D).setScale(1.1));
         this.tweens.add({ targets: halo, alpha: 0.4, duration: 600, yoyo: true, repeat: -1 });
       }
-      add(txt(this, x, 282, t('lastTile'), { size: 16, color: '#cfe9d8' }).setDepth(D + 1));
+      add(label(this, x, 285, t('lastTile'), ST.caption).setDepth(D + 1));
       if (win.seat === this.me) {
         burst(this, W / 2, 120, [0xffd23f, 0x5dff7a, 0xffffff], 50, 420);
         this.sfx('win', { volume: 0.6 });
       }
     }
-    add(txt(this, W / 2, 116, title, { title: true, size: 38, color }).setDepth(D + 1));
     // the four players' points, best first
-    const top = win ? 326 : 220;
-    add(txt(this, 300, top, t('player'), { size: 18, color: '#9fc7ae' }).setOrigin(0, 0.5).setDepth(D + 1));
-    add(txt(this, 760, top, t('thisHand'), { size: 18, color: '#9fc7ae' }).setDepth(D + 1));
-    add(txt(this, 900, top, t('total'), { size: 18, color: '#9fc7ae' }).setDepth(D + 1));
+    const top = win ? 326 : 262;
+    add(label(this, 300, top, t('player'), ST.col, 0).setDepth(D + 1));
+    add(label(this, 760, top, t('thisHand'), ST.col).setDepth(D + 1));
+    add(label(this, 900, top, t('total'), ST.col).setDepth(D + 1));
     const order = [0, 1, 2, 3].sort((a, b) => this.scores[b] - this.scores[a] || this.rel(a) - this.rel(b));
     const best = Math.max(...this.scores);
     order.forEach((seat, i) => {
       const y = top + 46 + i * 54;
       const r = this.rel(seat);
-      const row = add(this.add.graphics().setDepth(D));
-      const hi = seat === win?.seat;
-      row.fillStyle(hi ? SEAT_COL[r] : 0xffffff, hi ? 0.22 : 0.06).fillRoundedRect(250, y - 22, 780, 44, 22);
-      if (seat === this.me) row.lineStyle(2, SEAT_COL[0], 0.8).strokeRoundedRect(250, y - 22, 780, 44, 22);
+      add(this.add.image(ROW.w / 2 + 250, y, rowKey(this, seat === win?.seat ? 'win' : seat === this.me ? 'me' : 'base')).setDepth(D));
       add(avatar(this, 278, y, 34, { portrait: this.seats[seat].portrait, color: SEAT_COL[r], name: this.seats[seat].name, ring: SEAT_COL[r] }).setDepth(D + 1));
-      const label = (best > 0 && this.scores[seat] === best ? '👑 ' : '') + this.nameOf(seat) + (this.seats[seat].bot ? ` · ${t('botTag')}` : '');
-      add(txt(this, 310, y, label, { size: 22, color: SEAT_HEX[r] }).setOrigin(0, 0.5).setDepth(D + 1));
-      add(txt(this, 760, y, this.lastGain[seat] ? `+${this.lastGain[seat]}` : '–', { title: true, size: 22, color: this.lastGain[seat] ? '#5dff7a' : '#7f9a8a' }).setDepth(D + 1));
-      const tot = add(txt(this, 900, y, String(this.scores[seat]), { title: true, size: 24, color: '#ffffff' }).setDepth(D + 1));
+      // the leader wears a little crown on the portrait
+      if (best > 0 && this.scores[seat] === best) add(this.add.image(266, y - 20, crownKey(this)).setAngle(-18).setDepth(D + 2));
+      const name = add(fitWidth(label(this, 312, y, this.nameOf(seat), rowName(r), 0), 330).setDepth(D + 1));
+      if (this.seats[seat].bot) {
+        const tx = 312 + Math.min(330, labelWidth(this.nameOf(seat), rowName(r)) * name.scaleX) + 34;
+        add(this.add.image(tx, y + 1, botTagKey(this)).setDepth(D + 1));
+        add(label(this, tx, y, t('botTag'), ST.tag).setDepth(D + 2));
+      }
+      const g = this.lastGain[seat];
+      add(new GlyphText(this, 760, y, g ? `+${g}` : '–', g ? ST.gain : ST.gainNone, 0.5, GAIN_GLYPHS).setDepth(D + 1));
+      const tot = add(new GlyphText(this, 900, y, String(this.scores[seat]), ST.total).setDepth(D + 1));
       // a bar of the total
       const bar = add(this.add.graphics().setDepth(D + 1));
       const f = best > 0 ? this.scores[seat] / best : 0;
-      bar.fillStyle(0x000000, 0.3).fillRoundedRect(940, y - 6, 74, 12, 6);
+      bar.fillStyle(0x000000, 0.35).fillRoundedRect(940, y - 6, 74, 12, 6);
       if (f > 0) bar.fillStyle(SEAT_COL[r], 1).fillRoundedRect(940, y - 6, Math.max(12, 74 * f), 12, 6);
-      if (this.lastGain[seat]) this.tweens.add({ targets: tot, scale: { from: 1.6, to: 1 }, duration: 420, delay: 300, ease: 'Back.easeOut' });
+      if (g) this.tweens.add({ targets: tot, scale: { from: 1.6, to: 1 }, duration: 420, delay: 300, ease: 'Back.easeOut' });
     });
 
     for (const o of ov) if ('setAlpha' in o) {
@@ -1318,26 +1371,27 @@ export class PlayScene extends ArcadeScene {
     this.overlay = this.overlay.filter((o) => !this.panelCtl.includes(o));
     this.panelCtl = [];
     if (this.phase !== 'over' || this.isOver || !this.panelOpen) return;
-    const D = 101, by = 640;
+    const D = 101, by = 616;
     const last = this.hand + 1 >= this.handsPerMatch;
+    const key = (act: () => void): TileKey => new TileKey(this, W / 2, by, {
+      w: PANEL_KEY.w, h: PANEL_KEY.h, color: KEY_RED, label: last ? t('results') : t('nextHand'), style: ST.panelKey,
+    }, act).setDepth(D + 2);
     if (this.ref) {
       // refereed: any player at the table deals the next hand (or ends the match)
-      const btn = new Button(this, W / 2, by, last ? t('results') : t('nextHand'), () => this.refNext(btn), { width: 300, height: 66, size: 24, color: COLORS.red });
-      btn.setDepth(D + 2);
+      const btn = key(() => this.refNext(btn));
       this.panelCtl.push(btn);
       this.input.keyboard?.once('keydown-ENTER', () => { if (btn.active && !isModalOpen(this)) btn.press(); });
     } else if (!net.active || net.isHost) {
-      const btn = new Button(this, W / 2, by, last ? t('results') : t('nextHand'), () => {
+      const btn = key(() => {
         if (this.phase !== 'over' || this.isOver || (net.active && !net.isHost)) return;
         if (net.active) net.send('next', { hand: this.hand + 1, last });
         if (last) this.finishMatch();
         else { this.hand++; this.startHand(); }
-      }, { width: 300, height: 66, size: 24, color: COLORS.red });
-      btn.setDepth(D + 2);
+      });
       this.panelCtl.push(btn);
       this.input.keyboard?.once('keydown-ENTER', () => { if (btn.active && !isModalOpen(this)) btn.press(); });
     } else {
-      this.panelCtl.push(txt(this, W / 2, by, t('waitHostHand'), { size: 22, color: '#cfe9d8' }).setDepth(D + 1));
+      this.panelCtl.push(label(this, W / 2, by, t('waitHostHand'), ST.wait).setDepth(D + 1));
     }
     this.overlay.push(...this.panelCtl);
   }
@@ -1351,15 +1405,11 @@ export class PlayScene extends ArcadeScene {
 
   private finishMatch(): void {
     this.clearOverlay();
-    const best = Math.max(...this.scores);
-    const top = [0, 1, 2, 3].filter((s) => this.scores[s] === best);
-    // a first place shared with others is still a win (the title names everyone on it)
-    const win = best > 0 && top.includes(this.me);
-    const winners = top.map((s) => this.nameOf(s));
+    // a first place shared with others is still a win (the title names everyone on it; screens.ts,
+    // which also paints every solo title ahead)
+    const { win, title } = matchTitle(this.scores, this.me, (s) => this.nameOf(s));
     this.setScore(this.scores[this.me] * 100);
     recordMatch(currentGame().meta.id, { won: win, score: this.score });
-    const title = best === 0 ? t('noWinner') : top.length > 1 ? t(win ? 'matchShared' : 'matchWonBy', { name: winners.join(', ') })
-      : win ? t('matchWon') : t('matchWonBy', { name: winners.join(', ') });
     this.endGame({ win, title, delay: 300 });
   }
 
@@ -1881,7 +1931,7 @@ export class PlayScene extends ArcadeScene {
   }
 
   /** NEXT HAND / RESULTS on the hand's panel: any player at the table may press it. */
-  private refNext(btn: Button): void {
+  private refNext(btn: TileKey): void {
     if (this.refBusy || this.phase !== 'over' || this.isOver) return;
     this.refBusy = true;
     btn.setAlpha(0.5);

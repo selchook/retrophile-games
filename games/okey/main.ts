@@ -9,6 +9,8 @@ launch({
   background: '#0a4227',
   physics: 'none',
   difficulty: true,
+  // no background music (owner request): a quiet coffee-house table, only the tiles' and the UI's sounds
+  music: { menu: false, play: false },
   preload(scene) {
     const l = scene.load;
     loadSfx(l, 'shuffle', 'sfx-casino/audio/cardshuffle');

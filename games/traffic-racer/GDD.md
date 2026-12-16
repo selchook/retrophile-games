@@ -42,7 +42,7 @@ rounds: a higher best score (Normal runs only; Easy is practice).
   pedal on red; `TOUCH_COLORS`), no words, 70% opaque at rest and solid while held. Same size, place
   and hit areas as the earlier labelled pedals. The pad is placed from the screen's bottom corners:
   in portrait exactly where it always was, in landscape (tablets) in the grass beside the road.
-- **Keyboard:** ← → / A D steer (eased in over 0.25 s); ↑ / W, Space, Z or Enter boost; ↓ / S brake.
+- **Keyboard:** ← → / A D steer at full lock at once (no ramp; the touch arrows ease in over 0.25 s); ↑ / W, Space, Z or Enter boost; ↓ / S brake.
   Esc or P pauses.
 - **Gamepad:** house mapping (stick steers, A boosts, down brakes).
 

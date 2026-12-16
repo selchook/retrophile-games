@@ -16,7 +16,10 @@ export { TRAFFIC, makeRacerTextures } from './highway';
 
 /** Width of the fuel gauge (can + bar) inside its HUD chip. */
 const FUEL_W = 236;
-/** Seconds the keys and arrows take to full lock (quicker than a racing game's: lane changes). */
+/**
+ * Seconds the touch arrows take to full lock (quicker than a racing game's: lane changes). The
+ * keyboard has no ramp: ← → steer at full lock at once (owner request, as in Sky Road).
+ */
 const STEER_RAMP = 0.25;
 
 /** Metres from one level to the next. */
@@ -145,7 +148,7 @@ export class PlayScene extends ArcadeScene {
       { id: 'boost', shape: 'pedal', x: width - 94, y: height - 134, w: 132, h: 200, color: TOUCH_COLORS.boost, icon: 'boost', hit: { left: 10, top: 24, right: Infinity, bottom: Infinity } },
       { id: 'brake', shape: 'pedal', x: width - 230, y: height - 94, w: 112, h: 124, color: TOUCH_COLORS.brake, icon: 'brake', hit: { left: 24, top: 20, right: 6, bottom: Infinity } },
     ];
-    this.steering = new CarSteering(this, { touch: this.controls.touchUi, buttons, steer: { x: 191, y: height - 114 }, ramp: STEER_RAMP });
+    this.steering = new CarSteering(this, { touch: this.controls.touchUi, buttons, steer: { x: 191, y: height - 114 }, ramp: STEER_RAMP, keyRamp: false });
     this.steering.begin();
 
     if (this.cache.audio.exists('engine')) {

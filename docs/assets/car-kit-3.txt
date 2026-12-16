@@ -1,0 +1,8 @@
+car-kit-3/models/gltf_format/firetruck.glb 227KB 1.50x1.70x3.40
+car-kit-3/models/gltf_format/hatchback-sports.glb 193KB 1.30x1.10x2.85
+car-kit-3/models/gltf_format/police.glb 191KB 1.50x1.30x3.10
+car-kit-3/models/gltf_format/race-future.glb 169KB 1.20x0.83x2.66
+car-kit-3/models/gltf_format/race.glb 163KB 1.30x0.73x2.56
+car-kit-3/models/gltf_format/sedan-sports.glb 174KB 1.30x1.10x2.55
+car-kit-3/models/gltf_format/suv-luxury.glb 172KB 1.50x1.30x2.85
+car-kit-3/models/gltf_format/tractor.glb 172KB 1.34x1.60x2.20

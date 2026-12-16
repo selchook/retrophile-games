@@ -1,28 +1,33 @@
-// Apex Cup: a race car in 3D. The Racing Kit car (body and four wheels from kit.ts), posed every
+// Apex Cup: a vehicle in 3D. A Car Kit 3.1 model (body and four wheels from kit.ts, fitted to the
+// race car's footprint), posed every
 // frame from the simulation: heading, height, a lean into the bends and a nose that dips under
 // braking, the nose up a ramp's slope and in the air with the flight, a squash on landing, the
 // wheels spinning and the front ones steering (counter-steered in a drift), a soft blob shadow on
 // the road (the sun's shadow does the rest), and the flame of the nitro or a drift boost.
 import { THREE } from '@core/three';
-import { carParts, rk } from './kit';
+import { carParts } from './kit';
 import type { Car } from './sim';
-
-export const CAR_MODELS = ['racecarred', 'racecarwhite', 'racecargreen', 'racecarorange'] as const;
-export type CarModel = (typeof CAR_MODELS)[number];
+import type { CarModel } from './vehicles';
 
 let flameGeo: THREE.ConeGeometry | null = null;
 
 export class CarView {
   readonly root = new THREE.Group();
   private body: THREE.Mesh;
-  private wheels: THREE.Mesh[] = [];
+  private wheels: Array<{ mesh: THREE.Mesh; radius: number; front: boolean }> = [];
   private flame: THREE.Mesh;
   private flameMat: THREE.MeshBasicMaterial;
   private blob: THREE.Mesh;
   private blobMat: THREE.MeshBasicMaterial;
   private roll = 0;
   private pitch = 0;
-  private spin = 0;
+  /** Distance rolled (the wheels turn by it over their own radius). */
+  private rolled = 0;
+  /** Where the rear wheels touch the road (car space): half the track and the axle's z. */
+  readonly rearX: number;
+  readonly rearZ: number;
+  /** The tail (z of the rear bumper) and a height for the nitro's flame. */
+  readonly tailZ: number;
   private lastV = 0;
   private lastY: number | null = null;
   /** Landing squash (0..1), springing back. */
@@ -31,10 +36,11 @@ export class CarView {
   private chassis = new THREE.Group();
 
   constructor(readonly modelName: CarModel, mat: THREE.Material, blobGeo: THREE.BufferGeometry) {
-    const cp = carParts(rk(modelName));
+    const cp = carParts(modelName);
     this.body = new THREE.Mesh(cp.body, mat);
     this.body.castShadow = true;
-    this.body.receiveShadow = true;
+    // no self-shadowing: the shadow map's texels darken the small roof of a car seen from above
+    this.body.receiveShadow = false;
     this.chassis.add(this.body);
     for (const w of cp.wheels) {
       const pivot = new THREE.Group();
@@ -43,8 +49,12 @@ export class CarView {
       wm.castShadow = true;
       pivot.add(wm);
       this.chassis.add(pivot);
-      this.wheels.push(wm);
+      this.wheels.push({ mesh: wm, radius: Math.max(0.05, w.radius), front: w.front });
     }
+    const rear = cp.wheels.filter((w) => !w.front);
+    this.rearX = rear.length ? Math.max(...rear.map((w) => Math.abs(w.pos.x))) : 0.3;
+    this.rearZ = rear.length ? rear.reduce((a, w) => a + w.pos.z, 0) / rear.length : -0.42;
+    this.tailZ = -cp.size.z / 2;
     this.root.add(this.chassis);
     if (!flameGeo) {
       flameGeo = new THREE.ConeGeometry(0.13, 0.7, 10);
@@ -53,7 +63,7 @@ export class CarView {
     }
     this.flameMat = new THREE.MeshBasicMaterial({ color: 0x66d9ff, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false });
     this.flame = new THREE.Mesh(flameGeo, this.flameMat);
-    this.flame.position.set(0, 0.2, -0.7);
+    this.flame.position.set(0, Math.min(0.24, cp.size.y * 0.32), this.tailZ + 0.02);
     this.flame.visible = false;
     this.chassis.add(this.flame);
     this.blobMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.32, depthWrite: false });
@@ -87,12 +97,12 @@ export class CarView {
     const sq = Math.sin(this.squash * Math.PI) * this.squash;
     this.chassis.scale.set(1 + sq * 0.12, 1 - sq * 0.22, 1 + sq * 0.06);
     if (c.wobble > 0) this.chassis.rotation.z += Math.sin(t * 30) * 0.06 * c.wobble;
-    this.spin += (vf * dt) / 0.12;
+    this.rolled += vf * dt;
     this.wheels.forEach((w) => {
-      const piv = w.parent!;
-      w.rotation.x = this.spin;
+      const piv = w.mesh.parent!;
+      w.mesh.rotation.x = this.rolled / w.radius;
       // in a drift the front wheels point down the travel direction (counter-steer)
-      if (piv.position.z > 0) piv.rotation.y = c.drift !== 0 ? Math.max(-0.6, Math.min(0.6, c.slipNow)) : c.steerVis * 0.45;
+      if (w.front) piv.rotation.y = c.drift !== 0 ? Math.max(-0.6, Math.min(0.6, c.slipNow)) : c.steerVis * 0.45;
     });
     const nitro = c.nitroT > 0, dboost = c.boostT > 0;
     this.flame.visible = nitro || dboost;

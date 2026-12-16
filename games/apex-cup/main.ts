@@ -3,7 +3,8 @@ import { World3D, THREE } from '@core/three';
 import meta from './game.json';
 import { PlayScene } from './PlayScene';
 import { STRINGS } from './strings';
-import { loadKit, carParts, rk } from './kit';
+import { loadKit, carParts, carMaterial } from './kit';
+import { chosenVehicle, type CarModel } from './vehicles';
 import { APEX_THEME } from './theme';
 
 /** A turntable for the menu: asphalt with a red and white kerb round its rim. */
@@ -28,9 +29,9 @@ function turntable(radius: number): THREE.Mesh {
   return m;
 }
 
-/** A kit race car as one group (its body and wheels). */
-function menuCar(name: string, mat: THREE.Material): THREE.Group {
-  const cp = carParts(rk(name));
+/** A Car Kit vehicle as one group (its body and wheels). */
+function menuCar(name: CarModel, mat: THREE.Material): THREE.Group {
+  const cp = carParts(name);
   const g = new THREE.Group();
   const body = new THREE.Mesh(cp.body, mat);
   body.castShadow = true;
@@ -73,14 +74,18 @@ launch({
     loadAudio(l, 'skid', J + 'movement/vehicles/sfx-vehicle-breaks');
   },
   menuDecor(scene) {
-    // two race cars turning on kerb-ringed turntables, either side of the menu (landscape) or,
-    // smaller, either side of PLAY (portrait, where the logo fills the width)
+    // two vehicles turning on kerb-ringed turntables, either side of the menu (landscape) or,
+    // smaller, either side of PLAY (portrait, where the logo fills the width): the player's own
+    // (the open-wheel race car until one is picked in the garage) and the red racer (or the race car
+    // beside it)
     const land = isLandscape();
     const world = new World3D(scene, { background: null, shadows: true, fov: 34 });
     world.addLights({ ambient: 1.7, intensity: 2.3, extent: 16, dir: [-0.4, 1, 0.6] });
-    const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+    const mat = carMaterial();
     const stages: THREE.Group[] = [];
-    (['racecarred', 'racecarorange'] as const).forEach((name, i) => {
+    const mine = chosenVehicle().model;
+    const pair: CarModel[] = [mine, mine === 'sedan-sports' ? 'race' : 'sedan-sports'];
+    pair.forEach((name, i) => {
       const stage = new THREE.Group();
       const disc = turntable(2.6);
       disc.position.y = -0.15;

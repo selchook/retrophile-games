@@ -5,11 +5,13 @@
 // in Boot under the Ayvago intro (`prebakePanels`, the theme's `prebake`), and the changing numbers
 // (times, prices, cash, stock) are set from painted glyphs, so opening a screen only places images.
 // Adaptive: landscape shows the garage's four boards in a row on a wide card; portrait (phones)
-// two by two on a tall one.
+// two by two on a tall one. The garage's VEHICLE button opens the vehicle choice (VehiclePanel):
+// five tiles with a picture of each Car Kit vehicle (rendered offline, render-cars.mjs).
 import { Phaser, t, loc, getLang, isLandscape, playSfx, themeCard, labelTexture, skinTexture, type LabelStyle, labelAt, fitWidth, GlyphText, Para, KitButton, bakeButton, bakePara, glyphAtlas, labelWidth } from '@core';
 import { money, ordinal, clock } from './strings';
 import { TRACKS, CUPS } from './tracks';
 import { UPGRADES, SUPPLIES, MAX_LEVEL, TUNING, upgradePrice, supplyPrice, type Upgrade, type Supply, type Tuning } from './campaign';
+import { VEHICLES, iconKey, type CarModel, type VehicleId } from './vehicles';
 
 // The dim backdrop sits under the HUD (score and hearts stay bright); the panel over the touch
 // controls (9500) and under the pause button (9600).
@@ -23,16 +25,19 @@ class Panel {
   private armed = false;
   closed = false;
 
-  constructor(protected scene: Phaser.Scene, onKey: (code: string) => void) {
+  /** `quick`: one screen of the garage follows another (the dim stays, no zoom in). */
+  constructor(protected scene: Phaser.Scene, onKey: (code: string) => void, quick = false) {
     const { width, height } = scene.scale;
     this.root = scene.add.container(0, 0).setDepth(DEPTH).setScrollFactor(0);
     this.dim = scene.add.rectangle(0, 0, width, height, 0x0a0c12, 0.5).setOrigin(0).setDepth(DIM_DEPTH).setScrollFactor(0).setInteractive();
-    this.dim.setAlpha(0);
-    scene.tweens.add({ targets: this.dim, alpha: 1, duration: 220 });
-    this.root.setScale(0.96);
-    this.root.setPosition((width / 2) * 0.04, (height / 2) * 0.04);
-    scene.tweens.add({ targets: this.root, scale: 1, x: 0, y: 0, duration: 220, ease: 'Back.easeOut' });
-    scene.time.delayedCall(350, () => (this.armed = true));
+    if (!quick) {
+      this.dim.setAlpha(0);
+      scene.tweens.add({ targets: this.dim, alpha: 1, duration: 220 });
+      this.root.setScale(0.96);
+      this.root.setPosition((width / 2) * 0.04, (height / 2) * 0.04);
+      scene.tweens.add({ targets: this.root, scale: 1, x: 0, y: 0, duration: 220, ease: 'Back.easeOut' });
+    }
+    scene.time.delayedCall(quick ? 200 : 350, () => (this.armed = true));
     this.keyHandler = (e: KeyboardEvent) => {
       if (!this.armed || this.closed || e.repeat || !this.scene.scene.isActive()) return;
       onKey(e.code);
@@ -76,6 +81,9 @@ const UP_W = 262, UP_H = 250;
 const SUP = { landscape: { w: 460, h: 84 }, portrait: { w: 610, h: 84 } };
 const supNow = () => SUP[isLandscape() ? 'landscape' : 'portrait'];
 const BUY_W = 190, BUY_H = 62, SBUY_W = 150, SBUY_H = 58, CONT_W = 340, CONT_H = 84;
+/** The garage's VEHICLE button; the vehicle tiles, their PICK buttons and the chosen tile's board. */
+const VEH_W = 270, VT_W = 208, VT_H = 300, VB_W = 172, VB_H = 56;
+const BLUE = 0x2f6fd6, CHOSEN = 0x1f6b3c;
 const MONEY = '$0123456789,';
 const GREEN = 0x2f9e55, RED = 0xe23b2e, DARK = 0x2c313b, YELLOW = 0xffd23f, INK = '#16181d';
 
@@ -100,6 +108,8 @@ const S = {
   supName: { size: 24 } as LabelStyle,
   stock: { size: 20, color: '#dfe3e8', stroke: null, shadow: false, body: true } as LabelStyle,
   hint: { size: 19, color: '#4a525c', stroke: null, shadow: false, body: true } as LabelStyle,
+  sub: { size: 22, color: '#2a2e35', stroke: null, shadow: false, body: true } as LabelStyle,
+  vehBtn: { size: 30 } as LabelStyle,
   btn: { size: 32 } as LabelStyle,
   price: { size: 26 } as LabelStyle,
   trophy: { size: 40, fill: ['#fff6d0', '#ffd23f', '#d9901a'], stroke: INK } as LabelStyle,
@@ -153,6 +163,16 @@ export function prebakePanels(scene: Phaser.Scene): void {
   for (let i = 1; i <= 4; i++) labelTexture(scene, t('trophy' + i), S.trophy);
   labelTexture(scene, t('cupBonus'), S.line);
   for (const c of CUPS) labelTexture(scene, t('nextCup', { cup: loc(c.name) }), S.hint);
+  // the vehicle choice
+  bakeButton(scene, 'button', VEH_W, CONT_H, BLUE, false, true);
+  bakeButton(scene, 'button', VB_W, VB_H, GREEN, true, true);
+  labelTexture(scene, t('vehicle'), S.vehBtn);
+  labelTexture(scene, t('vehTitle'), S.title);
+  labelTexture(scene, t('vehSub'), S.sub);
+  labelTexture(scene, t('vehHint'), S.hint);
+  for (const k of ['pick', 'picked']) labelTexture(scene, t(k), S.price);
+  for (const v of VEHICLES) labelTexture(scene, t(v.name), S.upName);
+  labelTexture(scene, t('done'), S.btn);
 }
 
 /** The garage's boards: dark carbon, plain and focused (a yellow rim). */
@@ -160,6 +180,8 @@ export const PANEL_PIECES = [
   { kind: 'board' as const, w: UP_W, h: UP_H, color: DARK, states: ['up', 'on'] as Array<'up' | 'on'> },
   { kind: 'board' as const, w: SUP.landscape.w, h: SUP.landscape.h, color: DARK, states: ['up', 'on'] as Array<'up' | 'on'> },
   { kind: 'board' as const, w: SUP.portrait.w, h: SUP.portrait.h, color: DARK, states: ['up', 'on'] as Array<'up' | 'on'> },
+  { kind: 'board' as const, w: VT_W, h: VT_H, color: DARK, states: ['up', 'on'] as Array<'up' | 'on'> },
+  { kind: 'board' as const, w: VT_W, h: VT_H, color: CHOSEN, states: ['up', 'on'] as Array<'up' | 'on'> },
 ];
 
 function glyphs(scene: Phaser.Scene, x: number, y: number, s: string, o: LabelStyle, align: 0 | 0.5 | 1, chars = MONEY): GlyphText {
@@ -308,9 +330,11 @@ function drawIcon(g: Phaser.GameObjects.Graphics, k: Upgrade | Supply, s = 1): v
   }
 }
 
-type Focus = { kind: 'up'; i: number } | { kind: 'sup'; i: number } | { kind: 'go' };
+type Focus = { kind: 'up'; i: number } | { kind: 'sup'; i: number } | { kind: 'go' } | { kind: 'veh' };
 const LAST_SUP = SUPPLIES.length - 1;
 const GO = 4 + SUPPLIES.length;
+/** The VEHICLE button, left of GO RACE. */
+const VEH = GO + 1;
 
 export class GaragePanel extends Panel {
   /** 0..3 upgrades, 4..5 supplies, 6 GO. */
@@ -318,12 +342,17 @@ export class GaragePanel extends Panel {
   private ups: { frame: Phaser.GameObjects.Image; pips: Phaser.GameObjects.Graphics; buy: KitButton; x: number }[] = [];
   private sups: { frame: Phaser.GameObjects.Image; stockA: Phaser.GameObjects.Image | null; stock: GlyphText; stockB: Phaser.GameObjects.Image | null; buy: KitButton; x: number; y: number }[] = [];
   private next!: KitButton;
+  private veh!: KitButton;
   private bankLabel!: Phaser.GameObjects.Image;
   private bankText!: GlyphText;
   private grid = !isLandscape();
 
-  constructor(scene: Phaser.Scene, private state: GarageState, private onBuyUp: (u: Upgrade) => boolean, private onBuySup: (s: Supply) => boolean, private onNext: () => void) {
-    super(scene, (code) => this.key(code));
+  constructor(
+    scene: Phaser.Scene, private state: GarageState, private onBuyUp: (u: Upgrade) => boolean, private onBuySup: (s: Supply) => boolean,
+    private onNext: () => void, private onVehicle: () => void, vehicle: CarModel, quick = false,
+  ) {
+    super(scene, (code) => this.key(code), quick);
+    if (quick) this.focus = VEH;
     const grid = this.grid;
     const { w: W, h: H } = cardsNow().garage;
     const cx = scene.scale.width / 2, cy = grid ? scene.scale.height / 2 + 20 : 392;
@@ -374,10 +403,25 @@ export class GaragePanel extends Panel {
     });
     const hintY = cy + H / 2 - 112;
     r.add(fitWidth(labelAt(scene, cx, hintY, state.touch ? state.nextTrack : t('garageHint') + '  ·  ' + state.nextTrack, S.hint), W - 60));
-    this.next = new KitButton(scene, cx, cy + H / 2 - 56, { w: CONT_W, h: CONT_H, color: RED, label: t('nextRace'), style: S.btn }, () => this.go());
+    // GO RACE in the middle, the VEHICLE button (a picture of the player's car) to its left
+    const by = cy + H / 2 - 56;
+    const gx = grid ? cx + 130 : cx, vx = grid ? cx - 180 : cx - W / 2 + 40 + VEH_W / 2;
+    this.next = new KitButton(scene, gx, by, { w: CONT_W, h: CONT_H, color: RED, label: t('nextRace'), style: S.btn }, () => this.go());
     this.next.on('pointerover', () => this.setFocus(GO));
-    r.add(this.next);
+    this.veh = new KitButton(scene, vx, by, { w: VEH_W, h: CONT_H, color: BLUE, label: t('vehicle'), style: S.vehBtn, sfx: null }, () => this.vehicle());
+    const pic = scene.add.image(-VEH_W / 2 + 62, -2, iconKey(vehicle)).setScale(0.34);
+    this.veh.addContent(pic);
+    if (this.veh.label) { this.veh.label.x = 46; fitWidth(this.veh.label, VEH_W - 136); }
+    this.veh.on('pointerover', () => this.setFocus(VEH));
+    r.add([this.next, this.veh]);
     this.refresh();
+  }
+
+  private vehicle(): void {
+    if (this.closed) return;
+    playSfx(this.scene, 'ui-click');
+    this.close(true);
+    this.onVehicle();
   }
 
   private go(): void {
@@ -407,7 +451,7 @@ export class GaragePanel extends Panel {
   }
 
   private where(f: number): Focus {
-    return f < 4 ? { kind: 'up', i: f } : f < GO ? { kind: 'sup', i: f - 4 } : { kind: 'go' };
+    return f < 4 ? { kind: 'up', i: f } : f < GO ? { kind: 'sup', i: f - 4 } : f === GO ? { kind: 'go' } : { kind: 'veh' };
   }
 
   private key(code: string): void {
@@ -430,10 +474,17 @@ export class GaragePanel extends Panel {
         else if (up) n = w.i === 0 ? 1 : 2;
         else if (down) n = GO;
       }
-    } else if (up) n = grid ? 4 + LAST_SUP : 4;
+    } else if (w.kind === 'go') {
+      if (up) n = grid ? 4 + LAST_SUP : 4;
+      else if (left) n = VEH;
+    } else {
+      if (up) n = grid ? 4 + LAST_SUP : 4;
+      else if (right) n = GO;
+    }
     if (n !== f) { this.setFocus(n, true); return; }
     if (code === 'Enter' || code === 'Space' || code === 'KeyZ') {
       if (w.kind === 'go') { playSfx(this.scene, 'ui-click'); this.go(); }
+      else if (w.kind === 'veh') this.vehicle();
       else if (w.kind === 'up') this.buyUp(w.i);
       else this.buySup(w.i);
     }
@@ -488,6 +539,112 @@ export class GaragePanel extends Panel {
       c.buy.setSelected(focused);
     });
     this.next.setSelected(this.focus === GO);
+    this.veh.setSelected(this.focus === VEH);
+  }
+}
+
+// ------------------------------------------------------------------ the vehicle choice
+
+/**
+ * The garage's VEHICLE screen: five tiles (picture, name, PICK), the player's vehicle on a green
+ * board. A look only: the line under the title says every vehicle drives the same.
+ */
+export class VehiclePanel extends Panel {
+  /** 0..4 the tiles, 5 DONE. */
+  private focus: number;
+  private tiles: { frame: Phaser.GameObjects.Image; pic: Phaser.GameObjects.Image; btn: KitButton; x: number }[] = [];
+  private done: KitButton;
+  private grid = !isLandscape();
+
+  constructor(scene: Phaser.Scene, private chosen: VehicleId, private onPick: (id: VehicleId) => void, private onDone: () => void) {
+    super(scene, (code) => this.key(code), true);
+    const grid = this.grid;
+    const { w: W, h: H } = cardsNow().garage;
+    const cx = scene.scale.width / 2, cy = grid ? scene.scale.height / 2 + 20 : 392;
+    const top = cy - H / 2;
+    const r = this.root;
+    r.add(themeCard(scene, cx, cy, W, H));
+    r.add(fitWidth(labelAt(scene, cx, top + 46, t('vehTitle'), S.title), W - 80));
+    r.add(fitWidth(labelAt(scene, cx, top + 92, t('vehSub'), S.sub), W - 70));
+    this.focus = Math.max(0, VEHICLES.findIndex((v) => v.id === chosen));
+    VEHICLES.forEach((v, i) => {
+      const x = grid ? (i < 3 ? cx + (i - 1) * 222 : cx + (i - 3.5) * 222) : cx + (i - 2) * 222;
+      const y = grid ? top + 300 + (i < 3 ? 0 : 340) : top + 306;
+      const frame = scene.add.image(x, y + 7, '__DEFAULT');
+      const pic = scene.add.image(x, y - 62, iconKey(v.model)).setScale(0.6);
+      const name = fitWidth(labelAt(scene, x, y + 38, t(v.name), S.upName), VT_W - 20);
+      const btn = new KitButton(scene, x, y + 100, { w: VB_W, h: VB_H, color: GREEN, style: S.price, sfx: null }, () => this.pick(i));
+      r.add([frame, pic, name, btn]);
+      const zone = scene.add.zone(x, y, VT_W, VT_H).setInteractive();
+      zone.on('pointerover', () => this.setFocus(i));
+      zone.on('pointerup', () => this.pick(i));
+      r.addAt(zone, 1);
+      this.tiles.push({ frame, pic, btn, x });
+      frame.setScale(0.9);
+      scene.tweens.add({ targets: frame, scale: 1, duration: 260, delay: 50 * i, ease: 'Back.easeOut' });
+    });
+    r.add(fitWidth(labelAt(scene, cx, cy + H / 2 - 112, t('vehHint'), S.hint), W - 60));
+    this.done = new KitButton(scene, cx, cy + H / 2 - 56, { w: CONT_W, h: CONT_H, color: GREEN, label: t('done'), style: S.btn }, () => this.finish());
+    this.done.on('pointerover', () => this.setFocus(VEHICLES.length));
+    r.add(this.done);
+    this.refresh();
+  }
+
+  private pick(i: number): void {
+    if (this.closed) return;
+    const v = VEHICLES[i];
+    this.setFocus(i);
+    if (v.id === this.chosen) return;
+    this.chosen = v.id;
+    this.onPick(v.id);
+    playSfx(this.scene, 'pick', { volume: 0.6 });
+    const c = this.tiles[i];
+    this.scene.tweens.add({ targets: c.frame, scale: { from: 1.07, to: 1 }, duration: 280, ease: 'Back.easeOut' });
+    this.scene.tweens.add({ targets: c.pic, y: c.pic.y - 16, duration: 140, yoyo: true, ease: 'Quad.easeOut' });
+    this.refresh();
+  }
+
+  private finish(): void {
+    if (this.closed) return;
+    this.close(true);
+    this.onDone();
+  }
+
+  private key(code: string): void {
+    const n = VEHICLES.length, f = this.focus, grid = this.grid;
+    const left = code === 'ArrowLeft' || code === 'KeyA', right = code === 'ArrowRight' || code === 'KeyD';
+    const up = code === 'ArrowUp' || code === 'KeyW', down = code === 'ArrowDown' || code === 'KeyS';
+    let to = f;
+    if (f < n) {
+      if (left) to = Math.max(0, f - 1);
+      else if (right) to = Math.min(n - 1, f + 1);
+      else if (down) to = grid && f < 3 ? Math.min(n - 1, f + 3) : n;
+      else if (up && grid && f >= 3) to = f - 3;
+    } else if (up) to = VEHICLES.findIndex((v) => v.id === this.chosen);
+    if (to !== f) { this.setFocus(to, true); return; }
+    if (code === 'Enter' || code === 'Space' || code === 'KeyZ') {
+      if (f < n) this.pick(f);
+      else { playSfx(this.scene, 'ui-click'); this.finish(); }
+    }
+  }
+
+  private setFocus(i: number, sound = false): void {
+    if (i === this.focus) return;
+    this.focus = i;
+    if (sound) playSfx(this.scene, 'move', { volume: 0.5 });
+    this.refresh();
+  }
+
+  private refresh(): void {
+    VEHICLES.forEach((v, i) => {
+      const c = this.tiles[i];
+      const mine = v.id === this.chosen, focused = this.focus === i;
+      c.frame.setTexture(skinTexture(this.scene, 'board', VT_W, VT_H, focused ? 'on' : 'up', mine ? CHOSEN : DARK));
+      c.btn.setLabel(t(mine ? 'picked' : 'pick'));
+      c.btn.setEnabled(!mine);
+      c.btn.setSelected(focused && !mine);
+    });
+    this.done.setSelected(this.focus === VEHICLES.length);
   }
 }
 

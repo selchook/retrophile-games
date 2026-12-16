@@ -12,10 +12,13 @@ export const SKIES: [string, string, string][] = [
   ['#25466f', '#4f7fae', '#a6e3e9'],   // Frost: deep blue to an icy glow
   ['#2fa9bf', '#9fe6df', '#fff0cc'],   // Lagoon: sea blue to a sunny sand haze
   ['#2a1d4e', '#86406c', '#f4a35e'],   // Ember: indigo night to a warm glow on the horizon
+  ['#3f8fb5', '#f6c28b', '#f08a5d'],   // Canyon: a clear morning blue over a coral sunrise
+  ['#ee93b9', '#fbd3e0', '#fff4e0'],   // Blossom: rose dawn to a cream haze
+  ['#121a45', '#3b3f8f', '#9a86e0'],   // Starlight: a deep night to a violet glow
 ];
 
 /** Accent colour per chapter (goal glow, sparkles, map). */
-export const ACCENTS = [0xfff2a8, 0xffd27a, 0x9ff6ff, 0xb8fff0, 0xffc27a];
+export const ACCENTS = [0xfff2a8, 0xffd27a, 0x9ff6ff, 0xb8fff0, 0xffc27a, 0xffd08a, 0xffc4e1, 0xd9ccff];
 
 function canvasTex(scene: Phaser.Scene, key: string, w: number, h: number, draw: (c: CanvasRenderingContext2D) => void): void {
   if (scene.textures.exists(key)) return;
@@ -193,6 +196,126 @@ export function makeArt(scene: Phaser.Scene): void {
     c.beginPath(); c.ellipse(16, 34, 7, 4, 0.25, 0, Math.PI * 2); c.fill();
     c.beginPath(); c.ellipse(96, 34, 7, 4, -0.25, 0, Math.PI * 2); c.fill();
   });
+
+  // the raft's wheel: a ship's wheel with a loop arrow (the raft goes on round its rail)
+  canvasTex(scene, 'pi-wheel', 104, 104, (c) => {
+    knobBase(c, '#d9a066', '#8a5526');
+    c.strokeStyle = '#ffffff'; c.lineWidth = 5; c.lineCap = 'round';
+    for (let k = 0; k < 8; k++) {
+      const a = (k * Math.PI) / 4;
+      c.beginPath(); c.moveTo(52 + Math.cos(a) * 8, 50 + Math.sin(a) * 8); c.lineTo(52 + Math.cos(a) * 33, 50 + Math.sin(a) * 33); c.stroke();
+    }
+    c.lineWidth = 6; c.beginPath(); c.arc(52, 50, 22, 0, Math.PI * 2); c.stroke();
+    c.fillStyle = '#ffffff'; c.beginPath(); c.arc(52, 50, 8, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#7a4a1e'; c.beginPath(); c.arc(52, 50, 4, 0, Math.PI * 2); c.fill();
+  });
+
+  // the sun-and-moon dial: half a sun, half a crescent
+  canvasTex(scene, 'pi-dial', 104, 104, (c) => {
+    knobBase(c, '#8f7fe0', '#3b2f8f');
+    c.save();
+    c.beginPath(); c.rect(0, 0, 52, 104); c.clip();
+    c.fillStyle = '#ffd25a'; c.beginPath(); c.arc(52, 50, 20, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = '#ffd25a'; c.lineWidth = 5; c.lineCap = 'round';
+    for (let k = 0; k < 5; k++) {
+      const a = Math.PI / 2 + (k * Math.PI) / 4;
+      c.beginPath(); c.moveTo(52 + Math.cos(a) * 26, 50 + Math.sin(a) * 26); c.lineTo(52 + Math.cos(a) * 34, 50 + Math.sin(a) * 34); c.stroke();
+    }
+    c.restore();
+    c.save();
+    c.beginPath(); c.rect(52, 0, 52, 104); c.clip();
+    c.fillStyle = '#eef2ff'; c.beginPath(); c.arc(52, 50, 24, 0, Math.PI * 2); c.fill();
+    c.globalCompositeOperation = 'destination-out';
+    c.beginPath(); c.arc(64, 44, 20, 0, Math.PI * 2); c.fill();
+    c.restore();
+    c.strokeStyle = 'rgba(255,255,255,0.9)'; c.lineWidth = 3; c.beginPath(); c.moveTo(52, 22); c.lineTo(52, 78); c.stroke();
+  });
+
+  // a sail on a raft (stepping aboard sets it off) and a bell on the shore (it calls the raft)
+  canvasTex(scene, 'pi-sail', 64, 84, (c) => {
+    c.fillStyle = 'rgba(30,20,40,0.3)'; c.beginPath(); c.ellipse(32, 76, 14, 5, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#7a4a1e'; c.fillRect(29, 8, 6, 68);
+    const g = c.createLinearGradient(10, 0, 56, 0);
+    g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#e8dcc8');
+    c.fillStyle = g; c.strokeStyle = '#5a3a20'; c.lineWidth = 2.5;
+    c.beginPath(); c.moveTo(35, 10); c.quadraticCurveTo(60, 30, 37, 62); c.closePath(); c.fill(); c.stroke();
+    c.beginPath(); c.moveTo(29, 16); c.quadraticCurveTo(8, 36, 27, 58); c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = '#e8584a'; c.beginPath(); c.moveTo(35, 4); c.lineTo(48, 8); c.lineTo(35, 12); c.closePath(); c.fill();
+  });
+  canvasTex(scene, 'pi-bell', 64, 84, (c) => {
+    c.fillStyle = 'rgba(30,20,40,0.3)'; c.beginPath(); c.ellipse(32, 76, 18, 5, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#7a4a1e'; c.fillRect(12, 16, 5, 60); c.fillRect(47, 16, 5, 60); c.fillRect(10, 12, 44, 7);
+    const g = c.createLinearGradient(18, 0, 46, 0);
+    g.addColorStop(0, '#ffe08a'); g.addColorStop(0.5, '#f2b84a'); g.addColorStop(1, '#b87a20');
+    c.fillStyle = g; c.strokeStyle = '#6a4210'; c.lineWidth = 2;
+    c.beginPath(); c.moveTo(24, 22); c.quadraticCurveTo(32, 16, 40, 22); c.lineTo(44, 46); c.quadraticCurveTo(32, 52, 20, 46); c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = '#6a4210'; c.beginPath(); c.arc(32, 50, 4, 0, Math.PI * 2); c.fill();
+  });
+
+  // a bead of a raft's rail: brass with a dark rim, readable over sky and stone
+  canvasTex(scene, 'pi-bead', 18, 18, (c) => {
+    c.fillStyle = 'rgba(40,24,10,0.75)'; c.beginPath(); c.arc(9, 9, 7, 0, Math.PI * 2); c.fill();
+    const g = c.createRadialGradient(7, 7, 1, 9, 9, 6);
+    g.addColorStop(0, '#fff4c8'); g.addColorStop(0.5, '#f0b850'); g.addColorStop(1, '#a8661c');
+    c.fillStyle = g; c.beginPath(); c.arc(9, 9, 5.2, 0, Math.PI * 2); c.fill();
+  });
+
+  // a soft dot (the map's page dots)
+  canvasTex(scene, 'pi-rail', 16, 16, (c) => {
+    const g = c.createRadialGradient(8, 8, 0, 8, 8, 8);
+    g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.45, 'rgba(255,255,255,0.8)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = g; c.fillRect(0, 0, 16, 16);
+  });
+
+  // the moon gates: a stone arch standing on a top, in the plane of a right face (r) or a left
+  // face (l), a crescent on its keystone, and the glow that fills it while the pair is open
+  for (const side of ['r', 'l'] as const) {
+    const ax = (side === 'r' ? -1 : 1) * HW * 0.44, ay = HH * 0.44;
+    const arch = (c: CanvasRenderingContext2D, rx: number, top: number, ry: number) => {
+      c.beginPath();
+      c.moveTo(-rx, 0); c.lineTo(-rx, -top); c.ellipse(0, -top, rx, ry, 0, Math.PI, 0); c.lineTo(rx, 0); c.closePath();
+    };
+    const frame = (c: CanvasRenderingContext2D) => c.setTransform(ax, ay, 0, 1, 64, 120);
+    canvasTex(scene, `pi-arch-${side}`, 128, 136, (c) => {
+      frame(c);
+      // the dark outline, the stone, the shut doorway's dusk
+      c.fillStyle = '#2b2350'; arch(c, 1.12, 44, 38); arch(c, 0.6, 42, 20); c.fill('evenodd');
+      const g = c.createLinearGradient(0, -84, 0, 0);
+      g.addColorStop(0, '#fbf8ff'); g.addColorStop(0.6, '#cfc6ee'); g.addColorStop(1, '#9a8fc8');
+      c.fillStyle = g; arch(c, 1, 44, 34); arch(c, 0.66, 42, 22); c.fill('evenodd');
+      c.fillStyle = 'rgba(255,255,255,0.55)'; arch(c, 1, 44, 34); arch(c, 0.9, 44, 31); c.fill('evenodd');
+      c.fillStyle = 'rgba(28,20,64,0.42)'; arch(c, 0.66, 42, 22); c.fill();
+      // the keystone's crescent (drawn upright on screen)
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      const kx = 64, ky = 120 - 44 - 34 + 2;
+      c.fillStyle = '#2b2350'; c.beginPath(); c.arc(kx, ky, 9, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#fff3b0'; c.beginPath(); c.arc(kx, ky, 7, 0, Math.PI * 2); c.fill();
+      c.globalCompositeOperation = 'destination-out';
+      c.beginPath(); c.arc(kx + 4, ky - 3, 6, 0, Math.PI * 2); c.fill();
+      c.globalCompositeOperation = 'source-over';
+    });
+    canvasTex(scene, `pi-arch-glow-${side}`, 128, 136, (c) => {
+      frame(c);
+      const g = c.createLinearGradient(0, -64, 0, 0);
+      g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0.45)');
+      c.fillStyle = g;
+      arch(c, 0.66, 42, 22); c.fill();
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      c.fillStyle = 'rgba(255,255,255,0.9)';
+      for (const [x, y, r] of [[60, 70, 2.2], [70, 88, 1.6], [56, 100, 1.8], [68, 60, 1.4]]) { c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill(); }
+    });
+  }
+
+  // the map's page arrow: a white chevron (flipped for the left one)
+  canvasTex(scene, 'pi-arrow', 48, 48, (c) => {
+    c.strokeStyle = 'rgba(20,30,60,0.35)'; c.lineWidth = 11; c.lineCap = 'round'; c.lineJoin = 'round';
+    c.beginPath(); c.moveTo(18, 11); c.lineTo(32, 25); c.lineTo(18, 39); c.stroke();
+    c.strokeStyle = '#ffffff'; c.lineWidth = 8;
+    c.beginPath(); c.moveTo(18, 10); c.lineTo(32, 24); c.lineTo(18, 38); c.stroke();
+  });
+
+  // confetti for the chapter panel (tinted per piece)
+  canvasTex(scene, 'pi-confetti', 12, 7, (c) => { c.fillStyle = '#ffffff'; c.fillRect(0, 0, 12, 7); });
 
   // padlock for locked levels on the map
   canvasTex(scene, 'pi-padlock', 64, 64, (c) => {

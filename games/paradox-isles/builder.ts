@@ -1,7 +1,7 @@
 // Level builder: levels.ts describes each island with these helpers (pure, no Phaser).
 // Blocks are placed either by their real grid position (x, y, z) or, for the illusions, by the
 // SCREEN cell their top should show in and a height: at(u, v, z) = (u + z, v + z, z).
-import type { Axis, BlockDef, Item, KeyColor, LadderDef, Level, MechDef, PlateDef, Vec } from './model';
+import type { Axis, BlockDef, DoorDef, Item, KeyColor, LadderDef, Level, MechDef, PlateDef, Vec } from './model';
 
 export interface Palette {
   /** Walkable tops with nothing on them. */
@@ -20,6 +20,8 @@ export interface Palette {
   solid: string;
   /** The totem's base and its walkable head (Ember). */
   totem?: [string, string];
+  /** Sun and moon stones (Blossom on). */
+  phase?: [string, string];
 }
 
 const V = (n: number): string => `voxelTile_${String(n).padStart(2, '0')}.png`;
@@ -37,6 +39,13 @@ export const PALETTES: Palette[] = [
   { top: V(13), fill: V(9), alt: P(15), moving: P(20), crank: A(20), goal: A(21), solid: V(48) },
   { top: A(5), fill: A(27), alt: A(13), moving: A(7), crank: A(23), goal: A(4), solid: A(26) },
   { top: A(30), fill: A(31), alt: A(22), moving: A(24), crank: A(19), goal: A(8), solid: A(9), totem: [A(28), A(29)] },
+  // Canyon: terracotta mesas on banded red rock, sandstone ledges, wooden rafts on the rails
+  { top: V(22), fill: V(38), alt: P(1), moving: P(23), crank: P(45), goal: A(32), solid: V(27), totem: [A(28), A(29)] },
+  // Blossom: pink-frosted cream terraces, lilac ledges, birch cranks; gold-flecked sun stones and
+  // blue-flecked moon stones
+  { top: P(2), fill: P(11), alt: P(10), moving: P(18), crank: V(15), goal: A(15), solid: V(25), totem: [A(28), A(29)], phase: [V(35), V(36)] },
+  // Starlight: grey stone bricks on dark rock, slate walks, dark triangle-carved moving stones
+  { top: V(30), fill: V(50), alt: P(35), moving: A(11), crank: A(10), goal: A(12), solid: V(49), totem: [A(28), A(29)], phase: [V(35), V(36)] },
 ];
 
 export const LOCK_TILES: Record<KeyColor, string> = { yellow: P(40), green: P(41), blue: P(47), orange: P(46) };
@@ -46,6 +55,8 @@ export interface BlockOpts {
   walk?: boolean;
   item?: Item;
   lock?: KeyColor;
+  /** A sun (0) or moon (1) stone may share its place with one of the other layer. */
+  layer?: 0 | 1;
 }
 
 export interface LevelSpec {
@@ -62,6 +73,7 @@ export class Builder {
   mechs: MechDef[] = [];
   plates: PlateDef[] = [];
   ladders: LadderDef[] = [];
+  doors: DoorDef[] = [];
   start = -1;
   goal = -1;
   gems: number[] = [];
@@ -72,7 +84,7 @@ export class Builder {
 
   /** A block at a real grid position; returns its id. */
   add(x: number, y: number, z: number, o: BlockOpts = {}): number {
-    const k = `${x},${y},${z}`;
+    const k = `${x},${y},${z}${o.layer !== undefined ? `#${o.layer}` : ''}`;
     if (this.byPos.has(k)) throw new Error(`two blocks at ${k}`);
     const id = this.blocks.length;
     this.blocks.push({ id, pos: [x, y, z], tile: o.tile ?? this.pal.top, walk: o.walk ?? true, item: o.item, lock: o.lock });
@@ -87,8 +99,8 @@ export class Builder {
     return this.add(u + z, v + z, z, o);
   }
 
-  id(x: number, y: number, z: number): number {
-    const id = this.byPos.get(`${x},${y},${z}`);
+  id(x: number, y: number, z: number, layer?: 0 | 1): number {
+    const id = this.byPos.get(`${x},${y},${z}${layer !== undefined ? `#${layer}` : ''}`);
     if (id === undefined) throw new Error(`no block at ${x},${y},${z}`);
     return id;
   }
@@ -147,10 +159,47 @@ export class Builder {
   }
 
   /** A pressure plate on a walkable top driving mechanism `target` between `off` and `on`. */
-  plate(block: number, target: number, mode: 'toggle' | 'hold', off: number, on: number): void {
+  plate(block: number, target: number, mode: 'toggle' | 'hold', off: number, on: number, look?: 'plate' | 'sail' | 'bell'): void {
     const i = this.plates.length;
-    this.plates.push({ block, target, mode, off, on });
+    this.plates.push({ block, target, mode, off, on, look });
     this.blocks[block].item = { kind: 'plate', plate: i };
+  }
+
+  /**
+   * A raft on rails: `blocks` carried along `stops` (offsets from where they were built, the
+   * raft starting at stop `start`). A loop goes round with its wheel (`handle`); an open track
+   * gets a sail on its raft top (`sail`: it sails to its other end when the hero steps aboard)
+   * and bells on the shore (`bells`: they call it over).
+   */
+  track(o: { blocks: number[]; stops: Vec[]; loop?: boolean; start?: number; handle?: number; sail?: number; bells?: number[] }): number {
+    const i = this.mechs.length;
+    const start = o.start ?? 0;
+    this.mechs.push({ kind: 'track', blocks: o.blocks, stops: o.stops, loop: !!o.loop, start, handle: o.handle });
+    for (const b of o.blocks) this.group(b, i);
+    if (o.handle !== undefined) this.crankBlock(o.handle);
+    const end = o.stops.length - 1;
+    if (o.sail !== undefined) this.plate(o.sail, i, 'toggle', start, start === 0 ? end : 0, 'sail');
+    for (const bell of o.bells ?? []) this.plate(bell, i, 'toggle', start, start === 0 ? end : 0, 'bell');
+    return i;
+  }
+
+  /**
+   * Sun and moon stones: `sun` blocks are there at value 0, `moon` blocks at value 1; a dial
+   * (`handle`) or plates swap them.
+   */
+  phase(o: { sun: number[]; moon: number[]; start?: 0 | 1; handle?: number }): number {
+    const i = this.mechs.length;
+    this.mechs.push({ kind: 'phase', blocks: [...o.sun, ...o.moon], start: o.start ?? 0, handle: o.handle });
+    const [sunTile, moonTile] = this.pal.phase ?? [this.pal.moving, this.pal.moving];
+    for (const b of o.sun) { this.group(b, i); this.blocks[b].phase = 0; if (!this.explicitTile.has(b)) { this.blocks[b].tile = sunTile; this.explicitTile.add(b); } }
+    for (const b of o.moon) { this.group(b, i); this.blocks[b].phase = 1; if (!this.explicitTile.has(b)) { this.blocks[b].tile = moonTile; this.explicitTile.add(b); } }
+    if (o.handle !== undefined) this.crankBlock(o.handle);
+    return i;
+  }
+
+  /** A pair of moon gates on the tops of `a` and `b`, their arches facing (dx, dy) each. */
+  door(a: number, dirA: [number, number], b: number, dirB: [number, number]): void {
+    this.doors.push({ a, b, dirA: [dirA[0], dirA[1], 0], dirB: [dirB[0], dirB[1], 0] });
   }
 
   /**
@@ -218,7 +267,7 @@ export class Builder {
     }
     if (this.start < 0 || this.goal < 0) throw new Error(`level ${index + 1}: start and goal needed`);
     return {
-      index, chapter: spec.chapter, name: spec.name, blocks: this.blocks, mechs: this.mechs, plates: this.plates, ladders: this.ladders,
+      index, chapter: spec.chapter, name: spec.name, blocks: this.blocks, mechs: this.mechs, plates: this.plates, ladders: this.ladders, doors: this.doors,
       start: this.start, goal: this.goal, gems: this.gems, par: spec.par, solution: decodeSolution(spec.solution), tip: spec.tip,
     };
   }

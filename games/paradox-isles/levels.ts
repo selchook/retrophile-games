@@ -1,4 +1,5 @@
-// The fifteen islands in three chapters (Meadow, Dunes, Frost). Each is built with the helpers in
+// The forty islands in eight chapters (Meadow, Dunes, Frost, Lagoon, Ember, Canyon, Blossom,
+// Starlight). Each is built with the helpers in
 // builder.ts; `par` and `solution` are written by check-levels.ts (--write) from a breadth-first
 // search of the game's own rules, so every level is proven solvable with every gem collected.
 import { Builder, PALETTES, type LevelSpec } from './builder';
@@ -10,6 +11,9 @@ export const CHAPTERS = [
   { en: 'Frost', tr: 'Ayaz' },
   { en: 'Lagoon', tr: 'Lagün' },
   { en: 'Ember', tr: 'Kor' },
+  { en: 'Canyon', tr: 'Kanyon' },
+  { en: 'Blossom', tr: 'Bahar' },
+  { en: 'Starlight', tr: 'Yıldız Işığı' },
 ];
 
 export const LEVEL_SPECS: LevelSpec[] = [
@@ -535,6 +539,404 @@ export const LEVEL_SPECS: LevelSpec[] = [
       b.setGoal(b.id(4, -2, 2));
       b.gem(b.id(5, -2, 0));
       b.gem(b.id(3, -2, 2));
+    },
+  },
+  // 26 — a raft on rails: it sails when you step aboard, and the bell on the rim calls it back
+  {
+    name: { en: 'Canyon Ferry', tr: 'Kanyon Salı' }, chapter: 5, tip: 'tipRaft',
+    par: 18, solution: 's8 s4 s0 s2 s10 s27 s29 s31 s29 s27 s10 s2 s10 s11 s23 s11 s15 s19',
+    build(b) {
+      // the low rim where the hero starts, with the bell
+      for (const [x, y] of [[0, 0], [1, 0], [0, 1], [1, 1], [0, 2]]) { b.add(x, y, 0); b.add(x, y, -1, { walk: false }); }
+      // the raft waits up the canyon wall: out along the rail, then up
+      const raft = b.add(4, 0, 2, { tile: b.pal.moving });
+      b.track({ blocks: [raft], stops: [[-2, 0, -2], [-1, 0, -2], [0, 0, -2], [0, 0, -1], [0, 0, 0]], start: 4, sail: raft, bells: [b.id(0, 2, 0)] });
+      // the high mesa
+      for (const [x, y] of [[5, 0], [5, 1], [6, 1], [5, -1]]) { b.add(x, y, 2, { tile: b.pal.alt }); b.column(x, y, 1, -1); }
+      // a low ledge far behind: lifted, the raft lines up with it
+      for (const [x, y] of [[0, -3], [0, -4], [-1, -4]]) { b.add(x, y, -1, { tile: b.pal.alt }); b.add(x, y, -2, { walk: false }); }
+      b.setStart(b.id(0, 1, 0));
+      b.setGoal(b.id(6, 1, 2));
+      b.gem(b.id(-1, -4, -1));
+      b.gem(b.id(5, -1, 2));
+    },
+  },
+  // 27 — the totem walks a lane beside the raft: your steps aboard walk it onto the plate that sends the raft off
+  {
+    name: { en: 'Stone Pilot', tr: 'Taş Kılavuz' }, chapter: 5, tip: 'tipRaft2',
+    par: 13, solution: 's6 s2 s4 s20 s21 s14 s21 s22 s26 s30 s38 s40 s42',
+    build(b) {
+      // the shore where the hero starts
+      for (const [x, y] of [[0, 0], [0, 1], [1, 1], [-1, 1], [-1, 2]]) { b.add(x, y, 0); b.add(x, y, -1, { walk: false }); }
+      // the totem's lane behind the raft, a hold plate at its end
+      const lane = [[0, -3], [1, -3], [2, -3], [3, -3]].map(([x, y]) => { const id = b.add(x, y, 0, { tile: b.pal.alt }); b.add(x, y, -1, { walk: false }); return id; });
+      b.totem({ floor: lane, start: lane[0] });
+      // the two-stone raft: while the plate is held it climbs the wall and runs out to the mesa
+      const raft = [b.add(1, 0, 0, { tile: b.pal.moving }), b.add(2, 0, 0, { tile: b.pal.moving })];
+      const t = b.track({ blocks: raft, stops: [[0, 0, 0], [0, 0, 1], [0, 0, 2], [1, 0, 2], [2, 0, 2]] });
+      b.plate(lane[3], t, 'hold', 0, 4);
+      // the mesa, and a ladder down its far side to a sunken ledge
+      for (const [x, y] of [[5, 0], [6, 0], [6, 1], [6, -1]]) { b.add(x, y, 2, { tile: b.pal.alt }); b.column(x, y, 1, -1); }
+      b.ladder(b.id(6, 1, 2), 0, 1, 2);
+      for (const [x, y] of [[6, 2], [7, 2], [7, 3]]) { b.add(x, y, 0); b.add(x, y, -1, { walk: false }); }
+      b.setStart(b.id(-1, 2, 0));
+      b.setGoal(b.id(7, 3, 0));
+      b.gem(b.id(1, 1, 0));
+      b.gem(lane[2]);
+    },
+  },
+  // 28 — a wheel takes the raft round a loop standing on its edge; it carries a ladder to every stop
+  {
+    name: { en: 'Rail Wheel', tr: 'Ray Çarkı' }, chapter: 5, tip: 'tipRaft3',
+    par: 21, solution: 's4 s0 s20 s33 s34 s33 s20 m0 m0 s35 s37 s39 s37 s35 s20 m0 m0 m0 s21 s25 s29',
+    build(b) {
+      // the west terrace where the hero starts, and the wheel
+      for (const [x, y] of [[2, 0], [1, 0], [1, 1], [2, -1]]) { b.add(x, y, 2, { tile: b.pal.alt }); b.column(x, y, 1, -1); }
+      const wheel = b.add(0, 1, 2);
+      b.column(0, 1, 1, -1);
+      // the raft goes round a square loop standing on its edge, its ladder on the near side
+      const raft = b.add(3, 0, 2, { tile: b.pal.moving });
+      b.track({ blocks: [raft], stops: [[0, 0, 0], [2, 0, 0], [2, 0, -2], [0, 0, -2]], loop: true, handle: wheel });
+      b.ladder(raft, 0, 1, 2);
+      // the east tower with the goal
+      for (const [x, y] of [[6, 0], [6, -1], [7, -1]]) { b.add(x, y, 2, { tile: b.pal.alt }); b.column(x, y, 1, -1); }
+      // a ledge floating near the viewer, and the cove deep in the canyon
+      for (const [x, y] of [[5, 3], [4, 3]]) b.add(x, y, 2, { tile: b.pal.alt });
+      for (const [x, y] of [[5, 1], [5, 2], [4, 2]]) { b.add(x, y, -2); b.add(x, y, -3, { walk: false }); }
+      b.setStart(b.id(1, 1, 2));
+      b.setGoal(b.id(7, -1, 2));
+      b.gem(b.id(4, 3, 2));
+      b.gem(b.id(4, 2, -2));
+    },
+  },
+  // 29 — the raft runs a conveyor loop, out low and back high: each stop lines up another path
+  {
+    name: { en: 'Conveyor', tr: 'Taşıyıcı' }, chapter: 5, tip: 'tipRaft4',
+    par: 24, solution: 's2 s35 s10 m0 m0 m0 m0 m0 s28 s31 s26 s24 m0 s10 m0 m0 m0 m0 m0 s11 s13 s15 s17 s19',
+    build(b) {
+      // the west shore and the wheel
+      for (const [x, y] of [[0, 0], [0, 1], [-1, 0], [-1, 1]]) { b.add(x, y, 0); b.add(x, y, -1, { walk: false }); }
+      const wheel = b.add(0, 2, 0);
+      b.add(0, 2, -1, { walk: false });
+      // the raft: out along the rail at the shore's height, back a level higher
+      const raft = b.add(1, 0, 0, { tile: b.pal.moving });
+      b.track({ blocks: [raft], stops: [[0, 0, 0], [1, 0, 0], [2, 0, 0], [3, 0, 0], [3, 0, 1], [2, 0, 1], [1, 0, 1], [0, 0, 1]], loop: true, handle: wheel });
+      // the east shore: the lock stands between it and the goal
+      for (const [x, y] of [[5, 0], [6, 0], [6, 1], [6, 2], [7, 2]]) { b.add(x, y, 0); b.add(x, y, -1, { walk: false }); }
+      b.add(6, 2, 1, { lock: 'blue' });
+      // the key on a ledge far behind the rail, the gems on the sunken ledge and a high perch
+      for (const [x, y] of [[1, -3], [0, -3], [0, -4]]) { b.add(x, y, -1, { tile: b.pal.alt }); b.add(x, y, -2, { walk: false }); }
+      b.key(b.id(0, -4, -1), 'blue');
+      for (const [x, y] of [[3, -1], [3, -2]]) { b.add(x, y, 1, { tile: b.pal.alt }); b.column(x, y, 0, -1); }
+      for (const [x, y] of [[4, 3], [3, 3]]) { b.add(x, y, 2, { tile: b.pal.alt }); }
+      b.setStart(b.id(-1, 1, 0));
+      b.setGoal(b.id(7, 2, 0));
+      b.gem(b.id(3, -2, 1));
+      b.gem(b.id(3, 3, 2));
+    },
+  },
+  // 30 — everything in the canyon: the raft and its bell, the ladder it carries, a key and the crown's lock
+  {
+    name: { en: 'Canyon Crown', tr: 'Kanyon Tacı' }, chapter: 5, tip: 'tipRaft5',
+    par: 24, solution: 's0 s8 s0 s2 s10 s36 s38 s40 s38 s36 s10 s42 s44 s46 s44 s42 s10 s11 s15 s31 s15 s19 s23 s27',
+    build(b) {
+      // the low rim with the bell
+      for (const [x, y] of [[0, 0], [1, 0], [0, 1], [1, 1], [0, -1]]) { b.add(x, y, 0); b.add(x, y, -1, { walk: false }); }
+      // the raft waits at the top of the wall; a ladder hangs from its near side
+      const raft = b.add(4, 0, 2, { tile: b.pal.moving });
+      b.track({ blocks: [raft], stops: [[-2, 0, -2], [-1, 0, -2], [0, 0, -2], [0, 0, -1], [0, 0, 0]], start: 4, sail: raft, bells: [b.id(0, -1, 0)] });
+      b.ladder(raft, 0, 1, 2);
+      // the high mesa, the crown locked on it
+      for (const [x, y] of [[5, 0], [6, 0], [6, 1], [6, 2], [7, 2], [6, -1]]) { b.add(x, y, 2, { tile: b.pal.alt }); b.column(x, y, 1, -1); }
+      b.add(6, 2, 3, { lock: 'orange' });
+      // the key ledge far behind the raft's high stop, the deep cove under its low one
+      for (const [x, y] of [[2, -3], [2, -4], [1, -4]]) { b.add(x, y, 0); b.add(x, y, -1, { walk: false }); }
+      b.key(b.id(1, -4, 0), 'orange');
+      for (const [x, y] of [[2, 1], [2, 2], [1, 2]]) { b.add(x, y, -2, { tile: b.pal.alt }); b.add(x, y, -3, { walk: false }); }
+      b.setStart(b.id(0, 1, 0));
+      b.setGoal(b.id(7, 2, 2));
+      b.gem(b.id(1, 2, -2));
+      b.gem(b.id(6, -1, 2));
+    },
+  },
+  // 31 — sun and moon stones: the dial swaps the two layers, and every way they make
+  {
+    name: { en: 'Day and Night', tr: 'Gece ve Gündüz' }, chapter: 6, tip: 'tipPhase',
+    par: 25, solution: 's2 s29 s30 s10 s14 s16 m0 s33 s26 s27 s28 s27 s26 s33 s16 s14 s10 s12 s31 s32 s18 s20 s18 s22 s24',
+    build(b) {
+      // the first terrace and the dial
+      for (const [x, y] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { b.add(x, y, 0); b.add(x, y, -1, { walk: false }); }
+      const dial = b.add(0, 2, 0);
+      b.add(0, 2, -1, { walk: false });
+      // the middle terrace, the far terrace with the goal, a high garden
+      for (const [x, y] of [[4, 0], [4, -1], [5, 0], [5, 1]]) { b.add(x, y, 0, { tile: b.pal.alt }); b.add(x, y, -1, { walk: false }); }
+      for (const [x, y] of [[4, -4], [3, -4], [5, -4], [5, -5]]) { b.add(x, y, 0); b.add(x, y, -1, { walk: false }); }
+      for (const [x, y] of [[9, 3], [9, 4], [10, 4]]) b.add(x, y, 2, { tile: b.pal.alt });
+      // by day a bridge to the middle terrace; by night one on to the far terrace and a stone
+      // that lines up with the high garden
+      const sun = [b.add(2, 0, 0), b.add(3, 0, 0)];
+      const moon = [b.add(4, -2, 0), b.add(4, -3, 0), b.add(7, 2, 1)];
+      b.phase({ sun, moon, handle: dial });
+      b.setStart(b.id(0, 0, 0));
+      b.setGoal(b.id(5, -5, 0));
+      b.gem(b.id(10, 4, 2));
+      b.gem(b.id(3, -4, 0));
+    },
+  },
+  // 32 — a stone that looks the same in both layers, near by night and far by day: each joins other paths
+  {
+    name: { en: 'Two Depths', tr: 'İki Derinlik' }, chapter: 6, tip: 'tipPhase2',
+    par: 14, solution: 's0 s3 m0 s13 s14 s17 s21 s22 s21 s19 s21 s24 s26 s28',
+    build(b) {
+      const col = (id: number, to = -1) => { const [x, y, z] = b.blocks[id].pos; if (z - 1 >= to) b.column(x, y, z - 1, to); return id; };
+      // the west terrace (start) and the dial
+      for (const [u, v] of [[0, 0], [1, 0], [0, 1]]) col(b.at(u, v, 1, { tile: b.pal.alt }));
+      const dial = col(b.at(0, -1, 1));
+      // pivot one: far and low by day, near and high by night (the same place on screen)
+      const sun1 = b.at(2, 0, 0), moon1 = b.at(2, 0, 2);
+      // the north ledge, a ladder down to the east walk; a perch near the viewer
+      const north = b.at(2, -1, 2, { tile: b.pal.alt });
+      b.ladder(north, 1, 0, 1);
+      for (const [u, v] of [[3, 0], [4, 0]]) col(b.at(u, v, 0));
+      const perch = b.at(5, 1, 2, { tile: b.pal.alt });
+      // pivot two: high by day, low by night; a step stone beside it; the goal beyond
+      const sun2 = b.at(5, 0, 2), moon2 = b.at(5, 0, 0);
+      const stone = col(b.at(5, -1, 0, { tile: b.pal.alt }));
+      for (const [u, v] of [[6, 0], [6, 1], [7, 1]]) col(b.at(u, v, 0));
+      b.phase({ sun: [sun1, sun2], moon: [moon1, moon2], handle: dial });
+      b.setStart(b.id(1, 2, 1));
+      b.setGoal(b.id(7, 1, 0));
+      b.gem(perch);
+      b.gem(stone);
+    },
+  },
+  // 33 — the moon bridge is there only while the totem holds its plate: cross where the totem cannot follow
+  {
+    name: { en: 'Night Watch', tr: 'Gece Nöbeti' }, chapter: 6, tip: 'tipPhase3',
+    par: 22, solution: 's10 s0 s2 s4 s6 s23 s6 s22 s6 s4 s2 s0 s2 s4 s6 s23 s24 s25 s30 s38 s41 s44',
+    build(b) {
+      // the west garden where the hero starts
+      for (const [x, y] of [[-2, 0], [-1, 0], [0, 0], [1, 0], [-1, 1], [-2, -1]]) { b.add(x, y, 0); b.add(x, y, -1, { walk: false }); }
+      // the totem's lane behind, its hold plate at the east end
+      const lane = [[-1, -3], [0, -3], [1, -3], [2, -3]].map(([x, y]) => { const id = b.add(x, y, 0, { tile: b.pal.alt }); b.add(x, y, -1, { walk: false }); return id; });
+      b.totem({ floor: lane, start: lane[0] });
+      // by day: a stone in the garden's corner; by night: the bridge east and a stone lining up with the high terrace
+      const sun = [b.add(1, 1, 0)];
+      const moon = [b.add(2, 0, 0), b.add(3, 0, 0), b.add(4, 0, 0)];
+      for (const id of [...sun, ...moon]) b.add(b.blocks[id].pos[0], b.blocks[id].pos[1], -1, { walk: false });
+      const ph = b.phase({ sun, moon });
+      b.plate(lane[3], ph, 'hold', 0, 1);
+      // the east isle and the high terrace with the goal
+      for (const [x, y] of [[5, 0], [5, 1], [6, 1], [5, -1]]) { b.add(x, y, 0, { tile: b.pal.alt }); b.add(x, y, -1, { walk: false }); }
+      for (const [x, y] of [[8, 2], [8, 3], [9, 3]]) { b.add(x, y, 2); b.column(x, y, 1, 0); }
+      b.setStart(b.id(-2, 0, 0));
+      b.setGoal(b.id(9, 3, 2));
+      b.gem(b.id(1, 1, 0));
+      b.gem(b.id(-2, -1, 0));
+    },
+  },
+  // 34 — by night the moon stones bar the raft's rail but bridge the gap; by day the raft sails
+  {
+    name: { en: 'Moon Ferry', tr: 'Ay Salı' }, chapter: 6, tip: 'tipPhase4',
+    par: 28, solution: 's2 s42 s2 s0 s8 m1 s38 s39 s40 s32 s34 s36 s34 s32 s40 s39 s38 s8 s0 m1 s12 s13 s16 s28 s16 s19 s22 s25',
+    build(b) {
+      // the west shore, the dial, the bell
+      for (const [x, y] of [[0, 0], [0, 1], [-1, 0], [-1, 1], [0, -1]]) { b.add(x, y, 0); b.add(x, y, -1, { walk: false }); }
+      const dial = b.add(-1, 2, 0);
+      b.add(-1, 2, -1, { walk: false });
+      // the raft: from the shore out east and up to the high garden
+      const raft = b.add(1, 0, 0, { tile: b.pal.moving });
+      b.track({ blocks: [raft], stops: [[0, 0, 0], [1, 0, 0], [2, 0, 0], [3, 0, 0], [3, 0, 1]], sail: raft, bells: [b.id(0, 1, 0)] });
+      // the high garden with the lock before the goal
+      for (const [x, y] of [[5, 0], [6, 0], [6, 1], [6, 2], [7, 2], [6, -1]]) { b.add(x, y, 1, { tile: b.pal.alt }); b.column(x, y, 0, -1); }
+      b.add(6, 2, 2, { lock: 'green' });
+      // the key island north, joined only by the moon stones (which stand across the rail)
+      for (const [x, y] of [[2, -3], [3, -3], [3, -4]]) { b.add(x, y, 0); b.add(x, y, -1, { walk: false }); }
+      b.key(b.id(3, -4, 0), 'green');
+      const moon = [b.add(1, -1, 0), b.add(2, -1, 0), b.add(2, -2, 0), b.add(3, 0, 0)];
+      const sun = [b.add(0, 2, 0)];
+      b.phase({ sun, moon, handle: dial });
+      b.setStart(b.id(-1, 1, 0));
+      b.setGoal(b.id(7, 2, 1));
+      b.gem(b.id(0, 2, 0));
+      b.gem(b.id(6, -1, 1));
+    },
+  },
+  // 35 — climb by day (a moon stone caps the pillar at night), descend by night (a sun stone bars the ladder by day)
+  {
+    name: { en: 'Moon Tower', tr: 'Ay Kulesi' }, chapter: 6, tip: 'tipPhase5',
+    par: 30, solution: 's2 s6 m1 s38 s39 s33 s35 s33 s31 s33 s39 s38 s6 s10 m0 m1 m0 m0 s13 m0- m1 s25 s27 s29 s27 s25 s13 s18 s20 s22',
+    build(b) {
+      // the west terrace and the dial
+      for (const [x, y] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { b.add(x, y, 0); b.add(x, y, -1, { walk: false }); }
+      const dial = b.add(-1, 0, 0);
+      b.add(-1, 0, -1, { walk: false });
+      // the pillar beside the tower
+      const pillar = b.line(2, 1, 0, 0, 0, -1, 3, { tile: b.pal.moving });
+      b.slider({ blocks: pillar, axis: [0, 0, 1], min: 0, max: 3, handle: pillar[1] });
+      // the tower: a ladder down its east side, the goal walk on top behind a lock
+      const top = b.add(3, 1, 3, { tile: b.pal.alt });
+      b.column(3, 1, 2, -1, { tile: b.pal.solid });
+      b.ladder(top, 1, 0, 3);
+      for (const [x, y] of [[3, 0], [3, -1], [4, -1]]) { b.add(x, y, 3, { tile: b.pal.alt }); b.column(x, y, 2, 2, { tile: b.pal.solid }); }
+      b.add(3, 0, 4, { lock: 'yellow' });
+      // the cove under the ladder
+      for (const [x, y] of [[4, 1], [5, 1], [5, 0]]) { b.add(x, y, 0); b.add(x, y, -1, { walk: false }); }
+      // the south isle with the key
+      for (const [x, y] of [[0, 4], [1, 4], [1, 5]]) { b.add(x, y, 0, { tile: b.pal.alt }); b.add(x, y, -1, { walk: false }); }
+      b.key(b.id(0, 4, 0), 'yellow');
+      // by day a sun stone bars the ladder; by night a bridge runs to the south isle and a moon
+      // stone caps the pillar's top notch
+      const sun = [b.add(4, 1, 1, { walk: false })];
+      const moon = [b.add(1, 2, 0), b.add(1, 3, 0), b.add(2, 1, 3, { walk: false })];
+      b.phase({ sun, moon, handle: dial });
+      b.setStart(b.id(0, 0, 0));
+      b.setGoal(b.id(4, -1, 3));
+      b.gem(b.id(5, 0, 0));
+      b.gem(b.id(1, 5, 0));
+    },
+  },
+  // 36 — moon gates: step into one, out of its twin, but only while the screen shows both
+  {
+    name: { en: 'Moon Gates', tr: 'Ay Kapıları' }, chapter: 7, tip: 'tipGate',
+    par: 19, solution: 's8 s33 s29 s25 s29 s33 s8 s6 s2 s0 m0 s16 s14 s12 s10 s12 s14 s16 s18',
+    build(b) {
+      // the first isle: the hero, a gate facing north-west
+      for (const [x, y] of [[0, 0], [1, 0], [0, 1], [1, 1], [1, 2]]) { b.add(x, y, 0); b.add(x, y, -1, { walk: false }); }
+      // the far isle: its gate hides behind a tower the crank swings aside
+      for (const [x, y] of [[6, -2], [7, -2], [7, -1], [7, 0], [8, 0]]) { b.add(x, y, 0, { tile: b.pal.alt }); b.add(x, y, -1, { walk: false }); }
+      const crank = b.add(1, -1, 0);
+      b.add(1, -1, -1, { walk: false });
+      // the tower stands right in front of the far gate: tipped over, it lies towards the viewer
+      const tower = b.line(9, 2, 1, 0, 0, 1, 2, { tile: b.pal.moving });
+      b.add(9, 2, 0, { tile: b.pal.solid, walk: false });
+      b.rotor({ blocks: tower, axis: 'x', pivot: [9, 2, 0], dir: -1, handle: crank });
+      b.door(b.id(0, 0, 0), [0, -1], b.id(7, 0, 0), [1, 0]);
+      // a high ledge behind the far isle, a second pair of gates on it and on the first isle
+      for (const [x, y] of [[6, -4], [5, -4], [5, -5]]) { b.add(x, y, 2, { tile: b.pal.alt }); b.column(x, y, 1, -1); }
+      b.door(b.id(1, 2, 0), [0, 1], b.id(5, -5, 2), [0, -1]);
+      b.setStart(b.id(1, 1, 0));
+      b.setGoal(b.id(8, 0, 0));
+      b.gem(b.id(6, -2, 0));
+      b.gem(b.id(6, -4, 2));
+    },
+  },
+  // 37 — the island turns: a gate the tower hides in one view stands open in another
+  {
+    name: { en: 'Turning Gates', tr: 'Dönen Kapılar' }, chapter: 7, tip: 'tipGate2',
+    par: 13, solution: 'm0 s0 s2 s4 s10 s12 s23 s24 s25 m0 s26 s28 s30',
+    build(b) {
+      // the courtyard round the tower, the compass stone
+      for (const [x, y] of [[0, 0], [1, 0], [2, 0], [0, 1], [0, 2], [2, 1], [2, 2], [1, 2]]) { b.add(x, y, 0); b.add(x, y, -1, { walk: false }); }
+      const stone = b.add(-1, 0, 0);
+      b.add(-1, 0, -1, { walk: false });
+      b.column(1, 1, 3, -1, { tile: b.pal.solid });
+      // the tower top: a gate up there, its twin in the courtyard's corner
+      const crown = b.add(1, 1, 4, { tile: b.pal.alt });
+      b.door(b.id(2, 2, 0), [1, 0], crown, [0, -1]);
+      // a ledge off the tower top, and a far isle joined by a second pair of gates
+      for (const [x, y] of [[1, 0], [1, -1]]) b.add(x, y, 4, { tile: b.pal.alt });
+      for (const [x, y] of [[5, -3], [6, -3], [6, -2]]) { b.add(x, y, 0, { tile: b.pal.alt }); b.add(x, y, -1, { walk: false }); }
+      b.door(b.id(1, -1, 4), [-1, 0], b.id(5, -3, 0), [0, -1]);
+      // two spires that stand between the viewer and the far gate in the first two views
+      for (const [x, y] of [[7, -1], [7, -5]]) b.column(x, y, 2, -1, { tile: b.pal.solid });
+      b.worldTurn({ pivot: [1, 1, 0], handle: stone });
+      b.setStart(b.id(0, 1, 0));
+      b.setGoal(b.id(6, -2, 0));
+      b.gem(b.id(1, 0, 4));
+      b.gem(b.id(0, 0, 0));
+    },
+  },
+  // 38 — a gate on a moon stone: the totem holds the night for you; a dial on the far side gives the day back
+  {
+    name: { en: 'Night Gate', tr: 'Gece Kapısı' }, chapter: 7, tip: 'tipGate3',
+    par: 16, solution: 's41 s0 s2 s4 s38 s22 s28 s22 s24 s26 m1 s39 s40 s32 s34 s36',
+    build(b) {
+      // the home isle, the totem's lane behind it with the plate that holds the night
+      for (const [x, y] of [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [-1, 1]]) { b.add(x, y, 0); b.add(x, y, -1, { walk: false }); }
+      const lane = [[-1, -3], [0, -3], [1, -3], [2, -3]].map(([x, y]) => { const id = b.add(x, y, 0, { tile: b.pal.alt }); b.add(x, y, -1, { walk: false }); return id; });
+      b.totem({ floor: lane, start: lane[0] });
+      // the far isle with the dial, its gate, and the sun bridge to the goal isle
+      for (const [x, y] of [[8, -2], [9, -2], [9, -1], [8, -3]]) { b.add(x, y, 0, { tile: b.pal.alt }); b.add(x, y, -1, { walk: false }); }
+      const dial = b.add(9, -3, 0);
+      b.add(9, -3, -1, { walk: false });
+      for (const [x, y] of [[12, -1], [12, 0], [13, 0]]) { b.add(x, y, 0); b.add(x, y, -1, { walk: false }); }
+      const gateStone = b.add(2, 1, 0);
+      const sun = [b.add(10, -1, 0), b.add(11, -1, 0), b.add(-1, 0, 0)];
+      const moon = [gateStone];
+      for (const id of [...sun, ...moon]) b.add(b.blocks[id].pos[0], b.blocks[id].pos[1], -1, { walk: false });
+      const ph = b.phase({ sun, moon, handle: dial });
+      b.plate(lane[3], ph, 'hold', 0, 1);
+      b.door(gateStone, [0, 1], b.id(8, -2, 0), [-1, 0]);
+      b.setStart(b.id(-1, 1, 0));
+      b.setGoal(b.id(13, 0, 0));
+      b.gem(b.id(-1, 0, 0));
+      b.gem(b.id(8, -3, 0));
+    },
+  },
+  // 39 — a gate rides the raft: step in at home and out wherever the raft is
+  {
+    name: { en: 'Gate Ferry', tr: 'Kapı Salı' }, chapter: 7, tip: 'tipGate4',
+    par: 26, solution: 's2 s0 s12 m0 s13 s16 s19 s16 s13 s12 m0 m0 s35 s38 s41 s38 s35 s12 m0 m0 m0 s22 s31 s22 s25 s28',
+    build(b) {
+      // the home isle, its gate and the wheel
+      for (const [x, y] of [[0, 0], [1, 0], [0, 1], [1, 1], [0, 2]]) { b.add(x, y, 0); b.add(x, y, -1, { walk: false }); }
+      const wheel = b.add(1, 2, 0);
+      b.add(1, 2, -1, { walk: false });
+      // the raft circles the rock a level up, the twin gate on its deck
+      const raft = b.add(3, 0, 1, { tile: b.pal.moving });
+      b.track({ blocks: [raft], stops: [[0, 0, 0], [2, 0, 0], [2, -2, 0], [0, -2, 0]], loop: true, handle: wheel });
+      b.door(b.id(0, 0, 0), [0, -1], raft, [-1, 0]);
+      // the east isle with the key, the north walk with the lock and the goal
+      for (const [x, y] of [[6, 0], [6, 1], [7, 1]]) { b.add(x, y, 1, { tile: b.pal.alt }); b.column(x, y, 0, -1); }
+      b.key(b.id(7, 1, 1), 'blue');
+      for (const [x, y] of [[6, -2], [7, -2], [8, -2], [6, -3]]) { b.add(x, y, 1, { tile: b.pal.alt }); b.column(x, y, 0, -1); }
+      b.add(7, -2, 2, { lock: 'blue' });
+      // the west nook, only the raft's last stop reaches it
+      for (const [x, y] of [[2, -2], [1, -2], [1, -3]]) { b.add(x, y, 1); b.column(x, y, 0, -1); }
+      b.setStart(b.id(1, 1, 0));
+      b.setGoal(b.id(8, -2, 1));
+      b.gem(b.id(1, -3, 1));
+      b.gem(b.id(6, -3, 1));
+    },
+  },
+  // 40 — the grand finale: the night bridge, the totem that sends the raft, the ladder, the key, a gate a sun stone hides
+  {
+    name: { en: 'Starlight Crown', tr: 'Yıldız Tacı' }, chapter: 7, tip: 'tipFinal3',
+    par: 27, solution: 's0 s70 s0 s2 m2 s66 s67 s12 s32 s33 s34 s38 s42 m2 s50 s52 s54 s52 s50 s42 s38 s34 s46 m2 s56 s59 s62',
+    build(b) {
+      // the home isle and the dial
+      for (const [x, y] of [[0, 0], [1, 0], [0, 1], [1, 1], [0, 2]]) { b.add(x, y, 0); b.add(x, y, -1, { walk: false }); }
+      const dial = b.add(-1, 1, 0);
+      b.add(-1, 1, -1, { walk: false });
+      // the totem court, the totem's lane behind it, the plate that sends the raft up
+      for (const [x, y] of [[4, 0], [5, 0], [4, 1], [5, 1], [4, -1]]) { b.add(x, y, 0, { tile: b.pal.alt }); b.add(x, y, -1, { walk: false }); }
+      const lane = [[3, -3], [4, -3], [5, -3], [6, -3]].map(([x, y]) => { const id = b.add(x, y, 0, { tile: b.pal.alt }); b.add(x, y, -1, { walk: false }); return id; });
+      b.totem({ floor: lane, start: lane[0] });
+      // the two-stone raft docked south of the court: it sails while the totem holds the plate
+      const raft = [b.add(4, 2, 0, { tile: b.pal.moving }), b.add(5, 2, 0, { tile: b.pal.moving })];
+      const t = b.track({ blocks: raft, stops: [[0, 0, 0], [1, 0, 0], [2, 0, 0], [3, 0, 0], [3, 0, 1], [3, 0, 2]] });
+      b.plate(lane[3], t, 'hold', 0, 5);
+      // the high mesa, its ladder down to the key cove
+      for (const [x, y] of [[9, 2], [9, 3], [10, 3], [9, 1]]) { b.add(x, y, 2); b.column(x, y, 1, -1); }
+      b.ladder(b.id(10, 3, 2), 0, 1, 2);
+      for (const [x, y] of [[10, 4], [11, 4], [11, 5]]) { b.add(x, y, 0, { tile: b.pal.alt }); b.add(x, y, -1, { walk: false }); }
+      b.key(b.id(11, 4, 0), 'yellow');
+      // the crown ledge: its gate pairs with the mesa's, the lock before the goal
+      for (const [x, y] of [[12, -3], [13, -3], [14, -3]]) { b.add(x, y, 1, { tile: b.pal.alt }); b.column(x, y, 0, -1); }
+      b.add(13, -3, 2, { lock: 'yellow' });
+      b.door(b.id(9, 1, 2), [0, -1], b.id(12, -3, 1), [-1, 0]);
+      // by night: the bridge to the court, and a moon stone bars the ladder's foot; by day: a
+      // sun stone hides the crown's gate
+      const moon = [b.add(2, 0, 0), b.add(3, 0, 0), b.add(10, 4, 1, { walk: false })];
+      const sun = [b.add(13, -2, 2, { walk: false }), b.add(-1, 0, 0)];
+      b.add(-1, 0, -1, { walk: false });
+      for (const id of moon.slice(0, 2)) b.add(b.blocks[id].pos[0], b.blocks[id].pos[1], -1, { walk: false });
+      b.phase({ sun, moon, handle: dial });
+      b.setStart(b.id(0, 1, 0));
+      b.setGoal(b.id(14, -3, 1));
+      b.gem(b.id(11, 5, 0));
+      b.gem(b.id(-1, 0, 0));
     },
   },
 ];

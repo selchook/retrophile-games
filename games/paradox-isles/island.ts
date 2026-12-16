@@ -5,8 +5,8 @@
 import Phaser from 'phaser';
 import { CHARACTER_FRAME } from '@core';
 import {
-  DIRS, HH, HW, VH, cellOf, depthOf, ladderDir, ladderFace, layout, project, rotate, rotorAngle,
-  type Geometry, type LadderJoin, type Level, type RotorDef, type Vec,
+  DIRS, HH, HW, VH, blockPos, cellOf, depthOf, facing, ladderDir, ladderFace, layout, project, rotate, rotorAngle, screenDir,
+  type DoorJoin, type Geometry, type LadderJoin, type Level, type RotorDef, type TrackDef, type Vec,
 } from './model';
 import { ACCENTS } from './art';
 
@@ -15,10 +15,14 @@ const KNOB_PX = 92;
 export const LADDER_TOP = 10 / 106;
 /** Depth step per unit of x + y + z (room for the overlays between two depths). */
 const D = 10;
-export const GEM_TEX = ['pi-gem-green', 'pi-gem-yellow', 'pi-gem-blue', 'pi-gem-red', 'pi-gem-green'];
+export const GEM_TEX = ['pi-gem-green', 'pi-gem-yellow', 'pi-gem-blue', 'pi-gem-red', 'pi-gem-green', 'pi-gem-purple', 'pi-gem-rose', 'pi-gem-star'];
+/** Display scale of each gem texture (the 128 px platformer gems and the smaller puzzle and physics ones). */
+const GEM_SCALE: Record<string, number> = { 'pi-gem-purple': 0.66, 'pi-gem-rose': 0.66, 'pi-gem-star': 1 };
+/** How faint a sun or moon stone of the other layer is drawn. */
+const GHOST = 0.2;
 export const KEY_TEX: Record<string, string> = { yellow: 'pi-key-yellow', green: 'pi-key-green', blue: 'pi-key-blue', orange: 'pi-key-orange' };
 
-interface ItemView { obj: Phaser.GameObjects.Image; kind: 'gem' | 'key' | 'pad' | 'plate'; base: number }
+interface ItemView { obj: Phaser.GameObjects.Image; kind: 'gem' | 'key' | 'pad' | 'plate' | 'sail' | 'bell'; base: number }
 
 export interface Rect { x: number; y: number; w: number; h: number }
 
@@ -50,9 +54,14 @@ export class IslandView {
   private heroGhost?: Phaser.GameObjects.Image;
   private heroHidden = false;
   private shadow?: Phaser.GameObjects.Image;
-  private heroWalk: { from: number; to: number; t: number; visual: boolean; climb?: LadderJoin } | null = null;
+  private heroWalk: { from: number; to: number; t: number; visual: boolean; climb?: LadderJoin; door?: DoorJoin } | null = null;
   /** Ladder images per ladder (one per block of its length). */
   private ladderImgs: Phaser.GameObjects.Image[][] = [];
+  /** Rail beads per track mechanism. */
+  private rails = new Map<number, Phaser.GameObjects.Image[]>();
+  /** The arches of the moon gates (two per pair). */
+  private arches: { door: number; block: number; dir: Vec; arch: Phaser.GameObjects.Image; glow: Phaser.GameObjects.Image }[] = [];
+  private openDoors = new Set<number>();
   /** The totem's painted eyes (on its head) and where they look. */
   private eyes = new Map<number, Phaser.GameObjects.Image>();
   /** A totem's display offset while it walks (world units, from its new place back to the old). */
@@ -83,20 +92,23 @@ export class IslandView {
       if (!it) continue;
       if (it.kind === 'gem') {
         const gi = level.gems.indexOf(b.id);
-        this.addItem(b.id, scene.add.image(0, 0, GEM_TEX[level.chapter] ?? GEM_TEX[0]).setScale(0.46).setOrigin(0.5, 0.75), 'gem', gi);
+        const tex = GEM_TEX[level.chapter] ?? GEM_TEX[0];
+        this.addItem(b.id, scene.add.image(0, 0, tex).setScale(GEM_SCALE[tex] ?? 0.46).setOrigin(0.5, 0.75), 'gem', gi);
       } else if (it.kind === 'key') {
         this.addItem(b.id, scene.add.image(0, 0, KEY_TEX[it.color]).setScale(0.5).setOrigin(0.5, 0.8), 'key', 0);
       } else if (it.kind === 'goal') {
         const pad = scene.add.image(0, 0, 'pi-pad').setOrigin(0.5).setTint(ACCENTS[level.chapter]).setBlendMode(Phaser.BlendModes.ADD);
         this.addItem(b.id, pad, 'pad', 0);
       } else if (it.kind === 'plate') {
-        this.addItem(b.id, scene.add.image(0, 0, 'pi-plate').setOrigin(0.5), 'plate', it.plate);
+        const look = level.plates[it.plate].look ?? 'plate';
+        if (look === 'plate') this.addItem(b.id, scene.add.image(0, 0, 'pi-plate').setOrigin(0.5), 'plate', it.plate);
+        else this.addItem(b.id, scene.add.image(0, 0, look === 'sail' ? 'pi-sail' : 'pi-bell').setOrigin(0.5, 0.86), look, it.plate);
       }
     }
     if (o.knobs !== false) {
       level.mechs.forEach((m, i) => {
         if (m.handle === undefined) return;
-        const tex = m.kind === 'slider' ? 'pi-slide' : m.world ? 'pi-turn' : 'pi-crank';
+        const tex = m.kind === 'slider' ? 'pi-slide' : m.kind === 'track' ? 'pi-wheel' : m.kind === 'phase' ? 'pi-dial' : m.kind === 'rotor' && m.world ? 'pi-turn' : 'pi-crank';
         // a pillar knob sits on the pillar's narrow side: drawn a little smaller (its tap area stays)
         const px = m.kind === 'slider' ? 76 : KNOB_PX;
         const face = scene.add.image(0, 0, tex).setDisplaySize(px, px);
@@ -117,6 +129,33 @@ export class IslandView {
       for (let k = 0; k < l.len; k++) { const img = scene.add.image(0, 0, 'pi-ladder-r'); imgs.push(img); this.root.add(img); }
       this.ladderImgs.push(imgs);
     }
+    // rails: a string of beads along each raft's track
+    level.mechs.forEach((m, i) => {
+      if (m.kind !== 'track') return;
+      const beads: Phaser.GameObjects.Image[] = [];
+      const n = m.loop ? m.stops.length : m.stops.length - 1;
+      for (let k = 0; k < n; k++) {
+        const a = m.stops[k], b2 = m.stops[(k + 1) % m.stops.length];
+        const len = Math.abs(b2[0] - a[0]) + Math.abs(b2[1] - a[1]) + Math.abs(b2[2] - a[2]);
+        const per = Math.max(2, Math.round(len * 3));
+        for (let j = 0; j < per; j++) {
+          const img = scene.add.image(0, 0, 'pi-bead').setData('v', k + j / per);
+          beads.push(img);
+          this.root.add(img);
+        }
+      }
+      if (!m.loop) { const img = scene.add.image(0, 0, 'pi-bead').setData('v', n); beads.push(img); this.root.add(img); }
+      this.rails.set(i, beads);
+    });
+    // moon gates: an arch on each of a pair's two tops, glowing while the pair is open
+    level.doors.forEach((d, i) => {
+      for (const [block, dir] of [[d.a, d.dirA], [d.b, d.dirB]] as const) {
+        const arch = scene.add.image(0, 0, 'pi-arch-r').setOrigin(0.5, 120 / 136).setScale(1.2);
+        const glow = scene.add.image(0, 0, 'pi-arch-glow-r').setOrigin(0.5, 120 / 136).setScale(1.2).setBlendMode(Phaser.BlendModes.ADD).setTint(ACCENTS[level.chapter]);
+        this.root.add([glow, arch]);
+        this.arches.push({ door: i, block, dir, arch, glow });
+      }
+    });
     // a totem's head gets a calm painted face that blinks now and then
     level.mechs.forEach((m, i) => {
       if (m.kind !== 'totem') return;
@@ -199,6 +238,7 @@ export class IslandView {
       }
     }
     for (const s of this.seams) s.setAlpha(0.45 + Math.sin(this.clock * 3 + s.x * 0.01) * 0.35);
+    for (const a of this.arches) if (a.glow.visible) a.glow.setAlpha(this.openDoors.has(a.door) ? 0.7 + Math.sin(this.clock * 2.6 + a.door) * 0.25 : 0);
     // knobs keep their size on screen, and fade while the hero is behind one
     const hx = this.hero?.x ?? 1e9, hy = (this.hero?.y ?? 1e9) - 40;
     for (const k of this.knobs.values()) {
@@ -235,7 +275,15 @@ export class IslandView {
       }
     }
     for (const [id, img] of this.blockImg) {
-      const p = this.pos.get(id);
+      let p = this.pos.get(id);
+      // a sun or moon stone of the other layer: a faint ghost in its place (fading while the dial turns)
+      const b = this.level.blocks[id];
+      let ghost = 1;
+      if (b.phase !== undefined) {
+        const v = Phaser.Math.Clamp(this.mech[b.group!], 0, 1);
+        ghost = GHOST + (1 - GHOST) * (b.phase ? v : 1 - v);
+        if (!p) p = blockPos(this.level, id, this.mech);
+      }
       if (!p) { img.setVisible(false); continue; }
       const s = project(p);
       img.setPosition(s.x, s.y).setVisible(true);
@@ -243,8 +291,8 @@ export class IslandView {
       if (this.riseT < 1) {
         const k = Phaser.Math.Clamp((this.riseT - (this.riseOrder.get(id) ?? 0) * 0.62) / 0.38, 0, 1);
         img.y += (1 - Phaser.Math.Easing.Back.Out(k)) * 320;
-        img.setAlpha(Math.min(1, k * 2.5));
-      } else img.setAlpha(1);
+        img.setAlpha(Math.min(1, k * 2.5) * ghost);
+      } else img.setAlpha(ghost);
     }
     const late = this.riseT < 1 ? Phaser.Math.Clamp((this.riseT - 0.8) / 0.2, 0, 1) : 1;
     for (const [id, it] of this.items) {
@@ -253,6 +301,7 @@ export class IslandView {
       const s = project(p);
       it.obj.setVisible(true).setPosition(s.x, s.y).setAlpha(late);
       if (it.kind === 'pad' || it.kind === 'plate') it.obj.depth = depthOf(p) * D + 1;
+      else if (it.kind === 'sail' || it.kind === 'bell') it.obj.depth = (depthOf(p) + 1) * D + 2;
       else it.obj.depth = (depthOf(p) + 1) * D + 3;
       if (it.kind === 'plate') {
         const on = this.plateOn.has(it.base);
@@ -278,6 +327,8 @@ export class IslandView {
       k.setAlpha(late);
     });
     this.placeLadders(late);
+    this.placeRails(late);
+    this.placeArches(late, geo);
     for (const [i, img] of this.eyes) {
       const head = this.level.mechs[i].blocks[this.level.mechs[i].blocks.length - 1];
       const p = this.pos.get(head);
@@ -290,6 +341,41 @@ export class IslandView {
     if (geo) this.heroHidden = !geo.tiles.has(this.heroBlock);
     if (geo) this.setSeams(geo);
     this.root.sort('depth');
+  }
+
+  /** The beads of every raft's rail, where its raft's middle passes (they turn with the island). */
+  private placeRails(alpha: number): void {
+    for (const [i, beads] of this.rails) {
+      const m = this.level.mechs[i] as TrackDef;
+      const mech = this.mech.slice();
+      for (const img of beads) {
+        mech[i] = img.getData('v') as number;
+        let x = 0, y = 0, z = 0;
+        for (const b of m.blocks) { const p = blockPos(this.level, b, mech); x += p[0]; y += p[1]; z += p[2]; }
+        const c: Vec = [x / m.blocks.length, y / m.blocks.length, z / m.blocks.length - 0.5];
+        const s = project(c);
+        img.setPosition(s.x, s.y).setAlpha(alpha * 0.9);
+        img.depth = depthOf(c) * D + 1;
+      }
+    }
+  }
+
+  /** The arches of the moon gates on their tops, facing their way (after the island turn). */
+  private placeArches(alpha: number, geo?: Geometry): void {
+    if (geo) this.openDoors = new Set(geo.doors.map((d) => this.level.doors.findIndex((x) => (x.a === d.a && x.b === d.b))));
+    const settled = this.level.mechs.every((m, i) => m.kind !== 'rotor' || Math.abs(this.mech[i] - Math.round(this.mech[i])) < 1e-6);
+    for (const a of this.arches) {
+      const p = this.pos.get(a.block);
+      if (!p || !settled) { a.arch.setVisible(false); a.glow.setVisible(false); continue; }
+      const f = screenDir(facing(this.level, a.block, a.dir, this.mech.map(Math.round)));
+      // an arch facing ±x stands in the y-z plane (drawn like a right face), one facing ±y like a left face
+      const key = f === 1 || f === 3 ? 'r' : 'l';
+      const s = project(p);
+      a.arch.setTexture(`pi-arch-${key}`).setPosition(s.x, s.y).setVisible(true).setAlpha(alpha);
+      a.glow.setTexture(`pi-arch-glow-${key}`).setPosition(s.x, s.y).setVisible(true);
+      a.arch.depth = (depthOf(p) + 1) * D + 1;
+      a.glow.depth = a.arch.depth + 0.5;
+    }
   }
 
   /** Ladder segments down the face they hang on; hidden while their block moves or faces away. */
@@ -340,7 +426,24 @@ export class IslandView {
     if (this.heroFree) return;
     let x: number, y: number, depth: number;
     const pa = this.pos.get(this.heroBlock) ?? this.level.blocks[this.heroBlock].pos;
-    if (this.heroWalk?.climb) {
+    if (this.heroWalk?.door) {
+      // into one arch and out of its twin: a few steps in, a fade, a few steps out
+      const { from, to, t } = this.heroWalk;
+      const d = this.heroWalk.door;
+      const out = t >= 0.5;
+      const id = out ? to : from;
+      const face = (d.a === id ? d.faceA : d.faceB);
+      const [du, dv] = DIRS[face] ?? [0, 0];
+      const k = out ? 1 - (t - 0.5) * 2 : t * 2;
+      const p = this.pos.get(id) ?? this.level.blocks[id].pos;
+      const s = project(p);
+      x = s.x + (du - dv) * HW * 0.32 * k;
+      y = s.y + (du + dv) * HH * 0.32 * k;
+      depth = depthOf(p);
+      this.hero.setAlpha(1 - k * 0.95);
+      this.shadow.setPosition(x, y).setVisible(true).setAlpha(1 - k);
+      this.shadow.depth = depth * D + 2;
+    } else if (this.heroWalk?.climb) {
       const c = this.climbAt(this.heroWalk as { from: number; to: number; t: number; climb: LadderJoin });
       x = c.x; y = c.y; depth = c.depth;
       this.shadow.setVisible(c.phase !== 1).setPosition(x, y);
@@ -362,6 +465,7 @@ export class IslandView {
       this.shadow.setPosition(x, y).setVisible(true);
       this.shadow.depth = depth * D + 2;
     }
+    if (!this.heroWalk?.door) { this.hero.setAlpha(1); this.shadow.setAlpha(1); }
     this.hero.setPosition(x, y - this.heroLift);
     this.hero.depth = this.heroWalk?.climb ? depth : (depth + 1) * D + 5;
   }
@@ -376,17 +480,23 @@ export class IslandView {
   idle(dir = this.facing): void { this.setPose(FACING[dir].idle, dir); }
 
   /** Walks the hero one step (a real or a visual join, or a ladder climb) over `ms`. */
-  walk(from: number, to: number, dir: number, visual: boolean, ms: number, frame: number, climb?: LadderJoin): Promise<void> {
+  walk(from: number, to: number, dir: number, visual: boolean, ms: number, frame: number, climb?: LadderJoin, door?: DoorJoin): Promise<void> {
     const f = FACING[dir];
     this.setPose(f.walk[frame % 2], dir);
-    this.heroWalk = { from, to, t: 0, visual, climb };
+    this.heroWalk = { from, to, t: 0, visual, climb, door };
     return new Promise((done) => {
       this.scene.tweens.addCounter({
         from: 0, to: 1, duration: ms, ease: 'Linear',
         onUpdate: (tw) => {
           if (!this.heroWalk) return;
           this.heroWalk.t = tw.getValue() ?? 0;
-          if (climb) {
+          if (door) {
+            // out of the twin gate the hero walks back the way it faces
+            const out = (door.a === to ? door.faceA : door.faceB);
+            const want = this.heroWalk.t < 0.5 ? dir : (out + 2) % 4;
+            const pose = FACING[want].walk[Math.floor(this.heroWalk.t * 8) % 2];
+            if (pose !== this.heroPose || want !== this.facing) this.setPose(pose, want);
+          } else if (climb) {
             // on the rungs the hero climbs with his back to us, hand over hand
             const c = this.climbAt(this.heroWalk as { from: number; to: number; t: number; climb: LadderJoin });
             const pose = c.phase === 1 ? (Math.floor(this.heroWalk.t * climb.len * 4) % 2 ? 'climb2' : 'climb1') : f.walk[Math.floor(this.heroWalk.t * 6) % 2];
@@ -411,6 +521,7 @@ export class IslandView {
     const target = to.map((v, i) => {
       const m = this.level.mechs[i];
       if (m.kind === 'rotor' && m.steps === 4 && v < from[i]) return v + 4;
+      if (m.kind === 'track' && m.loop && v < from[i]) return v + m.stops.length;
       return v;
     });
     if (target.every((v, i) => v === from[i])) { this.mech = to.slice(); this.dirty = true; return Promise.resolve(); }
@@ -475,6 +586,14 @@ export class IslandView {
 
   setPlate(plate: number, on: boolean): void {
     if (on) this.plateOn.add(plate); else this.plateOn.delete(plate);
+    const look = this.level.plates[plate].look;
+    if (look === 'sail' || look === 'bell') {
+      // a sail fills, a bell swings
+      const obj = this.items.get(this.level.plates[plate].block)?.obj;
+      if (obj) this.scene.tweens.add(look === 'bell'
+        ? { targets: obj, angle: { from: -22, to: 22 }, duration: 120, yoyo: true, repeat: 2, ease: 'Sine.easeInOut', onComplete: () => obj.setAngle(0) }
+        : { targets: obj, scaleX: { from: 1.25, to: 1 }, duration: 380, ease: 'Back.easeOut' });
+    }
     this.dirty = true;
   }
 

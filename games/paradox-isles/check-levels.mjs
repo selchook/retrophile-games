@@ -5,8 +5,9 @@
 // Run: npx tsx games/paradox-isles/check-levels.mjs [--write] [--map] [level numbers]
 //   --write  writes the found par and solution back into levels.ts
 //   --map    prints each level's screen cells (rows v, columns u): the height of every standable
-//            top, S start, G goal, * gem, K key, o plate, T a totem's head, H a ladder's top, and
-//            the visual joins and ladders
+//            top, S start, G goal, * gem, K key, o plate, T a totem's head, H a ladder's top,
+//            R a raft, D a moon gate, s / m a sun / moon stone, and the visual joins, ladders and
+//            open gates
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -18,6 +19,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
 const write = args.includes('--write');
 const showMap = args.includes('--map');
+const showIds = args.includes('--ids');
 const only = args.filter((a) => /^\d+$/.test(a)).map(Number);
 let failed = 0;
 let src = readFileSync(join(here, 'levels.ts'), 'utf8');
@@ -36,7 +38,10 @@ function map(level, s) {
     else if (b.item?.kind === 'plate') c = 'o';
     else if (level.mechs.some((m) => m.kind === 'totem' && m.blocks.includes(t.id))) c = 'T';
     else if (level.ladders.some((l) => l.block === t.id)) c = 'H';
-    cells.set(`${t.cell[0]},${t.cell[1]}`, c + (t.shows[0] && t.shows[1] ? ' ' : t.shows[0] ? '<' : '>'));
+    else if (level.doors.some((d) => d.a === t.id || d.b === t.id)) c = 'D';
+    else if (b.group !== undefined && level.mechs[b.group].kind === 'track') c = 'R';
+    else if (b.phase !== undefined) c = b.phase ? 'm' : 's';
+    cells.set(`${t.cell[0]},${t.cell[1]}`, showIds ? String(t.id).padStart(2) : c + (t.shows[0] && t.shows[1] ? ' ' : t.shows[0] ? '<' : '>'));
     u0 = Math.min(u0, t.cell[0]); u1 = Math.max(u1, t.cell[0]); v0 = Math.min(v0, t.cell[1]); v1 = Math.max(v1, t.cell[1]);
   }
   const lines = [];
@@ -49,6 +54,7 @@ function map(level, s) {
   const vis = g.joins.filter((j) => j.visual).map((j) => `${j.a}~${j.b}`);
   lines.push(`      visual joins: ${vis.join(' ') || 'none'}`);
   if (level.ladders.length) lines.push(`      ladders: ${g.ladders.map((l) => `${l.a}${l.visual ? '~' : '-'}${l.b}`).join(' ') || 'none'}`);
+  if (level.doors.length) lines.push(`      gates: ${g.doors.map((d) => `${d.a}=${d.b}`).join(' ') || 'none'}`);
   return lines.join('\n');
 }
 

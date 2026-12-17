@@ -1,7 +1,6 @@
 // Crater Colony: a run is the sector map plus any number of sectors. It ends when a sector's
-// supplies run out below its target or nothing in the hand can be built anywhere (losses), with
-// END RUN on the map (the run's score banked, not a win) or by going on (FINISH) from sector 8's
-// sector-secured card (a win only when sectors 1-7 were secured in the same run, otherwise banked)
+// supplies run out below its target or nothing in the hand can be built anywhere (losses), or by
+// going on (FINISH) from sector 8's sector-secured card (a win only when sectors 1-7 were secured in the same run, otherwise banked)
 // (games/crater-colony/GDD.md).
 
 /** Starts sector n through the game's own loader and waits for play. */
@@ -95,22 +94,6 @@ export default {
     timeout: 30000,
     run: async (t) => {
       await lastSector(t, 0);
-    },
-  }, {
-    id: 'endrun',
-    expect: 'banked',
-    note: 'RUN OVER: the player presses END RUN on the sector map after securing some sectors.',
-    run: async (t) => {
-      await t.until((p) => p.phase === 'map' && p.panel, null, 30000);
-      await t.play((p) => { p.meta.unlocked = Math.max(p.meta.unlocked, 5); p.setScore(3120); p.levelN = 5; p.openMap(); });
-      await t.wait(1500);
-      // tap END RUN: the map's lowest, right-most button
-      const at = await t.play((p) => {
-        const f = p.panel.focus.map((x) => x.btn.getBounds());
-        const b = f.sort((a, b) => b.centerY - a.centerY || b.centerX - a.centerX)[0];
-        return [b.centerX, b.centerY];
-      });
-      await t.tap(at[0], at[1]);
     },
   }],
 };

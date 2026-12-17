@@ -2,7 +2,7 @@
 // brushed hull buttons, pale steel cards.
 //   - The sector map (after PLAY): the eight sectors as pins along the route over the three crater
 //     regions, with the stars won; the chosen sector's name, region, target, supplies, floor, the
-//     module it introduces and its meteor showers, its best; GUIDE, BUILD and END RUN. The chosen
+//     module it introduces and its meteor showers, its best; GUIDE and BUILD. The chosen
 //     sector turns live beside the board (landscape: the board on the left, the crater on the
 //     right) or above it (portrait).
 //   - The module guide: every module and the rover with its rule, locked ones with the sector that
@@ -21,7 +21,7 @@ import {
 import { SECTORS, SECTOR_COUNT, REGIONS, CARD_IDS, deckSize, firstSectorOf, targetOf, type CardId, type Tune } from './defs';
 import { totalStars, type Meta } from './meta';
 import { iconKey, makeArt } from './art';
-import { INK, ORANGE, TEAL, GREY, GREEN } from './paint';
+import { INK, ORANGE, TEAL, GREEN } from './paint';
 
 export const OVERLAY_DEPTH = 9400;
 
@@ -72,7 +72,7 @@ const S_CAP: LabelStyle = { size: 15, color: '#23405a', stroke: null, shadow: fa
 const S_CNAME: LabelStyle = { size: 24, color: '#0d4f6e', stroke: null, shadow: false };
 const S_CINK: LabelStyle = { size: 19, color: '#14202f', stroke: null, shadow: false, body: true };
 const GLYPHS = '0123456789:/.,+-−×★ ';
-const BTN_SIZES: [number, number, number][] = [[200, 66, ORANGE], [160, 56, TEAL], [160, 56, GREY], [220, 62, ORANGE], [200, 60, TEAL], [170, 56, TEAL]];
+const BTN_SIZES: [number, number, number][] = [[200, 66, ORANGE], [160, 56, TEAL], [220, 62, ORANGE], [200, 60, TEAL], [170, 56, TEAL]];
 
 export const sectorLabel = (n: number): string => t('sectorN', { n });
 const regionName = (n: number): string => t('g_' + REGIONS[SECTORS[n - 1].region]);
@@ -87,7 +87,7 @@ export function prebakeScreens(scene: Phaser.Scene): void {
   for (const [w, h, c] of BTN_SIZES) bakeButton(scene, 'button', w, h, c, true, true);
   bakeButton(scene, 'round', 76, 76, TEAL, true, true);
   bakeButton(scene, 'round', 76, 76, ORANGE, true, true);
-  for (const k of ['build', 'guide', 'endRun', 'back', 'replay', 'cont', 'finish']) { labelTexture(scene, t(k), S_BTN); labelTexture(scene, t(k), S_BTN_S); }
+  for (const k of ['build', 'guide', 'back', 'replay', 'cont', 'finish']) { labelTexture(scene, t(k), S_BTN); labelTexture(scene, t(k), S_BTN_S); }
   labelTexture(scene, t('locked'), S_TOAST);
   for (const r of REGIONS) labelTexture(scene, t('g_' + r), S_REGION);
   for (let n = 1; n <= SECTOR_COUNT; n++) { labelTexture(scene, t('s' + n), S_NAME); labelTexture(scene, sectorLabel(n), S_REGION); labelTexture(scene, String(n), S_PIN); labelTexture(scene, t('s' + n), S_CNAME); labelTexture(scene, sectorLabel(n) + '  ·  ' + regionName(n), S_REGION); }
@@ -282,7 +282,6 @@ export interface MapActions {
   select(n: number): void;
   play(n: number): void;
   guide(): void;
-  endRun(): void;
 }
 
 export class MapScreen extends Panel {
@@ -327,9 +326,8 @@ export class MapScreen extends Panel {
     this.info = s.add.container(0, 0);
     this.content.add(this.info);
     const by = MAP_Y + MAP_H / 2 - 64;
-    this.button(MAP_X - 206, by, 160, 56, TEAL, t('guide'), () => this.act.guide(), { size: 'S' });
-    this.playBtn = this.button(MAP_X, by - 4, 200, 66, ORANGE, t('build'), () => this.act.play(this.sel), { sfx: 'start' });
-    this.button(MAP_X + 206, by, 160, 56, GREY, t('endRun'), () => this.act.endRun(), { size: 'S' });
+    this.button(MAP_X - 115, by, 160, 56, TEAL, t('guide'), () => this.act.guide(), { size: 'S' });
+    this.playBtn = this.button(MAP_X + 95, by - 4, 200, 66, ORANGE, t('build'), () => this.act.play(this.sel), { sfx: 'start' });
     this.fi = 1;
     this.showFocus();
     this.pick(sel, true);

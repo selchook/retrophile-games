@@ -1,8 +1,8 @@
 // Crater Colony: the play scene. A run starts on the sector map; each sector built adds its score to
 // the run (once, at its best: a replay adds only the improvement), and the map opens again with the
 // next sector. The run ends when a sector is lost (the supplies run out below the target, or no card
-// in the hand can be built anywhere), with END RUN on the map (banked), or after the last sector
-// (a win when all eight were built in this run).
+// in the hand can be built anywhere) or after the last sector (a win when all eight were built in
+// this run). There is no button that ends a run on purpose (owner rule: no END RUN in any game).
 //   map → (BUILD) the sector's name and target → play → target reached → clear card → map
 // The rules are rules.ts; the 3D view view.ts; the HUD, the hand and the touch buttons hud.ts; the
 // inner screens screens.ts.
@@ -140,7 +140,6 @@ export class PlayScene extends ArcadeScene {
       select: (n) => { if (n !== this.levelN || !this.colony) this.preview(n); this.levelN = n; this.meta.last = n; saveMeta(this.meta); },
       play: (n) => this.startSector(n),
       guide: () => this.openGuide(),
-      endRun: () => this.endRun(),
     });
   }
 
@@ -161,12 +160,6 @@ export class PlayScene extends ArcadeScene {
   private closePanel(): void { this.panel?.close(); this.panel = null; this.codex?.close(); this.codex = null; }
 
   private closeKeyHint(): void { this.keyHint?.close(); this.keyHint = null; }
-
-  private endRun(): void {
-    this.closePanel();
-    this.phase = 'end';
-    this.endGame({ banked: true, title: t('runDone'), delay: 150 });
-  }
 
   // ---------------------------------------------------------------- a sector
 

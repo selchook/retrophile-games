@@ -5,8 +5,8 @@ engine: phaser-3d
 orientation: adaptive
 structure: campaign
 modes: [solo]
-win: Secure all 8 sectors in one run, the last being sector 8 (Polar Summit). Securing sector 8 without the rest of the campaign in that run, or END RUN on the sector map, banks the run's score with win = false.
-ends_when: A sector's supplies run out below its target or no card in hand can be built anywhere (loss), the player presses END RUN on the sector map (banked) or sector 8 is secured and FINISH pressed (a win after all 8 sectors in that run, otherwise banked).
+win: Secure all 8 sectors in one run, the last being sector 8 (Polar Summit). Securing sector 8 without the rest of the campaign in that run banks the run's score with win = false.
+ends_when: A sector's supplies run out below its target or no card in hand can be built anywhere (loss), or sector 8 is secured and FINISH pressed (a win after all 8 sectors in that run, otherwise banked).
 won_flag: sometimes
 levels: 8 hand-drawn crater sectors in 3 regions (7×7 to 9×9)
 session: 1–3 min per sector (12–25 cards, one build every few seconds); 15–25 min for all 8
@@ -45,12 +45,12 @@ three stars and raise the best run.
 - **Touch:** tap a card, tap a glowing cell (preview), tap the same cell again to build. Round
   buttons: two turn arrows (house LEFT / RIGHT icons) and the module guide (house TASKS icon)
   (`PlayScene.ts:104-106`). The cards are the game's own baked faces.
-- **Mouse:** click a card; hovering the crater moves the preview (`PlayScene.ts:255`), a click on a
-  legal cell builds at once (`PlayScene.ts:261`).
-- **Keyboard** (`PlayScene.ts:277-297`): 1 / 2 / 3 pick a card, Tab or J cycles; arrows or W A S D
+- **Mouse:** click a card; hovering the crater moves the preview (`PlayScene.ts:248`), a click on a
+  legal cell builds at once (`PlayScene.ts:254`).
+- **Keyboard** (`PlayScene.ts:270-290`): 1 / 2 / 3 pick a card, Tab or J cycles; arrows or W A S D
   move the cursor (screen-relative after a view turn); Space or Enter builds (and skips the intro);
   Q / E turn the view a quarter turn; C or K opens the module guide; Esc pauses. Listed in
-  `keyHelp` (`main.ts:20`) and shown on first play (`showKeyHelp`, `PlayScene.ts:205`).
+  `keyHelp` (`main.ts:20`) and shown on first play (`showKeyHelp`, `PlayScene.ts:198`).
 - **Gamepad** (house mapping, listed in `game.json`, `npm run test:gamepad` passes): D-pad / stick
   move the cursor, A builds, X (J) cycles the cards, Y (K) opens the module guide, LB / RB (Q / E)
   turn the view, Start pauses.
@@ -85,17 +85,16 @@ three stars and raise the best run.
 
 - **Loss, out of supplies:** after a build, the hand is empty below the target
   (`rules.ts:277`). The scene shows OUT OF SUPPLIES and calls `endGame({ title: loseDeck })`
-  (`PlayScene.ts:455-465`), win = false, the run's banked score.
+  (`PlayScene.ts:448-458`), win = false, the run's banked score.
 - **Loss, no room:** after a build, no card in the hand has a legal cell (`rules.ts:278`,
-  `canPlay` `rules.ts:177`). NO ROOM TO BUILD, same `endGame` (`PlayScene.ts:465`).
-- **Banked, END RUN:** the sector map's END RUN button (`PlayScene.ts:165-168`,
-  `endGame({ banked: true, title: runDone })`).
+  `canPlay` `rules.ts:177`). NO ROOM TO BUILD, same `endGame` (`PlayScene.ts:458`).
 - **Win:** sector 8 secured and FINISH pressed when every sector 1–8 was secured in this run
-  (`runScore.clearedAll`, `PlayScene.ts:488`, `PlayScene.ts:496`): THE MOON IS HOME!,
+  (`runScore.clearedAll`, `PlayScene.ts:481`, `PlayScene.ts:489`): THE MOON IS HOME!,
   `endGame({ win: true })`.
 - **Banked, final sector alone:** sector 8 secured and FINISH pressed without the full campaign in
-  this run (`PlayScene.ts:496`): FINAL SECTOR BUILT!, `endGame({ banked: true })`.
-- Quitting from the pause menu is the core's. No continue (no rewarded ads).
+  this run (`PlayScene.ts:489`): FINAL SECTOR BUILT!, `endGame({ banked: true })`.
+- There is no button that ends a run on purpose (no END RUN: owner rule, 1.0.1 removed it from the
+  sector map). Quitting from the pause menu is the core's. No continue (no rewarded ads).
 
 ## Progression and difficulty
 
@@ -117,7 +116,7 @@ three stars and raise the best run.
 ## Scoring and records
 
 Per secured sector: rating × 10 + 25 per card left + 50 per star (`SCORE`, `defs.ts:219`;
-`PlayScene.ts:477`). The run total is the leaderboard score; higher is better. `RunScore`
+`PlayScene.ts:470`). The run total is the leaderboard score; higher is better. `RunScore`
 (`runscore.ts`) counts each sector once per run at its best: a REPLAY adds only what beats the
 sector's earlier result in the run (the card says "Already counted this run: +n").
 

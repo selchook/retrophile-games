@@ -10,6 +10,7 @@
 // sector map (one place per choice).
 import { shadeColor, type MenuTheme, type SkinPainter, type BorderStyle, type HudSkin } from '@core';
 import { AUDIOWIDE } from '@core/fonts/audiowide';
+import '@core/fonts/audiowide-plain-zero';
 import { prebakeScreens, screenCards } from './screens';
 import { prebakePlay } from './hud';
 import { INK, HULL, HULL_DARK, NAVY, CYAN, ORANGE, TEAL, GREEN, css, brushed, rivet, lightStrip, seams, colonyEmblem } from './paint';

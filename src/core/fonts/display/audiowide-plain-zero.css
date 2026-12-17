@@ -1,0 +1,13 @@
+/* Audiowide's zero without its slash ("Ayvago Plain Zero", tools/build-audiowide-zero-font.py,
+   SIL OFL 1.1, OFL-ayvago-plain-zero.txt): Audiowide draws 0 slashed, which reads as "Ø" in a
+   score of 0. An extra face of the "Audiowide" family limited to U+0030; declared after
+   audiowide.css, so it is checked first for the zero and every other character still comes
+   from @fontsource/audiowide. Imported by src/core/fonts/audiowide-plain-zero.ts. */
+@font-face {
+  font-family: 'Audiowide';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url(./ayvago-plain-zero.woff2) format('woff2');
+  unicode-range: U+0030;
+}

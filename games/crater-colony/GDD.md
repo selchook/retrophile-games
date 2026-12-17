@@ -11,7 +11,7 @@ won_flag: sometimes
 levels: 8 hand-drawn crater sectors in 3 regions (7×7 to 9×9)
 session: 1–3 min per sector (12–25 cards, one build every few seconds); 15–25 min for all 8
 score: Per secured sector, rating × 10 + 25 per card left + 50 per star; each sector counts once per run, at its best (a replay adds only what beats that best).
-issues: 1
+issues: 0
 ---
 
 # Crater Colony — game design document
@@ -142,11 +142,12 @@ dishes, rockets, monorail, rover, astronauts) merged into vertex-coloured geomet
 starfield and two planet sprites from the Kenney planets pack. Crew members bob along the
 corridors as whole static models, the rover patrols, rockets land and lift off at pads, trains
 shuttle on linked monorails and dishes turn. Modern style with its own menu theme
-(Audiowide display face, hull skin, rail frame, painted colony emblem), themed sector map, module
+(Audiowide display face with a plain zero, hull skin, rail frame, painted colony emblem), themed sector map, module
 guide and sector-secured card prebaked under the intro. Sounds from the Kenney casino, foley, impact and sci-fi packs
 and oga/junkala-sfx. No platform character (the crew are Space Kit astronauts).
 
 ## Open questions and issues
 
-- The display face (Audiowide) draws zero with a slash, so the score chip reads "Ø" at the start
-  of a run (`menu.ts`, `COLONY_THEME.font`); a look choice, not a rule issue.
+- None open. (1.0.1: Audiowide's slashed zero read as "Ø" in a score of 0; the game now draws the
+  font's own zero without the slash through `@core/fonts/audiowide-plain-zero`, imported in
+  `menu.ts`.)

@@ -12,7 +12,7 @@
   "genres": ["puzzle", "strategy", "casual"],
   "orientation": "adaptive",
   "controls": ["touch", "keyboard", "mouse", "gamepad"],
-  "version": "1.0.0",
+  "version": "1.0.1",
   "credits": [
     "3D models: Kenney Space Kit (CC0) — kenney.nl",
     "Planets: Kenney Planets (CC0) — kenney.nl",

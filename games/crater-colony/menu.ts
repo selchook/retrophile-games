@@ -10,6 +10,7 @@
 // sector map (one place per choice).
 import { shadeColor, type MenuTheme, type SkinPainter, type BorderStyle, type HudSkin } from '@core';
 import { AUDIOWIDE } from '@core/fonts/audiowide';
+import '@core/fonts/audiowide-plain-zero';
 import { prebakeScreens, screenCards } from './screens';
 import { prebakePlay } from './hud';
 import { INK, HULL, HULL_DARK, NAVY, CYAN, ORANGE, TEAL, GREEN, css, brushed, rivet, lightStrip, seams, colonyEmblem } from './paint';
@@ -170,7 +171,7 @@ export const COLONY_THEME: MenuTheme = {
   },
   skin: hullPainter,
   frame: { border: HULL_BORDER, notes: paintCard, vignette: 0.55, dim: 0.18 },
-  overlays: { lose: '#c8402e', win: '#1a7aa0', adColor: GREEN, titles: ['loseDeck', 'loseRoom', 'winAll', 'runDone', 'finalDone'] },
+  overlays: { lose: '#c8402e', win: '#1a7aa0', adColor: GREEN, titles: ['loseDeck', 'loseRoom', 'winAll', 'finalDone'] },
   hud: HUD_SKIN,
   // the sector-clear card in the orientation this run was given (read by the core at boot)
   get cards() { return screenCards(); },

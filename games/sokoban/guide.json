@@ -17,18 +17,18 @@
       "tr": "HAMLE ve İDEAL göstergesini takip et; İDEAL'i geçince sayı turuncuya döner."
     },
     {
-      "en": "When the last crate is in place you get one to three stars and the next level starts. Clear all 20 to win. Once you have cleared a level, END RUN (pressed twice) ends the game and keeps your points.",
-      "tr": "Son sandık yerine oturunca bir ile üç arası yıldız alırsın ve sıradaki bölüm başlar. 20 bölümü de bitirirsen kazanırsın. Bir bölümü bitirdikten sonra OYUNU BİTİR düğmesine iki kez basarsan oyun biter ve puanların korunur."
+      "en": "When the last crate is in place you get one to three stars and the next level starts. Clear all 20 to win; your points are posted when the last level is done.",
+      "tr": "Son sandık yerine oturunca bir ile üç arası yıldız alırsın ve sıradaki bölüm başlar. 20 bölümü de bitirirsen kazanırsın; puanın son bölüm bitince kaydedilir."
     }
   ],
   "controls": {
     "keyboard": {
-      "en": "Arrow keys or WASD walk and push. Z, U or Backspace undoes a step, R restarts the level. E, Enter or Space pressed twice ends the run and keeps the points. Esc or P pauses.",
-      "tr": "Ok tuşları ya da WASD ile yürü ve it. Z, U ya da Backspace bir adımı geri alır, R bölümü baştan başlatır. E, Enter ya da Boşluk'a iki kez basmak oyunu bitirir ve puanları korur. Esc ya da P duraklatır."
+      "en": "Arrow keys or WASD walk and push. Z, U or Backspace undoes a step, R restarts the level. Esc or P pauses.",
+      "tr": "Ok tuşları ya da WASD ile yürü ve it. Z, U ya da Backspace bir adımı geri alır, R bölümü baştan başlatır. Esc ya da P duraklatır."
     },
     "touch": {
-      "en": "Touch anywhere and drag to bring up a stick: a push takes one step, and holding it keeps you walking. The two round buttons are undo (a curved arrow) and restart (an arrow going round); END RUN ends the game and keeps your points.",
-      "tr": "Ekranda herhangi bir yere bas ve sürükle, bir kumanda kolu çıkar: itince bir adım atarsın, basılı tutarsan yürümeye devam edersin. İki yuvarlak düğme geri alma (kıvrık ok) ve yeniden başlatmadır (dönen ok); OYUNU BİTİR oyunu bitirir ve puanlarını korur."
+      "en": "Touch anywhere and drag to bring up a stick: a push takes one step, and holding it keeps you walking. The two round buttons are undo (a curved arrow) and restart (an arrow going round).",
+      "tr": "Ekranda herhangi bir yere bas ve sürükle, bir kumanda kolu çıkar: itince bir adım atarsın, basılı tutarsan yürümeye devam edersin. İki yuvarlak düğme geri alma (kıvrık ok) ve yeniden başlatmadır (dönen ok)."
     }
   },
   "tips": [
@@ -94,8 +94,8 @@
         "tr": "Bölüm seçebilir miyim?"
       },
       "a": {
-        "en": "No. Every game starts at level 1 and plays the 20 levels in order. If you need to stop, END RUN keeps the points of the levels you cleared.",
-        "tr": "Hayır. Her oyun 1. bölümden başlar ve 20 bölümü sırayla oynatır. Bırakman gerekirse OYUNU BİTİR, bitirdiğin bölümlerin puanlarını korur."
+        "en": "No. A run plays the 20 levels in order from level 1, and the score is posted when you clear level 20. The run is saved after every level: the next time you press PLAY you can continue from the level you reached with its points, or start a new run.",
+        "tr": "Hayır. Bir sefer 20 bölümü 1. bölümden başlayarak sırayla oynatır ve puanın 20. bölümü bitirince kaydedilir. Sefer her bölümden sonra saklanır: bir dahaki OYNA'da ulaştığın bölümden puanınla devam edebilir ya da yeni bir sefere başlayabilirsin."
       }
     }
   ]

@@ -88,7 +88,6 @@ launch({
   menuTheme: SLIDE_THEME,
   keyHelp: [
     { keys: ['Up Down Left Right', 'W A S D'], label: 'kh_slide' },
-    { keys: ['E', 'Enter'], label: 'kh_end' },
     { keys: ['Esc'], label: 'kh_pause' },
   ],
   scenes: [PlayScene],
@@ -97,15 +96,13 @@ launch({
       chooseSize: 'BOYUT SEÇ', bestMoves: 'En az hamle', bestTime: 'En iyi süre', none: '—', solved: 'ÇÖZÜLDÜ!',
       nextSize: 'Sıradaki: {n}', allSolved: 'HEPSİ ÇÖZÜLDÜ!', record: 'YENİ REKOR!', keysHint: '1-2-3 ya da oklar + Boşluk',
       runInfo: 'Seçtiğin boyuttan başla, 5×5 ile bitir', puzzle: 'BULMACA', goal: 'HEDEF', tiles: 'karo',
-      kh_slide: 'Karoyu boşluğa it', kh_end: 'Oyunu bitir (iki kez)',
-      endRun: 'OYUNU BİTİR', endConfirm: 'ONAY İÇİN TEKRAR', runEnded: 'PUANLAR KAYDEDİLDİ',
+      kh_slide: 'Karoyu boşluğa it',
     },
     en: {
       chooseSize: 'CHOOSE SIZE', bestMoves: 'Fewest moves', bestTime: 'Best time', none: '—', solved: 'SOLVED!',
       nextSize: 'Next: {n}', allSolved: 'ALL SOLVED!', record: 'NEW RECORD!', keysHint: '1-2-3 or arrows + Space',
       runInfo: 'Start at any size, finish with 5×5', puzzle: 'PUZZLE', goal: 'GOAL', tiles: 'tiles',
-      kh_slide: 'Push a tile into the gap', kh_end: 'End run (twice)',
-      endRun: 'END RUN', endConfirm: 'AGAIN TO CONFIRM', runEnded: 'RUN BANKED',
+      kh_slide: 'Push a tile into the gap',
     },
   },
 });

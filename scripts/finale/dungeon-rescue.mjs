@@ -1,7 +1,6 @@
 // Dungeon Rescue: a run is the map plus any number of levels. It ends when the hearts run out in a
-// level (loss), when level 20 is cleared (a win only when levels 1-19 were cleared in the same run,
-// otherwise the run is banked) or when the player presses END RUN on the map (the run's score
-// banked, not a win) (games/dungeon-rescue/GDD.md).
+// level (loss) or when level 20 is cleared (a win only when levels 1-19 were cleared in the same run,
+// otherwise the run is banked) (games/dungeon-rescue/GDD.md).
 
 /** Starts level n from the map through the game's own loader and waits for the play phase. */
 async function enter(t, n, score) {
@@ -72,21 +71,6 @@ export default {
     timeout: 30000,
     run: async (t) => {
       await clearLast(t, 0);
-    },
-  }, {
-    id: 'endrun',
-    expect: 'banked',
-    note: 'Run over: the player presses END RUN on the dungeon map after clearing some levels.',
-    run: async (t) => {
-      await t.play((p) => { p.meta.unlocked = Math.max(p.meta.unlocked, 9); p.setScore(31760); p.openMap(); });
-      await t.wait(1500);
-      // tap END RUN on the map
-      const at = await t.play((p) => {
-        const f = p.panel.focus.map((x) => x.btn.getBounds());
-        const b = f.sort((a, b) => b.centerY - a.centerY || b.centerX - a.centerX)[0];
-        return [b.centerX, b.centerY];
-      });
-      await t.tap(at[0], at[1]);
     },
   }],
 };

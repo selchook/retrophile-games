@@ -179,7 +179,6 @@ export class PlayScene extends ArcadeScene {
       select: (n) => { if (n !== this.levelN || !this.sim) this.preview(n); this.levelN = n; this.meta.last = n; saveMeta(this.meta); },
       play: (n) => this.startLevel(n),
       shop: () => this.openShop(() => this.openMap()),
-      endRun: () => this.endRun(),
     });
   }
 
@@ -202,12 +201,6 @@ export class PlayScene extends ArcadeScene {
   }
 
   private closePanel(): void { this.panel?.close(); this.panel = null; }
-
-  private endRun(): void {
-    this.closePanel();
-    this.phase = 'end';
-    this.endGame({ banked: true, title: t('runDone'), delay: 150 });
-  }
 
   // ---------------------------------------------------------------- a mission
 

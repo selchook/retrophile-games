@@ -3,7 +3,7 @@
 //   - The dungeon map (after PLAY): the four wings as tabs, the five levels of the chosen wing as pins
 //     on a dotted path with the stars earned (the fifth, the Jailer Chief's, marked with his helmet),
 //     the chosen level's name, stars, best time and par, its prisoners and whether its hidden chest was
-//     found; PLAY, HIDEOUT and END RUN. The chosen level turns live in the top half (portrait) or
+//     found; HIDEOUT and PLAY. The chosen level turns live in the top half (portrait) or
 //     right of the board (landscape: the board on the left, clear of the pause button).
 //   - The level-clear card: the three stars popping in (all rescued, never spotted, under par), the
 //     rescued, coins, time, the bonuses and the score; in landscape a wide card, the stars and the
@@ -75,7 +75,7 @@ const S_TILE: LabelStyle = { size: 22, color: '#fff6e0', stroke: INK, strokeWidt
 const S_NAMES: LabelStyle = { size: 17, color: '#ffe8c0', stroke: INK, strokeWidth: 3, body: true };
 const GLYPHS = '0123456789:/.,+-×★ ';
 const TIME_GLYPHS = '0123456789:-';
-const BTN_SIZES: [number, number, number][] = [[220, 70, CRIMSON], [176, 58, ROYAL], [176, 58, SLATE], [160, 52, ROYAL], [150, 54, MOSS], [240, 66, CRIMSON], [220, 60, ROYAL], [128, 46, MOSS], [112, 44, MOSS], [128, 46, ROYAL], [128, 46, CRIMSON]];
+const BTN_SIZES: [number, number, number][] = [[220, 70, CRIMSON], [176, 58, ROYAL], [160, 52, ROYAL], [150, 54, MOSS], [240, 66, CRIMSON], [220, 60, ROYAL], [128, 46, MOSS], [112, 44, MOSS], [128, 46, ROYAL], [128, 46, CRIMSON]];
 /** The hideout's tiles. */
 const CREW_TILE = { w: 214, h: 62, hLand: 50 };
 const SHOP_TILE = { w: 316, h: 138, gap: 8 };
@@ -95,7 +95,7 @@ export function prebakeScreens(scene: Phaser.Scene): void {
   for (const [w, h, c] of BTN_SIZES) bakeButton(scene, 'button', w, h, c, true, true);
   bakeButton(scene, 'round', 84, 84, CRIMSON, true, true);
   bakeButton(scene, 'round', 84, 84, ROYAL, true, true);
-  for (const k of ['playBtn', 'hideout', 'endRun', 'buy', 'maxed', 'cont', 'nextBtn', 'pick', 'picked', 'wear', 'worn', 'back']) { labelTexture(scene, t(k), S_BTN); labelTexture(scene, t(k), S_BTN_S); }
+  for (const k of ['playBtn', 'hideout', 'buy', 'maxed', 'cont', 'nextBtn', 'pick', 'picked', 'wear', 'worn', 'back']) { labelTexture(scene, t(k), S_BTN); labelTexture(scene, t(k), S_BTN_S); }
   for (const k of ['tabCrew', 'tabLooks', 'tabShop']) labelTexture(scene, t(k), S_TAB);
   for (const k of ['locked2', 'wingLocked', 'poor', 'bought', 'notFreed']) labelTexture(scene, t(k), S_TOAST);
   for (const w of WING_IDS) { labelTexture(scene, t('wt_' + w), S_TAB); labelTexture(scene, t('w_' + w), S_WING); }
@@ -269,7 +269,6 @@ export interface MapActions {
   select(n: number): void;
   play(n: number): void;
   hideout(): void;
-  endRun(): void;
 }
 
 export class MapScreen extends Panel {
@@ -306,9 +305,9 @@ export class MapScreen extends Panel {
     this.info = s.add.container(0, 0);
     this.content.add([this.stageLayer, this.info]);
     const by = MAP_Y + MAP_H / 2 - 74;
-    this.button(MAP_X - 218, by, 176, 58, ROYAL, t('hideout'), () => this.act.hideout(), { size: 'S' });
-    this.playBtn = this.button(MAP_X, by - 4, 220, 70, CRIMSON, t('playBtn'), () => this.act.play(this.sel), { sfx: 'start' });
-    this.button(MAP_X + 218, by, 176, 58, SLATE, t('endRun'), () => this.act.endRun(), { size: 'S' });
+    // HIDEOUT and PLAY, the pair centred on the board (176 + 24 + 220 px)
+    this.button(MAP_X - 122, by, 176, 58, ROYAL, t('hideout'), () => this.act.hideout(), { size: 'S' });
+    this.playBtn = this.button(MAP_X + 100, by - 4, 220, 70, CRIMSON, t('playBtn'), () => this.act.play(this.sel), { sfx: 'start' });
     this.fi = 1;
     this.showFocus();
     this.pick(sel, true);

@@ -1,6 +1,5 @@
 // Moon Rover: a run is the mission map and any number of missions (games/moon-rover/GDD.md).
-// Three endings: the hearts run out (loss), mission 20's escape to the rocket (campaign win) and
-// END RUN on the map (the run's score banked, not a win).
+// Two endings: the hearts run out (loss) and mission 20's escape to the rocket (campaign win).
 const toMap = async (t, score) => {
   await t.until((p) => p.phase === 'map', null, 15000);
   await t.play((p, s) => { p.setScore(s); p.meta.unlocked = 20; p.openMap(); }, score);   // the map shows the run's score
@@ -45,15 +44,6 @@ export default {
       await t.until((p) => p.phase === 'summary', null, 15000);
       await t.wait(1500);
       await t.key('Enter');                              // NEXT on the mission card
-    },
-  }, {
-    id: 'endrun',
-    expect: 'banked',
-    note: 'Expedition over: the player ends the run with END RUN on the mission map.',
-    run: async (t) => {
-      await toMap(t, 24310);
-      const [x, y] = await t.play((p) => { const f = p.panel.focus[2]; return [f.x, f.y]; });   // SHOP, PLAY, END RUN
-      await t.tap(x, y);
     },
   }],
 };

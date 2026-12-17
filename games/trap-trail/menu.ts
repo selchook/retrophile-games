@@ -194,7 +194,7 @@ export const TRAIL_THEME: MenuTheme = {
   },
   skin: toyPainter,
   frame: { border: ISLE_BORDER, notes: paintCard, vignette: 0.45, dim: 0.12 },
-  overlays: { lose: '#e8483a', win: '#f07a12', adColor: GREEN, titles: ['loseHearts', 'winTrail', 'runDone'] },
+  overlays: { lose: '#e8483a', win: '#f07a12', adColor: GREEN, titles: ['loseHearts', 'winTrail'] },
   hud: HUD_SKIN,
   cards: SCREEN_CARDS,
   prebake: (scene) => { prebakeScreens(scene); prebakePlay(scene); },

@@ -144,10 +144,9 @@ const TILE_BORDER: BorderStyle = {
   },
 };
 
-/** The size buttons' faces (the Play scene's CHOOSE SIZE screen) and END RUN, painted ahead. */
+/** The size buttons' faces (the Play scene's CHOOSE SIZE screen), painted ahead. */
 export const SIZE_COLORS = [0x2f9a5a, 0xd08a1e, 0xc23a3a];
 export const SIZE_SIZES = [{ w: 440, h: 104 }, { w: 360, h: 104 }];
-export const END_COLOR = 0x56607a;
 
 export const SLIDE_THEME: MenuTheme = {
   // the house's full-height Turkish İ, Ö and Ü in front of Press Start 2P (src/core/turkish-font.ts)
@@ -174,8 +173,7 @@ export const SLIDE_THEME: MenuTheme = {
   skin: tilePainter,
   pieces: [
     ...SIZE_COLORS.flatMap((color) => SIZE_SIZES.map(({ w, h }) => ({ kind: 'button' as const, w, h, color }))),
-    { kind: 'button' as const, w: 400, h: 76, color: END_COLOR },
   ],
   frame: { border: TILE_BORDER, notes: trayCard, vignette: 0.55, dim: 0.3 },
-  overlays: { lose: '#ffd23f', win: '#5dff7a', titles: ['allSolved', 'runEnded'] },
+  overlays: { lose: '#ffd23f', win: '#5dff7a', titles: ['allSolved'] },
 };

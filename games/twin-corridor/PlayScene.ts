@@ -94,9 +94,6 @@ export class PlayScene extends ArcadeScene {
   private undoFace: TouchFace | null = null;
   private undoRing: Phaser.GameObjects.Graphics | null = null;
   private holdT = -1;
-  private endBtn: Button | null = null;
-  private endArmed = false;
-  private endArmTimer?: Phaser.Time.TimerEvent;
   private banner: Phaser.GameObjects.Container | null = null;
   private nameTag: Phaser.GameObjects.Text | null = null;
   private choosePanel: Phaser.GameObjects.Container | null = null;
@@ -124,9 +121,6 @@ export class PlayScene extends ArcadeScene {
     this.phase = 'play';
     this.camT = 1;
     this.holdT = -1;
-    this.endBtn = null;
-    this.endArmed = false;
-    this.endArmTimer = undefined;
     this.banner = null;
     this.nameTag = null;
     this.choosePanel = null;
@@ -232,7 +226,7 @@ export class PlayScene extends ArcadeScene {
     storage.set(SAVE_KEY, { room: this.roomIdx, score: this.score, stars: this.stars.slice(0, this.roomIdx) } satisfies Save);
   }
 
-  /** Test hook (finale, store art): starts room `idx` with `score` banked so far. */
+  /** Test hook (finale, store art): starts room `idx` with `score` earned so far. */
   startRoom(idx: number, score = this.score): void {
     this.pending = null;
     this.setScore(score);
@@ -371,7 +365,7 @@ export class PlayScene extends ArcadeScene {
    */
   endGame(o: Parameters<ArcadeScene['endGame']>[0] = {}): void {
     if (this.online && o.title === t('peerLeft')) o = { win: true, title: t('partnerLeft'), delay: o.delay };
-    if (!this.online && (o.win || o.banked)) storage.set(SAVE_KEY, null);
+    if (!this.online && o.win) storage.set(SAVE_KEY, null);
     super.endGame(o);
   }
 
@@ -771,36 +765,6 @@ export class PlayScene extends ArcadeScene {
     this.stepsChip.setText(`${t('steps')} ${this.state.steps} · ${t('par')} ${def.par}`);
     this.stepsChip.setTextColor(this.state.steps > def.par ? '#ffd9a8' : '#ffffff');
     this.twinChip?.setIcon(`tc-dot${this.active}`);
-    // END RUN: solo, once a room is solved
-    if (!this.online && this.score > 0 && !this.endBtn && this.phase !== 'choose') this.showEndButton();
-  }
-
-  private showEndButton(): void {
-    const { width: W } = this.scale;
-    const land = isLandscape();
-    const x = land ? W - 120 : W - 104;
-    const y = land ? HUD_ROW2_Y + 6 : HUD_ROW2_Y + 70;
-    this.endBtn = new Button(this, x, y, t('endRun'), () => this.endRun(), { width: 176, height: 56, size: 20, color: 0x7a6fb0 }).setDepth(9000);
-    this.endBtn.setScrollFactor(0).setScale(0);
-    this.tweens.add({ targets: this.endBtn, scale: 1, duration: 260, ease: 'Back.easeOut' });
-  }
-
-  /** END RUN, pressed twice within 2.5 s: ends the run with the points so far (banked, not a win). */
-  endRun(): void {
-    if (!this.endBtn || this.isOver || this.online) return;
-    if (!this.endArmed) {
-      this.endArmed = true;
-      this.endBtn.setText(t('endConfirm'));
-      this.tweens.add({ targets: this.endBtn, scale: { from: 1.12, to: 1 }, duration: 220, ease: 'Back.easeOut' });
-      this.sfx('swap', { volume: 0.4 });
-      this.endArmTimer?.remove();
-      this.endArmTimer = this.time.delayedCall(2500, () => { this.endArmed = false; this.endBtn?.setText(t('endRun')); });
-      return;
-    }
-    this.endArmTimer?.remove();
-    this.pending = null;
-    this.endBtn.setVisible(false);
-    this.endGame({ banked: true, title: t('runEnded'), delay: 300 });
   }
 
   /** Room name and hint, in the band above the room. */

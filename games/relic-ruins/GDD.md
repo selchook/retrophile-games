@@ -5,8 +5,8 @@ engine: phaser-3d
 orientation: adaptive
 structure: campaign
 modes: [solo]
-win: Clear all 20 ruins in one run, the last being ruin 20 (Citadel Fall). Clearing ruin 20 without the rest of the campaign in that run, or END RUN on the ruin map, banks the run's score with win = false.
-ends_when: The hero runs out of hearts in a ruin (loss), the player presses END RUN on the map (banked) or ruin 20 is cleared (a win after all 20 ruins in that run, otherwise banked).
+win: Clear all 20 ruins in one run, the last being ruin 20 (Citadel Fall). Clearing ruin 20 without the rest of the campaign in that run banks the run's score with win = false.
+ends_when: The hero runs out of hearts in a ruin (loss) or ruin 20 is cleared (a win after all 20 ruins in that run, otherwise banked).
 won_flag: sometimes
 levels: 20 hand-made ruins in 4 realms of 5 (the 5th of each an escape)
 session: 10–20 min for a run of 4–8 ruins (pars 45–130 s, plus map and camp); 30+ min for all 20
@@ -25,7 +25,7 @@ bookcases and stunning light-shy creatures with flares.
 ## Goal
 
 In one round (a run): clear ruins one after another, banking score and coins, until the hearts run
-out in a ruin, you end the run, or you clear the last ruin of the Crumbling Citadel; the run is a
+out in a ruin or you clear the last ruin of the Crumbling Citadel; the run is a
 victory only when it cleared all 20 ruins. Over many
 rounds: unlock all 20 ruins, earn their three stars, buy the camp's upgrades and raise the best run.
 
@@ -53,7 +53,7 @@ rounds: unlock all 20 ruins, earn their three stars, buy the camp's upgrades and
   into it 0.22 s (statues slower); a roll at 9.5 m/s for 0.36 s; 1.25 s of invulnerability after a hit.
 - **Hearts** (`defs.ts:59-62`): Normal 6 half-hearts (3 hearts), Easy 10. A pit fall or the torch
   going out costs 2 half-hearts on Normal (1 on Easy); a bear trap, a creature or a falling brick 1.
-  Hearts are full at the start of every ruin (each ruin is a new simulation, `PlayScene.ts:185`).
+  Hearts are full at the start of every ruin (each ruin is a new simulation, `PlayScene.ts:178`).
 - **Torch:** 100 units burning 1.55/s on Normal (1.05 on Easy) × the realm's hunger (0.85 to 1.22);
   the light radius shrinks from 8.5 m to 2.6 m as it burns. Lit sconces and braziers refill it
   (30/s within 2.6 m); a brazier is also the checkpoint. When it dies there are 2.5 s (4 on Easy) to
@@ -77,27 +77,24 @@ rounds: unlock all 20 ruins, earn their three stars, buy the camp's upgrades and
 A round is one run from the ruin map.
 
 - **Loss:** the hero's hearts reach zero in a ruin: `endGame({ title: t('loseHearts'), delay: 1500 })` at
-  `games/relic-ruins/PlayScene.ts:431`. `win = false`, title "OUT OF HEARTS" / "CANIN BİTTİ".
-- **Banked, ended run:** END RUN on the map: `endGame({ banked: true, title: t('runDone'), delay: 150 })`
-  at `games/relic-ruins/PlayScene.ts:174`. Title "RUN OVER" / "MACERA BİTTİ". The player keeps the
-  run's score; GHA_END sends `won: false`, no continue is offered and the result screen is dressed like
-  a win. The button is always on the map (`screens.ts:297`), so it is reachable at once, even before
-  any ruin.
+  `games/relic-ruins/PlayScene.ts:424`. `win = false`, title "OUT OF HEARTS" / "CANIN BİTTİ".
 - **Win, all ruins:** continuing from the summary of ruin 20 when every ruin 1–20 was cleared in this
-  run (`runScore.clearedAll(LEVEL_COUNT)`, `PlayScene.ts:477`; each clear is recorded at
-  `PlayScene.ts:465`, `runscore.ts`): `endGame({ win: true, title: t('winAll'), delay: 200 })` at
-  `games/relic-ruins/PlayScene.ts:485`. Title "EVERY RUIN EXPLORED!" / "BÜTÜN HARABELER!". Reachable:
+  run (`runScore.clearedAll(LEVEL_COUNT)`, `PlayScene.ts:470`; each clear is recorded at
+  `PlayScene.ts:458`, `runscore.ts`): `endGame({ win: true, title: t('winAll'), delay: 200 })` at
+  `games/relic-ruins/PlayScene.ts:478`. Title "EVERY RUIN EXPLORED!" / "BÜTÜN HARABELER!". Reachable:
   the ruins are hand-made with an autopilot route each (`levels.ts`, `bot.ts`) and unlock one by one.
 - **Banked, final ruin only:** continuing from the summary of ruin 20 when the run did not clear every
-  other ruin (e.g. a fresh run that went straight to the unlocked ruin 20, `screens.ts:296-337`):
-  `endGame({ banked: true, title: t('finalDone'), delay: 200 })` at `PlayScene.ts:485`. Title
+  other ruin (e.g. a fresh run that went straight to the unlocked ruin 20, `screens.ts:297-336`):
+  `endGame({ banked: true, title: t('finalDone'), delay: 200 })` at `PlayScene.ts:478`. Title
   "FINAL RUIN CLEARED!" / "SON HARABE GEÇİLDİ!"; that summary says "Clear all 20 ruins in one run to
-  win" / "Zafer için 20 harabenin hepsini tek macerada geç" (`screens.ts:438`). The run keeps its
+  win" / "Zafer için 20 harabenin hepsini tek macerada geç" (`screens.ts:437`). The run keeps its
   score, GHA_END sends `won: false` and no continue is offered.
-- **Other:** quitting from the pause menu returns to the menu without a result screen.
+- **Other:** quitting from the pause menu returns to the menu without a result screen. The map has no
+  END RUN button any more (owner rule, 2026-12: a run is never ended on purpose to bank its score); a
+  run ends only by the rules above, and a player who wants to stop leaves through the pause menu's MENU.
 
 Rewarded ads (`main.ts:114-118`): `continue` once per run (full hearts and torch at the last
-brazier, `PlayScene.ts:493-502`), and `double`, which pays the run's coins again (never the score),
+brazier, `PlayScene.ts:486-495`), and `double`, which pays the run's coins again (never the score),
 shown when the run earned coins.
 
 ## Progression and difficulty
@@ -114,10 +111,10 @@ shown when the run earned coins.
 ## Scoring and records
 
 - In play: coin 10, pot 20, gem 150, the relic 1,000 (`defs.ts:155-166`).
-- On a clear (`PlayScene.ts:451-464`): 500 + 250 × realm index (0–3) + 300 per star earned this time
+- On a clear (`PlayScene.ts:444-457`): 500 + 250 × realm index (0–3) + 300 per star earned this time
   (finish, all gems, under par) + 20 per second under par + 500 for no damage.
 - Within one run each ruin counts once, at the player's best result for it (`runscore.ts`, used at
-  `PlayScene.ts:253` and `:464`): a replay adds only the points that beat the ruin's earlier best in
+  `PlayScene.ts:246` and `:457`): a replay adds only the points that beat the ruin's earlier best in
   this run, and its summary says "Best result counts · run +N" ("En iyi sonuç sayılır · maceraya +N").
 - The run's total, the sum of those per-ruin bests, is sent to ayvago.com; higher is better. Coins
   are a separate currency for the camp: picked-up coins plus 12 + 6 × realm per clear and 10 per new star.

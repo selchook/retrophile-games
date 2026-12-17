@@ -4,8 +4,8 @@
 // (the shuffle, the moves, the score) stay in the Play scene.
 //
 // Two layouts (game.json "adaptive"): portrait 720 x 1280 has the 640 px tray in the middle of the
-// screen with the puzzle chip and END RUN under it; landscape 1280 x 720 has a 560 px tray on the
-// left and a side column with the puzzle chip, the goal card and END RUN on the right.
+// screen with the puzzle chip under it; landscape 1280 x 720 has a 560 px tray on the left and a
+// side column with the puzzle chip and the goal card on the right.
 import Phaser from 'phaser';
 import { burst, isLandscape, txt, t } from '@core';
 import { rainbow } from './theme';
@@ -20,17 +20,16 @@ export interface Layout {
   board: number;
   /** Centre x of the side column (landscape) or the screen (portrait). */
   col: number;
-  /** The puzzle chip, the goal card (landscape only, `goalS` 0 in portrait) and END RUN. */
+  /** The puzzle chip and the goal card (landscape only, `goalS` 0 in portrait). */
   infoY: number;
   goalY: number;
   goalS: number;
-  endY: number;
 }
 
 /** The layout for the orientation this run was given. */
 export function layout(): Layout {
-  if (isLandscape()) return { land: true, cx: 390, cy: 400, board: 560, col: 990, infoY: 150, goalY: 340, goalS: 200, endY: 540 };
-  return { land: false, cx: 360, cy: 660, board: 640, col: 360, infoY: 1060, goalY: 0, goalS: 0, endY: 1160 };
+  if (isLandscape()) return { land: true, cx: 390, cy: 400, board: 560, col: 990, infoY: 150, goalY: 340, goalS: 200 };
+  return { land: false, cx: 360, cy: 660, board: 640, col: 360, infoY: 1060, goalY: 0, goalS: 0 };
 }
 
 /** The tile texture (white, tinted per tile) and the room's backdrop. */

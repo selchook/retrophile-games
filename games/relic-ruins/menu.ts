@@ -215,7 +215,7 @@ export const RUIN_THEME: MenuTheme = {
   },
   skin: ruinPainter,
   frame: { border: TORCH_BORDER, notes: paintCard, vignette: 0.62, dim: 0.22 },
-  overlays: { lose: '#c8401e', win: '#a8661a', adColor: MOSS, titles: ['loseHearts', 'winAll', 'runDone'] },
+  overlays: { lose: '#c8401e', win: '#a8661a', adColor: MOSS, titles: ['loseHearts', 'winAll', 'finalDone'] },
   hud: HUD_SKIN,
   // the level-clear card in the orientation this run was given (read by the core at boot)
   get cards() { return screenCards(); },

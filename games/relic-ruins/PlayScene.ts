@@ -141,7 +141,6 @@ export class PlayScene extends ArcadeScene {
       select: (n) => { if (n !== this.levelN || !this.sim) this.preview(n); this.levelN = n; this.meta.last = n; saveMeta(this.meta); },
       play: (n) => this.startLevel(n),
       shop: () => this.openShop(() => this.openMap()),
-      endRun: () => this.endRun(),
     });
   }
 
@@ -167,12 +166,6 @@ export class PlayScene extends ArcadeScene {
 
   /** The first-time keys never stay over the map, the camp or the next ruin's fly-over. */
   private closeKeyHint(): void { this.keyHint?.close(); this.keyHint = null; }
-
-  private endRun(): void {
-    this.closePanel();
-    this.phase = 'end';
-    this.endGame({ banked: true, title: t('runDone'), delay: 150 });
-  }
 
   // ---------------------------------------------------------------- a level
 

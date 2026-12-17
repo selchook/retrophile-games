@@ -6,7 +6,7 @@
   "genres": ["puzzle", "casual", "retro"],
   "orientation": "adaptive",
   "controls": ["touch", "keyboard", "mouse"],
-  "version": "1.1.0",
+  "version": "1.1.1",
   "credits": ["Audio: Kenney (CC0) — kenney.nl"],
   "platform": { "addedAt": "2026-10-28" }
 }

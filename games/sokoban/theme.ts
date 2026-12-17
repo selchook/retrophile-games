@@ -9,6 +9,7 @@
 // being pushed onto its target stands behind the logo. Hard edges, no blur: every piece is
 // painted once on a canvas under the Ayvago intro; nothing here runs in play.
 import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
+import { CARD, prebakeResume } from './resume';
 
 const WOOD = 0xb8692e, GREEN = 0x2f9e4f, BRICK = 0xc8452f, FLOOR = 0x231a2e, GOLD = 0xffd23f, TARGET = 0xe0303a;
 const INK = '#120c18';
@@ -174,5 +175,8 @@ export const SOKOBAN_THEME: MenuTheme = {
   },
   skin: cratePainter,
   frame: { border: BRICK_BORDER, notes: floorCard, vignette: 0.55, dim: 0.35 },
-  overlays: { lose: '#ffb35a', win: '#5dff7a', titles: ['runEnded'] },
+  overlays: { lose: '#ffb35a', win: '#5dff7a' },
+  // the saved run's CONTINUE / NEW RUN card (resume.ts), painted under the intro
+  cards: [CARD],
+  prebake: prebakeResume,
 };

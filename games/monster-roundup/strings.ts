@@ -26,7 +26,6 @@ const en: Record<string, string> = {
   mapTitle: 'STATION MAP',
   play: 'GO',
   shop: 'HANGAR',
-  endRun: 'END RUN',
   locked: 'Clear the level before it first',
   sectorLocked: 'Clear the sector before it first',
   runScore: 'RUN',
@@ -78,7 +77,6 @@ const en: Record<string, string> = {
   // results
   loseHull: 'MECH DOWN',
   winAll: 'STATION SECURE',
-  runDone: 'RUN OVER',
   finalDone: 'FINAL LEVEL CLEARED',
   // banners and toasts
   go: 'GO!',
@@ -176,7 +174,6 @@ const tr: Record<string, string> = {
   mapTitle: 'İSTASYON HARİTASI',
   play: 'BAŞLA',
   shop: 'HANGAR',
-  endRun: 'BİTİR',
   locked: 'Önce bir önceki bölümü bitir',
   sectorLocked: 'Önce bir önceki sektörü bitir',
   runScore: 'TUR',
@@ -223,7 +220,6 @@ const tr: Record<string, string> = {
   nextBtn: 'İLERİ',
   loseHull: 'ROBOT DÜŞTÜ',
   winAll: 'İSTASYON GÜVENDE',
-  runDone: 'TUR BİTTİ',
   finalDone: 'SON BÖLÜM GEÇİLDİ',
   go: 'BAŞLA!',
   levelDone: 'HEPSİ YAKALANDI!',

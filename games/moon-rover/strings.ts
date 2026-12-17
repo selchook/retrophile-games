@@ -100,7 +100,6 @@ const S: Record<string, Pair> = {
   hurtTrain: ['Trene çarptın!', 'Hit by the train!'],
   loseHearts: ['Gezici hurdaya döndü', 'Rover wrecked'],
   winAll: ['Ay artık senin!', 'The Moon is yours!'],
-  runDone: ['Sefer bitti', 'Expedition over'],
   // one hint per new idea
   h_drive: ['Gazla sür, oklarla dön. Havada gazı basılı tut, burnu dik tut. Kristalleri topla, erzakı karakola götür, üsse dön.', 'Hold the gas to drive and steer with the arrows. In the air keep the gas held to hold the nose up. Grab crystals, take the supplies to the outpost, come back to the base.'],
   h_craters: ['Krater kenarları seni havalandırır. Astronotlar el sallar: yanlarında yavaşla, binsinler.', 'Crater rims throw you into the air. Astronauts wave: slow down beside them so they can climb aboard.'],
@@ -121,7 +120,6 @@ const S: Record<string, Pair> = {
   mapTitle: ['Görev Haritası', 'Mission Map'],
   play: ['SÜR', 'DRIVE'],
   shop: ['HANGAR', 'HANGAR'],
-  endRun: ['BİTİR', 'END RUN'],
   locked: ['Önce önceki görevi tamamla', 'Finish the mission before it first'],
   regionLocked: ['Önce önceki bölgeyi bitir', 'Finish the region before it first'],
   bestTime: ['En iyi', 'Best'],

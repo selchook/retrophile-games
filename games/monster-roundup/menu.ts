@@ -182,7 +182,7 @@ export const LAB_THEME: MenuTheme = {
   },
   skin: labPainter,
   frame: { border: LAB_BORDER, notes: paintCard, vignette: 0.55, dim: 0.2 },
-  overlays: { lose: '#ff8a6a', win: '#7af0e0', adColor: GREEN, ink: '#e6f4ff', titles: ['loseHull', 'winAll', 'runDone'] },
+  overlays: { lose: '#ff8a6a', win: '#7af0e0', adColor: GREEN, ink: '#e6f4ff', titles: ['loseHull', 'winAll', 'finalDone'] },
   hud: HUD_SKIN,
   // the level card in the orientation this run was given (read by the core at boot)
   get cards() { return screenCards(); },

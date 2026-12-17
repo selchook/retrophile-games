@@ -1,7 +1,8 @@
 import Phaser from 'phaser';
-import { ArcadeScene, Button, Controls, TouchFace, burst, shake, flash, loc, t, txt, rng, StickDir, hudChip, HudChip, showKeyHelp } from '@core';
+import { ArcadeScene, Controls, TouchFace, burst, shake, flash, loc, t, txt, rng, StickDir, hudChip, HudChip, showKeyHelp } from '@core';
 import { LEVELS } from './levels';
 import { DIRS, layout, parseLevel, fitRoom, drawRoom, drawWall, type Dir, type Layout } from './board';
+import { loadRun, saveRun, clearRun, ResumeCard } from './resume';
 
 interface Step { pr: number; pc: number; box?: { from: string; to: string } }
 
@@ -31,16 +32,13 @@ export class PlayScene extends ArcadeScene {
   private controls!: Controls;
   private stick!: StickDir;
   private movesTxt!: HudChip;
-  /** END RUN: ends the run with the points of the levels cleared so far (from level 2 on). */
-  private endBtn: Button | null = null;
-  private endArmed = false;
-  private endArmTimer?: Phaser.Time.TimerEvent;
   private L!: Layout;
+  /** The CONTINUE / NEW RUN card over a saved run's level; play waits while it is up. */
+  private resume: ResumeCard | null = null;
 
   createGame(): void {
     this.gen++;
-    this.level = 0; this.queue = []; this.moving = false; this.won = false;
-    this.endBtn = null; this.endArmed = false; this.endArmTimer = undefined;
+    this.level = 0; this.queue = []; this.moving = false; this.won = false; this.resume = null;
     this.hud.setCenter('');
     const L = (this.L = layout());
     drawWall(this, L, -10);
@@ -55,6 +53,21 @@ export class PlayScene extends ArcadeScene {
     showKeyHelp(this, L.land ? { x: L.col, maxW: 340, bottom: 24 } : { bottom: 150 });
 
     this.input.keyboard?.on('keydown', (e: KeyboardEvent) => this.onKey(e));
+    // a run saved after a cleared level (resume.ts): its level and score behind the CONTINUE card
+    const save = loadRun(LEVELS.length);
+    if (save) { this.level = save.level; this.setScore(save.score); }
+    this.loadLevel();
+    if (save) this.resume = new ResumeCard(this, save, (keep) => this.resumeRun(keep));
+  }
+
+  /** CONTINUE keeps the saved run (its level and score); NEW RUN starts again from level 1. */
+  resumeRun(keep: boolean): void {
+    this.resume = null;
+    this.stick.latch();
+    if (keep) return;
+    clearRun();
+    this.level = 0;
+    this.setScore(0);
     this.loadLevel();
   }
 
@@ -75,36 +88,6 @@ export class PlayScene extends ArcadeScene {
     if (this.controls.touchUi) {
       txt(this, L.hintX, L.hintY, loc({ tr: 'Bas ve sürükle: yürü', en: 'Touch and drag: walk' }), { size: L.land ? 20 : 26, color: '#f3f2f2' }).setAlpha(0.6);
     }
-  }
-
-  /** Shows END RUN once the run has points to keep (bottom left, beside undo and restart). */
-  private showEndButton(): void {
-    if (this.endBtn || this.score <= 0) return;
-    this.endBtn = new Button(this, this.L.endX, this.L.endY, t('endRun'), () => this.endRun(), { width: this.L.endW, height: 84, size: 16, color: 0x5a6378 }).setDepth(50);
-    this.endBtn.setScale(0);
-    this.tweens.add({ targets: this.endBtn, scale: 1, duration: 260, ease: 'Back.easeOut' });
-  }
-
-  /**
-   * END RUN, pressed twice within 2.5 s (a slip must not end a long run): ends the round with the
-   * points of the cleared levels, banked (not a win), so a run stopped at level 12 still scores.
-   */
-  private endRun(): void {
-    if (!this.endBtn || this.won || this.isOver) return;
-    if (!this.endArmed) {
-      this.endArmed = true;
-      this.endBtn.setText(t('endConfirm'));
-      this.tweens.add({ targets: this.endBtn, scale: { from: 1.12, to: 1 }, duration: 220, ease: 'Back.easeOut' });
-      this.sfx('undo', { volume: 0.45 });
-      this.endArmTimer?.remove();
-      this.endArmTimer = this.time.delayedCall(2500, () => { this.endArmed = false; this.endBtn?.setText(t('endRun')); });
-      return;
-    }
-    this.endArmTimer?.remove();
-    this.queue = [];
-    this.sfx('start', { volume: 0.45 });
-    this.endBtn.setVisible(false);
-    this.endGame({ banked: true, title: t('runEnded'), delay: 300 });
   }
 
   private updateInfo(): void {
@@ -137,7 +120,6 @@ export class PlayScene extends ArcadeScene {
     this.board.setAlpha(0).setY(-30);
     this.tweens.add({ targets: this.board, alpha: 1, y: 0, duration: 350, ease: 'Back.easeOut' });
     this.updateInfo();
-    this.showEndButton();
     if (!this.quietStart) this.sfx('start', { volume: 0.45 });
     this.quietStart = false;
   }
@@ -156,7 +138,7 @@ export class PlayScene extends ArcadeScene {
   }
 
   private restartLevel(): void {
-    if (this.won || this.isOver) return;
+    if (this.won || this.isOver || this.resume) return;
     this.sfx('restart', { volume: 0.5 });
     this.quietStart = true;
     this.loadLevel();
@@ -164,20 +146,19 @@ export class PlayScene extends ArcadeScene {
 
   // ---------- movement ----------
   private onKey(e: KeyboardEvent): void {
-    if (this.isOver) return;
+    if (this.isOver || this.resume) return;
     const map: Record<string, Dir> = {
       ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', KeyW: 'up', KeyS: 'down', KeyA: 'left', KeyD: 'right',
     };
     if (map[e.code]) { if (this.queue.length > 1) this.queue = []; this.tryStep(map[e.code]); }
     else if (e.code === 'KeyZ' || e.code === 'KeyU' || e.code === 'Backspace') this.undo();
     else if (e.code === 'KeyR') this.restartLevel();
-    else if (e.code === 'KeyE' || e.code === 'Enter' || e.code === 'Space') this.endRun();
   }
 
   private faceTex(d: Dir): string { return `sk-${d}`; }
 
   private tryStep(d: Dir): boolean {
-    if (this.won || this.isOver) return false;
+    if (this.won || this.isOver || this.resume) return false;
     if (this.moving) { if (this.queue.length < 2) this.queue.push(d); return false; }
     const [dr, dc] = DIRS[d];
     const nr = this.pr + dr, nc = this.pc + dc, nk = this.k(nr, nc);
@@ -217,7 +198,7 @@ export class PlayScene extends ArcadeScene {
   }
 
   private undo(): void {
-    if (this.moving || this.won || this.isOver || !this.history.length) return;
+    if (this.moving || this.won || this.isOver || this.resume || !this.history.length) return;
     const s = this.history.pop()!;
     if (s.box) {
       const b = this.boxes.get(s.box.to)!;
@@ -259,8 +240,10 @@ export class PlayScene extends ArcadeScene {
     this.time.delayedCall(1900, () => {
       if (gen !== this.gen) return;
       msg.destroy(); starImgs.forEach((s) => s.destroy());
-      if (this.level >= LEVELS.length - 1) { this.endGame({ win: true, delay: 100 }); return; }
+      if (this.level >= LEVELS.length - 1) { clearRun(); this.endGame({ win: true, delay: 100 }); return; }
       this.level++;
+      // the run so far is kept: a player who stops here picks it up at this level next time
+      saveRun({ level: this.level, score: this.score });
       this.loadLevel();
     });
     return true;

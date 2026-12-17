@@ -5,8 +5,8 @@ engine: phaser-3d
 orientation: adaptive
 structure: campaign
 modes: [solo]
-win: Clear stage 20 (Keep Summit). END RUN on the trail map banks the run's score with win = false.
-ends_when: Clearing stage 20, pressing END RUN on the trail map, or losing all hearts in a stage (one rewarded continue).
+win: Clear stage 20 (Keep Summit).
+ends_when: Clearing stage 20, or losing all hearts in a stage (one rewarded continue).
 won_flag: sometimes
 levels: 20 hand-built stages in 4 worlds
 session: 5–15 min per run (stages of 1–2 min plus shop and map; the whole trail is about 40 min)
@@ -30,7 +30,7 @@ hearts. Over many runs: unlock and clear all 20 stages, find all 60 stars and bu
 
 ## Core loop
 
-1. On the trail map, pick an unlocked stage (or SHOP, or END RUN).
+1. On the trail map, pick an unlocked stage (or open the SHOP).
 2. A 1.9 s fly-over intro, then GO!: run the course, touching numbered checkpoints.
 3. Reach the goal flag: STAGE CLEAR!, a summary of stars, time, coins and bonuses.
 4. The shop opens, then the map with the next stage selected.
@@ -75,19 +75,17 @@ hearts. Over many runs: unlock and clear all 20 stages, find all 60 stars and bu
 ## How a round ends
 
 - **Win, trail conquered:** clearing stage 20 and closing its summary calls
-  `endGame({ win: true, title: t('winTrail') })` at `PlayScene.ts:419`. Title: TRAIL CONQUERED!
+  `endGame({ win: true, title: t('winTrail') })` at `PlayScene.ts:412`. Title: TRAIL CONQUERED!
   (PARKUR FETHEDİLDİ!).
-- **Banked, end run:** END RUN on the trail map calls `endGame({ banked: true, title: t('runDone') })`
-  at `PlayScene.ts:158`. Title: RUN COMPLETE! (TUR TAMAM!). The player keeps the run's score; GHA_END
-  sends `won: false`, no continue is offered and the result screen is dressed like a win. Available at
-  any time on the map, even before the first stage.
 - **Loss:** the hero's hearts reach 0 in a stage; `die()` calls
-  `endGame({ title: t('loseHearts') })` at `PlayScene.ts:366`, `win: false`. Title: OUT OF HEARTS!
+  `endGame({ title: t('loseHearts') })` at `PlayScene.ts:359`, `win: false`. Title: OUT OF HEARTS!
   (KALPLER TÜKENDİ!).
 - **Continue:** `ads.continue` is on (`main.ts:104-108`): once per run, after a rewarded ad, the hero
-  returns to the last checkpoint with full hearts (`PlayScene.ts:428-440`). `ads.double` is on too:
+  returns to the last checkpoint with full hearts (`PlayScene.ts:421-433`). `ads.double` is on too:
   it doubles the run's coins (never the score) when the run earned coins.
-- **Other:** quitting from the pause menu leaves without a result.
+- **Other:** quitting from the pause menu leaves without a result. The map has no END RUN button any
+  more (owner rule, 2026-12: a run is never ended on purpose to bank its score); a run ends only by the
+  rules above, and a player who wants to stop leaves through the pause menu's MENU.
 
 A win needs stage 20 unlocked and cleared (all 19 earlier stages cleared at some point, across runs
 if needed).
@@ -103,12 +101,12 @@ buffer times; Easy runs are practice.
 
 ## Scoring and records
 
-During play (`sim.ts:615`, `:655-656`, `PlayScene.ts:314`): coin 10, gem 100 / 250 / 500, enemy 150–250,
-a hazard broken by Thunder 50. Per cleared stage (`PlayScene.ts:396-402`): 500 + 250 x world index
+During play (`sim.ts:615`, `:655-656`, `PlayScene.ts:307`): coin 10, gem 100 / 250 / 500, enemy 150–250,
+a hazard broken by Thunder 50. Per cleared stage (`PlayScene.ts:389-395`): 500 + 250 x world index
 (0–3) + 300 per star collected this time + 25 per second under par (par = course length / 3.4 + 8 +
 4 per checkpoint, `builder.ts:154`) + 750 if the stage had no hits and no falls. Within one run each stage
 counts once, at the player's best result for it (`runscore.ts`; every point goes through
-`stageScore()`, `PlayScene.ts:376`): a replay adds only the points that beat the stage's earlier best
+`stageScore()`, `PlayScene.ts:369`): a replay adds only the points that beat the stage's earlier best
 in this run, and its summary says "Best result counts · run +N" beside the score. The run score, the sum
 of those per-stage bests, is reported in GHA_END on any ending and kept as the best.
 

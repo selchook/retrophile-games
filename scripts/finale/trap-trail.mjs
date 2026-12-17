@@ -1,15 +1,9 @@
 // Trap Trail (games/trap-trail/GDD.md): a run ends when the hero's hearts run out in a stage
-// (die(), PlayScene.ts:366), when stage 20 is cleared and its summary closed (TRAIL CONQUERED!,
-// :419, a win), or with END RUN on the trail map (RUN COMPLETE!, :158, the score banked, not a win). Stages are opened with the game's
+// (die(), PlayScene.ts:359) or when stage 20 is cleared and its summary closed (TRAIL CONQUERED!,
+// :412, a win). Stages are opened with the game's
 // own loader (startStage through its __tt test hooks); the 3D course renders at a few frames a
 // second headless, so the autopilot's run is stepped through the Play scene's own step-and-handle
 // loop up to the last metres, and the frame loop finishes it.
-
-/** The map's buttons are shop, play, end run (their focus order): taps one. */
-const tapMapButton = async (t, i) => {
-  const at = await t.play((p, k) => { const f = p.panel.focus[k]; return { x: f.x, y: f.y }; }, i);
-  await t.tap(at.x, at.y);
-};
 
 export default {
   cases: [{
@@ -80,20 +74,6 @@ export default {
       await t.until((p) => p.phase === 'summary' && p.panel, null, 200000);
       await t.wait(2500);
       await t.key('Enter', 60);
-    },
-  }, {
-    id: 'endrun',
-    expect: 'banked',
-    note: 'Run complete: END RUN tapped on the trail map after a few stages.',
-    run: async (t) => {
-      await t.until((p) => p.phase === 'map' && p.panel, null, 15000);
-      await t.play((p) => {
-        window.__tt.meta({ unlocked: 7, coins: 260 });
-        p.setScore(12750);
-        p.stageN = 7; p.openMap();
-      });
-      await t.wait(800);
-      await tapMapButton(t, 2);
     },
   }],
 };

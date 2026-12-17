@@ -1,5 +1,5 @@
 {
-  "count": 116,
+  "count": 118,
   "games": [
     {
       "id": "air-hockey",
@@ -44,8 +44,8 @@
         "en": "Alien Invaders"
       },
       "description": {
-        "tr": "Adım adım yaklaşan uzaylı filosunu sığınakların arkasından vur. Gizemli UFO'yu yakala, filo azaldıkça hızlanır!",
-        "en": "Shoot the marching alien fleet from behind your bunkers. Catch the mystery UFO — the fewer aliens left, the faster they come!"
+        "tr": "Adım adım yaklaşan uzaylı filosunu enerji kalkanlarının arkasından vur. Ödül gemisini erken yakala; filo azaldıkça hızlanır!",
+        "en": "Shoot the marching alien fleet from behind your energy shields. Catch the bounty ship early — the fewer aliens left, the faster they come!"
       },
       "howTo": {
         "tr": "Dokunmatik: soldaki çubukla gemiyi kaydır, sağdaki ateş düğmesine bas. Klavye: ok tuşlarıyla gemiyi kaydır, Boşluk ile ateş et.",
@@ -61,7 +61,7 @@
         "touch",
         "keyboard"
       ],
-      "version": "1.3.0",
+      "version": "1.4.0",
       "credits": [
         "Art & audio: Kenney (CC0) — kenney.nl",
         "Sound effects: Juhani Junkala (CC0) — opengameart.org"
@@ -76,35 +76,35 @@
         "en": "Apex Cup"
       },
       "description": {
-        "tr": "Yukarıdan bakışlı, hızlı bir yarış şampiyonası! Üç kupa, on iki kıvrımlı pist: rampalardan uç, köprülerin üstünden ve altından geç, sekiz pistlerin kavşağında rakiplerinle burun buruna gel. Nitroyu ateşle, yayla nehirleri aş, ilk üçe gir; kazandığın parayla garajda motoru, lastikleri, turboyu ve gövdeyi geliştir. Arkadaşınla çevrimiçi de yarışabilirsin.",
-        "en": "A fast top-down racing championship! Three cups, twelve twisty circuits: fly off ramps, race over and under bridges and fight your rivals through the crossings of figure-eight tracks. Fire your nitro, spring over rivers, finish in the top three and spend your prize money in the garage on engine, tyres, turbo and body. You can race a friend online too."
+        "tr": "Yukarıdan bakışlı, hızlı bir yarış şampiyonası! Üç kupa, on iki kıvrımlı pist: rampalardan uç, köprülerin üstünden ve altından geç, sekiz pistlerin kavşağında rakiplerinle burun buruna gel. Nitroyu ateşle, keskin virajlarda drift atıp hız patlaması kazan, nehirlerin üstünden uç, ilk üçe gir; kazandığın parayla garajda motoru, lastikleri, turboyu ve gövdeyi geliştir, yeni araçlar al: aldıkların bir sonraki şampiyonaya da kalır. Arkadaşınla çevrimiçi de yarışabilirsin.",
+        "en": "A fast top-down racing championship! Three cups, twelve twisty circuits: fly off ramps, race over and under bridges and fight your rivals through the crossings of figure-eight tracks. Fire your nitro, drift through hairpins for a burst of speed, jump the rivers, finish in the top three and spend your prize money in the garage on engine, tyres, turbo, body and new vehicles, all kept for the next championship. You can race a friend online too."
       },
       "howTo": {
-        "tr": "Arabayı gerçek bir araba gibi sür, ilk üçe girerek yarışları geç. Dokunmatik: direksiyonu menüden seç (oklar, direksiyon simidi ya da eğim); sağda GAZ, FREN, NİTRO ve YAY. Klavye: ← → direksiyon, ↑ gaz, ↓ fren / geri, Boşluk ya da Z nitro, X ya da Shift yayla zıpla, R piste dön.",
-        "en": "Drive it like a real car and finish in the top three to go on. Touch: pick the steering on the menu (arrows, a wheel or tilt); GAS, BRAKE, NITRO and the SPRING are on the right. Keys: ← → steer, ↑ gas, ↓ brake / reverse, Space or Z nitro, X or Shift spring hop, R back on track."
+        "tr": "Arabayı gerçek bir araba gibi sür, ilk üçe girerek yarışları geç. Dokunmatik: direksiyonu menüden seç (oklar, direksiyon simidi ya da eğim); sağda GAZ, FREN, NİTRO ve DRİFT. Klavye: ← → direksiyon, ↑ gaz, ↓ fren / geri, Boşluk ya da Z nitro, virajda Shift'i basılı tutarak drift, R piste dön.",
+        "en": "Drive it like a real car and finish in the top three to go on. Touch: pick the steering on the menu (arrows, a wheel or tilt); GAS, BRAKE, NITRO and DRIFT are on the right. Keys: ← → steer, ↑ gas, ↓ brake / reverse, Space or Z nitro, hold Shift through a bend to drift, R back on track."
       },
       "genres": [
         "sports",
         "arcade",
         "action"
       ],
-      "orientation": "adaptive",
+      "orientation": "landscape",
       "multiplayer": true,
       "controls": [
         "touch",
         "keyboard",
         "gamepad"
       ],
-      "version": "1.0.0",
+      "version": "1.3.0",
       "credits": [
-        "3D models: Kenney Racing Kit and Nature Kit (CC0) — kenney.nl",
+        "3D models: Kenney Racing Kit, Nature Kit and Car Kit (CC0) — kenney.nl",
         "Sound effects: Juhani Junkala (CC0) — opengameart.org"
       ],
       "platform": {
         "addedAt": "2026-12-11"
       },
       "engine": "phaser",
-      "thumb": null
+      "thumb": "thumbs/apex-cup.png"
     },
     {
       "id": "archery",
@@ -266,7 +266,7 @@
         "mouse"
       ],
       "multiplayer": 2,
-      "version": "1.5.1",
+      "version": "1.5.2",
       "credits": [
         "Art & audio: Kenney (CC0) — kenney.nl",
         "Sound effects: Juhani Junkala (CC0) — opengameart.org"
@@ -314,12 +314,12 @@
         "en": "Block Drop"
       },
       "description": {
-        "tr": "Düşen yedi farklı bloğu döndür ve yerleştir, satırları tamamlayıp temizle. Her 10 satırda seviye atlar, bloklar hızlanır.",
-        "en": "Rotate and place seven kinds of falling blocks to complete and clear lines. Every 10 lines the level rises and the blocks fall faster."
+        "tr": "Düşen yedi çeşit şeker taşı parçayı döndür ve yerleştir, satırları tamamlayıp patlat. Her 10 satırda seviye atlar, parçalar hızlanır ve kuyu yeni renklere bürünür.",
+        "en": "Rotate and place seven kinds of falling candy-gem pieces to complete and pop lines. Every 10 lines the level rises, the pieces fall faster and the well takes on new flavours."
       },
       "howTo": {
         "tr": "Alttaki tuşlarla ya da tahtada sürükleyerek oyna: dokun = döndür, aşağı hızlı kaydır = bırak, yukarı = sakla. Klavye: oklar, Boşluk, C.",
-        "en": "Use the buttons or drag on the board: tap = rotate, flick down = drop, flick up = hold. Keyboard: arrows, Space, C."
+        "en": "Use the buttons or drag on the board: tap = rotate, flick down = drop, flick up = stash. Keyboard: arrows, Space, C."
       },
       "genres": [
         "puzzle",
@@ -332,9 +332,10 @@
         "keyboard",
         "gamepad"
       ],
-      "version": "1.3.0",
+      "version": "1.4.0",
       "credits": [
-        "Art & audio: Kenney (CC0) — kenney.nl"
+        "Art: drawn in code for this game",
+        "Sound effects: Juhani Junkala (CC0) — opengameart.org"
       ],
       "platform": {
         "addedAt": "2026-10-28"
@@ -624,7 +625,7 @@
         "keyboard",
         "gamepad"
       ],
-      "version": "2.0.0",
+      "version": "2.0.1",
       "credits": [
         "3D models: Quaternius Farm Buildings, Ultimate Animated Animals, Farm Animals and Ultimate Nature Pack (CC0) — quaternius.com; Kenney Nature Kit, Hexagon Kit, Food Kit, Car Kit and Mini Characters (CC0) — kenney.nl; Chicken by mess110 (CC0) — opengameart.org",
         "Sound effects: Juhani Junkala (CC0) — opengameart.org; Kenney Impact, Interface and Foley Sounds (CC0) — kenney.nl"
@@ -845,7 +846,7 @@
       "id": "connect-four",
       "title": {
         "tr": "Dört Bağla",
-        "en": "Connect Four"
+        "en": "Four in a Row"
       },
       "description": {
         "tr": "Pulları düşür, dördünü yan yana diz! Her galibiyette rakip yapay zekâ biraz daha akıllanır.",
@@ -866,12 +867,51 @@
         "keyboard"
       ],
       "multiplayer": true,
-      "version": "1.2.0",
+      "version": "1.2.1",
       "credits": [
         "Art & audio: Kenney (CC0) — kenney.nl"
       ],
       "engine": "phaser",
       "thumb": "thumbs/connect-four.png"
+    },
+    {
+      "id": "crater-colony",
+      "title": {
+        "tr": "Krater Kolonisi",
+        "en": "Crater Colony"
+      },
+      "description": {
+        "tr": "Ay'da bir koloni kur! Modül modül büyüyen 3B bir üs inşa et: yaşam kubbeleri, seralar, jeneratörler, kristal sondajları, laboratuvarlar, anten çanakları, roket inen iniş pistleri ve kraterlerin üstünden geçen monoray. Elindeki üç karttan birini seç, üssün yanındaki bir kareye kur; her modül komşularına göre puan getirir. Sınırlı ikmal destesi bitmeden koloni puanını hedefe ulaştır. Üç krater bölgesinde sekiz sektör, buz ve kristal yatakları, gezginle temizlenen kayalar ve meteor yağmurları seni bekliyor. Kolay ya da Normal.",
+        "en": "Build a colony on the Moon! Raise a 3D base module by module: habitat domes, greenhouses, generators, crystal drills, labs, comm dishes, landing pads where supply rockets touch down, and a monorail that reaches over craters. Pick one of your three cards and build it on a cell beside the base; every module scores by its neighbours. Reach the colony rating target before the limited supply deck runs out. Eight sectors across three crater regions bring ice and crystal deposits, boulders for the rover to clear and meteor showers. Easy or Normal."
+      },
+      "howTo": {
+        "tr": "Bir kart seç (dokun ya da 1/2/3), üssün yanında parlayan bir kareye dokun ve kurmak için tekrar dokun (ya da oklarla seç, Boşluk). Q/E görüşü döndürür. İkmal bitmeden hedefe ulaş.",
+        "en": "Pick a card (tap or 1/2/3), tap a glowing cell beside your base and tap again to build (or move with the arrows, Space). Q/E turn the view. Reach the target before the supplies run out."
+      },
+      "genres": [
+        "puzzle",
+        "strategy",
+        "casual"
+      ],
+      "orientation": "adaptive",
+      "controls": [
+        "touch",
+        "keyboard",
+        "mouse",
+        "gamepad"
+      ],
+      "version": "1.0.0",
+      "credits": [
+        "3D models: Kenney Space Kit (CC0) — kenney.nl",
+        "Planets: Kenney Planets (CC0) — kenney.nl",
+        "Sounds: Juhani Junkala (CC0) — opengameart.org; Kenney Casino, Impact, Foley and Sci-Fi Sounds (CC0) — kenney.nl",
+        "Logo font: Audiowide by Astigmatic (SIL OFL 1.1)"
+      ],
+      "platform": {
+        "addedAt": "2026-12-16"
+      },
+      "engine": "phaser",
+      "thumb": null
     },
     {
       "id": "crypt-crawler",
@@ -1628,12 +1668,12 @@
     {
       "id": "light-cycles",
       "title": {
-        "tr": "Işık Motorları",
-        "en": "Light Cycles"
+        "tr": "Işık İzleri",
+        "en": "Light Trails"
       },
       "description": {
-        "tr": "Neon ızgarada ışık motorunla yarış, arkanda kalan duvarla rakibi sıkıştır! Beş turun üçünü alan kazanır, her turda hız artar. Her rakip bir öncekinden daha kurnaz. Çevrimiçi bir arkadaşınla da oyna.",
-        "en": "Race your light cycle across a neon grid and box your rival in with the wall you leave behind! First to three rounds wins, and every round is faster. Each rival is craftier than the last. Play a friend online too."
+        "tr": "Neon ızgarada motorunla yarış, arkanda kalan duvarla rakibi sıkıştır! Beş turun üçünü alan kazanır, her turda hız artar. Her rakip bir öncekinden daha kurnaz. Çevrimiçi bir arkadaşınla da oyna.",
+        "en": "Race your light bike across a neon grid and box your rival in with the wall you leave behind! First to three rounds wins, and every round is faster. Each rival is craftier than the last. Play a friend online too."
       },
       "howTo": {
         "tr": "Ekranda bir yere bas ve sürükle: çıkan kumanda kolu yön verir. Klavyede oklar ya da WASD, Z / X ile sola / sağa dön. Duvara veya ize çarpan turu kaybeder.",
@@ -1650,7 +1690,7 @@
         "keyboard"
       ],
       "multiplayer": true,
-      "version": "1.3.0",
+      "version": "1.3.1",
       "credits": [
         "Art: Kenney (CC0) — kenney.nl",
         "Sound effects: Juhani Junkala (CC0) — opengameart.org"
@@ -1745,7 +1785,7 @@
       "id": "lunar-lander",
       "title": {
         "tr": "Ay İnişi",
-        "en": "Lunar Lander"
+        "en": "Moon Landing"
       },
       "description": {
         "tr": "Modülü itki ve dönüşle yönet, yakıtın bitmeden işaretli pistlerden birine yumuşak iniş yap. Dar pist, büyük puan!",
@@ -1765,7 +1805,7 @@
         "touch",
         "keyboard"
       ],
-      "version": "1.2.0",
+      "version": "1.2.1",
       "credits": [
         "Art & audio: Kenney (CC0) — kenney.nl"
       ],
@@ -2092,12 +2132,12 @@
     {
       "id": "neon-pong",
       "title": {
-        "tr": "Neon Pong",
-        "en": "Neon Pong"
+        "tr": "Neon Raket",
+        "en": "Neon Paddle"
       },
       "description": {
-        "tr": "Neon ışıklı dikey Pong! Her turda daha akıllı bir rakibe karşı 7 sayıya ilk ulaşan sen ol.",
-        "en": "Vertical Pong in neon! Be first to 7 against a smarter opponent every round."
+        "tr": "Neon ışıklı dikey raket düellosu! Her turda daha akıllı bir rakibe karşı 7 sayıya ilk ulaşan sen ol.",
+        "en": "A vertical paddle duel in neon! Be first to 7 against a smarter opponent every round."
       },
       "howTo": {
         "tr": "Raketini parmağınla ya da ok tuşlarıyla kaydır. Topa hareket hâlindeyken vurursan falso verirsin. Çevrimiçi maçta arkadaşına karşı 7 sayıya ilk ulaşan kazanır.",
@@ -2115,7 +2155,7 @@
         "keyboard",
         "mouse"
       ],
-      "version": "1.3.0",
+      "version": "1.3.1",
       "credits": [
         "Art & audio: Kenney (CC0) — kenney.nl"
       ],
@@ -2238,8 +2278,8 @@
         "en": "Classic Turkish Okey: find the okey from the indicator, arrange your tiles into runs and sets, then throw your last tile to finish. Play three bots on your own, or up to four people at an online table where bots take the empty seats."
       },
       "howTo": {
-        "tr": "Taş çek, sonra bir taş at. 14 taşın seri ve perlere ya da 7 çifte dizilince BİTİR. Okey her taşın yerine geçer; boştaki okeyi atarak bitirirsen puan ×2. Taşları sürükleyerek istakanı düzenle.",
-        "en": "Draw a tile, then throw one. When your 14 tiles form runs and sets, or seven pairs, press FINISH. The okey is wild; finish by throwing a spare okey for double points. Drag tiles to arrange your rack."
+        "tr": "Taş çek, sonra bir taş at. 14 taşın seri ve perlere ya da 7 çifte dizilince taca basıp bitir. Okey her taşın yerine geçer; boştaki okeyi atarak bitirirsen puan ×2. Taşları sürükleyerek istakanı düzenle.",
+        "en": "Draw a tile, then throw one. When your 14 tiles form runs and sets, or seven pairs, press the crown to finish. The okey is wild; finish by throwing a spare okey for double points. Drag tiles to arrange your rack."
       },
       "genres": [
         "card",
@@ -2253,7 +2293,7 @@
         "mouse"
       ],
       "multiplayer": 4,
-      "version": "1.6.0",
+      "version": "1.7.1",
       "credits": [
         "Art: painted in code. Audio: Kenney (CC0) — kenney.nl",
         "Sound effects: Juhani Junkala (CC0) — opengameart.org"
@@ -2332,6 +2372,44 @@
       },
       "engine": "phaser",
       "thumb": "thumbs/paint-roll.png"
+    },
+    {
+      "id": "paradox-isles",
+      "title": {
+        "tr": "Paradoks Adaları",
+        "en": "Paradox Isles"
+      },
+      "description": {
+        "tr": "Yüzen adalarda imkânsız geometri bulmacaları: ekranda hizalanan yollar birbirine bağlanır; çarkları çevir, sütunları kaydır, merdivenlerden tırman, taş totemi yönlendir, sallara bin, güneş ve ay taşlarını değiştir, ay kapılarından geç, hedefe ulaş.",
+        "en": "Impossible-geometry puzzles on floating sky islands: paths that line up on screen are joined, so turn cranks, slide pillars, climb ladders, lead the stone totem, ride rafts, swap sun and moon stones, step through moon gates and walk to the glowing pad."
+      },
+      "howTo": {
+        "tr": "Bir taşa dokun, kahraman oraya yürür. Çarklara dokun, sütun düğmelerini sürükle. Klavye: oklar adım atar (↑ sağ yukarı, → sağ aşağı), Boşluk kolu kullanır, Q/E kol seçer, Z geri alır, H ipucu verir.",
+        "en": "Tap a tile and the hero walks there. Tap cranks and drag pillar knobs. Keyboard: arrows step (↑ up-right, → down-right), Space uses a handle, Q/E pick one, Z undoes, H gives a hint."
+      },
+      "genres": [
+        "puzzle",
+        "casual"
+      ],
+      "orientation": "adaptive",
+      "controls": [
+        "touch",
+        "keyboard",
+        "gamepad"
+      ],
+      "version": "1.2.0",
+      "credits": [
+        "Art & audio: Kenney (CC0) — kenney.nl",
+        "Sound effects: Juhani Junkala (CC0)"
+      ],
+      "platform": {
+        "addedAt": "2026-12-15",
+        "scoring": {
+          "submit": "progress"
+        }
+      },
+      "engine": "phaser",
+      "thumb": "thumbs/paradox-isles.png"
     },
     {
       "id": "penalty-kick",
@@ -2540,8 +2618,8 @@
     {
       "id": "plinko-drop",
       "title": {
-        "tr": "Plinko",
-        "en": "Plinko Drop"
+        "tr": "Top Düşür",
+        "en": "Peg Drop"
       },
       "description": {
         "tr": "Topları değişen çivi tahtalarından aşağı bırak! Altın, ağır, bölünen ve hayalet toplarla çarpanlı ceplere nişan al, kombo yap, her tahtada üç yıldız topla.",
@@ -2560,7 +2638,7 @@
         "touch",
         "keyboard"
       ],
-      "version": "1.3.0",
+      "version": "1.3.1",
       "credits": [
         "Art: Kenney (CC0) — kenney.nl",
         "Sound effects: Juhani Junkala (CC0) — opengameart.org"
@@ -3659,8 +3737,8 @@
     {
       "id": "traffic-racer",
       "title": {
-        "tr": "Trafik Yarışçısı",
-        "en": "Traffic Racer"
+        "tr": "Şerit Avcısı",
+        "en": "Lane Weaver"
       },
       "description": {
         "tr": "Yoğun otoyolda arabaların arasından sıyrıl! Kıl payı geçişlerle kombo yap, turboyla puanını ikiye katla ama benzinin daha hızlı biter. Altın ve benzin bidonu topla, gidebildiğin kadar uzağa git.",
@@ -3680,7 +3758,7 @@
         "touch",
         "keyboard"
       ],
-      "version": "1.3.0",
+      "version": "1.3.2",
       "credits": [
         "Art: Kenney (CC0) — kenney.nl",
         "Sound effects: Juhani Junkala (CC0) — opengameart.org"

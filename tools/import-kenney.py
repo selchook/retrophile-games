@@ -218,6 +218,11 @@ SPACE_KIT = [
     'gate_simple', 'satelliteDish', 'supports_high', 'barrels', 'barrel', 'pipe_supportHigh',
     'monorail_trackStraight', 'monorail_trainFront', 'monorail_trainPassenger', 'monorail_trainCargo',
     'monorail_trainEnd',
+    # Crater Colony (games/crater-colony/kit.ts MODELS): the lab's hangar, the drill's shaft, the
+    # monorail's pillars, a corridor with windows, the crater rim's corners and the generator's tank;
+    # from the owner's upload of the full pack
+    'hangar_smallB', 'chimney_detailed', 'monorail_trackSupport', 'corridor_window', 'terrain_sideCorner',
+    'machine_barrelLarge',
 ]
 PLANETS = ['planet02', 'planet03', 'planet07', 'planet09']
 SCI_FI_SOUNDS = [

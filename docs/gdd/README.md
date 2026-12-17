@@ -10,9 +10,9 @@ game's rules updates its GDD in the same change. Regenerate this index with `nod
 
 ## Summary
 
-- **117 games.** 54 endless, 16 levels, 18 campaign, 19 match, 6 puzzle-set, 3 timed, 1 sandbox.
-- **58 can be won** (the result screen says so at least sometimes); 59 only end in a loss or a score.
-- **12 open questions and issues** across 8 games, listed in each GDD's last section.
+- **118 games.** 54 endless, 16 levels, 19 campaign, 19 match, 6 puzzle-set, 3 timed, 1 sandbox.
+- **59 can be won** (the result screen says so at least sometimes); 59 only end in a loss or a score.
+- **13 open questions and issues** across 9 games, listed in each GDD's last section.
 
 ## Games
 
@@ -43,6 +43,7 @@ game's rules updates its GDD in the same change. Regenerate this index with `nod
 | [Color Road](../../games/color-road/GDD.md) | endless | solo | none | The ball rolls into a block of another colour (one hit, no lives). | 1–3 min (a level every 12 rows, about 6–10 s each; speed caps at level 11) | 0 |
 | [Color Wheel](../../games/color-wheel/GDD.md) | endless | solo | none | The first dot that strikes a segment of another colour ends the run. | 1–3 min (waves of 11, 14, 17 … dots at about 15 s a wave; most players fall in waves 4–8) | 0 |
 | [Four in a Row](../../games/connect-four/GDD.md) | endless | vs-ai, online-2p | Online only, by lining up four first; a solo run against the computer has no win and ends when the third round is lost. | Solo, the third lost round; online, the first line of four, a full board (draw), the opponent leaving or timing out. | 5–10 min solo (rounds of about 1 min; most runs last 5–8 rounds), 1–2 min online | 0 |
+| [Crater Colony](../../games/crater-colony/GDD.md) | campaign | solo | Secure all 8 sectors in one run, the last being sector 8 (Polar Summit). Securing sector 8 without the rest of the campaign in that run, or END RUN on the sector map, banks the run's score with win = false. | A sector's supplies run out below its target or no card in hand can be built anywhere (loss), the player presses END RUN on the sector map (banked) or sector 8 is secured and FINISH pressed (a win after all 8 sectors in that run, otherwise banked). | 1–3 min per sector (12–25 cards, one build every few seconds); 15–25 min for all 8 | 1 |
 | [Crypt Crawler](../../games/crypt-crawler/GDD.md) | endless | solo | none | The hero loses the last heart (5 on Normal, 7 on Easy, plus upgrades); one rewarded continue may restore half. | 6–12 min (bot balance: median floor 3–5 on Normal; about 2 min per floor) | 0 |
 | [Crystal Keep](../../games/crystal-keep/GDD.md) | campaign | solo | Clear the last map, Frozen Pass, and press FINISH on its map-clear card; FINISH after an earlier map banks the run (not a win). | FINISH after the last map (win), FINISH after an earlier map (banked, won = false), or the keep's lives run out on a map (loss). | 8–12 min per map; a full three-map run about 30–40 min | 0 |
 | [Delivery Dash](../../games/delivery-dash/GDD.md) | campaign | solo | Earn at least the one-star target before a shift's clock runs out (Endless Rush has no win). | The shift clock (150–200 s) runs out; in Endless Rush the clock (90 s plus time per delivery) runs out. | 3–4 min per shift (150–200 s clock plus a 3 s stars card); Endless Rush about 3–6 min | 0 |

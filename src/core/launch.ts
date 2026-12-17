@@ -93,8 +93,9 @@ function keepCanvasFitted(game: Phaser.Game): void {
 async function fontsReady(def: GameDefinition, timeoutMs = 3000): Promise<void> {
   const theme = def.menuTheme?.font;
   const loads = Promise.all([
-    // a menu theme's display face: both its subsets (Latin and Latin Extended: Turkish)
-    ...(theme ? [document.fonts.load(`64px "${theme}"`, 'AaĞğŞşİıÇçÖöÜü')] : []),
+    // a menu theme's display face: both its subsets (Latin and Latin Extended: Turkish) and the
+    // digits, so a face that only covers some of them (Audiowide's plain zero) is ready too
+    ...(theme ? [document.fonts.load(`64px "${theme}"`, 'AaĞğŞşİıÇçÖöÜü0123456789')] : []),
     document.fonts.load('32px "Press Start 2P"', 'AĞŞİ'),
     document.fonts.load(`32px "${TURKISH_I_FAMILY}"`, 'İ'),
     document.fonts.load('32px "Pixelify Sans"', 'AĞŞİ'),

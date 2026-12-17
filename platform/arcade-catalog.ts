@@ -526,6 +526,7 @@ export const ARCADE_GAMES: SeedGame[] = [
     tags: ['crater', 'colony', 'retro'],
     orientation: 'any',
     input: ['touch', 'keyboard', 'mouse', 'gamepad'],
+    version: '1.0.1',
     addedAt: '2026-12-16',
     portraitCards: true,
   }),

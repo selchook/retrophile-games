@@ -2268,6 +2268,21 @@ const CARD = {
       await sleep(900);
     }`,
   },
+  // Crater Colony opens on its sector map: the stage builds Shadow Crater (sector 7) fourteen cards
+  // in through the game's own staging hook (__cc.stage: the autopilot's moves, a ghost over its next
+  // best cell), a little closer than in play so the moon floor fills the frame round the base.
+  'crater-colony': {
+    stage: `async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      for (let i = 0; i < 100 && !(window.__cc && p.phase === 'map'); i++) await sleep(100);
+      await sleep(400);
+      window.__cc.stage(7, 14);
+      p.view.zoom = 1.12;
+      p.closeKeyHint();
+      await sleep(1200);
+    }`,
+  },
 };
 // Steps of the scripted play (see the capture loop) after which a card candidate is taken.
 const CAPTURES = [7, 11, 15, 19, 23];

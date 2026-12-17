@@ -3,7 +3,9 @@ space-kit/models/gltf_format/astronauta.glb 27KB 0.48x0.79x0.33
 space-kit/models/gltf_format/astronautb.glb 27KB 0.48x0.79x0.33
 space-kit/models/gltf_format/barrel.glb 5KB 0.20x0.25x0.17
 space-kit/models/gltf_format/barrels.glb 20KB 0.55x0.35x0.50
+space-kit/models/gltf_format/chimney_detailed.glb 19KB 0.40x2.00x0.40
 space-kit/models/gltf_format/corridor.glb 7KB 1.00x1.00x1.00
+space-kit/models/gltf_format/corridor_window.glb 13KB 1.00x1.00x1.00
 space-kit/models/gltf_format/craft_cargoa.glb 19KB 1.60x0.80x2.45
 space-kit/models/gltf_format/craft_cargob.glb 26KB 1.50x0.90x2.50
 space-kit/models/gltf_format/craft_miner.glb 26KB 1.80x0.70x2.60
@@ -20,11 +22,14 @@ space-kit/models/gltf_format/hangar_largea.glb 25KB 2.00x1.00x3.00
 space-kit/models/gltf_format/hangar_rounda.glb 12KB 3.27x1.50x2.83
 space-kit/models/gltf_format/hangar_roundglass.glb 10KB 3.27x1.40x2.83
 space-kit/models/gltf_format/hangar_smalla.glb 18KB 2.00x1.00x2.00
+space-kit/models/gltf_format/hangar_smallb.glb 19KB 2.00x1.00x2.00
+space-kit/models/gltf_format/machine_barrellarge.glb 14KB 0.75x0.60x0.75
 space-kit/models/gltf_format/machine_generatorlarge.glb 10KB 1.00x0.68x1.30
 space-kit/models/gltf_format/machine_wireless.glb 13KB 0.75x0.60x0.50
 space-kit/models/gltf_format/meteor.glb 6KB 0.87x0.73x0.75
 space-kit/models/gltf_format/meteor_detailed.glb 14KB 0.87x0.73x0.83
 space-kit/models/gltf_format/monorail_trackstraight.glb 4KB 0.20x0.13x1.00
+space-kit/models/gltf_format/monorail_tracksupport.glb 12KB 0.20x0.50x0.20
 space-kit/models/gltf_format/monorail_traincargo.glb 50KB 0.50x0.64x1.00
 space-kit/models/gltf_format/monorail_trainend.glb 13KB 0.50x0.80x1.00
 space-kit/models/gltf_format/monorail_trainfront.glb 17KB 0.60x0.80x1.05
@@ -60,5 +65,6 @@ space-kit/models/gltf_format/terrain_roadend.glb 4KB 1.00x0.00x1.00
 space-kit/models/gltf_format/terrain_roadsplit.glb 7KB 1.00x0.00x1.00
 space-kit/models/gltf_format/terrain_roadstraight.glb 2KB 1.00x0.00x1.00
 space-kit/models/gltf_format/terrain_side.glb 2KB 1.00x0.50x1.00
+space-kit/models/gltf_format/terrain_sidecorner.glb 3KB 1.00x0.50x1.00
 space-kit/models/gltf_format/turret_double.glb 49KB 0.90x0.70x0.60
 space-kit/models/gltf_format/turret_single.glb 38KB 0.60x0.90x0.70

@@ -24,9 +24,8 @@ export interface Layout {
   cx: number; cy: number; maxW: number; maxH: number; maxTile: number;
   /** The MOVES · PAR chip. */
   movesX: number; movesY: number;
-  /** UNDO and RESTART faces, their radius; END RUN's centre and width; the walking hint. */
+  /** UNDO and RESTART faces, their radius; the walking hint (touch only). */
   undoX: number; undoY: number; restartX: number; restartY: number; faceR: number;
-  endX: number; endY: number; endW: number;
   hintX: number; hintY: number;
   /** LEVEL CLEAR! and its stars. */
   clearX: number; clearY: number; starsY: number;
@@ -35,9 +34,9 @@ export interface Layout {
 }
 
 /**
- * Portrait (phones, 720 x 1280): the room in the middle, MOVES on the HUD's second row, END RUN,
- * UNDO and RESTART along the bottom. Landscape (1280 x 720): the room on the left, a side column
- * with MOVES, UNDO and RESTART side by side, END RUN under them and the walking hint.
+ * Portrait (phones, 720 x 1280): the room in the middle, MOVES on the HUD's second row, the walking
+ * hint, UNDO and RESTART along the bottom. Landscape (1280 x 720): the room on the left, a side
+ * column with MOVES, UNDO and RESTART side by side and the walking hint under them.
  */
 export function layout(): Layout {
   if (isLandscape()) {
@@ -45,14 +44,14 @@ export function layout(): Layout {
     return {
       land: true, sw: 1280, sh: 720, cx: 500, cy: 400, maxW: 780, maxH: 580, maxTile: 92,
       movesX: col, movesY: 160, undoX: col - 66, undoY: 280, restartX: col + 66, restartY: 280, faceR: 54,
-      endX: col, endY: 400, endW: 300, hintX: col, hintY: 470,
+      hintX: col, hintY: 390,
       clearX: 500, clearY: 360, starsY: 450, col,
     };
   }
   return {
     land: false, sw: 720, sh: 1280, cx: 360, cy: 600, maxW: 680, maxH: 800, maxTile: 92,
     movesX: 360, movesY: HUD_ROW2_Y, undoX: 500, undoY: 1150, restartX: 632, restartY: 1150, faceR: 54,
-    endX: 200, endY: 1150, endW: 320, hintX: 200, hintY: 1060,
+    hintX: 200, hintY: 1150,
     clearX: 360, clearY: 560, starsY: 650, col: 360,
   };
 }

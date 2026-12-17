@@ -41,19 +41,18 @@ launch({
     { keys: ['Up Down Left Right', 'W A S D'], label: 'kh_move' },
     { keys: ['Z', 'U', 'Backspace'], label: 'kh_undo' },
     { keys: ['R'], label: 'kh_restart' },
-    { keys: ['E', 'Enter'], label: 'kh_end' },
     { keys: ['Esc'], label: 'kh_pause' },
   ],
   scenes: [PlayScene],
   strings: {
     // PAR is İDEAL in Turkish: HEDEF already names the target squares
     tr: {
-      par: 'İDEAL', endRun: 'OYUNU BİTİR', endConfirm: 'ONAY İÇİN TEKRAR', runEnded: 'PUANLAR KAYDEDİLDİ',
-      kh_move: 'Yürü / it', kh_undo: 'Hamleyi geri al', kh_restart: 'Bölümü baştan oyna', kh_end: 'Oyunu bitir (iki kez)',
+      par: 'İDEAL',
+      kh_move: 'Yürü / it', kh_undo: 'Hamleyi geri al', kh_restart: 'Bölümü baştan oyna',
     },
     en: {
-      par: 'PAR', endRun: 'END RUN', endConfirm: 'AGAIN TO CONFIRM', runEnded: 'RUN BANKED',
-      kh_move: 'Walk / push', kh_undo: 'Undo a move', kh_restart: 'Restart the level', kh_end: 'End the run (twice)',
+      par: 'PAR',
+      kh_move: 'Walk / push', kh_undo: 'Undo a move', kh_restart: 'Restart the level',
     },
   },
 });

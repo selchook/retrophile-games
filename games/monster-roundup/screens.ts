@@ -2,7 +2,7 @@
 // chevron band and rivets, smoked glass fields, orange and teal buttons.
 //   - The station map (after PLAY): the four sectors as tabs, the five levels of the chosen sector as
 //     pins on a dotted route with the stars found (the fifth, the boss, a crown badge), the chosen
-//     level's name, stars, best time, par and its quota, and GO, HANGAR and END RUN. The chosen
+//     level's name, stars, best time, par and its quota, and HANGAR and GO. The chosen
 //     level turns live above the board (portrait) or right of it (landscape: the board on the left,
 //     clear of the pause button).
 //   - The level card: the three stars popping in (every monster, no damage, under par), the
@@ -83,7 +83,7 @@ const S_BAR: LabelStyle = { size: 17, color: '#c8d8ee', stroke: INK, strokeWidth
 const S_STARN: LabelStyle = { size: 17, color: '#ffe08a', stroke: INK, strokeWidth: 3 };
 const GLYPHS = '0123456789:/.,+-×★ ';
 const TIME_GLYPHS = '0123456789:-';
-const BTN_SIZES: [number, number, number][] = [[220, 70, ORANGE], [170, 58, TEAL], [170, 58, GREY], [158, 50, TEAL], [110, 46, GREEN], [240, 66, ORANGE], [220, 60, TEAL], [200, 54, TEAL], [120, 46, ORANGE], [120, 46, GREY]];
+const BTN_SIZES: [number, number, number][] = [[220, 70, ORANGE], [170, 58, TEAL], [158, 50, TEAL], [110, 46, GREEN], [240, 66, ORANGE], [220, 60, TEAL], [200, 54, TEAL], [120, 46, ORANGE], [120, 46, GREY]];
 
 export function prebakeScreens(scene: Phaser.Scene): void {
   makeArt(scene);
@@ -95,7 +95,7 @@ export function prebakeScreens(scene: Phaser.Scene): void {
   for (const [w, h, c] of BTN_SIZES) bakeButton(scene, 'button', w, h, c, true, true);
   bakeButton(scene, 'round', 80, 80, ORANGE, true, true);
   bakeButton(scene, 'round', 80, 80, TEAL, true, true);
-  for (const k of ['play', 'shop', 'endRun', 'buy', 'maxed', 'cont', 'nextBtn', 'selGo']) { labelTexture(scene, t(k), S_BTN); labelTexture(scene, t(k), S_BTN_S); }
+  for (const k of ['play', 'shop', 'buy', 'maxed', 'cont', 'nextBtn', 'selGo']) { labelTexture(scene, t(k), S_BTN); labelTexture(scene, t(k), S_BTN_S); }
   for (const k of ['◀', '▶']) labelTexture(scene, k, S_BTN);
   for (const k of ['locked', 'sectorLocked', 'poor', 'bought']) labelTexture(scene, t(k), S_TOAST);
   for (const p of PAINT_IDS) { labelTexture(scene, t('paintLocked', { n: PAINTS[p].stars }), S_TOAST); labelTexture(scene, t('pt_' + p), S_STAR); }
@@ -417,7 +417,6 @@ export interface MapActions {
   select(n: number): void;
   play(n: number): void;
   shop(): void;
-  endRun(): void;
 }
 
 export class MapScreen extends Panel {
@@ -454,9 +453,9 @@ export class MapScreen extends Panel {
     this.info = s.add.container(0, 0);
     this.content.add([this.stageLayer, this.info]);
     const by = MAP_Y + MAP_H / 2 - 76;
-    this.button(MAP_X - 220, by, 170, 58, TEAL, t('shop'), () => this.act.shop(), { size: 'S' });
-    this.playBtn = this.button(MAP_X, by - 4, 220, 70, ORANGE, t('play'), () => this.act.play(this.sel), { sfx: 'start' });
-    this.button(MAP_X + 220, by, 170, 58, GREY, t('endRun'), () => this.act.endRun(), { size: 'S' });
+    // HANGAR and GO, the pair centred on the board (170 + 24 + 220 px)
+    this.button(MAP_X - 122, by, 170, 58, TEAL, t('shop'), () => this.act.shop(), { size: 'S' });
+    this.playBtn = this.button(MAP_X + 97, by - 4, 220, 70, ORANGE, t('play'), () => this.act.play(this.sel), { sfx: 'start' });
     this.fi = 1;
     this.showFocus();
     this.pick(sel, true);

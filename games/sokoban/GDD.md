@@ -5,13 +5,13 @@ engine: phaser
 orientation: adaptive
 structure: levels
 modes: [solo]
-win: Push every crate onto a target in all 20 levels in one sitting (END RUN banks a partial run, not a win).
-ends_when: The last crate of level 20 lands on its target (win), or the player banks the run with END RUN after clearing a level; there is no loss.
-won_flag: sometimes
+win: Push every crate onto a target in all 20 levels in one sitting.
+ends_when: The last crate of level 20 lands on its target (win); there is no loss.
+won_flag: always
 levels: 20
 session: 25–45 min for a full run (par totals 469 moves; a single level takes 30 s to 4 min)
 score: Per level 100 + 10 × level number + up to 400 for staying near par, summed over the run.
-issues: 0
+issues: 1
 ---
 
 # Box Pusher — game design document
@@ -36,62 +36,59 @@ Over many rounds: a higher total (a full run at par every time scores 12,100).
 ## Controls
 
 - **Touch:** a floating stick anywhere on the screen; a push takes one step, holding repeats after
-  300 ms and then every 170 ms (`StickDir(this.controls, 300, 170)`, `PlayScene.ts:51-52`). Two round
+  300 ms and then every 170 ms (`StickDir(this.controls, 300, 170)`, `PlayScene.ts:46-47`). Two round
   touch faces act on press: UNDO (the house's curved arrow) and RESTART (the house's `restart` icon, an arrow
-  going round a play triangle) (`PlayScene.ts:73-74`): at the bottom
-  right in portrait, side by side in the right-hand column in landscape (`board.ts:42-60`).
+  going round a play triangle) (`PlayScene.ts:68-69`): at the bottom
+  right in portrait, side by side in the right-hand column in landscape (`board.ts:41-59`).
 - **Keyboard:** arrows / WASD step; Z, U or Backspace undo; R restarts the level
-  (`PlayScene.ts:166-175`); E, Enter or Space is END RUN. Esc / P pause. On desktop the keys show in
-  the menu's HOW TO PLAY box and once when play starts (`main.ts` `keyHelp`, `PlayScene.ts:55`).
-- **END RUN** (once a level of the run is cleared): a grey button at the bottom left in portrait,
-  under UNDO and RESTART in landscape (`PlayScene.ts:81-108`). It must be pressed twice within 2.5 s; the first press turns it into
-  AGAIN TO CONFIRM / ONAY İÇİN TEKRAR. On touch the walking hint moves above it.
+  (`PlayScene.ts:130-138`). Esc / P pause. On desktop the keys show in
+  the menu's HOW TO PLAY box and once when play starts (`main.ts` `keyHelp`, `PlayScene.ts:50`).
+- **Walking hint** (touch only): "Touch and drag: walk" at the bottom left in portrait, level with
+  UNDO and RESTART, and under them in the side column in landscape (`PlayScene.ts:70-72`).
 - **Gamepad:** house mapping (d-pad as arrows).
 
 ## Rules and mechanics
 
 - Grid maps: `#` wall, `.` goal, `$` crate, `*` crate on goal, `@` player, `+` player on goal
   (`levels.ts`, read by `parseLevel` in `board.ts`). Tiles scale to fit a 680 × 800 area in portrait
-  or 780 × 580 in landscape, at most 92 px (`fitRoom`, `board.ts:100`).
+  or 780 × 580 in landscape, at most 92 px (`fitRoom`, `board.ts:99`).
 - Walking into a crate pushes it one square if the square behind is free (no wall, no crate);
-  otherwise the player bumps (`PlayScene.ts:185-191`). A step takes 110 ms; up to two keyboard steps
+  otherwise the player bumps (`PlayScene.ts:148-154`). A step takes 110 ms; up to two keyboard steps
   are queued.
 - Every step counts as a move, pushes included. Undo is unlimited, restores one step and takes one
-  off the move counter (`PlayScene.ts:219-234`). Restart reloads the level and its counter.
+  off the move counter (`PlayScene.ts:182-197`). Restart reloads the level and its counter.
 - A crate on a target changes texture with a burst and sound.
 - The HUD shows LEVEL n/20 and a chip "MOVES n · PAR p" ("HAMLE n · İDEAL p" in Turkish, as HEDEF
-  already names the target squares), orange once over par (`PlayScene.ts:110-115`).
+  already names the target squares), orange once over par (`PlayScene.ts:75-80`).
 - No clock, no lives, no deadlock detection: a stuck crate is fixed with undo or restart.
 - Look changes every five levels (four wall / floor themes, `board.ts:12-19`).
 
 ## How a round ends
 
 - **Win:** solving level 20 ends the round after the 1.9 s star display with `win: true` and the
-  default title "YOU WIN!" / "KAZANDIN!" (`games/sokoban/PlayScene.ts:262`). Reachable: every
+  default title "YOU WIN!" / "KAZANDIN!" (`games/sokoban/PlayScene.ts:225`). Reachable: every
   level is solvable (checked again for this document with a BFS solver: all 20 pars equal the
   optimal move count), but the player must solve all 20 in one sitting.
-- **Banked run:** once a level is cleared, END RUN (pressed twice) ends the round with
-  `endGame({ banked: true, title: t('runEnded'), delay: 300 })` at `games/sokoban/PlayScene.ts:107`:
-  not a win (GHA_END `won: false`), but the points of the cleared levels are kept and reported;
-  title "RUN BANKED" / "PUANLAR KAYDEDİLDİ".
 - **Loss:** none. There is no fail state.
-- **Other:** quitting from the pause menu shows no result screen and sends no score.
+- **Other:** quitting from the pause menu shows no result screen and sends no score. The END RUN
+  button that banked a partial run was removed (owner rule, 2026-12: a run is never ended on purpose
+  to bank its score), so a run ends only with level 20.
 - **Ads:** no `ads` block in `main.ts`; no continue, no score doubling.
 
 ## Progression and difficulty
 
 Twenty levels in fixed order, from a three-move corridor (par 3) to rooms with up to seven crates
 and pars of 44 (`levels.ts`). Pars: 3, 5, 8, 9, 12, 12, 14, 15, 16, 18, 22, 28, 29, 30, 34, 36, 36,
-39, 44, 44. Every round starts at level 1 (`PlayScene.ts:42`); nothing is saved between rounds
+39, 44, 44. Every round starts at level 1 (`PlayScene.ts:38`); nothing is saved between rounds
 besides the best score. No Easy / Normal option.
 
 ## Scoring and records
 
 - Per cleared level: `100 + 10 × levelNumber + round(400 × min(1, par / moves))`
-  (`PlayScene.ts:242`).
-- Stars (display only): 3 at par or better, 2 up to `ceil(1.5 × par)`, 1 otherwise (`PlayScene.ts:241`).
-- The run total is sent in GHA_END and kept as the best, for a full run or one banked with END RUN;
-  higher is better. Maximum 12,100.
+  (`PlayScene.ts:205`).
+- Stars (display only): 3 at par or better, 2 up to `ceil(1.5 × par)`, 1 otherwise (`PlayScene.ts:204`).
+- The run total is sent in GHA_END and kept as the best when the run ends with level 20; higher is
+  better. Maximum 12,100.
 
 ## Modes
 
@@ -110,10 +107,10 @@ per early level and several minutes for levels 12–20, so a full run takes roug
 ## Presentation
 
 2D, retro style (genre `retro`: Press Start 2P / Pixelify Sans, scanlines), adaptive: portrait
-720×1280 on phones (the room in the middle, MOVES · PAR on the HUD's second row, END RUN, UNDO and
-RESTART along the bottom) and landscape 1280×720 on desktops and tablets (the room on the left, a
-right-hand column with MOVES · PAR, UNDO and RESTART, END RUN and the walking hint); both in
-`board.ts:42-60`. Kenney Sokoban pack (walls, floors, crates, goal marker, four-direction worker) on
+720×1280 on phones (the room in the middle, MOVES · PAR on the HUD's second row, the walking hint,
+UNDO and RESTART along the bottom) and landscape 1280×720 on desktops and tablets (the room on the left, a
+right-hand column with MOVES · PAR, UNDO and RESTART and the walking hint); both in
+`board.ts:41-59`. Kenney Sokoban pack (walls, floors, crates, goal marker, four-direction worker) on
 a dark plum brick wall painted in hard pixels (`board.ts` `drawWall`). Drop-in board animation,
 crate bursts, flash and shake on level clear, star tweens. Junkala SFX for steps, pushes, bumps,
 goals and fanfare. Core music. No platform character.
@@ -130,4 +127,6 @@ next level drops in; no sound, no score.
 
 ## Open questions and issues
 
-None found.
+- A run is all 20 levels in one sitting (25–45 min) with nothing saved between rounds
+  (`PlayScene.ts:38`). With END RUN gone (owner rule), a player who stops before level 20 posts no
+  score; a saved run (as Twin Corridor's) or a shorter set would let more runs reach the board.

@@ -189,7 +189,7 @@ export const BASE_THEME: MenuTheme = {
   skin: basePainter,
   pieces: [...STEERING_PIECES],
   frame: { border: BASE_BORDER, notes: paintCard, vignette: 0.55, dim: 0.22 },
-  overlays: { lose: '#ff7a5a', win: '#ffd070', adColor: GREEN, ink: '#e6f0ff', titles: ['loseHearts', 'winAll', 'runDone'] },
+  overlays: { lose: '#ff7a5a', win: '#ffd070', adColor: GREEN, ink: '#e6f0ff', titles: ['loseHearts', 'winAll'] },
   hud: HUD_SKIN,
   // the mission card in the orientation this run was given (read by the core at boot)
   get cards() { return screenCards(); },

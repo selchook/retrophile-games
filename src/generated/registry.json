@@ -911,7 +911,7 @@
         "addedAt": "2026-12-16"
       },
       "engine": "phaser",
-      "thumb": null
+      "thumb": "thumbs/crater-colony.png"
     },
     {
       "id": "crypt-crawler",
@@ -1092,7 +1092,7 @@
         "keyboard",
         "gamepad"
       ],
-      "version": "1.0.9",
+      "version": "1.0.10",
       "credits": [
         "3D models: Quaternius Updated Modular Dungeon and Ultimate Animated Character Pack (CC0) — quaternius.com",
         "Sounds: Juhani Junkala (CC0) — opengameart.org; Kenney Impact and Foley Audio (CC0) — kenney.nl",
@@ -2044,7 +2044,7 @@
         "keyboard",
         "gamepad"
       ],
-      "version": "1.1.4",
+      "version": "1.1.5",
       "credits": [
         "3D models: Quaternius Ultimate Modular Sci-Fi, Animated Mech Pack, Ultimate Monsters (CC0) — quaternius.com",
         "Sounds: Juhani Junkala (CC0) — opengameart.org; Kenney Sci-fi Sounds (CC0) — kenney.nl",
@@ -2080,7 +2080,7 @@
         "keyboard",
         "gamepad"
       ],
-      "version": "1.0.7",
+      "version": "1.0.8",
       "credits": [
         "3D models: Kenney Space Kit (CC0) — kenney.nl",
         "Sounds: Juhani Junkala (CC0) — opengameart.org; Kenney Sci-fi Sounds (CC0) — kenney.nl",
@@ -2735,7 +2735,7 @@
         "keyboard",
         "gamepad"
       ],
-      "version": "1.1.6",
+      "version": "1.1.7",
       "credits": [
         "3D models: Quaternius Ultimate Modular Ruins Pack and Ultimate Platformer Pack (CC0) — quaternius.com",
         "Sounds: Juhani Junkala (CC0) — opengameart.org; Kenney Impact and Foley Audio (CC0) — kenney.nl",
@@ -3177,7 +3177,7 @@
         "keyboard",
         "mouse"
       ],
-      "version": "1.1.0",
+      "version": "1.1.1",
       "credits": [
         "Audio: Kenney (CC0) — kenney.nl"
       ],
@@ -3280,7 +3280,7 @@
         "touch",
         "keyboard"
       ],
-      "version": "1.1.1",
+      "version": "1.1.2",
       "credits": [
         "Art & audio: Kenney (CC0) — kenney.nl"
       ],
@@ -3793,7 +3793,7 @@
         "keyboard",
         "gamepad"
       ],
-      "version": "1.0.5",
+      "version": "1.0.6",
       "credits": [
         "3D models: Quaternius Ultimate Platformer Pack (CC0) — quaternius.com",
         "Sounds: Juhani Junkala (CC0) — opengameart.org; Kenney Impact and Foley Audio (CC0) — kenney.nl",
@@ -3866,7 +3866,7 @@
         "keyboard"
       ],
       "multiplayer": true,
-      "version": "1.0.1",
+      "version": "1.0.2",
       "credits": [
         "3D models: Kenney Mini Characters, Platformer Kit and Nature Kit (CC0) — kenney.nl",
         "Sound effects: Kenney Interface Sounds and Impact Sounds (CC0) — kenney.nl; Juhani Junkala (CC0) — opengameart.org",

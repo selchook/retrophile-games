@@ -174,5 +174,5 @@ export const SOKOBAN_THEME: MenuTheme = {
   },
   skin: cratePainter,
   frame: { border: BRICK_BORDER, notes: floorCard, vignette: 0.55, dim: 0.35 },
-  overlays: { lose: '#ffb35a', win: '#5dff7a', titles: ['runEnded'] },
+  overlays: { lose: '#ffb35a', win: '#5dff7a' },
 };

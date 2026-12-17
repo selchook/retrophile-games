@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { ArcadeScene, Button, Controls, TouchFace, burst, shake, flash, loc, t, txt, rng, StickDir, hudChip, HudChip, showKeyHelp } from '@core';
+import { ArcadeScene, Controls, TouchFace, burst, shake, flash, loc, t, txt, rng, StickDir, hudChip, HudChip, showKeyHelp } from '@core';
 import { LEVELS } from './levels';
 import { DIRS, layout, parseLevel, fitRoom, drawRoom, drawWall, type Dir, type Layout } from './board';
 
@@ -31,16 +31,11 @@ export class PlayScene extends ArcadeScene {
   private controls!: Controls;
   private stick!: StickDir;
   private movesTxt!: HudChip;
-  /** END RUN: ends the run with the points of the levels cleared so far (from level 2 on). */
-  private endBtn: Button | null = null;
-  private endArmed = false;
-  private endArmTimer?: Phaser.Time.TimerEvent;
   private L!: Layout;
 
   createGame(): void {
     this.gen++;
     this.level = 0; this.queue = []; this.moving = false; this.won = false;
-    this.endBtn = null; this.endArmed = false; this.endArmTimer = undefined;
     this.hud.setCenter('');
     const L = (this.L = layout());
     drawWall(this, L, -10);
@@ -77,36 +72,6 @@ export class PlayScene extends ArcadeScene {
     }
   }
 
-  /** Shows END RUN once the run has points to keep (bottom left, beside undo and restart). */
-  private showEndButton(): void {
-    if (this.endBtn || this.score <= 0) return;
-    this.endBtn = new Button(this, this.L.endX, this.L.endY, t('endRun'), () => this.endRun(), { width: this.L.endW, height: 84, size: 16, color: 0x5a6378 }).setDepth(50);
-    this.endBtn.setScale(0);
-    this.tweens.add({ targets: this.endBtn, scale: 1, duration: 260, ease: 'Back.easeOut' });
-  }
-
-  /**
-   * END RUN, pressed twice within 2.5 s (a slip must not end a long run): ends the round with the
-   * points of the cleared levels, banked (not a win), so a run stopped at level 12 still scores.
-   */
-  private endRun(): void {
-    if (!this.endBtn || this.won || this.isOver) return;
-    if (!this.endArmed) {
-      this.endArmed = true;
-      this.endBtn.setText(t('endConfirm'));
-      this.tweens.add({ targets: this.endBtn, scale: { from: 1.12, to: 1 }, duration: 220, ease: 'Back.easeOut' });
-      this.sfx('undo', { volume: 0.45 });
-      this.endArmTimer?.remove();
-      this.endArmTimer = this.time.delayedCall(2500, () => { this.endArmed = false; this.endBtn?.setText(t('endRun')); });
-      return;
-    }
-    this.endArmTimer?.remove();
-    this.queue = [];
-    this.sfx('start', { volume: 0.45 });
-    this.endBtn.setVisible(false);
-    this.endGame({ banked: true, title: t('runEnded'), delay: 300 });
-  }
-
   private updateInfo(): void {
     const lv = LEVELS[this.level];
     this.hud.setLevel(`${this.level + 1}/${LEVELS.length}`);
@@ -137,7 +102,6 @@ export class PlayScene extends ArcadeScene {
     this.board.setAlpha(0).setY(-30);
     this.tweens.add({ targets: this.board, alpha: 1, y: 0, duration: 350, ease: 'Back.easeOut' });
     this.updateInfo();
-    this.showEndButton();
     if (!this.quietStart) this.sfx('start', { volume: 0.45 });
     this.quietStart = false;
   }
@@ -171,7 +135,6 @@ export class PlayScene extends ArcadeScene {
     if (map[e.code]) { if (this.queue.length > 1) this.queue = []; this.tryStep(map[e.code]); }
     else if (e.code === 'KeyZ' || e.code === 'KeyU' || e.code === 'Backspace') this.undo();
     else if (e.code === 'KeyR') this.restartLevel();
-    else if (e.code === 'KeyE' || e.code === 'Enter' || e.code === 'Space') this.endRun();
   }
 
   private faceTex(d: Dir): string { return `sk-${d}`; }

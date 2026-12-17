@@ -61,7 +61,6 @@ const S: Record<string, Pair> = {
   // the map
   mapTitle: ['PARKUR HARİTASI', 'TRAIL MAP'],
   shop: ['DÜKKAN', 'SHOP'],
-  endRun: ['TURU BİTİR', 'END RUN'],
   locked: ['Önce önceki bölümü geç', 'Clear the stage before first'],
   worldLocked: ['Bu dünya henüz kilitli', 'This world is still locked'],
   bestTime: ['En iyi', 'Best'],
@@ -115,7 +114,6 @@ const S: Record<string, Pair> = {
   // the run's end
   loseHearts: ['KALPLER TÜKENDİ!', 'OUT OF HEARTS!'],
   winTrail: ['PARKUR FETHEDİLDİ!', 'TRAIL CONQUERED!'],
-  runDone: ['TUR TAMAM!', 'RUN COMPLETE!'],
 };
 
 export const STRINGS = {

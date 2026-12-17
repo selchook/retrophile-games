@@ -17,8 +17,8 @@
       "tr": "Karoları satır satır 1, 2, 3 … diye sırala. Yerine oturmuş karolar daha parlak görünür."
     },
     {
-      "en": "When the order is complete, the last number drops into the corner and SOLVED! shows your moves and time. The next, bigger size follows until 5×5 is done. To stop early and keep your points, press END RUN twice.",
-      "tr": "Sıra tamamlanınca son sayı köşeye düşer ve ÇÖZÜLDÜ! hamleni ve süreni gösterir. Ardından bir büyük boyut gelir, 5×5 bitene kadar. Erken bırakıp puanlarını korumak için OYUNU BİTİR düğmesine iki kez bas."
+      "en": "When the order is complete, the last number drops into the corner and SOLVED! shows your moves and time. The next, bigger size follows until 5×5 is done; solving it ends the run and posts your score.",
+      "tr": "Sıra tamamlanınca son sayı köşeye düşer ve ÇÖZÜLDÜ! hamleni ve süreni gösterir. Ardından bir büyük boyut gelir, 5×5 bitene kadar; onu çözünce oyun biter ve puanın kaydedilir."
     }
   ],
   "controls": {

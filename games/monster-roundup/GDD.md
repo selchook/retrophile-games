@@ -5,8 +5,8 @@ engine: phaser-3d
 orientation: adaptive
 structure: campaign
 modes: [solo]
-win: Clear all 20 levels in one run, the last being level 20 (the Big Alien boss). Clearing level 20 without the rest of the campaign in that run, or END RUN on the map, banks the run's score with win = false.
-ends_when: The mech's hull hearts run out in a level, the player presses END RUN on the map, or level 20 is cleared.
+win: Clear all 20 levels in one run, the last being level 20 (the Big Alien boss). Clearing level 20 without the rest of the campaign in that run banks the run's score with win = false.
+ends_when: The mech's hull hearts run out in a level, or level 20 is cleared.
 won_flag: sometimes
 levels: 20 handcrafted levels in 4 sectors of 5 (a three-phase boss ends each sector)
 session: 10–20 min a sitting (a level takes 1.5–4 min against a par of 75–240 s; the full campaign about 1 h)
@@ -79,28 +79,26 @@ From `games/monster-roundup/sim.ts` (60 Hz) and `defs.ts`:
 
 A "round" is a run: mech select, the map, any number of levels, and the end.
 
-- **Loss:** `games/monster-roundup/PlayScene.ts:545` — `endGame({ title: t('loseHull'), delay: 1600 })`
+- **Loss:** `games/monster-roundup/PlayScene.ts:538` — `endGame({ title: t('loseHull'), delay: 1600 })`
   when the hull reaches 0 (`die()`). Title **MECH DOWN / ROBOT DÜŞTÜ**, `win` false.
-- **Win (campaign):** `PlayScene.ts:602` — `endGame({ win: true, title: t('winAll'), delay: 200 })` after
+- **Win (campaign):** `PlayScene.ts:595` — `endGame({ win: true, title: t('winAll'), delay: 200 })` after
   the summary of level 20 when every level 1–20 was cleared in this run
-  (`runScore.clearedAll(LEVEL_COUNT)`, `PlayScene.ts:593`; each clear is recorded at `PlayScene.ts:581`,
+  (`runScore.clearedAll(LEVEL_COUNT)`, `PlayScene.ts:586`; each clear is recorded at `PlayScene.ts:574`,
   `runscore.ts`). Title **STATION SECURE / İSTASYON GÜVENDE**.
-- **Banked (final level only):** `PlayScene.ts:602` — `endGame({ banked: true, title: t('finalDone'),
+- **Banked (final level only):** `PlayScene.ts:595` — `endGame({ banked: true, title: t('finalDone'),
   delay: 200 })` after the summary of level 20 when the run did not clear every other level (e.g. a
   fresh run that went straight to the unlocked level 20). Title **FINAL LEVEL CLEARED / SON BÖLÜM
   GEÇİLDİ**; that level card says **Clear all 20 levels in one run to win / Zafer için 20 bölümün
-  hepsini tek turda geç** (`screens.ts:607`). The run keeps its score, GHA_END sends `won: false` and
+  hepsini tek turda geç** (`screens.ts:606`). The run keeps its score, GHA_END sends `won: false` and
   no continue is offered.
-- **Banked (end run):** `PlayScene.ts:221` — `endGame({ banked: true, title: t('runDone'), delay: 150 })`
-  from the map's END RUN button (`screens.ts:459`). Title **RUN OVER / TUR BİTTİ**: the player keeps the
-  run's score, GHA_END sends `won: false`, no continue is offered and the result screen is dressed like
-  a win.
-- **Other:** pause menu RETRY / MENU (no result screen).
+- **Other:** pause menu RETRY / MENU (no result screen). The map has no END RUN button any more (owner
+  rule, 2026-12: a run is never ended on purpose to bank its score); a run ends only by the rules above,
+  and a player who wants to stop leaves through the pause menu's MENU.
 - **Ads** (`main.ts:145-149`): `continue` once per run, full hearts where the mech fell
-  (`PlayScene.ts:611-624`); `double` doubles the run's credits (never the score) when it earned some.
+  (`PlayScene.ts:604-617`); `double` doubles the run's credits (never the score) when it earned some.
 
 A win is reachable only by clearing all 20 levels in one run (the map can skip ahead to any unlocked
-level, `screens.ts:458-499`, but such a run ends banked at level 20).
+level, `screens.ts:459-498`, but such a run ends banked at level 20).
 
 ## Progression and difficulty
 
@@ -116,9 +114,9 @@ level, `screens.ts:458-499`, but such a run ends banked at level 20).
 
 Per capture: the monster's points (×2.5 when evolved, ×0.6 for a split half) × combo; captures
 within 6 s raise the combo to ×4 (`sim.ts:1604-1609`). Boss 2500 × combo, snack 20, crate 15. On a clear
-(`PlayScene.ts:575-580`): 10 per second under par, 400 unharmed, 300 per star (all banked, no damage,
+(`PlayScene.ts:568-573`): 10 per second under par, 400 unharmed, 300 per star (all banked, no damage,
 par), 500 clear, 150 × sector index. Within one run each level counts once, at the player's best result
-for it (`runscore.ts`, used at `PlayScene.ts:325` and `:580`): a replay adds only the points that
+for it (`runscore.ts`, used at `PlayScene.ts:318` and `:573`): a replay adds only the points that
 beat the level's earlier best in this run, and its level card says "Best result counts · run +N". The
 run score is the sum of those per-level bests and is sent in GHA_END; higher is better. Credits
 (5 / 12 / 80 per capture, 30 + 12 × sector per clear, 15 per new star) buy upgrades only.

@@ -163,7 +163,6 @@ export class PlayScene extends ArcadeScene {
       select: (n) => { if (n !== this.levelN || !this.sim) this.preview(n); this.levelN = n; this.meta.last = n; saveMeta(this.meta); },
       play: (n) => this.startLevel(n),
       hideout: () => this.openHideout(),
-      endRun: () => this.endRun(),
     });
   }
 
@@ -200,12 +199,6 @@ export class PlayScene extends ArcadeScene {
   }
 
   private closePanel(): void { this.panel?.close(); this.panel = null; }
-
-  private endRun(): void {
-    this.closePanel();
-    this.phase = 'end';
-    this.endGame({ banked: true, title: t('runDone'), delay: 150 });
-  }
 
   // ---------------------------------------------------------------- a level
 
@@ -665,7 +658,7 @@ export class PlayScene extends ArcadeScene {
     this.bot?.reset();
   }
 
-  /** Once per run; a run ended on purpose (END RUN, the last level) has nothing to continue. */
+  /** Once per run; a run that ended with the last level has nothing to continue. */
   canContinue(): boolean { return !this.revived && this.phase !== 'end'; }
 
   /** The 2× reward: the run's coins once more (never the score). */

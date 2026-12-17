@@ -2,7 +2,7 @@
 // stone buttons, pale tablets.
 //   - The ruin map (after PLAY): the four realms as tabs, the five ruins of the chosen realm as pins
 //     on a dotted path with the stars found, the chosen ruin's name, stars, best time and par, and
-//     PLAY, CAMP and END RUN. The chosen ruin turns live in the top half of the screen (portrait)
+//     CAMP and PLAY. The chosen ruin turns live in the top half of the screen (portrait)
 //     or right of the board (landscape: the board on the left, clear of the pause button).
 //   - The level-clear card: the three stars popping in (relic, every gem, under par), coins, gems,
 //     time, the bonuses and the score; in landscape a wide card, the stars and the score on the
@@ -23,7 +23,7 @@ import { UPGRADE, UPGRADE_IDS, WORLD_IDS, type UpgradeId } from './defs';
 import { LEVEL_COUNT, LEVELS_PER_WORLD, parOf } from './levels';
 import { nextPrice, buy, canBuy, starCount, totalStars, type Meta } from './meta';
 import { ICON_SHEET, iconFrame, makeArt } from './art';
-import { INK, AMBER, VERDIGRIS, GREY, MOSS, GOLD } from './paint';
+import { INK, AMBER, VERDIGRIS, MOSS, GOLD } from './paint';
 import { fmtTime, levelLabel } from './hud';
 
 export const OVERLAY_DEPTH = 9400;
@@ -73,7 +73,7 @@ const S_LINE: LabelStyle = { size: 23, color: '#2a1a0c', stroke: null, shadow: f
 const S_STAR: LabelStyle = { size: 16, color: '#4a2e12', stroke: null, shadow: false, body: true };
 const GLYPHS = '0123456789:/.,+-×★ ';
 const TIME_GLYPHS = '0123456789:-';
-const BTN_SIZES: [number, number, number, boolean][] = [[220, 70, AMBER, true], [160, 58, VERDIGRIS, true], [160, 58, GREY, true], [156, 52, VERDIGRIS, true], [150, 54, MOSS, true], [240, 66, AMBER, true], [220, 60, VERDIGRIS, true]];
+const BTN_SIZES: [number, number, number, boolean][] = [[220, 70, AMBER, true], [160, 58, VERDIGRIS, true], [156, 52, VERDIGRIS, true], [150, 54, MOSS, true], [240, 66, AMBER, true], [220, 60, VERDIGRIS, true]];
 
 export function prebakeScreens(scene: Phaser.Scene): void {
   makeArt(scene);
@@ -85,7 +85,7 @@ export function prebakeScreens(scene: Phaser.Scene): void {
   for (const [w, h, c, off] of BTN_SIZES) bakeButton(scene, 'button', w, h, c, off, true);
   bakeButton(scene, 'round', 80, 80, AMBER, true, true);
   bakeButton(scene, 'round', 80, 80, VERDIGRIS, true, true);
-  for (const k of ['play', 'shop', 'endRun', 'buy', 'maxed', 'cont', 'nextBtn']) { labelTexture(scene, t(k), S_BTN); labelTexture(scene, t(k), S_BTN_S); }
+  for (const k of ['play', 'shop', 'buy', 'maxed', 'cont', 'nextBtn']) { labelTexture(scene, t(k), S_BTN); labelTexture(scene, t(k), S_BTN_S); }
   for (const k of ['locked', 'worldLocked', 'poor', 'bought']) labelTexture(scene, t(k), S_TOAST);
   for (const w of WORLD_IDS) { labelTexture(scene, t('wt_' + w), S_TAB); labelTexture(scene, t('w_' + w), S_WORLD); }
   for (let n = 1; n <= LEVEL_COUNT; n++) { labelTexture(scene, t('l' + n), S_NAME); labelTexture(scene, levelLabel(n), S_WORLD); }
@@ -253,7 +253,6 @@ export interface MapActions {
   select(n: number): void;
   play(n: number): void;
   shop(): void;
-  endRun(): void;
 }
 
 export class MapScreen extends Panel {
@@ -292,9 +291,9 @@ export class MapScreen extends Panel {
     this.info = s.add.container(0, 0);
     this.content.add([this.stageLayer, this.info]);
     const by = MAP_Y + MAP_H / 2 - 74;
-    this.button(MAP_X - 214, by, 160, 58, VERDIGRIS, t('shop'), () => this.act.shop(), { size: 'S' });
-    this.playBtn = this.button(MAP_X, by - 4, 220, 70, AMBER, t('play'), () => this.act.play(this.sel), { sfx: 'start' });
-    this.button(MAP_X + 214, by, 160, 58, GREY, t('endRun'), () => this.act.endRun(), { size: 'S' });
+    // CAMP and PLAY, the pair centred on the board (160 + 24 + 220 px)
+    this.button(MAP_X - 122, by, 160, 58, VERDIGRIS, t('shop'), () => this.act.shop(), { size: 'S' });
+    this.playBtn = this.button(MAP_X + 92, by - 4, 220, 70, AMBER, t('play'), () => this.act.play(this.sel), { sfx: 'start' });
     this.fi = 1;
     this.showFocus();
     this.pick(sel, true);

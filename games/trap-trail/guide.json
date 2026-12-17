@@ -21,8 +21,8 @@
       "tr": "Geçilen bölüm yıldızlar, hız ve hiç hasar almamak için bonus verir, ardından dükkân açılır."
     },
     {
-      "en": "Your score grows over the whole run. End it on the map with END RUN, or clear the last stage of the Storm Keep.",
-      "tr": "Puanın tur boyunca büyür. Turu haritada TURU BİTİR ile ya da Fırtına Burcu'nun son bölümünü geçerek bitirirsin."
+      "en": "Your score grows over the whole run, which ends when you clear the last stage of the Storm Keep or run out of hearts.",
+      "tr": "Puanın tur boyunca büyür. Tur, Fırtına Burcu'nun son bölümünü geçtiğinde ya da kalplerin tükendiğinde biter."
     }
   ],
   "controls": {

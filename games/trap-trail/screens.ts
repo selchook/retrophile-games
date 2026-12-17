@@ -2,7 +2,7 @@
 // cream cards.
 //   - The trail map (after PLAY): the four worlds as tabs, the five stages of the chosen world as
 //     pins on a dotted trail with the stars found, the chosen stage's name, stars, best time and
-//     par, and PLAY, SHOP and END RUN. The live 3D stage turns on the right.
+//     par, and SHOP and PLAY. The live 3D stage turns on the right.
 //   - The summary after a stage: stars popping in, coins, gems, time, the bonuses and the score.
 //   - The upgrade shop: six upgrades with ranks, paid with coins; it opens after each summary and
 //     from the map.
@@ -19,7 +19,7 @@ import { STAGE_COUNT, STAGES_PER_WORLD, worldOf, parOf } from './levels';
 import { nextPrice, buy, canBuy, starCount, totalStars, type Meta } from './meta';
 import { ICON_SHEET, iconFrame } from './icons';
 import { makeArt } from './art';
-import { INK, ORANGE, BLUE, GREEN, GREY, GOLD } from './paint';
+import { INK, ORANGE, BLUE, GREEN, GOLD } from './paint';
 import { fmtTime, stageLabel } from './hud';
 
 export const OVERLAY_DEPTH = 9400;
@@ -58,7 +58,7 @@ const S_LINE: LabelStyle = { size: 22, color: '#3a2a1a', stroke: null, shadow: f
 const GLYPHS = '0123456789:/.,+-×★ ';
 
 const TIME_GLYPHS = '0123456789:-';
-const BTN_SIZES: [number, number, number, boolean][] = [[210, 66, ORANGE, true], [150, 56, BLUE, true], [150, 56, GREY, true], [136, 50, BLUE, true], [136, 50, ORANGE, true], [118, 52, GREEN, true], [230, 62, ORANGE, true], [200, 58, BLUE, true]];
+const BTN_SIZES: [number, number, number, boolean][] = [[210, 66, ORANGE, true], [150, 56, BLUE, true], [136, 50, BLUE, true], [136, 50, ORANGE, true], [118, 52, GREEN, true], [230, 62, ORANGE, true], [200, 58, BLUE, true]];
 
 export function prebakeScreens(scene: Phaser.Scene): void {
   makeArt(scene);
@@ -69,7 +69,7 @@ export function prebakeScreens(scene: Phaser.Scene): void {
   for (const [w, h, c, off] of BTN_SIZES) bakeButton(scene, 'button', w, h, c, off, true);
   bakeButton(scene, 'round', 76, 76, ORANGE, true, true);
   bakeButton(scene, 'round', 76, 76, BLUE, true, true);
-  for (const k of ['play', 'shop', 'endRun', 'buy', 'maxed', 'cont', 'back', 'nextBtn']) { labelTexture(scene, t(k), S_BTN); labelTexture(scene, t(k), S_BTN_S); }
+  for (const k of ['play', 'shop', 'buy', 'maxed', 'cont', 'back', 'nextBtn']) { labelTexture(scene, t(k), S_BTN); labelTexture(scene, t(k), S_BTN_S); }
   for (const k of ['locked', 'worldLocked', 'poor', 'bought']) labelTexture(scene, t(k), S_TOAST);
   for (const w of WORLD_IDS) { labelTexture(scene, t('w_' + w), S_TAB); labelTexture(scene, t('w_' + w), S_WORLD); }
   for (let n = 1; n <= STAGE_COUNT; n++) { labelTexture(scene, t('s' + n), S_HEAD); labelTexture(scene, t('s' + n), S_NAME); labelTexture(scene, stageLabel(n), S_WORLD); }
@@ -236,7 +236,6 @@ export interface MapActions {
   select(n: number): void;
   play(n: number): void;
   shop(): void;
-  endRun(): void;
 }
 
 export class MapScreen extends Panel {
@@ -281,9 +280,9 @@ export class MapScreen extends Panel {
     this.content.add([this.stageLayer, this.info]);
     // the buttons
     const by = MAP_Y + MAP_H / 2 - 62;
-    this.button(MAP_X - 196, by, 150, 56, BLUE, t('shop'), () => this.act.shop(), { size: 'S' });
-    this.playBtn = this.button(MAP_X, by - 4, 210, 66, ORANGE, t('play'), () => this.act.play(this.sel), { sfx: 'start' });
-    this.button(MAP_X + 196, by, 150, 56, GREY, t('endRun'), () => this.act.endRun(), { size: 'S' });
+    // SHOP and PLAY, the pair centred on the board (150 + 24 + 210 px)
+    this.button(MAP_X - 117, by, 150, 56, BLUE, t('shop'), () => this.act.shop(), { size: 'S' });
+    this.playBtn = this.button(MAP_X + 87, by - 4, 210, 66, ORANGE, t('play'), () => this.act.play(this.sel), { sfx: 'start' });
     this.fi = 1;
     this.showFocus();
     this.pick(sel, true);

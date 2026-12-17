@@ -5,8 +5,8 @@ engine: phaser-3d
 orientation: adaptive
 structure: campaign
 modes: [solo]
-win: Clear mission 20 (The Moon is yours!). END RUN on the mission map (Expedition over) banks the run's score with win = false.
-ends_when: The rover loses its last heart in a mission (Rover wrecked), the player presses END RUN on the map, or mission 20 is cleared.
+win: Clear mission 20 (The Moon is yours!).
+ends_when: The rover loses its last heart in a mission (Rover wrecked), or mission 20 is cleared.
 won_flag: sometimes
 levels: 20 hand-built missions in 4 regions of 5
 session: 10–30 min (missions have 65–150 s par times; a run usually plays 4–10 missions with hangar visits)
@@ -25,13 +25,13 @@ turrets, trains and a rogue mining craft.
 
 ## Goal
 
-One run: clear missions on the map for points and credits until you end the run, lose a mission's
-last heart, or clear mission 20. Over many runs (saved): unlock all 20 missions, earn three stars on
+One run: clear missions on the map for points and credits until you lose a mission's last heart
+or clear mission 20. Over many runs (saved): unlock all 20 missions, earn three stars on
 each, buy the hangar upgrades and paint jobs, find every hidden alien.
 
 ## Core loop
 
-1. Mission map: pick an unlocked mission (region tabs), visit the hangar, or END RUN.
+1. Mission map: pick an unlocked mission (region tabs) or visit the hangar.
 2. Intro swoop from the goal to the rover; drive: GAS, BRAKE, steer, jump, judge landings.
 3. Collect crystals, seat astronauts (two seats, up to four upgraded) and drop them at an outpost or
    the base, deliver crates, shut down generators (miner missions); recharge on pads.
@@ -84,21 +84,18 @@ Numbers from `defs.ts`; the rules are a pure 60 Hz simulation (`sim.ts`, `terrai
 
 ## How a round ends
 
-- **Loss, rover wrecked:** the last half heart is lost in a mission. `games/moon-rover/PlayScene.ts:548`,
+- **Loss, rover wrecked:** the last half heart is lost in a mission. `games/moon-rover/PlayScene.ts:541`,
   `endGame({ title: t('loseHearts'), delay: 1500 })`, no `win`: "Rover wrecked" / "Gezici hurdaya
   döndü". A rewarded **continue** is offered once per run (`ads.continue`, `canContinue`,
   `main.ts:123`): full hearts and battery at the last checkpoint, and an escape countdown topped up
   to at least 40 s (`sim.ts:1065`).
-- **Banked, END RUN:** the map's END RUN button (`screens.ts:308`) → `endRun()` →
-  `games/moon-rover/PlayScene.ts:209`, `endGame({ banked: true, title: t('runDone'), delay: 150 })`:
-  "Expedition over" / "Sefer bitti". The player keeps the run's score; GHA_END sends `won: false`,
-  no continue is offered, and the result screen is dressed like a win. Available on every map visit,
-  including before the first mission of the run.
-- **Win, campaign done:** after mission 20's summary, `games/moon-rover/PlayScene.ts:601`,
+- **Win, campaign done:** after mission 20's summary, `games/moon-rover/PlayScene.ts:594`,
   `endGame({ win: true, title: t('winAll') })`: "The Moon is yours!" / "Ay artık senin!".
-- **Other:** quitting from the pause menu.
+- **Other:** quitting from the pause menu (no result screen). The map has no END RUN button any more
+  (owner rule, 2026-12: a run is never ended on purpose to bank its score); a run ends only by the
+  rules above, and a player who wants to stop leaves through the pause menu's MENU.
 - **Ads:** `continue` (above) and `double` (doubles the run's credits on the result screen, shown only
-  when the run earned credits; `doubleCredits`, `PlayScene.ts:625`).
+  when the run earned credits; `doubleCredits`, `PlayScene.ts:618`).
 
 ## Progression and difficulty
 
@@ -120,14 +117,14 @@ Points during a mission (`SCORE`, `defs.ts`): crystal 50, astronaut 300, deliver
 **Stunt cap:** landing and airtime points together add at most 5,000 per mission (`SCORE.stuntCap`,
 `defs.ts:210`; counted in `Sim.stuntPoints`, `sim.ts:526-537`). Past the cap a jump still plays its
 ring, sound and banner, but its popup reads "MAX STUNTS" / "AZAMİ AKROBASİ" and adds nothing
-(`PlayScene.ts:515-516`). The number comes from the autopilot (`bot.ts`) on all 20 missions, Normal and
+(`PlayScene.ts:508-509`). The number comes from the autopilot (`bot.ts`) on all 20 missions, Normal and
 Easy, four starts each: a clear inside par earns at most 2,839 stunt points (mission 20 on Easy, with
 hover jets) and 1,300–2,100 on the other stunt-heavy missions (2, 10, 17, 19), so the cap leaves about
 75% room over the best run and is never met in normal play; only a run that circles the same ramps for
 minutes (the autopilot's lost 6–7 minute run of mission 18 reached 10,819) runs into it. On clearing
-(`finishLevel`, `PlayScene.ts:569`): 1000 + 250 × region index + 300 per star + 15 per second under
+(`finishLevel`, `PlayScene.ts:562`): 1000 + 250 × region index + 300 per star + 15 per second under
 par + 400 if unharmed. Within one run each mission counts once, at the player's best result for it
-(`runscore.ts`, used at `PlayScene.ts:299` and `:582`): a replay adds only the points that beat the
+(`runscore.ts`, used at `PlayScene.ts:292` and `:575`): a replay adds only the points that beat the
 mission's earlier best in this run, and its summary card says "Best result counts · run +N". The run's
 score is the sum of those per-mission bests.
 Credits (purse, saved): crystal 4, astronaut 18, delivery 12, alien 60, generator 15, clear

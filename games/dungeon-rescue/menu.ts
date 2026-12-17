@@ -190,7 +190,7 @@ export const KEEP_THEME: MenuTheme = {
   },
   skin: keepPainter,
   frame: { border: KEY_BORDER, notes: paintCard, vignette: 0.62, dim: 0.24 },
-  overlays: { lose: '#b8242a', win: '#a8661a', adColor: MOSS, titles: ['loseHearts', 'winAll', 'runDone'] },
+  overlays: { lose: '#b8242a', win: '#a8661a', adColor: MOSS, titles: ['loseHearts', 'winAll', 'finalDone'] },
   hud: HUD_SKIN,
   // the level-clear card in the orientation this run was given (read by the core at boot)
   get cards() { return screenCards(); },

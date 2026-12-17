@@ -21,8 +21,8 @@
       "tr": "İki kardeşi de parlayan iki çıkış karesine getir. Oda puanlanır, kardeşler kemerin altından geçer ve sıradaki oda başlar."
     },
     {
-      "en": "Solve room 22 to finish the corridor. Playing alone, END RUN (pressed twice) ends the run early with your points.",
-      "tr": "Koridoru bitirmek için 22. odayı çöz. Tek başına oynarken BİTİR düğmesine iki kez basarak yolculuğu o ana kadarki puanınla erken bitirebilirsin."
+      "en": "Solve room 22 to finish the corridor and post your score. Playing alone, your run is saved at every room, so you can stop and carry on later.",
+      "tr": "Koridoru bitirip puanını kaydetmek için 22. odayı çöz. Tek başına oynarken yolculuğun her odada kaydedilir; ara verip sonra kaldığın yerden devam edebilirsin."
     }
   ],
   "controls": {

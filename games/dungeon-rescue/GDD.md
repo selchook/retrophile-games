@@ -5,8 +5,8 @@ engine: phaser-3d
 orientation: adaptive
 structure: campaign
 modes: [solo]
-win: Clear all 20 levels in one run, the last being level 20 (The Jailer Chief). Clearing level 20 without the rest of the campaign in that run, or END RUN on the map, banks the run's score with win = false.
-ends_when: The hearts run out in a level, the player presses END RUN on the map, or level 20 is cleared.
+win: Clear all 20 levels in one run, the last being level 20 (The Jailer Chief). Clearing level 20 without the rest of the campaign in that run banks the run's score with win = false.
+ends_when: The hearts run out in a level, or level 20 is cleared.
 won_flag: sometimes
 levels: 20 handcrafted levels in 4 wings of 5 (a Jailer Chief level ends each wing)
 session: 10–20 min a sitting (a level takes 1–3 min against a par of 50–150 s; the full campaign is about an hour)
@@ -42,7 +42,7 @@ upgrades, collect companions and armour looks.
 - **Keyboard:** WASD / arrows walk, Shift sprints (loud), Space / E = ACT (pick locks, keys, levers,
   hide, put out torches, open chests), hold Q to aim and release to throw, F = power, C = crew
   (WAIT / FOLLOW), Esc / P pause; on the map H opens the hideout. Key caps show once on level start
-  (`games/dungeon-rescue/main.ts:27-34`, `PlayScene.ts:260`).
+  (`games/dungeon-rescue/main.ts:27-34`, `PlayScene.ts:258`).
 - **Touch:** a floating stick on the left walks; right-side icon buttons RUN (dash icon, hold), ACT (use
   icon), THROW (vase art, hold to aim), POWER (the carried trick's art) and CREW (ally icon)
   (`PlayScene.ts:122-129`).
@@ -79,33 +79,31 @@ From `games/dungeon-rescue/sim.ts` (fixed 60 Hz) and `defs.ts`:
 
 A "round" is a run: the map, any number of levels, and the end.
 
-- **Loss:** `games/dungeon-rescue/PlayScene.ts:591` — `endGame({ title: t('loseHearts'), delay: 1500 })`
+- **Loss:** `games/dungeon-rescue/PlayScene.ts:584` — `endGame({ title: t('loseHearts'), delay: 1500 })`
   when the last heart is lost in a level (`die()`). Title **Out of hearts / Canların bitti**, `win` false.
-- **Win (campaign):** `PlayScene.ts:648` — `endGame({ win: true, title: t('winAll'), delay: 200 })` after
+- **Win (campaign):** `PlayScene.ts:641` — `endGame({ win: true, title: t('winAll'), delay: 200 })` after
   the level-clear card of level 20 when every level 1–20 was cleared in this run
-  (`runScore.clearedAll(LEVEL_COUNT)`, `PlayScene.ts:640`; each clear is recorded at `PlayScene.ts:627`,
+  (`runScore.clearedAll(LEVEL_COUNT)`, `PlayScene.ts:633`; each clear is recorded at `PlayScene.ts:620`,
   `runscore.ts`). Title **The dungeon is empty! / Zindan boşaldı!**.
-- **Banked (final level only):** `PlayScene.ts:648` — `endGame({ banked: true, title: t('finalDone'),
+- **Banked (final level only):** `PlayScene.ts:641` — `endGame({ banked: true, title: t('finalDone'),
   delay: 200 })` after the level-clear card of level 20 when the run did not clear every other level
   (e.g. a fresh run that went straight to the unlocked level 20). Title **Final level cleared! / Son
   bölüm geçildi!**; that level card says **Clear all 20 levels in one run to win / Zafer için 20
-  bölümün hepsini tek koşuda geç** (`screens.ts:457`). The run keeps its score, GHA_END sends
+  bölümün hepsini tek koşuda geç** (`screens.ts:456`). The run keeps its score, GHA_END sends
   `won: false` and no continue is offered.
-- **Banked (end run):** `PlayScene.ts:207` — `endGame({ banked: true, title: t('runDone'), delay: 150 })`
-  when the player presses END RUN on the map (`screens.ts:311`). Title **Run over / Görev bitti**: the
-  player keeps the run's score, GHA_END sends `won: false`, no continue is offered and the result
-  screen is dressed like a win.
-- **Other:** pause menu RETRY / MENU (no result screen).
+- **Other:** pause menu RETRY / MENU (no result screen). The map has no END RUN button any more (owner
+  rule, 2026-12: a run is never ended on purpose to bank its score); a run ends only by the rules above,
+  and a player who wants to stop leaves through the pause menu's MENU.
 - **Ads** (`main.ts:124-128`): `continue` revives with full hearts at the last campfire, once per run and
-  not after an END RUN or the final level (`PlayScene.ts:657-669`); `double` doubles the run's coins
+  not after the final level (`PlayScene.ts:650-662`); `double` doubles the run's coins
   (never the score), shown when the run earned coins.
 
 A win is reachable only by clearing all 20 levels in one run (the map can skip ahead to any unlocked
-level, `screens.ts:310-350`, but such a run ends banked at level 20).
+level, `screens.ts:310-349`, but such a run ends banked at level 20).
 
 ## Progression and difficulty
 
-- Levels unlock one by one and stay unlocked between runs (`PlayScene.ts:636`, `meta.ts`). Each wing
+- Levels unlock one by one and stay unlocked between runs (`PlayScene.ts:629`, `meta.ts`). Each wing
   introduces ideas: Cellblock (cones, lock-picks, hiding, distraction, steal the keys), Barracks
   (sleepers, gates and levers, smoke and disguise, followers seen, the pen), Treasury (spikes,
   trapdoors, powder and the gold chest, decoy and swift shoes, the trapdoor trick), Tower (heavies,
@@ -120,10 +118,10 @@ level, `screens.ts:310-350`, but such a run ends banked at level 20).
 ## Scoring and records
 
 During a level (`defs.ts:349-360`): coin pile/bag 10 per coin, rescue 150, gold chest 500 + coins,
-outwit 1000. On clearing (`PlayScene.ts:620-626`): 12 per second under par, 600 if never spotted, 300
+outwit 1000. On clearing (`PlayScene.ts:613-619`): 12 per second under par, 600 if never spotted, 300
 per star (all rescued, never spotted, under par), 400 for the clear, 150 × wing index (0–3). Within one
 run each level counts once, at the player's best result for it (`runscore.ts`, used at
-`PlayScene.ts:305` and `:626`): a replay adds only the points that beat the level's earlier best in
+`PlayScene.ts:298` and `:619`): a replay adds only the points that beat the level's earlier best in
 this run, and its level-clear card says "Best result counts · run +N". The run score is the sum of those
 per-level bests, sent in GHA_END; higher is better.
 Coins (20 + 10 × wing per clear, 10 per new star) go to the purse, not the score.

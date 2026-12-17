@@ -6,8 +6,8 @@ orientation: adaptive     # adaptive | portrait | landscape
 structure: puzzle-set     # endless | levels | campaign | match | puzzle-set | timed | sandbox
 modes: [solo, online-2p]  # any of: solo, vs-ai, local-2p, online-2p, online-4p
 win: Both twins reach the exit of room 22, the last room of the corridor.
-ends_when: Room 22 is solved (win), the solo player banks the run with END RUN, or the online partner leaves (win online).
-won_flag: sometimes       # never | sometimes | always: when the result screen gets win = true
+ends_when: Room 22 is solved (win), or the online partner leaves (win online).
+won_flag: always          # never | sometimes | always: when the result screen gets win = true
 levels: 22 handcrafted rooms
 session: 25–40 min for the whole corridor (22 rooms, par 12–48 steps each, about 1–2 min a room); a sitting is often a few rooms, the run is saved
 score: 100 per solved room, +50 at or under 1.5x par steps, +50 more at or under par (100–200 a room, 4400 max).
@@ -43,9 +43,9 @@ next room.
   (`games/twin-corridor/main.ts`, `keyHelp`).
 - **Touch:** drag on the left half of the screen for a step at a time (`StickDir`); house icons on
   the right: USE (a hand) and SWAP (two arrows, solo only), and UNDO (the house's curved undo arrow,
-  `PlayScene.ts:612`): tap to undo, hold 0.65 s to reset the room, with a filling ring (`PlayScene.ts:51`, `:619`, `:706`). The twin chip
+  `PlayScene.ts:606`): tap to undo, hold 0.65 s to reset the room, with a filling ring (`PlayScene.ts:51`, `:613`, `:700`). The twin chip
   in the HUD also swaps on a tap. Online, a quick-chat button takes the SWAP button's place
-  (`PlayScene.ts:635`).
+  (`PlayScene.ts:629`).
 - **Gamepad:** the house mapping (stick / d-pad walk, A uses, Start pauses).
 
 ## Rules and mechanics
@@ -68,29 +68,28 @@ All rules are pure functions in `sim.ts`; the scene and the views only draw what
 - **Solved.** When both twins stand on the two exit tiles the room is solved (`sim.ts`, `derive`).
 - **Undo and reset.** Every move that changes the state is pushed to a history; undo pops it, reset
   rebuilds the room (and can itself be undone). The step count rolls back with undo
-  (`PlayScene.ts:260`, `:264`).
+  (`PlayScene.ts:254`, `:258`).
 - **No failure.** There are no lives, timers or hazards; a room can always be undone or reset.
 
 ## How a round ends
 
 - **Win, the corridor is done:** both twins reach the exit of room 22. `roomSolved` scores it
-  (`games/twin-corridor/PlayScene.ts:276`), `advance` sees it was the last room
-  (`PlayScene.ts:287`) and `finish` ends the round with "CORRIDOR DONE!" / "KORİDOR TAMAM!",
-  `win: true` (`PlayScene.ts:304`). Online the host does this and the guest, getting the final state
-  (`w.d`), ends its own round the same way (`PlayScene.ts:350`).
-- **Banked, END RUN (solo):** once a room has been solved an END RUN button appears; pressed twice
-  within 2.5 s it ends the run with the points so far, "RUN ENDED" / "YOLCULUK BİTTİ",
-  `banked: true` (reported as not won) (`PlayScene.ts:803`).
+  (`games/twin-corridor/PlayScene.ts:270`), `advance` sees it was the last room
+  (`PlayScene.ts:281`) and `finish` ends the round with "CORRIDOR DONE!" / "KORİDOR TAMAM!",
+  `win: true` (`PlayScene.ts:298`). Online the host does this and the guest, getting the final state
+  (`w.d`), ends its own round the same way (`PlayScene.ts:344`).
 - **Online partner leaves:** the core reports a peer leaving; the game keeps it a win but under the
-  title "Your partner left the game" / "Ortağın oyundan ayrıldı" (`PlayScene.ts:372`), because the
+  title "Your partner left the game" / "Ortağın oyundan ayrıldı" (`PlayScene.ts:366`), because the
   online result screen knows only win (calm) or loss (a red title and a game-over jingle), and
   online scores do not reach the leaderboards.
 - **Pause → MENU (solo):** the core's pause menu stops the round without a result screen and without
   GHA_END (`src/core/scenes.ts:450`). The run is saved at the start of every room
-  (`PlayScene.ts:232`); the next PLAY offers CONTINUE · ROOM n or NEW RUN.
+  (`PlayScene.ts:226`); the next PLAY offers CONTINUE · ROOM n or NEW RUN. The solo END RUN button
+  that banked a partial run was removed (owner rule, 2026-12: a run is never ended on purpose to bank
+  its score); a solo run ends only with room 22, and the save carries it across sittings.
 
-There is no loss and no continue (rewarded ad) offer. A won or banked run clears the save
-(`PlayScene.ts:374`).
+There is no loss and no continue (rewarded ad) offer. A won run clears the save
+(`PlayScene.ts:368`).
 
 ## Progression and difficulty
 
@@ -115,8 +114,8 @@ total over the rooms solved (max 22 × 200 = 4400), sent in GHA_END; higher is b
   each player's own platform character. The host runs the rules: the guest sends its presses
   (`'in'`), the host applies them and broadcasts the whole compact state (`'st'`: room, both twins,
   facings, crates, colour, mirrors, steps, a sequence number, a sound/fx cue) after every change and
-  as a heartbeat every 1.2 s; a guest that joins late asks with `'hi'` (`PlayScene.ts:158`). Both
-  screens draw only from that state, so they always agree. Online there is no pause, END RUN or
+  as a heartbeat every 1.2 s; a guest that joins late asks with `'hi'` (`PlayScene.ts:152`). Both
+  screens draw only from that state, so they always agree. Online there is no pause and no
   save; undo and reset work for both players. Every co-op room can also be solved solo, since a solo
   player controls both twins.
 
@@ -174,5 +173,5 @@ fail sounds. Font Baloo 2 (Turkish covered).
 
 - The online result screen shows "Opponent: <name>" ("Rakip") from the core, wording made for
   versus games; a co-op game cannot change it (`src/core/scenes.ts:773`).
-- The online partner leaving is reported as a win (`PlayScene.ts:372`) only because the core's online
+- The online partner leaving is reported as a win (`PlayScene.ts:366`) only because the core's online
   result screen has no calm banked look; a banked state there would read better.

@@ -1638,7 +1638,7 @@ export const ARCADE_GAMES: SeedGame[] = [
     tags: ['sokoban', 'retro'],
     orientation: 'any',
     input: ['touch', 'keyboard', 'mouse'],
-    version: '1.1.2',
+    version: '1.2.0',
     portraitCards: true,
   }),
   arcadeGame({

@@ -49,10 +49,14 @@ launch({
     tr: {
       par: 'İDEAL',
       kh_move: 'Yürü / it', kh_undo: 'Hamleyi geri al', kh_restart: 'Bölümü baştan oyna',
+      runSaved: 'KAYITLI SEFER', runSavedNote: '{score} puanla {n}. bölümdesin',
+      continueRun: 'DEVAM ET', newRun: 'YENİ SEFER',
     },
     en: {
       par: 'PAR',
       kh_move: 'Walk / push', kh_undo: 'Undo a move', kh_restart: 'Restart the level',
+      runSaved: 'SAVED RUN', runSavedNote: 'Level {n} with {score} points',
+      continueRun: 'CONTINUE', newRun: 'NEW RUN',
     },
   },
 });

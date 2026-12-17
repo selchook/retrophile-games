@@ -5,13 +5,13 @@ engine: phaser
 orientation: adaptive
 structure: levels
 modes: [solo]
-win: Push every crate onto a target in all 20 levels in one sitting.
+win: Push every crate onto a target in all 20 levels of one run (saved after every level cleared).
 ends_when: The last crate of level 20 lands on its target (win); there is no loss.
 won_flag: always
 levels: 20
 session: 25–45 min for a full run (par totals 469 moves; a single level takes 30 s to 4 min)
 score: Per level 100 + 10 × level number + up to 400 for staying near par, summed over the run.
-issues: 1
+issues: 0
 ---
 
 # Box Pusher — game design document
@@ -36,15 +36,15 @@ Over many rounds: a higher total (a full run at par every time scores 12,100).
 ## Controls
 
 - **Touch:** a floating stick anywhere on the screen; a push takes one step, holding repeats after
-  300 ms and then every 170 ms (`StickDir(this.controls, 300, 170)`, `PlayScene.ts:46-47`). Two round
+  300 ms and then every 170 ms (`StickDir(this.controls, 300, 170)`, `PlayScene.ts:49-47`). Two round
   touch faces act on press: UNDO (the house's curved arrow) and RESTART (the house's `restart` icon, an arrow
-  going round a play triangle) (`PlayScene.ts:68-69`): at the bottom
+  going round a play triangle) (`PlayScene.ts:86-69`): at the bottom
   right in portrait, side by side in the right-hand column in landscape (`board.ts:41-59`).
 - **Keyboard:** arrows / WASD step; Z, U or Backspace undo; R restarts the level
-  (`PlayScene.ts:130-138`). Esc / P pause. On desktop the keys show in
-  the menu's HOW TO PLAY box and once when play starts (`main.ts` `keyHelp`, `PlayScene.ts:50`).
+  (`PlayScene.ts:148-138`). Esc / P pause. On desktop the keys show in
+  the menu's HOW TO PLAY box and once when play starts (`main.ts` `keyHelp`, `PlayScene.ts:53`).
 - **Walking hint** (touch only): "Touch and drag: walk" at the bottom left in portrait, level with
-  UNDO and RESTART, and under them in the side column in landscape (`PlayScene.ts:70-72`).
+  UNDO and RESTART, and under them in the side column in landscape (`PlayScene.ts:88-72`).
 - **Gamepad:** house mapping (d-pad as arrows).
 
 ## Rules and mechanics
@@ -53,22 +53,22 @@ Over many rounds: a higher total (a full run at par every time scores 12,100).
   (`levels.ts`, read by `parseLevel` in `board.ts`). Tiles scale to fit a 680 × 800 area in portrait
   or 780 × 580 in landscape, at most 92 px (`fitRoom`, `board.ts:99`).
 - Walking into a crate pushes it one square if the square behind is free (no wall, no crate);
-  otherwise the player bumps (`PlayScene.ts:148-154`). A step takes 110 ms; up to two keyboard steps
+  otherwise the player bumps (`PlayScene.ts:166-154`). A step takes 110 ms; up to two keyboard steps
   are queued.
 - Every step counts as a move, pushes included. Undo is unlimited, restores one step and takes one
-  off the move counter (`PlayScene.ts:182-197`). Restart reloads the level and its counter.
+  off the move counter (`PlayScene.ts:200-197`). Restart reloads the level and its counter.
 - A crate on a target changes texture with a burst and sound.
 - The HUD shows LEVEL n/20 and a chip "MOVES n · PAR p" ("HAMLE n · İDEAL p" in Turkish, as HEDEF
-  already names the target squares), orange once over par (`PlayScene.ts:75-80`).
+  already names the target squares), orange once over par (`PlayScene.ts:93-80`).
 - No clock, no lives, no deadlock detection: a stuck crate is fixed with undo or restart.
 - Look changes every five levels (four wall / floor themes, `board.ts:12-19`).
 
 ## How a round ends
 
 - **Win:** solving level 20 ends the round after the 1.9 s star display with `win: true` and the
-  default title "YOU WIN!" / "KAZANDIN!" (`games/sokoban/PlayScene.ts:225`). Reachable: every
+  default title "YOU WIN!" / "KAZANDIN!" (`games/sokoban/PlayScene.ts:243`). Reachable: every
   level is solvable (checked again for this document with a BFS solver: all 20 pars equal the
-  optimal move count), but the player must solve all 20 in one sitting.
+  optimal move count). The run is saved after every level, so it may be spread over several visits.
 - **Loss:** none. There is no fail state.
 - **Other:** quitting from the pause menu shows no result screen and sends no score. The END RUN
   button that banked a partial run was removed (owner rule, 2026-12: a run is never ended on purpose
@@ -79,14 +79,22 @@ Over many rounds: a higher total (a full run at par every time scores 12,100).
 
 Twenty levels in fixed order, from a three-move corridor (par 3) to rooms with up to seven crates
 and pars of 44 (`levels.ts`). Pars: 3, 5, 8, 9, 12, 12, 14, 15, 16, 18, 22, 28, 29, 30, 34, 36, 36,
-39, 44, 44. Every round starts at level 1 (`PlayScene.ts:38`); nothing is saved between rounds
-besides the best score. No Easy / Normal option.
+39, 44, 44. No Easy / Normal option.
+
+**Saved run (1.2.0, owner request).** A run is all twenty levels, so after every level cleared the
+run is saved in the browser: the next level and the score so far (`resume.ts`, `saveRun` in
+`PlayScene.ts` `checkWin`; storage key `sokoban:run`). The next PLAY loads that level behind a card
+in the warehouse theme, SAVED RUN / KAYITLI SEFER with "Level n with s points": CONTINUE / DEVAM ET
+(Enter, Space, the pad's A) plays on with the saved score, NEW RUN / YENİ SEFER (N) clears the save
+and starts at level 1 with 0 points. Play waits while the card is up. Clearing level 20 clears the
+save before the result screen. The card's pieces are painted under the intro (`prebakeResume`,
+`SOKOBAN_THEME.prebake` and `cards`).
 
 ## Scoring and records
 
 - Per cleared level: `100 + 10 × levelNumber + round(400 × min(1, par / moves))`
-  (`PlayScene.ts:205`).
-- Stars (display only): 3 at par or better, 2 up to `ceil(1.5 × par)`, 1 otherwise (`PlayScene.ts:204`).
+  (`PlayScene.ts:223`).
+- Stars (display only): 3 at par or better, 2 up to `ceil(1.5 × par)`, 1 otherwise (`PlayScene.ts:222`).
 - The run total is sent in GHA_END and kept as the best when the run ends with level 20; higher is
   better. Maximum 12,100.
 
@@ -127,6 +135,5 @@ next level drops in; no sound, no score.
 
 ## Open questions and issues
 
-- A run is all 20 levels in one sitting (25–45 min) with nothing saved between rounds
-  (`PlayScene.ts:38`). With END RUN gone (owner rule), a player who stops before level 20 posts no
-  score; a saved run (as Twin Corridor's) or a shorter set would let more runs reach the board.
+- None open. (1.2.0: a run that stopped before level 20 posted no score once END RUN was gone; the
+  run is now saved after every level and picked up with CONTINUE.)

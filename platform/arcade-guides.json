@@ -9861,8 +9861,8 @@
             "tr": "Bölüm seçebilir miyim?"
           },
           "a": {
-            "en": "No. Every game starts at level 1 and plays the 20 levels in order, and the score is posted when you clear level 20.",
-            "tr": "Hayır. Her oyun 1. bölümden başlar ve 20 bölümü sırayla oynatır; puanın 20. bölümü bitirince kaydedilir."
+            "en": "No. A run plays the 20 levels in order from level 1, and the score is posted when you clear level 20. The run is saved after every level: the next time you press PLAY you can continue from the level you reached with its points, or start a new run.",
+            "tr": "Hayır. Bir sefer 20 bölümü 1. bölümden başlayarak sırayla oynatır ve puanın 20. bölümü bitirince kaydedilir. Sefer her bölümden sonra saklanır: bir dahaki OYNA'da ulaştığın bölümden puanınla devam edebilir ya da yeni bir sefere başlayabilirsin."
           }
         }
       ]

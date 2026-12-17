@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { ArcadeScene, Controls, TouchFace, burst, shake, flash, loc, t, txt, rng, StickDir, hudChip, HudChip, showKeyHelp } from '@core';
 import { LEVELS } from './levels';
 import { DIRS, layout, parseLevel, fitRoom, drawRoom, drawWall, type Dir, type Layout } from './board';
+import { loadRun, saveRun, clearRun, ResumeCard } from './resume';
 
 interface Step { pr: number; pc: number; box?: { from: string; to: string } }
 
@@ -32,10 +33,12 @@ export class PlayScene extends ArcadeScene {
   private stick!: StickDir;
   private movesTxt!: HudChip;
   private L!: Layout;
+  /** The CONTINUE / NEW RUN card over a saved run's level; play waits while it is up. */
+  private resume: ResumeCard | null = null;
 
   createGame(): void {
     this.gen++;
-    this.level = 0; this.queue = []; this.moving = false; this.won = false;
+    this.level = 0; this.queue = []; this.moving = false; this.won = false; this.resume = null;
     this.hud.setCenter('');
     const L = (this.L = layout());
     drawWall(this, L, -10);
@@ -50,6 +53,21 @@ export class PlayScene extends ArcadeScene {
     showKeyHelp(this, L.land ? { x: L.col, maxW: 340, bottom: 24 } : { bottom: 150 });
 
     this.input.keyboard?.on('keydown', (e: KeyboardEvent) => this.onKey(e));
+    // a run saved after a cleared level (resume.ts): its level and score behind the CONTINUE card
+    const save = loadRun(LEVELS.length);
+    if (save) { this.level = save.level; this.setScore(save.score); }
+    this.loadLevel();
+    if (save) this.resume = new ResumeCard(this, save, (keep) => this.resumeRun(keep));
+  }
+
+  /** CONTINUE keeps the saved run (its level and score); NEW RUN starts again from level 1. */
+  resumeRun(keep: boolean): void {
+    this.resume = null;
+    this.stick.latch();
+    if (keep) return;
+    clearRun();
+    this.level = 0;
+    this.setScore(0);
     this.loadLevel();
   }
 
@@ -120,7 +138,7 @@ export class PlayScene extends ArcadeScene {
   }
 
   private restartLevel(): void {
-    if (this.won || this.isOver) return;
+    if (this.won || this.isOver || this.resume) return;
     this.sfx('restart', { volume: 0.5 });
     this.quietStart = true;
     this.loadLevel();
@@ -128,7 +146,7 @@ export class PlayScene extends ArcadeScene {
 
   // ---------- movement ----------
   private onKey(e: KeyboardEvent): void {
-    if (this.isOver) return;
+    if (this.isOver || this.resume) return;
     const map: Record<string, Dir> = {
       ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', KeyW: 'up', KeyS: 'down', KeyA: 'left', KeyD: 'right',
     };
@@ -140,7 +158,7 @@ export class PlayScene extends ArcadeScene {
   private faceTex(d: Dir): string { return `sk-${d}`; }
 
   private tryStep(d: Dir): boolean {
-    if (this.won || this.isOver) return false;
+    if (this.won || this.isOver || this.resume) return false;
     if (this.moving) { if (this.queue.length < 2) this.queue.push(d); return false; }
     const [dr, dc] = DIRS[d];
     const nr = this.pr + dr, nc = this.pc + dc, nk = this.k(nr, nc);
@@ -180,7 +198,7 @@ export class PlayScene extends ArcadeScene {
   }
 
   private undo(): void {
-    if (this.moving || this.won || this.isOver || !this.history.length) return;
+    if (this.moving || this.won || this.isOver || this.resume || !this.history.length) return;
     const s = this.history.pop()!;
     if (s.box) {
       const b = this.boxes.get(s.box.to)!;
@@ -222,8 +240,10 @@ export class PlayScene extends ArcadeScene {
     this.time.delayedCall(1900, () => {
       if (gen !== this.gen) return;
       msg.destroy(); starImgs.forEach((s) => s.destroy());
-      if (this.level >= LEVELS.length - 1) { this.endGame({ win: true, delay: 100 }); return; }
+      if (this.level >= LEVELS.length - 1) { clearRun(); this.endGame({ win: true, delay: 100 }); return; }
       this.level++;
+      // the run so far is kept: a player who stops here picks it up at this level next time
+      saveRun({ level: this.level, score: this.score });
       this.loadLevel();
     });
     return true;

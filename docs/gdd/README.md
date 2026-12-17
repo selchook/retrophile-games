@@ -12,7 +12,7 @@ game's rules updates its GDD in the same change. Regenerate this index with `nod
 
 - **118 games.** 54 endless, 16 levels, 19 campaign, 19 match, 6 puzzle-set, 3 timed, 1 sandbox.
 - **59 can be won** (the result screen says so at least sometimes); 59 only end in a loss or a score.
-- **14 open questions and issues** across 10 games, listed in each GDD's last section.
+- **13 open questions and issues** across 9 games, listed in each GDD's last section.
 
 ## Games
 
@@ -109,7 +109,7 @@ game's rules updates its GDD in the same change. Regenerate this index with `nod
 | [Slide Puzzle](../../games/slide-puzzle/GDD.md) | puzzle-set | solo | Solve the 5x5 board at the end of a run that started at 3x3, 4x4 or 5x5. | The 5x5 puzzle is solved (win); there is no loss. | 10–30 min from 3x3 (about 1–2, 4–8 and 8–20 min per size); 8–20 min from 5x5 alone | 0 |
 | [Snack Shack](../../games/snack-shack/GDD.md) | campaign | solo | none | The last heart is lost to customers storming off (4 hearts on Normal, 6 on Easy). | 10–20 min (a day is 64–94 s of service plus its cards; most runs close between days 5 and 9) | 0 |
 | [Snow Express](../../games/snow-express/GDD.md) | levels | solo | Journey, deliver every train of a level with hearts left (and, on Normal, no collision); Holiday Rush has no win. | Journey, the level's last train is delivered (win), the hearts run out or two trains collide on Normal (loss); Rush, the hearts run out or a collision on Normal. | 1–2.5 min per Journey level (10–16 trains, 4–10 s apart); a casual Holiday Rush about 2.3 min on Normal, 4.5 on Easy (balance bot) | 0 |
-| [Box Pusher](../../games/sokoban/GDD.md) | levels | solo | Push every crate onto a target in all 20 levels in one sitting. | The last crate of level 20 lands on its target (win); there is no loss. | 25–45 min for a full run (par totals 469 moves; a single level takes 30 s to 4 min) | 1 |
+| [Box Pusher](../../games/sokoban/GDD.md) | levels | solo | Push every crate onto a target in all 20 levels of one run (saved after every level cleared). | The last crate of level 20 lands on its target (win); there is no loss. | 25–45 min for a full run (par totals 469 moves; a single level takes 30 s to 4 min) | 0 |
 | [Solitaire](../../games/solitaire/GDD.md) | match | solo | Move all 52 cards to the four foundations. | All foundations are full (win), no useful move or draw remains (NO MOVES LEFT), or the player confirms give up (the flag button). | 5–10 min (a deal is about 100–150 moves; the time bonus runs out at 12.5 min) | 0 |
 | [Space Blaster](../../games/space-blaster/GDD.md) | endless | solo | none | The ship loses its last life (3 on Normal, 5 on Easy) to an enemy, a meteor or a laser. | 2–5 min (waves of 6–14 enemies, about 15–25 s each; most runs end between waves 6 and 12) | 0 |
 | [Stack Tower](../../games/stack-tower/GDD.md) | endless | solo | none | The third block that misses the tower completely ends the run (a rewarded continue gives one more life). | 1–3 min (one floor every 1–2 s; most players reach 20–50 floors) | 0 |

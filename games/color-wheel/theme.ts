@@ -7,7 +7,7 @@
 // middle, with a little five-colour wheel in each corner; the how-to is written on a purple-tinted card
 // lit by rays from its top edge, where a ring segment sits, and the emblem is the wheel itself with
 // dots flying in from every side. Everything is painted once on a canvas under the Ayvago intro.
-import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
+import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle, type HudSkin } from '@core';
 import { BUNGEE } from '@core/fonts/bungee';
 import { PALETTE } from './symbols';
 
@@ -256,6 +256,62 @@ export function wheelEmblem(c: CanvasRenderingContext2D, size: number): void {
   c.restore();
 }
 
+/**
+ * The HUD chips: a slice of the wheel's dark core under a heavy ink outline, the purple trim band of
+ * the cards inside it, a white highlight along the top like the band's and a coloured dot of the
+ * ring in each end cap (red on the left, blue on the right). The pause button is a little round
+ * hub of the same core with the five colours round its rim.
+ */
+export const HUD_SKIN: HudSkin = {
+  // a caps-only face: readouts upper-cased in the current language (Turkish i → İ)
+  upper: true,
+  pad: 10,
+  font: BUNGEE,
+  weight: '400',
+  text: '#ffffff',
+  caption: '#ffd23f',
+  chip(c, w, h, pad) {
+    c.save();
+    c.translate(pad, pad);
+    const square = w <= h + 1;
+    if (square) {
+      const r = h / 2, x = w / 2, y = h / 2;
+      c.save();
+      c.shadowColor = 'rgba(0,0,0,0.6)'; c.shadowBlur = 8; c.shadowOffsetY = 3;
+      c.fillStyle = INK; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill();
+      c.restore();
+      // the five colours of the ring round the hub
+      for (let i = 0; i < 5; i++) {
+        const a0 = -Math.PI / 2 + (i * TAU) / 5 + 0.05, a1 = -Math.PI / 2 + ((i + 1) * TAU) / 5 - 0.05;
+        c.strokeStyle = rgba(PALETTE[i]); c.lineWidth = r * 0.2;
+        c.beginPath(); c.arc(x, y, r * 0.86, a0, a1); c.stroke();
+      }
+      const g = c.createLinearGradient(0, y - r, 0, y + r);
+      g.addColorStop(0, rgba(shadeColor(CORE, 0.18))); g.addColorStop(1, rgba(shadeColor(CORE, -0.3)));
+      c.fillStyle = g; c.beginPath(); c.arc(x, y, r * 0.72, 0, TAU); c.fill();
+      c.lineWidth = 1.5; c.strokeStyle = 'rgba(255,255,255,0.25)'; c.stroke();
+      c.restore();
+      return;
+    }
+    const rad = Math.min(h / 2, 16);
+    c.save();
+    c.shadowColor = 'rgba(0,0,0,0.6)'; c.shadowBlur = 8; c.shadowOffsetY = 3;
+    c.fillStyle = INK; c.fill(rounded(0, 0, w, h, rad));
+    c.restore();
+    const g = c.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, rgba(shadeColor(CARD, 0.05), 0.97)); g.addColorStop(1, rgba(shadeColor(CORE, -0.25), 0.97));
+    c.fillStyle = g; c.fill(rounded(3, 3, w - 6, h - 6, rad - 3));
+    // the purple trim band and the band's white highlight along the top
+    c.lineWidth = 2; c.strokeStyle = rgba(PURPLE, 0.8); c.stroke(rounded(4.5, 4.5, w - 9, h - 9, rad - 4.5));
+    c.fillStyle = 'rgba(255,255,255,0.2)'; c.fillRect(rad, 7, w - rad * 2, 2);
+    // a dot of the ring in each end cap
+    const dr = Math.min(3.6, h * 0.08);
+    c.fillStyle = rgba(RED); c.beginPath(); c.arc(9.5, h / 2, dr, 0, TAU); c.fill();
+    c.fillStyle = rgba(BLUE); c.beginPath(); c.arc(w - 9.5, h / 2, dr, 0, TAU); c.fill();
+    c.restore();
+  },
+};
+
 export const WHEEL_THEME: MenuTheme = {
   font: BUNGEE,
   fontScale: 0.92,
@@ -278,4 +334,5 @@ export const WHEEL_THEME: MenuTheme = {
   skin: segmentPainter,
   frame: { border: DOTS_BORDER, notes: rayCard, vignette: 0.45, dim: 0.2 },
   overlays: { lose: '#ff7a7a', win: '#7dff9a', titles: ['wrong'] },
+  hud: HUD_SKIN,
 };

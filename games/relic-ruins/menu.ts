@@ -178,6 +178,8 @@ function chest(c: CanvasRenderingContext2D, x: number, y: number, s: number): vo
 export const HUD_SKIN: HudSkin = {
   pad: 10,
   font: CINZEL,
+  // Cinzel draws lower case as small capitals: readouts upper-cased in the current language (Turkish i → İ)
+  upper: true,
   weight: '900',
   text: '#fff2d8',
   caption: '#ffc860',

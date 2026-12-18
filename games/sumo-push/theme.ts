@@ -4,7 +4,7 @@
 // runs round the screen with a purple roof tassel (fusa) in each corner, the how-to is written on a
 // banzuke sheet (cream washi, red rules, a red seal) and the referee's gunbai fan stands behind
 // the logo. Every piece is painted once on a canvas under the Ayvago intro; nothing here runs in play.
-import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
+import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle, type HudSkin } from '@core';
 import { SPICY_RICE } from '@core/fonts/spicy-rice';
 
 const LACQUER = 0xc8281c, INDIGO = 0x2c3a78, CLAY = 0xe6cf9a, DARK = 0x241822, GOLD = 0xffd23f, STRAW = 0xcdb060, PURPLE = 0x7a3ca0;
@@ -243,6 +243,38 @@ export function dohyoEmblem(c: CanvasRenderingContext2D, size: number): void {
   c.restore();
 }
 
+/**
+ * The HUD chips: a slab of dark lacquer with a thin gold line inside, bound in the straw rope of
+ * the buttons. Only straight runs along the middle, so the 3-slice stretch keeps it whole.
+ */
+export const HUD_SKIN: HudSkin = {
+  pad: 10,
+  font: SPICY_RICE,
+  weight: '400',
+  text: '#fff6e0',
+  caption: '#ffd23f',
+  chip: (c, w, h, pad) => {
+    c.save();
+    c.translate(pad, pad);
+    const rad = Math.min(h / 2.6, 16);
+    const outer = rounded(0, 0, w, h, rad);
+    c.save();
+    c.shadowColor = 'rgba(8,2,8,0.6)'; c.shadowBlur = 8; c.shadowOffsetY = 3;
+    const g = c.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, 'rgba(70,34,44,0.94)'); g.addColorStop(0.55, 'rgba(40,20,30,0.94)'); g.addColorStop(1, 'rgba(22,12,18,0.95)');
+    c.fillStyle = g; c.fill(outer);
+    c.restore();
+    // lacquer gloss on the upper half
+    const gl = c.createLinearGradient(0, 4, 0, h * 0.5);
+    gl.addColorStop(0, 'rgba(255,220,200,0.16)'); gl.addColorStop(1, 'rgba(255,220,200,0)');
+    c.fillStyle = gl; c.fill(rounded(6, 5, w - 12, h * 0.42, Math.max(2, rad - 5)));
+    c.lineWidth = 1.2; c.strokeStyle = rgba(GOLD, 0.55); c.stroke(rounded(7, 7, w - 14, h - 14, Math.max(2, rad - 6)));
+    strawRope(c, rounded(2.5, 2.5, w - 5, h - 5, Math.max(2, rad - 2)), 3.5);
+    c.lineWidth = 1.2; c.strokeStyle = INK; c.stroke(outer);
+    c.restore();
+  },
+};
+
 export const SUMO_THEME: MenuTheme = {
   font: SPICY_RICE,
   palette: {
@@ -265,4 +297,5 @@ export const SUMO_THEME: MenuTheme = {
   skin: hallPainter,
   frame: { border: ROPE_BORDER, notes: banzuke, vignette: 0.5, dim: 0.2 },
   overlays: { lose: '#b3261e', win: '#1f7a3a', titles: ['matchLost', 'youWin', 'youLose'] },
+  hud: HUD_SKIN,
 };

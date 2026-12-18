@@ -6,7 +6,7 @@
 // few chips in them, and a little board with a red four on its diagonal stands behind the logo.
 // Every piece is painted once on a canvas (the core caches it under the Ayvago intro); nothing here
 // runs in play.
-import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
+import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle, type HudSkin } from '@core';
 import { BALOO_2 } from '@core/fonts/baloo-2';
 
 const RED = 0xe8352a, YELLOW = 0xffd23f, BLUE = 0x2456d6, DEEP = 0x0b1f66, NAVY = 0x101a3a;
@@ -226,6 +226,51 @@ const RAIL_BORDER: BorderStyle = {
   },
 };
 
+/**
+ * The HUD chips: a strip of the blue frame's moulded plastic on its darker lip, lighter at the top
+ * with the gloss line, a navy window sunk in it for the readout and a hole of the frame in each end
+ * cap. The pause button is a square of the same plastic with its window and a hole in each corner.
+ */
+export const HUD_SKIN: HudSkin = {
+  pad: 10,
+  font: BALOO_2,
+  weight: '800',
+  text: '#ffffff',
+  caption: '#ffd23f',
+  chip(c, w, h, pad) {
+    c.save();
+    c.translate(pad, pad);
+    const square = w <= h + 1;
+    const lip = 4, fh = h - lip;
+    const rad = square ? 16 : Math.min(fh / 2, 16);
+    c.save();
+    c.shadowColor = 'rgba(0,0,0,0.5)'; c.shadowBlur = 7; c.shadowOffsetY = 3;
+    c.fillStyle = rgba(DEEP); c.fill(rounded(0, lip, w, fh, rad));
+    c.restore();
+    const face = rounded(0, 0, w, fh, rad);
+    plastic(c, face, w, fh);
+    c.fillStyle = 'rgba(255,255,255,0.18)'; c.fillRect(rad * 0.8, 3, w - rad * 1.6, 3);
+    c.lineWidth = 2; c.strokeStyle = rgba(DEEP, 0.9); c.stroke(rounded(1, 1, w - 2, fh - 2, rad - 1));
+    // the window the readout shows through
+    const ins = square ? 9 : 5, side = square ? 9 : Math.min(13, fh * 0.3);
+    const win = rounded(side, ins, w - side * 2, fh - ins * 2, square ? 10 : Math.min(9, (fh - ins * 2) / 2));
+    c.fillStyle = 'rgba(10,18,48,0.88)'; c.fill(win);
+    c.save(); c.clip(win);
+    const sh = c.createLinearGradient(0, ins, 0, fh - ins);
+    sh.addColorStop(0, 'rgba(0,0,0,0.5)'); sh.addColorStop(0.45, 'rgba(0,0,0,0)');
+    c.fillStyle = sh; c.fillRect(0, 0, w, fh);
+    c.restore();
+    c.lineWidth = 1.5; c.strokeStyle = 'rgba(150,185,255,0.4)'; c.stroke(win);
+    if (square) {
+      for (const [x, y] of [[5, 5], [w - 5, 5], [5, fh - 5], [w - 5, fh - 5]]) hole(c, x, y, 2.2);
+    } else {
+      const r = Math.min(3.6, fh * 0.09);
+      hole(c, side / 2 + 0.5, fh / 2, r); hole(c, w - side / 2 - 0.5, fh / 2, r);
+    }
+    c.restore();
+  },
+};
+
 export const C4_THEME: MenuTheme = {
   font: BALOO_2,
   palette: {
@@ -249,4 +294,5 @@ export const C4_THEME: MenuTheme = {
   skin: plasticPainter,
   frame: { border: RAIL_BORDER, notes: holeCard, vignette: 0.55, dim: 0.3 },
   overlays: { lose: '#ff5a4a', win: '#5dff7a', titles: ['youWin', 'youLose', 'draw'] },
+  hud: HUD_SKIN,
 };

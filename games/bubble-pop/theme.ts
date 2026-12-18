@@ -7,7 +7,7 @@
 // frame round a dark violet pane (the launcher deck's glass), and a hanging cluster of bubbles with
 // one popping over a cannon's dotted shot stands behind the logo. Every piece is painted once on a
 // canvas under the Ayvago intro; nothing here runs in play.
-import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
+import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle, type HudSkin } from '@core';
 import { SPICY_RICE } from '@core/fonts/spicy-rice';
 
 const RASPBERRY = 0xf0466e, BLUE = 0x2f8fe0, WOOD = 0x8a5a2e, GOLD = 0xffd23f, PANE = 0x1a1236;
@@ -212,6 +212,41 @@ const RAIL_BORDER: BorderStyle = {
   },
 };
 
+/**
+ * The HUD chips (and the pause button): a glossy bubble capsule of the launcher deck's dark violet
+ * glass, a darker ring round it like the bubbles' outline, the bubble's white shine curving in its
+ * left end and a sparkle in its right. Shine and sparkle sit in the end caps; the body runs plain.
+ */
+const HUD_SKIN: HudSkin = {
+  pad: 10,
+  font: SPICY_RICE,
+  weight: 'normal',
+  text: '#ffffff',
+  caption: '#ffd23f',
+  chip: (c, w, h, pad) => {
+    c.save();
+    c.translate(pad, pad);
+    const rad = h / 2, shape = (i: number) => rounded(i, i, w - 2 * i, h - 2 * i, rad - i);
+    c.save();
+    c.shadowColor = 'rgba(20,8,30,0.6)'; c.shadowBlur = 8; c.shadowOffsetY = 4;
+    c.fillStyle = rgba(PANE); c.fill(shape(0));
+    c.restore();
+    const body = c.createLinearGradient(0, 0, 0, h);
+    body.addColorStop(0, rgba(shadeColor(PANE, 0.3), 0.97)); body.addColorStop(0.55, rgba(PANE, 0.97)); body.addColorStop(1, rgba(shadeColor(PANE, -0.4), 0.97));
+    c.fillStyle = body; c.fill(shape(0));
+    c.lineWidth = 3; c.strokeStyle = '#7a5ad8'; c.stroke(shape(1.5));
+    c.lineWidth = 1; c.strokeStyle = 'rgba(255,255,255,0.18)'; c.stroke(shape(3.5));
+    c.save(); c.clip(shape(0));
+    // hugging the rim, clear of the readout and the pause icon
+    c.lineCap = 'round'; c.strokeStyle = 'rgba(255,255,255,0.7)'; c.lineWidth = Math.max(2, h * 0.05);
+    c.beginPath(); c.arc(rad, h / 2, rad * 0.76, Math.PI * 1.1, Math.PI * 1.36); c.stroke();
+    c.fillStyle = 'rgba(255,255,255,0.85)';
+    c.beginPath(); c.arc(w - rad * 0.42, h * 0.27, Math.max(1.6, h * 0.035), 0, Math.PI * 2); c.fill();
+    c.restore();
+    c.restore();
+  },
+};
+
 export const BUBBLE_THEME: MenuTheme = {
   font: SPICY_RICE,
   palette: {
@@ -234,4 +269,5 @@ export const BUBBLE_THEME: MenuTheme = {
   skin: bubblePainter,
   frame: { border: RAIL_BORDER, notes: boothCard, vignette: 0.55, dim: 0.3 },
   overlays: { lose: '#ff8fb8', win: '#7dff8a' },
+  hud: HUD_SKIN,
 };

@@ -7,7 +7,7 @@
 // brass corner brackets, and the four opening discs (one turning over) sit behind the logo. Every
 // piece is painted once on a canvas (the core caches it under the Ayvago intro); nothing here runs
 // in play.
-import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
+import { shadeColor, type HudSkin, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
 import { CINZEL } from '@core/fonts/cinzel';
 
 const FELT = 0x1f8a4c, EMERALD = 0x178a4a, LACQUER = 0x1c1d22, WALNUT = 0x6e3f1b, BRASS = 0xd9a441, IVORY = 0xf3efe2;
@@ -255,6 +255,49 @@ const WALNUT_BORDER: BorderStyle = {
   },
 };
 
+/**
+ * The HUD chips (MenuTheme.hud): a strip of the table's dark felt set in a walnut rail, a brass
+ * inlay line inside the rail and a brass stud at each end, like the frame round the how-to card.
+ * Detail only in the end caps; the middle is plain felt the core's 3-slice can stretch.
+ */
+const REVERSI_HUD: HudSkin = {
+  pad: 10,
+  // the readouts keep the core's face: Cinzel sets a lowercase i as a small capital without its
+  // dot, which turns Turkish 'Rakip' or 'Seri' into dotless-ı words
+  text: '#f3efe2',
+  caption: '#e8c06a',
+  chip(c, w, h, pad) {
+    c.save();
+    c.translate(pad, pad);
+    const rad = Math.min(14, h * 0.32), f = 4;
+    const outer = rounded(0, 0, w, h, rad);
+    c.save();
+    c.shadowColor = 'rgba(0,0,0,0.6)'; c.shadowBlur = 8; c.shadowOffsetY = 3;
+    c.fillStyle = rgba(WALNUT); c.fill(outer);
+    c.restore();
+    // the walnut rail: a warm vertical gradient (no grain across the run)
+    const wg = c.createLinearGradient(0, 0, 0, h);
+    wg.addColorStop(0, '#9a6030'); wg.addColorStop(0.5, rgba(WALNUT)); wg.addColorStop(1, '#4a2808');
+    c.fillStyle = wg; c.fill(outer);
+    // the felt inside it, deep green, lit a little at the top
+    const inner = rounded(f, f, w - f * 2, h - f * 2, rad - f + 1);
+    const fg = c.createLinearGradient(0, f, 0, h - f);
+    fg.addColorStop(0, '#16603a'); fg.addColorStop(0.5, '#0f4a2a'); fg.addColorStop(1, '#0a3820');
+    c.fillStyle = fg; c.fill(inner);
+    c.save(); c.clip(inner);
+    const sh = c.createLinearGradient(0, f, 0, f + 6);
+    sh.addColorStop(0, 'rgba(0,0,0,0.45)'); sh.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = sh; c.fillRect(0, f, w, 6);
+    c.restore();
+    c.lineWidth = 1.5; c.strokeStyle = rgba(BRASS, 0.75); c.stroke(inner);
+    c.lineWidth = 2; c.strokeStyle = '#2e1606'; c.stroke(rounded(1, 1, w - 2, h - 2, rad - 0.5));
+    // a brass stud at each end, on the rail's inlay
+    stud(c, f + 2.5, h / 2, 2.8);
+    stud(c, w - f - 2.5, h / 2, 2.8);
+    c.restore();
+  },
+};
+
 export const REVERSI_THEME: MenuTheme = {
   font: CINZEL,
   fontScale: 0.92,
@@ -279,4 +322,5 @@ export const REVERSI_THEME: MenuTheme = {
   skin: discPainter,
   frame: { border: WALNUT_BORDER, notes: feltCard, vignette: 0.55, dim: 0.3 },
   overlays: { lose: '#ff6a4a', win: '#7dff9a', titles: ['youWin', 'youLose', 'draw'] },
+  hud: REVERSI_HUD,
 };

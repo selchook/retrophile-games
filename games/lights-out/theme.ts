@@ -5,7 +5,7 @@
 // with a lit bulb tile in each corner, the how-to is written on the board's dark panel with its
 // cyan rim, and a 3 x 3 board with a cross of lights on stands behind the logo. Hard edges, no
 // blur: every piece is painted once on a canvas under the Ayvago intro; nothing here runs in play.
-import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
+import { shadeColor, type HudSkin, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
 
 const AMBER = 0xffb000, INDIGO = 0x2e3270, NAVY = 0x14163a, CYAN = 0x3ee6ff, YELLOW = 0xffd23f;
 const INK = '#07081a';
@@ -161,6 +161,35 @@ const MARQUEE: BorderStyle = {
   },
 };
 
+/**
+ * The HUD chips: a pixel plate of the switchboard panel. Stepped corners, a hard ink outline and a
+ * hard drop shadow, the navy face with a lighter band along the top, a 3 px cyan rim and a lit
+ * amber lamp pixel in each end. Flat fills, no blur; Press Start 2P digits.
+ */
+const HUD_SKIN: HudSkin = {
+  pad: 6,
+  font: 'Ayvago Pixel TR", "Press Start 2P',
+  weight: 'normal',
+  text: '#ffffff',
+  caption: '#ffd23f',
+  chip(c, w, h, pad) {
+    c.save();
+    c.translate(pad, pad);
+    const k = 6;
+    c.fillStyle = 'rgba(0,0,0,0.55)'; c.fill(chamfer(-1, 2, w + 4, h + 3, k + 2));
+    c.fillStyle = INK; c.fill(chamfer(-2, -2, w + 4, h + 4, k + 2));
+    c.fillStyle = rgba(NAVY, 0.96); c.fill(chamfer(0, 0, w, h, k));
+    c.fillStyle = rgba(shadeColor(NAVY, 0.22)); c.fillRect(k, 3, w - 2 * k, 4);
+    c.fillStyle = 'rgba(0,0,0,0.35)'; c.fillRect(k, h - 7, w - 2 * k, 4);
+    c.lineWidth = 3; c.strokeStyle = rgba(CYAN, 0.85); c.stroke(chamfer(1.5, 1.5, w - 3, h - 3, k - 1));
+    if (w > h + 2) for (const x of [6, w - 10]) {
+      c.fillStyle = rgba(AMBER); c.fillRect(x, h / 2 - 2, 4, 4);
+      c.fillStyle = '#fff3b0'; c.fillRect(x, h / 2 - 2, 2, 2);
+    }
+    c.restore();
+  },
+};
+
 export const LIGHTS_THEME: MenuTheme = {
   // the house's full-height Turkish İ, Ö and Ü in front of Press Start 2P (src/core/turkish-font.ts)
   font: 'Ayvago Pixel TR", "Press Start 2P',
@@ -186,4 +215,5 @@ export const LIGHTS_THEME: MenuTheme = {
   skin: pixelPainter,
   frame: { border: MARQUEE, notes: panelCard, vignette: 0.55, dim: 0.3 },
   overlays: { lose: '#ff5a4a', win: '#5dff7a' },
+  hud: HUD_SKIN,
 };

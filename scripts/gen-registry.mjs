@@ -38,6 +38,10 @@ for (const slug of readdirSync(gamesDir).sort()) {
     need(existsSync(join(dir, 'logo.ts')), `a Unity game needs games/${slug}/logo.ts (its themed logo; see games/luna-survey/logo.ts)`);
   } else {
     for (const f of ['index.html', 'main.ts']) need(existsSync(join(dir, f)), `missing ${f}`);
+    // the themed HUD (rule): the game's menuTheme gives its chips and pause button a `hud` skin
+    const themeSrc = readdirSync(dir).filter((f) => f.endsWith('.ts')).map((f) => readFileSync(join(dir, f), 'utf8')).filter((s) => /\bmenuTheme\b|\bMenuTheme\b/.test(s));
+    need(themeSrc.length > 0, 'needs a menuTheme (CLAUDE.md: every game is dressed like a 3D game)');
+    need(themeSrc.some((s) => /(^\s*|[{,]\s*)hud\s*:\s*(\{|[A-Za-z_$][\w$.]*\s*(,|\}|$))/m.test(s)), 'its menuTheme needs a `hud` skin (HudSkin: the HUD chips and pause button in the game\'s own look; see games/crater-colony/menu.ts)');
   }
   games.push({ ...m, engine, thumb: existsSync(join(root, 'public', 'thumbs', `${slug}.png`)) ? `thumbs/${slug}.png` : null });
 }

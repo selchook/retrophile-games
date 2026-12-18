@@ -6,7 +6,7 @@
 // board's own dark glass with faint pegs and the coloured pockets along its foot, and a little peg
 // board with a gold ball zigzagging down it stands behind the gold logo. Every piece is painted
 // once on a canvas under the Ayvago intro; nothing here runs in play.
-import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
+import { shadeColor, type HudSkin, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
 import { SHRIKHAND } from '@core/fonts/shrikhand';
 
 const PINK = 0xff4fa3, VIOLET = 0x6a3fd0, NIGHT = 0x140f2a, GOLD = 0xffd23f, CYAN = 0x3ee6ff;
@@ -218,6 +218,47 @@ export function plinkoEmblem(c: CanvasRenderingContext2D, size: number): void {
   }
 }
 
+/**
+ * The HUD chips (MenuTheme.hud): a strip of the board's dark glass in a violet marquee frame,
+ * a pink neon line glowing inside the frame and a lit gold chaser bulb at each end. Bulbs only in
+ * the end caps; the glass and the neon run along the chip, so the core's 3-slice can stretch it.
+ */
+const PLINKO_HUD: HudSkin = {
+  pad: 12,
+  font: SHRIKHAND,
+  text: '#ffffff',
+  caption: '#ffd23f',
+  chip(c, w, h, pad) {
+    c.save();
+    c.translate(pad, pad);
+    const rad = Math.min(14, h * 0.32), f = 3.5;
+    const outer = rounded(0, 0, w, h, rad);
+    c.save();
+    c.shadowColor = 'rgba(0,0,0,0.6)'; c.shadowBlur = 8; c.shadowOffsetY = 3;
+    c.fillStyle = rgba(VIOLET); c.fill(outer);
+    c.restore();
+    const vg = c.createLinearGradient(0, 0, 0, h);
+    vg.addColorStop(0, rgba(shadeColor(VIOLET, 0.35))); vg.addColorStop(1, rgba(shadeColor(VIOLET, -0.45)));
+    c.fillStyle = vg; c.fill(outer);
+    const glass = rounded(f, f, w - f * 2, h - f * 2, rad - f);
+    const gg = c.createLinearGradient(0, f, 0, h - f);
+    gg.addColorStop(0, rgba(shadeColor(NIGHT, 0.12), 0.96)); gg.addColorStop(1, rgba(shadeColor(NIGHT, -0.3), 0.96));
+    c.fillStyle = gg; c.fill(glass);
+    c.save(); c.clip(glass);
+    c.fillStyle = 'rgba(255,255,255,0.08)'; c.fillRect(0, f, w, (h - f * 2) * 0.42);
+    c.restore();
+    // the pink neon inside the frame
+    c.save();
+    c.shadowColor = rgba(PINK, 0.9); c.shadowBlur = 5;
+    c.lineWidth = 1.5; c.strokeStyle = rgba(PINK, 0.85); c.stroke(rounded(f + 2, f + 2, w - f * 2 - 4, h - f * 2 - 4, rad - f - 2));
+    c.restore();
+    c.lineWidth = 1.5; c.strokeStyle = INK; c.stroke(rounded(0.75, 0.75, w - 1.5, h - 1.5, rad));
+    bulb(c, f + 1, h / 2, 2.6, GOLD);
+    bulb(c, w - f - 1, h / 2, 2.6, GOLD);
+    c.restore();
+  },
+};
+
 export const PLINKO_THEME: MenuTheme = {
   font: SHRIKHAND,
   fontScale: 0.92,
@@ -241,4 +282,5 @@ export const PLINKO_THEME: MenuTheme = {
   skin: marqueePainter,
   frame: { border: MARQUEE, notes: boardCard, vignette: 0.45, dim: 0.15 },
   overlays: { lose: '#ff6a8a', win: '#5dff7a', titles: ['goalMissed'] },
+  hud: PLINKO_HUD,
 };

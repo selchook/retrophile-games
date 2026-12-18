@@ -7,7 +7,7 @@
 // block sliding in and a trimmed slice falling stands behind the logo. Every piece is painted once on
 // a canvas under the Ayvago intro; in play only the landscape side panels (panels.ts) borrow the
 // block and the sky card, painted once into textures.
-import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
+import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle, type HudSkin } from '@core';
 import { RUSSO_ONE } from '@core/fonts/russo-one';
 import { SKY, blockColor } from './view';
 
@@ -222,6 +222,42 @@ export function towerEmblem(c: CanvasRenderingContext2D, size: number): void {
   c.restore();
 }
 
+/**
+ * The HUD chips: dark violet blocks of the tower (the skin's frame, face, light top band and dark
+ * bottom band under a gloss) with the perfect-drop tick at each end (in the end caps; the bands
+ * between them stretch cleanly). The square one is the pause button.
+ */
+const HUD_SKIN: HudSkin = {
+  pad: 10,
+  font: RUSSO_ONE,
+  weight: '400',
+  text: '#ffffff',
+  caption: '#ffd23f',
+  chip(c, w, h, pad) {
+    c.translate(pad, pad);
+    const col = shadeColor(VIOLET, -0.42);
+    const rad = Math.min(h / 2, 10);
+    const outer = rounded(0, 0, w, h, rad);
+    c.save();
+    c.shadowColor = 'rgba(10,6,30,0.6)'; c.shadowBlur = 8; c.shadowOffsetY = 3;
+    c.fillStyle = rgba(shadeColor(col, -0.45)); c.fill(outer);
+    c.restore();
+    const f = 3, face = rounded(f, f, w - f * 2, h - f * 2, Math.max(2, rad - f));
+    c.fillStyle = rgba(col); c.fill(face);
+    c.save(); c.clip(face);
+    const band = Math.max(4, Math.round(h * 0.13));
+    c.fillStyle = rgba(shadeColor(col, 0.22)); c.fillRect(0, 0, w, f + band);
+    c.fillStyle = rgba(shadeColor(col, -0.25)); c.fillRect(0, h - f - band, w, f + band);
+    const gl = c.createLinearGradient(0, 0, 0, h * 0.55);
+    gl.addColorStop(0, 'rgba(255,255,255,0.2)'); gl.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = gl; c.fillRect(0, 0, w, h * 0.55);
+    c.restore();
+    c.fillStyle = 'rgba(255,255,255,0.5)';
+    for (const x of [f + 3, w - f - 5]) c.fillRect(x, h * 0.34, 2, h * 0.32);
+    c.lineWidth = 2; c.strokeStyle = INK; c.stroke(outer);
+  },
+};
+
 export const TOWER_THEME: MenuTheme = {
   font: RUSSO_ONE,
   fontScale: 0.95,
@@ -245,4 +281,5 @@ export const TOWER_THEME: MenuTheme = {
   skin: blockPainter,
   frame: { border: BRICK_BORDER, notes: skyCard, vignette: 0.5, dim: 0.15 },
   overlays: { lose: '#d0342c', win: '#1f9d55', titles: ['down'] },
+  hud: HUD_SKIN,
 };

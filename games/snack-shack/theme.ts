@@ -5,7 +5,7 @@
 // snack stall with a giant burger on its roof. The day's result is an order ticket. Everything is
 // painted on canvas once (under the Ayvago intro) and cached.
 import Phaser from 'phaser';
-import { bake, type MenuTheme, type SkinPainter, type BorderStyle } from '@core';
+import { bake, type MenuTheme, type SkinPainter, type BorderStyle, type HudSkin } from '@core';
 import { SPICY_RICE } from '@core/fonts/spicy-rice';
 
 export const RED = 0xe23b2e, TEAL = 0x23998a, CHALK = 0x24302b, MUSTARD = 0xffc23a, GREEN = 0x2fae5a;
@@ -314,6 +314,49 @@ export const SHOP_L = { row: 540, gap: 24, pad: 40 };
 export const SHOP_LW = SHOP_L.pad * 2 + SHOP_L.row * 2 + SHOP_L.gap;
 export const shopHL = (rows: number): number => 130 + Math.ceil(rows / 2) * 102 + 130;
 
+/**
+ * The HUD chips: little chalkboards in a wooden frame like the diner's menu board (the boards of the
+ * skin), chalk-white readouts, mustard captions, a brass tack at each end (in the end caps; the
+ * slate between them stretches cleanly). The square one is the pause button.
+ */
+const HUD_SKIN: HudSkin = {
+  pad: 10,
+  font: SPICY_RICE,
+  weight: '400',
+  text: CHALK_INK,
+  caption: '#ffc23a',
+  chip(c, w, h, pad) {
+    c.translate(pad, pad);
+    const R = Math.min(12, h * 0.26), fw = 4;
+    const outer = new Path2D(); outer.roundRect(0, 0, w, h, R);
+    const inner = new Path2D(); inner.roundRect(fw, fw, w - fw * 2, h - fw * 2, Math.max(3, R - fw));
+    c.save();
+    c.shadowColor = 'rgba(0,0,0,0.55)'; c.shadowBlur = 8; c.shadowOffsetY = 3;
+    const wood = c.createLinearGradient(0, 0, 0, h);
+    wood.addColorStop(0, '#b47a40'); wood.addColorStop(1, '#5a3418');
+    c.fillStyle = wood; c.fill(outer);
+    c.restore();
+    const g = c.createLinearGradient(0, fw, 0, h - fw);
+    g.addColorStop(0, css(shade(CHALK, 0.1))); g.addColorStop(1, css(shade(CHALK, -0.3)));
+    c.fillStyle = g; c.fill(inner);
+    c.save(); c.clip(inner);
+    // a faint chalk wipe along the board and a shadow under the frame's top edge
+    c.fillStyle = 'rgba(255,255,255,0.05)'; c.fillRect(0, h * 0.3, w, h * 0.18);
+    const top = c.createLinearGradient(0, fw, 0, fw + 8);
+    top.addColorStop(0, 'rgba(0,0,0,0.45)'); top.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = top; c.fillRect(0, fw, w, 8);
+    c.restore();
+    c.lineWidth = 1.5; c.strokeStyle = 'rgba(30,15,5,0.85)'; c.stroke(inner); c.stroke(outer);
+    c.fillStyle = 'rgba(255,240,210,0.3)'; c.fillRect(R, 1, w - R * 2, 1.5);
+    for (const x of [fw / 2 + 0.5, w - fw / 2 - 0.5]) {
+      const ty = h / 2;
+      const tg = c.createRadialGradient(x - 0.8, ty - 0.8, 0.2, x, ty, 2.6);
+      tg.addColorStop(0, '#fff3c0'); tg.addColorStop(0.6, css(MUSTARD)); tg.addColorStop(1, '#7a5410');
+      c.fillStyle = tg; c.beginPath(); c.arc(x, ty, 2.6, 0, Math.PI * 2); c.fill();
+    }
+  },
+};
+
 export const SNACK_THEME: MenuTheme = {
   font: SPICY_RICE,
   palette: {
@@ -331,6 +374,7 @@ export const SNACK_THEME: MenuTheme = {
   },
   skin: awningSkin,
   frame: { border: GINGHAM_BORDER, notes: chalkMenu, vignette: 0.5, dim: 0.42 },
+  hud: HUD_SKIN,
   overlays: {
     lose: '#ff9a8a',
     win: '#ffd23f',

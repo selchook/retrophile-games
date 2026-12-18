@@ -7,7 +7,7 @@
 // runs the pink and cyan kerb with a striped sun in each corner; the how-to is written on the
 // synthwave grid running to a glowing horizon, and the emblem is the sun setting over the road
 // with a ball rolling at a row of blocks. Everything is painted once on a canvas under the intro.
-import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
+import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle, type HudSkin } from '@core';
 import { RACING_SANS_ONE } from '@core/fonts/racing-sans-one';
 import { PALETTE } from './symbols';
 
@@ -249,6 +249,44 @@ export function roadEmblem(c: CanvasRenderingContext2D, size: number): void {
   c.restore();
 }
 
+/**
+ * The HUD chips (and the pause button): a slab of the night road like the menu's boards, dark
+ * asphalt with a faint pink glow from above, the pink neon edge with its halo in the pad, a thin
+ * cyan lane line inside it and a short white lane dash in each end. The dashes sit in the end
+ * caps; the asphalt and the neon run plain in between.
+ */
+const HUD_SKIN: HudSkin = {
+  pad: 12,
+  font: RACING_SANS_ONE,
+  weight: 'normal',
+  text: '#ffffff',
+  caption: '#45dcf2',
+  chip: (c, w, h, pad) => {
+    c.save();
+    c.translate(pad, pad);
+    const rad = Math.min(h / 2, 14);
+    const body = rounded(0, 0, w, h, rad);
+    c.save();
+    c.shadowColor = 'rgba(0,0,0,0.6)'; c.shadowBlur = 8; c.shadowOffsetY = 3;
+    c.fillStyle = rgba(ASPHALT, 0.96); c.fill(body);
+    c.restore();
+    c.save(); c.clip(body);
+    const g = c.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, 'rgba(255,79,163,0.16)'); g.addColorStop(0.6, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.25)');
+    c.fillStyle = g; c.fillRect(0, 0, w, h);
+    c.fillStyle = 'rgba(255,255,255,0.22)';
+    const dh = Math.max(6, h * 0.22);
+    c.fillRect(7, h / 2 - dh / 2, 2.5, dh); c.fillRect(w - 9.5, h / 2 - dh / 2, 2.5, dh);
+    c.restore();
+    c.lineWidth = 1.2; c.strokeStyle = rgba(CYAN, 0.45); c.stroke(rounded(4.5, 4.5, w - 9, h - 9, Math.max(2, rad - 4)));
+    c.save();
+    c.shadowColor = rgba(PINK, 0.9); c.shadowBlur = 7;
+    c.lineWidth = 2.5; c.strokeStyle = rgba(PINK, 0.9); c.stroke(rounded(1.25, 1.25, w - 2.5, h - 2.5, rad - 1));
+    c.restore();
+    c.restore();
+  },
+};
+
 export const ROAD_THEME: MenuTheme = {
   font: RACING_SANS_ONE,
   fontScale: 1.05,
@@ -272,5 +310,6 @@ export const ROAD_THEME: MenuTheme = {
   skin: blockPainter,
   frame: { border: KERB_BORDER, notes: gridCard, vignette: 0.45, dim: 0.18 },
   overlays: { lose: '#ff8a9a', win: '#7dff9a', titles: ['wrong'] },
+  hud: HUD_SKIN,
 };
 

@@ -6,7 +6,7 @@
 // on rice paper with a red seal, and a corner of the board with five black stones in a row stands
 // behind the logo. Every piece is painted once on a canvas (the core caches it under the Ayvago
 // intro); nothing here runs in play.
-import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
+import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle, type HudSkin } from '@core';
 import { SPICY_RICE } from '@core/fonts/spicy-rice';
 
 const KAYA = 0xd9a55a, SEAL = 0xc8362b, INKC = 0x23201d, BROWN = 0x5a3a16, GOLD = 0xffcf6a;
@@ -246,6 +246,52 @@ const BOARD_BORDER: BorderStyle = {
   },
 };
 
+/**
+ * The HUD chips: a kaya frame round a black lacquer panel (the plaques' inlay, in the stones' ink),
+ * a gloss along its top and a stone set into each end, black on the left and white on the right, as
+ * on the wide buttons. The pause button is a square of the same lacquer in its kaya frame.
+ */
+export const HUD_SKIN: HudSkin = {
+  pad: 10,
+  font: SPICY_RICE,
+  weight: '400',
+  text: '#fff6e6',
+  caption: '#ffcf6a',
+  chip(c, w, h, pad) {
+    c.save();
+    c.translate(pad, pad);
+    const square = w <= h + 1;
+    const rad = square ? 12 : Math.min(h / 2, 12);
+    const outer = rounded(0, 0, w, h, rad);
+    c.save();
+    c.shadowColor = 'rgba(0,0,0,0.6)'; c.shadowBlur = 8; c.shadowOffsetY = 3;
+    c.fillStyle = rgba(KAYA); c.fill(outer);
+    c.restore();
+    // plain kaya (no grain: the middle of the chip is stretched sideways)
+    const g = c.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, '#ecbd74'); g.addColorStop(0.5, rgba(KAYA)); g.addColorStop(1, '#b9843e');
+    c.fillStyle = g; c.fill(outer);
+    const fr = 4;
+    const panel = rounded(fr, fr, w - fr * 2, h - fr * 2, Math.max(2, rad - fr));
+    const lac = c.createLinearGradient(0, fr, 0, h - fr);
+    lac.addColorStop(0, rgba(shadeColor(INKC, 0.2))); lac.addColorStop(0.55, rgba(INKC)); lac.addColorStop(1, '#0d0b09');
+    c.fillStyle = lac; c.fill(panel);
+    c.save(); c.clip(panel);
+    const gl = c.createLinearGradient(0, fr, 0, h * 0.5);
+    gl.addColorStop(0, 'rgba(255,255,255,0.16)'); gl.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = gl; c.fillRect(0, 0, w, h * 0.5);
+    c.restore();
+    c.lineWidth = 1.5; c.strokeStyle = 'rgba(40,20,6,0.9)'; c.stroke(panel);
+    c.lineWidth = 2; c.strokeStyle = rgba(BROWN); c.stroke(rounded(1, 1, w - 2, h - 2, rad - 1));
+    if (!square) {
+      const sr = Math.min(4.2, h * 0.1);
+      stone(c, 9.5, h / 2, sr, false);
+      stone(c, w - 9.5, h / 2, sr, true);
+    }
+    c.restore();
+  },
+};
+
 export const GOMOKU_THEME: MenuTheme = {
   font: SPICY_RICE,
   palette: {
@@ -269,4 +315,5 @@ export const GOMOKU_THEME: MenuTheme = {
   skin: plaquePainter,
   frame: { border: BOARD_BORDER, notes: paperCard, vignette: 0.55, dim: 0.3 },
   overlays: { ink: '#3a2410', lose: '#b02a1e', win: '#2f7d3a', titles: ['youWin', 'youLose', 'draw'] },
+  hud: HUD_SKIN,
 };

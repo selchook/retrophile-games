@@ -4,7 +4,7 @@
 // winged squadron badge behind the logo. Every piece is painted once on a canvas (the core caches
 // it); nothing here runs in play. Also the TALENTS button in the same skin (menuOption).
 import Phaser from 'phaser';
-import { t, txt, isLandscape, SkinButton, shadeColor, type MenuTheme, type SkinPainter, type BorderStyle } from '@core';
+import { t, txt, isLandscape, SkinButton, shadeColor, type MenuTheme, type SkinPainter, type BorderStyle, type HudSkin } from '@core';
 import { AUDIOWIDE } from '@core/fonts/audiowide';
 import { DUST } from './art';
 import { loadMeta } from './meta';
@@ -351,6 +351,53 @@ export function squadronEmblem(c: CanvasRenderingContext2D, size: number): void 
   c.restore();
 }
 
+/**
+ * The HUD chips: dark brushed-metal plates with cut corners like the skin's (the brushing runs the
+ * whole length), a bright inner bevel, the cyan glowing edge along the bottom and a screw at each
+ * end (in the end caps; the run between them stretches cleanly). The square one is the pause button.
+ */
+const HUD_SKIN: HudSkin = {
+  pad: 10,
+  font: AUDIOWIDE,
+  weight: '400',
+  text: '#eaf8ff',
+  caption: '#7ff3ff',
+  chip(c, w, h, pad) {
+    c.translate(pad, pad);
+    const col = 0x16284e;
+    const k = Math.min(10, h * 0.24);
+    const shape = chamfer(0, 0, w, h, k);
+    c.save();
+    c.shadowColor = 'rgba(0,0,0,0.6)'; c.shadowBlur = 8; c.shadowOffsetY = 3;
+    c.fillStyle = '#000'; c.fill(shape);
+    c.restore();
+    const body = c.createLinearGradient(0, 0, 0, h);
+    body.addColorStop(0, css(shadeColor(col, 0.3)));
+    body.addColorStop(0.45, css(col));
+    body.addColorStop(1, css(shadeColor(col, -0.55)));
+    c.fillStyle = body; c.fill(shape);
+    c.save(); c.clip(shape);
+    const r = rng(41);
+    for (let y = 1; y < h; y += 1.5) {
+      c.fillStyle = r() < 0.5 ? `rgba(255,255,255,${0.02 + r() * 0.05})` : `rgba(0,0,0,${0.04 + r() * 0.06})`;
+      c.fillRect(0, y, w, 0.8);
+    }
+    const sh = c.createLinearGradient(0, 0, 0, h * 0.5);
+    sh.addColorStop(0, 'rgba(255,255,255,0.2)'); sh.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = sh; c.fillRect(0, 0, w, h * 0.5);
+    c.restore();
+    c.strokeStyle = 'rgba(255,255,255,0.3)'; c.lineWidth = 1.5; c.stroke(chamfer(3.5, 3.5, w - 7, h - 7, Math.max(2, k - 2)));
+    c.lineWidth = 2.5; c.strokeStyle = css(shadeColor(col, -0.8)); c.stroke(shape);
+    c.save();
+    c.shadowColor = rgba(CYAN, 1); c.shadowBlur = 6;
+    c.strokeStyle = rgba(CYAN, 0.95); c.lineWidth = 2;
+    c.beginPath(); c.moveTo(k + 3, h - 1.5); c.lineTo(w - k - 3, h - 1.5); c.stroke();
+    c.restore();
+    const sr = Math.min(2.4, h * 0.05);
+    screw(c, 7.5, h / 2, sr); screw(c, w - 7.5, h / 2, sr);
+  },
+};
+
 export const STAR_THEME: MenuTheme = {
   font: AUDIOWIDE,
   // Audiowide is wide: labels a touch smaller than the core's sizes
@@ -377,6 +424,7 @@ export const STAR_THEME: MenuTheme = {
   // dim: the backdrop's darkening (main.ts drew it as its own layer before the theme)
   frame: { border: HUD_BORDER, notes: hudPanel, vignette: 0.55, dim: 0.36 },
   overlays: { lose: '#ff8a5c', titles: ['runOver'] },
+  hud: HUD_SKIN,
   // the run summary's card and the talent board's cockpit display (talentsui.ts)
   // (a getter: the sizes of this run's orientation, decided by launch() after the theme is built)
   get cards() { return [{ w: SUMMARY_W, h: SUMMARY_H }, talentPanel()]; },

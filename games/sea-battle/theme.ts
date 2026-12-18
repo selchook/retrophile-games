@@ -5,7 +5,7 @@
 // grid, a compass rose) in a brass frame; a twisted rope runs round the screen with a brass ship's
 // wheel in each corner; and a porthole looking out on a warship under a red gun sight stands
 // behind the logo. Every piece is painted once on a canvas under the Ayvago intro.
-import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
+import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle, type HudSkin } from '@core';
 import { SAIRA_STENCIL_ONE } from '@core/fonts/saira-stencil-one';
 import { compass, paintShip } from './sea';
 
@@ -272,6 +272,42 @@ const ROPE_BORDER: BorderStyle = {
   },
 };
 
+/**
+ * The HUD chips: small navy steel plates like the buttons, brushed, with a dark seam, a thin brass
+ * rim and a rivet in each corner (the corners sit in the chip's end caps, the brushed run between
+ * them stretches cleanly). The square one is the pause button.
+ */
+const HUD_SKIN: HudSkin = {
+  pad: 10,
+  // the house face for the readouts: the stencil's 0 reads as two brackets
+  text: '#ffffff',
+  caption: '#e2b04a',
+  chip(c, w, h, pad) {
+    c.translate(pad, pad);
+    const rad = Math.min(h * 0.24, 12);
+    const outer = rounded(0, 0, w, h, rad);
+    c.save();
+    c.shadowColor = 'rgba(0,0,0,0.6)'; c.shadowBlur = 8; c.shadowOffsetY = 3;
+    c.fillStyle = INK; c.fill(outer);
+    c.restore();
+    const body = c.createLinearGradient(0, 0, 0, h);
+    body.addColorStop(0, rgba(shadeColor(STEEL, -0.05)));
+    body.addColorStop(0.5, rgba(shadeColor(STEEL, -0.4)));
+    body.addColorStop(1, rgba(NAVY));
+    c.fillStyle = body; c.fill(outer);
+    c.save(); c.clip(outer);
+    brushed(c, w, h, 5);
+    const gl = c.createLinearGradient(0, 0, 0, h * 0.45);
+    gl.addColorStop(0, 'rgba(255,255,255,0.18)'); gl.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = gl; c.fillRect(0, 0, w, h * 0.45);
+    c.restore();
+    c.lineWidth = 2.5; c.strokeStyle = 'rgba(4,10,20,0.95)'; c.stroke(rounded(1.25, 1.25, w - 2.5, h - 2.5, rad - 1));
+    c.lineWidth = 1.5; c.strokeStyle = rgba(BRASS, 0.75); c.stroke(rounded(3.5, 3.5, w - 7, h - 7, rad - 3));
+    const r = Math.min(2.6, h * 0.05), m = Math.max(8, rad * 0.75);
+    for (const [x, y] of [[m, m], [w - m, m], [m, h - m], [w - m, h - m]]) rivet(c, x, y, r, '#d6dee8');
+  },
+};
+
 export const SEA_THEME: MenuTheme = {
   font: SAIRA_STENCIL_ONE,
   fontScale: 1,
@@ -295,4 +331,5 @@ export const SEA_THEME: MenuTheme = {
   skin: steelPainter,
   frame: { border: ROPE_BORDER, notes: chartPanel, vignette: 0.5, dim: 0.3 },
   overlays: { lose: '#ff6a4a', win: '#ffd23f', titles: ['youWin', 'youLose'] },
+  hud: HUD_SKIN,
 };

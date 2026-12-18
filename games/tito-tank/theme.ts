@@ -6,7 +6,7 @@
 // grass over soil frame the screen with a starred team badge in each corner; and the how-to is
 // written on a panel of the morning sky over two mountain ranges. Every piece is painted once on a
 // canvas under the Ayvago intro; nothing here runs in play.
-import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
+import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle, type HudSkin } from '@core';
 import { SAIRA_STENCIL_ONE } from '@core/fonts/saira-stencil-one';
 
 const CORAL = 0xf2545b, TEAL = 0x22b8c8, NAVY = 0x0d1b33, GOLD = 0xffd23f, GRASS = 0x3f9a3c, SOIL = 0x6b4a2b;
@@ -229,6 +229,43 @@ const HILLS: BorderStyle = {
   },
 };
 
+/**
+ * The HUD chips: a navy armour plate like the boards, a bevelled top, the teal rim of the board
+ * and a rivet in each corner (in the end caps, so the 3-slice stretch leaves them round).
+ */
+export const HUD_SKIN: HudSkin = {
+  pad: 10,
+  font: SAIRA_STENCIL_ONE,
+  weight: '400',
+  text: '#ffffff',
+  caption: '#ffd23f',
+  chip: (c, w, h, pad) => {
+    c.save();
+    c.translate(pad, pad);
+    const r = Math.min(h * 0.28, 12);
+    const shape = rounded(0, 0, w, h, r);
+    c.save(); c.shadowColor = 'rgba(5,10,25,0.6)'; c.shadowBlur = 8; c.shadowOffsetY = 3;
+    c.fillStyle = rgba(NAVY, 0.94); c.fill(shape); c.restore();
+    c.save(); c.clip(shape);
+    const g = c.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, 'rgba(48,66,120,0.92)'); g.addColorStop(0.5, 'rgba(24,38,78,0.92)'); g.addColorStop(1, 'rgba(10,20,46,0.95)');
+    c.fillStyle = g; c.fillRect(0, 0, w, h);
+    c.fillStyle = 'rgba(255,255,255,0.14)'; c.fillRect(0, 0, w, 2.5);
+    c.fillStyle = 'rgba(0,0,0,0.3)'; c.fillRect(0, h - 3, w, 3);
+    c.restore();
+    c.lineWidth = 1.5; c.strokeStyle = 'rgba(127,230,238,0.55)'; c.stroke(rounded(3, 3, w - 6, h - 6, Math.max(2, r - 2)));
+    c.lineWidth = 2; c.strokeStyle = INK; c.stroke(rounded(0.5, 0.5, w - 1, h - 1, r));
+    // rivets in the corners
+    const k = Math.max(7, Math.min(9, h * 0.16));
+    for (const [x, y] of [[k, k], [w - k, k], [k, h - k], [w - k, h - k]]) {
+      const rg = c.createRadialGradient(x - 0.8, y - 0.8, 0.3, x, y, 2.6);
+      rg.addColorStop(0, '#dfe8f8'); rg.addColorStop(1, '#4a5a80');
+      c.fillStyle = rg; c.beginPath(); c.arc(x, y, 2.2, 0, Math.PI * 2); c.fill();
+    }
+    c.restore();
+  },
+};
+
 export const DUEL_THEME: MenuTheme = {
   font: SAIRA_STENCIL_ONE,
   fontScale: 0.95,
@@ -252,4 +289,5 @@ export const DUEL_THEME: MenuTheme = {
   skin: hullPainter,
   frame: { border: HILLS, notes: skyCard, vignette: 0.5, dim: 0.18 },
   overlays: { lose: '#c2373e', win: '#1f8a4a', titles: ['champion', 'defeat'] },
+  hud: HUD_SKIN,
 };

@@ -5,7 +5,7 @@
 // corner, the how-to is written on the basket's gingham picnic cloth and a basket brimming with
 // coins and a gem catches the falling gold behind the logo. Every piece is painted once on a
 // canvas under the Ayvago intro; nothing here runs in play.
-import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
+import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle, type HudSkin } from '@core';
 import { SHRIKHAND } from '@core/fonts/shrikhand';
 
 export const GOLD = 0xf6c21c, DIRT = 0x9a6337, GRASS = 0x7ccf3a, WICKER = 0xb57538, WICKER_DK = 0x6b3e1f;
@@ -316,6 +316,49 @@ export function coinEmblem(c: CanvasRenderingContext2D, size: number): void {
   c.restore();
 }
 
+/**
+ * The HUD chips (and the pause button): a block of the meadow's ground like the menu's buttons, a
+ * rich dark dirt face under a thin strip of grass with its light lip, the darker dirt edge and the
+ * ink outline, and a pebble in each end. The pebbles sit in the end caps; the grass strip and the
+ * dirt run plain in between.
+ */
+const HUD_SKIN: HudSkin = {
+  pad: 10,
+  font: SHRIKHAND,
+  weight: 'normal',
+  text: '#fff8e0',
+  caption: '#fff07a',
+  chip: (c, w, h, pad) => {
+    c.save();
+    c.translate(pad, pad);
+    const rad = Math.min(h / 2, 20);
+    const shape = (i: number) => rounded(i, i, w - i * 2, h - i * 2, Math.max(2, rad - i));
+    const outer = shape(0), face = shape(3);
+    const dirt = shadeColor(DIRT, -0.38);
+    c.save();
+    c.shadowColor = 'rgba(40,20,4,0.6)'; c.shadowBlur = 8; c.shadowOffsetY = 4;
+    c.fillStyle = rgba(shadeColor(dirt, -0.35)); c.fill(outer);
+    c.restore();
+    const body = c.createLinearGradient(0, 0, 0, h);
+    body.addColorStop(0, rgba(shadeColor(dirt, 0.15))); body.addColorStop(1, rgba(shadeColor(dirt, -0.3)));
+    c.fillStyle = body; c.fill(face);
+    c.save(); c.clip(face);
+    const gh = 3 + Math.max(7, Math.round(h * 0.16));
+    const g = c.createLinearGradient(0, 3, 0, gh);
+    g.addColorStop(0, rgba(shadeColor(GRASS, 0.3))); g.addColorStop(1, rgba(shadeColor(GRASS, -0.2)));
+    c.fillStyle = g; c.fillRect(0, 0, w, gh);
+    c.fillStyle = 'rgba(255,255,255,0.35)'; c.fillRect(0, 3, w, 2);
+    c.fillStyle = 'rgba(30,14,2,0.35)'; c.fillRect(0, gh, w, 2);
+    for (const x of [rad * 0.55, w - rad * 0.55]) {
+      c.fillStyle = 'rgba(30,14,2,0.45)'; c.beginPath(); c.ellipse(x, h * 0.66, 3.2, 2.2, 0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = 'rgba(255,220,170,0.25)'; c.beginPath(); c.ellipse(x - 0.6, h * 0.66 - 0.8, 1.4, 0.9, 0, 0, Math.PI * 2); c.fill();
+    }
+    c.restore();
+    c.lineWidth = 2.5; c.strokeStyle = INK; c.stroke(outer);
+    c.restore();
+  },
+};
+
 export const COIN_THEME: MenuTheme = {
   font: SHRIKHAND,
   fontScale: 0.92,
@@ -339,5 +382,6 @@ export const COIN_THEME: MenuTheme = {
   skin: meadowPainter,
   frame: { border: WICKER_BORDER, notes: picnicCloth, vignette: 0.45, dim: 0.12 },
   overlays: { lose: '#c62828', win: '#2e7d32' },
+  hud: HUD_SKIN,
 };
 

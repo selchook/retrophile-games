@@ -5,7 +5,7 @@
 // the six colours borders the screen with an L piece in each corner, the how-to is written on a
 // frosted glass card, and a little board with a full row blasting in a beam of light stands behind
 // the logo. Every piece is painted once on a canvas under the Ayvago intro; nothing here runs in play.
-import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
+import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle, type HudSkin } from '@core';
 import { BUNGEE } from '@core/fonts/bungee';
 import { TINTS } from './logic';
 
@@ -152,6 +152,37 @@ const BLOCK_BORDER: BorderStyle = {
   },
 };
 
+/**
+ * The HUD chips (and the pause button): one of the game's bevelled blocks in the board's night
+ * violet (light top bevel, darker sides, the darkest foot) with a soft shadow under it and a
+ * violet rim. The side bevels are in the end caps; the face and the top and bottom bevels run
+ * plain in between.
+ */
+const HUD_SKIN: HudSkin = {
+  pad: 10,
+  font: BUNGEE,
+  // a caps-only face: readouts upper-cased in the current language (Turkish i → İ)
+  upper: true,
+  weight: 'normal',
+  text: '#ffffff',
+  caption: '#ffd23f',
+  chip: (c, w, h, pad) => {
+    c.save();
+    c.translate(pad, pad);
+    const col = 0x3a2c86, bev = Math.max(5, Math.round(h * 0.11));
+    c.save();
+    c.shadowColor = 'rgba(0,0,0,0.6)'; c.shadowBlur = 8; c.shadowOffsetY = 4;
+    c.fillStyle = rgba(shadeColor(col, -0.4)); c.fillRect(0, 0, w, h);
+    c.restore();
+    block(c, 0, 0, w, h, col, bev);
+    const g = c.createLinearGradient(0, bev, 0, h - bev);
+    g.addColorStop(0, 'rgba(255,255,255,0.08)'); g.addColorStop(1, 'rgba(0,0,0,0.18)');
+    c.fillStyle = g; c.fillRect(bev, bev, w - bev * 2, h - bev * 2);
+    c.lineWidth = 2; c.strokeStyle = INK; c.strokeRect(1, 1, w - 2, h - 2);
+    c.restore();
+  },
+};
+
 export const BLAST_THEME: MenuTheme = {
   font: BUNGEE,
   fontScale: 0.92,
@@ -175,4 +206,5 @@ export const BLAST_THEME: MenuTheme = {
   skin: blockPainter,
   frame: { border: BLOCK_BORDER, notes: glassCard, vignette: 0.55, dim: 0.3 },
   overlays: { lose: '#ff8a8a', win: '#ffd23f' },
+  hud: HUD_SKIN,
 };

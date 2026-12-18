@@ -8,7 +8,7 @@
 // each corner, the how-to lies on a patch of dark warehouse floor in a brick frame, and a crate
 // being pushed onto its target stands behind the logo. Hard edges, no blur: every piece is
 // painted once on a canvas under the Ayvago intro; nothing here runs in play.
-import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
+import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle, type HudSkin } from '@core';
 import { CARD, prebakeResume } from './resume';
 
 const WOOD = 0xb8692e, GREEN = 0x2f9e4f, BRICK = 0xc8452f, FLOOR = 0x231a2e, GOLD = 0xffd23f, TARGET = 0xe0303a;
@@ -151,6 +151,32 @@ const BRICK_BORDER: BorderStyle = {
   },
 };
 
+/**
+ * The HUD chips: crate frames in the pixel look, square cornered, a hard ink edge, the wooden frame
+ * with its light top and dark bottom edge and a nail in each corner, round a patch of dark
+ * warehouse floor that the readout sits on (the nails sit in the end caps; the flat run between
+ * them stretches cleanly). The square one is the pause button.
+ */
+const HUD_SKIN: HudSkin = {
+  pad: 6,
+  text: '#ffffff',
+  caption: '#ffb35a',
+  chip(c, w, h, pad) {
+    c.translate(pad, pad);
+    w = Math.round(w); h = Math.round(h);
+    c.fillStyle = 'rgba(0,0,0,0.6)'; c.fillRect(4, 4, w, h);
+    c.fillStyle = INK; c.fillRect(0, 0, w, h);
+    c.fillStyle = rgba(shadeColor(WOOD, 0.22)); c.fillRect(3, 3, w - 6, h - 6);
+    c.fillStyle = rgba(shadeColor(WOOD, 0.5)); c.fillRect(3, 3, w - 6, 2);
+    c.fillStyle = rgba(shadeColor(WOOD, -0.35)); c.fillRect(3, h - 5, w - 6, 2);
+    c.fillStyle = rgba(shadeColor(WOOD, -0.55)); c.fillRect(8, 8, w - 16, h - 16);
+    c.fillStyle = rgba(FLOOR); c.fillRect(9, 9, w - 18, h - 18);
+    c.fillStyle = 'rgba(0,0,0,0.35)'; c.fillRect(9, 9, w - 18, 2);
+    c.fillStyle = rgba(shadeColor(WOOD, -0.6));
+    for (const [x, y] of [[4, 4], [w - 6, 4], [4, h - 6], [w - 6, h - 6]]) c.fillRect(x, y, 2, 2);
+  },
+};
+
 export const SOKOBAN_THEME: MenuTheme = {
   // the house's full-height Turkish İ, Ö and Ü in front of Press Start 2P (src/core/turkish-font.ts)
   font: 'Ayvago Pixel TR", "Press Start 2P',
@@ -176,6 +202,7 @@ export const SOKOBAN_THEME: MenuTheme = {
   skin: cratePainter,
   frame: { border: BRICK_BORDER, notes: floorCard, vignette: 0.55, dim: 0.35 },
   overlays: { lose: '#ffb35a', win: '#5dff7a' },
+  hud: HUD_SKIN,
   // the saved run's CONTINUE / NEW RUN card (resume.ts), painted under the intro
   cards: [CARD],
   prebake: prebakeResume,

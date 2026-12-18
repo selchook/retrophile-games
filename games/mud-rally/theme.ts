@@ -4,7 +4,7 @@
 // the screen with a chequered flag in each corner, the how-to is on a sheet of aluminium tread
 // plate, and a monster truck bursts out of a mud splash behind the logo. Every piece is painted
 // once on a canvas (the core caches it under the Ayvago intro); nothing here runs in play.
-import { shadeColor, STEERING_PIECES, type MenuTheme, type SkinPainter, type BorderStyle } from '@core';
+import { shadeColor, STEERING_PIECES, type HudSkin, type MenuTheme, type SkinPainter, type BorderStyle } from '@core';
 import { BLACK_OPS_ONE } from '@core/fonts/black-ops-one';
 import { prebakeGarage, GARAGE_PIECES, garageCards } from './panels';
 import { prebakeCallouts } from './callouts';
@@ -312,6 +312,44 @@ export function truckEmblem(c: CanvasRenderingContext2D, size: number): void {
   c.restore();
 }
 
+/**
+ * The HUD chips: a dark steel plate with chamfered corners like the menu's buttons (brushed metal,
+ * a light bevel on the top, an inner hairline), a rivet in each end and a lick of mud splashed up
+ * on the end caps. Black Ops One digits in white.
+ */
+const HUD_SKIN: HudSkin = {
+  pad: 10,
+  font: BLACK_OPS_ONE,
+  weight: '400',
+  text: '#ffffff',
+  caption: '#ffc21a',
+  chip(c, w, h, pad) {
+    const r = rng(Math.round(h * 7 + w));
+    c.save();
+    c.translate(pad, pad);
+    const k = Math.min(9, h * 0.2);
+    const outer = chamfer(0, 0, w, h, k);
+    c.save();
+    c.shadowColor = 'rgba(10,6,2,0.6)'; c.shadowBlur = 8; c.shadowOffsetY = 3;
+    c.fillStyle = '#000'; c.fill(outer);
+    c.restore();
+    const body = c.createLinearGradient(0, 0, 0, h);
+    body.addColorStop(0, rgba(shadeColor(DARK, 0.22), 0.96)); body.addColorStop(0.5, rgba(DARK, 0.96)); body.addColorStop(1, rgba(shadeColor(DARK, -0.4), 0.96));
+    c.fillStyle = body; c.fill(outer);
+    c.save(); c.clip(outer);
+    brushed(c, w, h, r);
+    if (w > h + 2) for (const x of [6, w - 6]) splat(c, x, h + 1, Math.min(5, h * 0.12), r);
+    c.restore();
+    c.save(); c.clip(outer);
+    c.lineWidth = 3; c.strokeStyle = 'rgba(255,255,255,0.26)'; c.stroke(chamfer(-1, -1, w + 2, h + 2, k));
+    c.restore();
+    c.lineWidth = 2; c.strokeStyle = rgba(shadeColor(DARK, -0.7)); c.stroke(outer);
+    c.lineWidth = 1.2; c.strokeStyle = 'rgba(255,255,255,0.18)'; c.stroke(chamfer(3.5, 3.5, w - 7, h - 7, k - 2));
+    if (w > h + 2) for (const x of [8, w - 8]) rivet(c, x, 8, 2.4);
+    c.restore();
+  },
+};
+
 export const MUD_THEME: MenuTheme = {
   font: BLACK_OPS_ONE,
   fontScale: 0.92,
@@ -335,6 +373,7 @@ export const MUD_THEME: MenuTheme = {
   pieces: [...STEERING_PIECES, ...GARAGE_PIECES],
   frame: { border: TREAD_BORDER, notes: plateCard, vignette: 0.55, dim: 0 },
   overlays: { lose: '#b8320e', titles: ['champOver'] },
+  hud: HUD_SKIN,
   // the race results and the garage (panels.ts)
   // the results and garage cards of this run's orientation (a getter: the theme is built before launch() decides)
   get cards() { return garageCards(); },

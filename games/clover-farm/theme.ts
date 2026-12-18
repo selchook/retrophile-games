@@ -3,7 +3,7 @@
 // pause / result card on a cream ledger sheet pinned in a light wooden frame, a split-rail fence
 // round the screen with a four-leaf clover badge in each corner, and the logo over a red barn under
 // a big clover. Everything is painted on canvas once (under the Ayvago intro) and cached.
-import { type MenuTheme, type SkinPainter, type BorderStyle } from '@core';
+import { type MenuTheme, type SkinPainter, type BorderStyle, type HudSkin } from '@core';
 import { GRANDSTANDER } from '@core/fonts/grandstander';
 
 export const BARN = 0xc8402e, MEADOW = 0x4f9a3a, WOOD = 0x6a4426, SUN = 0xffcf3f, SKY = 0x3b8fd0;
@@ -298,6 +298,41 @@ export const PANEL = { w: 1140, h: 640 };
 export const TILE = { w: 168, h: 214, gap: 12, cols: 6 };
 export const CONFIRM = { w: 700, h: 420 };
 
+/**
+ * The HUD chips (and the pause button): a barn-board plaque, one plank of the farm's brown wood
+ * laid along the chip with its grain, the barn's white trim set in round it and a nail head in
+ * each end. The nails sit in the end caps; plank, grain and trim run plain in between.
+ */
+const HUD_SKIN: HudSkin = {
+  pad: 10,
+  font: GRANDSTANDER,
+  weight: '700',
+  text: '#fffbe6',
+  caption: '#ffe27a',
+  chip: (c, w, h, pad) => {
+    c.save();
+    c.translate(pad, pad);
+    const R = Math.min(14, h * 0.28);
+    const at = (i: number) => { const p = new Path2D(); p.roundRect(i, i, w - i * 2, h - i * 2, Math.max(3, R - i)); return p; };
+    const outer = at(0);
+    c.save();
+    c.shadowColor = 'rgba(0,0,0,0.5)'; c.shadowBlur = 8; c.shadowOffsetY = 4;
+    c.fillStyle = '#000'; c.fill(outer);
+    c.restore();
+    c.save(); c.clip(outer);
+    planks(c, 0, 0, w, h, shade(WOOD, -0.08), rng(Math.round(h * 5)), false, h);
+    const gl = c.createLinearGradient(0, 0, 0, h);
+    gl.addColorStop(0, 'rgba(255,240,210,0.16)'); gl.addColorStop(0.5, 'rgba(255,240,210,0)'); gl.addColorStop(1, 'rgba(0,0,0,0.22)');
+    c.fillStyle = gl; c.fillRect(0, 0, w, h);
+    c.restore();
+    c.lineWidth = 2; c.strokeStyle = 'rgba(255,248,224,0.85)'; c.stroke(at(4));
+    c.lineWidth = 2; c.strokeStyle = 'rgba(30,12,4,0.85)'; c.stroke(outer);
+    nail(c, 10, h / 2, 2.6);
+    nail(c, w - 10, h / 2, 2.6);
+    c.restore();
+  },
+};
+
 export const FARM_THEME: MenuTheme = {
   font: GRANDSTANDER,
   palette: {
@@ -321,4 +356,5 @@ export const FARM_THEME: MenuTheme = {
     adColor: MEADOW,
   },
   cards: [{ w: CONFIRM.w, h: CONFIRM.h }],
+  hud: HUD_SKIN,
 };

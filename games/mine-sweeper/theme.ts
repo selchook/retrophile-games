@@ -8,7 +8,7 @@
 // corner, the how-to lies on a patch of opened floor, and a 3 x 3 corner of a field (numbers, a
 // flag, a mine going off) stands behind the logo. Hard edges, no blur: every piece is painted once
 // on a canvas under the Ayvago intro; nothing here runs in play.
-import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
+import { shadeColor, type HudSkin, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
 
 const INDIGO = 0x4c54a6, COVER_HI = 0x8c95e8, COVER_RIM = 0x6a73c4, COVER_LO = 0x1b1e3d, FLOOR = 0x1a1c33;
 const RED = 0xec3013, GOLD = 0xffd23f;
@@ -185,6 +185,30 @@ const FIELD_BORDER: BorderStyle = {
 export const DIFF_COLORS = [0x2f8a4f, 0xc77a14, 0xb3261e];
 export const DIFF_SIZES = [{ w: 440, h: 96 }, { w: 360, h: 96 }];
 
+/**
+ * The HUD chips: the field's counter window, a pane of opened floor sunk into a raised indigo cover
+ * frame (the cover's light top-left bevel outside, the floor's dark inverted bevel inside, an ink
+ * outline, a hard drop). Square pixel edges, flat fills, no blur; Press Start 2P digits.
+ */
+const HUD_SKIN: HudSkin = {
+  pad: 6,
+  font: 'Ayvago Pixel TR", "Press Start 2P',
+  weight: 'normal',
+  text: '#ffffff',
+  caption: '#ffd23f',
+  chip(c, w, h, pad) {
+    c.save();
+    c.translate(pad, pad);
+    c.fillStyle = 'rgba(0,0,0,0.5)'; c.fillRect(1, 4, w + 2, h);
+    c.fillStyle = INK; c.fillRect(-2, -2, w + 4, h + 4);
+    c.fillStyle = rgba(INDIGO); c.fillRect(0, 0, w, h);
+    bevel(c, 0, 0, w, h, 3, rgba(COVER_HI), rgba(COVER_LO));
+    c.fillStyle = 'rgba(13,15,31,0.97)'; c.fillRect(5, 5, w - 10, h - 10);
+    bevel(c, 5, 5, w - 10, h - 10, 2, 'rgba(0,0,0,0.7)', rgba(COVER_RIM, 0.8));
+    c.restore();
+  },
+};
+
 export const SWEEPER_THEME: MenuTheme = {
   // the house's full-height Turkish İ, Ö and Ü in front of Press Start 2P (src/core/turkish-font.ts)
   font: 'Ayvago Pixel TR", "Press Start 2P',
@@ -211,4 +235,5 @@ export const SWEEPER_THEME: MenuTheme = {
   pieces: DIFF_COLORS.flatMap((color) => DIFF_SIZES.map(({ w, h }) => ({ kind: 'button' as const, w, h, color }))),
   frame: { border: FIELD_BORDER, notes: floorCard, vignette: 0.55, dim: 0.3 },
   overlays: { lose: '#ff5a5a', win: '#5dff7a', titles: ['timeUp'] },
+  hud: HUD_SKIN,
 };

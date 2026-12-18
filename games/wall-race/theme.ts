@@ -4,7 +4,7 @@
 // warm stone tile with a moss rim, a low hedge with little flower bushes in the corners runs round
 // the screen, and a tiny garden board with a hedge wall and two pawns stands behind the logo.
 // Every piece is painted once on a canvas under the Ayvago intro; nothing here runs in play.
-import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
+import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle, type HudSkin } from '@core';
 import { BALOO_2 } from '@core/fonts/baloo-2';
 
 export const HEDGE = 0x4f9e3c, HONEY = 0xc98b4a, SOIL = 0x5e3b20, SUN = 0xffe27a;
@@ -294,6 +294,40 @@ export function boardEmblem(c: CanvasRenderingContext2D, size: number): void {
   c.restore();
 }
 
+/**
+ * The HUD chips: a plank of the board's dark soil-brown wood with straight grain along the run, a
+ * hedge-green rim and the buttons' pale inner line; plain runs, so the 3-slice stretch keeps it.
+ */
+export const HUD_SKIN: HudSkin = {
+  pad: 12,
+  font: BALOO_2,
+  weight: '800',
+  text: '#fffbe6',
+  caption: '#fff1b0',
+  chip: (c, w, h, pad) => {
+    c.save();
+    c.translate(pad, pad);
+    const rad = Math.min(h / 2, 16);
+    const shape = (i: number): Path2D => rounded(i, i, w - i * 2, h - i * 2, Math.max(2, rad - i));
+    c.save(); c.shadowColor = 'rgba(20,30,10,0.5)'; c.shadowBlur = 9; c.shadowOffsetY = 3;
+    c.fillStyle = rgba(SOIL, 0.95); c.fill(shape(0)); c.restore();
+    c.save(); c.clip(shape(0));
+    const g = c.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, rgba(shadeColor(SOIL, 0.16), 0.95)); g.addColorStop(0.6, rgba(SOIL, 0.95)); g.addColorStop(1, rgba(shadeColor(SOIL, -0.3), 0.97));
+    c.fillStyle = g; c.fillRect(0, 0, w, h);
+    for (let y = 6, i = 0; y < h - 4; y += 5 + (i % 3) * 1.5, i++) {
+      c.fillStyle = rgba(shadeColor(SOIL, -0.4), 0.35); c.fillRect(0, y, w, 1.2);
+    }
+    const gl = c.createLinearGradient(0, 0, 0, h * 0.45);
+    gl.addColorStop(0, 'rgba(255,255,240,0.2)'); gl.addColorStop(1, 'rgba(255,255,240,0)');
+    c.fillStyle = gl; c.fillRect(0, 0, w, h * 0.45);
+    c.restore();
+    c.lineWidth = 3; c.strokeStyle = rgba(shadeColor(HEDGE, -0.1)); c.stroke(shape(1.5));
+    c.lineWidth = 1.2; c.strokeStyle = 'rgba(255,250,225,0.4)'; c.stroke(shape(4.5));
+    c.restore();
+  },
+};
+
 export const GARDEN_THEME: MenuTheme = {
   font: BALOO_2,
   palette: {
@@ -320,4 +354,5 @@ export const GARDEN_THEME: MenuTheme = {
   ],
   frame: { border: HEDGE_BORDER, notes: stoneCard, vignette: 0.32, dim: 0.22 },
   overlays: { lose: '#9a5b2e', win: '#ffe27a', titles: ['youWin', 'youLose', 'draw'] },
+  hud: HUD_SKIN,
 };

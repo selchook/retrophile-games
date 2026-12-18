@@ -5,7 +5,7 @@
 // behind the logo. Every piece is painted once on a canvas (the core caches it); nothing here runs
 // in play. Also the Journey button in the same skin (menuOption).
 import Phaser from 'phaser';
-import { t, txt, SkinButton, shadeColor, isLandscape, type MenuTheme, type SkinPainter, type BorderStyle } from '@core';
+import { t, txt, SkinButton, shadeColor, isLandscape, type MenuTheme, type SkinPainter, type BorderStyle, type HudSkin } from '@core';
 import { BALOO_2 } from '@core/fonts/baloo-2';
 import { loadMeta } from './meta';
 import { prebakePlay } from './labels';
@@ -336,6 +336,56 @@ export function locoEmblem(c: CanvasRenderingContext2D, size: number): void {
   c.restore();
 }
 
+/**
+ * The HUD chips: plates of deep blue ice like the skin's boards, frosted bright at the top with a
+ * light bevel, snow lying along the top edge with a little drift at each end (the drifts sit in the
+ * end caps; the snow and the ice between them stretch cleanly). The square one is the pause button.
+ */
+const HUD_SKIN: HudSkin = {
+  pad: 10,
+  font: BALOO_2,
+  weight: '800',
+  text: '#ffffff',
+  caption: '#ffe27a',
+  chip(c, w, h, pad) {
+    c.translate(pad, pad);
+    const rad = Math.min(h * 0.3, 14);
+    const col = 0x1b3a6e;
+    const shape = rounded(0, 0, w, h, rad);
+    c.save();
+    c.shadowColor = 'rgba(5,15,40,0.6)'; c.shadowBlur = 8; c.shadowOffsetY = 3;
+    c.fillStyle = '#000'; c.fill(shape);
+    c.restore();
+    const body = c.createLinearGradient(0, 0, 0, h);
+    body.addColorStop(0, rgba(shadeColor(col, 0.32)));
+    body.addColorStop(0.5, rgba(col));
+    body.addColorStop(1, rgba(shadeColor(col, -0.45)));
+    c.fillStyle = body; c.fill(shape);
+    c.save(); c.clip(shape);
+    c.fillStyle = 'rgba(255,255,255,0.12)'; c.fillRect(0, 0, w, h * 0.42);
+    c.lineWidth = 2.5; c.strokeStyle = 'rgba(255,255,255,0.3)'; c.stroke(rounded(2, 2, w - 4, h - 4, rad - 2));
+    c.restore();
+    c.lineWidth = 2; c.strokeStyle = 'rgba(200,230,255,0.7)'; c.stroke(rounded(1, 1, w - 2, h - 2, rad - 1));
+    // the snow: a band along the top edge, a drift at each end
+    const snow = new Path2D();
+    const L = rad * 0.6, R = w - rad * 0.6;
+    snow.moveTo(L, 3);
+    snow.quadraticCurveTo(L + 5, -4, L + 11, -1.5);
+    snow.lineTo(R - 11, -1.5);
+    snow.quadraticCurveTo(R - 5, -4, R, 3);
+    snow.quadraticCurveTo(R - 4, 5.5, R - 9, 4);
+    snow.lineTo(L + 9, 4);
+    snow.quadraticCurveTo(L + 4, 5.5, L, 3);
+    snow.closePath();
+    c.save();
+    c.shadowColor = 'rgba(20,50,100,0.45)'; c.shadowBlur = 3; c.shadowOffsetY = 1.5;
+    const g = c.createLinearGradient(0, -4, 0, 6);
+    g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#cfe2f7');
+    c.fillStyle = g; c.fill(snow);
+    c.restore();
+  },
+};
+
 export const SNOW_THEME: MenuTheme = {
   font: BALOO_2,
   palette: {
@@ -358,6 +408,7 @@ export const SNOW_THEME: MenuTheme = {
   // dim: the backdrop's darkening (main.ts drew it as its own layer before the theme)
   frame: { border: RAIL_BORDER, notes: postcard, vignette: 0.5, dim: 0.34 },
   overlays: { lose: '#c8202e', titles: ['rushOver', 'crashEnd', 'allDone'] },
+  hud: HUD_SKIN,
   // the level's stars card (PlayScene.finish) and the Journey map's postcards (mapui.ts)
   // (a getter: the theme is built before launch() decides the orientation)
   get cards() { const m = mapCards(); return [{ w: STARS_W, h: STARS_H }, m.map, m.rush]; },

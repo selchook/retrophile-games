@@ -7,7 +7,7 @@
 // a frosted glass card with a tube of four colours along its top, and a tube pouring into another
 // stands behind the logo. Every piece is painted once on a canvas under the Ayvago intro; nothing
 // here runs in play.
-import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
+import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle, type HudSkin } from '@core';
 import { GRANDSTANDER } from '@core/fonts/grandstander';
 import { LIQUIDS } from './art';
 
@@ -237,6 +237,43 @@ const PIPE_BORDER: BorderStyle = {
   },
 };
 
+/**
+ * The HUD chips: a glass tube lying on its side, dark night glass with a shallow band of cyan water
+ * along the bottom, a bright streak on top and the glowing glass rim of the boards. Straight runs
+ * only, so the 3-slice stretch keeps the tube whole.
+ */
+export const HUD_SKIN: HudSkin = {
+  pad: 12,
+  font: GRANDSTANDER,
+  weight: '900',
+  text: '#ffffff',
+  caption: '#7ff0ff',
+  chip: (c, w, h, pad) => {
+    c.save();
+    c.translate(pad, pad);
+    const r = Math.min(h / 2, 22);
+    const shape = rounded(0, 0, w, h, r);
+    c.save(); c.shadowColor = 'rgba(0,0,0,0.55)'; c.shadowBlur = 9; c.shadowOffsetY = 3;
+    c.fillStyle = 'rgba(12,14,42,0.9)'; c.fill(shape); c.restore();
+    c.save(); c.clip(rounded(2, 2, w - 4, h - 4, r - 2));
+    const wt = h * 0.8;
+    const wg = c.createLinearGradient(0, wt, 0, h);
+    wg.addColorStop(0, rgba(shadeColor(CYAN, 0.2), 0.55)); wg.addColorStop(1, rgba(shadeColor(CYAN, -0.3), 0.6));
+    c.fillStyle = wg; c.fillRect(0, wt, w, h - wt);
+    c.fillStyle = 'rgba(200,250,255,0.5)'; c.fillRect(0, wt, w, 1.2);
+    const g = c.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, 'rgba(255,255,255,0.16)'); g.addColorStop(0.35, 'rgba(255,255,255,0.02)'); g.addColorStop(1, 'rgba(0,0,0,0.1)');
+    c.fillStyle = g; c.fillRect(0, 0, w, h);
+    c.restore();
+    c.strokeStyle = 'rgba(255,255,255,0.5)'; c.lineWidth = 2; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(r * 0.8, h * 0.16); c.lineTo(Math.max(r * 0.8 + 1, w - r * 0.8), h * 0.16); c.stroke();
+    c.save(); c.shadowColor = '#3ee6ff'; c.shadowBlur = 7;
+    c.lineWidth = 2.5; c.strokeStyle = 'rgba(143,233,255,0.85)'; c.stroke(rounded(1.5, 1.5, w - 3, h - 3, r - 1));
+    c.restore();
+    c.restore();
+  },
+};
+
 export const WATER_THEME: MenuTheme = {
   font: GRANDSTANDER,
   fontScale: 0.94,
@@ -260,4 +297,5 @@ export const WATER_THEME: MenuTheme = {
   skin: glassPainter,
   frame: { border: PIPE_BORDER, notes: glassCard, vignette: 0.55, dim: 0.3 },
   overlays: { lose: '#ff8a8a', win: '#ffd23f', titles: ['stuck', 'timeUp'] },
+  hud: HUD_SKIN,
 };

@@ -3,7 +3,7 @@
 // Jolly Roger behind the logo: a bandana'd skull over two crossed cutlasses, painted on canvas.
 // Also the menu's own row (the pirate selector and the MAP button) in the same skin.
 import Phaser from 'phaser';
-import { t, txt, playSfx, isLandscape, SkinButton, skinImage, themeText, type MenuTheme } from '@core';
+import { t, txt, playSfx, isLandscape, SkinButton, skinImage, themeText, type MenuTheme, type HudSkin } from '@core';
 import { PIRATA_ONE } from '@core/fonts/pirata-one';
 import { paintSheet } from './chart';
 import { MAP, DOUBLOON } from './art';
@@ -146,6 +146,52 @@ export function skullEmblem(c: CanvasRenderingContext2D, size: number): void {
   c.restore();
 }
 
+/**
+ * The HUD chips: short planks of the menu's dark weathered wood, the grain running along them, a
+ * light top edge and a dark bottom one, a black outline and a brass nail in each corner (the nails
+ * sit in the chip's end caps; the grain between them stretches cleanly). The square one is the
+ * pause button.
+ */
+const HUD_SKIN: HudSkin = {
+  pad: 10,
+  // the house face for the readouts: Pirata One's digits are too ornate to read at a glance
+  text: '#fff3d0',
+  caption: '#ffd23f',
+  chip(c, w, h, pad) {
+    c.translate(pad, pad);
+    const k = Math.min(7, h * 0.16);
+    const shape = new Path2D();
+    shape.moveTo(k, 0); shape.lineTo(w - k, 0); shape.lineTo(w, k); shape.lineTo(w, h - k);
+    shape.lineTo(w - k, h); shape.lineTo(k, h); shape.lineTo(0, h - k); shape.lineTo(0, k); shape.closePath();
+    c.save();
+    c.shadowColor = 'rgba(0,0,0,0.6)'; c.shadowBlur = 8; c.shadowOffsetY = 3;
+    c.fillStyle = '#1a0d05'; c.fill(shape);
+    c.restore();
+    const body = c.createLinearGradient(0, 0, 0, h);
+    body.addColorStop(0, '#6a4426'); body.addColorStop(0.5, '#4a2e18'); body.addColorStop(1, '#2e1b0c');
+    c.fillStyle = body; c.fill(shape);
+    c.save(); c.clip(shape);
+    // the grain: straight fibres along the plank
+    let a = 77;
+    const rnd = (): number => { a = (a * 9301 + 49297) % 233280; return a / 233280; };
+    for (let y = 3; y < h - 2; y += 2 + rnd() * 3) {
+      c.fillStyle = rnd() < 0.2 ? 'rgba(255,230,190,0.07)' : `rgba(20,8,0,${0.12 + rnd() * 0.18})`;
+      c.fillRect(0, y, w, 1 + rnd());
+    }
+    c.fillStyle = 'rgba(255,236,200,0.22)'; c.fillRect(0, 0, w, 2);
+    c.fillStyle = 'rgba(0,0,0,0.35)'; c.fillRect(0, h - 4, w, 4);
+    c.restore();
+    c.lineWidth = 2.5; c.strokeStyle = '#1a0d05'; c.stroke(shape);
+    const r = Math.max(2.2, Math.min(3.2, h * 0.06)), m = Math.max(7, k + 2);
+    for (const [x, y] of [[m, m], [w - m, m], [m, h - m], [w - m, h - m]]) {
+      c.fillStyle = 'rgba(0,0,0,0.5)'; c.beginPath(); c.arc(x + 0.6, y + 0.8, r * 1.1, 0, Math.PI * 2); c.fill();
+      const g = c.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r);
+      g.addColorStop(0, '#fff0b8'); g.addColorStop(0.5, '#e0a93a'); g.addColorStop(1, '#6a4410');
+      c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();
+    }
+  },
+};
+
 export const SKULL_THEME: MenuTheme = {
   font: PIRATA_ONE,
   palette: {
@@ -162,6 +208,7 @@ export const SKULL_THEME: MenuTheme = {
     emblem: { draw: skullEmblem, size: 250, overlap: 0.28 },
   },
   skin: 'plank',
+  hud: HUD_SKIN,
   // the pirate board, its arrow knobs and the MAP button (menuRow), in this run's orientation
   get pieces() {
     const r = rowSize();

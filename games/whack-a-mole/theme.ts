@@ -5,7 +5,7 @@
 // corner, the how-to is painted on a wooden garden sign and a mole popping from its hole under the
 // falling mallet, stars flying, stands behind the logo. Every piece is painted once on a canvas
 // under the Ayvago intro; nothing here runs in play.
-import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
+import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle, type HudSkin } from '@core';
 import { SPICY_RICE } from '@core/fonts/spicy-rice';
 
 export const RED = 0xc0392b, YELLOW = 0xf1c40f, LAWN = 0x4f9a35, EARTH = 0x8a5a35, HOLE = 0x2a1a0e, WOOD = 0xd9a467;
@@ -270,6 +270,40 @@ export function moleEmblem(c: CanvasRenderingContext2D, size: number): void {
   c.restore();
 }
 
+/**
+ * The HUD chips: a slab of the booth's dug earth, a strip of mown lawn along its top, the dark
+ * hole-brown face of the boards inside an earth rim and the ink edge of the buttons. Straight runs
+ * only, so the 3-slice stretch keeps it whole.
+ */
+export const HUD_SKIN: HudSkin = {
+  pad: 10,
+  font: SPICY_RICE,
+  weight: '400',
+  text: '#ffffff',
+  caption: '#ffe14d',
+  chip: (c, w, h, pad) => {
+    c.save();
+    c.translate(pad, pad);
+    const rad = Math.min(h / 2, 16);
+    const shape = (i: number): Path2D => rounded(i, i, w - i * 2, h - i * 2, Math.max(2, rad - i));
+    c.save(); c.shadowColor = 'rgba(20,10,0,0.55)'; c.shadowBlur = 8; c.shadowOffsetY = 3;
+    c.fillStyle = rgba(EARTH); c.fill(shape(0)); c.restore();
+    const inner = shape(3.5);
+    const g = c.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, rgba(shadeColor(EARTH, -0.35), 0.97)); g.addColorStop(1, rgba(HOLE, 0.97));
+    c.fillStyle = g; c.fill(inner);
+    c.save(); c.clip(shape(0));
+    const lawn = c.createLinearGradient(0, 0, 0, 6);
+    lawn.addColorStop(0, rgba(shadeColor(LAWN, 0.25))); lawn.addColorStop(1, rgba(LAWN));
+    c.fillStyle = lawn; c.fillRect(0, 0, w, 5);
+    c.fillStyle = 'rgba(20,40,10,0.45)'; c.fillRect(0, 5, w, 1.2);
+    c.restore();
+    c.lineWidth = 1.5; c.strokeStyle = 'rgba(255,230,190,0.28)'; c.stroke(shape(4.5));
+    c.lineWidth = 2; c.strokeStyle = INK; c.stroke(shape(0.5));
+    c.restore();
+  },
+};
+
 export const MOLE_THEME: MenuTheme = {
   font: SPICY_RICE,
   fontScale: 0.95,
@@ -293,4 +327,5 @@ export const MOLE_THEME: MenuTheme = {
   skin: gardenPainter,
   frame: { border: FENCE_BORDER, notes: gardenSign, vignette: 0.5, dim: 0.15 },
   overlays: { lose: '#b3261e', win: '#2e7d32', titles: ['timeUp'] },
+  hud: HUD_SKIN,
 };

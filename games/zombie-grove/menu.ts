@@ -4,7 +4,7 @@
 // grave under a full moon behind the logo. Everything is painted on canvas once (under the Ayvago
 // intro) and cached. Also the menu's own CAMP button in the same skin.
 import Phaser from 'phaser';
-import { t, txt, isLandscape, SkinButton, type MenuTheme, type SkinPainter, type BorderStyle } from '@core';
+import { t, txt, isLandscape, SkinButton, type MenuTheme, type SkinPainter, type BorderStyle, type HudSkin } from '@core';
 import { RUBIK_WET_PAINT } from '@core/fonts/rubik-wet-paint';
 import { COIN } from './art';
 import { prebakeCamp, campPanel } from './camp';
@@ -517,6 +517,58 @@ export const GROVE_BORDER: BorderStyle = { thick: 32, inset: 0, edge: brambleEdg
 
 // ------------------------------------------------------------------ the theme
 
+// ------------------------------------------------------------------ the HUD chips
+
+/**
+ * The HUD chips: a dark weathered board with splintered ends, straight grain along the run, the
+ * buttons' bevel, a rusty nail at each end and a clump of moss on the left corner. The splinters,
+ * nails and moss sit in the end caps and the middle is a plain run, so the 3-slice stretch keeps
+ * the board whole. The readouts stay in the core's clean face: the dripping display face blurs
+ * small digits.
+ */
+export const HUD_SKIN: HudSkin = {
+  pad: 10,
+  text: '#eef3d6',
+  caption: '#c8ff66',
+  chip: (c, w, h, pad) => {
+    c.save();
+    c.translate(pad, pad);
+    const color = 0x3a3024, r = rng(911);
+    const k = Math.min(7, h * 0.14);
+    // the board: straight long edges, splintered ends
+    const p = new Path2D();
+    p.moveTo(k, 0); p.lineTo(w - k, 0);
+    const m = Math.max(3, Math.round(h / 12));
+    for (let i = 1; i < m; i++) p.lineTo(w - (i % 2 ? k * (0.2 + r() * 0.5) : 0), (h * i) / m);
+    p.lineTo(w - k, h); p.lineTo(k, h);
+    for (let i = m - 1; i > 0; i--) p.lineTo(i % 2 ? k * (0.2 + r() * 0.5) : 0, (h * i) / m);
+    p.closePath();
+    c.save(); c.shadowColor = 'rgba(0,0,0,0.6)'; c.shadowBlur = 8; c.shadowOffsetY = 3;
+    c.fillStyle = '#000'; c.fill(p); c.restore();
+    const body = c.createLinearGradient(0, 0, 0, h);
+    body.addColorStop(0, css(shade(color, 0.12), 0.97)); body.addColorStop(0.55, css(color, 0.97)); body.addColorStop(1, css(shade(color, -0.4), 0.97));
+    c.fillStyle = body; c.fill(p);
+    c.save(); c.clip(p);
+    for (let y = 4, i = 0; y < h - 3; y += 3.5 + (i % 3) * 1.4, i++) {
+      c.fillStyle = i % 5 === 2 ? 'rgba(230,240,210,0.07)' : css(shade(color, -0.6), 0.3); c.fillRect(0, y, w, 1);
+    }
+    c.fillStyle = 'rgba(230,240,210,0.2)'; c.fillRect(0, 0, w, 2.5);
+    c.fillStyle = 'rgba(0,0,0,0.4)'; c.fillRect(0, h - 4, w, 4);
+    // moss on the top-left corner
+    const greens = ['#2f5a1c', '#3f7424', '#5a8f2e', '#78a83a'];
+    for (let i = 0; i < 16; i++) {
+      const a = r() * Math.PI * 2, d = r() * r() * Math.min(12, h * 0.3);
+      c.fillStyle = greens[i % greens.length]; c.globalAlpha = 0.6 + r() * 0.35;
+      c.beginPath(); c.arc(Math.abs(Math.cos(a)) * d * 1.4, Math.abs(Math.sin(a)) * d, 1 + r() * 2.4, 0, Math.PI * 2); c.fill();
+    }
+    c.globalAlpha = 1;
+    c.restore();
+    c.lineWidth = 2.5; c.strokeStyle = css(shade(color, -0.8)); c.stroke(p);
+    if (w > h + 1) for (const x of [k + 3, w - k - 3]) nail(c, x, h / 2, Math.max(2.2, Math.min(3, h * 0.06)));
+    c.restore();
+  },
+};
+
 export const GROVE_THEME: MenuTheme = {
   font: RUBIK_WET_PAINT,
   palette: {
@@ -534,6 +586,7 @@ export const GROVE_THEME: MenuTheme = {
     emblem: { draw: handEmblem, size: 250, overlap: 0.26 },
   },
   skin: grovePainter,
+  hud: HUD_SKIN,
   // the CAMP button (menuOption)
   // (a getter: the size of this run's orientation)
   get pieces() { return [{ kind: 'button' as const, w: CAMP_W, h: campH() }]; },

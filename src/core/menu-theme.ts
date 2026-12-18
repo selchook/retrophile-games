@@ -165,9 +165,10 @@ export interface MenuTheme {
   /** Sizes of the cards (`themeCard`) the game's own panels use, painted ahead in Boot. */
   cards?: Array<{ w: number; h: number }>;
   /**
-   * The HUD in the theme's look (optional): every chip (`Hud`, `hudChip`, the pause button) is
-   * painted by `chip` instead of the core's glass, and the readouts use the theme's face. Games
-   * without it keep the core's chips.
+   * The HUD in the theme's look: every chip (`Hud`, `hudChip`, the pause button) is painted by
+   * `chip` instead of the core's glass, and the readouts use the theme's face. Required for every
+   * game by the studio's themed-HUD rule (`npm run registry` checks it); a definition without it
+   * still runs, with the core's chips.
    */
   hud?: HudSkin;
   /**
@@ -192,6 +193,12 @@ export interface HudSkin {
   /** Readout face (a CSS family, default the style's title face) and weight. */
   font?: string;
   weight?: string;
+  /**
+   * Upper-cases the readouts in the current language (`upper`: i → İ in Turkish). Set it for a
+   * caps-only face (Bungee, Cinzel): their lower case is drawn as capitals, so a Turkish i would
+   * lose its dot.
+   */
+  upper?: boolean;
   /** Readout and caption colours (default white). */
   text?: string;
   caption?: string;

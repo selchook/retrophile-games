@@ -8,7 +8,7 @@
 // and faces) runs round the screen with a fanned pair in each corner, and the how-to is written
 // on a big paper card face with paw prints and red corner diamonds. Every piece is painted once
 // on a canvas under the Ayvago intro; nothing here runs in play.
-import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
+import { shadeColor, type HudSkin, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
 import { BALOO_2 } from '@core/fonts/baloo-2';
 import { GOLD, NAVY, RED, RED_DARK } from './board';
 
@@ -248,6 +248,42 @@ const CARD_BORDER: BorderStyle = {
   },
 };
 
+/**
+ * The HUD chips: a card lying on the felt, face down in the table's navy (the white card rim, a
+ * darker lip under it, a gloss band), with a red diamond pip in each end like a playing card's.
+ * Baloo 2 digits in white.
+ */
+const HUD_SKIN: HudSkin = {
+  pad: 10,
+  font: BALOO_2,
+  weight: '800',
+  text: '#ffffff',
+  caption: '#ffd23f',
+  chip(c, w, h, pad) {
+    c.save();
+    c.translate(pad, pad);
+    const rad = Math.min(14, h * 0.3), lip = 3;
+    c.save();
+    c.shadowColor = 'rgba(0,0,0,0.5)'; c.shadowBlur = 8; c.shadowOffsetY = 3;
+    c.fillStyle = '#9aa6bc'; c.fill(rounded(0, lip, w, h - lip, rad));
+    c.restore();
+    c.fillStyle = '#ffffff'; c.fill(rounded(0, 0, w, h - lip, rad));
+    const inner = rounded(3.5, 3.5, w - 7, h - lip - 7, rad - 3);
+    const g = c.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, '#24426c'); g.addColorStop(1, rgba(NAVY));
+    c.fillStyle = g; c.fill(inner);
+    c.save(); c.clip(inner);
+    c.fillStyle = 'rgba(255,255,255,0.14)'; c.fillRect(0, 4, w, (h - lip) * 0.3);
+    c.restore();
+    if (w > h + 2) for (const x of [11, w - 11]) {
+      const y = (h - lip) / 2, d = 4;
+      c.fillStyle = rgba(RED);
+      c.beginPath(); c.moveTo(x, y - d); c.lineTo(x + d * 0.75, y); c.lineTo(x, y + d); c.lineTo(x - d * 0.75, y); c.closePath(); c.fill();
+    }
+    c.restore();
+  },
+};
+
 export const MEMORY_THEME: MenuTheme = {
   font: BALOO_2,
   palette: {
@@ -270,6 +306,7 @@ export const MEMORY_THEME: MenuTheme = {
   skin: cardPainter,
   frame: { border: CARD_BORDER, notes: pictureCard, vignette: 0.55, dim: 0.25 },
   overlays: { lose: '#d0281a', win: '#1e8a4a', titles: ['timeUp'] },
+  hud: HUD_SKIN,
   // the level-clear card and the online tally (PlayScene), painted ahead
   cards: [{ w: 600, h: 480 }, { w: 600, h: 300 }],
 };

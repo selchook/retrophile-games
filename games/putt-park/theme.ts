@@ -5,7 +5,7 @@
 // scorecard with its pencil, and a flag with a ball on the lip of the cup stands behind the logo.
 // Every piece is painted once on a canvas (the core caches it under the Ayvago intro); nothing here
 // runs in play.
-import { shadeColor, type MenuTheme, type SkinPainter, type BorderStyle } from '@core';
+import { shadeColor, type HudSkin, type MenuTheme, type SkinPainter, type BorderStyle } from '@core';
 import { RIGHTEOUS } from '@core/fonts/righteous';
 import { prebakeCourse, courseCards } from './panels';
 
@@ -274,6 +274,43 @@ export function flagEmblem(c: CanvasRenderingContext2D, size: number): void {
   c.restore();
 }
 
+/**
+ * The HUD chips (MenuTheme.hud): a cushion of dark putting-green felt with the white rim of the
+ * cup liner (the menu's switch track), a soft top light and a golf ball teed up at each end. The
+ * balls sit in the end caps; the felt runs plain along the chip, so the core's 3-slice can
+ * stretch the middle.
+ */
+const PUTT_HUD: HudSkin = {
+  pad: 10,
+  font: RIGHTEOUS,
+  text: '#ffffff',
+  caption: '#ffd23f',
+  chip(c, w, h, pad) {
+    c.save();
+    c.translate(pad, pad);
+    const rad = Math.min(16, h * 0.36);
+    const outer = rounded(0, 0, w, h, rad);
+    c.save();
+    c.shadowColor = 'rgba(5,25,10,0.6)'; c.shadowBlur = 8; c.shadowOffsetY = 3;
+    c.fillStyle = '#000'; c.fill(outer);
+    c.restore();
+    const g = c.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, rgba(shadeColor(DARK_FELT, 0.12))); g.addColorStop(0.55, rgba(DARK_FELT)); g.addColorStop(1, rgba(shadeColor(DARK_FELT, -0.35)));
+    c.fillStyle = g; c.fill(outer);
+    c.save(); c.clip(outer);
+    const gl = c.createLinearGradient(0, 0, 0, h * 0.5);
+    gl.addColorStop(0, 'rgba(255,255,255,0.16)'); gl.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = gl; c.fillRect(0, 0, w, h * 0.5);
+    c.restore();
+    c.lineWidth = 3; c.strokeStyle = '#f4f6f2'; c.stroke(rounded(1.5, 1.5, w - 3, h - 3, rad - 1));
+    c.lineWidth = 1.2; c.strokeStyle = INK; c.stroke(rounded(0.6, 0.6, w - 1.2, h - 1.2, rad));
+    c.lineWidth = 1; c.strokeStyle = 'rgba(0,0,0,0.35)'; c.stroke(rounded(3.5, 3.5, w - 7, h - 7, rad - 3));
+    golfBall(c, 9.5, h / 2, 3.4);
+    golfBall(c, w - 9.5, h / 2, 3.4);
+    c.restore();
+  },
+};
+
 export const PUTT_THEME: MenuTheme = {
   font: RIGHTEOUS,
   palette: {
@@ -299,4 +336,5 @@ export const PUTT_THEME: MenuTheme = {
   // the course picker, the hole cards and the scorecard (panels.ts)
   get cards() { return courseCards(); },
   prebake: (scene) => prebakeCourse(scene),
+  hud: PUTT_HUD,
 };

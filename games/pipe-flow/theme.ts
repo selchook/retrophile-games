@@ -6,7 +6,7 @@
 // blueprint in a riveted steel frame, a steel pipe with flanges runs round the screen with a valve
 // wheel on an elbow in each corner, and a green elbow pouring water stands behind the logo. Every
 // piece is painted once on a canvas under the Ayvago intro; nothing here runs in play.
-import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
+import { shadeColor, type HudSkin, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
 import { RUSSO_ONE } from '@core/fonts/russo-one';
 
 const GREEN = 0x3fae4a, STEEL = 0x3a6a92, SLATE = 0x16202b, BRASS = 0xffc23f, WATER = 0x3ee6ff, RED = 0xd8402e;
@@ -194,6 +194,47 @@ const PIPE_BORDER: BorderStyle = {
   },
 };
 
+/**
+ * The HUD chips (MenuTheme.hud): a length of dark steel pipe, round-shaded top to bottom, between
+ * two bolted flanges that stand proud of it, like the menu's pipe buttons. The flanges and their
+ * bolts are the end caps; the pipe between them is a plain run the core's 3-slice can stretch.
+ */
+const PIPE_HUD: HudSkin = {
+  pad: 10,
+  font: RUSSO_ONE,
+  text: '#ffffff',
+  caption: '#ffc23f',
+  chip(c, w, h, pad) {
+    c.save();
+    c.translate(pad, pad);
+    const fl = 7, inset = 3, body = 0x22405c;
+    c.save();
+    c.shadowColor = 'rgba(0,0,0,0.6)'; c.shadowBlur = 8; c.shadowOffsetY = 3;
+    c.fillStyle = '#0a1520'; c.fillRect(2, inset, w - 4, h - inset * 2);
+    c.fill(rounded(0, 0, fl, h, 3)); c.fill(rounded(w - fl, 0, fl, h, 3));
+    c.restore();
+    // the pipe: round-shaded, the light kept high so the readout sits on the darker middle
+    const g = c.createLinearGradient(0, inset, 0, h - inset);
+    g.addColorStop(0, rgba(shadeColor(body, -0.4)));
+    g.addColorStop(0.18, rgba(shadeColor(body, 0.35)));
+    g.addColorStop(0.4, rgba(body));
+    g.addColorStop(1, rgba(shadeColor(body, -0.6)));
+    c.fillStyle = g; c.fillRect(2, inset, w - 4, h - inset * 2);
+    c.fillStyle = 'rgba(255,255,255,0.22)'; c.fillRect(2, inset + (h - inset * 2) * 0.16, w - 4, 1.5);
+    c.lineWidth = 1.5; c.strokeStyle = 'rgba(4,10,16,0.9)'; c.strokeRect(2, inset, w - 4, h - inset * 2);
+    // the flanges with their bolts
+    for (const x of [0, w - fl]) {
+      const fg = c.createLinearGradient(x, 0, x + fl, 0);
+      fg.addColorStop(0, '#8fa9c0'); fg.addColorStop(0.5, '#5d7a96'); fg.addColorStop(1, '#2e4458');
+      c.fillStyle = fg; c.fill(rounded(x, 0, fl, h, 3));
+      c.lineWidth = 1.2; c.strokeStyle = 'rgba(4,10,16,0.9)'; c.stroke(rounded(x + 0.6, 0.6, fl - 1.2, h - 1.2, 2.5));
+      bolt(c, x + fl / 2, 5.5, 1.9);
+      bolt(c, x + fl / 2, h - 5.5, 1.9);
+    }
+    c.restore();
+  },
+};
+
 export const PIPE_THEME: MenuTheme = {
   font: RUSSO_ONE,
   fontScale: 0.92,
@@ -217,4 +258,5 @@ export const PIPE_THEME: MenuTheme = {
   skin: pipePainter,
   frame: { border: PIPE_BORDER, notes: blueprint, vignette: 0.55, dim: 0.4 },
   overlays: { lose: '#ffc861', win: '#8dff8a' },
+  hud: PIPE_HUD,
 };

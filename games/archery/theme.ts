@@ -6,7 +6,7 @@
 // on parchment with an arrow pinned through its corner, and a target with three arrows in it (one
 // in the gold) stands behind the gold logo. Every piece is painted once on a canvas under the
 // Ayvago intro; nothing here runs in play.
-import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
+import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle, type HudSkin } from '@core';
 import { MEDIEVALSHARP } from '@core/fonts/medievalsharp';
 import { RING_COLORS } from './art';
 
@@ -268,6 +268,46 @@ export function archeryEmblem(c: CanvasRenderingContext2D, size: number): void {
   }
 }
 
+/**
+ * The HUD chips (and the pause button): a little tournament banner, the forest's dark felt in a
+ * frame of bow-wood with a gold thread run along the felt's edge and a brass nail in each end of
+ * the frame. Nails sit in the end caps; the felt, the wood and the thread run plain in between.
+ */
+const HUD_SKIN: HudSkin = {
+  pad: 10,
+  font: MEDIEVALSHARP,
+  weight: 'normal',
+  text: '#fff8e6',
+  caption: '#ffd23f',
+  chip: (c, w, h, pad) => {
+    c.save();
+    c.translate(pad, pad);
+    const rad = Math.min(h / 2, 16), fw = 6;
+    const outer = rounded(0, 0, w, h, rad), face = rounded(fw, fw, w - fw * 2, h - fw * 2, Math.max(2, rad - fw));
+    c.save();
+    c.shadowColor = 'rgba(10,20,8,0.6)'; c.shadowBlur = 8; c.shadowOffsetY = 4;
+    const wood = c.createLinearGradient(0, 0, 0, h);
+    wood.addColorStop(0, rgba(shadeColor(WOOD, 0.35))); wood.addColorStop(0.5, rgba(WOOD)); wood.addColorStop(1, rgba(shadeColor(WOOD, -0.4)));
+    c.fillStyle = wood; c.fill(outer);
+    c.restore();
+    const felt = c.createLinearGradient(0, 0, 0, h);
+    felt.addColorStop(0, rgba(shadeColor(FELT, 0.18))); felt.addColorStop(1, rgba(shadeColor(FELT, -0.35)));
+    c.fillStyle = felt; c.fill(face);
+    c.save(); c.clip(face);
+    const top = c.createLinearGradient(0, fw, 0, fw + 10);
+    top.addColorStop(0, 'rgba(0,0,0,0.35)'); top.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = top; c.fillRect(0, 0, w, h);
+    c.restore();
+    c.lineWidth = 1.4; c.strokeStyle = 'rgba(255,210,63,0.6)'; c.stroke(rounded(fw + 3, fw + 3, w - fw * 2 - 6, h - fw * 2 - 6, Math.max(2, rad - fw - 3)));
+    c.lineWidth = 2; c.strokeStyle = INK; c.stroke(outer);
+    for (const x of [fw / 2, w - fw / 2]) {
+      c.fillStyle = rgba(shadeColor(GOLD, -0.35)); c.beginPath(); c.arc(x, h / 2, 2.4, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#fff1b0'; c.beginPath(); c.arc(x - 0.6, h / 2 - 0.6, 0.9, 0, Math.PI * 2); c.fill();
+    }
+    c.restore();
+  },
+};
+
 export const ARCHERY_THEME: MenuTheme = {
   font: MEDIEVALSHARP,
   fontScale: 1.02,
@@ -291,5 +331,6 @@ export const ARCHERY_THEME: MenuTheme = {
   skin: bannerPainter,
   frame: { border: BUNTING, notes: scoreCard, vignette: 0.45, dim: 0.12 },
   overlays: { lose: '#a8241a', win: '#2a6e2e', titles: ['roundFail'] },
+  hud: HUD_SKIN,
 };
 

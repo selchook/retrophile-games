@@ -4,7 +4,7 @@
 // the how-to is a cream score card pinned on wood, and a toy player on its rod kicks a ball behind
 // the logo. Every piece is painted once on a canvas (the core caches it under the Ayvago intro);
 // nothing here runs in play.
-import { shadeColor, type MenuTheme, type SkinPainter, type BorderStyle } from '@core';
+import { shadeColor, type MenuTheme, type SkinPainter, type BorderStyle, type HudSkin } from '@core';
 import { CAM_PIECES } from './camera';
 import { GRANDSTANDER } from '@core/fonts/grandstander';
 
@@ -277,6 +277,47 @@ export function playerEmblem(c: CanvasRenderingContext2D, size: number): void {
   c.restore();
 }
 
+/**
+ * The HUD chips: a strip of the table, varnished wood round a dark green felt inlay with the cream
+ * rail between them and a gloss on the felt; the felt is darker than the buttons' so the white
+ * readouts stand out over the pitch. The pause button is a square of the same make.
+ */
+export const HUD_SKIN: HudSkin = {
+  pad: 10,
+  font: GRANDSTANDER,
+  weight: '900',
+  text: '#ffffff',
+  caption: '#ffd23f',
+  chip(c, w, h, pad) {
+    c.save();
+    c.translate(pad, pad);
+    const rad = Math.min(16, h * 0.34);
+    const shape = (i: number): Path2D => rounded(i, i, w - i * 2, h - i * 2, Math.max(2, rad - i * 0.7));
+    const outer = shape(0);
+    c.save();
+    c.shadowColor = 'rgba(40,18,4,0.6)'; c.shadowBlur = 8; c.shadowOffsetY = 4;
+    c.fillStyle = '#000'; c.fill(outer);
+    c.restore();
+    const wg = c.createLinearGradient(0, 0, 0, h);
+    wg.addColorStop(0, rgba(shadeColor(WOOD, 0.18))); wg.addColorStop(1, rgba(shadeColor(WOOD, -0.25)));
+    c.fillStyle = wg; c.fill(outer);
+    const bw = 4;
+    const inlay = shape(bw);
+    const felt = shadeColor(FELT, -0.45);
+    const body = c.createLinearGradient(0, 0, 0, h);
+    body.addColorStop(0, rgba(shadeColor(felt, 0.2))); body.addColorStop(0.55, rgba(felt)); body.addColorStop(1, rgba(shadeColor(felt, -0.35)));
+    c.fillStyle = body; c.fill(inlay);
+    c.save(); c.clip(inlay);
+    const gl = c.createLinearGradient(0, 0, 0, h * 0.5);
+    gl.addColorStop(0, 'rgba(255,255,255,0.16)'); gl.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = gl; c.fillRect(0, 0, w, h * 0.5);
+    c.restore();
+    c.lineWidth = 2; c.strokeStyle = '#fff1d6'; c.stroke(inlay);
+    c.lineWidth = 2; c.strokeStyle = INK; c.stroke(outer);
+    c.restore();
+  },
+};
+
 export const FOOS_THEME: MenuTheme = {
   font: GRANDSTANDER,
   palette: {
@@ -300,4 +341,5 @@ export const FOOS_THEME: MenuTheme = {
   // the menu's slim CAMERA switch in landscape (camera.ts)
   pieces: CAM_PIECES,
   overlays: { lose: '#c0392b', titles: ['loseMatch'] },
+  hud: HUD_SKIN,
 };

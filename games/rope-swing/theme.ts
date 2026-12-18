@@ -6,7 +6,7 @@
 // rope's iron hook ring in each corner, the how-to is a dark cave slate lashed to the wall with
 // rope, and the emblem is a swing: a chunk of ceiling, the hooked rope and the arc of coins it
 // flies along. Every piece is painted once on a canvas under the Ayvago intro; nothing here runs in play.
-import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
+import { shadeColor, type HudSkin, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
 import { SANCREEK } from '@core/fonts/sancreek';
 
 const GOLD = 0xffcc00, ROCK = 0xacc0c1, ROCK_DK = 0x869595, ROPE = 0xc8925a, ROPE_DK = 0x4a2c12, CAVE = 0x2b2622, SLATE = 0x343c3e;
@@ -260,6 +260,40 @@ export function ropeEmblem(c: CanvasRenderingContext2D, size: number): void {
   c.restore();
 }
 
+/**
+ * The HUD chips (MenuTheme.hud): a strip of the how-to's dark cave slate, lit along its top, with
+ * the pale rock's line inside its dark edge and the hero's rope lashed round each end. The
+ * lashings are the end caps; the slate between them is a plain run the core's 3-slice can stretch.
+ */
+const ROPE_HUD: HudSkin = {
+  pad: 10,
+  font: SANCREEK,
+  text: '#ffffff',
+  caption: '#ffcc00',
+  chip(c, w, h, pad) {
+    c.save();
+    c.translate(pad, pad);
+    const rad = Math.min(12, h * 0.26);
+    const shape = rounded(0, 0, w, h, rad);
+    c.save();
+    c.shadowColor = 'rgba(0,0,0,0.6)'; c.shadowBlur = 8; c.shadowOffsetY = 3;
+    c.fillStyle = rgba(shadeColor(SLATE, -0.4)); c.fill(shape);
+    c.restore();
+    const g = c.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, rgba(shadeColor(SLATE, 0.1), 0.97)); g.addColorStop(1, rgba(shadeColor(SLATE, -0.3), 0.97));
+    c.fillStyle = g; c.fill(shape);
+    c.save(); c.clip(shape);
+    c.fillStyle = 'rgba(255,255,255,0.1)'; c.fillRect(0, 0, w, 3);
+    c.restore();
+    c.lineWidth = 2; c.strokeStyle = rgba(ROCK_DK, 0.85); c.stroke(rounded(2.5, 2.5, w - 5, h - 5, rad - 2));
+    c.lineWidth = 2; c.strokeStyle = INK; c.stroke(shape);
+    // the rope lashed round each end
+    ropeBand(c, 4, -2, 7, h + 4);
+    ropeBand(c, w - 11, -2, 7, h + 4);
+    c.restore();
+  },
+};
+
 export const ROPE_THEME: MenuTheme = {
   font: SANCREEK,
   fontScale: 0.86,
@@ -283,4 +317,5 @@ export const ROPE_THEME: MenuTheme = {
   skin: gearPainter,
   frame: { border: ROPE_FRAME, notes: slate, vignette: 0.4, dim: 0.1 },
   overlays: { lose: '#ff7a66', win: '#9be36f' },
+  hud: ROPE_HUD,
 };

@@ -333,21 +333,80 @@ export function buildVenue(tr: BuiltTrack, flat: THREE.Material): Venue {
     }
     return best ? Math.atan2(best.x - x, best.z - z) : 0;
   };
-  // the start's sides: grandstands on one side, the pits on the other
-  const startCells: Array<{ i: number; j: number; side: number }> = [];
+  // ---------------- buildings keep off the road. A cell centre is not enough: the start's covered
+  // stands hung their roofs over the asphalt and trackside stands stood on the barrier or a
+  // corner's sand. Every point of a building's footprint is measured against every road's
+  // barriers, and a building backs away from the road until it is clear (or is left out).
+  const BARRIER = 0.36;   // the barrier blocks' outer face past the wall offset
+  /** How far (x, z) is past the nearest road's barrier (negative: on the road side of it). */
+  const roadGap = (x: number, z: number): number => {
+    let g = Infinity;
+    for (const path of paths) {
+      const w = nearestOn(path, x, z);
+      if (!w) continue;
+      const n = path.nodes[w.i];
+      // the true distance to the road's middle (past the open end of a fork the sideways offset
+      // alone reads near zero far from any road)
+      g = Math.min(g, Math.max(Math.abs(w.d), Math.hypot(w.x - x, w.z - z)) - (w.d > 0 ? n.wl : n.wr) - BARRIER);
+    }
+    return g;
+  };
+  interface Foot { x: number; z: number; fx: number; fz: number; rx: number; rz: number; hx: number; hz: number }
+  /** A building's footprint: its kit box at scale `s`, turned to `face` (local +z = front). */
+  const footOf = (key: string, x: number, z: number, face: number, s: number): Foot => {
+    const b = boxOf(key);
+    return { x, z, fx: Math.sin(face), fz: Math.cos(face), rx: Math.cos(face), rz: -Math.sin(face), hx: ((b.max.x - b.min.x) / 2) * s, hz: ((b.max.z - b.min.z) / 2) * s };
+  };
+  const footPoints = (f: Foot): Array<[number, number]> => {
+    const pts: Array<[number, number]> = [];
+    for (const u of [-1, -0.5, 0, 0.5, 1]) for (const v of [-1, -0.5, 0, 0.5, 1]) pts.push([f.x + f.rx * f.hx * u + f.fx * f.hz * v, f.z + f.rz * f.hx * u + f.fz * f.hz * v]);
+    return pts;
+  };
+  const footGap = (f: Foot): number => Math.min(...footPoints(f).map(([x, z]) => roadGap(x, z)));
+  /** Moves a building straight back from the road it faces until its whole footprint is `want`
+   *  past every barrier, at most `reach` world units; null when it cannot get clear. */
+  const settle = (key: string, x: number, z: number, face: number, s: number, want: number, reach: number): Foot | null => {
+    let f = footOf(key, x, z, face, s), back = 0;
+    for (let it = 0; it < 6; it++) {
+      const g = footGap(f);
+      if (g >= want - 0.02) return f;
+      back += want - g + 0.05;
+      if (back > reach) return null;
+      f = footOf(key, x - f.fx * back, z - f.fz * back, face, s);
+    }
+    return null;
+  };
+  /** Every building placed so far (trees keep out of them). */
+  const buildings: Foot[] = [];
+  const underBuilding = (x: number, z: number, pad: number): boolean => buildings.some((b) => {
+    const dx = x - b.x, dz = z - b.z;
+    return Math.abs(dx * b.rx + dz * b.rz) < b.hx + pad && Math.abs(dx * b.fx + dz * b.fz) < b.hz + pad;
+  });
+  /** A grandstand leaves a strip of grass before the barrier (about a car length); other
+   *  buildings only stay off the road. */
+  const STAND_GAP = 1.6, PROP_GAP = 0.25;
+
+  // the start's sides: grandstands on one side, the pits on the other, a row along the straight at
+  // the same distance from it (not snapped to cells), each backed off where the road bends
+  const wet = new Set(used);   // the cells the rivers took (nothing else is placed yet)
   for (let k = -2; k <= 3; k++) {
     for (const s of [1, -1]) {
       const x = sl.x + sl.tx * k * TILE + nx * s * TILE * 1.05, z = sl.z + sl.tz * k * TILE + nz * s * TILE * 1.05;
       const [i, j] = cellOf(x, z);
-      if (!isOcc(i, j) && !used.has(cellKey(i, j)) && !lowOnly.has(cellKey(i, j))) { startCells.push({ i, j, side: s }); used.add(cellKey(i, j)); }
+      if (isOcc(i, j) || used.has(cellKey(i, j)) || lowOnly.has(cellKey(i, j))) continue;
+      // the whole row faces the start straight (not a fork or a corner that happens to be nearer)
+      const face = Math.atan2(-nx * s, -nz * s);
+      const key = s > 0 ? (rnd() < 0.5 ? 'grandstandcovered' : 'grandstandawning') : (rnd() < 0.75 ? 'pitsgarage' : 'pitsofficeroof');
+      const f = settle(rk(key), x, z, face, TILE * 0.98, s > 0 ? STAND_GAP : PROP_GAP, TILE * 0.8);
+      // clear of the road, of a river's cells and of the buildings already in the row
+      if (!f || footPoints(f).some(([px, pz]) => { const c = cellKey(...cellOf(px, pz)); return wet.has(c) || lowOnly.has(c); }) || underBuilding(f.x, f.z, -0.6)) continue;
+      props.add(rk(key), propMatrix(rk(key), f.x, f.z, face, TILE * 0.98));
+      buildings.push(f);
+      used.add(cellKey(i, j));
+      for (const [px, pz] of footPoints(f)) used.add(cellKey(...cellOf(px, pz)));
     }
   }
-  for (const sc of startCells) {
-    const p = cellCentre(sc.i, sc.j);
-    const face = faceTrack(p.x, p.z);
-    const key = sc.side > 0 ? (rnd() < 0.5 ? 'grandstandcovered' : 'grandstandawning') : (rnd() < 0.75 ? 'pitsgarage' : 'pitsofficeroof');
-    props.add(rk(key), propMatrix(rk(key), p.x, p.z, face, TILE * 0.98));
-  }
+  const trees: Array<{ x: number; z: number; add: () => void }> = [];
   // trackside: tents, stands, towers, billboards, lights; further out: trees and rocks
   for (let i = i0 - 4; i <= i1 + 4; i++) {
     for (let j = j0 - 4; j <= j1 + 4; j++) {
@@ -382,12 +441,19 @@ export function buildVenue(tr: BuiltTrack, flat: THREE.Material): Venue {
           else { used.add(cellKey(i2, j2)); x = p.x + side.x * TILE * 0.5; z = p.z + side.z * TILE * 0.5; }
         }
         const s = key === 'grandstand' ? TILE * 0.95 : key.startsWith('banner') || key === 'lightpostlarge' ? TILE * 0.9 : TILE * 0.8;
-        props.add(rk(key), propMatrix(rk(key), x, z, face, s));
+        // off the road: a grandstand backs away to leave its strip of grass, the rest only clear
+        // the barrier; where there is no room (between two roads) the cell stays empty
+        used.add(cellKey(i, j));
+        const stand = key === 'grandstand';
+        const f = settle(rk(key), x, z, face, s, stand ? STAND_GAP : PROP_GAP, TILE * (stand ? 0.9 : 0.5));
+        if (!f || underBuilding(f.x, f.z, -0.6)) continue;
+        props.add(rk(key), propMatrix(rk(key), f.x, f.z, face, s));
+        buildings.push(f);
+        for (const [px, pz] of footPoints(f)) used.add(cellKey(...cellOf(px, pz)));
         if (key === 'tent' || key === 'tentlong') {
           // a few pylons in front of a tent
-          for (let q = 0; q < 2; q++) props.add(rk('pylon'), propMatrix(rk('pylon'), p.x + Math.sin(face) * TILE * 0.55 + (rnd() - 0.5) * 2, p.z + Math.cos(face) * TILE * 0.55 + (rnd() - 0.5) * 2, rnd() * 6, TILE * 0.9));
+          for (let q = 0; q < 2; q++) props.add(rk('pylon'), propMatrix(rk('pylon'), f.x + Math.sin(face) * TILE * 0.55 + (rnd() - 0.5) * 2, f.z + Math.cos(face) * TILE * 0.55 + (rnd() - 0.5) * 2, rnd() * 6, TILE * 0.9));
         }
-        used.add(cellKey(i, j));
       } else {
         const density = r === 2 ? 0.45 : r === 3 ? 0.6 : 0.4;
         if (rnd() > density) continue;
@@ -402,11 +468,15 @@ export function buildVenue(tr: BuiltTrack, flat: THREE.Material): Venue {
           const tint = (name: string, col: THREE.Color) => (name === 'leafsGreen' || name === 'grass' ? leaf.clone().multiplyScalar(shade) : name === 'leafsDark' ? leafDark.clone().multiplyScalar(shade) : col);
           // beside a river a tree keeps to the middle of its cell, off the bank
           const spread = lowOnly.has(cellKey(i, j)) ? 0.4 : 0.8;
-          props.add(nk(key), propMatrix(nk(key), p.x + (rnd() - 0.5) * TILE * spread, p.z + (rnd() - 0.5) * TILE * spread, rnd() * Math.PI * 2, s), tint);
+          const tx = p.x + (rnd() - 0.5) * TILE * spread, tz = p.z + (rnd() - 0.5) * TILE * spread, turn = rnd() * Math.PI * 2;
+          trees.push({ x: tx, z: tz, add: () => props.add(nk(key), propMatrix(nk(key), tx, tz, turn, s), tint) });
         }
       }
     }
   }
+  // the trees and rocks, out of every building (a stand that backed away from the road reaches
+  // into the cells behind it)
+  for (const t of trees) if (!underBuilding(t.x, t.z, 0.8)) t.add();
 
   // ---------------- the meshes
   const roadMesh = road.build(flat);

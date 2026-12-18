@@ -199,7 +199,7 @@ const KERB_BORDER: BorderStyle = {
 };
 
 /** A little top-down race car (for the emblem), nose up, `u` px per unit. */
-function topCar(c: CanvasRenderingContext2D, u: number, color: string): void {
+export function topCar(c: CanvasRenderingContext2D, u: number, color: string): void {
   c.lineJoin = 'round';
   // tyres
   c.fillStyle = '#15171b';

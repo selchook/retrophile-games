@@ -33,9 +33,19 @@ import {
  * inspired by), looking a little ahead of the car along its velocity. Portrait (phones) uses a
  * wider lens from further away so the narrow screen still shows the road ahead.
  */
+/**
+ * How much larger the track and the cars look than in 1.3 (owner request, 1.3.3: a wider road
+ * and bigger cars in the same proportion). The camera comes closer by this factor and keeps its
+ * angle and lens, which shows exactly what a world scaled by it would: the road, the cars and
+ * the scenery all grow together, and the driving, the AI and the tracks stay as they were. Its
+ * look-ahead and fog shrink with it, so they cover the same part of the screen. 1 = as in 1.3.
+ */
+const VIEW_SCALE = 1.15;
+const view = (c: { fov: number; dist: number; pitch: number; ahead: number; maxAhead: number }) =>
+  ({ ...c, dist: c.dist / VIEW_SCALE, ahead: c.ahead / VIEW_SCALE, maxAhead: c.maxAhead / VIEW_SCALE });
 const CAM = {
-  landscape: { fov: 40, dist: 23, pitch: 1.0, ahead: 0.4, maxAhead: 6 },
-  portrait: { fov: 50, dist: 34, pitch: 1.08, ahead: 0.34, maxAhead: 4.5 },
+  landscape: view({ fov: 40, dist: 23, pitch: 1.0, ahead: 0.4, maxAhead: 6 }),
+  portrait: view({ fov: 50, dist: 34, pitch: 1.08, ahead: 0.34, maxAhead: 4.5 }),
 };
 /** Right-thumb buttons on touch screens, from the bottom-right corner (DRIFT over GAS: a thumb on it holds both). */
 const PEDALS = {
@@ -187,7 +197,7 @@ export class PlayScene extends ArcadeScene {
     this.garage = null;
 
     const cam = CAM[this.portrait ? 'portrait' : 'landscape'];
-    this.world = new World3D(this, { fov: cam.fov, background: 0x9fd6ff, fog: { color: 0xcfeaff, near: cam.dist + 22, far: cam.dist + 90 }, far: 260 });
+    this.world = new World3D(this, { fov: cam.fov, background: 0x9fd6ff, fog: { color: 0xcfeaff, near: cam.dist + 22 / VIEW_SCALE, far: cam.dist + 90 / VIEW_SCALE }, far: 260 });
     const sun = this.world.addLights({ sky: 0xeaf6ff, ground: 0x7a8a5a, ambient: 1.55, intensity: 2.4, dir: [-0.5, 1, 0.35], extent: 34 });
     sun.shadow.mapSize.set(2048, 2048);
     sun.shadow.camera.far = 160;

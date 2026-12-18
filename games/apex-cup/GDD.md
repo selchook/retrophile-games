@@ -218,10 +218,16 @@ with retries.
 Racing Sans One, chequered pit-board panels). Kenney Racing Kit for track and props, Kenney Car
 Kit 3.1 for the vehicles (textured with the kit's colour map), Kenney Nature Kit for trees and rocks, Juhani Junkala's retro effects for every sound (engine loop pitched
 by speed, skids, beeps, bumps, splash, coins, fanfare). A high north-up chase camera with
-look-ahead, a fly-in before the lights, skid marks, smoke, dust, nitro glow, a shake on hits.
+look-ahead, a fly-in before the lights, skid marks, smoke, dust, nitro glow, a shake on hits; since
+1.3.3 it sits 15% closer (`VIEW_SCALE`, `PlayScene.ts`), so the road and the cars look larger in
+the same proportion while the driving is unchanged. The game opens with its own boot intro
+(`intro.ts`, through the core's `intro` hook) instead of the Ayvago brand intro: the Ayvago Games
+lockup in the middle, settling at the foot; the start lights over a grid of four cars, lights out,
+a launch in tyre smoke; the Apex Cup logo with a shine (5.3 s, skippable by a tap or a key).
 The player's platform character is not used (the drivers are inside the cars). Versions: 1.1
 drift, 1.1.1 landscape on every device, 1.2 Car Kit vehicles, 1.3 one garage window (vehicles and
-upgrades together, also on the menu) and a lasting wallet, upgrades and vehicles.
+upgrades together, also on the menu) and a lasting wallet, upgrades and vehicles, 1.3.3 its own
+intro and a closer camera.
 
 ## Open questions and issues
 

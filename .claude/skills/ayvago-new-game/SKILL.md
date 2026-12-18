@@ -9,6 +9,7 @@ Every game is a folder `games/<slug>/` that runs on the shared runtime in `src/c
 The runtime already does the following, so **don't rebuild any of it inside a game**:
 
 - **Ayvago boot intro.** Required on every game; it is automatic through `launch()`. Never bypass or remove it. `?nointro` exists for local debugging only.
+  A game may instead play its own themed intro (pilot `games/apex-cup/intro.ts`): `intro: { duration, background, draw(ctx, t, w, h, kit), brand? }` in the definition (`src/core/game-intro.ts`). `draw` paints one frame on a 2D canvas (it runs while the game preloads, so no 3D and no Phaser), `kit.logo(maxW, size, maxH)` gives the game's themed logo, `introSeg` / `introEase` time it; the core draws the Ayvago Games lockup over every frame (`brand` moves it: centre, width, opacity by time) and keeps the skip, the clock and the fade into the menu.
 - **Flow.** Boot (preloads while the intro plays) → Menu (title, best score, how-to, sound, TR/EN) → `Play` → GameOver (score, best, retry, menu) / Pause.
 - **Services.** Best-score storage, platform SDK events (`postMessage` to the host), mute, CRT scanlines, HUD, pause button, and pause on Esc/P/tab-hidden.
 

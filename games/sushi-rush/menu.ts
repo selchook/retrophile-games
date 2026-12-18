@@ -6,7 +6,7 @@
 // the logo a lacquered plate with a salmon nigiri and crossed chopsticks under sakura. Display
 // face: Grandstander (SIL OFL, latin + latin-ext: Turkish). The menu itself is the core's: PLAY,
 // the Easy / Normal switch, a row with RECIPES and CARDS, the how-to. The chef is picked after PLAY.
-import { type MenuTheme, type SkinPainter, type BorderStyle } from '@core';
+import { type MenuTheme, type SkinPainter, type BorderStyle, type HudSkin } from '@core';
 import { GRANDSTANDER } from '@core/fonts/grandstander';
 import { prebakeScreens, screenCards, MENU_ROW_PIECES } from './screens';
 
@@ -325,6 +325,44 @@ export function sushiEmblem(c: CanvasRenderingContext2D, size: number): void {
   c.restore();
 }
 
+// ------------------------------------------------------------------ the HUD chips
+
+/**
+ * The HUD chips: a dark walnut plaque (straight grain along the run) with the boards' gold inlay
+ * and black rim. Detail stays in the caps and the middle is a plain run, so the 3-slice stretch
+ * keeps it whole; the white pause icon reads on the dark wood.
+ */
+export const HUD_SKIN: HudSkin = {
+  pad: 10,
+  font: GRANDSTANDER,
+  weight: '900',
+  text: '#fff4de',
+  caption: '#ffd86a',
+  chip: (c, w, h, pad) => {
+    c.save();
+    c.translate(pad, pad);
+    const rad = Math.min(14, h * 0.3);
+    const shape = rounded(w, h, rad);
+    c.save(); c.shadowColor = 'rgba(20,6,0,0.6)'; c.shadowBlur = 8; c.shadowOffsetY = 3;
+    c.fillStyle = '#1a0a06'; c.fill(shape); c.restore();
+    c.save(); c.clip(shape);
+    const g = c.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, css(shade(WALNUT, 0.12), 0.97)); g.addColorStop(1, css(shade(WALNUT, -0.35), 0.97));
+    c.fillStyle = g; c.fillRect(0, 0, w, h);
+    // straight grain along the run
+    for (let y = 4, i = 0; y < h - 2; y += 4 + (i % 3) * 1.5, i++) {
+      c.fillStyle = css(shade(WALNUT, -0.6), 0.16 + (i % 2) * 0.08); c.fillRect(0, y, w, 1);
+    }
+    c.fillStyle = 'rgba(255,240,210,0.2)'; c.fillRect(0, 0, w, 2.5);
+    c.fillStyle = 'rgba(0,0,0,0.3)'; c.fillRect(0, h - 3, w, 3);
+    c.restore();
+    c.lineWidth = 2.5; c.strokeStyle = '#1a0806'; c.stroke(shape);
+    c.lineWidth = 1.5; c.strokeStyle = css(GOLD, 0.85);
+    c.beginPath(); c.roundRect(4.5, 4.5, w - 9, h - 9, Math.max(2, rad - 4)); c.stroke();
+    c.restore();
+  },
+};
+
 // ------------------------------------------------------------------ the theme
 
 export const SUSHI_THEME: MenuTheme = {
@@ -348,5 +386,6 @@ export const SUSHI_THEME: MenuTheme = {
   overlays: { lose: '#b0222a', win: '#2f6a2a', adColor: GREEN, titles: ['outHearts', 'missedGoal'] },
   // the screens' cards of this run's orientation (read in Boot, once the orientation is decided)
   get cards() { return screenCards(); },
+  hud: HUD_SKIN,
   prebake: (scene) => prebakeScreens(scene),
 };

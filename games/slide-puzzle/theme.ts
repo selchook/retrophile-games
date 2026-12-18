@@ -6,7 +6,7 @@
 // hover and the chosen switch segment wear a gold ring. A row of rainbow tiles with gaps in it runs
 // round the screen, the how-to lies in an empty tray, and a 3 x 3 tray one slide from solved stands
 // behind the logo. Painted once on a canvas under the Ayvago intro; nothing here runs in play.
-import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
+import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle, type HudSkin } from '@core';
 
 const NAVY = 0x121a2e, TRAY = 0x0b1222, CYAN = 0x3ee6ff, GOLD = 0xffd23f, BLUE = 0x3a58b8;
 const INK = '#060a16';
@@ -148,6 +148,31 @@ const TILE_BORDER: BorderStyle = {
 export const SIZE_COLORS = [0x2f9a5a, 0xd08a1e, 0xc23a3a];
 export const SIZE_SIZES = [{ w: 440, h: 104 }, { w: 360, h: 104 }];
 
+/**
+ * The HUD chips: little tray strips in the pixel look, square cornered, a hard ink edge, the tray's
+ * cyan rim and its dark well, and a tiny rainbow tile in each top corner (in the end caps; the flat
+ * run between them stretches cleanly). The square one is the pause button.
+ */
+const HUD_SKIN: HudSkin = {
+  pad: 6,
+  text: '#ffffff',
+  caption: '#3ee6ff',
+  chip(c, w, h, pad) {
+    c.translate(pad, pad);
+    w = Math.round(w); h = Math.round(h);
+    c.fillStyle = 'rgba(0,0,0,0.6)'; c.fillRect(4, 4, w, h);
+    c.fillStyle = INK; c.fillRect(0, 0, w, h);
+    c.fillStyle = rgba(CYAN); c.fillRect(3, 3, w - 6, h - 6);
+    c.fillStyle = rgba(TRAY); c.fillRect(6, 6, w - 12, h - 12);
+    c.fillStyle = rgba(NAVY); c.fillRect(6, 6, w - 12, 3);
+    const pip = (x: number, col: number): void => {
+      c.fillStyle = rgba(col); c.fillRect(x, 8, 4, 4);
+      c.fillStyle = 'rgba(255,255,255,0.6)'; c.fillRect(x, 8, 2, 1);
+    };
+    pip(8, 0xe8545a); pip(w - 12, 0x5dff7a);
+  },
+};
+
 export const SLIDE_THEME: MenuTheme = {
   // the house's full-height Turkish İ, Ö and Ü in front of Press Start 2P (src/core/turkish-font.ts)
   font: 'Ayvago Pixel TR", "Press Start 2P',
@@ -176,4 +201,5 @@ export const SLIDE_THEME: MenuTheme = {
   ],
   frame: { border: TILE_BORDER, notes: trayCard, vignette: 0.55, dim: 0.3 },
   overlays: { lose: '#ffd23f', win: '#5dff7a', titles: ['allSolved'] },
+  hud: HUD_SKIN,
 };

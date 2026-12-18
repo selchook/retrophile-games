@@ -6,7 +6,7 @@
 // gems in each corner, the how-to hangs on a wooden signboard like the ones along a level, and the
 // emblem is the goal of every level: the raised flag on a grass block, gems round it and a slime
 // below. Every piece is painted once on a canvas under the Ayvago intro; nothing here runs in play.
-import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
+import { shadeColor, type HudSkin, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
 import { GRANDSTANDER } from '@core/fonts/grandstander';
 
 const GEM = 0x1ea7e1, DIRT = 0xc58f5c, EARTH = 0x5a3a22, GRASS = 0x80be1f, GOLD = 0xffcc00, FLAG = 0xe86a17, WOOD = 0xc98d4f;
@@ -281,6 +281,54 @@ export function hopperEmblem(c: CanvasRenderingContext2D, size: number): void {
   c.restore();
 }
 
+/**
+ * The HUD chips (MenuTheme.hud): a block of the levels' ground: dark earth under a band of grass
+ * with a light lip, the grass's scalloped edge dipping at each end and a pebble in the earth of
+ * each end cap. Detail only in the caps; the middle is a plain run of grass over earth the
+ * core's 3-slice can stretch.
+ */
+const HOPPER_HUD: HudSkin = {
+  pad: 10,
+  font: GRANDSTANDER,
+  weight: '900',
+  text: '#ffffff',
+  caption: '#ffd83c',
+  chip(c, w, h, pad) {
+    c.save();
+    c.translate(pad, pad);
+    const rad = Math.min(12, h * 0.28), gh = Math.max(6, Math.round(h * 0.17));
+    const outer = rounded(0, 0, w, h, rad);
+    c.save();
+    c.shadowColor = 'rgba(20,30,40,0.55)'; c.shadowBlur = 8; c.shadowOffsetY = 3;
+    c.fillStyle = rgba(EARTH); c.fill(outer);
+    c.restore();
+    c.save(); c.clip(outer);
+    const g = c.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, rgba(shadeColor(EARTH, 0.12))); g.addColorStop(1, rgba(shadeColor(EARTH, -0.35)));
+    c.fillStyle = g; c.fillRect(0, 0, w, h);
+    // the grass band, its edge dipping in a scallop at each end
+    const p = new Path2D();
+    const e = Math.min(h * 0.5, w / 2);
+    p.moveTo(0, 0); p.lineTo(w, 0); p.lineTo(w, gh + 2);
+    p.quadraticCurveTo(w - e * 0.5, gh + 7, w - e, gh);
+    p.lineTo(e, gh);
+    p.quadraticCurveTo(e * 0.5, gh + 7, 0, gh + 2);
+    p.closePath();
+    const gg = c.createLinearGradient(0, 0, 0, gh + 6);
+    gg.addColorStop(0, rgba(shadeColor(GRASS, 0.25))); gg.addColorStop(1, rgba(shadeColor(GRASS, -0.1)));
+    c.fillStyle = gg; c.fill(p);
+    c.fillStyle = 'rgba(255,255,255,0.35)'; c.fillRect(0, 0, w, 2);
+    c.restore();
+    c.lineWidth = 2.5; c.strokeStyle = INK; c.stroke(rounded(1.25, 1.25, w - 2.5, h - 2.5, rad - 1));
+    // a pebble in the earth at each end
+    for (const [x, y, r] of [[8, h - 9, 2.4], [w - 9, h - 11, 2]] as const) {
+      c.fillStyle = rgba(shadeColor(DIRT, -0.15)); c.beginPath(); c.ellipse(x, y, r * 1.3, r, 0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = 'rgba(255,255,255,0.25)'; c.beginPath(); c.arc(x - r * 0.4, y - r * 0.35, r * 0.4, 0, Math.PI * 2); c.fill();
+    }
+    c.restore();
+  },
+};
+
 export const HOPPER_THEME: MenuTheme = {
   font: GRANDSTANDER,
   fontScale: 0.92,
@@ -304,4 +352,5 @@ export const HOPPER_THEME: MenuTheme = {
   skin: meadowPainter,
   frame: { border: GROUND_FRAME, notes: signboard, vignette: 0.35, dim: 0.08 },
   overlays: { lose: '#b3261e', win: '#2e7d32' },
+  hud: HOPPER_HUD,
 };

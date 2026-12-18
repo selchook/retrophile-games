@@ -1,5 +1,5 @@
 // Clover Farm: the 2D parts drawn over the 3D farm: the market's order cards down the right side
-// (frosted glass: the goods asked for, a tick when the barn holds them, the reward and a timer
+// (barn boards like the HUD chips: the goods asked for, a tick when the barn holds them, the reward and a timer
 // bar), the prompt over what USE would work on, the little bubbles over ready animals, buildings
 // and visitors, and the theme's callouts and banners.
 import Phaser from 'phaser';
@@ -10,12 +10,26 @@ import { popStyle, bannerStyle } from './screens';
 
 export const UI_DEPTH = 8000;
 
-/** A frosted glass panel (the modern style's look). */
+/**
+ * A barn-board panel, the HUD chips' look (theme.ts HUD_SKIN): a plank of the farm's brown wood
+ * with its grain, the barn's white trim set in and a dark edge. `tint` picks the board: the
+ * default green-dark asks for the plain plank, the cart's brown a lighter one, grey a weathered one.
+ */
 export function glass(g: Phaser.GameObjects.Graphics, x: number, y: number, w: number, h: number, r = 18, tint = 0x14200e, alpha = 0.72): Phaser.GameObjects.Graphics {
-  g.fillStyle(0x000000, 0.22).fillRoundedRect(x, y + 5, w, h, r);
-  g.fillStyle(tint, alpha).fillRoundedRect(x, y, w, h, r);
-  g.fillStyle(0xffffff, 0.09).fillRoundedRect(x + 4, y + 3, w - 8, Math.min(h * 0.42, 40), { tl: r - 3, tr: r - 3, bl: 6, br: 6 });
-  g.lineStyle(2, 0xffffff, 0.32).strokeRoundedRect(x, y, w, h, r);
+  void alpha;
+  const wood = tint === 0x14200e ? 0x5c3a20 : tint === 0x2a2a2a ? 0x55504a : 0x7a4c26;
+  const dark = Phaser.Display.Color.ValueToColor(wood).darken(28).color;
+  const light = Phaser.Display.Color.ValueToColor(wood).lighten(14).color;
+  g.fillStyle(0x000000, 0.3).fillRoundedRect(x, y + 5, w, h, r);
+  g.fillStyle(wood, 0.96).fillRoundedRect(x, y, w, h, r);
+  // grain: a few long lines along the board, and a lit top
+  for (let i = 1; i < 6; i++) {
+    const gy = y + (h * i) / 6 + ((i * 37) % 7) - 3;
+    g.lineStyle(1.5, i % 2 ? dark : light, 0.35).lineBetween(x + r * 0.6, gy, x + w - r * 0.6, gy + ((i * 13) % 5) - 2);
+  }
+  g.fillStyle(0xfff0d2, 0.12).fillRoundedRect(x + 3, y + 3, w - 6, Math.min(h * 0.4, 34), { tl: r - 3, tr: r - 3, bl: 6, br: 6 });
+  g.lineStyle(2, 0xfff8e0, 0.85).strokeRoundedRect(x + 4, y + 4, w - 8, h - 8, Math.max(3, r - 4));
+  g.lineStyle(2, 0x1e0c04, 0.85).strokeRoundedRect(x, y, w, h, r);
   return g;
 }
 

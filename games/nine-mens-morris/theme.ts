@@ -5,7 +5,7 @@
 // its eight points; an inlaid line with points runs round the screen with a corner of the board's
 // three squares in each corner; and the board itself, a mill of ivory stones shining in gold,
 // stands behind the logo. Every piece is painted once on a canvas under the Ayvago intro.
-import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
+import { shadeColor, type HudSkin, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
 import { CINZEL } from '@core/fonts/cinzel';
 import { grain, paintLines, paintStone } from './board';
 
@@ -206,6 +206,51 @@ const INLAY_BORDER: BorderStyle = {
   },
 };
 
+/**
+ * The HUD chips (MenuTheme.hud): a walnut tile like the board's frame, grained along its length,
+ * lit at the top, with the ivory line inlaid inside its dark edge and a brass pin (a point of the
+ * board) on that line at each end. The pins sit in the chip's end caps, so the core's 3-slice
+ * stretches only the plain grained middle.
+ */
+const MORRIS_HUD: HudSkin = {
+  pad: 10,
+  // the readouts keep the core's face: Cinzel sets a lowercase i as a small capital without its
+  // dot, which turns Turkish 'Rakip' or 'Seri' into dotless-ı words
+  text: '#fff4dc',
+  caption: '#f2c14e',
+  chip(c, w, h, pad) {
+    c.save();
+    c.translate(pad, pad);
+    const rad = Math.min(14, h * 0.32);
+    const outer = rounded(0, 0, w, h, rad);
+    c.save();
+    c.shadowColor = 'rgba(0,0,0,0.6)'; c.shadowBlur = 8; c.shadowOffsetY = 3;
+    c.fillStyle = rgba(DARK); c.fill(outer);
+    c.restore();
+    c.save(); c.clip(outer);
+    const g = c.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, '#6a4022'); g.addColorStop(0.5, '#4a2c16'); g.addColorStop(1, '#2c180a');
+    c.fillStyle = g; c.fillRect(0, 0, w, h);
+    // grain along the run only (straight lines: the stretched middle keeps them)
+    for (const [y, a, lw] of [[h * 0.2, 0.1, 1.4], [h * 0.38, 0.14, 1], [h * 0.55, 0.12, 1.6], [h * 0.74, 0.16, 1.1], [h * 0.88, 0.1, 1.3]]) {
+      c.fillStyle = `rgba(20,8,2,${a})`; c.fillRect(0, y, w, lw);
+    }
+    const gl = c.createLinearGradient(0, 0, 0, h * 0.5);
+    gl.addColorStop(0, 'rgba(255,236,200,0.22)'); gl.addColorStop(1, 'rgba(255,236,200,0)');
+    c.fillStyle = gl; c.fillRect(0, 0, w, h * 0.5);
+    c.restore();
+    // the dark edge, a brass hairline, and the ivory line inlaid inside
+    c.lineWidth = 2.5; c.strokeStyle = 'rgba(20,8,2,0.95)'; c.stroke(rounded(1.25, 1.25, w - 2.5, h - 2.5, rad - 1));
+    c.lineWidth = 1.2; c.strokeStyle = rgba(BRASS, 0.5); c.stroke(rounded(3, 3, w - 6, h - 6, rad - 2.5));
+    const ins = 6;
+    c.lineWidth = 1.5; c.strokeStyle = 'rgba(255,236,200,0.38)'; c.stroke(rounded(ins, ins, w - ins * 2, h - ins * 2, rad - ins + 1));
+    // a brass pin on the inlay at each end, mid-height
+    pin(c, ins, h / 2, 2.6);
+    pin(c, w - ins, h / 2, 2.6);
+    c.restore();
+  },
+};
+
 export const MORRIS_THEME: MenuTheme = {
   font: CINZEL,
   palette: {
@@ -228,4 +273,5 @@ export const MORRIS_THEME: MenuTheme = {
   skin: woodPainter,
   frame: { border: INLAY_BORDER, notes: walnutPanel, vignette: 0.55, dim: 0.28 },
   overlays: { lose: '#e8754a', win: '#f2c14e', titles: ['youWin', 'youLose', 'draw'] },
+  hud: MORRIS_HUD,
 };

@@ -5,7 +5,7 @@
 // white pit board with a chequered band, and a little race car leaps out of a laurel of chequered
 // flags behind the logo. Every piece is painted once on a canvas (the core caches it under the
 // Ayvago intro); nothing here runs in play.
-import { shadeColor, STEERING_PIECES, type MenuTheme, type SkinPainter, type BorderStyle } from '@core';
+import { shadeColor, STEERING_PIECES, type MenuTheme, type SkinPainter, type BorderStyle, type HudSkin } from '@core';
 import { RACING_SANS_ONE } from '@core/fonts/racing-sans-one';
 import { prebakePanels, PANEL_PIECES, panelCards } from './panels';
 import { prebakeCallouts } from './callouts';
@@ -266,6 +266,41 @@ export function cupEmblem(c: CanvasRenderingContext2D, size: number): void {
   c.restore();
 }
 
+/**
+ * The HUD chips (and the pause button): a livery panel in the track's asphalt with the slanted
+ * corners of the menu's buttons, a white rim with a black hairline, a gloss on top and a red
+ * racing line along its foot. The slanted corners sit in the end caps; the asphalt, the gloss and
+ * the red line run plain in between.
+ */
+const HUD_SKIN: HudSkin = {
+  pad: 10,
+  font: RACING_SANS_ONE,
+  weight: 'normal',
+  text: '#ffffff',
+  caption: '#ffd23f',
+  chip: (c, w, h, pad) => {
+    c.save();
+    c.translate(pad, pad);
+    const k = Math.min(14, h * 0.26);
+    const outer = slant(0, 0, w, h, k);
+    c.save();
+    c.shadowColor = 'rgba(5,6,10,0.6)'; c.shadowBlur = 8; c.shadowOffsetY = 4;
+    const body = c.createLinearGradient(0, 0, 0, h);
+    body.addColorStop(0, 'rgba(58,63,74,0.96)'); body.addColorStop(0.5, 'rgba(38,42,50,0.96)'); body.addColorStop(1, 'rgba(22,24,29,0.96)');
+    c.fillStyle = body; c.fill(outer);
+    c.restore();
+    c.save(); c.clip(outer);
+    const gl = c.createLinearGradient(0, 0, 0, h * 0.45);
+    gl.addColorStop(0, 'rgba(255,255,255,0.14)'); gl.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = gl; c.fillRect(0, 0, w, h * 0.45);
+    c.fillStyle = rgba(RED); c.fillRect(0, h - 6, w, 3);
+    c.restore();
+    c.lineWidth = 2.5; c.strokeStyle = '#f4f4f2'; c.stroke(slant(1.25, 1.25, w - 2.5, h - 2.5, k - 0.6));
+    c.lineWidth = 1.2; c.strokeStyle = '#0a0a0a'; c.stroke(outer);
+    c.restore();
+  },
+};
+
 export const APEX_THEME: MenuTheme = {
   font: RACING_SANS_ONE,
   fontScale: 1,
@@ -293,4 +328,5 @@ export const APEX_THEME: MenuTheme = {
   // built before launch() decides the orientation)
   get cards() { return panelCards(); },
   prebake: (scene) => { prebakePanels(scene); prebakeCallouts(scene); },
+  hud: HUD_SKIN,
 };

@@ -6,7 +6,7 @@
 // turquoise lozenges runs round the screen with a Seljuk star in each corner; and a small carved
 // board full of glass marbles stands behind the logo. Every piece is painted once on a canvas under
 // the Ayvago intro.
-import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
+import { shadeColor, type HudSkin, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
 import { SHRIKHAND } from '@core/fonts/shrikhand';
 import { grain, paintMarble, paintPit, star } from './board';
 
@@ -223,6 +223,40 @@ const TILE_BORDER: BorderStyle = {
   },
 };
 
+/**
+ * The HUD chips: a walnut plaque from the board (dark grain, the lamp's warm sheen at the top), a
+ * cream line painted inside the rim as on the glazed tiles, and a little turquoise eight-pointed
+ * star in each end. Shrikhand digits in cream.
+ */
+const HUD_SKIN: HudSkin = {
+  pad: 10,
+  font: SHRIKHAND,
+  weight: '400',
+  text: '#fff6e0',
+  caption: '#f2c14e',
+  chip(c, w, h, pad) {
+    c.save();
+    c.translate(pad, pad);
+    const rad = Math.min(14, h / 2.6);
+    const outer = rounded(0, 0, w, h, rad);
+    c.save();
+    c.shadowColor = 'rgba(0,0,0,0.6)'; c.shadowBlur = 8; c.shadowOffsetY = 3;
+    c.fillStyle = 'rgba(36,18,8,0.96)'; c.fill(outer);
+    c.restore();
+    c.save(); c.clip(outer);
+    const g = c.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, '#55301a'); g.addColorStop(1, '#25120a');
+    c.globalAlpha = 0.96; c.fillStyle = g; c.fillRect(0, 0, w, h); c.globalAlpha = 1;
+    grain(c, 0, 0, w, h, 41, 0.8, 7);
+    c.fillStyle = 'rgba(255,190,110,0.12)'; c.fillRect(0, 2, w, h * 0.35);
+    c.restore();
+    c.lineWidth = 1.5; c.strokeStyle = 'rgba(255,244,220,0.7)'; c.stroke(rounded(4.5, 4.5, w - 9, h - 9, rad - 4));
+    c.lineWidth = 2.5; c.strokeStyle = 'rgba(14,6,2,0.95)'; c.stroke(rounded(1.25, 1.25, w - 2.5, h - 2.5, rad));
+    if (w > h + 2) for (const x of [8.5, w - 8.5]) star(c, x, h / 2, 3.6, rgba(TURQ), rgba(GOLD));
+    c.restore();
+  },
+};
+
 export const MANGALA_THEME: MenuTheme = {
   font: SHRIKHAND,
   fontScale: 0.92,
@@ -246,4 +280,5 @@ export const MANGALA_THEME: MenuTheme = {
   skin: tilePainter,
   frame: { border: TILE_BORDER, notes: tilePanel, vignette: 0.55, dim: 0.28 },
   overlays: { lose: '#ff7a4a', win: '#ffd23f', titles: ['youWin', 'youLose', 'draw'] },
+  hud: HUD_SKIN,
 };

@@ -4,7 +4,7 @@
 // a golden laurel garland runs round the screen with a medal in each corner, the how-to is a
 // winner's certificate, and a gold medal in a laurel wreath hangs behind the logo. Every piece is
 // painted once on a canvas (the core caches it under the Ayvago intro); nothing here runs in play.
-import { shadeColor, labelTexture, overlayHeadingStyle, t, type MenuTheme, type SkinPainter, type BorderStyle } from '@core';
+import { shadeColor, labelTexture, overlayHeadingStyle, t, type MenuTheme, type SkinPainter, type BorderStyle, type HudSkin } from '@core';
 import { RUSSO_ONE } from '@core/fonts/russo-one';
 import { prebakePodium, boardCard, eventCard } from './panels';
 import { prebakeCallouts } from './callouts';
@@ -240,6 +240,46 @@ export function medalEmblem(c: CanvasRenderingContext2D, size: number): void {
   c.restore();
 }
 
+/**
+ * The HUD chips: a royal-navy podium step, its top face lit from above over the front face, the
+ * gold edge between them and a gold star at each end, as on the menu's steps. The pause button is
+ * a square step of the same make, without the stars.
+ */
+export const HUD_SKIN: HudSkin = {
+  pad: 10,
+  font: RUSSO_ONE,
+  weight: '400',
+  text: '#ffffff',
+  caption: '#ffd23f',
+  chip(c, w, h, pad) {
+    c.save();
+    c.translate(pad, pad);
+    const square = w <= h + 1;
+    const col = shadeColor(BLUE, -0.35);
+    const rad = Math.min(7, h * 0.14);
+    const outer = rounded(0, 0, w, h, rad);
+    c.save();
+    c.shadowColor = 'rgba(5,10,30,0.6)'; c.shadowBlur = 8; c.shadowOffsetY = 4;
+    c.fillStyle = '#000'; c.fill(outer);
+    c.restore();
+    const top = Math.round(Math.min(8, Math.max(4, h * 0.11)));
+    c.save(); c.clip(outer);
+    const body = c.createLinearGradient(0, top, 0, h);
+    body.addColorStop(0, rgba(shadeColor(col, 0.1), 0.97)); body.addColorStop(1, rgba(shadeColor(col, -0.4), 0.97));
+    c.fillStyle = body; c.fillRect(0, 0, w, h);
+    const tg = c.createLinearGradient(0, 0, 0, top);
+    tg.addColorStop(0, rgba(shadeColor(BLUE, 0.5))); tg.addColorStop(1, rgba(shadeColor(BLUE, 0.2)));
+    c.fillStyle = tg; c.fillRect(0, 0, w, top);
+    c.fillStyle = 'rgba(255,210,63,0.95)'; c.fillRect(0, top, w, 2);
+    c.fillStyle = 'rgba(0,0,0,0.25)'; c.fillRect(0, top + 2, w, 1.5);
+    c.restore();
+    c.lineWidth = 2; c.strokeStyle = rgba(shadeColor(col, -0.65)); c.stroke(outer);
+    const sy = top + (h - top) / 2;
+    if (!square) { const r = Math.min(5.5, h * 0.12); star(c, 9.5, sy, r, '#ffd23f', INK); star(c, w - 9.5, sy, r, '#ffd23f', INK); }
+    c.restore();
+  },
+};
+
 export const PODIUM_THEME: MenuTheme = {
   font: RUSSO_ONE,
   fontScale: 0.88,
@@ -262,6 +302,7 @@ export const PODIUM_THEME: MenuTheme = {
   // dim: the stadium's darkening (main.ts drew it as its own layer before the theme)
   frame: { border: LAUREL_BORDER, notes: certificate, vignette: 0.45, dim: 0.28 },
   overlays: { lose: '#2453b4', titles: ['champion'] },
+  hud: HUD_SKIN,
   // the event card, the results board and the medal table (panels.ts)
   get cards() { return [eventCard(), boardCard()]; },
   prebake: (scene) => {

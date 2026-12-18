@@ -8,7 +8,7 @@
 // corner, and the how-to is written on a manila dossier page with a folder tab, a paper clip and a
 // red padlock stamp. Every piece is painted once on a canvas under the Ayvago intro; nothing here
 // runs in play.
-import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
+import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle, type HudSkin } from '@core';
 import { SAIRA_STENCIL_ONE } from '@core/fonts/saira-stencil-one';
 import { AMBER, CREAM, GOLD, GREEN, GREY } from './art';
 
@@ -197,6 +197,34 @@ const ROW_BORDER: BorderStyle = {
   },
 };
 
+/**
+ * The HUD chips: dark keys of the game's keyboard, a slate block on a darker lip with a gloss band
+ * and a cream hairline rim (all in the end caps or along the run, so the chip stretches cleanly).
+ * The square one is the pause button.
+ */
+const HUD_SKIN: HudSkin = {
+  pad: 10,
+  // the house face for the readouts: the stencil's 0 reads as two brackets
+  text: '#ffffff',
+  caption: '#ffd04a',
+  chip(c, w, h, pad) {
+    c.translate(pad, pad);
+    const lip = 5, fh = h - lip, r = Math.min(fh * 0.3, 14);
+    const col = shadeColor(SLATE, -0.42);
+    c.save();
+    c.shadowColor = 'rgba(0,0,0,0.55)'; c.shadowBlur = 8; c.shadowOffsetY = 3;
+    c.fillStyle = rgba(shadeColor(col, -0.5)); c.fill(rounded(0, lip, w, fh, r));
+    c.restore();
+    const body = c.createLinearGradient(0, 0, 0, fh);
+    body.addColorStop(0, rgba(shadeColor(col, 0.18)));
+    body.addColorStop(1, rgba(shadeColor(col, -0.2)));
+    c.fillStyle = body; c.fill(rounded(0, 0, w, fh, r));
+    c.fillStyle = 'rgba(255,255,255,0.13)'; c.fill(rounded(6, 4, w - 12, fh * 0.3, r * 0.6));
+    c.lineWidth = 2; c.strokeStyle = rgba(shadeColor(col, -0.6), 0.9); c.stroke(rounded(1, 1, w - 2, fh - 2, r - 1));
+    c.lineWidth = 1.2; c.strokeStyle = 'rgba(255,247,234,0.4)'; c.stroke(rounded(3, 3, w - 6, fh - 6, r - 3));
+  },
+};
+
 export const SECRET_THEME: MenuTheme = {
   font: SAIRA_STENCIL_ONE,
   palette: {
@@ -219,4 +247,5 @@ export const SECRET_THEME: MenuTheme = {
   skin: blockPainter,
   frame: { border: ROW_BORDER, notes: dossierCard, vignette: 0.55, dim: 0.25 },
   overlays: { lose: '#c62828', win: '#1e7a4a' },
+  hud: HUD_SKIN,
 };

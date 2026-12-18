@@ -6,7 +6,7 @@
 // the how-to is written on a piece of the table's surface (air holes, the pink centre line, a goal
 // crease at the top) and a red mallet smashes the gold puck behind the logo. Every piece is painted
 // once on a canvas under the Ayvago intro; nothing here runs in play.
-import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
+import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle, type HudSkin } from '@core';
 import { AUDIOWIDE } from '@core/fonts/audiowide';
 import { RED, BLUE, GOLD, PINK, VIOLET } from './table';
 
@@ -286,6 +286,48 @@ export function hockeyEmblem(c: CanvasRenderingContext2D, size: number): void {
   c.restore();
 }
 
+/**
+ * The HUD chips (and the pause button): a short piece of the violet rail with its bright sweep at
+ * both ends, round an inset of the dark playing surface with the chrome rim and the table's blue
+ * inner line. The sweep and a pair of air holes sit in the end caps; the middle is a plain run.
+ */
+const HUD_SKIN: HudSkin = {
+  pad: 10,
+  font: AUDIOWIDE,
+  weight: '400',
+  text: '#ffffff',
+  caption: '#9fb3ff',
+  chip: (c, w, h, pad) => {
+    c.save();
+    c.translate(pad, pad);
+    const r = Math.min(h / 2, 22), bw = Math.max(4, Math.min(6, h * 0.085));
+    const outer = rounded(0, 0, w, h, r), inner = rounded(bw, bw, w - bw * 2, h - bw * 2, r - bw);
+    c.save();
+    c.shadowColor = 'rgba(0,0,10,0.6)'; c.shadowBlur = 8; c.shadowOffsetY = 3;
+    c.fillStyle = railFill(c, 0, w); c.fill(outer);
+    c.restore();
+    const body = c.createLinearGradient(0, 0, 0, h);
+    body.addColorStop(0, 'rgba(26,40,104,0.96)'); body.addColorStop(1, 'rgba(7,12,40,0.96)');
+    c.fillStyle = body; c.fill(inner);
+    c.save(); c.clip(inner);
+    const gl = c.createLinearGradient(0, 0, 0, h * 0.5);
+    gl.addColorStop(0, 'rgba(160,190,255,0.16)'); gl.addColorStop(1, 'rgba(160,190,255,0)');
+    c.fillStyle = gl; c.fillRect(0, 0, w, h * 0.5);
+    // two air holes in each end cap
+    for (const x of [bw + h * 0.16, w - bw - h * 0.16]) {
+      for (const y of [h * 0.32, h * 0.68]) {
+        c.fillStyle = 'rgba(0,0,14,0.6)'; c.beginPath(); c.arc(x, y, 1.6, 0, Math.PI * 2); c.fill();
+        c.fillStyle = 'rgba(190,210,255,0.2)'; c.beginPath(); c.arc(x + 0.4, y + 0.6, 0.8, 0, Math.PI * 2); c.fill();
+      }
+    }
+    c.restore();
+    c.lineWidth = 1.5; c.strokeStyle = rgba(BLUE, 0.55); c.stroke(inner);
+    c.lineWidth = 1.5; c.strokeStyle = 'rgba(255,255,255,0.32)'; c.stroke(rounded(1, 1, w - 2, h - 2, r - 1));
+    c.lineWidth = 2; c.strokeStyle = INK; c.stroke(outer);
+    c.restore();
+  },
+};
+
 export const HOCKEY_THEME: MenuTheme = {
   font: AUDIOWIDE,
   palette: {
@@ -308,4 +350,5 @@ export const HOCKEY_THEME: MenuTheme = {
   skin: tablePainter,
   frame: { border: RAIL_BORDER, notes: surfaceCard, vignette: 0.5, dim: 0.28 },
   overlays: { lose: '#ff6b78', win: '#5dff7a', titles: ['youWin', 'youLose'] },
+  hud: HUD_SKIN,
 };

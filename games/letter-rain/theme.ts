@@ -8,7 +8,7 @@
 // on the night glass of the board with drops running down it, and a cloud raining letter tiles
 // stands behind the logo. Every piece is painted once on a canvas under the Ayvago intro; nothing
 // here runs in play.
-import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
+import { shadeColor, type HudSkin, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
 import { BALOO_2 } from '@core/fonts/baloo-2';
 
 const GOLD = 0xf6b42a, BLUE = 0x4361ee, NIGHT = 0x1d1b4a, VIOLET = 0x40235f, SKY = 0x173a5e, CYAN = 0x7df9ff;
@@ -255,6 +255,41 @@ export function rainEmblem(c: CanvasRenderingContext2D, size: number): void {
   c.restore();
 }
 
+/**
+ * The HUD chips: a tile of the board's night glass (the ink outline, a darker lip along the foot
+ * like a letter tile's, a sheen across the top, a cyan hairline) with a raindrop beaded in the
+ * corner of each end. Baloo 2 digits in cream.
+ */
+const HUD_SKIN: HudSkin = {
+  pad: 10,
+  font: BALOO_2,
+  weight: '800',
+  text: '#fff3d6',
+  caption: '#ffd23f',
+  chip(c, w, h, pad) {
+    c.save();
+    c.translate(pad, pad);
+    const r = Math.min(14, h * 0.3), lip = Math.max(4, Math.round(h * 0.09));
+    c.save();
+    c.shadowColor = 'rgba(5,4,20,0.6)'; c.shadowBlur = 8; c.shadowOffsetY = 3;
+    c.fillStyle = INK; c.fill(rr(0, 0, w, h, r));
+    c.restore();
+    c.fillStyle = rgba(shadeColor(NIGHT, -0.35)); c.fill(rr(2.5, 2.5 + lip, w - 5, h - 5 - lip, r - 2));
+    const face = rr(2.5, 2.5, w - 5, h - 5 - lip, r - 2);
+    const g = c.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, 'rgba(36,52,106,0.96)'); g.addColorStop(1, 'rgba(46,31,88,0.96)');
+    c.fillStyle = g; c.fill(face);
+    c.save(); c.clip(face);
+    const sh = c.createLinearGradient(0, 0, 0, h * 0.45);
+    sh.addColorStop(0, 'rgba(255,255,255,0.22)'); sh.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = sh; c.fillRect(0, 0, w, h * 0.45);
+    c.restore();
+    c.lineWidth = 1.5; c.strokeStyle = rgba(CYAN, 0.45); c.stroke(rr(4.5, 4.5, w - 9, h - 9 - lip, r - 4));
+    if (w > h + 2) for (const x of [9, w - 9]) drop(c, x, 13, 8, 'rgba(190,225,255,0.55)', false);
+    c.restore();
+  },
+};
+
 export const RAIN_THEME: MenuTheme = {
   font: BALOO_2,
   palette: {
@@ -276,4 +311,5 @@ export const RAIN_THEME: MenuTheme = {
   skin: tilePainter,
   frame: { border: RAIN_BORDER, notes: glassCard, vignette: 0.5, dim: 0.08 },
   overlays: { lose: '#ff8fa3', win: '#ffd23f', titles: ['boardFull'] },
+  hud: HUD_SKIN,
 };

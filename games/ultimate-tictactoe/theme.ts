@@ -6,7 +6,7 @@
 // the big board's violet panel, and a tiny ultimate board (the centre board glowing gold, an X and
 // an O won) stands behind the logo. Every piece is painted once on a canvas (the core caches it
 // under the Ayvago intro); nothing here runs in play.
-import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
+import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle, type HudSkin } from '@core';
 import { BUNGEE } from '@core/fonts/bungee';
 
 const PINK = 0xff4fa3, CYAN = 0x3ee6ff, GOLD = 0xffc42e, VIOLET = 0x5a46c8, PURPLE = 0x8b5cff, NIGHT = 0x221d44;
@@ -213,6 +213,35 @@ const MARK_BORDER: BorderStyle = {
   },
 };
 
+/**
+ * The HUD chips: a tile of the night board, bevel-lit from the top, in the board's purple rim with a
+ * faint cyan inner line like the O marks; plain runs only, so the 3-slice stretch keeps it whole.
+ * The readouts keep the core's face: Bungee draws lower case as capitals, so a Turkish lower-case
+ * i would lose its dot (Rakip, Seri).
+ */
+export const HUD_SKIN: HudSkin = {
+  pad: 12,
+  text: '#ffffff',
+  caption: '#ffd23f',
+  chip: (c, w, h, pad) => {
+    c.save();
+    c.translate(pad, pad);
+    const rad = Math.min(h / 2, 12);
+    const outer = rounded(0, 0, w, h, rad);
+    c.save(); c.shadowColor = rgba(PURPLE, 0.45); c.shadowBlur = 10; c.shadowOffsetY = 2;
+    c.fillStyle = rgba(NIGHT, 0.94); c.fill(outer); c.restore();
+    c.save(); c.clip(outer);
+    const g = c.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, rgba(shadeColor(VIOLET, -0.2), 0.75)); g.addColorStop(0.5, rgba(NIGHT, 0.2)); g.addColorStop(1, 'rgba(0,0,0,0.3)');
+    c.fillStyle = g; c.fillRect(0, 0, w, h);
+    c.fillStyle = 'rgba(255,255,255,0.16)'; c.fillRect(0, 0, w, 3);
+    c.restore();
+    c.lineWidth = 3; c.strokeStyle = rgba(PURPLE, 0.95); c.stroke(rounded(1.5, 1.5, w - 3, h - 3, rad - 1));
+    c.lineWidth = 1; c.strokeStyle = rgba(CYAN, 0.35); c.stroke(rounded(5, 5, w - 10, h - 10, Math.max(2, rad - 4)));
+    c.restore();
+  },
+};
+
 export const UTTT_THEME: MenuTheme = {
   font: BUNGEE,
   fontScale: 0.86,
@@ -237,4 +266,5 @@ export const UTTT_THEME: MenuTheme = {
   skin: tilePainter,
   frame: { border: MARK_BORDER, notes: boardCard, vignette: 0.55, dim: 0.3 },
   overlays: { lose: '#ff5a7a', win: '#5dff7a', titles: ['youWin', 'youLose', 'draw'] },
+  hud: HUD_SKIN,
 };

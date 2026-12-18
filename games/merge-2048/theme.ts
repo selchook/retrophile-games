@@ -5,7 +5,7 @@
 // the screen with a 2048 tile in each corner, the how-to is written on a plum board card with the
 // tile colours along its top, and a 2 x 2 cluster of tiles (2, 16, 128, 2048) stands behind the
 // logo. Every piece is painted once on a canvas under the Ayvago intro; nothing here runs in play.
-import { isLandscape, shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
+import { isLandscape, shadeColor, type HudSkin, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
 import { BALOO_2 } from '@core/fonts/baloo-2';
 import { PALETTE } from './board';
 
@@ -177,6 +177,40 @@ const TILE_BORDER: BorderStyle = {
   },
 };
 
+/**
+ * The HUD chips: a plum tile of the board (a darker lip under the face, a gloss band, the lavender
+ * rim) with a little value tile in each end, the 2's blue on the left and the 2048 violet on the
+ * right. Baloo 2 digits in white.
+ */
+const HUD_SKIN: HudSkin = {
+  pad: 10,
+  font: BALOO_2,
+  weight: '800',
+  text: '#ffffff',
+  caption: '#ffd23f',
+  chip(c, w, h, pad) {
+    c.save();
+    c.translate(pad, pad);
+    const rad = Math.min(14, h * 0.28), lip = 4, fh = h - lip;
+    c.save();
+    c.shadowColor = 'rgba(0,0,0,0.5)'; c.shadowBlur = 8; c.shadowOffsetY = 3;
+    c.fillStyle = rgba(0x17132a); c.fill(rounded(0, lip, w, fh, rad));
+    c.restore();
+    const face = rounded(0, 0, w, fh, rad);
+    const g = c.createLinearGradient(0, 0, 0, fh);
+    g.addColorStop(0, rgba(shadeColor(PLUM, 0.14), 0.97)); g.addColorStop(1, rgba(shadeColor(PLUM, -0.12), 0.97));
+    c.fillStyle = g; c.fill(face);
+    c.fillStyle = 'rgba(255,255,255,0.08)'; c.fill(rounded(rad * 0.6, 4, w - rad * 1.2, Math.max(5, fh * 0.14), 3));
+    c.lineWidth = 2; c.strokeStyle = rgba(0xaa8cff, 0.75); c.stroke(rounded(1, 1, w - 2, fh - 2, rad - 1));
+    if (w > h + 2) {
+      const s = 6, y = fh / 2 - s / 2;
+      c.fillStyle = rgba(PALETTE[2] ?? BLUE); c.fill(rounded(7, y, s, s, 1.5));
+      c.fillStyle = rgba(PALETTE[2048] ?? VIOLET); c.fill(rounded(w - 7 - s, y, s, s, 1.5));
+    }
+    c.restore();
+  },
+};
+
 export const MERGE_THEME: MenuTheme = {
   font: BALOO_2,
   palette: {
@@ -199,6 +233,7 @@ export const MERGE_THEME: MenuTheme = {
   skin: tilePainter,
   frame: { border: TILE_BORDER, notes: boardCard, vignette: 0.55, dim: 0.3 },
   overlays: { lose: '#ff8a7a', win: '#ffd23f' },
+  hud: HUD_SKIN,
   pieces: [
     { kind: 'button', w: 400, h: 96, variant: 'primary' },
     { kind: 'button', w: 400, h: 96, color: RED },

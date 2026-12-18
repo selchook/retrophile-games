@@ -7,7 +7,7 @@
 // gems in each corner, the how-to sits on a panel of the dark glass well with four candies along
 // its foot, and a candy piece falling onto a stack whose full row flashes stands behind the logo.
 // Every piece is painted once on a canvas under the Ayvago intro.
-import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
+import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle, type HudSkin } from '@core';
 import { FLAVOUR, THEMES, paintGem } from './art';
 
 const NIGHT = 0x0c0a24, GOLD = 0xffd23f, RIM = 0x8b5cff;
@@ -171,6 +171,33 @@ const LIGHT_BORDER: BorderStyle = {
   },
 };
 
+/**
+ * The HUD chips (and the pause button), in the game's pixel look: a pane of the dark glass well
+ * in a hard 3 px neon-violet rim, a flat candy-pink line along its top ending in a mint and a
+ * butter pixel, and a hard 3 px drop shadow. Square corners and flat fills only; the two pixels
+ * sit in the end caps, the rest runs plain.
+ */
+const HUD_SKIN: HudSkin = {
+  pad: 4,
+  font: 'Ayvago Pixel TR", "Press Start 2P',
+  weight: 'normal',
+  text: '#ffffff',
+  caption: '#ffd23f',
+  chip: (c, w, h, pad) => {
+    c.save();
+    c.translate(pad, pad);
+    c.fillStyle = 'rgba(0,0,0,0.7)'; c.fillRect(3, 3, w - 3, h - 3);
+    c.fillStyle = rgba(RIM); c.fillRect(0, 0, w - 3, h - 3);
+    c.fillStyle = rgba(NIGHT, 0.95); c.fillRect(3, 3, w - 9, h - 9);
+    c.fillStyle = rgba(PINK); c.fillRect(3, 3, w - 9, 3);
+    c.fillStyle = 'rgba(0,0,0,0.4)'; c.fillRect(3, h - 9, w - 9, 3);
+    // a mint and a butter pixel in the top corners, clear of the readout
+    c.fillStyle = rgba(CANDY[2]); c.fillRect(3, 3, 3, 3);
+    c.fillStyle = rgba(CANDY[3]); c.fillRect(w - 9, 3, 3, 3);
+    c.restore();
+  },
+};
+
 export const BLOCK_DROP_THEME: MenuTheme = {
   // the house's full-height Turkish İ, Ö and Ü in front of Press Start 2P (src/core/turkish-font.ts)
   font: 'Ayvago Pixel TR", "Press Start 2P',
@@ -196,4 +223,5 @@ export const BLOCK_DROP_THEME: MenuTheme = {
   skin: candyPainter,
   frame: { border: LIGHT_BORDER, notes: wellCard, vignette: 0.5, dim: 0.38 },
   overlays: { lose: '#ff8ac8', win: '#5dff7a' },
+  hud: HUD_SKIN,
 };

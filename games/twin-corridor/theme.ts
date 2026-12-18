@@ -3,7 +3,7 @@
 // shadow, the switches sit in a sunk lilac groove, the how-to is written on a frosted card, and an
 // arched doorway with a glowing crystal between two little figures stands behind the logo. Every
 // piece is painted once on a canvas under the Ayvago intro; nothing here runs in play.
-import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter } from '@core';
+import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type HudSkin } from '@core';
 import { BALOO_2 } from '@core/fonts/baloo-2';
 
 export const MINT_UI = 0x4fb89a, LAVENDER = 0x8a80c8, PLUM_INK = '#3d3570', GOLD_SOFT = 0xffe3a3;
@@ -141,6 +141,35 @@ export function corridorEmblem(c: CanvasRenderingContext2D, size: number): void 
   c.restore();
 }
 
+/**
+ * The HUD chips: a calm plum pebble of the board's colour with the pearly gloss band and the thin
+ * white rim of the buttons; the gloss is a straight band, so the 3-slice stretch keeps it smooth.
+ */
+export const HUD_SKIN: HudSkin = {
+  pad: 12,
+  font: BALOO_2,
+  weight: '800',
+  text: '#ffffff',
+  caption: '#fff1c4',
+  chip: (c, w, h, pad) => {
+    c.save();
+    c.translate(pad, pad);
+    const col = 0x5a5296;
+    const rad = Math.min(h / 2, 22);
+    const shape = (i: number): Path2D => rounded(i, i, w - i * 2, h - i * 2, Math.max(2, rad - i));
+    c.save(); c.shadowColor = 'rgba(30,20,80,0.45)'; c.shadowBlur = 10; c.shadowOffsetY = 4;
+    c.fillStyle = rgba(col, 0.92); c.fill(shape(0)); c.restore();
+    const body = c.createLinearGradient(0, 0, 0, h);
+    body.addColorStop(0, rgba(shadeColor(col, 0.22), 0.92)); body.addColorStop(0.6, rgba(col, 0.92)); body.addColorStop(1, rgba(shadeColor(col, -0.2), 0.94));
+    c.fillStyle = body; c.fill(shape(0));
+    const gl = c.createLinearGradient(0, 0, 0, h * 0.5);
+    gl.addColorStop(0, 'rgba(255,255,255,0.32)'); gl.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = gl; c.fill(rounded(4, 3, w - 8, h * 0.46, Math.max(2, rad - 4)));
+    c.lineWidth = 2; c.strokeStyle = 'rgba(255,255,255,0.7)'; c.stroke(shape(2.5));
+    c.restore();
+  },
+};
+
 export const CORRIDOR_THEME: MenuTheme = {
   font: BALOO_2,
   palette: {
@@ -161,4 +190,5 @@ export const CORRIDOR_THEME: MenuTheme = {
   skin: pebblePainter,
   frame: { border: null, notes: frostCard, vignette: 0.3, dim: 0 },
   overlays: { lose: '#7a6fb0', win: '#ffe3a3' },
+  hud: HUD_SKIN,
 };

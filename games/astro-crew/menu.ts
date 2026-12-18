@@ -7,7 +7,7 @@
 // ringed orange planet with a little rocket orbiting it. Display face: Righteous (SIL OFL,
 // latin + latin-ext: Turkish). The menu itself is the core's: PLAY, Easy / Normal and the how-to;
 // the crew is picked after PLAY, on its own screen (one place per choice).
-import { shadeColor, type MenuTheme, type SkinPainter, type BorderStyle } from '@core';
+import { shadeColor, type MenuTheme, type SkinPainter, type BorderStyle, type HudSkin } from '@core';
 import { RIGHTEOUS } from '@core/fonts/righteous';
 import { prebakeScreens, screenCards } from './screens';
 
@@ -269,6 +269,50 @@ export function astroEmblem(c: CanvasRenderingContext2D, size: number): void {
 
 // ------------------------------------------------------------------ the theme
 
+/**
+ * The HUD chips (and the pause button): a capsule of the console's deep-space glass (navy into
+ * violet, a gloss on top) with the neon cyan rim and a little indicator light in each end, green
+ * on the left, orange on the right. The lights sit in the end caps; glass and rim run plain.
+ */
+const HUD_SKIN: HudSkin = {
+  pad: 12,
+  font: RIGHTEOUS,
+  weight: 'normal',
+  text: '#ffffff',
+  caption: '#7aeaff',
+  chip: (c, w, h, pad) => {
+    c.save();
+    c.translate(pad, pad);
+    const rad = Math.min(h / 2, 26), shape = capsule(0, 0, w, h, rad);
+    c.save();
+    c.shadowColor = 'rgba(4,2,16,0.7)'; c.shadowBlur = 9; c.shadowOffsetY = 4;
+    const g = c.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, css(shadeColor(NAVY, 0.16), 0.95)); g.addColorStop(1, css(shadeColor(NAVY, -0.45), 0.95));
+    c.fillStyle = g; c.fill(shape);
+    c.restore();
+    c.save(); c.clip(shape);
+    const neb = c.createLinearGradient(0, 0, 0, h);
+    neb.addColorStop(0, 'rgba(160,110,255,0.0)'); neb.addColorStop(1, 'rgba(160,110,255,0.16)');
+    c.fillStyle = neb; c.fillRect(0, 0, w, h);
+    const gl = c.createLinearGradient(0, 0, 0, h * 0.45);
+    gl.addColorStop(0, 'rgba(255,255,255,0.18)'); gl.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = gl; c.fillRect(0, 0, w, h * 0.45);
+    c.restore();
+    c.save();
+    c.shadowColor = css(CYAN, 0.8); c.shadowBlur = 6;
+    c.lineWidth = 2; c.strokeStyle = css(CYAN, 0.9); c.stroke(capsule(1, 1, w - 2, h - 2, rad - 1));
+    c.restore();
+    const ly = Math.max(6, h * 0.2), lx = Math.max(9, rad * 0.55);
+    for (const [x, col] of [[lx, GREEN], [w - lx, ORANGE]] as const) {
+      c.save();
+      c.shadowColor = css(col); c.shadowBlur = 5;
+      c.fillStyle = css(shadeColor(col, 0.25)); c.beginPath(); c.arc(x, ly, 2.2, 0, Math.PI * 2); c.fill();
+      c.restore();
+    }
+    c.restore();
+  },
+};
+
 export const ASTRO_THEME: MenuTheme = {
   font: RIGHTEOUS,
   palette: {
@@ -290,4 +334,5 @@ export const ASTRO_THEME: MenuTheme = {
   // the sizes of this run's orientation (a getter: the theme is built before launch() decides it)
   get cards() { return screenCards(); },
   prebake: (scene) => prebakeScreens(scene),
+  hud: HUD_SKIN,
 };

@@ -7,7 +7,7 @@
 // screen with a starfish in each corner, the how-to is written on a sand card with ripples of light,
 // and the big orange fish chasing a little pink one through the reef stands behind the logo. Every
 // piece is painted once on a canvas under the Ayvago intro; nothing here runs in play.
-import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
+import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle, type HudSkin } from '@core';
 import { SPICY_RICE } from '@core/fonts/spicy-rice';
 
 const ORANGE = 0xf7941d, TEAL = 0x178a9c, DEEP = 0x0b3560, SAND = 0xf3e2b3, NAVY = 0x082440;
@@ -336,6 +336,56 @@ export function reefEmblem(c: CanvasRenderingContext2D, size: number): void {
   c.restore();
 }
 
+/**
+ * The HUD chips: a capsule of the reef's deep water in the buttons' dark outline, lighter at the
+ * top with a band of sunlight, a white hairline inside and a little trail of bubbles in the right
+ * end. The pause button is a big bubble of the same water, like the menu's knobs.
+ */
+export const HUD_SKIN: HudSkin = {
+  pad: 10,
+  font: SPICY_RICE,
+  weight: '400',
+  text: '#ffffff',
+  caption: '#ffd75e',
+  chip(c, w, h, pad) {
+    c.save();
+    c.translate(pad, pad);
+    const square = w <= h + 1;
+    if (square) {
+      const r = h / 2, x = w / 2, y = h / 2;
+      c.save();
+      c.shadowColor = 'rgba(2,14,30,0.55)'; c.shadowBlur = 8; c.shadowOffsetY = 3;
+      c.fillStyle = INK; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();
+      c.restore();
+      const g = c.createRadialGradient(x - r * 0.3, y - r * 0.35, r * 0.1, x, y, r);
+      g.addColorStop(0, rgba(0x2a9ad0)); g.addColorStop(0.7, rgba(0x135a8c)); g.addColorStop(1, rgba(DEEP));
+      c.fillStyle = g; c.beginPath(); c.arc(x, y, r - 3, 0, Math.PI * 2); c.fill();
+      c.fillStyle = 'rgba(255,255,255,0.35)'; c.beginPath(); c.ellipse(x - r * 0.32, y - r * 0.5, r * 0.26, r * 0.13, -0.5, 0, Math.PI * 2); c.fill();
+      c.lineWidth = 1.5; c.strokeStyle = 'rgba(160,230,255,0.4)'; c.beginPath(); c.arc(x, y, r - 5, 0, Math.PI * 2); c.stroke();
+      c.restore();
+      return;
+    }
+    const outer = capsule(0, 0, w, h);
+    c.save();
+    c.shadowColor = 'rgba(2,14,30,0.55)'; c.shadowBlur = 8; c.shadowOffsetY = 3;
+    c.fillStyle = INK; c.fill(outer);
+    c.restore();
+    const f = 3;
+    const face = capsule(f, f, w - f * 2, h - f * 2);
+    const g = c.createLinearGradient(0, f, 0, h - f);
+    g.addColorStop(0, rgba(0x1f7fb0)); g.addColorStop(0.55, rgba(0x125582)); g.addColorStop(1, rgba(DEEP));
+    c.fillStyle = g; c.fill(face);
+    c.save(); c.clip(face);
+    c.fillStyle = 'rgba(255,255,255,0.16)'; c.fillRect(0, f, w, h * 0.22);
+    c.restore();
+    c.lineWidth = 1.5; c.strokeStyle = 'rgba(160,230,255,0.45)'; c.stroke(capsule(f + 1.5, f + 1.5, w - f * 2 - 3, h - f * 2 - 3));
+    const r = Math.max(1.8, Math.min(2.8, h * 0.065));
+    bubble(c, w - 8, h * 0.64, r, 0.75);
+    bubble(c, w - 10.5, h * 0.34, r * 0.7, 0.6);
+    c.restore();
+  },
+};
+
 export const REEF_THEME: MenuTheme = {
   font: SPICY_RICE,
   palette: {
@@ -357,4 +407,5 @@ export const REEF_THEME: MenuTheme = {
   skin: scalePainter,
   frame: { border: SHELL_BORDER, notes: sandCard, vignette: 0.45, dim: 0.1 },
   overlays: { lose: '#c2311f', win: '#1e7d4f', titles: ['eaten'] },
+  hud: HUD_SKIN,
 };

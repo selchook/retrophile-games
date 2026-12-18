@@ -7,7 +7,7 @@
 // the screen with a little pixel picture in each corner, the how-to sits on a plum card ruled like
 // the grid, and a solved 5 x 5 heart with its clues stands behind the logo. Every piece is painted
 // once on a canvas under the Ayvago intro; nothing here runs in play.
-import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
+import { shadeColor, type HudSkin, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
 import { BUNGEE } from '@core/fonts/bungee';
 
 const PLUM = 0x2a2440, DEEP = 0x1a1626, CYAN = 0x3ee6ff, TEAL = 0x1f9ab4, VIOLET = 0x6a4bd0, GOLD = 0xffd23f;
@@ -192,6 +192,46 @@ const CELL_BORDER: BorderStyle = {
   },
 };
 
+/**
+ * The HUD chips (MenuTheme.hud): a plum tile of the grid with the ink rim of the menu's tiles, a
+ * cyan paint line inside it and the gold five-line ruled along its foot; a painted pixel (cyan at
+ * the left, gold at the right) sits in each end cap, and the middle stays plain so the core's
+ * 3-slice can stretch it.
+ */
+const PIXEL_HUD: HudSkin = {
+  pad: 10,
+  font: BUNGEE,
+  // a caps-only face: readouts upper-cased in the current language (Turkish i → İ)
+  upper: true,
+  text: '#ffffff',
+  caption: '#ffd23f',
+  chip(c, w, h, pad) {
+    c.save();
+    c.translate(pad, pad);
+    const rad = Math.min(12, h * 0.26);
+    const outer = rounded(0, 0, w, h, rad);
+    c.save();
+    c.shadowColor = 'rgba(0,0,0,0.6)'; c.shadowBlur = 8; c.shadowOffsetY = 3;
+    c.fillStyle = rgba(DEEP); c.fill(outer);
+    c.restore();
+    const g = c.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, rgba(shadeColor(PLUM, 0.12), 0.96)); g.addColorStop(1, rgba(shadeColor(DEEP, -0.1), 0.96));
+    c.fillStyle = g; c.fill(outer);
+    c.save(); c.clip(outer);
+    // the grid's gold five-line along the foot, and a faint row line along the top
+    c.fillStyle = rgba(GOLD, 0.55); c.fillRect(0, h - 7, w, 2);
+    c.fillStyle = 'rgba(0,0,0,0.35)'; c.fillRect(0, 7, w, 1);
+    c.restore();
+    c.lineWidth = 3; c.strokeStyle = INK; c.stroke(rounded(1.5, 1.5, w - 3, h - 3, rad - 1));
+    c.lineWidth = 1.5; c.strokeStyle = rgba(CYAN, 0.55); c.stroke(rounded(4, 4, w - 8, h - 8, rad - 3));
+    // a painted pixel in each end cap
+    const s = Math.max(4, Math.round(h * 0.12));
+    pixel(c, 6, 6, s, CYAN);
+    pixel(c, w - 6 - s, h - 9 - s, s, GOLD);
+    c.restore();
+  },
+};
+
 export const PIXEL_THEME: MenuTheme = {
   font: BUNGEE,
   fontScale: 0.82,
@@ -215,4 +255,5 @@ export const PIXEL_THEME: MenuTheme = {
   skin: tilePainter,
   frame: { border: CELL_BORDER, notes: gridCard, vignette: 0.55, dim: 0.3 },
   overlays: { lose: '#ff8a9a', win: '#5dff7a', titles: ['allDone', 'timeUp'] },
+  hud: PIXEL_HUD,
 };

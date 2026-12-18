@@ -7,7 +7,7 @@
 // corner, the how-to sits on a panel of the toy's case with a speaker grille along its top, and a
 // pixel Simon board with its green pad lit stands behind the logo. Hard edges, no blur: every
 // piece is painted once on a canvas under the Ayvago intro; nothing here runs in play.
-import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
+import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle, type HudSkin } from '@core';
 
 /** The pads, dim and lit: green, red, blue, yellow (board.ts). */
 const DIM = [0x1f8a2c, 0x9a1818, 0x1846a8, 0xa88a00];
@@ -153,6 +153,33 @@ const LAMP_BORDER: BorderStyle = {
   },
 };
 
+/**
+ * The HUD chips: little panels of the toy's case in the pixel look, a hard ink outline, the rim,
+ * the dark plastic face with its shaded top edge and a pad lamp at each end (green left, red
+ * right, in the end caps so the flat run between them stretches cleanly). The square one is the
+ * pause button.
+ */
+const HUD_SKIN: HudSkin = {
+  pad: 6,
+  text: '#ffffff',
+  caption: '#ffee55',
+  chip(c, w, h, pad) {
+    c.translate(pad, pad);
+    w = Math.round(w); h = Math.round(h);
+    c.fillStyle = 'rgba(0,0,0,0.6)'; c.fillRect(4, 4, w, h);
+    c.fillStyle = INK; c.fillRect(0, 0, w, h);
+    c.fillStyle = rgba(RIM); c.fillRect(3, 3, w - 6, h - 6);
+    c.fillStyle = rgba(CASE); c.fillRect(6, 6, w - 12, h - 12);
+    c.fillStyle = 'rgba(0,0,0,0.45)'; c.fillRect(6, 6, w - 12, 3);
+    c.fillStyle = 'rgba(255,255,255,0.12)'; c.fillRect(6, h - 9, w - 12, 3);
+    const lamp = (x: number, col: number): void => {
+      c.fillStyle = INK; c.fillRect(x - 1, 6, 6, 6);
+      c.fillStyle = rgba(col); c.fillRect(x, 7, 4, 4);
+    };
+    lamp(7, LIT[0]); lamp(w - 11, LIT[1]);
+  },
+};
+
 export const SIMON_THEME: MenuTheme = {
   // the house's full-height Turkish İ, Ö and Ü in front of Press Start 2P (src/core/turkish-font.ts)
   font: 'Ayvago Pixel TR", "Press Start 2P',
@@ -178,4 +205,5 @@ export const SIMON_THEME: MenuTheme = {
   skin: padPainter,
   frame: { border: LAMP_BORDER, notes: caseCard, vignette: 0.5, dim: 0.3 },
   overlays: { lose: '#ff6a5a', win: '#7dff8a' },
+  hud: HUD_SKIN,
 };

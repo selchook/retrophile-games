@@ -6,7 +6,7 @@
 // written on a big cream tile, a line of little tiles runs round the screen with a chick tile in
 // each corner, and three stacked tiles (a chick on a frog and a pig) stand behind the logo.
 // Every piece is painted once on a canvas under the Ayvago intro; nothing here runs in play.
-import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
+import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle, type HudSkin } from '@core';
 import { SPICY_RICE } from '@core/fonts/spicy-rice';
 
 const ORANGE = 0xff8c1a, PLUM = 0x8a4fd0, WOOD = 0xb8925a, DARKWOOD = 0x2b1a10, EDGE = 0x6b4a22, GOLD = 0xffd23f;
@@ -176,6 +176,36 @@ const TILE_BORDER: BorderStyle = {
   },
 };
 
+/**
+ * The HUD chips: a slab of the tray's dark wood with its light wooden rim and a cream tile's gloss
+ * line, straight grain along the run (the 3-slice stretches the middle).
+ */
+export const HUD_SKIN: HudSkin = {
+  pad: 10,
+  font: SPICY_RICE,
+  weight: '400',
+  text: CREAM,
+  caption: '#ffd23f',
+  chip: (c, w, h, pad) => {
+    c.save();
+    c.translate(pad, pad);
+    const r = Math.min(16, h * 0.34);
+    const shape = rounded(0, 0, w, h, r);
+    c.save(); c.shadowColor = 'rgba(0,0,0,0.5)'; c.shadowBlur = 8; c.shadowOffsetY = 3;
+    c.fillStyle = rgba(DARKWOOD, 0.95); c.fill(shape); c.restore();
+    c.save(); c.clip(shape);
+    const g = c.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, 'rgba(255,220,160,0.12)'); g.addColorStop(0.5, 'rgba(255,220,160,0)'); g.addColorStop(1, 'rgba(0,0,0,0.25)');
+    c.fillStyle = g; c.fillRect(0, 0, w, h);
+    c.fillStyle = 'rgba(255,220,160,0.07)';
+    for (let y = 7; y < h - 4; y += 7) c.fillRect(0, y, w, 1.5);
+    c.restore();
+    c.lineWidth = 3; c.strokeStyle = rgba(WOOD); c.stroke(rounded(1.5, 1.5, w - 3, h - 3, r - 1));
+    c.lineWidth = 1; c.strokeStyle = rgba(EDGE); c.stroke(rounded(4, 4, w - 8, h - 8, Math.max(2, r - 3)));
+    c.restore();
+  },
+};
+
 export const TILE_THEME: MenuTheme = {
   font: SPICY_RICE,
   fontScale: 0.92,
@@ -198,4 +228,5 @@ export const TILE_THEME: MenuTheme = {
   skin: tilePainter,
   frame: { border: TILE_BORDER, notes: tileCard, vignette: 0.5, dim: 0.25 },
   overlays: { lose: '#d2361f', win: '#2f8f3a', titles: ['trayFull'] },
+  hud: HUD_SKIN,
 };

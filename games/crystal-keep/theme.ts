@@ -4,7 +4,7 @@
 // frame with a crystal in each corner, castle battlements round the screen with a crystal-topped
 // turret in each corner, and the logo over a crystal tower. Everything is painted on canvas once
 // (under the Ayvago intro) and cached.
-import { type MenuTheme, type SkinPainter, type BorderStyle } from '@core';
+import { type MenuTheme, type SkinPainter, type BorderStyle, type HudSkin } from '@core';
 import { CINZEL } from '@core/fonts/cinzel';
 
 export const STONE = 0x6a6380, SLATE = 0x2a2440, AMETHYST = 0x7a3fc0, CRYSTAL = 0xc58cff, GOLD = 0xffd27a, EMERALD = 0x2f9e56;
@@ -318,6 +318,57 @@ export function towerEmblem(c: CanvasRenderingContext2D, size: number): void {
 
 // ------------------------------------------------------------------ the theme
 
+// ------------------------------------------------------------------ the HUD
+
+/**
+ * The HUD chips: a chamfered slab of the keep's dark slate with the buttons' chiselled bevel (light
+ * along the top, shadow along the bottom), a violet hairline and a glowing crystal set into each
+ * end cap. The pause button is a square slab of the same stone with a crystal in its top corners.
+ */
+export const HUD_SKIN: HudSkin = {
+  // a caps-only face: readouts upper-cased in the current language (Turkish i → İ)
+  upper: true,
+  pad: 10,
+  font: CINZEL,
+  weight: '900',
+  text: '#fff6ff',
+  caption: '#ffd27a',
+  chip(c, w, h, pad) {
+    c.save();
+    c.translate(pad, pad);
+    const square = w <= h + 1;
+    const k = Math.min(8, h * 0.16);
+    const shapeAt = (i: number): Path2D => {
+      const p = new Path2D(), q = Math.max(2, k - i * 0.5);
+      p.moveTo(i + q, i); p.lineTo(w - i - q, i); p.lineTo(w - i, i + q); p.lineTo(w - i, h - i - q);
+      p.lineTo(w - i - q, h - i); p.lineTo(i + q, h - i); p.lineTo(i, h - i - q); p.lineTo(i, i + q); p.closePath();
+      return p;
+    };
+    const outer = shapeAt(0);
+    c.save();
+    c.shadowColor = 'rgba(0,0,0,0.6)'; c.shadowBlur = 8; c.shadowOffsetY = 4;
+    c.fillStyle = '#000'; c.fill(outer);
+    c.restore();
+    const body = c.createLinearGradient(0, 0, 0, h);
+    body.addColorStop(0, css(shade(SLATE, 0.16), 0.97)); body.addColorStop(0.5, css(SLATE, 0.97)); body.addColorStop(1, css(shade(SLATE, -0.35), 0.97));
+    c.fillStyle = body; c.fill(outer);
+    // the chiselled bevel
+    const b = 3;
+    c.save(); c.clip(outer);
+    c.fillStyle = 'rgba(255,255,255,0.2)';
+    c.beginPath(); c.moveTo(0, 0); c.lineTo(w, 0); c.lineTo(w - b, b); c.lineTo(b, b); c.lineTo(b, h - b); c.lineTo(0, h); c.closePath(); c.fill();
+    c.fillStyle = 'rgba(0,0,0,0.4)';
+    c.beginPath(); c.moveTo(w, 0); c.lineTo(w, h); c.lineTo(0, h); c.lineTo(b, h - b); c.lineTo(w - b, h - b); c.lineTo(w - b, b); c.closePath(); c.fill();
+    c.restore();
+    c.lineWidth = 1.2; c.strokeStyle = css(CRYSTAL, 0.4); c.stroke(shapeAt(b + 1));
+    c.lineWidth = 1.5; c.strokeStyle = '#0b0a1a'; c.stroke(outer);
+    const R = Math.min(5.5, h * 0.12);
+    if (square) { gem(c, 11, 11, R * 0.8); gem(c, w - 11, 11, R * 0.8); }
+    else { gem(c, 10, h / 2, R); gem(c, w - 10, h / 2, R); }
+    c.restore();
+  },
+};
+
 export const KEEP_THEME: MenuTheme = {
   font: CINZEL,
   fontScale: 0.92,
@@ -345,4 +396,5 @@ export const KEEP_THEME: MenuTheme = {
     adColor: EMERALD,
     titles: ['victory', 'keepFallen'],
   },
+  hud: HUD_SKIN,
 };

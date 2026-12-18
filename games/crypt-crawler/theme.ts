@@ -4,7 +4,7 @@
 // on a carved stone plaque with iron corners and a rune border; an iron chain round the screen with
 // a skull in each corner, and the logo over a skull on an iron-bound crypt door between two
 // torches. Everything is painted on canvas once (under the Ayvago intro) and cached.
-import { type MenuTheme, type SkinPainter, type BorderStyle } from '@core';
+import { type MenuTheme, type SkinPainter, type BorderStyle, type HudSkin } from '@core';
 import { NEW_ROCKER } from '@core/fonts/new-rocker';
 
 export const OAK = 0x7a3a22, CRYPT = 0x4a4552, NIGHT = 0x1c1820, TORCH = 0xf0a040, MOSSY = 0x3a7a4a;
@@ -348,6 +348,52 @@ export function cryptEmblem(c: CanvasRenderingContext2D, size: number): void {
 
 // ------------------------------------------------------------------ the theme
 
+// ------------------------------------------------------------------ the HUD
+
+/**
+ * The HUD chips: a slab of dark crypt stone, lit from above and shadowed below like the buttons,
+ * an iron rim, and an iron bracket with a rivet in each corner (in the end caps, as the 3-slice
+ * keeps them). Bone-white readouts, torch-orange captions.
+ */
+export const HUD_SKIN: HudSkin = {
+  pad: 10,
+  font: NEW_ROCKER,
+  weight: '400',
+  text: BONE,
+  caption: '#ffb050',
+  chip(c, w, h, pad) {
+    c.save();
+    c.translate(pad, pad);
+    const R = Math.min(7, h * 0.14);
+    const outer = new Path2D(); outer.roundRect(0, 0, w, h, R);
+    c.save();
+    c.shadowColor = 'rgba(0,0,0,0.7)'; c.shadowBlur = 8; c.shadowOffsetY = 4;
+    c.fillStyle = '#000'; c.fill(outer);
+    c.restore();
+    const col = shade(CRYPT, -0.45);
+    const body = c.createLinearGradient(0, 0, 0, h);
+    body.addColorStop(0, css(shade(col, 0.16), 0.96)); body.addColorStop(0.5, css(col, 0.96)); body.addColorStop(1, css(shade(col, -0.45), 0.96));
+    c.fillStyle = body; c.fill(outer);
+    c.save(); c.clip(outer);
+    c.fillStyle = 'rgba(255,240,220,0.12)'; c.fillRect(0, 0, w, 2.5);
+    c.fillStyle = 'rgba(0,0,0,0.4)'; c.fillRect(0, h - 4, w, 4);
+    c.restore();
+    c.lineWidth = 2; c.strokeStyle = '#3a3842'; c.stroke(outer);
+    // iron brackets in the corners
+    const L = Math.min(16, h * 0.36, w * 0.3);
+    const rv = Math.max(1.8, Math.min(2.8, h * 0.05));
+    for (const [x, y, sx, sy] of [[0, 0, 1, 1], [w, 0, -1, 1], [0, h, 1, -1], [w, h, -1, -1]] as number[][]) {
+      c.save(); c.translate(x, y); c.scale(sx, sy);
+      c.fillStyle = '#3a3842';
+      c.beginPath(); c.moveTo(1, 1); c.lineTo(L, 1); c.lineTo(L, 5); c.lineTo(5, 5); c.lineTo(5, L); c.lineTo(1, L); c.closePath(); c.fill();
+      c.strokeStyle = 'rgba(0,0,0,0.8)'; c.lineWidth = 1; c.stroke();
+      rivet(c, 4, 4, rv);
+      c.restore();
+    }
+    c.restore();
+  },
+};
+
 export const CRYPT_THEME: MenuTheme = {
   font: NEW_ROCKER,
   palette: {
@@ -371,4 +417,5 @@ export const CRYPT_THEME: MenuTheme = {
     adColor: MOSSY,
     titles: ['deathTitle'],
   },
+  hud: HUD_SKIN,
 };

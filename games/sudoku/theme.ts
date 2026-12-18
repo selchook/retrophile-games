@@ -7,7 +7,7 @@
 // round the screen with a 3 x 3 box in each corner, the how-to sits on a sheet of grid paper and a
 // 3 x 3 box being solved stands behind the logo. Every piece is painted once on a canvas under the
 // Ayvago intro; nothing here runs in play.
-import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
+import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle, type HudSkin } from '@core';
 
 export const NAVY = 0x1b1e3a, NAVY2 = 0x20244a, VIOLET = 0x6b4fd0, INDIGO = 0x3b4188, LINE = 0x6a73c4;
 export const LAV = 0xd8dcff, GOLD = 0xffd23f, CYAN = 0x5ee8ff;
@@ -226,6 +226,37 @@ const CELL_BORDER: BorderStyle = {
 export const DIFF_COLORS = [0x2fa84f, 0x2f7fd9, 0xd98a1a, 0xc23a3a];
 export const DIFF_W = 440, DIFF_H = 100;
 
+/**
+ * The HUD chips: navy cells of the grid like the skin's board, lighter at the top, a faint cell
+ * line inside and the lavender box line round them, with a small gold selection bracket at two
+ * corners (in the end caps; the run between them stretches cleanly). The square one is the pause
+ * button.
+ */
+const HUD_SKIN: HudSkin = {
+  pad: 10,
+  font: FONT,
+  weight: '700',
+  text: '#ffffff',
+  caption: '#5ee8ff',
+  chip(c, w, h, pad) {
+    c.translate(pad, pad);
+    const rad = Math.min(h * 0.26, 12);
+    const outer = rounded(0, 0, w, h, rad);
+    c.save();
+    c.shadowColor = 'rgba(0,0,0,0.55)'; c.shadowBlur = 8; c.shadowOffsetY = 3;
+    c.fillStyle = rgba(shadeColor(NAVY, -0.3)); c.fill(rounded(0, 2, w, h, rad));
+    c.restore();
+    const g = c.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, rgba(shadeColor(NAVY2, 0.12))); g.addColorStop(1, rgba(shadeColor(NAVY, -0.25)));
+    c.fillStyle = g; c.fill(outer);
+    c.lineWidth = 1.2; c.strokeStyle = rgba(LAV, 0.2); c.stroke(rounded(5, 5, w - 10, h - 10, rad - 4));
+    c.lineWidth = 2.5; c.strokeStyle = rgba(LAV, 0.85); c.stroke(rounded(1.25, 1.25, w - 2.5, h - 2.5, rad - 1));
+    const L = Math.min(9, h * 0.2);
+    bracket(c, 4.5, 4.5, L, 1, 1, 2);
+    bracket(c, w - 4.5, h - 4.5, L, -1, -1, 2);
+  },
+};
+
 export const SUDOKU_THEME: MenuTheme = {
   font: FONT,
   palette: {
@@ -248,4 +279,5 @@ export const SUDOKU_THEME: MenuTheme = {
   pieces: DIFF_COLORS.map((color) => ({ kind: 'button' as const, w: DIFF_W, h: DIFF_H, color })),
   frame: { border: CELL_BORDER, notes: gridSheet, vignette: 0.55, dim: 0.3 },
   overlays: { lose: '#ff8a8a', win: '#ffd23f', titles: ['tooMany', 'allSolved'] },
+  hud: HUD_SKIN,
 };

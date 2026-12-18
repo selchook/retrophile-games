@@ -8,7 +8,7 @@
 // framed in wall blocks with a freshly painted lane along its foot, and the emblem is a small
 // maze with the ball rolling out of its painted trail. Every piece is painted once on a canvas
 // under the Ayvago intro; nothing here runs in play except the level-clear card.
-import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
+import { shadeColor, type HudSkin, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
 import { RUBIK_WET_PAINT } from '@core/fonts/rubik-wet-paint';
 import { PALETTE } from './symbols';
 import { WALL, WALL_HI, WALL_LO, WALL_LINE, FLOOR, FLOOR_DOT, BG } from './board';
@@ -249,6 +249,64 @@ const WALL_BORDER: BorderStyle = {
   },
 };
 
+/**
+ * The HUD chips (MenuTheme.hud): a tile of the maze's night floor framed in the violet of its
+ * wall blocks (lit top, shaded foot, dark grout), with a wet shine along the top and a drop of
+ * fresh paint running off the foot at each end (red at the left, blue at the right). Drops and
+ * glints sit in the end caps; the middle is a plain run the core's 3-slice can stretch.
+ */
+const PAINT_HUD: HudSkin = {
+  pad: 14,
+  text: '#ffffff',
+  caption: '#ffd83a',
+  chip(c, w, h, pad) {
+    c.save();
+    c.translate(pad, pad);
+    const rad = Math.min(12, h * 0.28), f = 5;
+    const outer = rounded(0, 0, w, h, rad);
+    c.save();
+    c.shadowColor = 'rgba(10,4,24,0.6)'; c.shadowBlur = 8; c.shadowOffsetY = 3;
+    c.fillStyle = rgba(WALL_LO); c.fill(outer);
+    c.restore();
+    // the wall-block frame: lit top, violet face, shaded foot
+    const wg = c.createLinearGradient(0, 0, 0, h);
+    wg.addColorStop(0, rgba(shadeColor(WALL_HI, 0.15))); wg.addColorStop(0.35, rgba(WALL_HI)); wg.addColorStop(1, rgba(WALL));
+    c.fillStyle = wg; c.fill(outer);
+    // the floor inside it
+    const inner = rounded(f, f, w - f * 2, h - f * 2, rad - f + 1);
+    const fg = c.createLinearGradient(0, f, 0, h - f);
+    fg.addColorStop(0, rgba(shadeColor(FLOOR, -0.25))); fg.addColorStop(1, rgba(shadeColor(FLOOR, 0.05)));
+    c.fillStyle = fg; c.fill(inner);
+    c.lineWidth = 1.5; c.strokeStyle = rgba(WALL_LINE); c.stroke(inner);
+    c.save(); c.clip(inner);
+    c.fillStyle = 'rgba(255,255,255,0.1)'; c.fillRect(0, f + 2, w, Math.max(3, h * 0.12));
+    c.restore();
+    c.lineWidth = 2; c.strokeStyle = INK; c.stroke(rounded(1, 1, w - 2, h - 2, rad - 1));
+    // a glint of wet paint at the top right
+    c.fillStyle = 'rgba(255,255,255,0.75)';
+    c.beginPath(); c.arc(w - f - 5, f + 5, 1.8, 0, Math.PI * 2); c.fill();
+    // fresh paint running off the foot at each end
+    // (a puddle of paint along the frame's foot, a drop hanging from it, as the menu's tiles drip)
+    const drop = (x: number, col: number, len: number): void => {
+      const r = 3.2, top = h - 4;
+      c.fillStyle = rgba(col);
+      c.beginPath();
+      c.moveTo(x - r - 4, top); c.quadraticCurveTo(x - r, top, x - r * 0.75, top + 5);
+      c.lineTo(x - r * 0.8, top + len - r); c.arc(x, top + len - r, r, Math.PI, 0, true);
+      c.lineTo(x + r * 0.75, top + 5); c.quadraticCurveTo(x + r, top, x + r + 4, top);
+      c.closePath(); c.fill();
+      c.fillRect(x - r - 4, top - 1.5, (r + 4) * 2, 2);
+      c.fillStyle = 'rgba(255,255,255,0.55)';
+      c.beginPath(); c.arc(x - r * 0.35, top + len - r * 1.25, r * 0.32, 0, Math.PI * 2); c.fill();
+    };
+    // (shorter under the square pause button, clear of the chip row below it)
+    const k = w === h ? 0.55 : 1;
+    drop(Math.min(13, h * 0.3), RED, 13 * k);
+    drop(w - Math.min(14, h * 0.32), BLUE, 10 * k);
+    c.restore();
+  },
+};
+
 export const PAINT_THEME: MenuTheme = {
   font: RUBIK_WET_PAINT,
   palette: {
@@ -273,4 +331,5 @@ export const PAINT_THEME: MenuTheme = {
   overlays: { lose: '#ff8a7a', win: '#7dff8a', titles: ['setDone', 'allClear'] },
   // the level-clear card in play (PlayScene.levelClear)
   cards: [{ w: 600, h: 380 }],
+  hud: PAINT_HUD,
 };

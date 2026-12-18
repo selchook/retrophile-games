@@ -6,8 +6,9 @@
 // the how-to is written on a dark honeycomb card with the seven piece colours along its top, and a
 // flower of hexes (1 to 6 round a bursting 7) stands behind the logo. Every piece is painted once
 // on a canvas under the Ayvago intro; nothing here runs in play.
-import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
+import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle, type HudSkin } from '@core';
 import { AUDIOWIDE } from '@core/fonts/audiowide';
+import '@core/fonts/audiowide-plain-zero';
 import { HEX_COLORS, SQ3 } from './board';
 
 const PINK = 0xff4fa3, INDIGO = 0x5a3fb0, NIGHT = 0x1e1436, GOLD = 0xffd23f, CYAN = 0x3ee6ff;
@@ -194,6 +195,52 @@ const HEX_BORDER: BorderStyle = {
   },
 };
 
+/**
+ * The HUD chips: a long hex capsule of the honeycomb card's dark violet glass on a deeper indigo
+ * side, a violet rim, a cyan gloss line along the top and a little piece hex in each pointed end
+ * (the 1's colour on the left, the 7's on the right). The pause button is a hex tile of the same
+ * glass on its side.
+ */
+export const HUD_SKIN: HudSkin = {
+  pad: 11,
+  // Audiowide, with the plain zero (@core/fonts/audiowide-plain-zero) like Crater Colony's
+  font: AUDIOWIDE,
+  weight: '400',
+  text: '#ffffff',
+  caption: '#3ee6ff',
+  chip(c, w, h, pad) {
+    c.save();
+    c.translate(pad, pad);
+    const square = w <= h + 1;
+    const side = 4, fh = h - side;
+    const shape = (y: number, i = 0): Path2D => {
+      if (square) return hex(w / 2, y + fh / 2, fh / 2 / (SQ3 / 2) * 0.98 - i);
+      const k = fh * 0.32, p = new Path2D();
+      p.moveTo(k + i * 0.5, y + i); p.lineTo(w - k - i * 0.5, y + i); p.lineTo(w - i, y + fh / 2);
+      p.lineTo(w - k - i * 0.5, y + fh - i); p.lineTo(k + i * 0.5, y + fh - i); p.lineTo(i, y + fh / 2); p.closePath();
+      return p;
+    };
+    c.save();
+    c.shadowColor = 'rgba(0,0,0,0.55)'; c.shadowBlur = 8; c.shadowOffsetY = 3;
+    c.fillStyle = rgba(shadeColor(INDIGO, -0.45)); c.fill(shape(side));
+    c.restore();
+    const face = shape(0);
+    const g = c.createLinearGradient(0, 0, 0, fh);
+    g.addColorStop(0, 'rgba(58,40,110,0.97)'); g.addColorStop(0.6, 'rgba(30,20,54,0.97)'); g.addColorStop(1, 'rgba(20,12,38,0.97)');
+    c.fillStyle = g; c.fill(face);
+    c.lineWidth = 2; c.strokeStyle = rgba(0xaa8cff, 0.85); c.stroke(shape(0, 1));
+    if (square) {
+      c.fillStyle = rgba(CYAN, 0.7); c.fillRect(w / 2 - fh * 0.2, 5, fh * 0.4, 2);
+    } else {
+      c.fillStyle = rgba(CYAN, 0.55); c.fillRect(fh * 0.5, 4, w - fh, 2);
+      const r = Math.min(4.6, fh * 0.12);
+      c.fillStyle = rgba(HEX_COLORS[1]); c.fill(hex(9, fh / 2, r));
+      c.fillStyle = rgba(HEX_COLORS[7]); c.fill(hex(w - 9, fh / 2, r));
+    }
+    c.restore();
+  },
+};
+
 export const HEX_THEME: MenuTheme = {
   font: AUDIOWIDE,
   palette: {
@@ -216,4 +263,5 @@ export const HEX_THEME: MenuTheme = {
   skin: hexPainter,
   frame: { border: HEX_BORDER, notes: combCard, vignette: 0.55, dim: 0.3 },
   overlays: { lose: '#ff7aa8', win: '#ffd23f', titles: ['boardFull'] },
+  hud: HUD_SKIN,
 };

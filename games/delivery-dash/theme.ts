@@ -7,7 +7,7 @@
 // Bungee is all capitals (its lower-case letters are capitals too, a lower-case i without a dot),
 // so every text set in it here is upper-cased the Turkish way (`upper`).
 import Phaser from 'phaser';
-import { t, txt, upper, SkinButton, shadeColor, isLandscape, STEERING_PIECES, type MenuTheme, type SkinPainter, type BorderStyle } from '@core';
+import { t, txt, upper, SkinButton, shadeColor, isLandscape, STEERING_PIECES, type MenuTheme, type SkinPainter, type BorderStyle, type HudSkin } from '@core';
 import { BUNGEE } from '@core/fonts/bungee';
 import { loadMeta } from './meta';
 import { shift } from './shifts';
@@ -310,6 +310,57 @@ export function parcelEmblem(c: CanvasRenderingContext2D, size: number): void {
   c.restore();
 }
 
+/**
+ * The HUD chips: a strip of dark cardboard (the boards' brown), light along its top edge, the
+ * crushed darker rim and ink outline of the buttons, and a bit of packing tape folded over each
+ * end (over the top on the left, under the bottom on the right). The pause button is a square of
+ * the same board with a strip of tape over its top.
+ */
+export const HUD_SKIN: HudSkin = {
+  // a caps-only face: readouts upper-cased in the current language (Turkish i → İ)
+  upper: true,
+  pad: 10,
+  font: BUNGEE,
+  weight: '400',
+  text: '#ffffff',
+  caption: '#ffd23f',
+  chip(c, w, h, pad) {
+    c.save();
+    c.translate(pad, pad);
+    const square = w <= h + 1;
+    const col = 0x6e4a26;
+    const rad = Math.min(8, h * 0.16);
+    const shape = rounded(0, 0, w, h, rad);
+    c.save();
+    c.shadowColor = 'rgba(20,10,0,0.55)'; c.shadowBlur = 7; c.shadowOffsetY = 4;
+    c.fillStyle = '#000'; c.fill(shape);
+    c.restore();
+    const body = c.createLinearGradient(0, 0, 0, h);
+    body.addColorStop(0, rgba(shadeColor(col, 0.16))); body.addColorStop(0.6, rgba(col)); body.addColorStop(1, rgba(shadeColor(col, -0.3)));
+    c.fillStyle = body; c.fill(shape);
+    c.save(); c.clip(shape);
+    c.fillStyle = 'rgba(255,240,210,0.28)'; c.fillRect(0, 0, w, 2.5);
+    c.lineWidth = 5; c.strokeStyle = rgba(shadeColor(col, -0.35), 0.55); c.stroke(shape);
+    c.restore();
+    c.lineWidth = 2; c.strokeStyle = rgba(shadeColor(col, -0.72)); c.stroke(shape);
+    const r = rng(7);
+    if (square) {
+      c.save(); c.beginPath(); c.rect(-10, -10, w + 20, h * 0.3 + 10); c.clip();
+      packingTape(c, w / 2, h, w * 0.36, r);
+      c.restore();
+    } else {
+      const tw = Math.min(10, h * 0.22);
+      c.save(); c.beginPath(); c.rect(-10, -10, tw + 20, h * 0.42 + 10); c.clip();
+      packingTape(c, 3 + tw / 2, h, tw, r);
+      c.restore();
+      c.save(); c.beginPath(); c.rect(w - tw - 12, h * 0.58, tw + 22, h); c.clip();
+      packingTape(c, w - 3 - tw / 2, h, tw, r);
+      c.restore();
+    }
+    c.restore();
+  },
+};
+
 export const DELIVERY_THEME: MenuTheme = {
   font: BUNGEE,
   // Bungee's capitals are wide
@@ -338,6 +389,7 @@ export const DELIVERY_THEME: MenuTheme = {
   frame: { border: ROAD_BORDER, notes: shippingLabel, vignette: 0.5, dim: 0.38 },
   overlays: { lose: '#d2421e', titles: ['rushOver', 'timeUp'] },
   cards: [{ w: STARS_W, h: STARS_H }],
+  hud: HUD_SKIN,
 };
 
 /** The town map button at the top (M on the keyboard): the shift or Endless Rush, "tap for the map" under it. */

@@ -6,7 +6,7 @@
 // lining with a gold rim, a necklace of little gems on a gold chain runs round the screen with a
 // big cut stone in each corner, and three stones (ruby, sapphire, emerald) sparkle behind the logo.
 // Every piece is painted once on a canvas under the Ayvago intro; nothing here runs in play.
-import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
+import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle, type HudSkin } from '@core';
 import { SHRIKHAND } from '@core/fonts/shrikhand';
 
 const RUBY = 0xe0245e, SAPPHIRE = 0x3a5bd9, EMERALD = 0x22b86a, TOPAZ = 0xffb21f, AMETHYST = 0x9b5cff;
@@ -202,6 +202,44 @@ const NECKLACE: BorderStyle = {
   },
 };
 
+/**
+ * The HUD chips: a strip of the jewel box's violet velvet lining, lit from above, in a gold setting
+ * (a bright rim and a fine inner line, as the how-to card's) with a little cut stone in each end
+ * cap, a ruby on the left and a sapphire on the right. The pause button is a square of the same
+ * velvet in its gold setting.
+ */
+export const HUD_SKIN: HudSkin = {
+  pad: 11,
+  font: SHRIKHAND,
+  weight: '400',
+  text: '#ffffff',
+  caption: '#ffd23f',
+  chip(c, w, h, pad) {
+    c.save();
+    c.translate(pad, pad);
+    const square = w <= h + 1;
+    const rad = Math.min(h / 2, 16);
+    const shape = rounded(0, 0, w, h, rad);
+    c.save();
+    c.shadowColor = 'rgba(0,0,0,0.6)'; c.shadowBlur = 9; c.shadowOffsetY = 4;
+    c.fillStyle = 'rgba(29,11,61,0.96)'; c.fill(shape);
+    c.restore();
+    c.save(); c.clip(shape);
+    const g = c.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, 'rgba(120,60,200,0.45)'); g.addColorStop(0.6, 'rgba(40,16,80,0.2)'); g.addColorStop(1, 'rgba(10,4,30,0.4)');
+    c.fillStyle = g; c.fillRect(0, 0, w, h);
+    c.restore();
+    c.lineWidth = 2.5; c.strokeStyle = rgba(GOLD, 0.9); c.stroke(rounded(1.25, 1.25, w - 2.5, h - 2.5, rad - 1));
+    c.lineWidth = 1; c.strokeStyle = rgba(GOLD, 0.4); c.stroke(rounded(5, 5, w - 10, h - 10, Math.max(2, rad - 5)));
+    if (!square) {
+      const r = Math.min(5, h * 0.11);
+      stone(c, 9, h / 2, r, 6, RUBY);
+      stone(c, w - 9, h / 2, r, 4, SAPPHIRE, 0);
+    }
+    c.restore();
+  },
+};
+
 export const GEM_THEME: MenuTheme = {
   font: SHRIKHAND,
   fontScale: 0.9,
@@ -224,4 +262,5 @@ export const GEM_THEME: MenuTheme = {
   skin: gemPainter,
   frame: { border: NECKLACE, notes: velvetCard, vignette: 0.55, dim: 0.28 },
   overlays: { lose: '#ff8fa8', win: '#ffd23f' },
+  hud: HUD_SKIN,
 };

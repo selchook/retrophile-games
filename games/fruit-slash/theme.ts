@@ -6,7 +6,7 @@
 // written on a light maple cutting board with a handle hole and juice stains, and a watermelon cut
 // in two under the blade's streak, juice flying, stands behind the logo. Every piece is painted once
 // on a canvas under the Ayvago intro; nothing here runs in play.
-import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
+import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle, type HudSkin } from '@core';
 import { RACING_SANS_ONE } from '@core/fonts/racing-sans-one';
 
 const MELON = 0xff4d5e, RIND = 0x2f9e44, RIND_DK = 0x1b6b2c, WOOD = 0x4a2c17, WOOD_DK = 0x2a170b, BLADE = 0x3ee6ff, MAPLE = 0xe8c48e;
@@ -274,6 +274,53 @@ export function melonEmblem(c: CanvasRenderingContext2D, size: number): void {
   c.restore();
 }
 
+/**
+ * The HUD chips: a plank of the dark chopping board (its grain running along it), the blade's cyan
+ * glint along the top edge as on the buttons, a warm hairline and a little citrus slice pinned in
+ * each end (lime on the left, orange on the right). The pause button is a square of the same board.
+ */
+export const HUD_SKIN: HudSkin = {
+  pad: 10,
+  font: RACING_SANS_ONE,
+  weight: '400',
+  text: '#ffffff',
+  caption: '#ffd23f',
+  chip(c, w, h, pad) {
+    c.save();
+    c.translate(pad, pad);
+    const square = w <= h + 1;
+    const rad = Math.min(h / 2, 14);
+    const outer = rounded(0, 0, w, h, rad);
+    c.save();
+    c.shadowColor = 'rgba(0,0,0,0.6)'; c.shadowBlur = 8; c.shadowOffsetY = 4;
+    c.fillStyle = rgba(WOOD_DK); c.fill(outer);
+    c.restore();
+    const face = rounded(2, 2, w - 4, h - 4, rad - 2);
+    const g = c.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, rgba(shadeColor(WOOD, 0.08))); g.addColorStop(1, rgba(shadeColor(WOOD_DK, -0.2)));
+    c.fillStyle = g; c.fill(face);
+    c.save(); c.clip(face);
+    // grain along the plank: straight lines, so the stretched middle stays clean
+    c.strokeStyle = 'rgba(20,10,3,0.3)'; c.lineWidth = 1.2;
+    for (let y = 6; y < h - 3; y += 5.5) { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke(); }
+    c.restore();
+    c.save();
+    c.shadowColor = rgba(BLADE, 0.9); c.shadowBlur = 5;
+    c.fillStyle = rgba(BLADE, 0.9); c.fillRect(square ? w * 0.25 : rad, 5, square ? w * 0.5 : w - rad * 2, 2);
+    c.restore();
+    c.lineWidth = 1.2; c.strokeStyle = 'rgba(255,220,170,0.25)'; c.stroke(rounded(4.5, 4.5, w - 9, h - 9, rad - 4.5));
+    // a maple edge, as the cutting board's, so the plank stands off the dark board behind it
+    c.lineWidth = 2; c.strokeStyle = rgba(MAPLE, 0.75); c.stroke(rounded(2, 2, w - 4, h - 4, rad - 2));
+    c.lineWidth = 1.5; c.strokeStyle = INK; c.stroke(outer);
+    if (!square) {
+      const r = Math.min(6, h * 0.135);
+      citrus(c, 10, h / 2 + 0.5, r, '#3f9e2a', '#a6e05a');
+      citrus(c, w - 10, h / 2 + 0.5, r, '#f08a12', '#ffb84a');
+    }
+    c.restore();
+  },
+};
+
 export const SLASH_THEME: MenuTheme = {
   font: RACING_SANS_ONE,
   fontScale: 1,
@@ -297,4 +344,5 @@ export const SLASH_THEME: MenuTheme = {
   skin: barPainter,
   frame: { border: BLADE_BORDER, notes: cuttingBoard, vignette: 0.5, dim: 0.1 },
   overlays: { lose: '#c2263a', win: '#2e7d32', titles: ['boom', 'tooManyMiss'] },
+  hud: HUD_SKIN,
 };

@@ -196,7 +196,11 @@ nothing. Higher is better. Online the score is the race's place points (x1) plus
 5 player vehicles and 3 rival vehicles from Kenney Car Kit 3.1 (garage pictures rendered offline
 by `render-cars.mjs`). 12 hand-planned circuits in `tracks.ts` (turtle plans of Racing Kit pieces built by `track.ts`), 3
 cups, 3 venue looks (park, autumn, desert) decorated from the Nature Kit (`venue.ts`): grandstands,
-pits, tents, billboards, the radar and light posts face the nearest road (`faceTrack`); rivers run
+pits, tents, billboards, the radar and light posts face the nearest road (`faceTrack`; the start's
+grandstands and pits face the start straight) and are placed by their real footprint against every
+road's barriers (`settle`): a grandstand backs away until a strip of grass about a car length wide
+lies before the barrier, any other building only clears the barrier, a building with no room is
+left out, and trees keep out of every building; rivers run
 across the road under the water jumps, round-ended and stopped short of other roads, with an
 animated surface (ripples and lapping foam in the shader, one time uniform) below a sandy bank;
 kicker ramps get a solid wedge, yellow chevrons and a red and white lip (`dressRamp`), and only

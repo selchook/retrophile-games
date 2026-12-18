@@ -5,6 +5,7 @@ import '@fontsource/pixelify-sans/700.css';
 import { installTurkishI, TURKISH_I_FAMILY } from './turkish-font';
 import { installStyle, isModern, MODERN_BODY, MODERN_TITLE, setStyle, styleOf } from './style';
 import { playAyvagoIntro } from './intro';
+import { playGameIntro } from './game-intro';
 import { registerStrings, loc, getLang, setLang } from './i18n';
 import { sdk } from './sdk';
 import { wireNet } from './net';
@@ -130,10 +131,16 @@ export async function launch(def: GameDefinition): Promise<Phaser.Game> {
   // The pad works from the first frame: a press skips the intro like a key does.
   startGamepad();
   const params = new URLSearchParams(location.search);
-  const intro = params.has('nointro') ? Promise.resolve() : playAyvagoIntro();
+  const ready = Promise.all([platform, fontsReady(def)]).then((r) => {
+    const adapter = r[0];
+    if (adapter.name === 'ayvago') setLang(adapter.locale.toLowerCase().startsWith('tr') ? 'tr' : 'en');
+    return r;
+  });
+  // A game with its own intro plays it (the core adds the Ayvago lockup); the rest play the brand intro.
+  const intro = params.has('nointro') ? Promise.resolve()
+    : def.intro ? playGameIntro(def, ready) : playAyvagoIntro();
   setIntroPromise(intro);
-  const [adapter] = await Promise.all([platform, fontsReady(def)]);
-  if (adapter.name === 'ayvago') setLang(adapter.locale.toLowerCase().startsWith('tr') ? 'tr' : 'en');
+  const [adapter] = await ready;
   setHostScanlines(themeHasScanlines(adapter.config?.theme));
   // The platform's record wins over this browser's (absent = the platform does not know).
   const platformBest = adapter.config?.best;

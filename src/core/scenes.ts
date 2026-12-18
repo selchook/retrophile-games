@@ -7,6 +7,7 @@ import { isMuted, isSilenced, setMuted, onMuteChange, playSfx } from './audio';
 import { duckMusic, menuTrack, MUSIC_VOLUME, playMusic, restoreMusic } from './music';
 import { addCrt, burst } from './fx';
 import { sdk } from './sdk';
+import { setIntroProgress } from './game-intro';
 import { keyNav } from './keynav';
 import { net } from './net';
 import { currentGame, isLandscape, modeBoard } from './registry';
@@ -46,6 +47,8 @@ export class BootScene extends Phaser.Scene {
     this.load.on('progress', (p: number) => {
       bar.width = 400 * p;
       sdk.loading(p);
+      // a game's own intro shows it too; the last 5% is the work Boot waits for after the loader
+      setIntroProgress(p * 0.95);
     });
     this.load.on('loaderror', (f: Phaser.Loader.File) => console.error('[ayvago] asset failed to load:', f.key, f.url));
 
@@ -76,9 +79,10 @@ export class BootScene extends Phaser.Scene {
       // and the game's own themed screens (a shop, a talent board ...)
       theme.prebake?.(this);
     }
-    await introDone;
     // work started during preload that the game needs before the menu (3D models being parsed)
-    await Promise.all(bootWork);
+    const work = Promise.all(bootWork).then(() => setIntroProgress(1));
+    await introDone;
+    await work;
     sdk.emit('ready');
     this.scene.start('Menu');
   }

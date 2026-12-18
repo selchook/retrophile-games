@@ -4,6 +4,7 @@ import type { Localized, Strings } from './i18n';
 import type { MenuTheme } from './menu-theme';
 import type { PadOverrides } from './gamepad-map';
 import type { KeyHelpRow } from './key-help';
+import type { GameIntro } from './game-intro';
 
 export type Genre = 'arcade' | 'action' | 'casual' | 'puzzle' | 'retro' | 'sports' | 'strategy' | 'card' | 'word';
 
@@ -122,6 +123,12 @@ export interface GameDefinition {
    * bottom of the pause screen, and the card the game opens once with showKeyHelp().
    */
   keyHelp?: KeyHelpRow[];
+  /**
+   * The game's own boot intro (src/core/game-intro.ts), played in place of the Ayvago brand intro
+   * while the game preloads: the game paints its scene, the core adds the Ayvago Games lockup,
+   * the clock, skipping and the fade into the menu.
+   */
+  intro?: GameIntro;
 }
 
 /** The result of a finished run, as the result screen shows it. */

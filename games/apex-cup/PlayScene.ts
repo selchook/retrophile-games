@@ -33,9 +33,21 @@ import {
  * inspired by), looking a little ahead of the car along its velocity. Portrait (phones) uses a
  * wider lens from further away so the narrow screen still shows the road ahead.
  */
+/**
+ * How much larger the track and the cars look than in 1.3 (owner request, 1.3.3: a wider road
+ * and bigger cars in the same proportion). The camera comes closer by this factor and keeps its
+ * angle and lens, which shows exactly what a world scaled by it would: the road, the cars and
+ * the scenery all grow together, and the driving, the AI and the tracks stay as they were. Its
+ * look-ahead and fog shrink with it, so they cover the same part of the screen. 1 = as in 1.3.
+ */
+const VIEW_SCALE = 1.15;
+const view = (c: { fov: number; dist: number; pitch: number; ahead: number; maxAhead: number }) =>
+  ({ ...c, dist: c.dist / VIEW_SCALE, ahead: c.ahead / VIEW_SCALE, maxAhead: c.maxAhead / VIEW_SCALE });
+/** The dynamic zoom (`zoomTarget`): its limits, and the turn ahead (radians) that brings it fully in. */
+const ZOOM = { straight: 1.12, bend: 0.88, fullBend: 1.1 };
 const CAM = {
-  landscape: { fov: 40, dist: 23, pitch: 1.0, ahead: 0.4, maxAhead: 6 },
-  portrait: { fov: 50, dist: 34, pitch: 1.08, ahead: 0.34, maxAhead: 4.5 },
+  landscape: view({ fov: 40, dist: 23, pitch: 1.0, ahead: 0.4, maxAhead: 6 }),
+  portrait: view({ fov: 50, dist: 34, pitch: 1.08, ahead: 0.34, maxAhead: 4.5 }),
 };
 /** Right-thumb buttons on touch screens, from the bottom-right corner (DRIFT over GAS: a thumb on it holds both). */
 const PEDALS = {
@@ -81,6 +93,8 @@ export class PlayScene extends ArcadeScene {
   private camLook = new THREE.Vector3();
   private lookAhead = new THREE.Vector3();
   private camShake = 0;
+  /** The dynamic zoom (1 = the base view): out a little on fast straights, in through bends. */
+  private camZoom = 1;
   private fovKick = 0;
   private portrait = false;
 
@@ -164,6 +178,7 @@ export class PlayScene extends ArcadeScene {
     this.recoverCd = 0;
     this.landCd = 0;
     this.camShake = 0;
+    this.camZoom = 1;
     this.fovKick = 0;
     this.autopilot = false;
     this.skidSnd = 0;
@@ -187,7 +202,7 @@ export class PlayScene extends ArcadeScene {
     this.garage = null;
 
     const cam = CAM[this.portrait ? 'portrait' : 'landscape'];
-    this.world = new World3D(this, { fov: cam.fov, background: 0x9fd6ff, fog: { color: 0xcfeaff, near: cam.dist + 22, far: cam.dist + 90 }, far: 260 });
+    this.world = new World3D(this, { fov: cam.fov, background: 0x9fd6ff, fog: { color: 0xcfeaff, near: cam.dist + 22 / VIEW_SCALE, far: cam.dist + 90 / VIEW_SCALE }, far: 260 });
     const sun = this.world.addLights({ sky: 0xeaf6ff, ground: 0x7a8a5a, ambient: 1.55, intensity: 2.4, dir: [-0.5, 1, 0.35], extent: 34 });
     sun.shadow.mapSize.set(2048, 2048);
     sun.shadow.camera.far = 160;
@@ -1145,6 +1160,37 @@ export class PlayScene extends ArcadeScene {
     }
   }
 
+  /**
+   * How far the camera wants to be (a factor of its base distance): the sharpest turn of the
+   * player's path in the next 9–30 m (further ahead the faster it goes) brings it in, down to
+   * ZOOM.bend for a hairpin; a straight at speed takes it out, up to ZOOM.straight.
+   */
+  private zoomTarget(): number {
+    const c = this.player;
+    const path = this.race.pathOf(c);
+    const ns = path.nodes, n = ns.length;
+    if (!n) return 1;
+    const i0 = Math.min(c.hint, n - 1);
+    const s0 = ns[i0].s;
+    const look = Math.min(30, 9 + c.speed * 0.9);
+    const h0 = Math.atan2(ns[i0].tx, ns[i0].tz);
+    let bend = 0;
+    for (let k = 1; k < n; k++) {
+      const i = i0 + k;
+      if (!path.closed && i >= n) break;
+      const nd = ns[i % n];
+      let ds = nd.s - s0;
+      if (ds < 0) ds += path.length;
+      if (ds > look) break;
+      let dh = Math.atan2(nd.tx, nd.tz) - h0;
+      dh = Math.atan2(Math.sin(dh), Math.cos(dh));
+      bend = Math.max(bend, Math.abs(dh));
+    }
+    const kb = Phaser.Math.Easing.Sine.InOut(Math.min(1, bend / ZOOM.fullBend));
+    const fast = Math.min(1, c.speed / (c.spec.top * 0.7));
+    return 1 + (ZOOM.straight - 1) * (1 - kb) * fast + (ZOOM.bend - 1) * kb;
+  }
+
   /** The camera: north up, high over the car, looking ahead along its velocity; a fly-in before the start. */
   private placeCamera(dt: number, intro: number): void {
     const cfg = CAM[this.portrait ? 'portrait' : 'landscape'];
@@ -1153,7 +1199,9 @@ export class PlayScene extends ArcadeScene {
     if (want.length() > cfg.maxAhead) want.setLength(cfg.maxAhead);
     this.lookAhead.lerp(want, Math.min(1, dt * 2.2));
     const tx = c.x + this.lookAhead.x, tz = c.z + this.lookAhead.z, ty = Math.max(0, c.y * 0.6);
-    let dist = cfg.dist, pitch = cfg.pitch, yaw = 0;
+    // the zoom eases (about a second) toward the road ahead: out on a fast straight, in for a bend
+    if (intro <= 0) this.camZoom += (this.zoomTarget() - this.camZoom) * Math.min(1, dt * 1.3);
+    let dist = cfg.dist * this.camZoom, pitch = cfg.pitch, yaw = 0;
     if (intro > 0) {
       // the fly-in: from high and round to the side, down to the race view
       const k = Phaser.Math.Easing.Cubic.InOut(1 - intro);

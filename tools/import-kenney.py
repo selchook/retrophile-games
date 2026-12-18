@@ -40,7 +40,18 @@ the same files.
 Car Kit 3.1 came the same way (the owner's zip, for Apex Cup's vehicles). It is a newer, textured
 version of the Car Kit 1.4 in car-kit/ (other games load that one, so it stays as it is) and goes
 to car-kit-3/; unzip it as <dir>/kenney_car-kit/ (License.txt + Models/GLB format/):
-  python3 -I tools/import-kenney.py <dir> car-kit-3"""
+  python3 -I tools/import-kenney.py <dir> car-kit-3
+
+Furniture Kit 2.0 and Animated Characters Protagonists 1.2 came the same way (the owner's zips, for
+Couch Hop). Unzip them as <dir>/kenney_furniture-kit/ (License.txt + Models/GLTF format/) and
+<dir>/kenney_animated-characters-protagonists/ (License.txt + Models/GLB format/ + Animations/GLB
+format/ + Skins/). The 20 Furniture Kit models already in furniture-kit/ (Snack Shack's) are
+byte-identical to the 2.0 zip; the run adds the ones Couch Hop loads (FURNITURE_KIT; keep
+furniture-kit/license.txt as the 2.1 one, `git checkout` it after the run). The
+protagonists go to protagonists/: the bodies under models/gltf_format/ (one skinned mesh each,
+material "skin", no texture), the animation clips (one GLB per clip on the same skeleton) under
+animations/, the 1024 px skins under skins/ (the game sets one as the body's map):
+  python3 -I tools/import-kenney.py <dir> furniture-kit protagonists"""
 import os, re, shutil, subprocess, sys
 
 SRC = sys.argv[1]
@@ -122,6 +133,10 @@ PACKS = {
     # Car Kit 3.1: the owner's uploaded zip, unpacked as <dir>/kenney_car-kit/ (License.txt +
     # Models/GLB format/ with Textures/colormap.png); a new folder beside the old car-kit (1.4)
     'kenney_car-kit': 'car-kit-3',
+    # Furniture Kit 2.0 and Animated Characters Protagonists 1.2: the owner's uploaded zips, unpacked
+    # as <dir>/kenney_furniture-kit/ and <dir>/kenney_animated-characters-protagonists/ (see above)
+    'kenney_furniture-kit': 'furniture-kit',
+    'kenney_animated-characters-protagonists': 'protagonists',
 }
 # Kits imported only in part: the models the games load (plus the shared texture and the license).
 PICK = {
@@ -171,6 +186,15 @@ FURNITURE_KIT = [
     'kitchenCoffeeMachine', 'kitchenFridgeLarge', 'kitchenMicrowave',
     'stoolBar', 'wall', 'wallWindow', 'wallDoorway', 'pottedPlant', 'plantSmall1', 'trashcan', 'radio',
     'televisionModern', 'rugRectangle', 'tableRound', 'chair',
+    # Couch Hop (games/couch-hop/kit.ts FURNITURE): the rooms' perches, movers, islands and dressing
+    'bear', 'bedSingle', 'bedDouble', 'bedBunk', 'loungeSofa', 'loungeSofaLong',
+    'loungeDesignSofa', 'loungeDesignChair', 'loungeSofaOttoman', 'table', 'tableCoffee',
+    'tableCross', 'desk', 'sideTable', 'cabinetTelevision', 'bookcaseOpenLow', 'bookcaseClosedWide',
+    'bookcaseOpen', 'chairDesk', 'cardboardBoxClosed', 'cardboardBoxOpen', 'books', 'pillow', 'pillowLong',
+    'pillowBlueLong', 'rugRound', 'rugSquare', 'rugRounded', 'rugDoormat',
+    'doorwayFront', 'lampRoundFloor', 'lampSquareFloor', 'plantSmall2', 'plantSmall3',
+    'speaker', 'coatRackStanding', 'floorFull', 'laptop', 'computerScreen', 'washer',
+    'dryer', 'bathtub', 'kitchenSink', 'kitchenFridge', 'lampRoundTable',
 ]
 FILES['food-kit'] = ['License.txt', 'Models/GLB format/Textures/colormap.png'] + [f'Models/GLB format/{n}.glb' for n in FOOD_KIT]
 FILES['furniture-kit'] = ['License.txt'] + [f'Models/GLTF format/{n}.glb' for n in FURNITURE_KIT]
@@ -387,11 +411,19 @@ FILES['hexagon-kit'] = ['License.txt', 'Models/GLB format/Textures/colormap.png'
 # Car Kit 3.1: the vehicles Apex Cup drives (games/apex-cup/vehicles.ts); wheels are nodes inside each model
 CAR_KIT_3 = ['race', 'race-future', 'sedan-sports', 'tractor', 'firetruck', 'hatchback-sports', 'suv-luxury', 'police']
 FILES['car-kit-3'] = ['License.txt', 'Models/GLB format/Textures/colormap.png'] + [f'Models/GLB format/{n}.glb' for n in CAR_KIT_3]
+# Animated Characters Protagonists 1.2 (Couch Hop, games/couch-hop/kit.ts): the bodies, the clips the
+# game plays (never attack, punch, shoot or death) and the skins it puts on them
+PROTAGONIST_BODIES = ['character-medium', 'character-large', 'character-feminine']
+PROTAGONIST_CLIPS = ['idle', 'walk', 'run', 'jump', 'crouch']
+PROTAGONIST_SKINS = ['adventurer', 'skater-masculine', 'skater-feminine', 'cyborg-feminine']
+FILES['protagonists'] = (['License.txt'] + [f'Models/GLB format/{n}.glb' for n in PROTAGONIST_BODIES]
+                         + [f'Animations/GLB format/{n}.glb' for n in PROTAGONIST_CLIPS]
+                         + [f'Skins/{n}.png' for n in PROTAGONIST_SKINS])
 KEEP_TEXTURE_CASE = {'retro-fantasy-kit'}
 
 def norm_file(rel):
     """FILES kits: GLBs in models/gltf_format/ (what kenney3d() expects), Textures/ kept as named."""
-    out = norm(rel).replace('models/glb_format/', 'models/gltf_format/')
+    out = norm(rel).replace('models/glb_format/', 'models/gltf_format/').replace('animations/glb_format/', 'animations/')
     return out.replace('/textures/', '/Textures/')
 ONLY = set(sys.argv[2:])
 KEEP = {'.png', '.ogg', '.ttf', '.xml', '.json', '.txt', '.tsx', '.glb'}
@@ -412,6 +444,9 @@ for pack, short in PACKS.items():
     if ONLY and short not in ONLY:
         continue
     root = os.path.join(SRC, pack)
+    # a kit with two sources (the mirror and an owner zip): only the one present in <dir> is read
+    if not os.path.isdir(root):
+        continue
     if short in FILES:
         for rel in FILES[short]:
             src = os.path.join(root, rel)

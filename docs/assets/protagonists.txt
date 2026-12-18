@@ -1,0 +1,8 @@
+protagonists/animations/crouch.glb 155KB 3.62x3.76x1.05
+protagonists/animations/idle.glb 157KB 3.62x3.76x1.05
+protagonists/animations/jump.glb 146KB 3.62x3.76x1.05
+protagonists/animations/run.glb 151KB 3.62x3.76x1.05
+protagonists/animations/walk.glb 163KB 3.62x3.76x1.05
+protagonists/models/gltf_format/character-feminine.glb 97KB 2.97x3.08x0.54
+protagonists/models/gltf_format/character-large.glb 97KB 3.07x3.08x0.56
+protagonists/models/gltf_format/character-medium.glb 89KB 3.62x3.76x1.05

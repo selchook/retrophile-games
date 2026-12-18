@@ -1395,6 +1395,19 @@ const CARD = {
   // than in play and centred on the hall, has walls and floor at every edge of the frame (the old
   // follow camera at the Stacks' edge showed the void beyond the map). The simulation then runs
   // slowly so every candidate frame keeps the scene.
+  // Couch Hop's cards (adaptive: the landscape card from the landscape run, the portrait card from
+  // the phone run) show a high bounce in the Kids' Room (room 5: the bunk bed, beds, floor pillows,
+  // boxes, teddies and the family at the door): the game's own autopilot plays the room (god mode,
+  // no toasts or banners), stops near the top of its first high bounce and freezes the frame.
+  'couch-hop': {
+    stage: `async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      for (let i = 0; i < 100 && !window.__ch; i++) await sleep(100);
+      await sleep(600);
+      window.__ch.stage(5, 0.3);
+      await sleep(400);
+    }`,
+  },
   'relic-ruins': {
     pick: 0,
     stage: `async () => {

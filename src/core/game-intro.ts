@@ -4,8 +4,10 @@
 // where the brand intro plays; the core keeps the parts every game shares: the overlay (same
 // element id, so the test harnesses find it), the clock, skipping by a tap, a key or a pad press,
 // waiting for the fonts and the platform's language before the clock starts, a short fade into
-// the menu, and the Ayvago Games lockup, which the core always draws over the game's scene (the
-// brand is never left out and never drawn as text).
+// the menu, the Ayvago Games lockup, which the core always draws over the game's scene (the
+// brand is never left out and never drawn as text), and the loading bar with its percentage under
+// it. When the intro has played and the game is still loading, its last frame stays up with the
+// bar until the game is ready.
 
 import { currentGame, type GameDefinition } from './registry';
 import { renderLogo, type LogoLayout } from './menu-theme';
@@ -40,6 +42,67 @@ export interface GameIntro {
    * always there.
    */
   brand?: (t: number, w: number, h: number) => BrandPlace;
+  /**
+   * The game's own loading bar (`p` 0..1, the percentage included), drawn after the lockup.
+   * Default: `defaultProgressBar` under the lockup, in the menu theme's colours and face.
+   */
+  progress?: (ctx: CanvasRenderingContext2D, p: number, t: number, w: number, h: number, brand: BrandPlace, kit: IntroKit) => void;
+}
+
+// How far the game's loading has come (0..1): the Boot scene's loader, then 1 once the work it
+// waits for (3D models being parsed) is done.
+let loadProgress = 0;
+/** Boot reports its loading here (src/core/scenes.ts); the intro's bar shows it. */
+export function setIntroProgress(p: number): void {
+  loadProgress = Math.max(loadProgress, Math.min(1, p));
+}
+
+/** The text of a percentage in the current language: "%42" in Turkish, "42%" in English. */
+export const percentText = (p: number, lang: 'tr' | 'en'): string => {
+  const n = Math.floor(Math.min(1, Math.max(0, p)) * 100);
+  return lang === 'tr' ? `%${n}` : `${n}%`;
+};
+
+/**
+ * The core's loading bar: a rounded track under the lockup filled in the theme's primary colour
+ * with a gloss, and the percentage beside it in the theme's display face.
+ */
+export function defaultProgressBar(ctx: CanvasRenderingContext2D, p: number, _t: number, w: number, h: number, brand: BrandPlace, kit: IntroKit): void {
+  const def = currentGame();
+  const theme = def.menuTheme;
+  const col = theme ? '#' + theme.palette.primary.toString(16).padStart(6, '0') : '#ec3013';
+  const font = theme ? `"${theme.font}", ` : '';
+  const bw = Math.max(120, brand.width * 0.74), bh = Math.max(7, Math.round(brand.width * 0.036));
+  const fs = Math.max(14, Math.round(bh * 2.4));
+  ctx.font = `${fs}px ${font}"Nunito", sans-serif`;
+  const label = percentText(p, kit.lang);
+  const tw = ctx.measureText(kit.lang === 'tr' ? '%100' : '100%').width;
+  const gap = fs * 0.5;
+  const x0 = w / 2 - (bw + gap + tw) / 2;
+  const brandH = brand.width * 0.26;
+  const y = Math.min(h - fs * 0.9, brand.y + brandH / 2 + fs * 0.75);
+  ctx.save();
+  ctx.globalAlpha = Math.min(1, brand.alpha);
+  ctx.fillStyle = 'rgba(0,0,0,0.45)';
+  ctx.beginPath(); ctx.roundRect(x0 - 2, y - bh / 2 - 2, bw + 4, bh + 4, (bh + 4) / 2); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.16)';
+  ctx.beginPath(); ctx.roundRect(x0, y - bh / 2, bw, bh, bh / 2); ctx.fill();
+  const fw = Math.max(bh, bw * p);
+  if (p > 0) {
+    ctx.fillStyle = col;
+    ctx.beginPath(); ctx.roundRect(x0, y - bh / 2, fw, bh, bh / 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.35)';
+    ctx.beginPath(); ctx.roundRect(x0 + bh * 0.3, y - bh / 2 + 1, Math.max(0, fw - bh * 0.6), bh * 0.35, bh * 0.2); ctx.fill();
+  }
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
+  ctx.lineWidth = Math.max(2, fs * 0.16);
+  ctx.strokeStyle = 'rgba(0,0,0,0.6)';
+  ctx.lineJoin = 'round';
+  ctx.strokeText(label, x0 + bw + gap, y + 1);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText(label, x0 + bw + gap, y + 1);
+  ctx.restore();
 }
 
 const FADE_OUT = 0.3;
@@ -130,6 +193,7 @@ export async function playGameIntro(def: GameDefinition = currentGame(), ready: 
   };
 
   let t = 0;
+  let shown = 0;
   let last = performance.now();
   const render = (): void => {
     const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
@@ -154,8 +218,9 @@ export async function playGameIntro(def: GameDefinition = currentGame(), ready: 
     }
     ctx.restore();
     const img = brand as HTMLImageElement | null;
+    const place = (intro.brand ?? defaultBrandPlace)(t, w, h);
     if (img) {
-      const p = (intro.brand ?? defaultBrandPlace)(t, w, h);
+      const p = place;
       if (p.alpha > 0) {
         const bh = p.width * (img.naturalHeight / img.naturalWidth);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -164,13 +229,22 @@ export async function playGameIntro(def: GameDefinition = currentGame(), ready: 
         ctx.globalAlpha = 1;
       }
     }
+    // the loading bar eases toward the real progress, so it never jumps
+    shown += (loadProgress - shown) * Math.min(1, 0.25 + (loadProgress >= 1 ? 0.5 : 0));
+    if (loadProgress >= 1 && shown > 0.995) shown = 1;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    (intro.progress ?? defaultProgressBar)(ctx, shown, t, w, h, place, kit);
   };
+  let held = 0;
   const frame = (now: number): void => {
     if (done) return;
-    t += Math.min(0.1, (now - last) / 1000);
+    const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
+    // played through but the game still loading: the last frame stays, with the bar (30 s at most)
+    if (t >= intro.duration) held += dt;
+    t = Math.min(intro.duration, t + dt);
     render();
-    if (t >= intro.duration) finish();
+    if (t >= intro.duration && ((loadProgress >= 1 && shown >= 1) || held > 30)) finish();
     else requestAnimationFrame(frame);
   };
   last = performance.now();

@@ -5,7 +5,7 @@
 // board of sanded pine planks with an axe bitten into its corner, and the spinning log with axes
 // all round its rim and an apple on top stands behind the steel-and-ember logo. Every piece is
 // painted once on a canvas under the Ayvago intro; nothing here runs in play.
-import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
+import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle, type HudSkin } from '@core';
 import { SANCREEK } from '@core/fonts/sancreek';
 
 const RED = 0xb3261e, PINE = 0x2f5a34, BARK = 0x3a2412, WOOD = 0xd9a066, AMBER = 0xffb347;
@@ -249,6 +249,45 @@ export function axeEmblem(c: CanvasRenderingContext2D, size: number): void {
   c.fillStyle = '#4caf50'; c.beginPath(); c.ellipse(ax + 3.4 * u, ay - 9.5 * u, 3.4 * u, 1.7 * u, -0.4, 0, Math.PI * 2); c.fill();
 }
 
+/**
+ * The HUD chips (and the pause button): a plaque of dark bark-stained wood with grain running
+ * along it, a sanded pine rim, an ember line along the foot and a steel nail in each end. Nails
+ * sit in the end caps; the grain lines run the whole length, so the middle stays a plain run.
+ */
+const HUD_SKIN: HudSkin = {
+  pad: 10,
+  // the readouts stay in the house face: Sancreek's 1 reads as a Roman I
+  text: '#fff6e6',
+  caption: '#ffb347',
+  chip: (c, w, h, pad) => {
+    c.save();
+    c.translate(pad, pad);
+    const rad = Math.min(h / 2, 14), rim = 4;
+    const outer = rounded(0, 0, w, h, rad), face = rounded(rim, rim, w - rim * 2, h - rim * 2, Math.max(2, rad - rim));
+    c.save();
+    c.shadowColor = 'rgba(0,0,0,0.6)'; c.shadowBlur = 8; c.shadowOffsetY = 4;
+    const pine = c.createLinearGradient(0, 0, 0, h);
+    pine.addColorStop(0, rgba(shadeColor(WOOD, 0.25))); pine.addColorStop(1, rgba(shadeColor(WOOD, -0.35)));
+    c.fillStyle = pine; c.fill(outer);
+    c.restore();
+    const body = c.createLinearGradient(0, 0, 0, h);
+    body.addColorStop(0, rgba(shadeColor(BARK, 0.12), 0.97)); body.addColorStop(1, rgba(shadeColor(BARK, -0.45), 0.97));
+    c.fillStyle = body; c.fill(face);
+    c.save(); c.clip(face);
+    const r = rng(Math.round(h * 13));
+    for (let y = rim + 3; y < h - rim; y += 3 + r() * 4) { c.fillStyle = `rgba(0,0,0,${0.12 + r() * 0.16})`; c.fillRect(0, y, w, 1); }
+    c.fillStyle = rgba(AMBER, 0.55); c.fillRect(0, h - rim - 3, w, 2);
+    c.restore();
+    c.lineWidth = 1; c.strokeStyle = 'rgba(255,220,170,0.35)'; c.stroke(rounded(rim + 0.5, rim + 0.5, w - rim * 2 - 1, h - rim * 2 - 1, Math.max(2, rad - rim)));
+    c.lineWidth = 2; c.strokeStyle = INK; c.stroke(outer);
+    for (const x of [rim + 6, w - rim - 6]) {
+      c.fillStyle = '#5c6068'; c.beginPath(); c.arc(x, h / 2, 2.6, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#c8ccd4'; c.beginPath(); c.arc(x - 0.7, h / 2 - 0.7, 1.1, 0, Math.PI * 2); c.fill();
+    }
+    c.restore();
+  },
+};
+
 export const AXE_THEME: MenuTheme = {
   font: SANCREEK,
   fontScale: 0.96,
@@ -272,4 +311,5 @@ export const AXE_THEME: MenuTheme = {
   skin: flannelPainter,
   frame: { border: LOGS, notes: pineBoard, vignette: 0.5, dim: 0.15 },
   overlays: { lose: '#9a1c12', win: '#2a6a2a' },
+  hud: HUD_SKIN,
 };

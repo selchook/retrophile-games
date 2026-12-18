@@ -6,7 +6,7 @@
 // corner, and the logo sits over a ship's wheel with two crossed cannons. Everything is painted on
 // canvas once (under the Ayvago intro) and cached.
 import Phaser from 'phaser';
-import { t, labelTexture, STEERING_PIECES, type LabelStyle, type MenuTheme, type SkinPainter, type BorderStyle } from '@core';
+import { t, labelTexture, STEERING_PIECES, type HudSkin, type LabelStyle, type MenuTheme, type SkinPainter, type BorderStyle } from '@core';
 import { WAVES } from './waves';
 import { BERKSHIRE_SWASH } from '@core/fonts/berkshire-swash';
 
@@ -372,6 +372,45 @@ export function wheelEmblem(c: CanvasRenderingContext2D, size: number): void {
 
 // ------------------------------------------------------------------ the theme
 
+/**
+ * The HUD chips (MenuTheme.hud): a navy enamel plate in a brushed brass bezel, round-ended like a
+ * porthole (the square pause button and the chart's round chip come out as portholes), a brass
+ * rivet in the bezel at each end. Rivets sit in the end caps; the brass brushing and the enamel
+ * run along the chip, so the core's 3-slice can stretch the middle.
+ */
+export const NAVAL_HUD: HudSkin = {
+  pad: 10,
+  // the readouts keep the core's face: Berkshire Swash has old-style figures (a 0 like an o)
+  text: '#fff6dc',
+  caption: '#ffd66a',
+  chip(c, w, h, pad) {
+    c.save();
+    c.translate(pad, pad);
+    const R = h / 2, bez = Math.max(4, Math.min(6, h * 0.11));
+    const outer = new Path2D(); outer.roundRect(0, 0, w, h, R);
+    c.save();
+    c.shadowColor = 'rgba(0,0,0,0.6)'; c.shadowBlur = 8; c.shadowOffsetY = 3;
+    c.fillStyle = '#000'; c.fill(outer);
+    c.restore();
+    metal(c, outer, 0, 0, w, h, BRASS, rng(17));
+    const face = new Path2D(); face.roundRect(bez, bez, w - bez * 2, h - bez * 2, R - bez);
+    const g = c.createLinearGradient(0, bez, 0, h - bez);
+    g.addColorStop(0, css(shade(DEEP, 0.18))); g.addColorStop(0.55, css(DEEP)); g.addColorStop(1, css(shade(DEEP, -0.4)));
+    c.fillStyle = g; c.fill(face);
+    c.save(); c.clip(face);
+    const gl = c.createLinearGradient(0, bez, 0, h * 0.5);
+    gl.addColorStop(0, 'rgba(255,255,255,0.14)'); gl.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = gl; c.fillRect(0, bez, w, h * 0.5 - bez);
+    c.restore();
+    c.lineWidth = 1.5; c.strokeStyle = 'rgba(10,20,35,0.8)'; c.stroke(face);
+    c.lineWidth = 1.5; c.strokeStyle = 'rgba(40,22,0,0.85)'; c.stroke(outer);
+    const rv = Math.max(2, bez * 0.42);
+    rivet(c, bez / 2 + 0.5, h / 2, rv);
+    rivet(c, w - bez / 2 - 0.5, h / 2, rv);
+    c.restore();
+  },
+};
+
 export const NAVAL_THEME: MenuTheme = {
   font: BERKSHIRE_SWASH,
   palette: {
@@ -401,6 +440,7 @@ export const NAVAL_THEME: MenuTheme = {
   // the wave card (PlayScene.showCard)
   cards: [{ w: WAVE_CARD_W, h: WAVE_CARD_H }],
   prebake: prebakeWaves,
+  hud: NAVAL_HUD,
 };
 
 /** Paints the wave cards' lines and the WAVE CLEAR banner (current language) under the Ayvago intro. */

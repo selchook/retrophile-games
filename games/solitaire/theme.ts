@@ -5,7 +5,7 @@
 // the screen with a gold medallion in each corner, and the how-to is printed on a big cream card
 // with a gold frame and a pip in each corner. Every piece is painted once on a canvas under the
 // Ayvago intro; nothing here runs in play.
-import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
+import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle, type HudSkin } from '@core';
 import { LOBSTER } from '@core/fonts/lobster';
 import { CW, CH, drawBack, drawFace, suitPath } from './art';
 
@@ -193,6 +193,50 @@ const RAIL: BorderStyle = {
   },
 };
 
+/**
+ * The HUD chips: little felt keys like the buttons, dark baize with a soft sheen set in a polished
+ * mahogany rail, a fine gold seam inside it and a gold pin at each end (in the end caps; the felt
+ * and the rail between them stretch cleanly, so no dashed stitching). The square one is the
+ * pause button.
+ */
+const HUD_SKIN: HudSkin = {
+  pad: 10,
+  // the house face for the readouts: Lobster's script capitals (MOVES, HAMLE) read poorly small
+  text: '#fffaf0',
+  caption: '#ffe27a',
+  chip(c, w, h, pad) {
+    c.translate(pad, pad);
+    const rad = Math.min(h / 2, 14);
+    const shape = (i: number): Path2D => rounded(i, i, w - i * 2, h - i * 2, Math.max(2, rad - i * 0.6));
+    c.save();
+    c.shadowColor = 'rgba(0,0,0,0.55)'; c.shadowBlur = 8; c.shadowOffsetY = 3;
+    const rail = c.createLinearGradient(0, 0, 0, h);
+    rail.addColorStop(0, rgba(shadeColor(MAHOGANY, 0.35))); rail.addColorStop(1, rgba(shadeColor(MAHOGANY, -0.35)));
+    c.fillStyle = rail; c.fill(shape(0));
+    c.restore();
+    const felt = shape(4);
+    const g = c.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, rgba(shadeColor(DARK, 0.25))); g.addColorStop(1, rgba(shadeColor(DARK, -0.35)));
+    c.fillStyle = g; c.fill(felt);
+    c.save(); c.clip(felt);
+    const gl = c.createLinearGradient(0, 0, 0, h * 0.5);
+    gl.addColorStop(0, 'rgba(255,255,255,0.14)'); gl.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = gl; c.fillRect(0, 0, w, h * 0.5);
+    const top = c.createLinearGradient(0, 4, 0, 10);
+    top.addColorStop(0, 'rgba(0,0,0,0.4)'); top.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = top; c.fillRect(0, 4, w, 6);
+    c.restore();
+    c.lineWidth = 1.2; c.strokeStyle = rgba(GOLD, 0.6); c.stroke(shape(6.5));
+    c.lineWidth = 2; c.strokeStyle = INK; c.stroke(shape(0.5));
+    c.fillStyle = 'rgba(255,230,200,0.25)'; c.fillRect(rad, 1.5, w - rad * 2, 1);
+    for (const x of [2, w - 2]) {
+      const pg = c.createRadialGradient(x - 0.6, h / 2 - 0.6, 0.2, x, h / 2, 2.2);
+      pg.addColorStop(0, '#fff6d0'); pg.addColorStop(0.6, rgba(GOLD)); pg.addColorStop(1, '#6a4a10');
+      c.fillStyle = pg; c.beginPath(); c.arc(x, h / 2, 2.2, 0, Math.PI * 2); c.fill();
+    }
+  },
+};
+
 export const SOLITAIRE_THEME: MenuTheme = {
   font: LOBSTER,
   fontScale: 1.08,
@@ -214,4 +258,5 @@ export const SOLITAIRE_THEME: MenuTheme = {
   skin: feltPainter,
   frame: { border: RAIL, notes: bigCard, vignette: 0.55, dim: 0.28 },
   overlays: { lose: '#a8183a', win: '#1f8a50', titles: ['solved', 'noMoves', 'gaveUp'] },
+  hud: HUD_SKIN,
 };

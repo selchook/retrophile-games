@@ -5,7 +5,7 @@
 // front of a red and cream sunburst behind the logo. Everything is painted on canvas once (under
 // the Ayvago intro) and cached. Also the menu's own SHOP button in the same skin.
 import Phaser from 'phaser';
-import { t, txt, SkinButton, isLandscape, type MenuTheme, type SkinPainter, type BorderStyle } from '@core';
+import { t, txt, SkinButton, isLandscape, type MenuTheme, type SkinPainter, type BorderStyle, type HudSkin } from '@core';
 import { SANCREEK } from '@core/fonts/sancreek';
 import { TOKEN_ICON } from './art';
 
@@ -384,6 +384,37 @@ export const FAIR_BORDER: BorderStyle = { thick: 38, inset: 0, edge: buntingEdge
 
 // ------------------------------------------------------------------ the theme
 
+/**
+ * The HUD chips (and the pause button): a circus ticket in the fair's deep red with the notched
+ * corners of the menu's tickets, the double gold rule round it and a perforated stub line at each
+ * end. Notches and perforations sit in the end caps; card and rules run plain in between.
+ */
+const HUD_SKIN: HudSkin = {
+  pad: 10,
+  // the readouts stay in the house face: Sancreek's 1 reads as a Roman I
+  text: '#fff8e6',
+  caption: '#ffd04a',
+  chip: (c, w, h, pad) => {
+    c.save();
+    c.translate(pad, pad);
+    const n = Math.min(10, h * 0.17), shape = ticketShape(0, 0, w, h, n);
+    const col = shade(RED, -0.3);
+    c.save();
+    c.shadowColor = 'rgba(0,0,0,0.55)'; c.shadowBlur = 8; c.shadowOffsetY = 4;
+    c.fillStyle = '#000'; c.fill(shape);
+    c.restore();
+    const body = c.createLinearGradient(0, 0, 0, h);
+    body.addColorStop(0, css(shade(col, 0.14))); body.addColorStop(1, css(shade(col, -0.3)));
+    c.fillStyle = body; c.fill(shape);
+    c.lineWidth = 1.6; c.strokeStyle = css(GOLD, 0.95); c.stroke(ticketShape(4, 4, w - 8, h - 8, Math.max(2, n - 3)));
+    c.lineWidth = 1; c.strokeStyle = css(GOLD, 0.5); c.stroke(ticketShape(7, 7, w - 14, h - 14, Math.max(2, n - 5)));
+    c.fillStyle = css(GOLD, 0.7);
+    for (let y = 11; y <= h - 11; y += 5) { c.beginPath(); c.arc(11, y, 0.9, 0, Math.PI * 2); c.arc(w - 11, y, 0.9, 0, Math.PI * 2); c.fill(); }
+    c.lineWidth = 1.5; c.strokeStyle = INK; c.stroke(shape);
+    c.restore();
+  },
+};
+
 export const FAIR_THEME: MenuTheme = {
   font: SANCREEK,
   palette: {
@@ -418,6 +449,7 @@ export const FAIR_THEME: MenuTheme = {
   },
   // the ride's summary (PlayScene.finish)
   cards: [{ w: SUMMARY_W, h: SUMMARY_H }],
+  hud: HUD_SKIN,
 };
 
 /** The SHOP button under the difficulty switch: a ticket with the label and the token count. */

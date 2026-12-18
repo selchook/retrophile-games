@@ -4,6 +4,7 @@ import { playSfx } from './audio';
 import { isModern, MODERN_TITLE, MODERN_BODY } from './style';
 import { currentGame } from './registry';
 import type { HudSkin } from './menu-theme';
+import { upper } from './i18n';
 
 /** The theme's HUD skin, if the game has one (MenuTheme.hud). */
 function hudSkin(): HudSkin | null {
@@ -413,7 +414,7 @@ export class HudChip extends Phaser.GameObjects.Container {
     this.bg = new ChipBg(scene, this.chipH, o.accent ?? COLORS.yellow);
     this.add(this.bg.obj);
     if (o.label) { this.caption = hudCaption(scene, o.label); this.add(this.caption); }
-    this.text = hudText(scene, o.text ?? '', o.size, o.color);
+    this.text = hudText(scene, hudSkin()?.upper ? upper(o.text ?? '') : o.text ?? '', o.size, o.color);
     this.add(this.text);
     if (o.icon) this.setIcon(o.icon, o.iconFrame, o.iconSize);
     this.setDepth(o.depth ?? 9000);
@@ -452,7 +453,7 @@ export class HudChip extends Phaser.GameObjects.Container {
   }
 
   setText(s: string | number): this {
-    const v = String(s);
+    const v = hudSkin()?.upper ? upper(String(s)) : String(s);
     if (v !== this.text.text) { this.text.setText(v); this.layout(); }
     return this;
   }

@@ -5,7 +5,7 @@
 // each corner, the how-to is written on a walnut tray lined with dark felt and edged with squares,
 // and a crowned dama stands on a corner of the board behind the logo. Every piece is painted once
 // on a canvas under the Ayvago intro; nothing here runs in play.
-import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
+import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle, type HudSkin } from '@core';
 import { CINZEL } from '@core/fonts/cinzel';
 import { paintSquares, stud } from './board';
 
@@ -255,6 +255,41 @@ const BOARD_BORDER: BorderStyle = {
   },
 };
 
+/**
+ * The HUD chips: a walnut plaque from the coffeehouse table, straight grain along the run, the
+ * buttons' brass inlay and dark edge, a brass stud at each end (in the caps, which the 3-slice
+ * stretch leaves alone). The readouts keep the core's face: Cinzel sets lower case as small
+ * capitals, so a Turkish lower-case i would lose its dot (Rakip, Seri).
+ */
+export const HUD_SKIN: HudSkin = {
+  pad: 10,
+  text: '#fff4dc',
+  caption: '#ffd76a',
+  chip: (c, w, h, pad) => {
+    c.save();
+    c.translate(pad, pad);
+    const rad = Math.min(h / 2, 12);
+    const shape = (i: number): Path2D => rounded(i, i, w - i * 2, h - i * 2, Math.max(2, rad - i * 0.7));
+    c.save(); c.shadowColor = 'rgba(0,0,0,0.55)'; c.shadowBlur = 8; c.shadowOffsetY = 3;
+    c.fillStyle = rgba(DARK, 0.95); c.fill(shape(0)); c.restore();
+    c.save(); c.clip(shape(0));
+    const g = c.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, rgba(shadeColor(WALNUT, -0.15), 0.95)); g.addColorStop(0.55, rgba(shadeColor(WALNUT, -0.45), 0.95)); g.addColorStop(1, rgba(DARK, 0.97));
+    c.fillStyle = g; c.fillRect(0, 0, w, h);
+    for (let y = 5, i = 0; y < h - 3; y += 3.5 + (i % 3), i++) {
+      c.fillStyle = i % 4 === 1 ? 'rgba(255,226,180,0.07)' : 'rgba(30,12,2,0.2)'; c.fillRect(0, y, w, 1);
+    }
+    const gl = c.createLinearGradient(0, 0, 0, h * 0.5);
+    gl.addColorStop(0, 'rgba(255,240,215,0.18)'); gl.addColorStop(1, 'rgba(255,240,215,0)');
+    c.fillStyle = gl; c.fillRect(0, 0, w, h * 0.5);
+    c.restore();
+    c.lineWidth = 1.5; c.strokeStyle = rgba(BRASS, 0.75); c.stroke(shape(4.5));
+    c.lineWidth = 2.5; c.strokeStyle = INK; c.stroke(shape(1));
+    if (w > h + 1) for (const x of [9, w - 9]) stud(c, x, h / 2, 2.6);
+    c.restore();
+  },
+};
+
 export const DAMA_THEME: MenuTheme = {
   font: CINZEL,
   fontScale: 0.92,
@@ -277,4 +312,5 @@ export const DAMA_THEME: MenuTheme = {
   skin: lacquerPainter,
   frame: { border: BOARD_BORDER, notes: trayCard, vignette: 0.55, dim: 0.3 },
   overlays: { lose: '#e0563c', win: '#ffd76a', titles: ['draw', 'youWin', 'youLose'] },
+  hud: HUD_SKIN,
 };

@@ -4,7 +4,7 @@
 // and the how-to is a flyer taped up. A skateboard deck, wheels up, flies behind the logo. Every
 // piece is painted once on a canvas (the core caches it); nothing here runs in play.
 import Phaser from 'phaser';
-import { t, loc, shadeColor, SkinButton, type MenuTheme, type SkinPainter, type BorderStyle } from '@core';
+import { t, loc, shadeColor, SkinButton, type HudSkin, type MenuTheme, type SkinPainter, type BorderStyle } from '@core';
 import { SHRIKHAND } from '@core/fonts/shrikhand';
 import { prebakeSetup, setupFlyer } from './setup';
 import { prebakePlay } from './labels';
@@ -290,6 +290,48 @@ export function deckEmblem(c: CanvasRenderingContext2D, size: number): void {
   c.restore();
 }
 
+/**
+ * The HUD chips: a black vinyl sticker with its white cut edge, slapped on like the menu's stickers
+ * (a soft shadow on the wall, a gloss streak, an ink line inside the edge) with a few halftone
+ * dots in pink fading into its right end. Shrikhand digits in white.
+ */
+const HUD_SKIN: HudSkin = {
+  pad: 10,
+  font: SHRIKHAND,
+  weight: '400',
+  text: '#ffffff',
+  caption: '#ffe14a',
+  chip(c, w, h, pad) {
+    c.save();
+    c.translate(pad, pad);
+    const rad = Math.min(h * 0.34, 16), edge = 3;
+    const outer = rounded(0, 0, w, h, rad);
+    const inner = rounded(edge, edge, w - edge * 2, h - edge * 2, rad - edge * 0.7);
+    c.save();
+    c.shadowColor = 'rgba(0,0,0,0.55)'; c.shadowBlur = 8; c.shadowOffsetY = 4;
+    c.fillStyle = '#ffffff'; c.fill(outer);
+    c.restore();
+    const face = c.createLinearGradient(0, 0, 0, h);
+    face.addColorStop(0, '#34303c'); face.addColorStop(0.55, '#1d1c22'); face.addColorStop(1, '#121116');
+    c.fillStyle = face; c.fill(inner);
+    c.save(); c.clip(inner);
+    if (w > h + 2) {
+      c.fillStyle = rgba(PINK, 0.55);
+      const step = 6, x0 = w - h / 2 + 2;
+      for (let y = step / 2; y < h; y += step) for (let x = x0 + ((y / step) % 2) * (step / 2); x < w; x += step) {
+        const k = (x - x0) / (w - x0) + y / h - 0.9;
+        if (k > 0) { c.beginPath(); c.arc(x, y, Math.min(2.4, k * 2.6), 0, Math.PI * 2); c.fill(); }
+      }
+      c.fillStyle = 'rgba(255,255,255,0.2)';
+      c.beginPath(); c.moveTo(edge + 4, edge); c.lineTo(edge + 14, edge); c.lineTo(edge + 8, h * 0.42); c.lineTo(edge, h * 0.42); c.closePath(); c.fill();
+    }
+    c.fillStyle = 'rgba(255,255,255,0.08)'; c.fillRect(0, edge, w, (h - edge * 2) * 0.4);
+    c.restore();
+    c.lineWidth = 1.5; c.strokeStyle = 'rgba(26,16,32,0.6)'; c.stroke(inner);
+    c.restore();
+  },
+};
+
 export const KICKFLIP_THEME: MenuTheme = {
   font: SHRIKHAND,
   fontScale: 0.9,
@@ -312,6 +354,7 @@ export const KICKFLIP_THEME: MenuTheme = {
   // dim: the backdrop's darkening (main.ts drew it as its own layer before the theme)
   frame: { border: TAPE_BORDER, notes: flyer, vignette: 0.5, dim: 0.3 },
   overlays: { lose: '#e8264a', titles: ['sessionOver'] },
+  hud: HUD_SKIN,
   // the PARK & BOARD button (main.ts menuOption)
   pieces: [{ kind: 'button', w: PICK_W, h: PICK_H }],
   // the session summary's flyer with one, two or three lines (PlayScene.finish), the setup's goals

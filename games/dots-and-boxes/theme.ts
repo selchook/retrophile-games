@@ -5,7 +5,7 @@
 // dashed line slots runs round the screen with a claimed box in each corner, and a little board
 // (a cyan box, a pink box, a line being drawn) stands behind the logo. Every piece is painted once
 // on a canvas under the Ayvago intro; nothing here runs in play.
-import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
+import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle, type HudSkin } from '@core';
 import { RIGHTEOUS } from '@core/fonts/righteous';
 
 const CYAN = 0x3ee6ff, PINK = 0xff4fa3, INDIGO = 0x3a3f9e, NAVY = 0x14163a, GOLD = 0xffd23f;
@@ -193,6 +193,49 @@ const DOT_BORDER: BorderStyle = {
   },
 };
 
+/**
+ * The HUD chips: a strip of the dark glass card, a cyan neon rim glowing round it, a pink neon
+ * stroke along the top (the two sides' colours) and a glowing board dot in each end cap. The pause
+ * button is a square of the same glass with a dot in each corner.
+ */
+export const HUD_SKIN: HudSkin = {
+  pad: 12,
+  font: RIGHTEOUS,
+  weight: '400',
+  text: '#ffffff',
+  caption: '#3ee6ff',
+  chip(c, w, h, pad) {
+    c.save();
+    c.translate(pad, pad);
+    const square = w <= h + 1;
+    const rad = square ? 16 : Math.min(h / 2, 16);
+    const shape = rounded(0, 0, w, h, rad);
+    c.save();
+    c.shadowColor = rgba(CYAN, 0.45); c.shadowBlur = 10;
+    c.fillStyle = 'rgba(14,15,44,0.94)'; c.fill(shape);
+    c.restore();
+    c.save(); c.clip(shape);
+    const g = c.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, 'rgba(58,63,158,0.5)'); g.addColorStop(1, 'rgba(10,10,30,0.25)');
+    c.fillStyle = g; c.fillRect(0, 0, w, h);
+    c.restore();
+    c.lineWidth = 2.5; c.strokeStyle = rgba(CYAN, 0.85); c.stroke(rounded(1.25, 1.25, w - 2.5, h - 2.5, rad - 1));
+    c.save();
+    c.shadowColor = rgba(PINK, 0.9); c.shadowBlur = 6;
+    c.lineWidth = 2; c.lineCap = 'round'; c.strokeStyle = rgba(PINK, 0.95);
+    const m = square ? w * 0.3 : rad + 2;
+    c.beginPath(); c.moveTo(m, 4.5); c.lineTo(w - m, 4.5); c.stroke();
+    c.restore();
+    if (square) {
+      for (const [x, y] of [[8, 8], [w - 8, 8], [8, h - 8], [w - 8, h - 8]]) dot(c, x, y, 2.2);
+    } else {
+      const r = Math.min(3, h * 0.07);
+      dot(c, 9, h / 2, r); dot(c, w - 9, h / 2, r);
+    }
+    c.restore();
+  },
+};
+
 export const DOTS_THEME: MenuTheme = {
   font: RIGHTEOUS,
   palette: {
@@ -215,4 +258,5 @@ export const DOTS_THEME: MenuTheme = {
   skin: neonPainter,
   frame: { border: DOT_BORDER, notes: glassCard, vignette: 0.55, dim: 0.3 },
   overlays: { lose: '#ff4fa3', win: '#5dff7a', titles: ['champion', 'youWin', 'youLose'] },
+  hud: HUD_SKIN,
 };

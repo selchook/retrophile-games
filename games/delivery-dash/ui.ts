@@ -5,7 +5,7 @@
 // when they are off screen).
 import Phaser from 'phaser';
 import { txt, hudChip, HudChip, HUD_MARGIN, HUD_CHIP_H, t, upper, labelAt, fitWidth, type LabelStyle } from '@core';
-import { INK } from './theme';
+import { INK, HUD_SKIN } from './theme';
 import { SHOP_COLOR, SHOP_CSS, FRAGILE, VIP_COLOR, S, clamp, type Cargo } from './defs';
 import type { Sim, Order } from './sim';
 import type { View } from './view';
@@ -380,8 +380,14 @@ export class MiniMap {
     this.oy = -tw.h * S * this.k / 2;
     this.base = scene.add.graphics();
     this.g = scene.add.graphics();
-    // a square glass chip (the core's chips are pills; a map wants corners)
-    const panel = glass(scene, size, size, { r: 22, color: 0x101a30, alpha: 0.55 });
+    // a square of the HUD's dark cardboard (the theme's chip, taped at two corners): the map
+    // wants corners, and it sits among the cardboard chips
+    const pad = HUD_SKIN.pad ?? 10, key = `dd-minimap-${size}`;
+    if (!scene.textures.exists(key)) {
+      const tex = scene.textures.createCanvas(key, size + 2 + pad * 2, size + pad * 2);
+      if (tex) { HUD_SKIN.chip(tex.getContext(), size + 2, size, pad); tex.refresh(); }
+    }
+    const panel = scene.add.image(0, 0, key);
     this.chip = scene.add.container(x - size / 2, y, [panel, this.base, this.g]).setScrollFactor(0, 0, true).setDepth(UI_DEPTH - 5);
     // streets
     const b = this.base;

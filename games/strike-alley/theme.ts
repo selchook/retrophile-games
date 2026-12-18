@@ -6,7 +6,7 @@
 // glowing pin in each corner, and the logo over a ball smashing into the pins. Everything is
 // painted on canvas once (under the Ayvago intro) and cached.
 import Phaser from 'phaser';
-import { t, labelTexture, skinTexture, ThemeNumber, type LabelStyle, type MenuTheme, type SkinPainter, type BorderStyle } from '@core';
+import { t, labelTexture, skinTexture, ThemeNumber, type LabelStyle, type MenuTheme, type SkinPainter, type BorderStyle, type HudSkin } from '@core';
 import { LOBSTER } from '@core/fonts/lobster';
 
 /** The summary's card (panels.ts Summary). */
@@ -350,6 +350,40 @@ function prebakeCalls(scene: Phaser.Scene): void {
   labelTexture(scene, t('replay'), REPLAY_TAG);
 }
 
+/**
+ * The HUD chips: the alley's night-blue panels (the skin's boards) in a dark walnut rail, ringed by
+ * a cyan neon tube with its white-hot core (a plain run between the rounded ends, so it stretches
+ * cleanly). The square one is the pause button.
+ */
+const HUD_SKIN: HudSkin = {
+  pad: 12,
+  font: LOBSTER,
+  weight: '400',
+  text: '#ffffff',
+  caption: '#ffd23f',
+  chip(c, w, h, pad) {
+    c.translate(pad, pad);
+    const R = Math.min(16, h * 0.32);
+    const shapeAt = (i: number): Path2D => { const p = new Path2D(); p.roundRect(i, i, w - i * 2, h - i * 2, Math.max(3, R - i)); return p; };
+    const outer = shapeAt(0);
+    c.save();
+    c.shadowColor = 'rgba(0,0,0,0.6)'; c.shadowBlur = 8; c.shadowOffsetY = 3;
+    const rg = c.createLinearGradient(0, 0, 0, h);
+    rg.addColorStop(0, css(shade(WALNUT, 0.05))); rg.addColorStop(1, css(shade(WALNUT, -0.6)));
+    c.fillStyle = rg; c.fill(outer);
+    c.restore();
+    const face = shapeAt(4);
+    const g = c.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, css(shade(NIGHT, 0.14))); g.addColorStop(1, css(shade(NIGHT, -0.45)));
+    c.fillStyle = g; c.fill(face);
+    c.save(); c.clip(face);
+    c.fillStyle = 'rgba(255,255,255,0.08)'; c.fillRect(0, 4, w, (h - 8) * 0.35);
+    c.restore();
+    c.lineWidth = 1.5; c.strokeStyle = 'rgba(0,0,0,0.85)'; c.stroke(face);
+    neon(c, shapeAt(1.5), CYAN, 2.5, 9, 0.85);
+  },
+};
+
 export const ALLEY_THEME: MenuTheme = {
   font: LOBSTER,
   palette: {
@@ -367,6 +401,7 @@ export const ALLEY_THEME: MenuTheme = {
   },
   skin: laneSkin,
   frame: { border: LANE_BORDER, notes: scorecard, vignette: 0.5, dim: 0.36 },
+  hud: HUD_SKIN,
   overlays: {
     lose: '#8a1c6a',
     win: '#ff4aa8',

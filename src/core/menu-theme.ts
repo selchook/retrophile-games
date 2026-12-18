@@ -193,6 +193,12 @@ export interface HudSkin {
   /** Readout face (a CSS family, default the style's title face) and weight. */
   font?: string;
   weight?: string;
+  /**
+   * Upper-cases the readouts in the current language (`upper`: i → İ in Turkish). Set it for a
+   * caps-only face (Bungee, Cinzel): their lower case is drawn as capitals, so a Turkish i would
+   * lose its dot.
+   */
+  upper?: boolean;
   /** Readout and caption colours (default white). */
   text?: string;
   caption?: string;

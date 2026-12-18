@@ -4,7 +4,7 @@
 // edge lines, puffs of cloud frame the screen, the how-to is written on a cloud, and a winged car
 // on a floating piece of road flies behind the logo. Every piece is painted once on a canvas (the
 // core caches it under the Ayvago intro); nothing here runs in play.
-import { shadeColor, STEERING_PIECES, type MenuTheme, type SkinPainter, type BorderStyle } from '@core';
+import { shadeColor, STEERING_PIECES, type MenuTheme, type SkinPainter, type BorderStyle, type HudSkin } from '@core';
 import { RACING_SANS_ONE } from '@core/fonts/racing-sans-one';
 import { prebakeCallouts } from './callouts';
 
@@ -281,6 +281,44 @@ export function skyEmblem(c: CanvasRenderingContext2D, size: number): void {
   c.restore();
 }
 
+/**
+ * The HUD chips: small blue road signs like the buttons, a dark edge, the white reflective rim, the
+ * face with its bead sheeting and gloss, and a bolt at each end (in the end caps; the run between
+ * them stretches cleanly). The square one is the pause button.
+ */
+const HUD_SKIN: HudSkin = {
+  pad: 10,
+  font: RACING_SANS_ONE,
+  weight: '400',
+  text: '#ffffff',
+  caption: '#ffd23f',
+  chip(c, w, h, pad) {
+    c.translate(pad, pad);
+    const rad = Math.min(14, h * 0.26);
+    const outer = rounded(0, 0, w, h, rad);
+    c.save();
+    c.shadowColor = 'rgba(5,20,45,0.55)'; c.shadowBlur = 8; c.shadowOffsetY = 3;
+    c.fillStyle = rgba(shadeColor(BLUE, -0.6)); c.fill(outer);
+    c.restore();
+    c.fillStyle = '#f6f9ff'; c.fill(rounded(2, 2, w - 4, h - 4, rad - 1.2));
+    const face = rounded(5, 5, w - 10, h - 10, rad - 3);
+    const body = c.createLinearGradient(0, 0, 0, h);
+    body.addColorStop(0, rgba(shadeColor(BLUE, 0.1)));
+    body.addColorStop(0.55, rgba(shadeColor(BLUE, -0.18)));
+    body.addColorStop(1, rgba(shadeColor(BLUE, -0.42)));
+    c.fillStyle = body; c.fill(face);
+    c.save(); c.clip(face);
+    c.fillStyle = 'rgba(255,255,255,0.05)';
+    for (let y = 2; y < h; y += 4) c.fillRect(0, y, w, 1);
+    const gl = c.createLinearGradient(0, 0, 0, h * 0.5);
+    gl.addColorStop(0, 'rgba(255,255,255,0.32)'); gl.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = gl; c.fillRect(0, 0, w, h * 0.5);
+    c.restore();
+    const br = Math.min(2.4, h * 0.05);
+    bolt(c, 9.5, h / 2, br); bolt(c, w - 9.5, h / 2, br);
+  },
+};
+
 export const SKY_THEME: MenuTheme = {
   font: RACING_SANS_ONE,
   palette: {
@@ -304,6 +342,7 @@ export const SKY_THEME: MenuTheme = {
   pieces: [...STEERING_PIECES],
   frame: { border: CLOUD_BORDER, notes: cloudCard, vignette: 0.42, dim: 0 },
   overlays: { lose: '#c4321e', win: '#ffd23f' },
+  hud: HUD_SKIN,
   // the run's level-up and pickup words (callouts.ts)
   prebake: (scene) => prebakeCallouts(scene),
 };

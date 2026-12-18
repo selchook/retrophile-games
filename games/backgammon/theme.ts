@@ -5,7 +5,7 @@
 // knobs are checkers, a walnut band inlaid with pearl lozenges runs round the screen with a pearl
 // eight-pointed star in each corner, and the how-to sits on the board's green felt in a walnut
 // frame. Every piece is painted once on a canvas under the Ayvago intro; nothing here runs in play.
-import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
+import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle, type HudSkin } from '@core';
 import { BERKSHIRE_SWASH } from '@core/fonts/berkshire-swash';
 
 const RED = 0xb23a28, WALNUT = 0x6e3d1d, DARK = 0x2a1407, BRASS = 0xf1d48a, FELT = 0x1f5e3b;
@@ -240,6 +240,46 @@ const INLAY: BorderStyle = {
   },
 };
 
+/**
+ * The HUD chips (and the pause button): a strip of the tavla box's dark walnut with its grain,
+ * a brass line set in round the edge and a mother-of-pearl lozenge inlaid at each end. The
+ * lozenges sit in the end caps; grain, brass and the walnut run plain in between.
+ */
+const HUD_SKIN: HudSkin = {
+  pad: 10,
+  font: BERKSHIRE_SWASH,
+  weight: 'normal',
+  text: '#fff6e6',
+  caption: '#f1d48a',
+  chip: (c, w, h, pad) => {
+    c.save();
+    c.translate(pad, pad);
+    const rad = Math.min(h / 2, 12);
+    const shape = (i: number): Path2D => rounded(i, i, w - i * 2, h - i * 2, Math.max(2, rad - i * 0.6));
+    const outer = shape(0);
+    c.save();
+    c.shadowColor = 'rgba(0,0,0,0.6)'; c.shadowBlur = 8; c.shadowOffsetY = 4;
+    const body = c.createLinearGradient(0, 0, 0, h);
+    body.addColorStop(0, rgba(shadeColor(WALNUT, -0.05))); body.addColorStop(1, rgba(shadeColor(DARK, -0.2)));
+    c.fillStyle = body; c.fill(outer);
+    c.restore();
+    c.save(); c.clip(outer);
+    // grain straight along the strip (the box's wavy grain would smear in the stretched middle)
+    const r = rng(Math.round(h * 7));
+    for (let y = 2; y < h; y += 3 + r() * 4) { c.fillStyle = `rgba(30,12,3,${0.1 + r() * 0.14})`; c.fillRect(0, y, w, 1.2); }
+    const gl = c.createLinearGradient(0, 0, 0, h * 0.5);
+    gl.addColorStop(0, 'rgba(255,240,210,0.18)'); gl.addColorStop(1, 'rgba(255,240,210,0)');
+    c.fillStyle = gl; c.fillRect(0, 0, w, h * 0.5);
+    c.restore();
+    c.lineWidth = 1.3; c.strokeStyle = rgba(BRASS, 0.6); c.stroke(shape(4.5));
+    c.lineWidth = 2; c.strokeStyle = INK; c.stroke(shape(0.5));
+    const lh = Math.min(16, h * 0.3);
+    lozenge(c, 9.5, h / 2, 6, lh, 0.9);
+    lozenge(c, w - 9.5, h / 2, 6, lh, 0.9);
+    c.restore();
+  },
+};
+
 export const TAVLA_THEME: MenuTheme = {
   font: BERKSHIRE_SWASH,
   fontScale: 1,
@@ -261,4 +301,5 @@ export const TAVLA_THEME: MenuTheme = {
   skin: inlayPainter,
   frame: { border: INLAY, notes: feltCard, vignette: 0.55, dim: 0.3 },
   overlays: { lose: '#ff9f80', win: '#f1d48a', titles: ['youWin', 'youLose', 'peerLeft'] },
+  hud: HUD_SKIN,
 };

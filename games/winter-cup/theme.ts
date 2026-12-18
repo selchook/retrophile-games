@@ -5,7 +5,7 @@
 // of frosted glass with snow on its top edge, and a six-armed ice crystal with a gold star in its
 // heart stands behind the logo. Every piece is painted once on a canvas (the core caches it under
 // the Ayvago intro); nothing here runs in play.
-import { shadeColor, labelTexture, overlayHeadingStyle, t, type MenuTheme, type SkinPainter, type BorderStyle } from '@core';
+import { shadeColor, labelTexture, overlayHeadingStyle, t, type MenuTheme, type SkinPainter, type BorderStyle, type HudSkin } from '@core';
 import { RACING_SANS_ONE } from '@core/fonts/racing-sans-one';
 import { prebakeCup, boardCard, eventCard } from './panels';
 import { prebakeCallouts, INK } from './callouts';
@@ -363,6 +363,48 @@ export function crystalEmblem(c: CanvasRenderingContext2D, size: number): void {
   c.restore();
 }
 
+/**
+ * The HUD chips: a block of deep night ice (dark, so the white readouts hold over bright snow) with
+ * a glassy sheen, a frost rim and a band of snow along its top, heaped a little higher at the two
+ * ends (in the end caps, which the 3-slice stretch leaves alone; the middle is a straight run).
+ */
+export const HUD_SKIN: HudSkin = {
+  pad: 10,
+  font: RACING_SANS_ONE,
+  weight: '400',
+  text: '#ffffff',
+  caption: '#9fdcff',
+  chip: (c, w, h, pad) => {
+    c.save();
+    c.translate(pad, pad);
+    const rad = Math.min(12, h * 0.3);
+    const outer = rounded(0, 0, w, h, rad);
+    c.save(); c.shadowColor = 'rgba(5,15,40,0.55)'; c.shadowBlur = 8; c.shadowOffsetY = 3;
+    c.fillStyle = rgba(NAVY, 0.93); c.fill(outer); c.restore();
+    c.save(); c.clip(outer);
+    const body = c.createLinearGradient(0, 0, 0, h);
+    body.addColorStop(0, rgba(shadeColor(ICE, -0.35), 0.9)); body.addColorStop(0.55, rgba(NAVY, 0.92)); body.addColorStop(1, rgba(shadeColor(NAVY, -0.35), 0.95));
+    c.fillStyle = body; c.fillRect(0, 0, w, h);
+    const sh = c.createLinearGradient(0, 0, 0, h * 0.5);
+    sh.addColorStop(0, 'rgba(255,255,255,0.2)'); sh.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = sh; c.fillRect(0, 0, w, h * 0.5);
+    // the snow along the top: a straight band, heaped at both ends
+    const sg = c.createLinearGradient(0, 0, 0, 5);
+    sg.addColorStop(0, '#ffffff'); sg.addColorStop(1, '#d6e9f8');
+    c.fillStyle = sg; c.fillRect(0, 0, w, 5);
+    const e = Math.min(rad + 10, h / 2 + 4);
+    for (const [x0, dir] of [[0, 1], [w, -1]] as const) {
+      c.beginPath(); c.moveTo(x0, 0); c.lineTo(x0, 11);
+      c.quadraticCurveTo(x0 + dir * e * 0.4, 11.5, x0 + dir * e, 4.8); c.lineTo(x0 + dir * e, 0); c.closePath(); c.fill();
+    }
+    c.fillStyle = 'rgba(120,170,220,0.5)'; c.fillRect(0, 5, w, 1);
+    c.restore();
+    c.lineWidth = 2; c.strokeStyle = rgba(shadeColor(NAVY, -0.5)); c.stroke(outer);
+    c.lineWidth = 1.3; c.strokeStyle = rgba(FROST, 0.55); c.stroke(rounded(2.5, 2.5, w - 5, h - 5, Math.max(2, rad - 2.5)));
+    c.restore();
+  },
+};
+
 export const FROST_THEME: MenuTheme = {
   font: RACING_SANS_ONE,
   fontScale: 0.92,
@@ -384,6 +426,7 @@ export const FROST_THEME: MenuTheme = {
   skin: icePainter,
   frame: { border: ICICLE_BORDER, notes: frostCard, vignette: 0.45, dim: 0.22 },
   overlays: { lose: '#2f62c8', titles: ['champion', 'youWin', 'youLose', 'draw'] },
+  hud: HUD_SKIN,
   // the event card, the results board and the medal table (panels.ts)
   get cards() { return [eventCard(), boardCard()]; },
   prebake: (scene) => {

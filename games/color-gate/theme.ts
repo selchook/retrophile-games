@@ -7,7 +7,7 @@
 // card with a ring's arc rising behind the text and a star on its top edge; the emblem is the
 // spinning four-colour ring with the ball hopping through it and a star above. Everything is
 // painted once on a canvas under the Ayvago intro.
-import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
+import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle, type HudSkin } from '@core';
 import { RIGHTEOUS } from '@core/fonts/righteous';
 import { PALETTE } from './gates';
 
@@ -256,6 +256,40 @@ export function gateEmblem(c: CanvasRenderingContext2D, size: number): void {
   c.restore();
 }
 
+/**
+ * The HUD chips (and the pause button): a small neon gate, a dark violet glass pill with a glowing
+ * purple tube for its rim (the white core of the tube inside it), a soft gloss on the glass and
+ * the tube's halo in the pad. Nothing but the pill's round ends lives in the end caps; the tube
+ * and the glass run plain in between.
+ */
+const HUD_SKIN: HudSkin = {
+  pad: 12,
+  font: RIGHTEOUS,
+  weight: 'normal',
+  text: '#ffffff',
+  caption: '#3ee6ff',
+  chip: (c, w, h, pad) => {
+    c.save();
+    c.translate(pad, pad);
+    const tube = Math.max(3, Math.min(5, h * 0.075));
+    const shape = (i: number) => rounded(i, i, w - i * 2, h - i * 2, h / 2 - i);
+    const inner = shape(tube * 0.6);
+    c.save();
+    c.shadowColor = 'rgba(0,0,0,0.55)'; c.shadowBlur = 8; c.shadowOffsetY = 3;
+    const g = c.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, rgba(shadeColor(PURPLE, -0.6), 0.95)); g.addColorStop(1, rgba(NIGHT, 0.95));
+    c.fillStyle = g; c.fill(inner);
+    c.restore();
+    c.save(); c.clip(inner);
+    const gl = c.createLinearGradient(0, 0, 0, h * 0.5);
+    gl.addColorStop(0, 'rgba(255,255,255,0.14)'); gl.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = gl; c.fillRect(0, 0, w, h * 0.5);
+    c.restore();
+    neon(c, shape(tube / 2), PURPLE, tube, 0.95);
+    c.restore();
+  },
+};
+
 export const GATE_THEME: MenuTheme = {
   font: RIGHTEOUS,
   palette: {
@@ -278,4 +312,5 @@ export const GATE_THEME: MenuTheme = {
   skin: neonPainter,
   frame: { border: NEON_BORDER, notes: nightCard, vignette: 0.5, dim: 0.2 },
   overlays: { lose: '#ff7aa8', win: '#7dff9a', titles: ['wrong', 'fell'] },
+  hud: HUD_SKIN,
 };

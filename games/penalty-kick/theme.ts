@@ -6,7 +6,7 @@
 // the goal, a strip of striped grass along its foot) and a ball bulging the net of a little goal
 // stands behind the green logo. Every piece is painted once on a canvas under the Ayvago intro;
 // nothing here runs in play.
-import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
+import { shadeColor, type HudSkin, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
 import { RUSSO_ONE } from '@core/fonts/russo-one';
 
 const RED = 0xec3013, BLUE = 0x2d6cdf, NAVY = 0x0f1a2e, GRASS = 0x2f9a3e, GOLD = 0xffd23f;
@@ -266,6 +266,55 @@ export function goalEmblem(c: CanvasRenderingContext2D, size: number): void {
   c.restore();
 }
 
+/**
+ * The HUD chips (MenuTheme.hud): a pitch-side LED ad board, switched to the scoreboard: a dark
+ * housing round a navy face with fine LED rows, a floodlight gloss at the top and a strip of the
+ * pitch's grass along the foot; a white screw holds each end of the housing. Screws only in the
+ * end caps; the LED rows run along the chip, so the core's 3-slice can stretch the middle.
+ */
+const PENALTY_HUD: HudSkin = {
+  pad: 10,
+  font: RUSSO_ONE,
+  text: '#ffffff',
+  caption: '#ffd23f',
+  chip(c, w, h, pad) {
+    c.save();
+    c.translate(pad, pad);
+    const rad = Math.min(10, h * 0.22), f = 3;
+    const outer = rounded(0, 0, w, h, rad);
+    c.save();
+    c.shadowColor = 'rgba(0,0,0,0.6)'; c.shadowBlur = 8; c.shadowOffsetY = 3;
+    c.fillStyle = '#05080f'; c.fill(outer);
+    c.restore();
+    const hg = c.createLinearGradient(0, 0, 0, h);
+    hg.addColorStop(0, '#3a4660'); hg.addColorStop(1, '#121a2a');
+    c.fillStyle = hg; c.fill(outer);
+    const face = rounded(f, f, w - f * 2, h - f * 2, rad - f);
+    const fg = c.createLinearGradient(0, f, 0, h - f);
+    fg.addColorStop(0, rgba(shadeColor(NAVY, 0.12))); fg.addColorStop(1, rgba(shadeColor(NAVY, -0.3)));
+    c.fillStyle = fg; c.fill(face);
+    c.save(); c.clip(face);
+    // LED rows along the board, a floodlight gloss, the grass along the foot
+    c.fillStyle = 'rgba(80,140,255,0.07)';
+    for (let y = f + 2; y < h - f - 4; y += 3) c.fillRect(0, y, w, 1);
+    const gl = c.createLinearGradient(0, f, 0, h * 0.5);
+    gl.addColorStop(0, 'rgba(255,255,255,0.2)'); gl.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = gl; c.fillRect(0, f, w, h * 0.5 - f);
+    c.fillStyle = rgba(GRASS); c.fillRect(0, h - f - 3, w, 3);
+    c.fillStyle = 'rgba(255,255,255,0.25)'; c.fillRect(0, h - f - 3, w, 1);
+    c.restore();
+    c.lineWidth = 1.5; c.strokeStyle = 'rgba(0,0,0,0.85)'; c.stroke(face);
+    c.lineWidth = 1; c.strokeStyle = 'rgba(255,255,255,0.22)'; c.stroke(rounded(0.5, 0.5, w - 1, h - 1, rad));
+    // a screw at each end of the housing
+    for (const x of [f + 4, w - f - 4]) {
+      const sg = c.createRadialGradient(x - 0.8, h * 0.3 - 0.8, 0.2, x, h * 0.3, 2.4);
+      sg.addColorStop(0, '#ffffff'); sg.addColorStop(1, '#8a98b0');
+      c.fillStyle = sg; c.beginPath(); c.arc(x, h * 0.3, 2.2, 0, Math.PI * 2); c.fill();
+    }
+    c.restore();
+  },
+};
+
 export const PENALTY_THEME: MenuTheme = {
   font: RUSSO_ONE,
   palette: {
@@ -288,4 +337,5 @@ export const PENALTY_THEME: MenuTheme = {
   skin: boardPainter,
   frame: { border: NET_BORDER, notes: screenCard, vignette: 0.5, dim: 0.25 },
   overlays: { lose: '#ff6b5a', win: '#ffd23f', titles: ['out', 'champion', 'youWin', 'youLose'] },
+  hud: PENALTY_HUD,
 };

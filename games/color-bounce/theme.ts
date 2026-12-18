@@ -6,7 +6,7 @@
 // runs a sliding strip of the five colours with a ball in each corner; the how-to is written on a
 // dusk-glass card with the landing marker bobbing on its top edge, and the emblem is the ball
 // hopping onto a split bar. Everything is painted once on a canvas under the Ayvago intro.
-import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
+import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle, type HudSkin } from '@core';
 import { SHRIKHAND } from '@core/fonts/shrikhand';
 import { PALETTE } from './symbols';
 
@@ -248,6 +248,38 @@ export function bounceEmblem(c: CanvasRenderingContext2D, size: number): void {
   c.restore();
 }
 
+/**
+ * The HUD chips (and the pause button): one of the tower's bars in the dusk violet, lit from
+ * above, with the white highlight streak along its top, the darker lip along its foot, the hard
+ * offset shadow every bar casts and a lavender start-pad rim. The streak's rounded ends sit in the
+ * end caps; the rest runs plain.
+ */
+const HUD_SKIN: HudSkin = {
+  pad: 10,
+  font: SHRIKHAND,
+  weight: 'normal',
+  text: '#ffffff',
+  caption: '#ffd83a',
+  chip: (c, w, h, pad) => {
+    c.save();
+    c.translate(pad, pad);
+    const rad = Math.min(h / 2, 16);
+    c.fillStyle = 'rgba(0,0,0,0.5)'; c.fill(rounded(3, 6, w, h, rad));
+    const body = rounded(0, 0, w, h, rad);
+    const g = c.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, rgba(shadeColor(DUSK, 0.2), 0.97)); g.addColorStop(0.5, rgba(DUSK, 0.97)); g.addColorStop(1, rgba(shadeColor(DUSK, -0.35), 0.97));
+    c.fillStyle = g; c.fill(body);
+    c.save(); c.clip(body);
+    const sh = Math.max(3, h * 0.07);
+    c.fillStyle = 'rgba(255,255,255,0.28)'; c.fill(rounded(rad * 0.6, Math.max(3, h * 0.09), w - rad * 1.2, sh, sh / 2));
+    c.fillStyle = 'rgba(0,0,0,0.22)'; c.fillRect(0, h - Math.max(4, h * 0.1), w, h);
+    c.restore();
+    c.lineWidth = 2; c.strokeStyle = rgba(PAD, 0.55); c.stroke(rounded(1.5, 1.5, w - 3, h - 3, rad - 1.5));
+    c.lineWidth = 1.5; c.strokeStyle = 'rgba(0,0,0,0.6)'; c.stroke(body);
+    c.restore();
+  },
+};
+
 export const BOUNCE_THEME: MenuTheme = {
   font: SHRIKHAND,
   palette: {
@@ -269,4 +301,5 @@ export const BOUNCE_THEME: MenuTheme = {
   skin: barPainter,
   frame: { border: STRIP_BORDER, notes: duskCard, vignette: 0.45, dim: 0.22 },
   overlays: { lose: '#ff8a80', win: '#7dff9a', titles: ['wrong'] },
+  hud: HUD_SKIN,
 };

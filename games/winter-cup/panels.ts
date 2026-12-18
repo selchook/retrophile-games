@@ -341,7 +341,7 @@ export class MedalTable extends Panel {
 }
 
 // ------------------------------------------------------------------ HUD widgets
-// Every always-visible readout during an event sits in a core HUD chip (frosted glass).
+// Every always-visible readout during an event sits in a core HUD chip (the theme's ice chip, theme.ts).
 
 
 /** A horizontal meter with its caption, in a chip (speed, air). */

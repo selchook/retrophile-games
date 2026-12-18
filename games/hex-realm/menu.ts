@@ -7,7 +7,7 @@
 // MedievalSharp (SIL OFL, latin + latin-ext: Turkish). The menu itself is the core's: PLAY, the
 // Easy / Normal switch and the how-to (the class is chosen after PLAY and changed at the inn, a new
 // campaign starts at the inn).
-import { type MenuTheme, type SkinPainter, type BorderStyle } from '@core';
+import { type HudSkin, type MenuTheme, type SkinPainter, type BorderStyle } from '@core';
 import { MEDIEVALSHARP } from '@core/fonts/medievalsharp';
 
 import { paintVellum } from './vellum';
@@ -338,6 +338,43 @@ export function realmEmblem(c: CanvasRenderingContext2D, size: number): void {
 
 // ------------------------------------------------------------------ the theme
 
+/**
+ * The HUD chips: a dark slate tablet like the menu's boards (cut corners, a light bevel on the top,
+ * a dark one along the foot, an inlaid gilt line inside the edge) with a gold stud in each end.
+ * MedievalSharp digits in parchment white.
+ */
+export const HUD_SKIN: HudSkin = {
+  pad: 10,
+  font: MEDIEVALSHARP,
+  weight: '400',
+  text: '#fff2cc',
+  caption: '#ffd25a',
+  chip(c, w, h, pad) {
+    c.save();
+    c.translate(pad, pad);
+    const shape = tablet(w, h, 'plate', false);
+    c.save();
+    c.shadowColor = 'rgba(0,0,0,0.6)'; c.shadowBlur = 8; c.shadowOffsetY = 3;
+    c.fillStyle = '#000'; c.fill(shape);
+    c.restore();
+    const body = c.createLinearGradient(0, 0, 0, h);
+    body.addColorStop(0, css(shade(SLATE, 0.2), 0.96)); body.addColorStop(0.5, css(SLATE, 0.96)); body.addColorStop(1, css(shade(SLATE, -0.35), 0.96));
+    c.fillStyle = body; c.fill(shape);
+    c.save(); c.clip(shape);
+    c.fillStyle = 'rgba(255,248,230,0.22)'; c.fillRect(0, 0, w, 2.5);
+    c.fillStyle = 'rgba(0,0,0,0.4)'; c.fillRect(0, h - 4, w, 4);
+    c.restore();
+    c.lineWidth = 2.5; c.strokeStyle = css(shade(SLATE, -0.78)); c.stroke(shape);
+    const ins = 4.5;
+    c.save();
+    c.translate(ins, ins);
+    c.lineWidth = 1.5; c.strokeStyle = css(GOLD, 0.75); c.stroke(tablet(w - ins * 2, h - ins * 2, 'plate', false));
+    c.restore();
+    if (w > h + 2) for (const x of [10, w - 10]) stud(c, x, h / 2, 2.6);
+    c.restore();
+  },
+};
+
 export const REALM_THEME: MenuTheme = {
   font: MEDIEVALSHARP,
   palette: {
@@ -356,6 +393,7 @@ export const REALM_THEME: MenuTheme = {
   skin: stonePainter,
   frame: { border: CASTLE_BORDER, notes: paintVellum, vignette: 0.5, dim: 0.16 },
   overlays: { lose: '#8a1c24', win: '#2c4a9a', adColor: MOSS, titles: ['fallenTitle', 'chapterTitle', 'restTitle', 'victoryTitle', 'riftTitle'] },
+  hud: HUD_SKIN,
   // 1.3: the inner screens' cards and labels are not painted in Boot (under the intro) any more:
   // the Play scene paints them a slice per frame (screens.ts, ScreenBaker)
 };

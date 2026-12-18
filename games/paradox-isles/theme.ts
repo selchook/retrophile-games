@@ -5,7 +5,7 @@
 // with an isometric side under them, the how-to sits on a cloud card, and a thread of little
 // diamond beads with a cube in every corner runs round the screen. Every piece is painted once
 // on a canvas (the core caches it); nothing here runs in play.
-import { shadeColor, type BorderStyle, type MenuTheme, type SkinPainter } from '@core';
+import { shadeColor, type BorderStyle, type HudSkin, type MenuTheme, type SkinPainter } from '@core';
 import { CINZEL } from '@core/fonts/cinzel';
 import { prebakeMap, mapCard } from './mapui';
 import { prebakeClear, clearCard } from './clear';
@@ -299,6 +299,54 @@ const BEAD_BORDER: BorderStyle = {
 
 // ------------------------------------------------------------------ the theme
 
+/**
+ * The HUD chips (MenuTheme.hud): a slab of dusk sky-stone like the menu's buttons, standing on its
+ * darker isometric side, lit at the top with a white inner rim, a diamond bead of the border's
+ * thread at each end. Beads only in the end caps; the middle is a plain run the core's 3-slice
+ * can stretch.
+ */
+const PARADOX_HUD: HudSkin = {
+  pad: 10,
+  font: CINZEL,
+  // Cinzel draws lower case as small capitals: readouts upper-cased in the current language (Turkish i → İ)
+  upper: true,
+  weight: '900',
+  text: '#ffffff',
+  caption: '#fff0b8',
+  chip(c, w, h, pad) {
+    c.save();
+    c.translate(pad, pad);
+    const side = Math.max(4, Math.round(h * 0.1)), fh = h - side;
+    const rad = Math.min(14, fh * 0.34);
+    c.save();
+    c.shadowColor = 'rgba(10,20,50,0.5)'; c.shadowBlur = 8; c.shadowOffsetY = 3;
+    c.fillStyle = rgba(shadeColor(DUSK, -0.45)); c.fill(rounded(0, side, w, fh, rad));
+    c.restore();
+    const face = rounded(0, 0, w, fh, rad);
+    const g = c.createLinearGradient(0, 0, 0, fh);
+    g.addColorStop(0, rgba(shadeColor(DUSK, 0.22), 0.97)); g.addColorStop(0.55, rgba(DUSK, 0.97)); g.addColorStop(1, rgba(shadeColor(DUSK, -0.18), 0.97));
+    c.fillStyle = g; c.fill(face);
+    c.save(); c.clip(face);
+    const gl = c.createLinearGradient(0, 0, 0, fh * 0.5);
+    gl.addColorStop(0, 'rgba(255,255,255,0.2)'); gl.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = gl; c.fillRect(0, 0, w, fh * 0.5);
+    c.restore();
+    c.lineWidth = 1.6; c.strokeStyle = 'rgba(255,255,255,0.38)'; c.stroke(rounded(2.5, 2.5, w - 5, fh - 5, rad - 2));
+    c.lineWidth = 2; c.strokeStyle = rgba(shadeColor(DUSK, -0.6)); c.stroke(face);
+    // a diamond bead at each end
+    const bead = (x: number): void => {
+      const y = fh / 2, s = 3.6;
+      const bg = c.createLinearGradient(x - s, y - s, x + s, y + s);
+      bg.addColorStop(0, '#ffffff'); bg.addColorStop(1, '#ffd98a');
+      c.fillStyle = bg; c.strokeStyle = 'rgba(20,30,60,0.7)'; c.lineWidth = 1;
+      c.beginPath(); c.moveTo(x, y - s * 1.1); c.lineTo(x + s, y); c.lineTo(x, y + s * 1.1); c.lineTo(x - s, y); c.closePath(); c.fill(); c.stroke();
+    };
+    bead(7.5);
+    bead(w - 7.5);
+    c.restore();
+  },
+};
+
 export const PARADOX_THEME: MenuTheme = {
   font: CINZEL,
   fontScale: 0.92,
@@ -325,5 +373,6 @@ export const PARADOX_THEME: MenuTheme = {
   // (chapter.ts), per orientation (getters: the theme is built before launch() decides the orientation)
   get cards() { return [mapCard(), clearCard(), chapterCard()]; },
   prebake: (scene) => { prebakeMap(scene); prebakeClear(scene); prebakeChapter(scene); },
+  hud: PARADOX_HUD,
 };
 

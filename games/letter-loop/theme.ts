@@ -7,7 +7,7 @@
 // linked by orange swipe strokes runs round the screen with a little wheel in each corner, and the
 // how-to is written on a frosted dusk-glass card with a wheel ring in its corner. Every piece is
 // painted once on a canvas under the Ayvago intro; nothing here runs in play.
-import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
+import { shadeColor, type HudSkin, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
 import { SHRIKHAND } from '@core/fonts/shrikhand';
 
 const ORANGE = 0xff8a3d, BLUE = 0x4361ee, VIOLET = 0x3a2470, GOLD = 0xffd23f, CREAM = 0xfff6e2;
@@ -222,6 +222,40 @@ const CHAIN_BORDER: BorderStyle = {
   },
 };
 
+/**
+ * The HUD chips: a dusk-glass pill like the menu's boards (violet, a shuffle-blue sheen at the top,
+ * a cream rim) with a cream letter dot in each rounded end, like a letter on the wheel's ring.
+ */
+const HUD_SKIN: HudSkin = {
+  pad: 10,
+  font: SHRIKHAND,
+  weight: '400',
+  text: '#fff6e2',
+  caption: '#ffd23f',
+  chip(c, w, h, pad) {
+    c.save();
+    c.translate(pad, pad);
+    const rad = h / 2;
+    const outer = rounded(0, 0, w, h, rad);
+    c.save();
+    c.shadowColor = 'rgba(8,4,30,0.55)'; c.shadowBlur = 9; c.shadowOffsetY = 3;
+    c.fillStyle = rgba(VIOLET, 0.94); c.fill(outer);
+    c.restore();
+    c.save(); c.clip(outer);
+    const g = c.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, 'rgba(67,97,238,0.42)'); g.addColorStop(0.6, 'rgba(58,36,112,0)'); g.addColorStop(1, 'rgba(18,12,46,0.5)');
+    c.fillStyle = g; c.fillRect(0, 0, w, h);
+    c.fillStyle = 'rgba(255,255,255,0.12)'; c.fill(rounded(5, 3, w - 10, h * 0.4, rad));
+    c.restore();
+    c.lineWidth = 2; c.strokeStyle = rgba(CREAM, 0.7); c.stroke(rounded(1, 1, w - 2, h - 2, rad - 1));
+    if (w > h + 2) {
+      c.fillStyle = rgba(ORANGE);
+      for (const x of [7, w - 7]) { c.beginPath(); c.arc(x, h / 2, 2.4, 0, Math.PI * 2); c.fill(); }
+    }
+    c.restore();
+  },
+};
+
 export const LOOP_THEME: MenuTheme = {
   font: SHRIKHAND,
   fontScale: 0.92,
@@ -245,4 +279,5 @@ export const LOOP_THEME: MenuTheme = {
   skin: pillPainter,
   frame: { border: CHAIN_BORDER, notes: duskCard, vignette: 0.5, dim: 0.25 },
   overlays: { lose: '#ff8fa3', win: '#7dffb0', titles: ['timeUp'] },
+  hud: HUD_SKIN,
 };

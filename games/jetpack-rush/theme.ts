@@ -6,7 +6,7 @@
 // wall (a steel bezel, a dark screen with scanlines) and the emblem is the jetpack itself, flames
 // roaring, under a zapper beam strung between two orbs, coins flying past. Every piece is painted
 // once on a canvas under the Ayvago intro; nothing here runs in play.
-import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
+import { shadeColor, type HudSkin, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
 import { RUSSO_ONE } from '@core/fonts/russo-one';
 
 const HAZARD = 0xffc81f, PANEL = 0x2f3866, NIGHT = 0x161a2e, SHIELD = 0x3ee6ff, ZAP = 0xffe14d, RED = 0xec3013;
@@ -273,6 +273,44 @@ export function jetpackEmblem(c: CanvasRenderingContext2D, size: number): void {
   c.restore();
 }
 
+/**
+ * The HUD chips: a riveted steel plate of the lab wall (the panel's navy, a lit top edge, the ink
+ * rim), a short band of hazard stripes closing each end and a rivet beside it. Russo One digits.
+ */
+const HUD_SKIN: HudSkin = {
+  pad: 10,
+  font: RUSSO_ONE,
+  weight: '400',
+  text: '#ffffff',
+  caption: '#ffe14d',
+  chip(c, w, h, pad) {
+    c.save();
+    c.translate(pad, pad);
+    const rad = Math.min(10, h * 0.22);
+    const outer = rounded(0, 0, w, h, rad);
+    c.save();
+    c.shadowColor = 'rgba(0,0,0,0.6)'; c.shadowBlur = 8; c.shadowOffsetY = 3;
+    c.fillStyle = rgba(shadeColor(PANEL, -0.5)); c.fill(outer);
+    c.restore();
+    const face = rounded(2.5, 2.5, w - 5, h - 5, rad - 2);
+    const g = c.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, rgba(shadeColor(PANEL, 0.05), 0.95)); g.addColorStop(1, rgba(shadeColor(PANEL, -0.45), 0.95));
+    c.fillStyle = g; c.fill(face);
+    c.save(); c.clip(face);
+    c.fillStyle = 'rgba(255,255,255,0.18)'; c.fillRect(0, 3, w, 2);
+    if (w > h + 2) {
+      const band = Math.max(7, h * 0.16);
+      stripes(c, 0, 0, band, h, 5, h * 0.5);
+      stripes(c, w - band, 0, band, h, 5, h * 0.5);
+      c.fillStyle = 'rgba(0,0,0,0.5)'; c.fillRect(band, 0, 2, h); c.fillRect(w - band - 2, 0, 2, h);
+    }
+    c.restore();
+    c.lineWidth = 2.5; c.strokeStyle = INK; c.stroke(rounded(1.25, 1.25, w - 2.5, h - 2.5, rad));
+    if (w <= h + 2) for (const [x, y] of [[9, 9], [w - 9, 9], [9, h - 9], [w - 9, h - 9]]) rivet(c, x, y, 2.6);
+    c.restore();
+  },
+};
+
 export const JETPACK_THEME: MenuTheme = {
   font: RUSSO_ONE,
   fontScale: 0.9,
@@ -296,4 +334,5 @@ export const JETPACK_THEME: MenuTheme = {
   skin: labPainter,
   frame: { border: HAZARD_TAPE, notes: monitor, vignette: 0.5, dim: 0.15 },
   overlays: { lose: '#ff6a4f', win: '#5dff7a' },
+  hud: HUD_SKIN,
 };

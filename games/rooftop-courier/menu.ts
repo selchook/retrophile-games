@@ -4,7 +4,7 @@
 // corner, and a winged parcel flying out of a dusk-skyline stamp behind the logo. Everything is
 // painted on canvas once (under the Ayvago intro) and cached. Also the menu's own SHOP button.
 import Phaser from 'phaser';
-import { t, txt, SkinButton, type MenuTheme, type SkinPainter, type BorderStyle } from '@core';
+import { t, txt, SkinButton, type HudSkin, type MenuTheme, type SkinPainter, type BorderStyle } from '@core';
 import { SAIRA_STENCIL_ONE } from '@core/fonts/saira-stencil-one';
 import { prebakePlay } from './labels';
 import { STAMP_ICON } from './art';
@@ -427,6 +427,46 @@ export const COURIER_BORDER: BorderStyle = { thick: 14, inset: 0, edge: airmailE
 
 // ------------------------------------------------------------------ the theme
 
+/**
+ * The HUD chips (MenuTheme.hud): a small street sign: deep indigo painted metal, brushed along its
+ * length and lit at the top edge, the cream border of the menu's signs inside a dark edge, and a
+ * steel bolt at each end. The bolts sit in the end caps; the paint runs plain along the chip, so
+ * the core's 3-slice can stretch the middle.
+ */
+const COURIER_HUD: HudSkin = {
+  pad: 10,
+  font: SAIRA_STENCIL_ONE,
+  text: '#fff6e6',
+  caption: '#ffc94a',
+  chip(c, w, h, pad) {
+    const r = rng(29);
+    c.save();
+    c.translate(pad, pad);
+    const rad = Math.min(12, h * 0.26), col = shade(INDIGO, -0.3);
+    const shape = rrect(0, 0, w, h, rad);
+    c.save();
+    c.shadowColor = 'rgba(0,0,0,0.6)'; c.shadowBlur = 8; c.shadowOffsetY = 3;
+    c.fillStyle = '#000'; c.fill(shape);
+    c.restore();
+    const body = c.createLinearGradient(0, 0, 0, h);
+    body.addColorStop(0, css(shade(col, 0.2))); body.addColorStop(0.55, css(col)); body.addColorStop(1, css(shade(col, -0.3)));
+    c.fillStyle = body; c.fill(shape);
+    c.save(); c.clip(shape);
+    for (let i = 0, n = Math.round(h / 3); i < n; i++) {
+      c.fillStyle = `rgba(255,255,255,${0.02 + r() * 0.04})`;
+      c.fillRect(0, r() * h, w, 1);
+    }
+    c.fillStyle = 'rgba(255,255,255,0.22)'; c.fillRect(0, 0, w, 2);
+    c.fillStyle = 'rgba(0,0,0,0.28)'; c.fillRect(0, h - 3, w, 3);
+    c.restore();
+    c.lineWidth = 2; c.strokeStyle = CREAM; c.stroke(rrect(4, 4, w - 8, h - 8, Math.max(3, rad - 4)));
+    c.lineWidth = 2; c.strokeStyle = css(shade(col, -0.75)); c.stroke(shape);
+    bolt(c, 4 + 5.5, h / 2, 2.3, r);
+    bolt(c, w - 4 - 5.5, h / 2, 2.3, r);
+    c.restore();
+  },
+};
+
 export const COURIER_THEME: MenuTheme = {
   font: SAIRA_STENCIL_ONE,
   palette: {
@@ -463,6 +503,7 @@ export const COURIER_THEME: MenuTheme = {
   cards: SUMMARY_H.map((h) => ({ w: SUMMARY_W, h })),
   // the run's banners, stamp and callouts (labels.ts), painted under the intro
   prebake: (scene) => prebakePlay(scene),
+  hud: COURIER_HUD,
 };
 
 /** The SHOP button under the difficulty switch: a street sign with the label and the stamp count. */

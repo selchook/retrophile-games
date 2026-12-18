@@ -7,7 +7,7 @@
 // tiles runs round the screen (every few a highlighted one) with a magnifying glass in each
 // corner, and the how-to is written on a ruled puzzle-book page with a pink highlighter stroke.
 // Every piece is painted once on a canvas under the Ayvago intro; nothing here runs in play.
-import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
+import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle, type HudSkin } from '@core';
 import { GRANDSTANDER } from '@core/fonts/grandstander';
 
 const PINK = 0xff4fa3, TILE = 0x2a9fd6, NAVY = 0x14213d, YELLOW = 0xffd23f, GREEN = 0x5dff7a;
@@ -218,6 +218,42 @@ const TILE_BORDER: BorderStyle = {
   },
 };
 
+/**
+ * The HUD chips: a dark letter tile like the buttons (a darker side under the face, a raised rim,
+ * a sunk inner panel with its dark line along the top) in the night navy of the board, with the
+ * board's cyan edge. Plain runs only, so the 3-slice stretch keeps it whole.
+ */
+export const HUD_SKIN: HudSkin = {
+  pad: 10,
+  font: GRANDSTANDER,
+  weight: '900',
+  text: '#ffffff',
+  caption: '#ffd23f',
+  chip: (c, w, h, pad) => {
+    c.save();
+    c.translate(pad, pad);
+    const col = 0x1c3260;
+    const side = 4, fh = h - side;
+    const rad = Math.min(fh * 0.3, 14);
+    c.save(); c.shadowColor = 'rgba(0,0,0,0.5)'; c.shadowBlur = 7; c.shadowOffsetY = 2;
+    c.fillStyle = rgba(shadeColor(col, -0.55), 0.97); c.fill(rounded(0, side, w, fh, rad)); c.restore();
+    c.fillStyle = rgba(shadeColor(col, 0.14), 0.96); c.fill(rounded(0, 0, w, fh, rad));
+    const k = 4;
+    const inner = rounded(k, k, w - k * 2, fh - k * 2, Math.max(2, rad - k));
+    const body = c.createLinearGradient(0, k, 0, fh - k);
+    body.addColorStop(0, rgba(col, 0.97)); body.addColorStop(1, rgba(shadeColor(col, -0.25), 0.97));
+    c.fillStyle = body; c.fill(inner);
+    c.save(); c.clip(inner);
+    c.fillStyle = rgba(shadeColor(col, -0.55), 0.9); c.fillRect(0, k, w, 2);
+    const gl = c.createLinearGradient(0, k + 2, 0, fh * 0.5);
+    gl.addColorStop(0, 'rgba(255,255,255,0.12)'); gl.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = gl; c.fillRect(0, k + 2, w, fh * 0.4);
+    c.restore();
+    c.lineWidth = 2; c.strokeStyle = 'rgba(62,230,255,0.6)'; c.stroke(rounded(1, 1, w - 2, fh - 2, rad - 1));
+    c.restore();
+  },
+};
+
 export const HUNT_THEME: MenuTheme = {
   font: GRANDSTANDER,
   palette: {
@@ -240,4 +276,5 @@ export const HUNT_THEME: MenuTheme = {
   skin: tilePainter,
   frame: { border: TILE_BORDER, notes: pageCard, vignette: 0.55, dim: 0.25 },
   overlays: { lose: '#c62828', win: '#1e8a4a', titles: ['allFound', 'timeUp'] },
+  hud: HUD_SKIN,
 };

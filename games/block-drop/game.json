@@ -6,7 +6,7 @@
   "genres": ["puzzle", "retro", "arcade"],
   "orientation": "adaptive",
   "controls": ["touch", "keyboard", "gamepad"],
-  "version": "1.4.0",
+  "version": "1.4.1",
   "credits": ["Art: drawn in code for this game", "Sound effects: Juhani Junkala (CC0) — opengameart.org"],
   "platform": { "addedAt": "2026-10-28" }
 }

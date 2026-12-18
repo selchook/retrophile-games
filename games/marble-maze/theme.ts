@@ -5,7 +5,7 @@
 // how-to is a maple panel, and a glass marble rolls through a little maze behind the logo. Every
 // piece is painted once on a canvas (the core caches it under the Ayvago intro); nothing here runs
 // in play.
-import { shadeColor, type MenuTheme, type SkinPainter, type BorderStyle } from '@core';
+import { shadeColor, type HudSkin, type MenuTheme, type SkinPainter, type BorderStyle } from '@core';
 import { GRANDSTANDER } from '@core/fonts/grandstander';
 import { CTRL_PIECES } from './tilt-board';
 import { prebakeMaze, clearCard, TILE_PIECES } from './screens';
@@ -242,6 +242,42 @@ export function mazeEmblem(c: CanvasRenderingContext2D, size: number): void {
   c.restore();
 }
 
+/**
+ * The HUD chips: a lacquered walnut plaque like the switch channel (dark grain, the lacquer's gloss
+ * along the top, a maple edge) with a brass screw in each end. Grandstander digits in cream.
+ */
+const HUD_SKIN: HudSkin = {
+  pad: 10,
+  font: GRANDSTANDER,
+  weight: '900',
+  text: '#fff8ec',
+  caption: '#ffd36b',
+  chip(c, w, h, pad) {
+    const r = rng(Math.round(h * 13 + w));
+    c.save();
+    c.translate(pad, pad);
+    const rad = Math.min(14, h * 0.32);
+    const outer = rounded(0, 0, w, h, rad);
+    c.save();
+    c.shadowColor = 'rgba(20,8,0,0.6)'; c.shadowBlur = 8; c.shadowOffsetY = 3;
+    c.fillStyle = '#000'; c.fill(outer);
+    c.restore();
+    const body = c.createLinearGradient(0, 0, 0, h);
+    body.addColorStop(0, rgba(shadeColor(WALNUT, 0.12))); body.addColorStop(0.6, rgba(WALNUT)); body.addColorStop(1, rgba(shadeColor(WALNUT, -0.4)));
+    c.fillStyle = body; c.fill(outer);
+    c.save(); c.clip(outer);
+    grain(c, w, h, WALNUT, r, 0.7);
+    const gl = c.createLinearGradient(0, 0, 0, h * 0.5);
+    gl.addColorStop(0, 'rgba(255,255,255,0.26)'); gl.addColorStop(1, 'rgba(255,255,255,0.02)');
+    c.fillStyle = gl; c.fill(rounded(rad * 0.4, 3, w - rad * 0.8, h * 0.4, rad * 0.6));
+    c.restore();
+    c.lineWidth = 2.5; c.strokeStyle = rgba(shadeColor(MAPLE, 0.1)); c.stroke(rounded(1.25, 1.25, w - 2.5, h - 2.5, rad - 1));
+    c.lineWidth = 1.2; c.strokeStyle = INK; c.stroke(outer);
+    if (w > h + 2) { screw(c, 9, h / 2, 3.2, 0.6); screw(c, w - 9, h / 2, 3.2, 2.1); }
+    c.restore();
+  },
+};
+
 export const MAZE_THEME: MenuTheme = {
   font: GRANDSTANDER,
   fontScale: 0.9,
@@ -266,6 +302,7 @@ export const MAZE_THEME: MenuTheme = {
   // dim: the board's darkening (main.ts drew it as its own layer before the theme)
   frame: { border: FRAME_BORDER, notes: maplePanel, vignette: 0.5, dim: 0.42 },
   overlays: { lose: '#8a3412', titles: ['noMarbles', 'allClear', 'runDone'] },
+  hud: HUD_SKIN,
   // the level select and the level-clear card (screens.ts)
   // a getter: the card's shape follows the orientation, decided at launch
   get cards() { return [clearCard()]; },

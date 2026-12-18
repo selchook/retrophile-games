@@ -6,7 +6,7 @@
 // blue at the sides); a row of small hexes runs round the screen with a red and a blue gem in every
 // corner; and a little board with a red chain bridging it stands behind the logo. Every piece is
 // painted once on a canvas under the Ayvago intro.
-import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
+import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle, type HudSkin } from '@core';
 import { RUSSO_ONE } from '@core/fonts/russo-one';
 import { honeycomb, hexCorners, paintStone, RED_COL, BLUE_COL } from './board';
 
@@ -213,6 +213,55 @@ const HEX_BORDER: BorderStyle = {
   },
 };
 
+/**
+ * The HUD chips: a long hexagon of the dark glass card (pointed ends in the caps), its top and
+ * bottom edges glowing red and its pointed ends blue, as the board's edges and the how-to card's.
+ * The pause button is a hex of the same glass, its edges in the two sides' colours.
+ */
+export const HUD_SKIN: HudSkin = {
+  pad: 11,
+  font: RUSSO_ONE,
+  weight: '400',
+  text: '#ffffff',
+  caption: '#9cc8ff',
+  chip(c, w, h, pad) {
+    c.save();
+    c.translate(pad, pad);
+    const square = w <= h + 1;
+    let pts: Array<[number, number]>;
+    if (square) pts = hexCorners(w / 2, h / 2, h / 2, -Math.PI / 6);
+    else { const tip = h * 0.28; pts = [[tip, 0], [w - tip, 0], [w, h / 2], [w - tip, h], [tip, h], [0, h / 2]]; }
+    const outer = poly(pts, Math.min(6, h * 0.12));
+    c.save();
+    c.shadowColor = 'rgba(0,0,0,0.6)'; c.shadowBlur = 8; c.shadowOffsetY = 3;
+    c.fillStyle = 'rgba(10,14,32,0.95)'; c.fill(outer);
+    c.restore();
+    c.save(); c.clip(outer);
+    const g = c.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, 'rgba(45,79,158,0.55)'); g.addColorStop(0.55, 'rgba(26,35,64,0.3)'); g.addColorStop(1, 'rgba(10,14,32,0)');
+    c.fillStyle = g; c.fillRect(0, 0, w, h);
+    c.restore();
+    c.lineWidth = 1.5; c.strokeStyle = 'rgba(122,140,200,0.55)'; c.stroke(outer);
+    // the edges in the sides' colours: red along the top and bottom, blue at the ends
+    const n = pts.length;
+    for (let k = 0; k < n; k++) {
+      const a = pts[k], b = pts[(k + 1) % n];
+      const side = square ? Math.abs(a[0] - b[0]) < 0.5 : Math.abs(a[1] - b[1]) > 0.5;
+      const col = side ? BLUE : RED;
+      const ix = (b[0] - a[0]) * 0.2, iy = (b[1] - a[1]) * 0.2;
+      c.save();
+      c.lineCap = 'round';
+      c.shadowColor = rgba(col, 0.9); c.shadowBlur = 5;
+      c.strokeStyle = rgba(col); c.lineWidth = 2.5;
+      const inset = (p: [number, number]): [number, number] => [p[0] + (w / 2 - p[0]) * (2.2 / (w / 2)), p[1] + (h / 2 - p[1]) * (2.2 / (h / 2))];
+      const p1 = inset([a[0] + ix, a[1] + iy]), p2 = inset([b[0] - ix, b[1] - iy]);
+      c.beginPath(); c.moveTo(p1[0], p1[1]); c.lineTo(p2[0], p2[1]); c.stroke();
+      c.restore();
+    }
+    c.restore();
+  },
+};
+
 export const HEX_THEME: MenuTheme = {
   font: RUSSO_ONE,
   palette: {
@@ -235,4 +284,5 @@ export const HEX_THEME: MenuTheme = {
   skin: glassPainter,
   frame: { border: HEX_BORDER, notes: edgeCard, vignette: 0.55, dim: 0.3 },
   overlays: { lose: '#ff4f5e', win: '#ffd23f', titles: ['youWin', 'youLose'] },
+  hud: HUD_SKIN,
 };

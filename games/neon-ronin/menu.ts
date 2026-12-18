@@ -7,7 +7,7 @@
 // logo: a synthwave sun cut by bars with a neon katana across it. Display face: Saira Stencil One
 // (SIL OFL, latin + latin-ext: Turkish). The menu itself is the core's: PLAY, Easy / Normal and the
 // how-to; the level is picked on the map after PLAY (one place per choice).
-import { type MenuTheme, type SkinPainter, type BorderStyle } from '@core';
+import { type HudSkin, type MenuTheme, type SkinPainter, type BorderStyle } from '@core';
 import { SAIRA_STENCIL_ONE } from '@core/fonts/saira-stencil-one';
 import { prebakeScreens, screenCards } from './screens';
 import { INK, MAGENTA, CYAN, YELLOW, LIME, STEEL, hazard } from './palette';
@@ -220,6 +220,52 @@ export const MOVES_BTN = { w: 300, h: 76 };
 /** The same, slimmer and higher up on desktops, clear of the HOW TO PLAY card's key caps (it sits higher there). */
 export const MOVES_BTN_KEYS = { w: 300, h: 64, lift: 12 };
 
+/**
+ * The HUD chips: black glass like the menu's plates. Cut corners, a faint cyan glow under it, a
+ * cyan-tinted gradient with scanlines and a gloss band, the cyan neon outline with its magenta and
+ * cyan glitch echo, and the corner ticks in the ends. Saira Stencil One digits in white.
+ */
+export const HUD_SKIN: HudSkin = {
+  pad: 12,
+  font: SAIRA_STENCIL_ONE,
+  weight: '400',
+  text: '#ffffff',
+  caption: '#3ff0ff',
+  chip(c, w, h, pad) {
+    c.save();
+    c.translate(pad, pad);
+    const k = Math.min(12, h * 0.28);
+    c.save();
+    c.shadowColor = css(CYAN, 0.55); c.shadowBlur = 9;
+    chamfer(c, 0, 0, w, h, k); c.fillStyle = '#0b0818'; c.fill();
+    c.restore();
+    c.save();
+    chamfer(c, 0, 0, w, h, k); c.clip();
+    const g = c.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, css(mix(CYAN, -0.74), 0.9)); g.addColorStop(1, css(mix(CYAN, -0.92), 0.95));
+    c.fillStyle = g; c.fillRect(0, 0, w, h);
+    scanlines(c, w, h, 0.05);
+    const gl = c.createLinearGradient(0, 0, 0, h * 0.5);
+    gl.addColorStop(0, 'rgba(255,255,255,0.12)'); gl.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = gl; c.fillRect(0, 0, w, h * 0.5);
+    c.restore();
+    c.save();
+    c.globalCompositeOperation = 'lighter';
+    c.lineWidth = 1.5;
+    chamfer(c, -2, 1, w, h, k); c.strokeStyle = css(MAGENTA, 0.5); c.stroke();
+    chamfer(c, 2, -1, w, h, k); c.strokeStyle = css(CYAN, 0.45); c.stroke();
+    c.restore();
+    c.lineWidth = 2.5; chamfer(c, 1, 1, w - 2, h - 2, k); c.strokeStyle = css(CYAN); c.stroke();
+    if (w > h + 2) {
+      const t = Math.min(12, h * 0.26);
+      c.strokeStyle = css(mix(CYAN, 0.4), 0.9); c.lineWidth = 2;
+      c.beginPath(); c.moveTo(w - 6 - t, 5); c.lineTo(w - 6, 5); c.lineTo(w - 6, 5 + t); c.stroke();
+      c.beginPath(); c.moveTo(6, h - 5 - t); c.lineTo(6, h - 5); c.lineTo(6 + t, h - 5); c.stroke();
+    }
+    c.restore();
+  },
+};
+
 export const NEON_THEME: MenuTheme = {
   font: SAIRA_STENCIL_ONE,
   palette: {
@@ -239,6 +285,7 @@ export const NEON_THEME: MenuTheme = {
   skin: neonPainter,
   frame: { border: NEON_BORDER, notes: paintGlass, vignette: 0.6, dim: 0.3 },
   overlays: { lose: '#ff3fa8', win: '#3ff0ff', adColor: LIME, titles: ['flatlined', 'runBanked', 'districtDone', 'cityFree'] },
+  hud: HUD_SKIN,
   // the sizes of this run's orientation (a getter: the theme is built before launch() decides it)
   get cards() { return screenCards(); },
   pieces: [{ kind: 'button', w: MOVES_BTN.w, h: MOVES_BTN.h }, { kind: 'button', w: MOVES_BTN_KEYS.w, h: MOVES_BTN_KEYS.h }],

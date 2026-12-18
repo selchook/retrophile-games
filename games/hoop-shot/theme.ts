@@ -5,7 +5,7 @@
 // the how-to is written on the coach's whiteboard (an X-and-O play sketched faintly in marker, a
 // clip at the top) and a ball on fire on its arc (a hot streak) stands behind the orange logo.
 // Every piece is painted once on a canvas under the Ayvago intro; nothing here runs in play.
-import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
+import { shadeColor, type HudSkin, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
 import { BUNGEE } from '@core/fonts/bungee';
 
 const ORANGE = 0xf26b1d, PLUM = 0x5b2a86, DARK = 0x221728, GOLD = 0xffd23f, MAPLE = 0xd9a05b;
@@ -264,6 +264,41 @@ export function hoopEmblem(c: CanvasRenderingContext2D, size: number): void {
   c.restore();
 }
 
+/**
+ * The HUD chips: the arena scoreboard's dark slot, a plum edge with the jersey's white and gold
+ * piping along its foot, and a gold hairline. Bungee digits in white.
+ */
+const HUD_SKIN: HudSkin = {
+  // a caps-only face: readouts upper-cased in the current language (Turkish i → İ)
+  upper: true,
+  pad: 10,
+  font: BUNGEE,
+  weight: '400',
+  text: '#ffffff',
+  caption: '#ffd23f',
+  chip(c, w, h, pad) {
+    c.save();
+    c.translate(pad, pad);
+    const rad = Math.min(14, h / 2.6);
+    c.save();
+    c.shadowColor = 'rgba(10,4,14,0.6)'; c.shadowBlur = 8; c.shadowOffsetY = 3;
+    c.fillStyle = rgba(shadeColor(PLUM, -0.35)); c.fill(rounded(0, 0, w, h, rad));
+    c.restore();
+    const face = rounded(3, 3, w - 6, h - 6, rad - 2);
+    const g = c.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, 'rgba(46,30,58,0.94)'); g.addColorStop(1, 'rgba(13,9,16,0.94)');
+    c.fillStyle = g; c.fill(face);
+    c.save(); c.clip(face);
+    c.fillStyle = 'rgba(255,255,255,0.08)'; c.fillRect(0, 3, w, h * 0.38);
+    c.fillStyle = 'rgba(255,255,255,0.8)'; c.fillRect(0, h - 9, w, 2);
+    c.fillStyle = rgba(GOLD, 0.85); c.fillRect(0, h - 6, w, 1.5);
+    c.restore();
+    c.lineWidth = 1.5; c.strokeStyle = rgba(GOLD, 0.55); c.stroke(face);
+    c.lineWidth = 2; c.strokeStyle = INK; c.stroke(rounded(1, 1, w - 2, h - 2, rad));
+    c.restore();
+  },
+};
+
 export const HOOP_THEME: MenuTheme = {
   font: BUNGEE,
   fontScale: 0.92,
@@ -287,4 +322,5 @@ export const HOOP_THEME: MenuTheme = {
   skin: leatherPainter,
   frame: { border: COURT_BORDER, notes: whiteboard, vignette: 0.5, dim: 0.2 },
   overlays: { lose: '#d02a1a', win: '#1f9d55', titles: ['out', 'timeUp'] },
+  hud: HUD_SKIN,
 };

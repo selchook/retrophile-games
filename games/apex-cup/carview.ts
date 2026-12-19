@@ -101,8 +101,10 @@ export class CarView {
     this.wheels.forEach((w) => {
       const piv = w.mesh.parent!;
       w.mesh.rotation.x = this.rolled / w.radius;
-      // in a drift the front wheels point down the travel direction (counter-steer)
-      if (w.front) piv.rotation.y = c.drift !== 0 ? Math.max(-0.6, Math.min(0.6, c.slipNow)) : c.steerVis * 0.45;
+      // the front wheels turn with the steering: steering right (steerVis > 0) turns the heading
+      // to the car's right, which is -x in the car's frame, so the wheel yaw is negative.
+      // In a drift they point down the travel direction (counter-steer)
+      if (w.front) piv.rotation.y = c.drift !== 0 ? Math.max(-0.6, Math.min(0.6, c.slipNow)) : -c.steerVis * 0.45;
     });
     const nitro = c.nitroT > 0, dboost = c.boostT > 0;
     this.flame.visible = nitro || dboost;

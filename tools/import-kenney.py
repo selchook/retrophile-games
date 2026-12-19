@@ -51,7 +51,12 @@ furniture-kit/license.txt as the 2.1 one, `git checkout` it after the run). The
 protagonists go to protagonists/: the bodies under models/gltf_format/ (one skinned mesh each,
 material "skin", no texture), the animation clips (one GLB per clip on the same skeleton) under
 animations/, the 1024 px skins under skins/ (the game sets one as the body's map):
-  python3 -I tools/import-kenney.py <dir> furniture-kit protagonists"""
+  python3 -I tools/import-kenney.py <dir> furniture-kit protagonists
+
+Blocky Characters 2.0 and Brick Kit 1.0 came the same way (the owner's zips, for Brick Builders).
+Unzip them as <dir>/kenney_blocky-characters/ and <dir>/kenney_brick-kit/ (License.txt + Models/GLB
+format/ with its Textures/):
+  python3 -I tools/import-kenney.py <dir> blocky-characters brick-kit"""
 import os, re, shutil, subprocess, sys
 
 SRC = sys.argv[1]
@@ -137,6 +142,10 @@ PACKS = {
     # as <dir>/kenney_furniture-kit/ and <dir>/kenney_animated-characters-protagonists/ (see above)
     'kenney_furniture-kit': 'furniture-kit',
     'kenney_animated-characters-protagonists': 'protagonists',
+    # Blocky Characters 2.0 and Brick Kit 1.0: the owner's uploaded zips, unpacked as
+    # <dir>/kenney_blocky-characters/ and <dir>/kenney_brick-kit/ (License.txt + Models/GLB format/)
+    'kenney_blocky-characters': 'blocky-characters',
+    'kenney_brick-kit': 'brick-kit',
 }
 # Kits imported only in part: the models the games load (plus the shared texture and the license).
 PICK = {
@@ -419,6 +428,23 @@ PROTAGONIST_SKINS = ['adventurer', 'skater-masculine', 'skater-feminine', 'cybor
 FILES['protagonists'] = (['License.txt'] + [f'Models/GLB format/{n}.glb' for n in PROTAGONIST_BODIES]
                          + [f'Animations/GLB format/{n}.glb' for n in PROTAGONIST_CLIPS]
                          + [f'Skins/{n}.png' for n in PROTAGONIST_SKINS])
+# Blocky Characters 2.0 (Brick Builders, games/brick-builders): all 18 people, each with its own
+# 1024 px texture; node-animated (not skinned), the clips play on the nodes
+BLOCKY_CHARACTERS = [f'character-{c}' for c in 'abcdefghijklmnopqr']
+FILES['blocky-characters'] = (['License.txt'] + [f'Models/GLB format/{n}.glb' for n in BLOCKY_CHARACTERS]
+                              + [f'Models/GLB format/Textures/texture-{n[-1]}.png' for n in BLOCKY_CHARACTERS])
+# Brick Kit 1.0 (Brick Builders): the bevelled high-detail bricks, slopes and plates, plus the
+# low-detail plates for the ground; every model shares Textures/colormap.png (a game recolours a
+# brick by offsetting its texture to another column of the colour map)
+BRICK_SHAPES = (['brick-1x1-round', 'brick-1x1', 'brick-1x2', 'brick-1x4', 'brick-1x6', 'brick-1x8', 'brick-2x2', 'brick-2x4',
+                 'brick-2x6', 'brick-2x8', 'brick-corner', 'brick-slope-1x2', 'brick-slope-2x2', 'brick-slope-2x3', 'brick-slope-2x4',
+                 'brick-slope-3x1', 'brick-slope-3x2', 'brick-slope-corner-inside-2x2', 'brick-slope-corner-inside-inverted-2x2',
+                 'brick-slope-corner-outside-2x2', 'brick-slope-corner-outside-inverted-2x2', 'brick-slope-inverted-1x2',
+                 'brick-slope-inverted-2x2'])
+BRICK_PLATES = ['plate-1x1-round', 'plate-1x1', 'plate-1x2', 'plate-1x4', 'plate-1x6', 'plate-1x8', 'plate-2x2', 'plate-2x4',
+                'plate-2x6', 'plate-2x8', 'plate-4x4', 'plate-4x6', 'plate-4x8', 'plate-corner']
+BRICK_KIT = [f'bevel-hq-{n}' for n in BRICK_SHAPES + BRICK_PLATES] + [f'bevel-lq-{n}' for n in BRICK_PLATES]
+FILES['brick-kit'] = ['License.txt', 'Models/GLB format/Textures/colormap.png'] + [f'Models/GLB format/{n}.glb' for n in BRICK_KIT]
 KEEP_TEXTURE_CASE = {'retro-fantasy-kit'}
 
 def norm_file(rel):

@@ -1,5 +1,5 @@
 {
-  "count": 119,
+  "count": 120,
   "games": [
     {
       "id": "air-hockey",
@@ -468,6 +468,43 @@
       },
       "engine": "phaser",
       "thumb": "thumbs/brick-breaker.png"
+    },
+    {
+      "id": "brick-builders",
+      "title": {
+        "tr": "Tuğla Ustaları",
+        "en": "Brick Builders"
+      },
+      "description": {
+        "tr": "Tuğla tuğla bir inşaat yarışı! Havada süzülen düğmeli bir adada ortadaki makine renk renk oyuncak tuğlalar fırlatır; sen ve rakip ustalar tuğlaları tek tek kapıp kendi arsanıza taşırsınız. Planın parlayan katına uyan tuğlayı getir, yerine oturt, katı tamamla ve yapıyı herkesten önce bitir. Bahçe, Plaj ve Oyuncak Kasabası'nda on beş yapı seni bekliyor: banktan köpek kulübesine, deniz fenerinden yel değirmenine, en sonda da koca bir şato. Su birikintileri, fıskiyeler, zıplayan plaj topları, kurmalı oyuncak arabalar ve yürüyen bantlar taşıdığın tuğlayı düşürtebilir. Düğme topla, yeni ustaları ekibe al, atölyede hızını ve şansını geliştir. Kolay ya da Normal.",
+        "en": "A build race, brick by brick! On a floating island of studs the hopper in the middle pops out colourful toy bricks; you and your rival builders grab them one at a time and carry them to your own plots. Bring the bricks that fit the glowing layer of your blueprint, snap them in, finish layer after layer and complete the build before anyone else. Fifteen builds wait across the Garden, the Beach and Toy Town: from a bench and a doghouse to a lighthouse, a windmill and, last of all, a great castle. Puddles, sprinklers, bouncing beach balls, wind-up toy cars and conveyor strips can make you fumble the brick you carry. Collect studs, hire new builders for your crew and upgrade your speed and luck in the workshop. Easy or Normal."
+      },
+      "howTo": {
+        "tr": "Soldaki çubukla ya da WASD/oklarla yürü; tuğlaların üstünden geçince alırsın. Parlayan katın tuğlalarını arsana götür, yanına gelince yerine oturur. ATIL düğmesi ya da Boşluk kısa bir hız verir; uymayan tuğlayı BIRAK düğmesiyle ya da X/Shift ile yere bırak.",
+        "en": "Walk with the stick on the left or WASD/arrows; walk over a brick to pick it up. Carry the bricks of the glowing layer to your plot and they snap into place when you get there. The DASH button or Space gives a burst of speed; DROP a brick that doesn't fit with the drop button or X/Shift."
+      },
+      "genres": [
+        "casual",
+        "action",
+        "puzzle"
+      ],
+      "orientation": "adaptive",
+      "controls": [
+        "touch",
+        "keyboard",
+        "gamepad"
+      ],
+      "version": "1.0.0",
+      "credits": [
+        "3D models: Kenney Brick Kit and Blocky Characters (CC0) — kenney.nl",
+        "Sounds: Juhani Junkala (CC0) — opengameart.org; Kenney Impact, Interface and Foley Audio (CC0) — kenney.nl",
+        "Logo font: Bungee by David Jonathan Ross (SIL OFL 1.1)"
+      ],
+      "platform": {
+        "addedAt": "2026-12-19"
+      },
+      "engine": "phaser",
+      "thumb": "thumbs/brick-builders.png"
     },
     {
       "id": "bubble-pop",

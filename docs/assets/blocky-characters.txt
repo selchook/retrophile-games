@@ -1,0 +1,36 @@
+blocky-characters/models/gltf_format/character-a.glb 111KB 1.60x2.70x0.80
+blocky-characters/models/gltf_format/character-b.glb 111KB 1.60x2.70x0.80
+blocky-characters/models/gltf_format/character-c.glb 111KB 1.60x2.70x0.80
+blocky-characters/models/gltf_format/character-d.glb 111KB 1.60x2.70x0.80
+blocky-characters/models/gltf_format/character-e.glb 111KB 1.60x2.70x0.80
+blocky-characters/models/gltf_format/character-f.glb 111KB 1.60x2.70x0.80
+blocky-characters/models/gltf_format/character-g.glb 111KB 1.60x2.70x0.80
+blocky-characters/models/gltf_format/character-h.glb 111KB 1.60x2.70x0.80
+blocky-characters/models/gltf_format/character-i.glb 111KB 1.60x2.70x0.80
+blocky-characters/models/gltf_format/character-j.glb 111KB 1.60x2.70x0.80
+blocky-characters/models/gltf_format/character-k.glb 111KB 1.60x2.70x0.80
+blocky-characters/models/gltf_format/character-l.glb 111KB 1.60x2.70x0.80
+blocky-characters/models/gltf_format/character-m.glb 111KB 1.60x2.70x0.80
+blocky-characters/models/gltf_format/character-n.glb 111KB 1.60x2.70x0.80
+blocky-characters/models/gltf_format/character-o.glb 111KB 1.60x2.70x0.80
+blocky-characters/models/gltf_format/character-p.glb 111KB 1.60x2.70x0.80
+blocky-characters/models/gltf_format/character-q.glb 111KB 1.60x2.70x0.80
+blocky-characters/models/gltf_format/character-r.glb 111KB 1.60x2.70x0.80
+blocky-characters/portraits/character-a.png 192x192
+blocky-characters/portraits/character-b.png 192x192
+blocky-characters/portraits/character-c.png 192x192
+blocky-characters/portraits/character-d.png 192x192
+blocky-characters/portraits/character-e.png 192x192
+blocky-characters/portraits/character-f.png 192x192
+blocky-characters/portraits/character-g.png 192x192
+blocky-characters/portraits/character-h.png 192x192
+blocky-characters/portraits/character-i.png 192x192
+blocky-characters/portraits/character-j.png 192x192
+blocky-characters/portraits/character-k.png 192x192
+blocky-characters/portraits/character-l.png 192x192
+blocky-characters/portraits/character-m.png 192x192
+blocky-characters/portraits/character-n.png 192x192
+blocky-characters/portraits/character-o.png 192x192
+blocky-characters/portraits/character-p.png 192x192
+blocky-characters/portraits/character-q.png 192x192
+blocky-characters/portraits/character-r.png 192x192

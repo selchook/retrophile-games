@@ -10,9 +10,9 @@ game's rules updates its GDD in the same change. Regenerate this index with `nod
 
 ## Summary
 
-- **119 games.** 54 endless, 16 levels, 20 campaign, 19 match, 6 puzzle-set, 3 timed, 1 sandbox.
-- **60 can be won** (the result screen says so at least sometimes); 59 only end in a loss or a score.
-- **13 open questions and issues** across 9 games, listed in each GDD's last section.
+- **120 games.** 54 endless, 16 levels, 21 campaign, 19 match, 6 puzzle-set, 3 timed, 1 sandbox.
+- **61 can be won** (the result screen says so at least sometimes); 59 only end in a loss or a score.
+- **15 open questions and issues** across 10 games, listed in each GDD's last section.
 
 ## Games
 
@@ -31,6 +31,7 @@ game's rules updates its GDD in the same change. Regenerate this index with `nod
 | [Bomb Maze](../../games/bomb-maze/GDD.md) | levels | solo | none | The player loses the last of three lives to a blast (their own or a bot's). | 4–8 min (three lives, about 1–2 min per level, most runs end on level 3–5) | 0 |
 | [Bosphorus Tour](../../games/bosphorus-tour/GDD.md) | levels | solo | Complete all six timetabled trips of the shift (SHIFT COMPLETE!). | All six trips are done, a trip's clock runs out, or the hull reaches 0 %. | 6–10 min (six trips, each against its own clock; an estimate without the source) | 1 |
 | [Brick Breaker](../../games/brick-breaker/GDD.md) | levels | solo | Clear all 10 hand-made levels. | The player clears level 10 (win) or loses the last ball with no lives left (loss). | 5–10 min for a typical losing run, 15–25 min for a full clear (about 1.5–2.5 min per level) | 0 |
+| [Brick Builders](../../games/brick-builders/GDD.md) | campaign | vs-ai | Win race 15 (the Castle) in a run that won races 1–14 before it, then press CELEBRATE! on its summary. | A rival finishes its build first while you are on your last heart (loss), or race 15 is won and its summary closed with CELEBRATE! (a win if all 15 races were won in this run, else the run is banked). | 30–120 s a race (pars 28–114 s plus the map, card and summary); 25–35 min for a whole run of 15 | 2 |
 | [Bubble Pop](../../games/bubble-pop/GDD.md) | levels | solo | none | A non-popping bubble sticks on row 15 or lower, or a new row pushes bubbles past it. | 4–8 min (one level is roughly 20–40 shots; most players reach level 3–5) | 0 |
 | [Bug Blaster](../../games/bug-blaster/GDD.md) | endless | solo | none | The player loses the last life to a centipede segment, the spider or a flea. | 3–8 min (a wave takes 30–60 s; three lives plus an extra life every 6,000 points) | 0 |
 | [Cave Copter](../../games/cave-copter/GDD.md) | endless | solo | none | The helicopter takes its third bump against a wall or rock spike. | 30–90 s (speed 300→640 px/s; 1,000 m takes about 28 s) | 0 |

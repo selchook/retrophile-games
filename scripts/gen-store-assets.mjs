@@ -1411,6 +1411,18 @@ const CARD = {
       await sleep(400);
     }`,
   },
+  // Brick Builders opens on its build map: the stage starts the Windmill race in Toy Town (race 13:
+  // three rivals, toy cars, conveyor strips) through the game's own hook (__bb.stage: the autopilot
+  // 22 s in, then on until the hero carries a brick home), so the builds stand half done.
+  'brick-builders': {
+    stage: `async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      for (let i = 0; i < 100 && !window.__bb; i++) await sleep(100);
+      await sleep(600);
+      window.__bb.stage(13, 22);
+      await sleep(500);
+    }`,
+  },
   'relic-ruins': {
     pick: 0,
     stage: `async () => {

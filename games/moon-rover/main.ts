@@ -11,6 +11,7 @@ import { Bot } from './bot';
 import { buildLevel } from './levels';
 import { DT, noRanks } from './defs';
 import { loadMeta } from './meta';
+import { ROVER_INTRO } from './intro';
 
 /** The mission the menu's backdrop drives (the autopilot, god mode on). */
 const MENU_LEVEL = 2;
@@ -118,6 +119,8 @@ launch({
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => view.dispose());
   },
   menuTheme: BASE_THEME,
+  // its own boot intro (intro.ts): a low-gravity ramp jump over a crater for a crystal, then the logo
+  intro: ROVER_INTRO,
   // a lost run may go on once after a rewarded ad (full hearts and battery at the last checkpoint);
   // the credits of a run may be doubled
   ads: {

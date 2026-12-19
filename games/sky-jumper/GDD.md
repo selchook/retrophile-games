@@ -150,6 +150,10 @@ mode.
     (`frame.ts` `frameDemo`), drawn under the menu's camera in the middle, the deeper sky on both
     sides.
 
+Since 1.2.1 the game opens with its own boot intro (`intro.ts`): a morning sky of floating
+platforms, where a little jumper bounces up, is fired skyward by a spring, grabs a golden carrot and
+lands high above.
+
 ## Open questions and issues
 
 None found.

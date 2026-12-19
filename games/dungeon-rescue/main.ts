@@ -11,6 +11,7 @@ import { Bot } from './bot';
 import { buildLevel, castOf } from './levels';
 import { DT, noRanks, MUSIC } from './defs';
 import { loadMeta } from './meta';
+import { DUNGEON_INTRO } from './intro';
 
 /** The level the menu's backdrop plays (its figures load under the intro). */
 const MENU_LEVEL = 2;
@@ -119,6 +120,8 @@ launch({
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => view.dispose());
   },
   menuTheme: KEEP_THEME,
+  // its own boot intro (intro.ts): the knight hides from the guard's lantern and frees a townsman
+  intro: DUNGEON_INTRO,
   // a lost run may go on once after a rewarded ad (full hearts at the last campfire); the run's
   // coins may be doubled
   ads: {

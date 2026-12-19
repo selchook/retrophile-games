@@ -135,6 +135,8 @@ the flight constants live in `art.ts`, shared by both.
 **Orientation.** Landscape only: the corridor's height, the climb and fall speeds, the gate gaps and
 the missile warning time are tuned for the 1280×720 frame; a tall frame would change every reach.
 
+Since 1.1.2 the game opens with its own boot intro (`intro.ts`): in the scrolling lab corridor the hero sprints, fires the jetpack, clears a crackling zapper by a hair, sweeps up an arc of coins and snatches a blue gem.
+
 ## Open questions and issues
 
 None found.

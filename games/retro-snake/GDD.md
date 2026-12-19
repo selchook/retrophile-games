@@ -141,6 +141,8 @@ segment-by-segment crumble on death, an eating sound that climbs a major scale. 
   sometimes in WALLS) and deals a new round quietly when it crashes or passes 70 segments. No sound,
   score or platform calls; it stops with the menu.
 
+Since 1.1.1 the game opens with its own boot intro (`intro.ts`): the dark checkerboard, where the snake slides in through the wrapping edge cell by cell, gulps an apple and grows, then turns up and snaps the golden crown in a flash of gold pixels before the logo lands.
+
 ## Open questions and issues
 
 None found.

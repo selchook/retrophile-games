@@ -5,6 +5,7 @@ import { PlayScene, CPU_MODELS, DECOR_MODELS } from './PlayScene';
 import { STRINGS } from './strings';
 import { menuGarden, playersOption } from './menu';
 import { GARDEN_THEME } from './theme';
+import { WALL_RACE_INTRO } from './intro';
 
 launch({
   meta: meta as GameMeta,
@@ -59,6 +60,8 @@ launch({
   // the garden look on the menu, the pause and the result screens: Baloo 2, hedge and honey-wood
   // buttons, a stone how-to card (the key caps on desktops), a hedge round the screen
   menuTheme: GARDEN_THEME,
+  // its own boot intro (intro.ts): a hedge blocks the blue pawn while the coral one races home
+  intro: WALL_RACE_INTRO,
   scenes: [PlayScene],
   strings: STRINGS,
 });

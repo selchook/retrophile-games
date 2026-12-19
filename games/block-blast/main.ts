@@ -5,6 +5,7 @@ import { PlayScene } from './PlayScene';
 import { BlastView } from './board';
 import { N, BLOCK_TILES, botPick, fullLinesOn, randomShape, type Shape } from './logic';
 import { BLAST_THEME } from './theme';
+import { BLAST_INTRO } from './intro';
 
 const J = 'oga/junkala-sfx/';
 
@@ -102,6 +103,8 @@ launch({
     });
   },
   menuTheme: BLAST_THEME,
+  // its own boot intro (intro.ts): an L piece dropped in, a row and a column blasting, then the logo
+  intro: BLAST_INTRO,
   // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
   keyHelp: [
     { keys: ['X', 'Tab'], label: 'kh_pick' },

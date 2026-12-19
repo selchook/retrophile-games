@@ -181,6 +181,8 @@ negative). No platform character.
   - *Menu:* the attract mode shows the same landscape window (down to play's lowest camera stop)
     with the cabinet round it; in portrait it is unchanged.
 
+Since 1.5.1 the game opens with its own boot intro (`intro.ts`): the Neon Nights table in pixels, the plunger firing the ball round the arch through the three pop bumpers (each lighting a rollover light), and the left flipper flicking it into the target bank for a table-wide flash.
+
 ## Open questions and issues
 
 None found.

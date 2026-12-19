@@ -139,6 +139,8 @@ delivers 4–12 parcels: 1.5–4 minutes. Easy shifts with three hearts last sev
 
 ## Presentation
 
+Since 1.1.8 the game opens with its own boot intro (`intro.ts`): at dusk the courier sprints along a roof, leaps the alley, vaults a vent past flapping pigeons and tosses the parcel into the glowing roof hatch, which answers in a burst of gold light and stamps before the logo lands.
+
 3D (three.js through `@core/three`), modern style with a courier-themed menu (`menu.ts`: street signs,
 airmail stripes, a postage stamp, a live autopilot run behind it). Kenney Retro Urban Kit, City Kit
 Commercial and Industrial buildings, Mini Characters pigeons and people; the courier is the player's

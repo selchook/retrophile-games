@@ -158,6 +158,8 @@ side-on duel across a 3000 px world whose distances, zoom and camera are built f
   and the wreck's flying barrel as in play. It opens mid-round and deals a new round quietly when a
   tank is destroyed. No sound, score or platform calls; it stops with the menu.
 
+Since 1.2.3 the game opens with its own boot intro (`intro.ts`): over sunny hills the teal tank raises its barrel, fills its power ring, fires and lobs the shell over the middle hill into a bullseye target, which bursts into confetti.
+
 ## Open questions and issues
 
 None found.

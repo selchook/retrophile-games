@@ -181,6 +181,8 @@ the camera (`world.ts:758-762`), and the far country is built round every side a
 (`world.ts:476-479`).
 Juhani Junkala's CC0 sound effects and the core's music.
 
+Since 2.0.4 the game opens with its own boot intro (`intro.ts`): the sunny barnyard with the red barn, the split-rail fence and a pecking hen: seedlings pop up across the tilled field, grow into swaying golden wheat and are harvested into gold coins that fly up into a burst of coins and clovers, then the logo lands.
+
 ## Open questions and issues
 
 - The shop's land tab and the map both sell land; only parcels next to owned land are for sale, so a

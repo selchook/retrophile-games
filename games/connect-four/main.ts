@@ -4,6 +4,7 @@ import { PlayScene } from './PlayScene';
 import { Brain, COLS, ROWS, winLine } from './ai';
 import { BoardView, Legend } from './board';
 import { C4_THEME } from './theme';
+import { C4_INTRO } from './intro';
 
 const BG = 'boardgame/png/chips/';
 
@@ -79,6 +80,8 @@ launch({
     });
   },
   menuTheme: C4_THEME,
+  // its own boot intro (intro.ts): the red chip dropping in for a diagonal four
+  intro: C4_INTRO,
   // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
   keyHelp: [
     { keys: ['Left Right', 'A D'], label: 'kh_pick' },

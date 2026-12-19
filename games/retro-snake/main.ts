@@ -3,6 +3,7 @@ import meta from './game.json';
 import { PlayScene } from './PlayScene';
 import { snakeDemo } from './demo';
 import { SNAKE_THEME } from './theme';
+import { SNAKE_INTRO } from './intro';
 
 launch({
   meta: meta as GameMeta,
@@ -27,6 +28,8 @@ launch({
   // the attract mode: a bot plays the real field behind the menu (demo.ts)
   menuDecor: snakeDemo,
   menuTheme: SNAKE_THEME,
+  // its own boot intro (intro.ts): the snake gulps an apple and snaps the golden crown, then the logo
+  intro: SNAKE_INTRO,
   keyHelp: [
     { keys: ['Up Down Left Right', 'W A S D'], label: 'kh_turn' },
     { keys: ['Enter', 'Space'], label: 'kh_start' },

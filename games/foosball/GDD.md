@@ -216,6 +216,8 @@ Behind the menu two CPU teams play a friendly match while the camera circles the
 reflections, so the menu stays quick to answer on slow devices. The cabinet's fixed boxes are merged
 into a few meshes per material (`view3d.ts:339-414`), and the goal lamps' glows are hidden while dark.
 
+Since 1.0.4 the game opens with its own boot intro (`intro.ts`): the toy table from above in the games room (sideways in landscape, upright on a phone), the red striker meeting a pass and kicking it past the blue backs and a wrong-footed keeper into the net, confetti and a red bead sliding along the score wire, then the Foosball logo.
+
 ## Open questions and issues
 
 - The CPU's rods slide at up to 97% of a player's speed at level 5 on Normal, and it never tires. In

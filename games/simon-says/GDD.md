@@ -106,6 +106,8 @@ answering and about 25 s on the 1.2 s gaps and banners, plus three replays after
 
 ## Presentation
 
+Since 1.1.2 the game opens with its own boot intro (`intro.ts`): the pixel memory toy playing green, red and blue, a pixel hand tapping the same pads back and the toy flashing all four colours in a burst of pixel stars.
+
 2D, retro style (the `retro` genre: Press Start 2P with the house's Turkish İ, Ö and Ü, Pixelify
 Sans), drawn entirely with Phaser graphics (dark board, four arc pads that light up and scale, a
 centre disc with the round number, a progress chip `3 / 7`). The board is `SimonBoard`

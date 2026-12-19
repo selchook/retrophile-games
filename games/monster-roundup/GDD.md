@@ -143,6 +143,8 @@ Ultimate Modular Sci-Fi, Animated Mech Pack and Ultimate Monsters; per-sector pa
 music; confetti, sparks, pod flares, shake, hit stops, pad rumble. Junkala and Kenney sci-fi sounds.
 The mechs are the pack's robots, not the player's platform character.
 
+Since 1.1.6 the game opens with its own boot intro (`intro.ts`): the containment lab, the blue mech stunning a hopping green monster dizzy, towing it on its tractor beam into a pod's glowing ring and banking it with a flash and a gold star.
+
 ## Open questions and issues
 
 None found.

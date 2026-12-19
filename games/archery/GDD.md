@@ -146,6 +146,8 @@ clear of the how-to card, where a bot raises the bow, draws, reads the wind and 
 the arrow's own flight integration and shoots rounds 5–9 over and over, opening mid-round with arrows
 already in the face. It plays no sound and never touches the score, the best or the platform.
 
+Since 1.2.2 the game opens with its own boot intro (`intro.ts`): the greenwood range under bunting, where the bow draws, looses and sends an arrow arcing into the gold of the target in a flash of sparkles before the logo lands.
+
 ## Open questions and issues
 
 None found.

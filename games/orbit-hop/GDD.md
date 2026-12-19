@@ -163,6 +163,8 @@ attract mode; comets come from `comet.ts` in both.
   - **Menu backdrop (landscape):** the attract run keeps the same field on a camera of its own
     (`frame.ts` `frameDemo`), drawn under the menu's camera in the middle, deep space on both sides.
 
+Since 1.2.1 the game opens with its own boot intro (`intro.ts`): the little solar system in violet space, where the ship circles the blue planet, flings off at a tap with its flame roaring, scoops up a gold star and is caught by the ringed yellow planet's orbit, which bumps and sparkles, before the logo lands.
+
 ## Open questions and issues
 
 None found.

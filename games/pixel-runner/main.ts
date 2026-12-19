@@ -3,6 +3,7 @@ import meta from './game.json';
 import { PlayScene } from './PlayScene';
 import { attractRun } from './demo';
 import { RUNNER_THEME } from './theme';
+import { RUNNER_INTRO } from './intro';
 
 launch({
   meta: meta as GameMeta,
@@ -41,6 +42,8 @@ launch({
   menuDecor: attractRun,
   // a pixel-platformer arcade cabinet: a gold bonus-block PLAY, grass-and-dirt block buttons (theme.ts)
   menuTheme: RUNNER_THEME,
+  // its own boot intro (intro.ts): a leap through a coin arc, a hop over a slime, the checkpoint
+  intro: RUNNER_INTRO,
   // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
   keyHelp: [
     { keys: ['Space', 'Up'], label: 'kh_jump' },

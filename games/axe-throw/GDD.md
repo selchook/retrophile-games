@@ -107,6 +107,8 @@ Most players lose their third life somewhere between stages 8 and 12, so a run l
 
 ## Presentation
 
+Since 1.2.2 the game opens with its own boot intro (`intro.ts`): the log spins in the night pines, an axe thunks into it in a spray of chips, the next slices the apple on its rim and the third clears the stage in an amber flash before the logo lands.
+
 2D, modern style. The forest backdrop, log, axe and apple are drawn at runtime; Kenney Physics wood
 debris, Shooting Gallery targets and trees. Sound: Junkala sword whooshes, Kenney wood impacts, a
 metal clang on a clash, fanfares on clears and an NES jingle for bosses. No platform character.

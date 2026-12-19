@@ -135,6 +135,8 @@ row), so a round lasts about 4–10 minutes; good players go much longer.
 
 ## Presentation
 
+Since 1.4.2 the game opens with its own boot intro (`intro.ts`): a T piece drops into the candy-gem well, turns, slides over its gap and hard-drops, the two rows it completes flash and pop gem by gem into sparkles, and the logo lands.
+
 2D, retro style (genre `retro`: Press Start 2P with the house's Turkish İ, Ö and Ü, Pixelify Sans),
 adaptive: portrait 720×1280 on phones, landscape 1280×720 on desktops and tablets. Everything is
 painted in code (`art.ts`), no image files: the pieces are **candy gems** (`paintGem`, `art.ts:71`),

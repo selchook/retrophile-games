@@ -3,6 +3,7 @@ import meta from './game.json';
 import { PlayScene } from './PlayScene';
 import { attractTable } from './demo';
 import { PINBALL_THEME } from './theme';
+import { PINBALL_INTRO } from './intro';
 
 const J = 'oga/junkala-sfx/';
 const G = J + 'general-sounds/';
@@ -36,6 +37,8 @@ launch({
   menuDecor: attractTable,
   // a pinball backbox: chrome-bezel backglass panels, chrome side rails, the dot-matrix how-to (theme.ts)
   menuTheme: PINBALL_THEME,
+  // its own boot intro (intro.ts): the ball launched through the bumpers and flipped into the target bank
+  intro: PINBALL_INTRO,
   // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
   keyHelp: [
     { keys: ['Left Z A'], label: 'kh_left' },

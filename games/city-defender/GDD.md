@@ -155,6 +155,8 @@ from `oga/junkala-sfx`. No platform character.
   calls; everything sits below the menu's vignette and stops with the menu. In landscape it is
   framed like the Play scene's field (`menuFrame`), the bunker wall without the consoles beside it.
 
+Since 1.3.1 the game opens with its own boot intro (`intro.ts`): night over the six pixel cities, where red warhead trails creep down, the crosshair locks on and cyan interceptors burst into flickering fireballs that catch every warhead, one in a chain, before the cities light up and the logo lands.
+
 ## Open questions and issues
 
 None found.

@@ -130,6 +130,8 @@ three can race on indefinitely.
 
 ## Presentation
 
+Since 1.5.9 the game opens with its own boot intro (`intro.ts`): the orange monster truck charges across the floodlit dirt arena, fires its nitro up a ramp, flies and lands in a burst of mud while a green rival follows, and the logo lands.
+
 3D through `@core/three` (`World3D`), modern style with its own menu theme (`MUD_THEME`: muddy steel
 plates, tyre tread, chequered flags, a monster truck behind the logo). Shadows, fog, dust and mud
 particles, nitro glow, skid marks, mud caking on the paint (washed off by puddles), mud splats on the

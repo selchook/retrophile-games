@@ -12,6 +12,7 @@ import { Bot } from './bot';
 import { Thumbs } from './thumbs';
 import { KEEP_THEME } from './theme';
 import { prebakeScreens } from './screens';
+import { KEEP_INTRO } from './intro';
 
 launch({
   meta: meta as GameMeta,
@@ -144,6 +145,8 @@ launch({
   // (the map select, the cleared card, the draft, the card list and the talent board in the same
   // look: screens.ts paints their pieces under the Ayvago intro)
   menuTheme: { ...KEEP_THEME, prebake: prebakeScreens },
+  // its own boot intro (intro.ts): a crystal tower rises and pops two saucers, then the logo
+  intro: KEEP_INTRO,
   scenes: [PlayScene],
   strings: STRINGS,
 });

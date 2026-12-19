@@ -4,6 +4,7 @@ import { PlayScene } from './PlayScene';
 import { BoardView } from './board';
 import { newState, clone, apply, choose, count, result } from './rules';
 import { MORRIS_THEME } from './theme';
+import { MORRIS_INTRO } from './intro';
 
 launch({
   meta: meta as GameMeta,
@@ -68,6 +69,8 @@ launch({
     });
   },
   menuTheme: MORRIS_THEME,
+  // its own boot intro (intro.ts): an ivory stone slides in to close a mill and takes an ebony stone
+  intro: MORRIS_INTRO,
   // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
   keyHelp: [
     { keys: ['Up Down Left Right', 'W A S D'], label: 'kh_point' },

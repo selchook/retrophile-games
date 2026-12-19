@@ -114,6 +114,8 @@ and 30, so a round lasts about 1–2 minutes.
 
 ## Presentation
 
+Since 1.2.2 the game opens with its own boot intro (`intro.ts`): an orange, a watermelon and a kiwi are tossed up over the chopping board and cut in one stroke of the glowing blade, halves spinning and juice flying, a ring of gold stars pops for the combo, and the logo lands.
+
 - **Orientation:** adaptive (version 1.2). The toss arcs (apexes 200–560 px from the top, landing
   120–600 px across), gravity, wave pacing and the miss rule are tuned for a tall board, so both
   shapes show the same 720 × 1280 board (`frame.ts`):

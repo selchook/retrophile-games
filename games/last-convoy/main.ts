@@ -14,6 +14,7 @@ import { loadMeta } from './meta';
 import { CONVOY_THEME } from './menu';
 import { makeArt } from './art';
 import { makeSounds } from './audio';
+import { LAST_CONVOY_INTRO } from './intro';
 
 launch({
   meta: meta as GameMeta,
@@ -159,6 +160,8 @@ launch({
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => view.dispose());
   },
   menuTheme: CONVOY_THEME,
+  // its own boot intro (intro.ts): the convoy truck crashing a barricade and racing out of town at dawn
+  intro: LAST_CONVOY_INTRO,
   // a lost mission (on foot or on the drive) may go on once, after a rewarded ad
   ads: { continue: (play) => (play as PlayScene).revive(), canContinue: (play) => (play as PlayScene).canContinue() },
   scenes: [PlayScene],

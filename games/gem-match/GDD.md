@@ -157,6 +157,8 @@ gems burst, fall and cascade with the game's own light, specials form and fire, 
 moves the board falls away and a new one drops in under the next colour theme. It opens mid-game,
 plays no sound and touches no score.
 
+Since 1.5.2 the game opens with its own boot intro (`intro.ts`): a gem swaps on the frosted board, three emeralds burst, the fall lines up three topazes for a cascade and the progress bar fills with a sparkle, then the logo lands.
+
 ## Open questions and issues
 
 None found.

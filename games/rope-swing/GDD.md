@@ -122,6 +122,8 @@ backgrounds with nearest filtering (`pixelArt: true`); the hero is the player's 
 flashes and shake. The course's pieces (scenery, ledges, ceilings, coins, the rope) and the hero's
 pose are drawn by `view.ts`, shared with the menu. Sounds from Junkala SFX. Core music.
 
+Since 1.1.2 the game opens with its own boot intro (`intro.ts`): the hero running to a pit, firing the rope at the stone ceiling, swinging over the pit for three coins and landing on the next ledge in a puff of dust.
+
 ## Menu (1.1)
 
 - **Theme** (`theme.ts`, `menuTheme` at `main.ts:41`): climbing gear in the cave, in Sancreek. PLAY

@@ -3,6 +3,7 @@ import meta from './game.json';
 import { PlayScene } from './PlayScene';
 import { attractTower } from './demo';
 import { TOWER_THEME } from './theme';
+import { TOWER_INTRO } from './intro';
 
 launch({
   meta: meta as GameMeta,
@@ -27,6 +28,8 @@ launch({
   menuDecor: attractTower,
   // a rainbow tower in a sunset sky: block buttons, a brick frame, the sky how-to card (theme.ts)
   menuTheme: TOWER_THEME,
+  // its own boot intro (intro.ts): an overhang sliced off, then a perfect drop on the rainbow tower, then the logo
+  intro: TOWER_INTRO,
   // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
   keyHelp: [
     { keys: ['Space', 'Enter'], label: 'kh_drop' },

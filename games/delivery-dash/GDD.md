@@ -152,6 +152,8 @@ crashes. Sounds from `oga/junkala-sfx` and Kenney Impact / Interface sounds, plu
 till, tyre screech, rain and town ambience made in code (`audio.ts`). Core music. Pedestrians are
 Mini Characters; the player's platform character is not used.
 
+Since 1.0.8 the game opens with its own boot intro (`intro.ts`): a toy town street in late-afternoon light: the orange van zips in, brakes by the house with the glowing drop beacon, tosses a taped parcel onto the doorstep, the door lights up and tip coins pop, and the van zooms off in a puff of smoke before the logo lands.
+
 ## Open questions and issues
 
 None found.

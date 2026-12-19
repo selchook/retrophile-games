@@ -166,6 +166,10 @@ popups for GO AGAIN, EVEN, EMPTY PIT and SIDE CLEARED, flashes, bursts and shake
 Sounds: Kenney `sfx-casino` chip sounds and `sfx-impact` glass for the store, `oga/junkala-sfx`
 coins, power-ups, fanfare and negative sounds. No platform character.
 
+Since 1.2.2 the game opens with its own boot intro (`intro.ts`): the walnut board under the
+coffeehouse lamp, where a pit is sown stone by stone and the last stone drops into the store, which
+glows gold for another turn under a shower of eight-pointed stars.
+
 ## Open questions and issues
 
 None found.

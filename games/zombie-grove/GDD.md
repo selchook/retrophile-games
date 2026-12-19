@@ -161,6 +161,8 @@ strong build.
 
 ## Presentation
 
+Since 1.2.9 the game opens with its own boot intro (`intro.ts`): goofy cartoon zombies shamble out of the moonlit trees towards the campfire, the survivor lets go a ring of lantern light that poofs them into smoke and stars, their gems zip to the hero and a golden level-up burst crowns it before the logo lands.
+
 3D (`@core/three`), adaptive (landscape on desktops and tablets, portrait on phones). Kenney Mini Forest
 and Mini Characters 2.0: the hero as a rigged Mini Character with layered clips (the Survivor is the
 player's platform character), zombies as tinted, instanced, pose-sampled body parts (56–65 draw calls

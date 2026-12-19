@@ -248,7 +248,8 @@ export async function playGameIntro(def: GameDefinition = currentGame(), ready: 
   }
   const frame = (now: number): void => {
     if (done) return;
-    const dt = hold ? 0 : Math.min(0.1, (now - last) / 1000);
+    // never backwards: a frame's timestamp can be a little before the performance.now() that started the clock
+    const dt = hold ? 0 : Math.max(0, Math.min(0.1, (now - last) / 1000));
     last = now;
     if (hold) { requestAnimationFrame(frame); return; }
     // played through but the game still loading: the last frame stays, with the bar (30 s at most)

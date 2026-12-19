@@ -131,6 +131,10 @@ panda chef), order bubbles with patience rings, cook timers over the pot and ste
 banners and toasts painted ahead. The game's own menu theme (`menu.ts`, Grandstander logo font).
 Junkala and Kenney sounds. The chef is a kit character, not the player's platform character.
 
+Since 1.0.5 the game opens with its own boot intro (`intro.ts`): the sushi bar under red lanterns,
+where rice and a salmon slice land on a plate, the nigiri flies to the rabbit who ordered it, the
+bubble pops in petals and a coin spins out.
+
 ## Open questions and issues
 
 None found.

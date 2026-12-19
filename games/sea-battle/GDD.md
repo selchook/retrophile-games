@@ -165,6 +165,8 @@ VICTORY / FLEET SUNK banner with accuracy. Junkala sounds. No platform character
   sounds). It opens 26–40 shots into a battle, fires about once a second (a hit fires again), and when
   a fleet is sunk it deals a new battle.
 
+Since 1.2.2 the game opens with its own boot intro (`intro.ts`): the chart room with the enemy's sea and our fleet's small sea, the gun sight placing one splash and three hits along a hidden ship until its outline rises sunk in a ring of light, then the Sea Battle logo.
+
 ## Open questions and issues
 
 None found.

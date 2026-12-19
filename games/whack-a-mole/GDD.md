@@ -155,6 +155,8 @@ time in the right slot; landscape: the target bar on the left sign). Juice: squa
 shake and smoke on bombs, a whistle on GO!, rising ticks in the last 5 s. Sounds from
 `oga/junkala-sfx`. Adaptive (see above); it does not use the player's platform character.
 
+Since 1.2.2 the game opens with its own boot intro (`intro.ts`): the fair garden behind its picket fence, where moles peek up and duck, a golden mole pops out, the mallet winds up and thumps down on the rim beside it, stars and gold coins fly and the mole hops up grinning and ducks with a wink before the logo lands.
+
 ## Open questions and issues
 
 None found.

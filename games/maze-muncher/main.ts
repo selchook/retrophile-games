@@ -3,6 +3,7 @@ import meta from './game.json';
 import { PlayScene } from './PlayScene';
 import { muncherDemo } from './demo';
 import { MUNCHER_THEME } from './theme';
+import { MUNCHER_INTRO } from './intro';
 
 launch({
   meta: meta as GameMeta,
@@ -25,6 +26,8 @@ launch({
   // the attract mode: a bot plays the real mine behind the menu (demo.ts)
   menuDecor: muncherDemo,
   menuTheme: MUNCHER_THEME,
+  // its own boot intro (intro.ts): the robot munches ore, grabs the glow crystal and turns the chase, then the logo
+  intro: MUNCHER_INTRO,
   keyHelp: [
     { keys: ['Up Down Left Right', 'W A S D'], label: 'kh_steer' },
     { keys: ['Esc', 'P'], label: 'kh_pause' },

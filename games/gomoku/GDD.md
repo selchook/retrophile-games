@@ -166,6 +166,8 @@ away for a new game. The pause and result screens wear the same theme (dark ink 
 Sounds: Kenney `sfx-casino` chip clicks for stones and `oga/junkala-sfx` blips, coins, fanfare and
 negative sounds. No platform character.
 
+Since 1.2.2 the game opens with its own boot intro (`intro.ts`): stones drop in turn on the kaya board under the lantern, black builds an open four, white blocks one end and the fifth black stone lands on the other, a gold glow running along the five with a burst of sparks before the themed logo lands.
+
 ## Open questions and issues
 
 None found.

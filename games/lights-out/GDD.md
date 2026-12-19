@@ -104,6 +104,8 @@ minutes.
 
 ## Presentation
 
+Since 1.1.2 the game opens with its own boot intro (`intro.ts`): the pixel switchboard's 5 × 5 lamps, the yellow cursor pressing four lamps that each flip a cross until the board goes dark, the panel flashes and pixel stars fly.
+
 2D, retro genre (Press Start 2P titles) with amber glowing lamps on dark glass tiles inside a cyan
 chamfered panel over a dim pixel grid. **Adaptive** (`game.json`): portrait 720×1280 on phones (the
 board centred, MOVES and PAR on the HUD's second row, the hint button under the board) and landscape

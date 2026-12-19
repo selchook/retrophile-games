@@ -3,6 +3,7 @@ import meta from './game.json';
 import { PlayScene, POSES } from './PlayScene';
 import { attractShootout } from './demo';
 import { PENALTY_THEME } from './theme';
+import { PENALTY_INTRO } from './intro';
 
 launch({
   meta: meta as GameMeta,
@@ -33,6 +34,8 @@ launch({
   menuDecor: attractShootout,
   // a cup night under the floodlights: ad-board buttons, a net border, the big screen (theme.ts)
   menuTheme: PENALTY_THEME,
+  // its own boot intro (intro.ts): a curled shot into the top corner, the keeper beaten
+  intro: PENALTY_INTRO,
   // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
   keyHelp: [
     { keys: ['Up Down Left Right', 'W A S D'], label: 'kh_aim' },

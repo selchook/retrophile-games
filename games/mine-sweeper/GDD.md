@@ -128,6 +128,8 @@ by the clock, so its length is bounded by the field times plus penalties.
 
 ## Presentation
 
+Since 1.1.2 the game opens with its own boot intro (`intro.ts`): the pixel covers pop in, the gold cursor presses a square and the opening floods across the field in a ripple of numbers, a flag drops onto a mine and one more square is read open before the logo lands.
+
 2D retro look (genre `retro`: Press Start 2P and Pixelify Sans). The field is drawn by `MineView`
 (`board.ts:126`), shared by the Play scene and the menu: procedurally drawn indigo covers, dark opened
 floor, numbers in Press Start 2P with classic per-number colours, a pixel flag and the pixel mine of

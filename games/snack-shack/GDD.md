@@ -124,6 +124,8 @@ attract rush run by the bot, themed day cards, ticket and shop (`screens.ts`), f
 (saved in storage), flying food, coins to the tip chip, steam, sparks and camera nudges. Junkala and
 Kenney sounds; the core's `level3` play track. The chef is not the player's platform character.
 
+Since 1.0.6 the game opens with its own boot intro (`intro.ts`): the little diner under its red and white awning: an order ticket rings in on the rail, a burger stacks itself on the counter (bun, a sizzling patty off the grill, cheese, lettuce, tomato, the sesame top), the plate slides over, the ticket gets its green tick and tip coins hop into the jar, then the logo lands.
+
 ## Open questions and issues
 
 None found.

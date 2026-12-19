@@ -3,6 +3,7 @@ import meta from './game.json';
 import { PlayScene } from './PlayScene';
 import { attractOrbit } from './demo';
 import { ORBIT_THEME } from './theme';
+import { ORBIT_INTRO } from './intro';
 
 const J = 'oga/junkala-sfx/';
 
@@ -28,6 +29,8 @@ launch({
   menuDecor: attractOrbit,
   // a little solar system: planet-pill buttons, a dotted-orbit frame, the night-sky how-to card (theme.ts)
   menuTheme: ORBIT_THEME,
+  // its own boot intro (intro.ts): the ship hops from the blue planet's orbit to the ringed one, then the logo
+  intro: ORBIT_INTRO,
   // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
   keyHelp: [
     { keys: ['Space', 'Up', 'W'], label: 'kh_launch' },

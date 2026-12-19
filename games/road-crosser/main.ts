@@ -3,6 +3,7 @@ import meta from './game.json';
 import { PlayScene } from './PlayScene';
 import { attractRoad } from './demo';
 import { ROAD_THEME } from './theme';
+import { ROAD_INTRO } from './intro';
 
 const CARS = 'racing/png/cars/';
 
@@ -43,6 +44,8 @@ launch({
   menuDecor: attractRoad,
   // a roadside arcade cabinet: pixel road-sign buttons, a zebra-crossing frame, the asphalt how-to card (theme.ts)
   menuTheme: ROAD_THEME,
+  // its own boot intro (intro.ts): the frog hops the road and rides a log home
+  intro: ROAD_INTRO,
   // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
   keyHelp: [
     { keys: ['Up Down Left Right', 'W A S D'], label: 'kh_hop' },

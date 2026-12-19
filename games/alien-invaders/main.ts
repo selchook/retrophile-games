@@ -3,6 +3,7 @@ import meta from './game.json';
 import { PlayScene } from './PlayScene';
 import { invadersDemo } from './demo';
 import { INVADERS_THEME } from './theme';
+import { INVADERS_INTRO } from './intro';
 
 const SS = 'space-shooter/png/';
 const J = 'oga/junkala-sfx/';
@@ -43,6 +44,8 @@ launch({
   // the attract mode: a bot plays the real playfield behind the menu (demo.ts)
   menuDecor: invadersDemo,
   menuTheme: INVADERS_THEME,
+  // its own boot intro (intro.ts): the fleet marching, a watcher popped, the bounty ship tagged
+  intro: INVADERS_INTRO,
   keyHelp: [
     { keys: ['Left Right', 'A D'], label: 'kh_move' },
     { keys: ['Space', 'Z'], label: 'kh_fire' },

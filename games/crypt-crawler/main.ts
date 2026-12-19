@@ -12,6 +12,7 @@ import { Fx } from './fx3d';
 import { CRYPT_THEME } from './theme';
 import { prebakeScreens } from './screens';
 import { prebakeCallouts } from './callouts';
+import { CRYPT_INTRO } from './intro';
 
 launch({
   meta: meta as GameMeta,
@@ -150,6 +151,8 @@ launch({
   // iron-banded crypt stone, a carved plaque, chains and a skull on a crypt door (theme.ts); the
   // shrine, the cleared card and the camp in the same look (screens.ts paints them under the intro)
   menuTheme: { ...CRYPT_THEME, prebake: (scene) => { prebakeScreens(scene); prebakeCallouts(scene); } },
+  // its own boot intro (intro.ts): the knight stepping into the crypt, a slime slashed into coins
+  intro: CRYPT_INTRO,
   scenes: [PlayScene],
   strings: STRINGS,
 });

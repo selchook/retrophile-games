@@ -3,6 +3,7 @@ import meta from './game.json';
 import { PlayScene } from './PlayScene';
 import { attractRain } from './demo';
 import { RAIN_THEME } from './theme';
+import { LETTER_RAIN_INTRO } from './intro';
 
 launch({
   meta: meta as GameMeta,
@@ -33,6 +34,8 @@ launch({
   menuDecor: attractRain,
   // letter tiles in a rainy night: tile buttons with beaded drops, a raindrop string, the glass how-to card (theme.ts)
   menuTheme: RAIN_THEME,
+  // its own boot intro (intro.ts): letter tiles linked and popped, then the logo
+  intro: LETTER_RAIN_INTRO,
   // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
   keyHelp: [
     { keys: ['A B C'], label: 'kh_type' },

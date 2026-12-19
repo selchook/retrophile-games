@@ -14,6 +14,7 @@ import { planWorld } from './world';
 import { loadMeta } from './meta';
 import { ASTRO_THEME } from './menu';
 import { makeArt } from './art';
+import { ASTRO_INTRO } from './intro';
 
 /** The menu's backdrop: a busy fight at a nest on the dune planet. */
 const BACKDROP: MissionDef = { n: 5, theme: 'desert', kind: 'clear', planet: 'planet-6', count: 3, par: 999, foes: ['xs', 's', 'fly', 'brute'] };
@@ -159,6 +160,8 @@ launch({
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { view.dispose(); base.dispose(); });
   },
   menuTheme: ASTRO_THEME,
+  // its own boot intro (intro.ts): a pod lands, the cat astronaut bursts an alien nest into crystals
+  intro: ASTRO_INTRO,
   // a lost mission may go on once, after a rewarded ad (the hero back up, or the dome patched)
   ads: { continue: (play) => (play as PlayScene).revive() },
   scenes: [PlayScene],

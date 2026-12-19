@@ -4,6 +4,7 @@ import { PlayScene } from './PlayScene';
 import { BoardView, CountTray } from './board';
 import { W, BL, DrawWatch, initial, choose, apply, count, isProgress } from './rules';
 import { DAMA_THEME } from './theme';
+import { TURKISH_DRAUGHTS_INTRO } from './intro';
 
 launch({
   meta: meta as GameMeta,
@@ -78,6 +79,8 @@ launch({
     });
   },
   menuTheme: DAMA_THEME,
+  // its own boot intro (intro.ts): a white man taking three and crowned a dama, then the logo
+  intro: TURKISH_DRAUGHTS_INTRO,
   // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
   keyHelp: [
     { keys: ['Up Down Left Right', 'W A S D'], label: 'kh_square' },

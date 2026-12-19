@@ -4,8 +4,8 @@
 //
 //   node scripts/intro-frames.mjs [--dev] [--lang tr|en|both] [--times 0.4,1.2,...] [slug ...]
 //
-// Writes reports/intro/<slug>/<landscape|portrait>-<lang>.png (an adaptive game gets both: a
-// 1280×720 window and an upright phone, 390×844 at 2×). Prints FAIL for a game with no own intro,
+// Writes reports/intro/<slug>/<landscape|portrait>-<lang>.png for every game: a 1280×720 window and
+// an upright phone, 390×844 at 2× (the intro fills the page, whatever the game's orientation). Prints FAIL for a game with no own intro,
 // a page error or a blank frame. Without slugs: every Phaser game.
 import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
@@ -47,7 +47,9 @@ const RUNS = {
 let failed = 0;
 for (const slug of slugs) {
   const meta = JSON.parse(readFileSync(join(root, 'games', slug, 'game.json'), 'utf8'));
-  const orients = meta.orientation === 'adaptive' ? ['landscape', 'portrait'] : [meta.orientation];
+  // the intro covers the whole page, so every game is seen both ways: a fixed landscape game's intro
+  // plays upright on a phone held upright (the platform turns it only when play starts)
+  const orients = ['landscape', 'portrait'];
   for (const orient of orients) for (const lang of langs) {
     const ctx = await browser.newContext(RUNS[orient]);
     const page = await ctx.newPage();

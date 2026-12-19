@@ -3,6 +3,7 @@ import meta from './game.json';
 import { PlayScene } from './PlayScene';
 import { defenderDemo } from './demo';
 import { DEFENDER_THEME } from './theme';
+import { DEFENDER_INTRO } from './intro';
 
 const SS = 'space-shooter/png/';
 
@@ -41,6 +42,8 @@ launch({
   // the attract mode: a bot defends the cities behind the menu (demo.ts)
   menuDecor: defenderDemo,
   menuTheme: DEFENDER_THEME,
+  // its own boot intro (intro.ts): interceptors burst the warheads over the cities, then the logo
+  intro: DEFENDER_INTRO,
   keyHelp: [
     { keys: ['Up Down Left Right', 'W A S D'], label: 'kh_aim' },
     { keys: ['Space', 'Z'], label: 'kh_fire' },

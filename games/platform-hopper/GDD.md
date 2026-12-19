@@ -111,6 +111,8 @@ per death. A failed run usually ends between levels 6 and 10, after 2–5 minute
 
 ## Presentation
 
+Since 1.1.3 the game opens with its own boot intro (`intro.ts`): a sunny meadow, the hero stomping a slime, bouncing through an arc of gems and touching the goal flag, which shoots up its pole in a burst of confetti.
+
 2D modern style with Kenney Platformer Pack tiles, items, enemies and backgrounds. The hero is the
 player's platform character (`loadCharacter`, poses stand / walk1 / walk2 / jump / hit), sized and
 boxed like the original alien (`hero.ts`). Juice: dust bursts on jump and landing, gem bursts with a

@@ -173,6 +173,8 @@ Black Ops One logo font). Juice: hit-stop and shake on finishers, damage numbers
 crash banners, horde and night warnings, tutorial on mission 1. Sounds from `oga/junkala-sfx` and
 Kenney audio packs. The player's platform character picks the starting survivor.
 
+Since 1.0.7 the game opens with its own boot intro (`intro.ts`): the road out of Northdale at dusk, the convoy truck crashing through a plank barricade with a few cute cartoon zombies waddling far behind, and racing under the green highway sign out of town as the dawn comes up.
+
 ## Open questions and issues
 
 None found.

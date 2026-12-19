@@ -3,6 +3,7 @@ import meta from './game.json';
 import { PlayScene } from './PlayScene';
 import { Table, deal, STOCK, WASTE, F0, T0, MAX_PASSES, suitOf, rankOf, isRed, type TableState } from './table';
 import { SOLITAIRE_THEME } from './theme';
+import { SOLITAIRE_INTRO } from './intro';
 
 launch({
   meta: meta as GameMeta,
@@ -91,6 +92,8 @@ launch({
     });
   },
   menuTheme: SOLITAIRE_THEME,
+  // its own boot intro (intro.ts): a Klondike deal, the ace and two of hearts flying home
+  intro: SOLITAIRE_INTRO,
   // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
   keyHelp: [
     { keys: ['Left Right Up Down'], label: 'kh_pick' },

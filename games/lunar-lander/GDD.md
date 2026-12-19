@@ -160,6 +160,8 @@ the field is framed as in play (zoom 0.72, centred, the crater walls beside it) 
 levels with a pad in the band between the how-to card and the bottom row, clear of the logo. It opens mid-descent;
 no sound, score, best or platform calls.
 
+Since 1.2.2 the game opens with its own boot intro (`intro.ts`): black space over the pixel moon with Earth in the sky; the gold-foil module drifts down tilted, burns to right itself, burns again to slow over the lit pad and sets down softly in a puff of moon dust, the pad's green lights flashing and green sparks rising before the themed logo lands.
+
 ## Open questions and issues
 
 None found.

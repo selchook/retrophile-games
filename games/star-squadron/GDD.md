@@ -123,6 +123,8 @@ talents and Easy stretch runs well past the first loop.
 
 ## Presentation
 
+Since 1.1.9 the game opens with its own boot intro (`intro.ts`): the starfighter climbs in and its lasers pop a V of enemy drones, three power cards fan out and the middle one is taken, the fighter opens up with a spread shot, and the logo lands.
+
 3D through `@core/three` (`view.ts`, `fx3d.ts`), adaptive: on landscape screens the same camera sees a
 field up to 3.16 times as wide and lanes and paths widen with it (`defs.ts:39-59`). Kenney Space Kit
 ships and Kenney Planets; a themed menu (`STAR_THEME`: brushed-metal plates, HUD frame, squadron

@@ -18,7 +18,10 @@ import { introEase as E, introSeg as seg, type BrandPlace, type GameIntro, type 
 /** The design unit of a `w` × `h` box: 1 on a 1280×720 landscape screen, ~1 per 720 px across an upright phone. */
 export const introUnit = (w: number, h: number): number => Math.min(w / (w > h ? 1280 : 720), h / 720);
 
-/** A small seeded random generator (the same frame every time, so nothing flickers). */
+/**
+ * A small seeded random generator (the same frame every time, so nothing flickers). Its first value is
+ * about `seed × 7.8e-6`, so for a one-off pick per seed use a large seed or draw a value first.
+ */
 export function introRng(seed: number): () => number {
   let s = (seed >>> 0) % 2147483647 || 1;
   return () => { s = (s * 16807) % 2147483647; return s / 2147483647; };

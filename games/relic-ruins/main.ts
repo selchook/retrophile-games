@@ -6,6 +6,7 @@ import { STRINGS } from './strings';
 import { loadKit } from './kit';
 import { loadIcons } from './art';
 import { RUIN_THEME } from './menu';
+import { RELIC_INTRO } from './intro';
 import { View } from './view';
 import { Sim } from './sim';
 import { Bot } from './bot';
@@ -109,6 +110,8 @@ launch({
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => view.dispose());
   },
   menuTheme: RUIN_THEME,
+  // its own boot intro (intro.ts): a crate on the plate, the gate up, the relic chest bursting open
+  intro: RELIC_INTRO,
   // a lost run may go on once after a rewarded ad (full hearts and torch at the last brazier);
   // the coins of a run may be doubled
   ads: {

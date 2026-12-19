@@ -109,6 +109,8 @@ runs), so 2–5 minutes.
 
 ## Presentation
 
+Since 1.2.1 the game opens with its own boot intro (`intro.ts`): the farm at night under a big moon, the saucer swooping in over the cows and beaming one up, giggling among hearts and sparkles, into its belly with a flash.
+
 2D, modern style. A drawn night sky with moon, hills and barn; Kenney Alien UFO saucer (with damage
 frames), Animals (round), Tappy Plane planes and smoke, Platformer grass. A drawn missile, warning
 sign and arrow. Junkala laser, coin, alarm, missile and explosion sounds, an NES jingle on level-up.

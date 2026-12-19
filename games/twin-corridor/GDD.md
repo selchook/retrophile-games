@@ -169,6 +169,8 @@ plates and crystals, a glowing beam, star banner and confetti on a solved room. 
 packs and Juhani Junkala's effects, calm music (`select` on the menu, `ending` in play), no harsh
 fail sounds. Font Baloo 2 (Turkish covered).
 
+Since 1.0.4 the game opens with its own boot intro (`intro.ts`): the mint twin pushes a crate onto the plate, the door sinks open, both twins walk onto the exit pads and the crystal under the arch lights up, then the logo lands.
+
 ## Open questions and issues
 
 - The online result screen shows "Opponent: <name>" ("Rakip") from the core, wording made for

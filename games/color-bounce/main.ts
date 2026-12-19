@@ -3,6 +3,7 @@ import meta from './game.json';
 import { PlayScene } from './PlayScene';
 import { attractTower } from './demo';
 import { BOUNCE_THEME } from './theme';
+import { COLOR_BOUNCE_INTRO } from './intro';
 
 const J = 'oga/junkala-sfx/';
 
@@ -25,6 +26,8 @@ launch({
   menuDecor: attractTower,
   // the candy tower at dusk: bar buttons with symbol studs, a strip frame, the ball's hop (theme.ts)
   menuTheme: BOUNCE_THEME,
+  // its own boot intro (intro.ts): the ball hopping up the dusk tower, swapping colour to match each bar
+  intro: COLOR_BOUNCE_INTRO,
   // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
   keyHelp: [
     { keys: ['Left', 'A'], label: 'kh_prev' },

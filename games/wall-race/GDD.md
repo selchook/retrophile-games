@@ -188,6 +188,10 @@ during play. Adaptive: landscape on desktops and tablets (chips on the left, but
 portrait on phones (chips on top, buttons along the bottom); the camera fits the board to the free
 room in both.
 
+Since 1.0.3 the game opens with its own boot intro (`intro.ts`): the garden board on a sunny lawn,
+where a hedge drops in front of the blue pawn and sends it the long way round while the coral pawn
+hops home and the far edge lights up gold.
+
 ## Open questions and issues
 
 - The move limit (400 plies, `rules.ts:24`) is never reached in normal play; it exists so a round

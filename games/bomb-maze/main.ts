@@ -4,6 +4,7 @@ import { PlayScene } from './PlayScene';
 import { loadCast } from './cast';
 import { mazeDemo } from './demo';
 import { MAZE_THEME } from './theme';
+import { MAZE_INTRO } from './intro';
 
 const PL = 'platformer/png/';
 const J = 'oga/junkala-sfx/';
@@ -33,6 +34,8 @@ launch({
   menuDecor: mazeDemo,
   // a fuse-lit stone maze: tile buttons, a stone-pillar frame, the how-to on a dark slab (theme.ts)
   menuTheme: MAZE_THEME,
+  // its own boot intro (intro.ts): a bomb by three crates, the blast cross, a power-up
+  intro: MAZE_INTRO,
   // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
   keyHelp: [
     { keys: ['Up Down Left Right', 'W A S D'], label: 'kh_move' },

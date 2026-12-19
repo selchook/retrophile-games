@@ -119,7 +119,7 @@ rim under the slots, the tray's glass box and, in landscape, the side panel. Sev
 colours with numbers in the title font, a bobbing hand piece. Juice: drop puffs, merge slides and
 pops, chain popups with increasing shake and pitch, a Supernova flash and burst cascade, falling-stone
 bounce. Sounds: Kenney `sfx-casino` chip clicks and `sfx-impact` stone hits, `oga/junkala-sfx`
-power-ups, explosions and alarms. No platform character.
+power-ups, explosions and alarms. No platform character. Since 1.1.2 the game opens with its own boot intro (`intro.ts`): a yellow 3 dropped into the honeycomb's middle slot, the three 3s merging into a 4 and a chain merge with two 4s bursting into a red 5 with a shake and a ring of sparks.
 
 **Menu** (`theme.ts`, `HEX_THEME`): Audiowide, long hex-capsule buttons (PLAY in the 6's pink) and
 hex-tile knobs, a chain of little hexes round the screen with a supernova hex in each corner, the

@@ -140,6 +140,8 @@ shapes drive the same road with the same look-ahead.
   road only, the low-fuel pulse rings the whole screen and sounds pan by where they happen on the
   screen. The menu's attract mode is framed the same way (no sign or speedometer).
 
+Since 1.3.3 the game opens with its own boot intro (`intro.ts`): the motorway in pixels, the red car swerving past a slow car and through a gap with near-miss sparks, grabbing a fuel can and boosting away.
+
 ## Menu
 
 The core menu in the game's own retro theme (`theme.ts`, `RACER_THEME`): PLAY, RESUME and RETRY on an

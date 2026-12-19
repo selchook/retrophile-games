@@ -140,6 +140,8 @@ from Junkala's OGA effects, icons from Kenney. Does not use the platform charact
   slide and now and then rolls a wrong way and undoes it, a clear wave, then the next level. It opens
   mid-way through level 9; no HUD, score, sound or platform calls.
 
+Since 1.1.3 the game opens with its own boot intro (`intro.ts`): a small maze of the violet wall blocks: the white ball pops in and rolls slide after slide to the walls, painting every tile yellow, the clear wave bulges through the finished maze and six-colour paint splashes fly, then the logo lands.
+
 ## Open questions and issues
 
 None found.

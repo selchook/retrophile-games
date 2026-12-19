@@ -127,6 +127,10 @@ intro, aim dots and a power band, rolling sound, splashes and puffs, a cup ring,
 applause for eagles and holes in one, calls and point pops, trees that step aside from the camera.
 Kenney Impact / Interface sounds plus `oga/junkala-sfx`. Adaptive layout; no platform character.
 
+Since 1.0.7 the game opens with its own boot intro (`intro.ts`): a sunny mini-golf hole seen from
+above, where the putter taps the ball, it banks off the rail past the spinning bar, curls round the
+lip into the cup and confetti bursts out.
+
 ## Open questions and issues
 
 None found.

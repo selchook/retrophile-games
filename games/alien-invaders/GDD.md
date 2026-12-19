@@ -143,7 +143,7 @@ lasers, enemies and star field, Kenney `alien-ufo` for the bounty ship; a `Banke
 with engine flames and a trail. Juice: particle bursts on every kill and shield chip, screen shake
 and red flash on hits, level banners. Sounds are Juhani Junkala's `oga/junkala-sfx` (lasers,
 explosions, coins, fanfare, alarms) plus a Kenney `sfx-digital` tone for the march. Does not use the
-player's platform character.
+player's platform character. Since 1.4.1 the game opens with its own boot intro (`intro.ts`): the pixel fleet marching over the shields, a bomb chipping one, the laser base popping a watcher and tagging the bounty ship in a shower of gold sparks.
 
 The playfield (fleet grid and sprites, shield cells and drawing, stars, ground line, the ship) lives
 in `field.ts` and is shared by the Play scene and the menu. The game's own pixel art (the watcher,

@@ -9,6 +9,7 @@ import { Person } from './bowler';
 import { poseBowler, approachPose, HOLD_T, WALK_T } from './approach';
 import { SPOTS, PIN_COM, HEAD_Z } from './sim';
 import { ALLEY_THEME } from './theme';
+import { ALLEY_INTRO } from './intro';
 
 const SPECTATORS = ['character-male-a', 'character-male-c', 'character-male-e'];
 
@@ -109,6 +110,8 @@ launch({
   },
   // lane-wood buttons in neon, a scorecard and a ball smashing the pins (theme.ts)
   menuTheme: ALLEY_THEME,
+  // its own boot intro (intro.ts): a hooking ball and a strike
+  intro: ALLEY_INTRO,
   // the keyboard controls (desktop): the pause strip, the menu's how-to and the first-time keys
   keyHelp: [
     { keys: ['Left Right'], label: 'kh_board' },

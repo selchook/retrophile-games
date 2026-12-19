@@ -9,6 +9,7 @@ import { buildVenues, TEAM_COLORS } from './stadium';
 import { Confetti } from './fx3d';
 import { makeCrowdSounds } from './crowd-audio';
 import { PODIUM_THEME } from './theme';
+import { PODIUM_INTRO } from './intro';
 
 launch({
   meta: meta as GameMeta,
@@ -110,6 +111,8 @@ launch({
   },
   // podium steps, a laurel garland round the screen, a gold medal behind the logo (theme.ts)
   menuTheme: PODIUM_THEME,
+  // its own boot intro (intro.ts): a sprint won by the gold shirt at the tape
+  intro: PODIUM_INTRO,
   scenes: [PlayScene],
   strings: STRINGS,
 });

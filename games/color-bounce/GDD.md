@@ -162,6 +162,8 @@ core. No platform character.
   middle on a camera of its own under the transparent menu camera, with the dusk sky on both sides
   (`frameDemo`).
 
+Since 1.2.2 the game opens with its own boot intro (`intro.ts`): the candy tower at dusk, the ball hopping up bar by bar and swapping colour in mid-air to match each bar under the white marker, a splash of colour at every landing.
+
 ## Open questions and issues
 
 None found.

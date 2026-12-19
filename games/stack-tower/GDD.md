@@ -161,6 +161,8 @@ dust bursts, falling slices, perfect rings, popups with the streak, rising pitch
 shake and red flash on a miss, a white flash on level up. Sounds from `oga/junkala-sfx` (landings,
 sword cut, coin, power-up, falling, explosion, fanfare). No platform character.
 
+Since 1.2.2 the game opens with its own boot intro (`intro.ts`): the rainbow tower under a sunset sky, a block dropped a little off with its overhang sliced away and tumbling down, then the next landing perfectly in a white ring of sparkles, then the Stack Tower logo.
+
 ## Open questions and issues
 
 None found.

@@ -119,6 +119,8 @@ players with long words and bombs can go much longer.
 
 ## Presentation
 
+Since 1.1.2 the game opens with its own boot intro (`intro.ts`): letter tiles rain from a cloud into the glass board, four neighbours (the gold tile among them) light up along a glowing link and pop in drops and gold stars, the tile above drops into the gap, and the logo lands.
+
 2D, modern style (genres word / puzzle / arcade). **Adaptive** (`game.json` `"orientation":
 "adaptive"`): portrait 720×1280 on phones, landscape 1280×720 on desktops and tablets
 (`?orient=portrait|landscape` forces one). The 7 × 9 board, the rain's timing and every rule are the

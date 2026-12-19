@@ -125,6 +125,8 @@ Behind the menu the real board plays itself (`main.ts` `menuDecor`): a bot takes
 and an emptied board or a full tray deals the next level (3 to 8). It opens with a third of the board
 taken, plays no sound and touches no score.
 
+Since 1.1.2 the game opens with its own boot intro (`intro.ts`): the green felt table with a pile of cream animal tiles over the wooden tray: three chick tiles hop off the pile into the tray beside a frog and a pig, the third makes a triple and they pop in a burst of yellow stars, then the logo lands.
+
 ## Open questions and issues
 
 None found.

@@ -4,6 +4,7 @@ import { PlayScene } from './PlayScene';
 import { newState, legal, play, winLine, tactical, Mcts, type State } from './rules';
 import { BoardView, Legend, X_COL, O_COL } from './board';
 import { UTTT_THEME } from './theme';
+import { UTTT_INTRO } from './intro';
 
 launch({
   meta: meta as GameMeta,
@@ -91,6 +92,8 @@ launch({
     });
   },
   menuTheme: UTTT_THEME,
+  // its own boot intro (intro.ts): X takes the centre board and play jumps to the next
+  intro: UTTT_INTRO,
   // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
   keyHelp: [
     { keys: ['Up Down Left Right', 'W A S D'], label: 'kh_aim' },

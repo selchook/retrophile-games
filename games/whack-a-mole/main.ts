@@ -3,6 +3,7 @@ import meta from './game.json';
 import { PlayScene, ANIMALS } from './PlayScene';
 import { attractGarden } from './demo';
 import { MOLE_THEME } from './theme';
+import { MOLE_INTRO } from './intro';
 
 const F = 'foliage/png/default_size/';
 
@@ -38,6 +39,8 @@ launch({
   menuDecor: attractGarden,
   // a garden fair's whacking booth: a mallet-head PLAY, lawn buttons, a picket fence, the garden sign (theme.ts)
   menuTheme: MOLE_THEME,
+  // its own boot intro (intro.ts): the mallet thumps beside a golden mole, stars and coins fly, then the logo
+  intro: MOLE_INTRO,
   // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
   keyHelp: [
     { keys: ['Q W E', 'A S D', 'Z X C', '1–9'], label: 'kh_hole' },

@@ -4,6 +4,7 @@ import { PlayScene } from './PlayScene';
 import { BRICK_COLORS } from './levels';
 import { breakerDemo } from './demo';
 import { BREAKER_THEME } from './theme';
+import { BREAKER_INTRO } from './intro';
 
 const P = 'puzzle2/png/';
 
@@ -43,6 +44,8 @@ launch({
   // the attract mode: a bot plays a real level behind the menu (demo.ts)
   menuDecor: breakerDemo,
   menuTheme: BREAKER_THEME,
+  // its own boot intro (intro.ts): the ball smashing into the rainbow wall
+  intro: BREAKER_INTRO,
   keyHelp: [
     { keys: ['Left Right', 'A D'], label: 'kh_move' },
     { keys: ['Space', 'Up'], label: 'kh_launch' },

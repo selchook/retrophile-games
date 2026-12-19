@@ -173,6 +173,8 @@ the marks spin away for a new game. The pause and result screens wear the same t
 Sounds: `oga/junkala-sfx` blips, power-ups, coins, fanfare and negative sounds, and a Kenney
 `sfx-casino` chip clatter when the board clears. Does not use the platform character.
 
+Since 1.2.2 the game opens with its own boot intro (`intro.ts`): the board of boards in its violet night room, mid-match; pink X completes a diagonal on the glowing centre board, a big X stamps over it with a burst, and a gold spark carries play to the board that move sends the rival to, where cyan O answers and sends play on again before the themed logo lands.
+
 ## Open questions and issues
 
 None found.

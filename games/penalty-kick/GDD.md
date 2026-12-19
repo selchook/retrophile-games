@@ -133,6 +133,8 @@ about a minute. A full cup is 3–4 min; an early knock-out ends after 1 min.
 
 ## Presentation
 
+Since 1.4.2 the game opens with its own boot intro (`intro.ts`): under the floodlights a swipe curls up the screen, the ball bends into the top corner past the diving keeper, the net bulges and flash bulbs and confetti fill the stadium before the logo lands.
+
 **Orientation: adaptive** (`frame.ts`). Phones play in portrait exactly as before: the 720 x 1280
 view stands behind the spot looking down the pitch at the goal, 1:1. Desktops and tablets play in
 landscape (1280 x 720), which keeps the same pitch and the same camera picture, so the goal, the

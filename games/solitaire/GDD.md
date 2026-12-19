@@ -141,6 +141,8 @@ screen, and the how-to on a big cream playing card. Behind it the real table pla
 up, plays the waste and draws; a solved or stuck deal is followed by a fresh one. It opens 40 moves
 in, in a layer under the theme's vignette.
 
+Since 1.2.3 the game opens with its own boot intro (`intro.ts`): a Klondike deal fanning out on the baize, the ace of hearts sailing up to a foundation in a burst of gold and the two of hearts following it.
+
 ## Open questions and issues
 
 None found.

@@ -13,6 +13,7 @@ import { Bot, SKILL } from './bot';
 import { NO_META } from './meta';
 import { loadMeta } from './save';
 import { campButton, GROVE_THEME } from './menu';
+import { GROVE_INTRO } from './intro';
 
 launch({
   meta: meta as GameMeta,
@@ -147,6 +148,8 @@ launch({
   },
   // mossy boards, brambles and a dark notice board, the logo over a zombie hand (menu.ts)
   menuTheme: GROVE_THEME,
+  // its own boot intro (intro.ts): a ring of lantern light poofs the cartoon zombies into gems
+  intro: GROVE_INTRO,
   // the keyboard controls (desktop): the pause strip, the menu's how-to and the first-time keys
   keyHelp: [
     { keys: ['W A S D', 'Up Down Left Right'], label: 'kh_move' },

@@ -12,6 +12,7 @@ import { loadMeta } from './meta';
 import { level, RUSH, timetable } from './levels';
 import { makeArt, Overlay } from './ui';
 import { SNOW_THEME, journeyButton } from './theme';
+import { SNOW_INTRO } from './intro';
 
 launch({
   meta: meta as GameMeta,
@@ -106,6 +107,8 @@ launch({
   },
   // frosted ice with snow on top, a railway round the screen, a locomotive behind the logo (theme.ts)
   menuTheme: SNOW_THEME,
+  // its own boot intro (intro.ts): a switch flips and the train delivers its presents to the cabin
+  intro: SNOW_INTRO,
   // the keyboard controls (desktop): the pause strip, the menu's how-to and the first-time keys
   keyHelp: [
     { keys: ['1–9'], label: 'kh_flipN' },

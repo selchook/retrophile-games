@@ -140,6 +140,8 @@ chosen music tracks (`music: { menu: 'select', play: 'stage1' }`). The front sea
 player's platform character as its 3D model (`train.ts:167`, `playerCharacter3d()`); the other riders are
 Mini Characters.
 
+Since 1.0.9 the game opens with its own boot intro (`intro.ts`): at a sunny fair of timber houses and bunting, the red train clanks up the chain lift, plunges down the drop through a line of popping tokens and whips round the loop with its riders' arms up.
+
 ## Open questions and issues
 
 None found.

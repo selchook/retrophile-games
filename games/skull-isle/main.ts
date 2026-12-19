@@ -15,6 +15,7 @@ import { Bot, SKILL } from './bot';
 import { loadMeta } from './meta';
 import { ALL_NODES } from './upgrades';
 import { menuRow, SKULL_THEME } from './menu';
+import { SKULL_INTRO } from './intro';
 
 /** The menu's live backdrop (the hero selector swaps its pirate). */
 let menuView: View | null = null;
@@ -178,6 +179,8 @@ launch({
   },
   // pirate wood, rope and parchment, the logo over a Jolly Roger (menu.ts)
   menuTheme: SKULL_THEME,
+  // its own boot intro (intro.ts): the ship sails in, blasts a target keg and the chest springs open
+  intro: SKULL_INTRO,
   scenes: [PlayScene, BoardScene, ArmouryScene],
   strings: STRINGS,
 });

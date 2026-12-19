@@ -173,6 +173,8 @@ jingle on READY. No platform character.
   a new mine quietly after three lost lives or a clear. No sound, score or platform calls; it stops
   with the menu.
 
+Since 1.3.1 the game opens with its own boot intro (`intro.ts`): a stretch of timbered tunnels, where the digger robot munches a row of ore with the bat and the spider on its tracks, grabs the glow crystal, and the teal flash curls every creature into a trembling stone ball as the robot turns round, before the logo lands.
+
 ## Open questions and issues
 
 None found.

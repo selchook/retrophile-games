@@ -3,6 +3,7 @@ import meta from './game.json';
 import { PlayScene } from './PlayScene';
 import { axeDemo } from './demo';
 import { AXE_THEME } from './theme';
+import { AXE_INTRO } from './intro';
 
 const J = 'oga/junkala-sfx/';
 
@@ -38,6 +39,8 @@ launch({
   menuDecor: axeDemo,
   // a lumberjack contest at night: flannel buttons, a frame of logs, the pine chalk board (theme.ts)
   menuTheme: AXE_THEME,
+  // its own boot intro (intro.ts): axes thunk into the spinning log, one slices the apple
+  intro: AXE_INTRO,
   // the keyboard controls (desktop): the menu's how-to, the pause strip and the first stage's keys
   keyHelp: [
     { keys: ['Space', 'Up', 'Z'], label: 'kh_throw' },

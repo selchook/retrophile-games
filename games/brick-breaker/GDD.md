@@ -123,6 +123,8 @@ A full clear is about 15–25 min; a typical player loses on level 4–7 after 5
 
 ## Presentation
 
+Since 1.3.1 the game opens with its own boot intro (`intro.ts`): the night arcade's rainbow wall in its neon frame, the paddle launching the ball, which smashes two bricks, rebounds off the frame and drops a capsule the paddle catches to grow wide.
+
 2D, retro style (the "retro" genre: Press Start 2P / Pixelify Sans, scanlines), adaptive orientation. Kenney puzzle2 bricks, paddle and ball on a drawn synthwave backdrop
 with a neon field frame (`art.ts`). Juice: bricks bounce in, shatter into four tumbling pieces,
 glows and rings, combo-coloured ball trail, shake on breaks and lost lives, sliding level banners.

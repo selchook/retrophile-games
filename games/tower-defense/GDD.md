@@ -131,6 +131,8 @@ most of their lives.
 
 ## Presentation
 
+Since 1.3.1 the game opens with its own boot intro (`intro.ts`): over the pixel battlefield toy robot tanks trundle down the road, the build cursor blinks, the gun turret drops onto its base and pops the robots one by one into pixel bursts, bolts and gold coins before the logo lands (the enemies are drawn as toy robots in the intro).
+
 2D, landscape (1280×720, fixed). Kenney Tower Defense (top-down) tiles for the field, towers, enemies,
 shots, coins and explosions; the field, sidebar, top bar, gate and effects are painted in code
 (`art.ts`), text through a cached canvas text helper (`fasttext.ts`). Juice: towers bounce in with

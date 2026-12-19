@@ -165,6 +165,8 @@ same panel, buttons and frame. Behind the menu (`menuDecor`, `main.ts`) two AI r
 30% noise) play a real game on the real board in the Play scene's layout, opening 13–16 plies in
 and starting over when a game ends, under the theme's vignette (depth -100).
 
+Since 1.2.2 the game opens with its own boot intro (`intro.ts`): the oak board on the walnut table under the tavern lamp, mid-game; an ivory stone lifts and slides along the inlaid line to close a mill on the top row, the mill flares gold, and a brass ring picks an ebony stone, which rises off the board in a puff of gold dust before the themed logo lands.
+
 ## Open questions and issues
 
 None found.

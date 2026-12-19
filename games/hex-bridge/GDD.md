@@ -157,6 +157,10 @@ wear the same card, buttons and frame. Behind the menu (`menuDecor`, `main.ts`) 
 (depth 1, 35% noise) play a real game on the real board in the Play scene's layout, opening 20–27
 stones in and starting over after a chain wins, under the theme's vignette (depth -100).
 
+Since 1.2.2 the game opens with its own boot intro (`intro.ts`): the glass-hex board, where red and
+blue stones clink down until the last red stone closes the bridge and a gold light runs along it
+from edge to edge.
+
 ## Open questions and issues
 
 None found.

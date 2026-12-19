@@ -3,6 +3,7 @@ import meta from './game.json';
 import { PlayScene } from './PlayScene';
 import { paintRollDemo } from './demo';
 import { PAINT_THEME } from './theme';
+import { PAINT_INTRO } from './intro';
 
 const J = 'oga/junkala-sfx/general-sounds/';
 
@@ -26,6 +27,8 @@ launch({
   // the live backdrop: the real game rolling its own levels (demo.ts), as a round looks in play
   menuDecor: paintRollDemo,
   menuTheme: PAINT_THEME,
+  // its own boot intro (intro.ts): the ball paints a maze yellow
+  intro: PAINT_INTRO,
   // the keyboard controls (desktop): the menu's how-to, the pause strip and the first level's keys
   keyHelp: [
     { keys: ['Up Down Left Right', 'W A S D'], label: 'kh_roll' },

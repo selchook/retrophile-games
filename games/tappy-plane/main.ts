@@ -3,6 +3,7 @@ import meta from './game.json';
 import { PlayScene } from './PlayScene';
 import { attractFlight } from './demo';
 import { PLANE_THEME } from './theme';
+import { PLANE_INTRO } from './intro';
 
 const TP = 'tappy-plane/png/';
 
@@ -42,6 +43,8 @@ launch({
   menuDecor: attractFlight,
   // a sunny airshow: fuselage-panel buttons, a pennant frame, the parchment how-to card (theme.ts)
   menuTheme: PLANE_THEME,
+  // its own boot intro (intro.ts): the plane flaps through two spire gaps, snatching the stars, then the logo
+  intro: PLANE_INTRO,
   // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
   keyHelp: [
     { keys: ['Space', 'Up', 'W'], label: 'kh_flap' },

@@ -131,6 +131,8 @@ pipes with rising pitch, leak splashes and puddles, screen shake and flashes, bu
 Audio: Junkala door creaks for rotation, coins on CONNECTED!, fanfare and negative stingers.
 No platform character.
 
+Since 1.1.2 the game opens with its own boot intro (`intro.ts`): the workshop wall and a grid of grey pipes, a tap turning the one crooked elbow into line, the route lighting up green, the valve wheel spinning open and the water running through every bend into the drain with a splash, then the Pipe Flow logo.
+
 ## Open questions and issues
 
 None found.

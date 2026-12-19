@@ -13,6 +13,7 @@ import { HexMap } from './hexmap';
 import { CLASS_IDS, type ArenaKind, type Room } from './defs';
 import { REALM_THEME } from './menu';
 import { loadScenery, sceneryReady } from './scenery';
+import { REALM_INTRO } from './intro';
 
 // the campaign saves through the core storage
 store.get = <T>(k: string, fallback: T) => storage.get<T>(k, fallback);
@@ -163,6 +164,8 @@ launch({
   },
   // carved stone and gilded heraldry, a castle wall round the screen, the logo over a crowned shield (menu.ts)
   menuTheme: REALM_THEME,
+  // its own boot intro (intro.ts): the hero hops through the fog of war to a chest, then the logo
+  intro: REALM_INTRO,
   scenes: [PlayScene],
   strings: STRINGS,
 });

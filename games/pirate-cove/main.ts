@@ -9,6 +9,7 @@ import { Archipelago, BERTH, ISLAND_MODELS } from './islands';
 import { makeSeaSounds } from './sounds';
 import { NAVAL_THEME } from './theme';
 import { prebakeCallouts } from './callouts';
+import { PIRATE_COVE_INTRO } from './intro';
 
 /**
  * The menu camera: how far out and up it rides, how far it turns from the ship (radians) and how
@@ -124,6 +125,8 @@ launch({
   // brass ship-plates, a sea chart and a ship's wheel over crossed cannons (theme.ts)
   // the theme's prebake (the wave cards) and the Play scene's callouts (callouts.ts)
   menuTheme: { ...NAVAL_THEME, prebake: (scene) => { NAVAL_THEME.prebake?.(scene); prebakeCallouts(scene); } },
+  // its own boot intro (intro.ts): the broadside bursting a target raft and a chest of gold, then the logo
+  intro: PIRATE_COVE_INTRO,
   music: { play: 'stage2' },
   scenes: [PlayScene],
   strings: STRINGS,

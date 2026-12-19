@@ -110,6 +110,8 @@ level 5–9, i.e. after 1–2 minutes; a strong run past the speed cap lasts 3 m
 
 ## Presentation
 
+Since 1.2.2 the game opens with its own boot intro (`intro.ts`): the blue ball rolls down the synthwave road at dusk, smashes the blue block of a row, turns yellow through a colour gate, swerves and smashes a yellow block, and the logo lands.
+
 2D pseudo-3D drawn entirely with Phaser graphics: synthwave sky with a striped sun, neon kerbs,
 extruded blocks with symbols, glowing gates. Modern style. The road (projection, row and gate
 generation, rolling, the level's speed, every drawing) lives in `road.ts`, shared by the Play scene

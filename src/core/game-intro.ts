@@ -236,10 +236,22 @@ export async function playGameIntro(def: GameDefinition = currentGame(), ready: 
     (intro.progress ?? defaultProgressBar)(ctx, shown, t, w, h, place, kit);
   };
   let held = 0;
+  // ?introhold (tests, scripts/intro-frames.mjs): the clock stands still and the intro stays up;
+  // window.__ayvagoIntro.seek(t) paints the frame at t
+  const hold = new URLSearchParams(location.search).has('introhold');
+  if (hold) {
+    (window as unknown as { __ayvagoIntro?: unknown }).__ayvagoIntro = {
+      duration: intro.duration,
+      seek: (at: number) => { t = Math.max(0, Math.min(intro.duration, at)); shown = loadProgress; render(); },
+      progress: () => loadProgress,
+    };
+  }
   const frame = (now: number): void => {
     if (done) return;
-    const dt = Math.min(0.1, (now - last) / 1000);
+    // never backwards: a frame's timestamp can be a little before the performance.now() that started the clock
+    const dt = hold ? 0 : Math.max(0, Math.min(0.1, (now - last) / 1000));
     last = now;
+    if (hold) { requestAnimationFrame(frame); return; }
     // played through but the game still loading: the last frame stays, with the bar (30 s at most)
     if (t >= intro.duration) held += dt;
     t = Math.min(intro.duration, t + dt);

@@ -124,6 +124,8 @@ behind the logo; the pause and result screens wear it too. Behind the menu the r
 when nothing fits. The backdrop shows the board only (`BlastView` with `panel` off): no tray or slots,
 so nothing beside the logo and PLAY reads as menu content.
 
+Since 1.2.2 the game opens with its own boot intro (`intro.ts`): the night-violet room and the half-full board, a pink L piece lifted from the tray and dropped into the gap that completes a row and a column, both lines blasting in a beam of light and sparks, then the Block Burst logo.
+
 ## Open questions and issues
 
 None found.

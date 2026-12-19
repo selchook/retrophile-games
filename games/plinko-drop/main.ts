@@ -3,6 +3,7 @@ import meta from './game.json';
 import { PlayScene } from './PlayScene';
 import { plinkoDemo } from './demo';
 import { PLINKO_THEME } from './theme';
+import { PLINKO_INTRO } from './intro';
 
 launch({
   meta: meta as GameMeta,
@@ -35,6 +36,8 @@ launch({
   menuDecor: plinkoDemo,
   // a prize-show peg board: marquee buttons and bulbs, the board's night glass (theme.ts)
   menuTheme: PLINKO_THEME,
+  // its own boot intro (intro.ts): a gold ball zigzags down the pegs into the jackpot
+  intro: PLINKO_INTRO,
   // the keyboard controls (desktop): the menu's how-to, the pause strip and the first board's keys
   keyHelp: [
     { keys: ['Left Right', 'A D'], label: 'kh_aim' },

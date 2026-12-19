@@ -156,6 +156,8 @@ The pause and result screens wear the same theme.
 
 Sounds: Kenney casino chip sounds and Junkala blips and fanfares. No platform character.
 
+Since 1.2.2 the game opens with its own boot intro (`intro.ts`): the walnut board on green felt under a warm lamp, mid-game: a brass cursor picks a square, a black disc drops on it and six white discs turn over in waves along three lines while the disc-count stacks change and brass sparks fly, then the logo lands.
+
 ## Open questions and issues
 
 None found.

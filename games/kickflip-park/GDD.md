@@ -133,6 +133,8 @@ summary before the result screen. The first session adds four short tutorial les
 
 ## Presentation
 
+Since 1.2.9 the game opens with its own boot intro (`intro.ts`): in the dusk plaza the skater ollies off the kicker, kickflips the board, grinds the rail in a shower of sparks and lands clean in a burst of confetti before the logo lands.
+
 3D through `@core/three`, modern style with its own menu theme (`KICKFLIP_THEME`: die-cut stickers
 on grip tape, taped corners, a flying deck behind the logo). The skater is the player's platform
 character in 3D (`loadCharacter3d` / `playerCharacter3d`, `kit.ts`, `view.ts`). Hit-stop and slow

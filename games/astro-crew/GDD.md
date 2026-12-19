@@ -149,6 +149,8 @@ tip. Righteous theme with a ringed planet, glossy capsule buttons, starry violet
 `oga/junkala-sfx` sounds, the core "stage1" track. No platform character (the heroes are the kit's
 animal astronauts).
 
+Since 1.2.6 the game opens with its own boot intro (`intro.ts`): a landing pod drops onto the orange planet, the cat astronaut hops out and blasts an alien nest with cyan bolts (two little aliens scurry off), and the nest bursts into crystals that fly to the cheering hero.
+
 ## Open questions and issues
 
 None found.

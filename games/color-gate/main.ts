@@ -3,6 +3,7 @@ import meta from './game.json';
 import { PlayScene } from './PlayScene';
 import { attractCourse } from './demo';
 import { GATE_THEME } from './theme';
+import { GATE_INTRO } from './intro';
 
 const J = 'oga/junkala-sfx/';
 
@@ -29,6 +30,8 @@ launch({
   menuDecor: attractCourse,
   // neon rings in a violet night: neon-tube buttons, a broken-ring frame, the ring emblem (theme.ts)
   menuTheme: GATE_THEME,
+  // its own boot intro (intro.ts): the ball hopping through the spinning ring, a star and a colour orb, then the logo
+  intro: GATE_INTRO,
   // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
   keyHelp: [
     { keys: ['Space', 'Up', 'W'], label: 'kh_hop' },

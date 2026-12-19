@@ -13,6 +13,7 @@ import { DT } from './defs';
 import { noRanks } from './powers';
 import { NEON_THEME, MOVES_BTN, MOVES_BTN_KEYS } from './menu';
 import { OverlayScene, openOverlay } from './overlay';
+import { RONIN_INTRO } from './intro';
 
 launch({
   meta: meta as GameMeta,
@@ -152,6 +153,8 @@ launch({
   },
   // neon glitch panels, HUD brackets, a synthwave sun behind the logo (menu.ts)
   menuTheme: NEON_THEME,
+  // its own boot intro (intro.ts): a rooftop leap and a robot cut in two
+  intro: RONIN_INTRO,
   // desktop key help (pause strip, the menu's how-to, the first-time keys in play). S / ↓ and ↑ only
   // change other moves (down + jump drops through a ledge, down / up + slash dive / rise): the tips
   // and MOVES teach them

@@ -4,6 +4,7 @@ import { PlayScene } from './PlayScene';
 import { BALL_KEY, BALL_GOLD_KEY, BALL_FRAME_PX } from './view';
 import { attractShootaround } from './demo';
 import { HOOP_THEME } from './theme';
+import { HOOP_INTRO } from './intro';
 
 launch({
   meta: meta as GameMeta,
@@ -37,6 +38,8 @@ launch({
   menuDecor: attractShootaround,
   // a three-point night: leather buttons, a maple court border, the coach's whiteboard (theme.ts)
   menuTheme: HOOP_THEME,
+  // its own boot intro (intro.ts): a fiery swish through the net
+  intro: HOOP_INTRO,
   // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
   keyHelp: [
     { keys: ['Space', 'Up', 'W', 'Z'], label: 'kh_shoot' },

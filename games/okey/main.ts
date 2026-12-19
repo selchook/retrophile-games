@@ -3,6 +3,7 @@ import meta from './game.json';
 import { PlayScene, setPendingSync, type SyncData } from './PlayScene';
 import { DemoTable, drawStillTable } from './table';
 import { OKEY_THEME } from './theme';
+import { OKEY_INTRO } from './intro';
 
 launch({
   meta: meta as GameMeta,
@@ -61,6 +62,8 @@ launch({
     }
   },
   menuTheme: OKEY_THEME,
+  // its own boot intro (intro.ts): a tile drawn into the red run, the spare laid down for okey
+  intro: OKEY_INTRO,
   // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
   keyHelp: [
     { keys: ['Left Right'], label: 'kh_pick' },

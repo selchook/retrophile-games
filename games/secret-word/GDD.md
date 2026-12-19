@@ -107,6 +107,8 @@ lives and words getting longer, a typical run is 10–25 words: about 10–25 mi
 
 ## Presentation
 
+Since 1.1.2 the game opens with its own boot intro (`intro.ts`): under a gold padlock a guess row flips tile by tile to green, amber and grey, the next one flips all green and hops, the padlock springs open in confetti, and the logo lands.
+
 2D, modern style, adaptive (`game.json`): landscape 1280×720 on desktops and tablets, portrait
 720×1280 on phones (`?orient=portrait|landscape` forces one). The layouts are in `layout()`
 (`board.ts:50`):

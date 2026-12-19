@@ -3,6 +3,7 @@ import meta from './game.json';
 import { PlayScene } from './PlayScene';
 import { attractCave } from './demo';
 import { ROPE_THEME } from './theme';
+import { ROPE_SWING_INTRO } from './intro';
 
 const J = 'oga/junkala-sfx/';
 const M = J + 'movement/jumping-and-landing/';
@@ -39,6 +40,8 @@ launch({
   menuDecor: attractCave,
   // climbing gear: a rope-lashed coin-gold PLAY, ceiling-rock buttons, a rope frame (theme.ts)
   menuTheme: ROPE_THEME,
+  // its own boot intro (intro.ts): the hero swinging over a pit for coins and landing on the next ledge
+  intro: ROPE_SWING_INTRO,
   // the keyboard controls (desktop): the menu's how-to, the pause strip and the first run's keys
   keyHelp: [
     { keys: ['Space', 'Up', 'W'], label: 'kh_rope' },

@@ -4,6 +4,7 @@ import { PlayScene } from './PlayScene';
 import { PUZZLES } from './puzzles';
 import { NonogramView, layout, EMPTY, FILLED, MARKED } from './board';
 import { PIXEL_THEME } from './theme';
+import { NONOGRAM_INTRO } from './intro';
 
 launch({
   meta: meta as GameMeta,
@@ -119,6 +120,8 @@ launch({
     });
   },
   menuTheme: PIXEL_THEME,
+  // its own boot intro (intro.ts): the grid painted row by row, then the rocket picture flips in
+  intro: NONOGRAM_INTRO,
   // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
   keyHelp: [
     { keys: ['Up Down Left Right', 'W A S D'], label: 'kh_move' },

@@ -136,6 +136,8 @@ strong player can go much longer, though past level 13 the second-stage ramp kee
 
 ## Presentation
 
+Since 1.2.2 the game opens with its own boot intro (`intro.ts`): on a sunny meadow the runner dashes under the falling gold with the basket overhead, catches coins and gems in golden pops, sidesteps a bomb that thuds into the grass and finishes on a combo burst before the logo lands.
+
 **Orientation: adaptive** (`frame.ts`). The field is always 720 × 1280 game units: the rain falls
 across a 720 px field the hero sprints in under a second, and the spawn pace, fall speeds and the
 bomb-rain gaps were tuned for that width and the 1.2 s drop, so both shapes play the same field.

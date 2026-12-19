@@ -3,6 +3,7 @@ import meta from './game.json';
 import { PlayScene } from './PlayScene';
 import { blockDropDemo } from './demo';
 import { BLOCK_DROP_THEME } from './theme';
+import { BLOCK_DROP_INTRO } from './intro';
 
 const J = 'oga/junkala-sfx/';
 
@@ -31,6 +32,8 @@ launch({
   // the live backdrop: the real well playing itself (a simple bot, demo.ts), under the theme's vignette
   menuDecor: blockDropDemo,
   menuTheme: BLOCK_DROP_THEME,
+  // its own boot intro (intro.ts): a T piece dropped into a double line clear, then the logo
+  intro: BLOCK_DROP_INTRO,
   // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
   keyHelp: [
     { keys: ['Left Right', 'A D'], label: 'kh_move' },

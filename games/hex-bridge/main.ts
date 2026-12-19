@@ -4,6 +4,7 @@ import { PlayScene } from './PlayScene';
 import { BoardView, Legend } from './board';
 import { CELLS, RED, BLUE, chooseMove, openingMove, winPath } from './hex';
 import { HEX_THEME } from './theme';
+import { HEX_BRIDGE_INTRO } from './intro';
 
 launch({
   meta: meta as GameMeta,
@@ -61,6 +62,8 @@ launch({
     });
   },
   menuTheme: HEX_THEME,
+  // its own boot intro (intro.ts): stones clink down until the last red one closes the bridge
+  intro: HEX_BRIDGE_INTRO,
   // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
   keyHelp: [
     { keys: ['Up Down Left Right', 'W A S D'], label: 'kh_aim' },

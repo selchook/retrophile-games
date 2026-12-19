@@ -139,7 +139,7 @@ A typical run clears 4–8 ruins in 10–20 minutes; all 20 take 30 minutes or m
 3D through `@core/three`: the Quaternius Ultimate Modular Ruins and Ultimate Platformer packs, a
 real-time torch light that shrinks as it burns, motes, confetti, sparks and screen shake. The game's
 own menu theme (`menu.ts`, Cinzel logo font). Junkala and Kenney impact and foley sounds; gamepad
-rumble on big moments. The hero is the kit's character, not the player's platform character.
+rumble on big moments. The hero is the kit's character, not the player's platform character. Since 1.1.9 the game opens with its own boot intro (`intro.ts`): a dark sandstone chamber lit by the explorer's torch, a crate shoved onto a pressure plate, the stone gate grinding up and the relic chest bursting open in gold light.
 
 ## Open questions and issues
 

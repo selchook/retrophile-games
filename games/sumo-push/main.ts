@@ -3,6 +3,7 @@ import meta from './game.json';
 import { PlayScene } from './PlayScene';
 import { attractBout } from './demo';
 import { SUMO_THEME } from './theme';
+import { SUMO_INTRO } from './intro';
 
 launch({
   meta: meta as GameMeta,
@@ -28,6 +29,8 @@ launch({
   },
   menuDecor: attractBout,
   menuTheme: SUMO_THEME,
+  // its own boot intro (intro.ts): red charges and bumps blue out over the straw rope
+  intro: SUMO_INTRO,
   keyHelp: [
     { keys: ['Up Down Left Right', 'W A S D'], label: 'kh_move' },
     { keys: ['Space', 'Z'], label: 'kh_dash' },

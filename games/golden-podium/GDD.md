@@ -124,6 +124,8 @@ arrows of 5–15 s; with cards, result boards, the medal table and the 6.5 s cer
 
 ## Presentation
 
+Since 1.0.7 the game opens with its own boot intro (`intro.ts`): a sprint at dusk in the floodlit stadium, the start lights turning green, the gold-shirted athlete breaking the finish tape first and the crowd cheering under camera flashes and confetti cannons.
+
 3D (three.js through `@core/three`), modern style with a themed menu (`theme.ts`: podium steps, laurel
 garland, gold medal behind the logo; the menu shows the player's character cheering on the podium).
 Kenney Racing Kit, Nature Kit and Platformer Kit props, Mini Characters athletes animated with their own

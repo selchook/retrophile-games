@@ -12,6 +12,7 @@ import { Bot, SKILL } from './bot';
 import { loadMeta, saveMeta, lookOf } from './meta';
 import { makeIcons } from './art';
 import { makeSounds } from './audio';
+import { COASTER_INTRO } from './intro';
 
 launch({
   meta: meta as GameMeta,
@@ -126,6 +127,8 @@ launch({
   },
   // circus tickets, bunting and a bulb-lit marquee, the logo over a coaster loop (menu.ts)
   menuTheme: FAIR_THEME,
+  // its own boot intro (intro.ts): the train climbs the lift, plunges and loops over the fair
+  intro: COASTER_INTRO,
   ads: {
     continue: (play) => (play as PlayScene).revive(),
     double: {

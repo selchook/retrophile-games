@@ -3,6 +3,7 @@ import meta from './game.json';
 import { PlayScene } from './PlayScene';
 import { attractCave } from './demo';
 import { CAVE_THEME } from './theme';
+import { COPTER_INTRO } from './intro';
 
 const TP = 'tappy-plane/png/';
 
@@ -31,6 +32,8 @@ launch({
   menuDecor: attractCave,
   // a lantern-lit mine: bolted plates with hazard stripes, a timber frame, the rock-slab how-to (theme.ts)
   menuTheme: CAVE_THEME,
+  // its own boot intro (intro.ts): the helicopter climbing over a spike and snapping up stars
+  intro: COPTER_INTRO,
   // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
   keyHelp: [
     { keys: ['Space', 'Up', 'W'], label: 'kh_climb' },

@@ -3,6 +3,7 @@ import meta from './game.json';
 import { PlayScene } from './PlayScene';
 import { attractBoard } from './demo';
 import { SLASH_THEME } from './theme';
+import { FRUIT_SLASH_INTRO } from './intro';
 
 const P = 'particles/png_transparent/';
 const J = 'oga/junkala-sfx/';
@@ -35,6 +36,8 @@ launch({
   menuDecor: attractBoard,
   // a fruit bar's chopping station: a watermelon PLAY, board planks, a blade edge, the maple board (theme.ts)
   menuTheme: SLASH_THEME,
+  // its own boot intro (intro.ts): three fruit cut in one stroke, then the logo
+  intro: FRUIT_SLASH_INTRO,
   // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
   keyHelp: [
     { keys: ['Up Down Left Right', 'W A S D'], label: 'kh_blade' },

@@ -213,6 +213,8 @@ signal, whistle, fanfares, ticks and a soft laser pew, Kenney whooshes, snow ste
 clink for a hit and a dull tick for a miss. Uses the player's platform character
 in 3D.
 
+Since 1.2.2 the game opens with its own boot intro (`intro.ts`): the ski jump on a floodlit winter evening: the jumper in the red suit tucks down the in-run, springs off the lip, sails the V over the hill and lands a telemark in a spray of snow while the crowd's flags wave, then the logo lands.
+
 ## Open questions and issues
 
 None found.

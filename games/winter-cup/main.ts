@@ -11,6 +11,7 @@ import { Snowfall } from './fx3d';
 import { makeCrowdSounds } from './crowd-audio';
 import { ovalAt, inBend } from './physics';
 import { FROST_THEME } from './theme';
+import { WINTER_INTRO } from './intro';
 
 /** One lap of the oval (m). */
 const LAP = 220 + 2 * Math.PI * 29;
@@ -132,6 +133,8 @@ launch({
   },
   // ice blocks under snow, a frame of icicles, an ice crystal behind the logo (theme.ts)
   menuTheme: FROST_THEME,
+  // its own boot intro (intro.ts): a ski jumper flies and lands a telemark
+  intro: WINTER_INTRO,
   scenes: [PlayScene],
   strings: STRINGS,
 });

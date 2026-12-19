@@ -4,6 +4,7 @@ import { PlayScene } from './PlayScene';
 import { makePuzzle, shapeFor, type Puzzle } from './logic';
 import { LoopView, dictFor, GOOD, type WheelLetter } from './board';
 import { LOOP_THEME } from './theme';
+import { LOOP_INTRO } from './intro';
 
 launch({
   meta: meta as GameMeta,
@@ -91,6 +92,8 @@ launch({
     });
   },
   menuTheme: LOOP_THEME,
+  // its own boot intro (intro.ts): a swipe across the wheel filling a crossword word, then the logo
+  intro: LOOP_INTRO,
   // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
   keyHelp: [
     { keys: ['A–Z'], label: 'kh_type' },

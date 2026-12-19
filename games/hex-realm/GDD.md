@@ -156,6 +156,8 @@ boss intros, loot beams by rarity; an autopilot fight behind the menu. Map and b
 from Junkala's OGA pack and Kenney. Does not use the platform character (the hero is the class's
 Quaternius model).
 
+Since 1.4.8 the game opens with its own boot intro (`intro.ts`): the hex overworld at a tilt under a violet fog of war, where the little hero hops from hex to hex as the fog peels back, to a chest that bursts open in a golden loot beam with sparkles and coins before the logo lands.
+
 ## Open questions and issues
 
 None found.

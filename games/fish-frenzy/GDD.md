@@ -146,6 +146,8 @@ No platform character.
   edges and shark crossings were tuned for a 1280-wide frame; a portrait frame would change how far
   sharks and fish travel and how much warning the player gets, so the game stays landscape.
 
+Since 1.1.2 the game opens with its own boot intro (`intro.ts`): the sunny reef, the orange fish snapping up a little yellow fish and then a pink one, growing with a pop of bubbles after each.
+
 ## Open questions and issues
 
 None found.

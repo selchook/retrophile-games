@@ -6,7 +6,7 @@
   "genres": ["puzzle", "casual"],
   "orientation": "adaptive",
   "controls": ["touch", "keyboard", "gamepad"],
-  "version": "1.2.1",
+  "version": "1.2.2",
   "credits": ["Art & audio: Kenney (CC0) — kenney.nl", "Sound effects: Juhani Junkala (CC0)"],
   "platform": { "addedAt": "2026-12-15", "scoring": { "submit": "progress" } }
 }

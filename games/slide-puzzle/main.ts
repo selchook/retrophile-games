@@ -4,6 +4,7 @@ import meta from './game.json';
 import { PlayScene } from './PlayScene';
 import { SlideView, layout } from './board';
 import { SLIDE_THEME } from './theme';
+import { SLIDE_INTRO } from './intro';
 
 /**
  * The menu's live backdrop: a real 4 x 4 tray where the Play scene draws it, solving itself. Each
@@ -86,6 +87,8 @@ launch({
   },
   menuDecor: slideDecor,
   menuTheme: SLIDE_THEME,
+  // its own boot intro (intro.ts): the last slides complete the rainbow tray, then the logo
+  intro: SLIDE_INTRO,
   keyHelp: [
     { keys: ['Up Down Left Right', 'W A S D'], label: 'kh_slide' },
     { keys: ['Esc'], label: 'kh_pause' },

@@ -10,6 +10,7 @@ import { FoosAI, type AiSkill } from './ai';
 import { TableView, lightRoom } from './view3d';
 import { FOOS_THEME } from './theme';
 import { cameraOption, keyRows } from './camera';
+import { FOOS_INTRO } from './intro';
 
 /** Behind the menu: two CPU teams play a friendly match while the camera circles the table. */
 function menuTable(scene: Phaser.Scene): void {
@@ -78,6 +79,8 @@ launch({
   menuDecor: menuTable,
   // varnished table wood, green felt, a ball and a toy player behind the logo (theme.ts)
   menuTheme: FOOS_THEME,
+  // its own boot intro (intro.ts): the red striker's goal past a fooled keeper, confetti, then the logo
+  intro: FOOS_INTRO,
   // the camera: behind your goal or the TV view from the long side (camera.ts), in the menu's option slot
   menuOption: cameraOption,
   // desktop: the keys on the first match and along the bottom of the pause (src/core/key-help.ts).

@@ -3,6 +3,7 @@ import meta from './game.json';
 import { PlayScene } from './PlayScene';
 import { simonDemo } from './demo';
 import { SIMON_THEME } from './theme';
+import { SIMON_INTRO } from './intro';
 
 launch({
   meta: meta as GameMeta,
@@ -25,6 +26,8 @@ launch({
   // the live backdrop: the real board playing a run by itself, silently (demo.ts), under the theme's vignette
   menuDecor: simonDemo,
   menuTheme: SIMON_THEME,
+  // its own boot intro (intro.ts): the toy plays three notes and a hand taps them back
+  intro: SIMON_INTRO,
   // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
   keyHelp: [
     { keys: ['Up', 'W', '1'], label: 'kh_green' },

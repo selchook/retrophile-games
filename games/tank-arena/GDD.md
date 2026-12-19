@@ -121,7 +121,7 @@ per wave), about 4–8 minutes. Easy runs last much longer.
 2D, retro style (genre `retro`), landscape. Kenney Tanks pack (tanks, barrels, shells, sand, sandbags,
 trees, smoke), a Kenney Sokoban crate and Space Shooter power-ups and shield. Track marks, muzzle
 smoke, barrel recoil, explosions with smoke puffs, hit flashes, shake, wave banners. Junkala SFX.
-Core music. No platform character.
+Core music. No platform character. Since 1.2.2 the game opens with its own boot intro (`intro.ts`): the pixel desert arena from above, the blue tank rolling in and shelling a red barrel, the blast sending the red tank spinning away dizzy and a star power-up popping out of a broken crate for the blue tank to scoop up.
 Fixed landscape: the arena is the whole 1280 × 720 screen (16 × 9 cells of 80 px), and the spawn
 points, wall layouts, enemy speeds and firing range (650 px) are tuned to it.
 

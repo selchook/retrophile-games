@@ -198,6 +198,8 @@ finisher, the cleave's shockwave lane, burning foes, screen-edge arrows to off-s
 from `oga/junkala-sfx` and Kenney `sfx-impact`, `sfx-foley`, `sfx-interface`; the owner's two
 shanties as menu and sea music. Uses its own five pirates, not the player's platform character.
 
+Since 1.4.2 the game opens with its own boot intro (`intro.ts`): a golden-hour sea before Skull Isle with its skull rock and palms; the crew's ship sails in rocking on the swell, its bow cannon fires twice at a floating target keg, which bursts in a splash of planks and doubloons, and the treasure chest on the beach springs open in a gold glow before the themed logo lands.
+
 ## Open questions and issues
 
 None found.

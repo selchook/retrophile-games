@@ -170,7 +170,7 @@ bots get the characters nobody chose (`PlayScene.ts:249-256`). Juice: drawn tile
 table, the okey finish gets a celebration, bursts and chips sounds, a pulsing turn ring and timer.
 Sounds: Kenney `sfx-casino` and `sfx-interface`, plus `oga/junkala-sfx` fanfare and coins. No
 background music on the menu or at the table (owner request, 1.7.0: `music: { menu: false, play:
-false }`, `main.ts:13`); every sound effect stays.
+false }`, `main.ts:13`); every sound effect stays. Since 1.7.2 the game opens with its own boot intro (`intro.ts`): the felt table with the rack and the middle pile, the top tile flipping to a red 6 and arcing into the gap of the red run, the run lighting up tile by tile and the spare black 6 laid on the middle in a gold okey burst.
 
 - **Why landscape only:** the player's rack holds 14 tiles a row (up to 15 with the drawn one) at a
   size that can be read and dragged, with four seats, four discard corners and the middle pile round

@@ -4,6 +4,7 @@ import { PlayScene } from './PlayScene';
 import { MergeView, type TileObj } from './board';
 import { N, botMove, canMove, slide, slideValues } from './logic';
 import { MERGE_THEME } from './theme';
+import { MERGE_INTRO } from './intro';
 
 launch({
   meta: meta as GameMeta,
@@ -78,6 +79,8 @@ launch({
     });
   },
   menuTheme: MERGE_THEME,
+  // its own boot intro (intro.ts): two swipes merge the tiles up to 2048
+  intro: MERGE_INTRO,
   // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
   keyHelp: [
     { keys: ['Up Down Left Right', 'W A S D'], label: 'kh_slide' },

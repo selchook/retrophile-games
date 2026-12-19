@@ -41,6 +41,8 @@ export type { TableSettings, RefereeAct, RefereeResult, RefereeState } from './a
 export { playAyvagoIntro, INTRO_DURATION } from './intro';
 export { playGameIntro, introSeg, introEase, defaultBrandPlace, defaultProgressBar, percentText } from './game-intro';
 export type { GameIntro, IntroKit, BrandPlace } from './game-intro';
+export { sceneIntro, drawLogoSlam, openingBrand, introUnit, introRng, introFoot } from './intro-kit';
+export type { SceneIntroOptions, LogoSlam } from './intro-kit';
 export type { GameDefinition, GameMeta, Genre, AdsOptions, RunOutcome, Orientation, OrientationSetting, ModeBoard } from './registry';
 export { currentGame, gameOrientation, isLandscape, isAdaptive, isPhone, resolveOrientation } from './registry';
 export * as rng from './rng';

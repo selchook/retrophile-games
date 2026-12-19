@@ -145,6 +145,8 @@ and border (TIME'S UP! in red on the paper). The live backdrop (`menuDecor`, `ma
 table: a player with a good but imperfect memory finds and misses pairs on a board that opens half
 solved; a cleared board spins, flies back to the deck and the next size deals.
 
+Since 1.1.2 the game opens with its own boot intro (`intro.ts`): the blue felt table under a warm lamp: twelve red-backed cards are dealt, a panda pair flips and pops green, then a chick pair with a bigger burst of gold sparkles, before the logo lands.
+
 ## Open questions and issues
 
 None found.

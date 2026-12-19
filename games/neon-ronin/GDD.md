@@ -145,6 +145,8 @@ plays a run of 3–6 levels, 10–20 minutes, before losing it or banking. The w
 
 ## Presentation
 
+Since 1.1.6 the game opens with its own boot intro (`intro.ts`): the rainy neon city under a barred synthwave sun, the ronin running across a rooftop, double-jumping the gap and cutting a patrol robot in two, which drops a gear.
+
 3D through `@core/three`: the Quaternius Cyberpunk Game Kit (hero, robots, props) on floating
 rooftops, rain particles, neon signs, a damage vignette, finisher name callouts, damage numbers and
 pre-baked labels. The game's own neon menu theme (`menu.ts`) with a live rooftop behind it.

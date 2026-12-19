@@ -4,6 +4,7 @@ import { PlayScene } from './PlayScene';
 import { Brain, flips, legalMoves, count } from './ai';
 import { BoardView, CountPanel } from './board';
 import { REVERSI_THEME } from './theme';
+import { REVERSI_INTRO } from './intro';
 
 const BG = 'boardgame/png/chips/';
 
@@ -82,6 +83,8 @@ launch({
     });
   },
   menuTheme: REVERSI_THEME,
+  // its own boot intro (intro.ts): a black move turns six discs
+  intro: REVERSI_INTRO,
   // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
   keyHelp: [
     { keys: ['Up Down Left Right', 'W A S D'], label: 'kh_pick' },

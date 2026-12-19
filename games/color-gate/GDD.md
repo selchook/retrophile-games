@@ -147,6 +147,8 @@ coin, switch, fanfare and damage sounds, a Kenney glass shatter on a crash. No p
   field, framed in the middle on a camera of its own under the transparent menu camera, with the
   dimmed night and the neon frame on both sides (`frameDemo`).
 
+Since 1.3.2 the game opens with its own boot intro (`intro.ts`): the violet neon night, the cyan ball hopping through the spinning four-colour ring as its cyan arc swings into line, taking the star in its heart and flying into the colour orb that repaints it magenta, then the Color Gate logo.
+
 ## Open questions and issues
 
 None found.

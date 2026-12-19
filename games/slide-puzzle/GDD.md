@@ -129,6 +129,8 @@ where the Play scene draws it: it is shuffled by a random walk of the gap, as th
 the backdrop plays the walk back one slide at a time, opening part-way through; the last tile drops in
 and a new shuffle follows. In landscape the GOAL card stands beside it.
 
+Since 1.1.3 the game opens with its own boot intro (`intro.ts`): the night-navy room and the neon tray, where rainbow tiles clack into place one slide at a time, each lighting up as it lands home, until the last slide completes the rainbow, the corner tile pops in and pixel sparks fly before the logo lands.
+
 ## Open questions and issues
 
 None found.

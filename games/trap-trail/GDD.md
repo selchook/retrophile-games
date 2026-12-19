@@ -132,6 +132,8 @@ goal, sparks, glints, camera shake, hit-stop and pad rumble; banners and toasts 
 autopilot (`bot.ts`) runs Saw Meadow behind the menu. Sounds from Junkala's OGA effects and Kenney
 impact and foley. Does not use the platform character.
 
+Since 1.0.7 the game opens with its own boot intro (`intro.ts`): floating grass isles in a bright sky, the hero sprinting, leaping a whirring saw blade for three coins, landing and slapping the goal flag up its pole in a burst of stars, then the Trap Trail logo.
+
 ## Open questions and issues
 
 None found.

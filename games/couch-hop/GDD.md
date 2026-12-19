@@ -142,6 +142,8 @@ wait at the door and cheer. Modern style with the Couch theme (Grandstander, tuf
 boards, cushion buttons, quilted cards, themed HUD chips). Sounds: Juhani Junkala's SFX and Kenney
 impact/foley; music from the core.
 
+Since 1.0.1 the game opens with its own boot intro (`intro.ts`): the cosy living room seen from the side, its floor glowing hot; the child bounces on the bed like a trampoline, sails onto the sofa (a cookie pops), leaps for a teddy in mid-air up onto the bookcase and hops through the open door onto the landing, cheering in a burst of stars before the themed logo lands.
+
 ## Open questions and issues
 
 - The time bonus rewards speed while the teddies reward detours; a fast run that skips teddies can

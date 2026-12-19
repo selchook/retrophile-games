@@ -3,6 +3,7 @@ import meta from './game.json';
 import { PlayScene } from './PlayScene';
 import { pongDemo } from './demo';
 import { PONG_THEME } from './theme';
+import { PONG_INTRO } from './intro';
 
 const P = 'puzzle2/png/';
 
@@ -31,6 +32,8 @@ launch({
   // the attract mode: two CPU paddles rally on the real table behind the menu (demo.ts)
   menuDecor: pongDemo,
   menuTheme: PONG_THEME,
+  // its own boot intro (intro.ts): an angled return that beats the CPU
+  intro: PONG_INTRO,
   keyHelp: [
     { keys: ['Left Right', 'A D'], label: 'kh_move' },
     { keys: ['Esc', 'P'], label: 'kh_pause' },

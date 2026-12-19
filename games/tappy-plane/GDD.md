@@ -156,6 +156,8 @@ collision) lives in `world.ts`, shared by the Play scene and the menu's attract 
     (`frame.ts` `frameDemo`), drawn under the menu's camera in the middle of the screen, the dimmed
     sky drifting on both sides.
 
+Since 1.2.1 the game opens with its own boot intro (`intro.ts`): the airshow sky in pixel bands, where the little red plane flaps along in puffs of smoke, threads the gaps between the rock spires and snatches the gold star in each before the logo lands.
+
 ## Open questions and issues
 
 None found.

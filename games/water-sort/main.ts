@@ -5,6 +5,7 @@ import { generate, solve, pour, pourCount, isDone, top, type Tubes, type Move } 
 import { LIFT, layout, tubeSpots, makeTube, drawTube, drawRoom, Racks, pourTween, splash, type TubeView } from './board';
 import { surfaceY } from './art';
 import { WATER_THEME } from './theme';
+import { WATERSORT_INTRO } from './intro';
 
 const J = 'oga/junkala-sfx/general-sounds/';
 
@@ -102,6 +103,8 @@ launch({
     });
   },
   menuTheme: WATER_THEME,
+  // its own boot intro (intro.ts): a pink layer poured to finish a tube, a cork popping on
+  intro: WATERSORT_INTRO,
   // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
   keyHelp: [
     { keys: ['Left Right', 'A D'], label: 'kh_pick' },

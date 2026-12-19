@@ -43,7 +43,7 @@ a tip for the next ball → sweep and next ball.
 - **Keyboard:** ← → (or A / D) move the board, ↑ / W switch to the target, ↓ / S back to the stand,
   Shift for half boards; hold Space or Enter while the speed meter swings and release to bowl; Z / X
   turn the spin; V lane view; H takes the tip; Esc pauses (`PlayScene.ts:1287-1332`). Space / Enter also
-  skip replays. The keys are shown once on desktop and under the pause (`keyHelp`, `main.ts:113-120`).
+  skip replays. The keys are shown once on desktop and under the pause (`keyHelp`, `main.ts:116-123`).
 
 ## Rules and mechanics
 
@@ -119,9 +119,11 @@ minutes.
 3D (three.js through `@core/three`), adaptive (built for a phone held upright, landscape on desktop),
 with the game's own menu theme (lane-wood neon buttons, a scorecard, a ball smashing pins). The bowler is
 the player's platform character as a rigged Kenney Mini Character (`playerCharacter3d()`,
-`main.ts:54`) with a full approach animation. Juice: strike replays, pin particles, callouts, crowd
+`main.ts:55`) with a full approach animation. Juice: strike replays, pin particles, callouts, crowd
 reactions, an overhead screen above the pins. Sounds: Kenney `sfx-impact` and `sfx-interface` for ball
 and pins, `oga/junkala-sfx` for calls and fanfare; the core's `level2` track during play.
+
+Since 1.0.7 the game opens with its own boot intro (`intro.ts`): the ball hooks down the neon lane into the pocket for a strike, the pins fly, the overhead screen's rack goes out and flashes gold under a starburst and confetti, then the logo lands.
 
 ## Open questions and issues
 

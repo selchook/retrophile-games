@@ -11,6 +11,7 @@ import { Bot } from './bot';
 import { buildLevel } from './levels';
 import { DT, noRanks } from './defs';
 import { loadMeta } from './meta';
+import { MONSTER_ROUNDUP_INTRO } from './intro';
 
 /** The level the menu's backdrop plays (the autopilot, god mode on). */
 const MENU_LEVEL = 2;
@@ -131,6 +132,8 @@ launch({
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => view.dispose());
   },
   menuTheme: LAB_THEME,
+  // its own boot intro (intro.ts): a monster stunned, towed and banked in a pod
+  intro: MONSTER_ROUNDUP_INTRO,
   // desktop key help (pause strip, the menu's how-to, the first-time keys in play)
   keyHelp: [
     { keys: ['W A S D', 'Up Left Down Right'], label: 'kh_walk' },

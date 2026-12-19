@@ -150,6 +150,8 @@ screens, UI icons rendered from the models. Lobbed shots, explosions, splash rin
 flights, camera shake, wave banners with enemy previews, one hint per new idea. Junkala and Kenney
 sounds; the core's `stage1` play track plus select and boss music. No platform character.
 
+Since 1.2.7 the game opens with its own boot intro (`intro.ts`): the pine-wood map at a tilt, where a crystal tower rises from its plot, lobs violet bolts that pop two saucers gliding down the road into sparkles and gold coins, and the keep's crystal flares before the logo lands.
+
 ## Open questions and issues
 
 None found.

@@ -5,6 +5,7 @@ import { STRINGS } from './strings';
 import { makeArt } from './art';
 import { menuIsland } from './menu';
 import { PARADOX_THEME } from './theme';
+import { PARADOX_INTRO } from './intro';
 
 const ISO = 'isometric-blocks/spritesheet/alltiles_sheet';
 
@@ -93,6 +94,8 @@ launch({
   // the game's own logo, emblem, sky-stone buttons and frame; the pause, the result, the map and
   // the island-clear card wear it too (theme.ts)
   menuTheme: PARADOX_THEME,
+  // its own boot intro (intro.ts): a bridge turns into an impossible join, the hero walks to the pad
+  intro: PARADOX_INTRO,
   scenes: [PlayScene],
   strings: STRINGS,
 });

@@ -129,6 +129,8 @@ wrestlers, the clay platform, the crowd.
   (`PlayScene.ts:413`). The menu's attract bout is framed the same way (`menuFieldCamera`, `demo.ts`).
   Ring size, speeds and the rival's tuning are unchanged, and the online guest's view too.
 
+Since 1.3.2 the game opens with its own boot intro (`intro.ts`): the dohyo from above in the sumo hall with the crowd round it; the two round wrestlers crouch at their start lines, red rocks back, charges and bumps blue, who slides back over the straw rope and plops down outside the ring in a puff of dust, and red glows gold as the crowd bounces before the themed logo lands.
+
 ## Session length
 
 A bout lasts 5–20 s plus a 1.7 s countdown and 2.1 s after the push-out; a match is 3–5 bouts,

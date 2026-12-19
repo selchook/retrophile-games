@@ -295,6 +295,8 @@ themed round arrow buttons, page dots and chapter-coloured stone pebbles), the i
 (`clear.ts`) and the chapter-complete panel (`chapter.ts`) wear it; all of their textures are
 painted under the Ayvago intro (`prebakeMap`, `prebakeClear`, `prebakeChapter`).
 
+Since 1.2.2 the game opens with its own boot intro (`intro.ts`): in a dawn sky the hero waits on a floating island, a tapped switch raises a pillar from the clouds into the gap, and the hero walks across, picks up a gem and reaches the glowing pad, which flares.
+
 ## Open questions and issues
 
 - A returning player's first session reports the whole saved total; with `scoring.submit:

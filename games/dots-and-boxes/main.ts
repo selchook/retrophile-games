@@ -4,6 +4,7 @@ import { PlayScene } from './PlayScene';
 import { LINES, BOXES, LEVELS, choose, completes } from './ai';
 import { BoardView, ScorePanel } from './board';
 import { DOTS_THEME } from './theme';
+import { DOTS_INTRO } from './intro';
 
 launch({
   meta: meta as GameMeta,
@@ -61,6 +62,8 @@ launch({
     });
   },
   menuTheme: DOTS_THEME,
+  // its own boot intro (intro.ts): neon lines drawn in turn, one closes a chain of boxes
+  intro: DOTS_INTRO,
   // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
   keyHelp: [
     { keys: ['Up Down Left Right', 'W A S D'], label: 'kh_pick' },

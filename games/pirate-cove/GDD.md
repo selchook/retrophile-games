@@ -114,6 +114,8 @@ sinks in waves 4–6 has played 5–10 minutes.
 
 ## Presentation
 
+Since 1.1.5 the game opens with its own boot intro (`intro.ts`): the black-sailed ship sails in on a bright sea of islands, its broadside bursts a floating target raft, a treasure chest bobs up and opens in a gold glow with coins flying, and the logo lands.
+
 3D (`@core/three`), modern style with a naval menu theme (brass plates, sea chart, ship's wheel). Kenney
 Pirate Kit models, a wave-animated sea, day-to-sunset light, dusk fog for the galleon, storms with
 lightning, muzzle flashes, wrecks and smoke, red landing rings, a minimap and edge arrows; stereo cannon

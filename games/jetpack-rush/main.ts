@@ -3,6 +3,7 @@ import meta from './game.json';
 import { PlayScene } from './PlayScene';
 import { attractCorridor } from './demo';
 import { JETPACK_THEME } from './theme';
+import { JETPACK_INTRO } from './intro';
 
 const J = 'oga/junkala-sfx/';
 
@@ -35,6 +36,8 @@ launch({
   menuDecor: attractCorridor,
   // the lab corridor: a hazard-plate PLAY, steel wall-panel buttons, hazard tape, the lab monitor (theme.ts)
   menuTheme: JETPACK_THEME,
+  // its own boot intro (intro.ts): the jetpack hero lifts off over a zapper through a coin arc
+  intro: JETPACK_INTRO,
   // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
   keyHelp: [
     { keys: ['Space', 'Up'], label: 'kh_fly' },

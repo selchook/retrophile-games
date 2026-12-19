@@ -114,6 +114,8 @@ per early level and several minutes for levels 12–20, so a full run takes roug
 
 ## Presentation
 
+Since 1.2.2 the game opens with its own boot intro (`intro.ts`): in the pixel warehouse the worker shoves a crate step by step onto its target, turns and pushes the second crate down onto the other, and gold pixels shower the solved room before the logo lands.
+
 2D, retro style (genre `retro`: Press Start 2P / Pixelify Sans, scanlines), adaptive: portrait
 720×1280 on phones (the room in the middle, MOVES · PAR on the HUD's second row, the walking hint,
 UNDO and RESTART along the bottom) and landscape 1280×720 on desktops and tablets (the room on the left, a

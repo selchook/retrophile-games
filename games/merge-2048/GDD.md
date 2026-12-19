@@ -128,6 +128,8 @@ Play scene's board, opening mid-game and starting a new board when it locks. The
 board only (`MergeView` with `panel` off): no side panel, chips or ladder, so nothing beside the
 logo and PLAY reads as menu content.
 
+Since 1.1.2 the game opens with its own boot intro (`intro.ts`): on the plum board a swipe left merges the pairs and makes a second 1024, and a swipe up slams the two 1024s into the 2048 tile in a burst of light and confetti.
+
 ## Open questions and issues
 
 None found.

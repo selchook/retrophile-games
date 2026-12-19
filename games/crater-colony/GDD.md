@@ -145,6 +145,10 @@ shuttle on linked monorails and dishes turn. Modern style with its own menu them
 guide and sector-secured card prebaked under the intro. Sounds from the Kenney casino, foley, impact and sci-fi packs
 and oga/junkala-sfx. No platform character (the crew are Space Kit astronauts).
 
+Since 1.0.2 the game opens with its own boot intro (`intro.ts`): the colony plot on the lunar plain,
+where module cards fly to glowing cells, a habitat dome and a greenhouse drop in with moon dust,
+corridors link them to the base and the lamps light up in a cyan wave.
+
 ## Open questions and issues
 
 - None open. (1.0.1: Audiowide's slashed zero read as "Ø" in a score of 0; the game now draws the

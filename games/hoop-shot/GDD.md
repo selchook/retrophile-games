@@ -166,6 +166,8 @@ reflections, crowd camera flashes, a fiery trail on a hot streak, net stretch an
 swish rings, bursts, screen flashes and shake; LED shot clock in a HUD chip with rack dots. Kenney
 impact sounds and `oga/junkala-sfx`. No platform character.
 
+Since 1.4.2 the game opens with its own boot intro (`intro.ts`): the arena on a three-point night from the shooter's spot: spotlights sweep the stands, the ball catches fire on its arc and drops clean through the rim, the net snaps, the crowd's cameras flash and gold sparks burst, then the logo lands.
+
 ## Open questions and issues
 
 None found.

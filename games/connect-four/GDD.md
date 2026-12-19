@@ -135,6 +135,8 @@ minutes). An online game takes 1–2 minutes.
 
 ## Presentation
 
+Since 1.2.3 the game opens with its own boot intro (`intro.ts`): the blue toy board in its toy-box room, yellow dropping a chip, then the red chip sliding over and falling in to complete a diagonal four that lights up with sparkles and confetti.
+
 2D, modern style, **adaptive** (`"orientation": "adaptive"`): landscape 1280×720 on desktops and
 tablets, portrait 720×1280 on phones (`?orient=portrait|landscape` forces one). The layouts are in
 `layout()` (`games/connect-four/board.ts:42`):

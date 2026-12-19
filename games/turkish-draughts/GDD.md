@@ -156,6 +156,8 @@ A game lasts roughly 40–80 plies; with the CPU answering in under 1.5 s and th
 
 ## Presentation
 
+Since 1.2.2 the game opens with its own boot intro (`intro.ts`): on the walnut board under the coffeehouse lamp a white man takes three black men in one move and is crowned a dama on the last row, and the logo lands.
+
 2D, modern style (genres strategy / puzzle / casual), **adaptive** (`game.json`): landscape 1280 × 720
 on desktops and tablets, portrait 720 × 1280 on phones (`?orient=portrait|landscape` forces one).
 

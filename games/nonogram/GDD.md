@@ -143,6 +143,10 @@ menu's backdrop.
   sound, coins for lines and a perfect solve, a fanfare per picture, countdown beeps, a time-up
   sound). Core music. No platform character.
 
+Since 1.1.2 the game opens with its own boot intro (`intro.ts`): the 10 × 10 grid with its clues as
+runs of paint, painted row by row in cyan until the pixels flip into the hidden rocket picture with
+a sparkle burst.
+
 ## Open questions and issues
 
 None found.

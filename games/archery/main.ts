@@ -3,7 +3,6 @@ import meta from './game.json';
 import { PlayScene } from './PlayScene';
 import { archeryDemo } from './demo';
 import { ARCHERY_THEME } from './theme';
-import { ARCHERY_INTRO } from './intro';
 
 const SG = 'shooting-gallery/png/stall/';
 const J = 'oga/junkala-sfx/';
@@ -37,8 +36,6 @@ launch({
   menuDecor: archeryDemo,
   // a greenwood tournament: banner buttons, bunting round the screen, the score card (theme.ts)
   menuTheme: ARCHERY_THEME,
-  // its own boot intro (intro.ts): the bow looses an arrow into the gold, then the logo
-  intro: ARCHERY_INTRO,
   // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
   keyHelp: [
     { keys: ['Up Down', 'W S'], label: 'kh_aim' },

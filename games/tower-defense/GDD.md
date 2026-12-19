@@ -131,7 +131,7 @@ most of their lives.
 
 ## Presentation
 
-Since 1.3.1 the game opens with its own boot intro (`intro.ts`): over the pixel battlefield toy robot tanks trundle down the road, the build cursor blinks, the gun turret drops onto its base and pops the robots one by one into pixel bursts, bolts and gold coins before the logo lands (the enemies are drawn as toy robots in the intro).
+Since 1.3.2 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/tower-defense/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 2D, landscape (1280×720, fixed). Kenney Tower Defense (top-down) tiles for the field, towers, enemies,
 shots, coins and explosions; the field, sidebar, top bar, gate and effects are painted in code

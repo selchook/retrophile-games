@@ -147,7 +147,7 @@ found and sits under the theme's vignette. The word list and its panel are left 
 (`GridView` with `list: false`, `board.ts`), so no words sit beside the logo and the buttons. A language change rebuilds the menu, so the
 words follow it.
 
-Since 1.1.2 the game opens with its own boot intro (`intro.ts`): on the night desk a magnifying glass drifts over the letter grid, a pink highlighter sweeps down the diagonal, the found tiles pop up in a wave, and a green sweep finds a second run along a row.
+Since 1.1.3 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/word-hunt/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 ## Open questions and issues
 

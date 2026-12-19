@@ -124,7 +124,7 @@ behind the logo; the pause and result screens wear it too. Behind the menu the r
 when nothing fits. The backdrop shows the board only (`BlastView` with `panel` off): no tray or slots,
 so nothing beside the logo and PLAY reads as menu content.
 
-Since 1.2.2 the game opens with its own boot intro (`intro.ts`): the night-violet room and the half-full board, a pink L piece lifted from the tray and dropped into the gap that completes a row and a column, both lines blasting in a beam of light and sparks, then the Block Burst logo.
+Since 1.2.3 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/block-blast/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 ## Open questions and issues
 

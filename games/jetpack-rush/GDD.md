@@ -135,7 +135,7 @@ the flight constants live in `art.ts`, shared by both.
 **Orientation.** Landscape only: the corridor's height, the climb and fall speeds, the gate gaps and
 the missile warning time are tuned for the 1280×720 frame; a tall frame would change every reach.
 
-Since 1.1.2 the game opens with its own boot intro (`intro.ts`): in the scrolling lab corridor the hero sprints, fires the jetpack, clears a crackling zapper by a hair, sweeps up an arc of coins and snatches a blue gem.
+Since 1.1.3 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/jetpack-rush/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 ## Open questions and issues
 

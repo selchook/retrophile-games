@@ -146,7 +146,7 @@ No platform character.
   edges and shark crossings were tuned for a 1280-wide frame; a portrait frame would change how far
   sharks and fish travel and how much warning the player gets, so the game stays landscape.
 
-Since 1.1.2 the game opens with its own boot intro (`intro.ts`): the sunny reef, the orange fish snapping up a little yellow fish and then a pink one, growing with a pop of bubbles after each.
+Since 1.1.3 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/fish-frenzy/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 ## Open questions and issues
 

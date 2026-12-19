@@ -141,7 +141,7 @@ screen, and the how-to on a big cream playing card. Behind it the real table pla
 up, plays the waste and draws; a solved or stuck deal is followed by a fresh one. It opens 40 moves
 in, in a layer under the theme's vignette.
 
-Since 1.2.3 the game opens with its own boot intro (`intro.ts`): a Klondike deal fanning out on the baize, the ace of hearts sailing up to a foundation in a burst of gold and the two of hearts following it.
+Since 1.2.4 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/solitaire/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 ## Open questions and issues
 

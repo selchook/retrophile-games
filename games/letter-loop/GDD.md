@@ -138,7 +138,7 @@ language: the swipe line links a word's letters one by one, the word flies into 
 crossword waves and the next level comes up; it opens with two words in place and sits under the
 theme's vignette. A language change rebuilds the menu, so the words follow it.
 
-Since 1.1.2 the game opens with its own boot intro (`intro.ts`): the letter wheel at dusk beside a small crossword, a fingertip swiping across three letter discs whose letters fly into the empty word's squares, which pop green with gold sparkles (no words are drawn), then the Letter Loop logo.
+Since 1.1.3 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/letter-loop/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 ## Open questions and issues
 

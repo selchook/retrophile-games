@@ -125,7 +125,7 @@ Behind the menu the real board plays itself (`main.ts` `menuDecor`): a bot takes
 and an emptied board or a full tray deals the next level (3 to 8). It opens with a third of the board
 taken, plays no sound and touches no score.
 
-Since 1.1.2 the game opens with its own boot intro (`intro.ts`): the green felt table with a pile of cream animal tiles over the wooden tray: three chick tiles hop off the pile into the tray beside a frog and a pig, the third makes a triple and they pop in a burst of yellow stars, then the logo lands.
+Since 1.1.3 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/tile-triple/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 ## Open questions and issues
 

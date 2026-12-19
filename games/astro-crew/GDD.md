@@ -149,7 +149,7 @@ tip. Righteous theme with a ringed planet, glossy capsule buttons, starry violet
 `oga/junkala-sfx` sounds, the core "stage1" track. No platform character (the heroes are the kit's
 animal astronauts).
 
-Since 1.2.6 the game opens with its own boot intro (`intro.ts`): a landing pod drops onto the orange planet, the cat astronaut hops out and blasts an alien nest with cyan bolts (two little aliens scurry off), and the nest bursts into crystals that fly to the cheering hero.
+Since 1.2.7 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/astro-crew/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 ## Open questions and issues
 

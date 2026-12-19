@@ -131,9 +131,7 @@ panda chef), order bubbles with patience rings, cook timers over the pot and ste
 banners and toasts painted ahead. The game's own menu theme (`menu.ts`, Grandstander logo font).
 Junkala and Kenney sounds. The chef is a kit character, not the player's platform character.
 
-Since 1.0.5 the game opens with its own boot intro (`intro.ts`): the sushi bar under red lanterns,
-where rice and a salmon slice land on a plate, the nigiri flies to the rabbit who ordered it, the
-bubble pops in petals and a coin spins out.
+Since 1.0.6 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/sushi-rush/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 ## Open questions and issues
 

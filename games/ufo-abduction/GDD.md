@@ -109,7 +109,7 @@ runs), so 2–5 minutes.
 
 ## Presentation
 
-Since 1.2.1 the game opens with its own boot intro (`intro.ts`): the farm at night under a big moon, the saucer swooping in over the cows and beaming one up, giggling among hearts and sparkles, into its belly with a flash.
+Since 1.2.2 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/ufo-abduction/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 2D, modern style. A drawn night sky with moon, hills and barn; Kenney Alien UFO saucer (with damage
 frames), Animals (round), Tappy Plane planes and smoke, Platformer grass. A drawn missile, warning

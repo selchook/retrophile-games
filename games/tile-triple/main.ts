@@ -5,7 +5,6 @@ import { PlayScene } from './PlayScene';
 import { ANIMALS, TRAY_SLOTS, generateLevel, overlaps, type Pos } from './logic';
 import { layout, drawRoom, drawTray, slotX, boardOrigin, boardPos, depthOf, makeTile, coverTint } from './board';
 import { TILE_THEME } from './theme';
-import { TILE_INTRO } from './intro';
 
 launch({
   meta: meta as GameMeta,
@@ -135,8 +134,6 @@ launch({
     });
   },
   menuTheme: TILE_THEME,
-  // its own boot intro (intro.ts): three chicks make a triple
-  intro: TILE_INTRO,
   // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
   keyHelp: [
     { keys: ['Up Down Left Right'], label: 'kh_aim' },

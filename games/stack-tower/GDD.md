@@ -161,7 +161,7 @@ dust bursts, falling slices, perfect rings, popups with the streak, rising pitch
 shake and red flash on a miss, a white flash on level up. Sounds from `oga/junkala-sfx` (landings,
 sword cut, coin, power-up, falling, explosion, fanfare). No platform character.
 
-Since 1.2.2 the game opens with its own boot intro (`intro.ts`): the rainbow tower under a sunset sky, a block dropped a little off with its overhang sliced away and tumbling down, then the next landing perfectly in a white ring of sparkles, then the Stack Tower logo.
+Since 1.2.3 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/stack-tower/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 ## Open questions and issues
 

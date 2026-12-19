@@ -169,7 +169,7 @@ plates and crystals, a glowing beam, star banner and confetti on a solved room. 
 packs and Juhani Junkala's effects, calm music (`select` on the menu, `ending` in play), no harsh
 fail sounds. Font Baloo 2 (Turkish covered).
 
-Since 1.0.4 the game opens with its own boot intro (`intro.ts`): the mint twin pushes a crate onto the plate, the door sinks open, both twins walk onto the exit pads and the crystal under the arch lights up, then the logo lands.
+Since 1.0.5 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/twin-corridor/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 ## Open questions and issues
 

@@ -111,7 +111,7 @@ per death. A failed run usually ends between levels 6 and 10, after 2–5 minute
 
 ## Presentation
 
-Since 1.1.3 the game opens with its own boot intro (`intro.ts`): a sunny meadow, the hero stomping a slime, bouncing through an arc of gems and touching the goal flag, which shoots up its pole in a burst of confetti.
+Since 1.1.4 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/platform-hopper/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 2D modern style with Kenney Platformer Pack tiles, items, enemies and backgrounds. The hero is the
 player's platform character (`loadCharacter`, poses stand / walk1 / walk2 / jump / hit), sized and

@@ -135,7 +135,7 @@ character as a rigged Kenney Mini Character with sword and shield (`hero.ts`). A
 knockback and white flashes, damage numbers, slash arcs and trails, coins flying to the hero, doors
 slamming with dust, camera shake, guardian intro banner, boss bar and music, slow motion on boss
 kills, contextual one-time hints. An autopilot run plays behind the menu. Sounds from
-`oga/junkala-sfx` and Kenney Impact Sounds. Since 1.0.8 the game opens with its own boot intro (`intro.ts`): a torch-lit crypt hall whose iron-bound door swings open, the knight stepping in with sword and shield, a cute slime slashed into a puff of smoke and gold coins that fly to the knight.
+`oga/junkala-sfx` and Kenney Impact Sounds. Since 1.0.9 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/crypt-crawler/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 ## Open questions and issues
 

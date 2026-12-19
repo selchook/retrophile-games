@@ -156,7 +156,7 @@ The pause and result screens wear the same theme.
 
 Sounds: Kenney casino chip sounds and Junkala blips and fanfares. No platform character.
 
-Since 1.2.2 the game opens with its own boot intro (`intro.ts`): the walnut board on green felt under a warm lamp, mid-game: a brass cursor picks a square, a black disc drops on it and six white discs turn over in waves along three lines while the disc-count stacks change and brass sparks fly, then the logo lands.
+Since 1.2.3 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/reversi/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 ## Open questions and issues
 

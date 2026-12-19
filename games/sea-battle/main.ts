@@ -5,7 +5,6 @@ import { PlayScene } from './PlayScene';
 import { N, randomFleet, occupancy, resolve, newGunner, aim, learn, type Ship, type ShotResult } from './fleet';
 import { SeaView } from './sea';
 import { SEA_THEME } from './theme';
-import { SEA_INTRO } from './intro';
 
 launch({
   meta: meta as GameMeta,
@@ -109,8 +108,6 @@ launch({
     scene.time.delayedCall(900, step);
   },
   menuTheme: SEA_THEME,
-  // its own boot intro (intro.ts): a splash, three hits and a ship sunk on the enemy sea, then the logo
-  intro: SEA_INTRO,
   // the keyboard controls (desktop): the menu's how-to, the pause strip and the first battle's keys
   keyHelp: [
     { keys: ['Left Right Up Down', 'W A S D'], label: 'kh_move' },

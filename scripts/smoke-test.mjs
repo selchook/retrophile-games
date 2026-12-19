@@ -94,7 +94,7 @@ async function testGame(run) {
   let stall;
   try {
     await page.goto(`${BASE}/games/${slug}/?lang=tr`, { waitUntil: 'domcontentloaded' });
-    await page.waitForSelector('#ayvago-boot canvas', { timeout: dev ? 30000 : 15000 });
+    await page.waitForSelector('#ayvago-boot', { timeout: dev ? 30000 : 15000 });
     step.intro = true;
     await page.waitForTimeout(1200);
     // Tap skips the intro. Near the top edge: the centre is where the menu's PLAY button

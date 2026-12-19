@@ -295,7 +295,7 @@ themed round arrow buttons, page dots and chapter-coloured stone pebbles), the i
 (`clear.ts`) and the chapter-complete panel (`chapter.ts`) wear it; all of their textures are
 painted under the Ayvago intro (`prebakeMap`, `prebakeClear`, `prebakeChapter`).
 
-Since 1.2.2 the game opens with its own boot intro (`intro.ts`): in a dawn sky the hero waits on a floating island, a tapped switch raises a pillar from the clouds into the gap, and the hero walks across, picks up a gem and reaches the glowing pad, which flares.
+Since 1.2.3 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/paradox-isles/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 ## Open questions and issues
 

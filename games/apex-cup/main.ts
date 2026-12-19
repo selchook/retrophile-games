@@ -6,7 +6,6 @@ import { STRINGS } from './strings';
 import { loadKit, carParts, carMaterial } from './kit';
 import { chosenVehicle, type CarModel } from './vehicles';
 import { APEX_THEME } from './theme';
-import { APEX_INTRO } from './intro';
 import { GarageScene, garageOption } from './garage-menu';
 
 /** A turntable for the menu: asphalt with a red and white kerb round its rim. */
@@ -120,8 +119,6 @@ launch({
   gamepad: { rt: 'ArrowUp', lt: 'ArrowDown', b: 'ShiftLeft', rb: 'ShiftLeft', y: 'KeyR' },
   // red and white kerbs, chequered flags and livery buttons; a race car in a laurel behind the logo (theme.ts)
   menuTheme: APEX_THEME,
-  // its own boot intro (intro.ts): the start lights, a grid launch and the logo; the core adds the Ayvago lockup
-  intro: APEX_INTRO,
   // desktop key help (pause strip, the menu's how-to, the first keys at the start)
   keyHelp: [
     { keys: ['A D', 'Left Right'], label: 'kh_steer' },

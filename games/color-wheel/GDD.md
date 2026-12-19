@@ -48,7 +48,7 @@ beat the best score. There is no final wave.
   screen pixels.
 - **Keyboard:** ← or A one step anticlockwise, → or D one step clockwise; Esc or P pauses
   (`games/color-wheel/PlayScene.ts:81`–`82`). The keys are listed in the definition's `keyHelp`
-  (`games/color-wheel/main.ts:33`), shown in the menu's HOW TO PLAY box and the pause strip, and as key
+  (`games/color-wheel/main.ts:30`), shown in the menu's HOW TO PLAY box and the pause strip, and as key
   caps when play first starts (`showKeyHelp`, `PlayScene.ts:52`); on desktop the bottom hint then
   reads "Turn the wheel with Left / Right" instead of the tap hint.
 
@@ -156,7 +156,7 @@ players miss once the fifth colour and the pairs arrive (waves 4–8), giving ro
   move, coins, power-ups, blip, fanfare, damage) and Kenney `sfx-impact` (glass). No platform
   character.
 
-Since 1.2.2 the game opens with its own boot intro (`intro.ts`): coloured dots fly in on their guide lines and the ring snaps round a segment at a time to catch each one in its own colour, with a rainbow halo on the fourth hit in a row, then the logo lands.
+Since 1.2.3 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/color-wheel/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 ## Open questions and issues
 

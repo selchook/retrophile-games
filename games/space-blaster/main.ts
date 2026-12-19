@@ -3,7 +3,6 @@ import meta from './game.json';
 import { PlayScene } from './PlayScene';
 import { blasterDemo } from './demo';
 import { BLASTER_THEME } from './theme';
-import { BLASTER_INTRO } from './intro';
 
 const SS = 'space-shooter/png/';
 
@@ -51,8 +50,6 @@ launch({
   // the attract mode: a bot flies the real game behind the menu (demo.ts)
   menuDecor: blasterDemo,
   menuTheme: BLASTER_THEME,
-  // its own boot intro (intro.ts): a meteor split by the fighter, a bolt grabbed, then the logo
-  intro: BLASTER_INTRO,
   keyHelp: [
     { keys: ['Up Down Left Right', 'W A S D'], label: 'kh_move' },
     { keys: ['Esc', 'P'], label: 'kh_pause' },

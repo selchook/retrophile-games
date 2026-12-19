@@ -3,7 +3,6 @@ import meta from './game.json';
 import { PlayScene } from './PlayScene';
 import { DemoTable } from './board';
 import { TAVLA_THEME } from './theme';
-import { BACKGAMMON_INTRO } from './intro';
 
 launch({
   meta: meta as GameMeta,
@@ -43,8 +42,6 @@ launch({
     new DemoTable(scene, scene.add.layer().setDepth(-100));
   },
   menuTheme: TAVLA_THEME,
-  // its own boot intro (intro.ts): şeşbeş on the dice and the lover's leap over the bar
-  intro: BACKGAMMON_INTRO,
   // no background music on the menu or at the board: only the dice, checkers and stings (owner request)
   music: { menu: false, play: false },
   // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys

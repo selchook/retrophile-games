@@ -188,9 +188,7 @@ during play. Adaptive: landscape on desktops and tablets (chips on the left, but
 portrait on phones (chips on top, buttons along the bottom); the camera fits the board to the free
 room in both.
 
-Since 1.0.3 the game opens with its own boot intro (`intro.ts`): the garden board on a sunny lawn,
-where a hedge drops in front of the blue pawn and sends it the long way round while the coral pawn
-hops home and the far edge lights up gold.
+Since 1.0.4 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/wall-race/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 ## Open questions and issues
 

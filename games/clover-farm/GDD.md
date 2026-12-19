@@ -181,7 +181,7 @@ the camera (`world.ts:758-762`), and the far country is built round every side a
 (`world.ts:476-479`).
 Juhani Junkala's CC0 sound effects and the core's music.
 
-Since 2.0.4 the game opens with its own boot intro (`intro.ts`): the sunny barnyard with the red barn, the split-rail fence and a pecking hen: seedlings pop up across the tilled field, grow into swaying golden wheat and are harvested into gold coins that fly up into a burst of coins and clovers, then the logo lands.
+Since 2.0.5 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/clover-farm/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 ## Open questions and issues
 

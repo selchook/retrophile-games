@@ -135,7 +135,7 @@ row), so a round lasts about 4–10 minutes; good players go much longer.
 
 ## Presentation
 
-Since 1.4.2 the game opens with its own boot intro (`intro.ts`): a T piece drops into the candy-gem well, turns, slides over its gap and hard-drops, the two rows it completes flash and pop gem by gem into sparkles, and the logo lands.
+Since 1.4.3 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/block-drop/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 2D, retro style (genre `retro`: Press Start 2P with the house's Turkish İ, Ö and Ü, Pixelify Sans),
 adaptive: portrait 720×1280 on phones, landscape 1280×720 on desktops and tablets. Everything is

@@ -12,7 +12,6 @@ import { Bot, SKILL } from './bot';
 import { makeThumbs } from './thumbs';
 import { SNACK_THEME } from './theme';
 import { prebakeScreens } from './screens';
-import { SNACK_INTRO } from './intro';
 
 launch({
   meta: meta as GameMeta,
@@ -102,8 +101,6 @@ launch({
   // awning buttons, a chalkboard menu, gingham and a burger stall (theme.ts); the day's cards, the
   // order ticket and the upgrade shop in the same look (screens.ts paints them under the intro)
   menuTheme: { ...SNACK_THEME, prebake: prebakeScreens },
-  // its own boot intro (intro.ts): a burger stacked and served
-  intro: SNACK_INTRO,
   scenes: [PlayScene],
   strings: STRINGS,
 });

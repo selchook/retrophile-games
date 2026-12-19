@@ -127,9 +127,7 @@ intro, aim dots and a power band, rolling sound, splashes and puffs, a cup ring,
 applause for eagles and holes in one, calls and point pops, trees that step aside from the camera.
 Kenney Impact / Interface sounds plus `oga/junkala-sfx`. Adaptive layout; no platform character.
 
-Since 1.0.7 the game opens with its own boot intro (`intro.ts`): a sunny mini-golf hole seen from
-above, where the putter taps the ball, it banks off the rail past the spinning bar, curls round the
-lip into the cup and confetti bursts out.
+Since 1.0.8 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/putt-park/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 ## Open questions and issues
 

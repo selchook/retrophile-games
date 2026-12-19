@@ -143,7 +143,7 @@ lasers, enemies and star field, Kenney `alien-ufo` for the bounty ship; a `Banke
 with engine flames and a trail. Juice: particle bursts on every kill and shield chip, screen shake
 and red flash on hits, level banners. Sounds are Juhani Junkala's `oga/junkala-sfx` (lasers,
 explosions, coins, fanfare, alarms) plus a Kenney `sfx-digital` tone for the march. Does not use the
-player's platform character. Since 1.4.1 the game opens with its own boot intro (`intro.ts`): the pixel fleet marching over the shields, a bomb chipping one, the laser base popping a watcher and tagging the bounty ship in a shower of gold sparks.
+player's platform character. Since 1.4.2 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/alien-invaders/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 The playfield (fleet grid and sprites, shield cells and drawing, stars, ground line, the ship) lives
 in `field.ts` and is shared by the Play scene and the menu. The game's own pixel art (the watcher,

@@ -154,7 +154,7 @@ character.
   - *Menu:* the live backdrop is framed the same way by a camera of its own (`menuFieldCamera`,
     `frame.ts`), with the same booth behind it; in portrait it is unchanged.
 
-Since 1.2.2 the game opens with its own boot intro (`intro.ts`): the fairground bubble booth over the green hills; the cannon swings to aim, the dotted guide shows the way and a green bubble flies up beside two greens, all three popping in sparks while the bubbles hanging under them drop away, then the yellow comes next and pops a yellow group before the themed logo lands.
+Since 1.2.3 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/bubble-pop/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 ## Open questions and issues
 

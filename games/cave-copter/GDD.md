@@ -127,7 +127,7 @@ Kenney Tappy Plane rock and star art (`kenney/tappy-plane`), code-drawn helicopt
 with an edge line per biome, a tinted parallax layer, exhaust puffs while climbing. Sounds from
 `oga/junkala-sfx`: coins for stars, explosions for hits and the crash, a fanfare per zone, a looping
 helicopter rotor whose pitch rises under thrust, a low-health alarm. Core music. No platform
-character. Since 1.2.1 the game opens with its own boot intro (`intro.ts`): the red helicopter flying through the pixel clay cave, climbing over a stalagmite in a trail of puffs, snapping up three gold stars and dipping under a stalactite as the walls turn to the moss zone's green.
+character. Since 1.2.2 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/cave-copter/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 The cave (generator, walls, spikes, stars, zone colours, back rocks, helicopter and its collision
 outline) lives in `cave.ts`, shared by the Play scene and the menu's attract mode.

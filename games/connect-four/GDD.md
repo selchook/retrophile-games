@@ -135,7 +135,7 @@ minutes). An online game takes 1–2 minutes.
 
 ## Presentation
 
-Since 1.2.3 the game opens with its own boot intro (`intro.ts`): the blue toy board in its toy-box room, yellow dropping a chip, then the red chip sliding over and falling in to complete a diagonal four that lights up with sparkles and confetti.
+Since 1.2.4 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/connect-four/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 2D, modern style, **adaptive** (`"orientation": "adaptive"`): landscape 1280×720 on desktops and
 tablets, portrait 720×1280 on phones (`?orient=portrait|landscape` forces one). The layouts are in

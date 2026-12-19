@@ -213,7 +213,7 @@ signal, whistle, fanfares, ticks and a soft laser pew, Kenney whooshes, snow ste
 clink for a hit and a dull tick for a miss. Uses the player's platform character
 in 3D.
 
-Since 1.2.2 the game opens with its own boot intro (`intro.ts`): the ski jump on a floodlit winter evening: the jumper in the red suit tucks down the in-run, springs off the lip, sails the V over the hill and lands a telemark in a spray of snow while the crowd's flags wave, then the logo lands.
+Since 1.2.3 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/winter-cup/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 ## Open questions and issues
 

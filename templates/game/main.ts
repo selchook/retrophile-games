@@ -1,7 +1,6 @@
 import { launch, kenney, loadSfx, type GameMeta } from '@core';
 import meta from './game.json';
 import { PlayScene } from './PlayScene';
-import { GAME_INTRO } from './intro';
 
 launch({
   meta: meta as GameMeta,
@@ -18,8 +17,6 @@ launch({
   //   { keys: ['Space'], label: 'kh_jump' },
   //   { keys: ['Esc'], label: 'kh_pause' },
   // ],
-  // its own boot intro (intro.ts, required): the game's world and story beat under the Ayvago lockup
-  intro: GAME_INTRO,
   scenes: [PlayScene],
   strings: { tr: {}, en: {} },
 });

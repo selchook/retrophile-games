@@ -6,7 +6,7 @@
   "genres": ["arcade", "retro", "action"],
   "orientation": "adaptive",
   "controls": ["touch", "keyboard"],
-  "version": "1.5.1",
+  "version": "1.5.2",
   "credits": ["Sounds: Juhani Junkala (CC0) — opengameart.org"],
   "platform": { "addedAt": "2026-10-30" }
 }

@@ -11,7 +11,6 @@ import { Sim } from './sim';
 import { Bot } from './bot';
 import { buildStage } from './levels';
 import { DT, noRanks } from './defs';
-import { TRAIL_INTRO } from './intro';
 
 launch({
   meta: meta as GameMeta,
@@ -100,8 +99,6 @@ launch({
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => view.dispose());
   },
   menuTheme: TRAIL_THEME,
-  // its own boot intro (intro.ts): a leap over a saw for three coins to the goal flag, then the logo
-  intro: TRAIL_INTRO,
   // a lost run may go on once after a rewarded ad (back on the last checkpoint, full hearts);
   // the coins of a run may be doubled
   ads: {

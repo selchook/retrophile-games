@@ -4,7 +4,6 @@ import { PlayScene } from './PlayScene';
 import { TRIES, chars, evaluate, pickAnswer, type Mark } from './logic';
 import { WordBoard, dictFor } from './board';
 import { SECRET_THEME } from './theme';
-import { SECRET_WORD_INTRO } from './intro';
 
 launch({
   meta: meta as GameMeta,
@@ -94,8 +93,6 @@ launch({
     });
   },
   menuTheme: SECRET_THEME,
-  // its own boot intro (intro.ts): guess rows flipping to all green and the padlock opening, then the logo
-  intro: SECRET_WORD_INTRO,
   // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
   keyHelp: [
     { keys: ['A–Z'], label: 'kh_type' },

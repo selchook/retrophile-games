@@ -145,7 +145,7 @@ plays a run of 3–6 levels, 10–20 minutes, before losing it or banking. The w
 
 ## Presentation
 
-Since 1.1.6 the game opens with its own boot intro (`intro.ts`): the rainy neon city under a barred synthwave sun, the ronin running across a rooftop, double-jumping the gap and cutting a patrol robot in two, which drops a gear.
+Since 1.1.7 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/neon-ronin/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 3D through `@core/three`: the Quaternius Cyberpunk Game Kit (hero, robots, props) on floating
 rooftops, rain particles, neon signs, a damage vignette, finisher name callouts, damage numbers and

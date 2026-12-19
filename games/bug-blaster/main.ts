@@ -3,7 +3,6 @@ import meta from './game.json';
 import { PlayScene } from './PlayScene';
 import { bugDemo } from './demo';
 import { BUG_THEME } from './theme';
-import { BUG_BLASTER_INTRO } from './intro';
 
 const J = 'oga/junkala-sfx/';
 
@@ -36,8 +35,6 @@ launch({
   // the attract mode: a bot plays the real game behind the menu (demo.ts)
   menuDecor: bugDemo,
   menuTheme: BUG_THEME,
-  // its own boot intro (intro.ts): the wand splits the centipede, pops its head and zaps the spider
-  intro: BUG_BLASTER_INTRO,
   keyHelp: [
     { keys: ['Up Down Left Right', 'W A S D'], label: 'kh_move' },
     { keys: ['Esc', 'P'], label: 'kh_pause' },

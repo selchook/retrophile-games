@@ -156,7 +156,7 @@ shake, stars, Earth and sun glare (no Earth on the Dark Side), headlights and la
 Sounds from `oga/junkala-sfx`; the owner's own loop "Regolith Drift" on the menu and in missions.
 No platform character (the hero is the rover).
 
-Since 1.0.9 the game opens with its own boot intro (`intro.ts`): the lunar plain from the side under the Earth, the rover rolling in, flying off the kicker ramp over a crater in a low-gravity arc, snatching a crystal at the top and landing in moon dust by the base dome, then the Moon Rover logo.
+Since 1.0.10 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/moon-rover/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 ## Open questions and issues
 

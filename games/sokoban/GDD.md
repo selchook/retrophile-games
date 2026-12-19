@@ -114,7 +114,7 @@ per early level and several minutes for levels 12–20, so a full run takes roug
 
 ## Presentation
 
-Since 1.2.2 the game opens with its own boot intro (`intro.ts`): in the pixel warehouse the worker shoves a crate step by step onto its target, turns and pushes the second crate down onto the other, and gold pixels shower the solved room before the logo lands.
+Since 1.2.3 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/sokoban/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 2D, retro style (genre `retro`: Press Start 2P / Pixelify Sans, scanlines), adaptive: portrait
 720×1280 on phones (the room in the middle, MOVES · PAR on the HUD's second row, the walking hint,

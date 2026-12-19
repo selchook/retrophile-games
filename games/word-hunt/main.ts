@@ -6,7 +6,6 @@ import { THEMES, ALPHABET } from './words';
 import { LEVELS, FOUND_COLORS, generate, type Cell } from './logic';
 import { GridView } from './board';
 import { HUNT_THEME } from './theme';
-import { HUNT_INTRO } from './intro';
 
 launch({
   meta: meta as GameMeta,
@@ -84,8 +83,6 @@ launch({
     });
   },
   menuTheme: HUNT_THEME,
-  // its own boot intro (intro.ts): a highlighter swipe finds a hidden word in the letter grid
-  intro: HUNT_INTRO,
   // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
   keyHelp: [
     { keys: ['Up Down Left Right', 'W A S D'], label: 'kh_move' },

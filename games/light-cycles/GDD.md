@@ -160,7 +160,7 @@ neutral, portal, fanfare, negative). No platform character.
   In landscape a camera of its own (`frame.ts`, `menuFieldCamera`), drawn under the menu's, frames
   the arena exactly like the Play scene, on the same grid without the side trails.
 
-Since 1.3.2 the game opens with its own boot intro (`intro.ts`): the cyan light bike turns across the orange rival's line, the rival rides into the new wall, bursts into pixel sparks and de-rezzes, and a gold round pip lights before the logo lands.
+Since 1.3.3 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/light-cycles/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 ## Open questions and issues
 

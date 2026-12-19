@@ -1,6 +1,6 @@
 ---
 name: ayvago-new-game
-description: Build a new retro arcade / action / casual / puzzle game for the Ayvago Games platform on the shared Phaser 3 + TypeScript runtime (@core), with the Ayvago boot intro, TR/EN text, touch + keyboard controls, CC0 assets (Kenney + the OpenGameArt packs in docs/assets/LICENSES.md) and an automated smoke test. Use whenever a new game is added to retrophile-games or an existing game is reworked.
+description: Build a new retro arcade / action / casual / puzzle game for the Ayvago Games platform on the shared Phaser 3 + TypeScript runtime (@core), with the Ayvago boot screen (the opening on its own menu scene), TR/EN text, touch + keyboard controls, CC0 assets (Kenney + the OpenGameArt packs in docs/assets/LICENSES.md) and an automated smoke test. Use whenever a new game is added to retrophile-games or an existing game is reworked.
 ---
 
 # Ayvago: build a new game
@@ -8,9 +8,8 @@ description: Build a new retro arcade / action / casual / puzzle game for the Ay
 Every game is a folder `games/<slug>/` that runs on the shared runtime in `src/core` (import as `@core`).
 The runtime already does the following, so **don't rebuild any of it inside a game**:
 
-- **Ayvago boot intro.** Required on every game; it is automatic through `launch()`. Never bypass or remove it (the game's own intro below keeps it). `?nointro` exists for local debugging only.
-  **Every game plays its own themed intro in its place (rule, 2026-12)**: `games/<slug>/intro.ts` exports `sceneIntro({ background, scene(c, t, w, h, u, kit) })` (`src/core/intro-kit.ts`; references `games/space-blaster/intro.ts`, pixel style, and `games/apex-cup/intro.ts`), wired as `intro: XXX_INTRO` in `main.ts` (`npm run registry` fails without it; the scaffold starts with a stub). The painter draws the game's world in its theme and a short story beat between about 1.0 and 3.2 s (the first jump, a line clearing, the race start) on a 2D canvas only (it runs while the game preloads: no Phaser, no three.js, no loaded images; sprites it paints itself are cached by size), deterministic (`introRng`), cheap per frame, non-violent and without text. `u` is the design unit (1 at 1280×720; an upright phone is about 720 u wide); keep the action off the bottom ~170 u. `sceneIntro` adds the rest: the Ayvago Games lockup big in the middle over the darkened scene, gliding to the foot with the loading bar and percentage under it, and at 3.3 s the game's themed logo (the menu's, emblem included) slamming in with a shine. The lower-level hook is `intro: { duration, background, draw(ctx, t, w, h, kit), brand?, progress? }` (`src/core/game-intro.ts`): `kit.logo(maxW, size, maxH)` gives the themed logo, `introSeg` / `introEase` time it, `brand` moves the lockup, `progress` paints a game's own bar; the core holds the last frame until the game has loaded and keeps the skip, the clock and the fade into the menu. Check it with `node scripts/intro-frames.mjs --dev --lang both <slug>` (`?introhold` freezes the clock and `window.__ayvagoIntro.seek(t)` draws any moment): contact sheets in `reports/intro/<slug>/` (a landscape window and an upright phone for every game, since the intro fills the page whatever the game's orientation) that you look at.
-- **Flow.** Boot (preloads while the intro plays) → Menu (title, best score, how-to, sound, TR/EN) → `Play` → GameOver (score, best, retry, menu) / Pause.
+- **The opening (boot screen).** Automatic through `launch()`; never bypass it. Every game opens on its own menu scene (rule, owner request 2026-12; `src/core/boot-screen.ts`): while the game loads, a still of its live menu backdrop with the Ayvago Games lockup in the middle and the loading bar under it; once loaded, the backdrop comes alive and the menu comes in on top while the lockup glides into its plate on the bottom row. A game writes no intro of its own: its menu backdrop (`menuDecor`, the theme's vignette and frame) is the opening, so make it lively from its first frame, and keep the middle of the screen readable (the lockup stands there for the first two seconds). Capture the still with `node scripts/menu-backdrops.mjs --dev <slug>` (writes `public/games/<slug>/menu-backdrop-<landscape|portrait>.webp`; `npm run validate:platform` checks them) and again whenever the backdrop changes. `?nointro` skips the boot screen for local debugging.
+- **Flow.** Boot (preloads under the boot screen) → Menu (title, best score, how-to, sound, TR/EN) → `Play` → GameOver (score, best, retry, menu) / Pause.
 - **Services.** Best-score storage, platform SDK events (`postMessage` to the host), mute, CRT scanlines, HUD, pause button, and pause on Esc/P/tab-hidden.
 
 ## 1. Scaffold
@@ -191,7 +190,7 @@ Other helpers from `@core`:
 13. **Key help (every keyboard game, 2D and 3D).** The game lists its real keyboard controls in `keyHelp` (TR + EN labels) and calls `showKeyHelp(this)` when play first starts. The screenshots (desktop, `?keyhelp`) show the keys in the menu's HOW TO PLAY box, along the bottom of the first play and in the pause strip, covering nothing important (§7h, "Keyboard key help").
 14. **Design document and finale.** `games/<slug>/GDD.md` describes the finished game from its code, every way a round ends with its `file:line`, and `node scripts/gen-gdd-index.mjs` lists it in `docs/gdd/README.md`; `scripts/finale/<slug>.mjs` reaches every one of those endings and `node scripts/finale.mjs --dev <slug>` passes (§7l).
 15. **Menu theme (every game, 2D and 3D).** The game has its own `menuTheme` (§7f): its logo with an emblem it paints, a display face that covers Turkish, a skin and a frame; the pause and result screens wear it; its inner screens (maps, shops, level-clear panels) are built from the theme's pieces and prebaked; and the store art's cards, cover and logos show the themed logo. Screenshots of the menu, the pause, a result and every inner screen, in both orientations and both languages.
-16. **Own intro.** `games/<slug>/intro.ts` paints the game's world and a story beat with `sceneIntro`, wired as `intro:` in `main.ts`; the `intro-frames` sheets (TR + EN, landscape and upright) read clearly, nothing hides under the lockup or the logo (§1, Ayvago boot intro).
+16. **Opening.** `public/games/<slug>/menu-backdrop-*.webp` captured from the finished menu (`node scripts/menu-backdrops.mjs <slug>`, every orientation the game plays in), and the boot sequence looked at once: the still under the lockup and bar, the live backdrop taking over without a jump, the menu coming in (§1, The opening).
 
 ## 7. Verify
 
@@ -554,7 +553,7 @@ menuTheme: {
   behind the how-to (`'board'` or the game's painter; the how-to is then drawn in `palette.body`),
   `vignette`: the darkening over the live backdrop, `dim`: a flat darkening under it. A game that
   dims its backdrop itself moves that into `dim` and drops its own full-screen layer.
-- **Cost (rule).** Boot paints every theme texture under the Ayvago intro: the logo, the core's
+- **Cost (rule).** Boot paints every theme texture under the boot screen: the logo, the core's
   pieces and the sizes listed in `pieces` (declare every `skinImage` / `SkinButton` size your
   `menuOption` uses). A menu with a live 3D backdrop queues that world's shader compilation as it
   opens; on software-rendered GPUs (old phones, the test machines) anything the menu uploads or

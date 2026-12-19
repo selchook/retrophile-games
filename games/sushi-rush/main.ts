@@ -12,7 +12,6 @@ import { DT } from './defs';
 import { noRanks } from './powers';
 import { loadMeta } from './meta';
 import { SUSHI_THEME } from './menu';
-import { SUSHI_RUSH_INTRO } from './intro';
 import { MENU_ROW_W, MENU_ROW_H } from './screens';
 import { BookScene } from './book';
 import { t } from '@core';
@@ -124,8 +123,6 @@ launch({
     },
   },
   menuTheme: SUSHI_THEME,
-  // its own boot intro (intro.ts): a salmon nigiri made and served to a rabbit customer for a coin
-  intro: SUSHI_RUSH_INTRO,
   // a failed day may go on once, after a rewarded ad (hearts back, or 30 more seconds)
   ads: { continue: (play) => (play as PlayScene).revive() },
   // the keyboard controls (desktop): the pause strip, the menu's how-to and the first-time keys

@@ -3,7 +3,6 @@ import meta from './game.json';
 import { PlayScene } from './PlayScene';
 import { attractMeadow } from './demo';
 import { COIN_THEME } from './theme';
-import { COIN_INTRO } from './intro';
 
 const P = 'platformer/png/';
 
@@ -45,8 +44,6 @@ launch({
   menuDecor: attractMeadow,
   // a treasure picnic: a gold-coin PLAY, meadow-ground buttons, a wicker frame, the picnic cloth (theme.ts)
   menuTheme: COIN_THEME,
-  // its own boot intro (intro.ts): coins and a gem caught in the basket, a bomb dodged
-  intro: COIN_INTRO,
   // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
   keyHelp: [
     { keys: ['Left Right', 'A D'], label: 'kh_run' },

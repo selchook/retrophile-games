@@ -155,7 +155,7 @@ from `oga/junkala-sfx`. No platform character.
   calls; everything sits below the menu's vignette and stops with the menu. In landscape it is
   framed like the Play scene's field (`menuFrame`), the bunker wall without the consoles beside it.
 
-Since 1.3.1 the game opens with its own boot intro (`intro.ts`): night over the six pixel cities, where red warhead trails creep down, the crosshair locks on and cyan interceptors burst into flickering fireballs that catch every warhead, one in a chain, before the cities light up and the logo lands.
+Since 1.3.2 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/city-defender/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 ## Open questions and issues
 

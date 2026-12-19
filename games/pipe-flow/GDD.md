@@ -131,7 +131,7 @@ pipes with rising pitch, leak splashes and puddles, screen shake and flashes, bu
 Audio: Junkala door creaks for rotation, coins on CONNECTED!, fanfare and negative stingers.
 No platform character.
 
-Since 1.1.2 the game opens with its own boot intro (`intro.ts`): the workshop wall and a grid of grey pipes, a tap turning the one crooked elbow into line, the route lighting up green, the valve wheel spinning open and the water running through every bend into the drain with a splash, then the Pipe Flow logo.
+Since 1.1.3 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/pipe-flow/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 ## Open questions and issues
 

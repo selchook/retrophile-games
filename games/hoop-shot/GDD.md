@@ -166,7 +166,7 @@ reflections, crowd camera flashes, a fiery trail on a hot streak, net stretch an
 swish rings, bursts, screen flashes and shake; LED shot clock in a HUD chip with rack dots. Kenney
 impact sounds and `oga/junkala-sfx`. No platform character.
 
-Since 1.4.2 the game opens with its own boot intro (`intro.ts`): the arena on a three-point night from the shooter's spot: spotlights sweep the stands, the ball catches fire on its arc and drops clean through the rim, the net snaps, the crowd's cameras flash and gold sparks burst, then the logo lands.
+Since 1.4.3 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/hoop-shot/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 ## Open questions and issues
 

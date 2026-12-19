@@ -10,7 +10,6 @@ import { View } from './view';
 import { Sim, buildLevel, type Input } from './sim';
 import { ROOMS } from './rooms';
 import { TUNING } from './defs';
-import { COUCH_INTRO } from './intro';
 
 launch({
   meta: meta as GameMeta,
@@ -102,8 +101,6 @@ launch({
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => view.dispose());
   },
   menuTheme: COUCH_THEME,
-  // its own boot intro (intro.ts): the child hops bed, sofa and bookcase to the door
-  intro: COUCH_INTRO,
   scenes: [PlayScene],
   strings: STRINGS,
 });

@@ -41,7 +41,7 @@ Over many rounds: a higher best score.
   opaque at rest, solid while held) drops a bomb (`PlayScene.ts:90-92`; in landscape the stick still floats on the screen's left half and the button sits at the foot of the right panel, both in screen pixels). A "Touch and drag: walk"
   hint sits near the stick (`PlayScene.ts:94-98`; landscape: at the foot of the left panel).
 - **Keyboard:** arrow keys or W A S D walk; Space, Z or Enter drops a bomb; Esc or P pauses. The keys
-  are listed as key caps (`keyHelp`, `main.ts:40-44`) in the menu's HOW TO PLAY card and the pause
+  are listed as key caps (`keyHelp`, `main.ts:37-41`) in the menu's HOW TO PLAY card and the pause
   strip, and shown once along the bottom at the first round on a desktop (`showKeyHelp`,
   `PlayScene.ts:101`; landscape: at the foot of the left panel).
 - **Gamepad:** the house mapping (stick / d-pad walk, A bombs, Start pauses).
@@ -131,14 +131,14 @@ bots; a yellow triangle marks the player. Juice: crate pop-in, fuse sparks, flam
 screen shake and red flash on death, chip pulse on pickups. Audio: Kenney impact sounds, Junkala
 explosions, power-up, death scream and fanfare.
 
-- **Menu theme** (`theme.ts`, `main.ts:36`): a fuse-lit stone maze. Bungee capitals in flame
+- **Menu theme** (`theme.ts`, `main.ts:35`): a fuse-lit stone maze. Bungee capitals in flame
   colours over the emblem (a lit bomb on the blast's flame cross); buttons are chunky tiles with an
   ink outline and a hard bevel (PLAY red-hot with a lit bomb at its end, the rest the crates' wood
   with their corner braces); the switches run in a dark corridor of checkered grass; a wall of the
   grey stone pillars with a crate every few blocks frames the screen with a lit bomb in each
   corner; the how-to sits on a dark slab in a stone rim. The pause and result screens and the HUD
   chips (dark slabs in a stone rim) wear the same look.
-- **Live backdrop** (`demo.ts`, `main.ts:34`): an attract mode. Four bombers (the player's
+- **Live backdrop** (`demo.ts`, `main.ts:33`): an attract mode. Four bombers (the player's
   character and three bots) fight it out in a real maze drawn by the Play scene's own pieces
   (`view.ts`) where it puts them, steered by the bots' own brain (`brain.ts`) with the nearest
   rival in place of the player. It opens mid-round (about half the crates gone, power-ups lying
@@ -160,7 +160,7 @@ explosions, power-up, death scream and fanfare.
   - *Menu:* the attract mode is framed the same way by a camera of its own (`menuFieldCamera`,
     `frame.ts`) with the arena round it; in portrait it is unchanged.
 
-Since 1.2.1 the game opens with its own boot intro (`intro.ts`): the bomber drops a bomb by three crates in the stone maze and ducks round a corner, the flame cross bursts the crates and a power-up pops out of one, then the logo lands.
+Since 1.2.2 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/bomb-maze/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 ## Open questions and issues
 

@@ -9,7 +9,6 @@ import { Board3D, envMap } from './board';
 import { THEMES } from './look';
 import { Sim, parseLevel, TUNE } from './sim';
 import { MAZE_THEME } from './theme';
-import { MAZE_INTRO } from './intro';
 
 /** The menu's backdrop board: a small workshop maze rocking slowly while its marble rolls. */
 const MENU_MAP = [
@@ -98,8 +97,6 @@ launch({
   menuOption: controlOption,
   // lacquered wood, a maze rail round the screen, a marble in a maze behind the logo (theme.ts)
   menuTheme: MAZE_THEME,
-  // its own boot intro (intro.ts): the marble rolling the wooden maze into the cup
-  intro: MAZE_INTRO,
   // desktop key help (pause strip, the menu's how-to, the first-time keys in play)
   keyHelp: [
     { keys: ['W A S D', 'Up Left Down Right'], label: 'kh_tilt' },

@@ -3,7 +3,6 @@ import { World3D, THREE, loadKenney3d, model, grounded } from '@core/three';
 import meta from './game.json';
 import { PlayScene } from './PlayScene';
 import { SKY_THEME } from './theme';
-import { SKYROAD_INTRO } from './intro';
 
 launch({
   meta: meta as GameMeta,
@@ -71,8 +70,6 @@ launch({
   menuOption: steeringOption,
   // glossy road signs, clouds round the screen, a winged car on a floating road behind the logo (theme.ts)
   menuTheme: SKY_THEME,
-  // its own boot intro (intro.ts): the car snapping up coins and leaping a gap over the clouds
-  intro: SKYROAD_INTRO,
   scenes: [PlayScene],
   strings: {
     tr: { levelUp: 'HIZ ARTIYOR!', topSpeed: 'SON SÜRAT!', kh_steer: 'Direksiyon', kh_jump: 'Zıpla' },

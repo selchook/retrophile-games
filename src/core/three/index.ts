@@ -5,7 +5,7 @@
 // How it fits together:
 //   - three.js renders into its own off-screen WebGL canvas, once per frame, after the game's
 //     update. Phaser shows that canvas as an image at depth WORLD_DEPTH, under the HUD and UI.
-//   - Everything the core provides keeps working unchanged: the Ayvago intro, menu, pause,
+//   - Everything the core provides keeps working unchanged: the boot screen, menu, pause,
 //     result screen, HUD, Controls, i18n, music and the GHA protocol.
 //   - Models are GLB files loaded by the Phaser loader in preload (they count towards the
 //     boot progress) and parsed before the menu opens; model(key) returns a fresh copy.

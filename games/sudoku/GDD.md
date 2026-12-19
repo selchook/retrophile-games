@@ -123,7 +123,7 @@ One puzzle takes an average player roughly 5–10 min on EASY up to 15–25 min 
 
 ## Presentation
 
-Since 1.1.2 the game opens with its own boot intro (`intro.ts`): a nearly solved grid beside the number pad, the gold ring placing the middle box's last three digits, then the box, its row and its column lighting up in a sweep.
+Since 1.1.3 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/sudoku/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 2D, modern style (genres `puzzle`, `casual`): Fredoka digits (the grid names Press Start 2P, which
 the modern style maps to Fredoka) on navy cells with lavender box lines, a violet selected cell in a

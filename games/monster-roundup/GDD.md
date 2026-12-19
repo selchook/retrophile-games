@@ -143,7 +143,7 @@ Ultimate Modular Sci-Fi, Animated Mech Pack and Ultimate Monsters; per-sector pa
 music; confetti, sparks, pod flares, shake, hit stops, pad rumble. Junkala and Kenney sci-fi sounds.
 The mechs are the pack's robots, not the player's platform character.
 
-Since 1.1.6 the game opens with its own boot intro (`intro.ts`): the containment lab, the blue mech stunning a hopping green monster dizzy, towing it on its tractor beam into a pod's glowing ring and banking it with a flash and a gold star.
+Since 1.1.7 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/monster-roundup/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 ## Open questions and issues
 

@@ -3,7 +3,6 @@ import meta from './game.json';
 import { PlayScene } from './PlayScene';
 import { attractWheel } from './demo';
 import { WHEEL_THEME } from './theme';
-import { WHEEL_INTRO } from './intro';
 
 const J = 'oga/junkala-sfx/general-sounds/';
 
@@ -27,8 +26,6 @@ launch({
   menuDecor: attractWheel,
   // the wheel in a storm of dots: ring-segment buttons, a frame of incoming dots (theme.ts)
   menuTheme: WHEEL_THEME,
-  // its own boot intro (intro.ts): the ring snapping round to catch its dots
-  intro: WHEEL_INTRO,
   // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
   keyHelp: [
     { keys: ['Left', 'A'], label: 'kh_left' },

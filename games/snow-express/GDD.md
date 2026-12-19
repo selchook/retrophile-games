@@ -149,7 +149,7 @@ evening light cycle in Rush. Themed menu, pause, result and map screens (Baloo 2
 railway frame). Sounds: the chug, steam whistle, sleigh bells, sad trombone and Jingle Bells are
 synthesised; others from Kenney Impact / Interface sounds and `oga/junkala-sfx`. No platform character.
 
-Since 1.0.8 the game opens with its own boot intro (`intro.ts`): in the snowy village the red engine puffs out of the tunnel with green presents, a tap flips the switch toward the green cabin, and the presents hop inside as its windows glow.
+Since 1.0.9 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/snow-express/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 ## Open questions and issues
 

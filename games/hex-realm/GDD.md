@@ -156,7 +156,7 @@ boss intros, loot beams by rarity; an autopilot fight behind the menu. Map and b
 from Junkala's OGA pack and Kenney. Does not use the platform character (the hero is the class's
 Quaternius model).
 
-Since 1.4.8 the game opens with its own boot intro (`intro.ts`): the hex overworld at a tilt under a violet fog of war, where the little hero hops from hex to hex as the fog peels back, to a chest that bursts open in a golden loot beam with sparkles and coins before the logo lands.
+Since 1.4.9 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/hex-realm/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 ## Open questions and issues
 

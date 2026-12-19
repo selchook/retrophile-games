@@ -160,7 +160,7 @@ the field is framed as in play (zoom 0.72, centred, the crater walls beside it) 
 levels with a pad in the band between the how-to card and the bottom row, clear of the logo. It opens mid-descent;
 no sound, score, best or platform calls.
 
-Since 1.2.2 the game opens with its own boot intro (`intro.ts`): black space over the pixel moon with Earth in the sky; the gold-foil module drifts down tilted, burns to right itself, burns again to slow over the lit pad and sets down softly in a puff of moon dust, the pad's green lights flashing and green sparks rising before the themed logo lands.
+Since 1.2.3 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/lunar-lander/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 ## Open questions and issues
 

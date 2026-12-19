@@ -148,7 +148,7 @@ dropper over a rich pocket or the gate and letting go, the board dropping away w
 next kind falling into place; it opens with balls already falling. It plays no sound and never touches
 the score, the best or the platform.
 
-Since 1.3.3 the game opens with its own boot intro (`intro.ts`): the prize-show peg board under the studio lights with marquee bulbs chasing round its glass; the dropper slides over, wiggles and lets a gold ball go, which zigzags down the pegs, each one flashing as it is hit, and drops into the red jackpot pocket in a burst of gold coins and stars before the themed logo lands.
+Since 1.3.4 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/plinko-drop/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 ## Open questions and issues
 

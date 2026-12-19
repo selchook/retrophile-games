@@ -4,7 +4,6 @@ import { PlayScene } from './PlayScene';
 import { warmText } from './fasttext';
 import { attractBattle } from './demo';
 import { TD_THEME } from './theme';
-import { TD_INTRO } from './intro';
 
 const TILE = (n: number) => kenney(`tower-defense/png/default_size/towerdefense_tile${String(n).padStart(3, '0')}.png`);
 
@@ -55,8 +54,6 @@ launch({
   },
   // a field headquarters: steel plates with rank chevrons, a sandbag wall, the field-map how-to (theme.ts)
   menuTheme: TD_THEME,
-  // its own boot intro (intro.ts): a turret dropped on the lawn pops the toy robot tanks
-  intro: TD_INTRO,
   // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
   keyHelp: [
     { keys: ['Left Right Up Down'], label: 'kh_cursor' },

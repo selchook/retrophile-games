@@ -4,7 +4,6 @@ import { PlayScene } from './PlayScene';
 import { BoardView, namePlate } from './board';
 import { initial, legal, play, choose, other, type Board, type Side } from './rules';
 import { MANGALA_THEME } from './theme';
-import { MANGALA_INTRO } from './intro';
 
 launch({
   meta: meta as GameMeta,
@@ -75,8 +74,6 @@ launch({
     });
   },
   menuTheme: MANGALA_THEME,
-  // its own boot intro (intro.ts): a pit sown stone by stone, the last into the store for another turn
-  intro: MANGALA_INTRO,
   // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
   keyHelp: [
     { keys: ['Left Right', 'A D'], label: 'kh_pit' },

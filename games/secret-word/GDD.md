@@ -107,7 +107,7 @@ lives and words getting longer, a typical run is 10–25 words: about 10–25 mi
 
 ## Presentation
 
-Since 1.1.2 the game opens with its own boot intro (`intro.ts`): under a gold padlock a guess row flips tile by tile to green, amber and grey, the next one flips all green and hops, the padlock springs open in confetti, and the logo lands.
+Since 1.1.3 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/secret-word/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 2D, modern style, adaptive (`game.json`): landscape 1280×720 on desktops and tablets, portrait
 720×1280 on phones (`?orient=portrait|landscape` forces one). The layouts are in `layout()`

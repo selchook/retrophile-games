@@ -140,7 +140,7 @@ shapes drive the same road with the same look-ahead.
   road only, the low-fuel pulse rings the whole screen and sounds pan by where they happen on the
   screen. The menu's attract mode is framed the same way (no sign or speedometer).
 
-Since 1.3.3 the game opens with its own boot intro (`intro.ts`): the motorway in pixels, the red car swerving past a slow car and through a gap with near-miss sparks, grabbing a fuel can and boosting away.
+Since 1.3.4 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/traffic-racer/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 ## Menu
 

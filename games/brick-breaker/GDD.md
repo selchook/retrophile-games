@@ -123,7 +123,7 @@ A full clear is about 15–25 min; a typical player loses on level 4–7 after 5
 
 ## Presentation
 
-Since 1.3.1 the game opens with its own boot intro (`intro.ts`): the night arcade's rainbow wall in its neon frame, the paddle launching the ball, which smashes two bricks, rebounds off the frame and drops a capsule the paddle catches to grow wide.
+Since 1.3.2 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/brick-breaker/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 2D, retro style (the "retro" genre: Press Start 2P / Pixelify Sans, scanlines), adaptive orientation. Kenney puzzle2 bricks, paddle and ball on a drawn synthwave backdrop
 with a neon field frame (`art.ts`). Juice: bricks bounce in, shatter into four tumbling pieces,

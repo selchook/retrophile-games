@@ -143,7 +143,7 @@ whole campaign is roughly an hour for a first playthrough.
 
 ## Presentation
 
-Since 1.0.11 the game opens with its own boot intro (`intro.ts`): in a torch-lit dungeon cut the knight ducks behind a barrel while the guard sweeps the floor with his lantern, then slips to the cell, turns the key and raises the barred gate, and the freed townsman hops out with joy before the logo lands.
+Since 1.0.12 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/dungeon-rescue/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 3D (three.js via `@core/three`), modern style with its own menu theme (`KEEP_THEME`, Grenze Gotisch
 logo). Quaternius Modular Dungeon and Ultimate Animated Character Pack, owner-supplied music loop,

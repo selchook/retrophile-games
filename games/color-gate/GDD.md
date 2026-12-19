@@ -147,7 +147,7 @@ coin, switch, fanfare and damage sounds, a Kenney glass shatter on a crash. No p
   field, framed in the middle on a camera of its own under the transparent menu camera, with the
   dimmed night and the neon frame on both sides (`frameDemo`).
 
-Since 1.3.2 the game opens with its own boot intro (`intro.ts`): the violet neon night, the cyan ball hopping through the spinning four-colour ring as its cyan arc swings into line, taking the star in its heart and flying into the colour orb that repaints it magenta, then the Color Gate logo.
+Since 1.3.3 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/color-gate/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 ## Open questions and issues
 

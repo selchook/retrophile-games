@@ -6,7 +6,6 @@ import { STRINGS } from './strings';
 import { CORRIDOR_THEME } from './theme';
 import { Kit, RoomView, Twin } from './view';
 import { parseRoom } from './sim';
-import { CORRIDOR_INTRO } from './intro';
 
 /** The menu's little room: the twins either side of a lit crystal, turning slowly. */
 const MENU_ROOM = [
@@ -101,8 +100,6 @@ launch({
     };
   },
   menuTheme: CORRIDOR_THEME,
-  // its own boot intro (intro.ts): a crate on the plate, the door, both twins home
-  intro: CORRIDOR_INTRO,
   scenes: [PlayScene],
   strings: STRINGS,
 });

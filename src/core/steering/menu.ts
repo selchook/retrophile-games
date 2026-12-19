@@ -18,7 +18,7 @@ const PORTRAIT_DROP = 26;
 /**
  * The skin pieces of the switch in a game's menu theme (src/core/menu-theme.ts): a themed driving
  * game lists them in its theme's `pieces` (`pieces: [...STEERING_PIECES]`), so they are painted
- * under the Ayvago intro like the rest of the menu.
+ * under the boot screen like the rest of the menu.
  */
 export const STEERING_PIECES: Array<{ kind: SkinKind; w: number; h: number; variant?: 'primary' }> = [
   { kind: 'track', w: W + 16, h: H + 14 },

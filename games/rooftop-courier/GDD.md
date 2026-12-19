@@ -139,7 +139,7 @@ delivers 4–12 parcels: 1.5–4 minutes. Easy shifts with three hearts last sev
 
 ## Presentation
 
-Since 1.1.8 the game opens with its own boot intro (`intro.ts`): at dusk the courier sprints along a roof, leaps the alley, vaults a vent past flapping pigeons and tosses the parcel into the glowing roof hatch, which answers in a burst of gold light and stamps before the logo lands.
+Since 1.1.9 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/rooftop-courier/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 3D (three.js through `@core/three`), modern style with a courier-themed menu (`menu.ts`: street signs,
 airmail stripes, a postage stamp, a live autopilot run behind it). Kenney Retro Urban Kit, City Kit

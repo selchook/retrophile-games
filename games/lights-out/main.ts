@@ -3,7 +3,6 @@ import meta from './game.json';
 import { PlayScene } from './PlayScene';
 import { LightsView, cross, scramble, sizeOf } from './board';
 import { LIGHTS_THEME } from './theme';
-import { LIGHTS_INTRO } from './intro';
 
 launch({
   meta: meta as GameMeta,
@@ -68,8 +67,6 @@ launch({
     });
   },
   menuTheme: LIGHTS_THEME,
-  // its own boot intro (intro.ts): the cursor putting the last lamps out
-  intro: LIGHTS_INTRO,
   // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
   keyHelp: [
     { keys: ['Up Down Left Right', 'W A S D'], label: 'kh_pick' },

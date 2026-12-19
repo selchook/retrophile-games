@@ -3,7 +3,6 @@ import meta from './game.json';
 import { PlayScene } from './PlayScene';
 import { cyclesDemo } from './demo';
 import { CYCLES_THEME } from './theme';
-import { CYCLES_INTRO } from './intro';
 
 launch({
   meta: meta as GameMeta,
@@ -27,8 +26,6 @@ launch({
   // the attract mode: two rival brains duel on the real arena behind the menu (demo.ts)
   menuDecor: cyclesDemo,
   menuTheme: CYCLES_THEME,
-  // its own boot intro (intro.ts): the cyan bike walls in its rival
-  intro: CYCLES_INTRO,
   keyHelp: [
     { keys: ['Up Down Left Right', 'W A S D'], label: 'kh_steer' },
     { keys: ['Z X', 'Q E'], label: 'kh_turn' },

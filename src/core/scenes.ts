@@ -7,7 +7,7 @@ import { isMuted, isSilenced, setMuted, onMuteChange, playSfx } from './audio';
 import { duckMusic, menuTrack, MUSIC_VOLUME, playMusic, restoreMusic } from './music';
 import { addCrt, burst } from './fx';
 import { sdk } from './sdk';
-import { setIntroProgress } from './game-intro';
+import { bootElapsed, bootScreenActive, bootSkipped, BOOT_LIVE_HOLD, BOOT_LOCKUP_W, BOOT_LOCKUP_Y, BOOT_MIN_HOLD, endBoot, handOverBoot, onBootSkip, setBootProgress } from './boot-screen';
 import { keyNav } from './keynav';
 import { net } from './net';
 import { currentGame, isLandscape, modeBoard } from './registry';
@@ -24,17 +24,13 @@ import { keyHelpBlock, keyHelpShown, keyHelpStrip } from './key-help';
 
 /** "Play again" presses from the result screen this session (every Nth may bring an interstitial). */
 let replays = 0;
-let introDone: Promise<void> = Promise.resolve();
 const bootWork: Promise<unknown>[] = [];
 /** Boot waits for this before the menu opens (used by the 3D runtime to parse its models). */
 export function addBootWork(p: Promise<unknown>): void {
   bootWork.push(p);
 }
-export function setIntroPromise(p: Promise<void>): void {
-  introDone = p;
-}
 
-/** Loads shared + game assets while the Ayvago intro plays on top. */
+/** Loads shared + game assets under the boot screen (src/core/boot-screen.ts). */
 export class BootScene extends Phaser.Scene {
   constructor() {
     super('Boot');
@@ -47,8 +43,8 @@ export class BootScene extends Phaser.Scene {
     this.load.on('progress', (p: number) => {
       bar.width = 400 * p;
       sdk.loading(p);
-      // a game's own intro shows it too; the last 5% is the work Boot waits for after the loader
-      setIntroProgress(p * 0.95);
+      // the boot screen shows it too; the last 5% is the work Boot waits for after the loader
+      setBootProgress(p * 0.95);
     });
     this.load.on('loaderror', (f: Phaser.Loader.File) => console.error('[ayvago] asset failed to load:', f.key, f.url));
 
@@ -67,7 +63,7 @@ export class BootScene extends Phaser.Scene {
   async create(): Promise<void> {
     this.sound.mute = isSilenced();
     sdk.loading(1);
-    // a menu theme's logo, skin and cards are painted now, while the intro still plays
+    // a menu theme's logo, skin and cards are painted now, under the boot screen
     const theme = currentGame().menuTheme;
     if (theme && !net.active) {
       const room = logoRoom(this);
@@ -80,9 +76,8 @@ export class BootScene extends Phaser.Scene {
       theme.prebake?.(this);
     }
     // work started during preload that the game needs before the menu (3D models being parsed)
-    const work = Promise.all(bootWork).then(() => setIntroProgress(1));
-    await introDone;
-    await work;
+    await Promise.all(bootWork);
+    setBootProgress(1);
     sdk.emit('ready');
     this.scene.start('Menu');
   }
@@ -103,10 +98,13 @@ export class MenuScene extends Phaser.Scene {
     const land = isLandscape();
     this.cameras.main.setBackgroundColor(def.background ?? '#0e0d12');
     def.menuDecor?.(this);
-    playMusic(this, menuTrack(), MUSIC_VOLUME.menu);
+    // ?menubackdrop (scripts/menu-backdrops.mjs): only the backdrop, for the boot screen's still
+    const backdropOnly = new URLSearchParams(location.search).has('menubackdrop');
+    if (!backdropOnly) playMusic(this, menuTrack(), MUSIC_VOLUME.menu);
     this.difficultyHit = null;
     if (net.active) {
       this.onlineMenu();
+      this.bootHold(null, [], () => 0, true);
       return;
     }
 
@@ -116,6 +114,14 @@ export class MenuScene extends Phaser.Scene {
       // the themed menu: a vignette and the frame over the live backdrop, the logo from the title
       themeShade(this, theme.frame?.vignette ?? 0.6, theme.frame?.dim);
       frameBorder(this);
+    }
+    if (backdropOnly) {
+      if (def.crt !== false) addCrt(this);
+      return;
+    }
+    // everything made from here on waits while the boot screen's lockup holds the middle
+    const uiFrom = this.children.list.length;
+    if (theme) {
       const room = logoRoom(this);
       logo = themeLogo(this, width / 2, room.top, room.bottom, loc(meta.title), room.maxW);
     } else {
@@ -179,19 +185,109 @@ export class MenuScene extends Phaser.Scene {
       (theme ? skinIconButton : iconButton)(this, width - 60, height - 60, 'icon-trophy', () => sdk.openLeaderboard());
     } else this.languageToggle(width, height);
 
-    brandLogo(this, width / 2, height - 60, how.y + how.height, !!theme);
-    if (logo) {
-      const items = this.children.list.slice(introFrom).filter((o) => o.type !== 'Zone');
-      const done = playMenuIntro(this, logo, items, () => {
-        this.tweens.add({ targets: logo, y: logo!.y - 8, duration: 1300, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-      });
-      this.time.delayedCall(done, pulse);
-    }
+    const brand = brandLogo(this, width / 2, height - 60, how.y + how.height, !!theme);
+    // taken now: the display list is sorted by depth once it renders
+    const ui = this.children.list.slice(uiFrom);
+    const items = this.children.list.slice(introFrom).filter((o) => o.type !== 'Zone');
+    const begin = (): number => {
+      let done = 0;
+      if (logo) {
+        done = playMenuIntro(this, logo, items, () => {
+          this.tweens.add({ targets: logo, y: logo!.y - 8, duration: 1300, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+        });
+        this.time.delayedCall(done, pulse);
+      }
+      const kb = this.input.keyboard;
+      kb?.once('keydown-ENTER', () => this.startGame());
+      kb?.once('keydown-SPACE', () => this.startGame());
+      return done;
+    };
     if (def.crt !== false) addCrt(this);
+    this.bootHold(brand, ui, begin);
+  }
 
-    const kb = this.input.keyboard;
-    kb?.once('keydown-ENTER', () => this.startGame());
-    kb?.once('keydown-SPACE', () => this.startGame());
+  /**
+   * The first menu after boot: only the backdrop plays while the Ayvago Games lockup holds the
+   * middle on the boot screen's pixels (src/core/boot-screen.ts), the boot screen's still
+   * crossfades into the live scene, and then the menu comes in on top (`begin`, which returns
+   * when its last row has landed) while the lockup glides down into its plate. A tap, a key or a
+   * pad press brings the menu at once. Any other menu opens at once; `quick` (online) releases
+   * as soon as the live scene is up.
+   */
+  private bootHold(brand: Phaser.GameObjects.Container | null, ui: Phaser.GameObjects.GameObject[], begin: () => number, quick = false): void {
+    if (!bootScreenActive()) {
+      begin();
+      return;
+    }
+    const { width, height } = this.scale;
+    const orient = isLandscape() ? 'landscape' : 'portrait';
+    const lw = BOOT_LOCKUP_W[orient], ly = height * BOOT_LOCKUP_Y[orient];
+    type Vis = Phaser.GameObjects.GameObject & { setVisible?: (v: boolean) => unknown };
+    ui.forEach((o) => (o as Vis).setVisible?.(false));
+    const hasLogo = this.textures.exists(LOGO);
+    if (hasLogo) this.textures.get(LOGO).setFilter(Phaser.Textures.FilterMode.LINEAR);
+    if (!this.textures.exists(BOOT_POOL)) {
+      // the boot screen's dark pool behind the lockup (a radial gradient, as in its CSS)
+      const tex = this.textures.createCanvas(BOOT_POOL, 256, 256)!;
+      const ctx = tex.getContext();
+      const g = ctx.createRadialGradient(128, 128, 0, 128, 128, 128);
+      g.addColorStop(0, 'rgba(0,0,0,0.62)');
+      g.addColorStop(0.55, 'rgba(0,0,0,0.38)');
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 256, 256);
+      tex.refresh();
+    }
+    const pool = this.add.image(width / 2, ly, BOOT_POOL).setDisplaySize(lw * 1.9, lw * 0.84).setDepth(9500);
+    const big = hasLogo ? this.add.image(width / 2, ly, LOGO).setScale(lw / this.textures.get(LOGO).source[0].width).setDepth(9501) : null;
+    const blocker = this.add.zone(0, 0, width, height).setOrigin(0).setDepth(9502).setInteractive();
+
+    let released = false;
+    const onRender = (): void => {
+      if (++frames < 2) return;
+      this.game.events.off(Phaser.Core.Events.POST_RENDER, onRender);
+      void handOverBoot();
+    };
+    let frames = 0;
+    // the boot screen crossfades away once the live backdrop has drawn twice
+    this.game.events.on(Phaser.Core.Events.POST_RENDER, onRender);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.game.events.off(Phaser.Core.Events.POST_RENDER, onRender);
+      onBootSkip(null);
+    });
+    const release = (): void => {
+      if (released || !this.scene.isActive()) return;
+      released = true;
+      onBootSkip(null);
+      blocker.destroy();
+      ui.forEach((o) => (o as Vis).setVisible?.(true));
+      // the lockup's place in its plate on the bottom row
+      const inner = brand ? findImage(brand, LOGO) : null;
+      inner?.setVisible(false);
+      const done = begin();
+      const dur = Math.max(560, done - 80);
+      this.tweens.add({ targets: pool, alpha: 0, duration: dur * 0.6, onComplete: () => pool.destroy() });
+      const finish = (): void => {
+        inner?.setVisible(true);
+        big?.destroy();
+        endBoot();
+      };
+      if (!big || !inner || !brand) {
+        // no plate to land in: the lockup fades where it stands
+        if (big) this.tweens.add({ targets: big, alpha: 0, duration: 400, onComplete: finish });
+        else finish();
+        return;
+      }
+      // where the plate lands (it pops in from 0.6 of its size)
+      this.tweens.add({ targets: big, x: brand.x + inner.x, y: brand.y + inner.y, scale: inner.scaleX, duration: dur, ease: 'Cubic.easeInOut', onComplete: finish });
+    };
+    onBootSkip(release);
+    blocker.on('pointerdown', release);
+    // the menu comes in once the brand has held long enough (soon after a skip)
+    const wait = quick || bootSkipped() ? 0.3 : Math.max(BOOT_LIVE_HOLD, BOOT_MIN_HOLD - bootElapsed());
+    // on the real clock: the scene's clock slows down with the long frames of a first 3D render
+    const timer = window.setTimeout(release, wait * 1000);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => window.clearTimeout(timer));
   }
 
   /**
@@ -915,6 +1011,19 @@ function fitAbove(t: Phaser.GameObjects.Text, limit: number, min = 18): void {
 
 /** Texture key of the Ayvago Games lockup (public/assets/ayvago/menu-logo.png). */
 const LOGO = 'ayvago-logo';
+const BOOT_POOL = 'ayvago-boot-pool';
+
+/** The first image showing `key` inside a container (nested containers included). */
+function findImage(c: Phaser.GameObjects.Container, key: string): Phaser.GameObjects.Image | null {
+  for (const o of c.list) {
+    if (o instanceof Phaser.GameObjects.Image && o.texture.key === key) return o;
+    if (o instanceof Phaser.GameObjects.Container) {
+      const f = findImage(o, key);
+      if (f) return f;
+    }
+  }
+  return null;
+}
 /** The logo PNG is twice its on-screen size, with this much shadow room (texture px) on every side. */
 const LOGO_PAD = 8;
 

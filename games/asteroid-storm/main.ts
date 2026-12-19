@@ -3,7 +3,6 @@ import meta from './game.json';
 import { PlayScene } from './PlayScene';
 import { stormDemo } from './demo';
 import { STORM_THEME } from './theme';
-import { STORM_INTRO } from './intro';
 
 const SS = 'space-shooter/png/';
 
@@ -53,8 +52,6 @@ launch({
   // the attract mode: a bot flies the real field behind the menu (demo.ts)
   menuDecor: stormDemo,
   menuTheme: STORM_THEME,
-  // its own boot intro (intro.ts): the ship shatters a rock
-  intro: STORM_INTRO,
   keyHelp: [
     { keys: ['Left Right', 'A D'], label: 'kh_turn' },
     { keys: ['Up', 'W'], label: 'kh_thrust' },

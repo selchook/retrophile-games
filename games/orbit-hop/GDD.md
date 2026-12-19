@@ -163,7 +163,7 @@ attract mode; comets come from `comet.ts` in both.
   - **Menu backdrop (landscape):** the attract run keeps the same field on a camera of its own
     (`frame.ts` `frameDemo`), drawn under the menu's camera in the middle, deep space on both sides.
 
-Since 1.2.1 the game opens with its own boot intro (`intro.ts`): the little solar system in violet space, where the ship circles the blue planet, flings off at a tap with its flame roaring, scoops up a gold star and is caught by the ringed yellow planet's orbit, which bumps and sparkles, before the logo lands.
+Since 1.2.2 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/orbit-hop/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 ## Open questions and issues
 

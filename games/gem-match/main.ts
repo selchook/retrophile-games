@@ -4,7 +4,6 @@ import { PlayScene } from './PlayScene';
 import { GEM_FILES } from './board';
 import { gemDemo } from './demo';
 import { GEM_THEME } from './theme';
-import { GEM_INTRO } from './intro';
 
 const J = 'oga/junkala-sfx/';
 
@@ -35,8 +34,6 @@ launch({
   // the live backdrop: the real board playing itself (demo.ts), as a round looks in play
   menuDecor: gemDemo,
   menuTheme: GEM_THEME,
-  // its own boot intro (intro.ts): a swap, a burst and a cascade on the glass board
-  intro: GEM_INTRO,
   // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
   keyHelp: [
     { keys: ['Up Down Left Right', 'W A S D'], label: 'kh_move' },

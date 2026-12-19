@@ -114,7 +114,7 @@ and 30, so a round lasts about 1–2 minutes.
 
 ## Presentation
 
-Since 1.2.2 the game opens with its own boot intro (`intro.ts`): an orange, a watermelon and a kiwi are tossed up over the chopping board and cut in one stroke of the glowing blade, halves spinning and juice flying, a ring of gold stars pops for the combo, and the logo lands.
+Since 1.2.3 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/fruit-slash/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 - **Orientation:** adaptive (version 1.2). The toss arcs (apexes 200–560 px from the top, landing
   120–600 px across), gravity, wave pacing and the miss rule are tuned for a tall board, so both

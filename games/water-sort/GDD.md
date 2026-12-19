@@ -108,7 +108,7 @@ bottom; landscape 1280 × 720 has the tubes on the left (one row up to seven) an
 panel on the right with the readouts, the helps and the hints. Gradient backdrop with rising bubbles,
 glass tubes standing in wooden racks, a pouring stream with a splash, corks popping on finished tubes,
 bursts and shake on clears, a red flash and tilting tubes on a loss, a time bar chip. Sounds from
-`oga/junkala-sfx` and Kenney interface drops. No platform character. Since 1.1.2 the game opens with its own boot intro (`intro.ts`): glass tubes in a wooden rack on the night-blue bench, one tube swinging over its neighbour and pouring its pink layer in, the finished all-pink tube corked in a burst of sparkles and bubbles.
+`oga/junkala-sfx` and Kenney interface drops. No platform character. Since 1.1.3 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/water-sort/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 **Menu.** The game's own theme (`theme.ts`): Grandstander, glass vials of coloured water for buttons
 (PLAY cyan, the others pink), round flasks for knobs, a glass pipe of coloured water round the screen

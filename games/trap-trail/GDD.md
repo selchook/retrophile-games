@@ -132,7 +132,7 @@ goal, sparks, glints, camera shake, hit-stop and pad rumble; banners and toasts 
 autopilot (`bot.ts`) runs Saw Meadow behind the menu. Sounds from Junkala's OGA effects and Kenney
 impact and foley. Does not use the platform character.
 
-Since 1.0.7 the game opens with its own boot intro (`intro.ts`): floating grass isles in a bright sky, the hero sprinting, leaping a whirring saw blade for three coins, landing and slapping the goal flag up its pole in a burst of stars, then the Trap Trail logo.
+Since 1.0.8 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/trap-trail/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 ## Open questions and issues
 

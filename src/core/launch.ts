@@ -4,15 +4,14 @@ import '@fontsource/pixelify-sans/400.css';
 import '@fontsource/pixelify-sans/700.css';
 import { installTurkishI, TURKISH_I_FAMILY } from './turkish-font';
 import { installStyle, isModern, MODERN_BODY, MODERN_TITLE, setStyle, styleOf } from './style';
-import { playAyvagoIntro } from './intro';
-import { playGameIntro } from './game-intro';
+import { showBootScreen } from './boot-screen';
 import { registerStrings, loc, getLang, setLang } from './i18n';
 import { sdk } from './sdk';
 import { wireNet } from './net';
 import { installMasterBus, isMuted, isSilenced, setMuted, setMuteReporter } from './audio';
 import type { PlatformAdapter } from './ayvago/adapter';
 import { GameDefinition, setCurrentGame, gameSize, gameOrientation, type Orientation } from './registry';
-import { BootScene, MenuScene, PauseScene, GameOverScene, setIntroPromise } from './scenes';
+import { BootScene, MenuScene, PauseScene, GameOverScene } from './scenes';
 import { setHostScanlines, themeHasScanlines } from './fx';
 import { installKeyboardOnce } from './keyboard-once';
 import { adoptPlatformBest } from './storage';
@@ -114,7 +113,7 @@ async function fontsReady(def: GameDefinition, timeoutMs = 3000): Promise<void> 
 }
 
 /**
- * Entry point for every Ayvago game: plays the boot intro, preloads the game under it,
+ * Entry point for every Ayvago game: shows the boot screen, preloads the game under it,
  * then runs Menu -> Play -> GameOver with the shared platform services.
  */
 export async function launch(def: GameDefinition): Promise<Phaser.Game> {
@@ -136,10 +135,9 @@ export async function launch(def: GameDefinition): Promise<Phaser.Game> {
     if (adapter.name === 'ayvago') setLang(adapter.locale.toLowerCase().startsWith('tr') ? 'tr' : 'en');
     return r;
   });
-  // A game with its own intro plays it (the core adds the Ayvago lockup); the rest play the brand intro.
-  const intro = params.has('nointro') ? Promise.resolve()
-    : def.intro ? playGameIntro(def, ready) : playAyvagoIntro();
-  setIntroPromise(intro);
+  // The boot screen (src/core/boot-screen.ts): a still of the menu's backdrop, the Ayvago Games
+  // lockup and the loading bar, until the Menu scene takes over with the live backdrop.
+  if (!params.has('nointro')) showBootScreen();
   const [adapter] = await ready;
   setHostScanlines(themeHasScanlines(adapter.config?.theme));
   // The platform's record wins over this browser's (absent = the platform does not know).

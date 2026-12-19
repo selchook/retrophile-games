@@ -14,7 +14,7 @@ Before writing code, read:
 
 Rules:
 - **File ownership.** Write only inside `games/<your-slug>/`. Never edit `src/core`, `scripts`, `templates` or other games. If the runtime truly lacks something, work around it locally and mention it in your final report.
-- **Intro and runtime.** Every game starts through `launch()`, which plays the Ayvago intro. Never bypass it.
+- **Opening and runtime.** Every game starts through `launch()`, whose boot screen opens on the game's own menu backdrop (`src/core/boot-screen.ts`). Never bypass it; capture the backdrop still with `node scripts/menu-backdrops.mjs <slug>`.
 - **Assets.** Use only the local CC0 assets in `public/assets/` (`kenney/` and the `oga/` packs in `docs/assets/LICENSES.md`), listed in `docs/assets/*.txt`. Prefer `oga/junkala-sfx` for game sounds. Look at images with Read before choosing frames. No network loads.
 - **Scope.** Build a complete, polished, fun game, not a demo. Difficulty must ramp or levels must progress. Add juice: particles, shake, tweens and sounds.
 - **Menu and progression.** One place per choice: when a class, character or vehicle is picked after PLAY, the menu has no switcher for it (skill §7f). Melee and action RPG / roguelite games get three distinct combos per character and both a behaviour-changing upgrade path and a per-run power-card draft (skill §7g, reference `games/hex-realm`).

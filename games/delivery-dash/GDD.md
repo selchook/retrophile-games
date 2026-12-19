@@ -152,7 +152,7 @@ crashes. Sounds from `oga/junkala-sfx` and Kenney Impact / Interface sounds, plu
 till, tyre screech, rain and town ambience made in code (`audio.ts`). Core music. Pedestrians are
 Mini Characters; the player's platform character is not used.
 
-Since 1.0.8 the game opens with its own boot intro (`intro.ts`): a toy town street in late-afternoon light: the orange van zips in, brakes by the house with the glowing drop beacon, tosses a taped parcel onto the doorstep, the door lights up and tip coins pop, and the van zooms off in a puff of smoke before the logo lands.
+Since 1.0.9 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/delivery-dash/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 ## Open questions and issues
 

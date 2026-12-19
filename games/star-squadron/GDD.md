@@ -123,7 +123,7 @@ talents and Easy stretch runs well past the first loop.
 
 ## Presentation
 
-Since 1.1.9 the game opens with its own boot intro (`intro.ts`): the starfighter climbs in and its lasers pop a V of enemy drones, three power cards fan out and the middle one is taken, the fighter opens up with a spread shot, and the logo lands.
+Since 1.1.10 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/star-squadron/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 3D through `@core/three` (`view.ts`, `fx3d.ts`), adaptive: on landscape screens the same camera sees a
 field up to 3.16 times as wide and lanes and paths widen with it (`defs.ts:39-59`). Kenney Space Kit

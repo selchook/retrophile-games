@@ -1,6 +1,6 @@
 // Pieces for a themed game's own inner screens (a shop, a map, a draft: the menu theme's look,
 // src/core/menu-theme.ts), built so that opening a screen only places images: every face, card and
-// line of text is a canvas texture painted once under the Ayvago intro (`menuTheme.prebake`) and
+// line of text is a canvas texture painted once under the boot screen (`menuTheme.prebake`) and
 // cached by key.
 //   - labelAt: a painted label (`labelTexture`) anchored at its letters' left edge, centre or right edge;
 //   - GlyphText: a changing line (counts, prices) set from a glyph atlas painted once per style;

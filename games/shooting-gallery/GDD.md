@@ -143,7 +143,7 @@ No platform character.
   the next round's pace takes over, and after round 6 it starts again at round 2. No sound, score,
   best or platform calls; everything sits below the menu's vignette and stops with the menu.
 
-Since 1.1.1 the game opens with its own boot intro (`intro.ts`): under the stall's curtains and chasing bulbs the red crosshair knocks down a tin duck, spins a bullseye off its stick and takes a glowing gold duck in a shower of sparkles, then the logo lands.
+Since 1.1.2 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/shooting-gallery/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 ## Open questions and issues
 

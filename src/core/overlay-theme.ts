@@ -2,7 +2,7 @@
 // and rope over the frozen round, a card (the how-to's parchment, the skin's board or the game's
 // painter) with the emblem on its top edge, headings and labels in the display face, the skin's
 // buttons, the score counting up in painted digits and NEW BEST on a ribbon.
-// Cost: every texture here is painted in Boot under the Ayvago intro (`prebakeOverlays`), so
+// Cost: every texture here is painted in Boot under the boot screen (`prebakeOverlays`), so
 // opening the pause or the result screen only places images: no text is rasterised, no canvas
 // is painted or uploaded, no masks or tile sprites. The pause answers at once (its buttons take
 // taps from the first frame, the entrance is cosmetic) and resume never waits for a tween.
@@ -206,7 +206,7 @@ function prebakeAds(scene: Phaser.Scene, theme: MenuTheme, land: boolean): void 
 }
 
 /**
- * Paints, under the Ayvago intro, every texture the themed pause and result screens use (in the
+ * Paints, under the boot screen, every texture the themed pause and result screens use (in the
  * current language): the shade, the cards, the emblem, the buttons, the labels, the digits and the
  * ribbon. Opening them then only places images.
  */

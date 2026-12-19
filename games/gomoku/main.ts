@@ -4,7 +4,6 @@ import { PlayScene } from './PlayScene';
 import { N, LEVELS, choose, winLine } from './ai';
 import { BoardView, Legend } from './board';
 import { GOMOKU_THEME } from './theme';
-import { GOMOKU_INTRO } from './intro';
 
 launch({
   meta: meta as GameMeta,
@@ -72,8 +71,6 @@ launch({
     });
   },
   menuTheme: GOMOKU_THEME,
-  // its own boot intro (intro.ts): stones drop on the kaya board until five in a row glow
-  intro: GOMOKU_INTRO,
   // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
   keyHelp: [
     { keys: ['Up Down Left Right', 'W A S D'], label: 'kh_aim' },

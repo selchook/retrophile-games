@@ -14,7 +14,6 @@ import { prebakeScreens } from './screens';
 import { confirmPanel } from './panel';
 import { hasFarm, clearFarm } from './save';
 import { PENS, PARCELS } from './layout';
-import { FARM_INTRO } from './intro';
 
 launch({
   meta: meta as GameMeta,
@@ -115,8 +114,6 @@ launch({
   // barn boards, a ledger card, a split-rail fence and a red barn under a clover (theme.ts); the
   // panels, the ledger cards and the callouts in the same look (screens.ts paints them under the intro)
   menuTheme: { ...FARM_THEME, prebake: prebakeScreens },
-  // its own boot intro (intro.ts): wheat grows and is harvested into coins
-  intro: FARM_INTRO,
   scenes: [PlayScene],
   strings: STRINGS,
 });

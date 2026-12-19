@@ -110,7 +110,7 @@ level 5–9, i.e. after 1–2 minutes; a strong run past the speed cap lasts 3 m
 
 ## Presentation
 
-Since 1.2.2 the game opens with its own boot intro (`intro.ts`): the blue ball rolls down the synthwave road at dusk, smashes the blue block of a row, turns yellow through a colour gate, swerves and smashes a yellow block, and the logo lands.
+Since 1.2.3 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/color-road/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 2D pseudo-3D drawn entirely with Phaser graphics: synthwave sky with a striped sun, neon kerbs,
 extruded blocks with symbols, glowing gates. Modern style. The road (projection, row and gate

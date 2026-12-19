@@ -226,7 +226,8 @@ the same proportion while the driving is unchanged, and it zooms with the road a
 The player's platform character is not used (the drivers are inside the cars). Versions: 1.1
 drift, 1.1.1 landscape on every device, 1.2 Car Kit vehicles, 1.3 one garage window (vehicles and
 upgrades together, also on the menu) and a lasting wallet, upgrades and vehicles, 1.3.3 its own
-intro and a closer, dynamic camera, 1.3.4 opens on its menu scene.
+intro and a closer, dynamic camera, 1.3.4 opens on its menu scene, 1.3.5 the front wheels turn the
+way the car steers (they turned the other way before; `carview.ts`).
 
 ## Open questions and issues
 

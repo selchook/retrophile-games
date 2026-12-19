@@ -133,7 +133,7 @@ A run that clears 5–10 levels before FINISH or losing the marbles is 5–15 mi
 select puts the grid left and the 3D preview right). Lacquered wood menu theme (`theme.ts`,
 Grandstander), a visibly tilting board, a glass marble with an environment map, world palettes and
 fog, a synthesised rolling rumble (`rollsound.ts`), confetti and a spiral into the cup at the goal,
-water splashes in the garden. Kenney impact sounds and `oga/junkala-sfx`. No platform character. Since 1.0.7 the game opens with its own boot intro (`intro.ts`): the wooden labyrinth on a workshop table, leaning as the glass marble rolls its channels round every bend and spirals into the brass cup in a burst of confetti.
+water splashes in the garden. Kenney impact sounds and `oga/junkala-sfx`. No platform character. Since 1.0.8 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/marble-maze/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 ## Open questions and issues
 

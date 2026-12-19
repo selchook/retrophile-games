@@ -4,7 +4,6 @@ import { PlayScene } from './PlayScene';
 import { SPECIES } from './reef';
 import { attractReef } from './demo';
 import { REEF_THEME } from './theme';
-import { FISH_FRENZY_INTRO } from './intro';
 
 const F = 'fish/png/default_size/fishtile_';
 const tile = (n: number) => kenney(`${F}${String(n).padStart(3, '0')}.png`);
@@ -42,8 +41,6 @@ launch({
   menuDecor: attractReef,
   // a sunny reef: fish-scale capsule buttons, a shell garland, the sand how-to card (theme.ts)
   menuTheme: REEF_THEME,
-  // its own boot intro (intro.ts): the orange fish gulping a yellow and a pink fish on the reef
-  intro: FISH_FRENZY_INTRO,
   // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
   keyHelp: [
     { keys: ['Up Down Left Right', 'W A S D'], label: 'kh_swim' },

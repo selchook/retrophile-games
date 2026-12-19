@@ -109,7 +109,7 @@ desktops and tablets, with a closer chase camera in landscape (`CAM_LAND`, `Play
 Kenney Car Kit (race car) and Platformer Kit (blocks, coins, crates, spikes, hearts, trees, rocks).
 A themed menu (`menuTheme: SKY_THEME`, `theme.ts`: Racing Sans One, road signs, clouds, a winged car
 emblem) and callouts painted in the same face (`callouts.ts`). Squash on landing, shards on crashes,
-flash and shake. Junkala SFX. Core music. No platform character (a car). Since 1.1.9 the game opens with its own boot intro (`intro.ts`): the road of floating blocks over a sea of clouds from the chase camera, the red race car swerving to snap up a line of coins, leaping a gap in the road and landing with a squash and a puff of dust.
+flash and shake. Junkala SFX. Core music. No platform character (a car). Since 1.1.10 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/sky-road/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 ## Open questions and issues
 

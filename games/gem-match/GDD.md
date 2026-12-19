@@ -157,7 +157,7 @@ gems burst, fall and cascade with the game's own light, specials form and fire, 
 moves the board falls away and a new one drops in under the next colour theme. It opens mid-game,
 plays no sound and touches no score.
 
-Since 1.5.2 the game opens with its own boot intro (`intro.ts`): a gem swaps on the frosted board, three emeralds burst, the fall lines up three topazes for a cascade and the progress bar fills with a sparkle, then the logo lands.
+Since 1.5.3 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/gem-match/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 ## Open questions and issues
 

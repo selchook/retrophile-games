@@ -124,7 +124,7 @@ arrows of 5–15 s; with cards, result boards, the medal table and the 6.5 s cer
 
 ## Presentation
 
-Since 1.0.7 the game opens with its own boot intro (`intro.ts`): a sprint at dusk in the floodlit stadium, the start lights turning green, the gold-shirted athlete breaking the finish tape first and the crowd cheering under camera flashes and confetti cannons.
+Since 1.0.8 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/golden-podium/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 3D (three.js through `@core/three`), modern style with a themed menu (`theme.ts`: podium steps, laurel
 garland, gold medal behind the logo; the menu shows the player's character cheering on the podium).

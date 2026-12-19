@@ -9,7 +9,6 @@ import { View } from './view';
 import { Colony } from './rules';
 import { bestMove } from './bot';
 import { tune } from './defs';
-import { CRATER_COLONY_INTRO } from './intro';
 
 launch({
   meta: meta as GameMeta,
@@ -70,8 +69,6 @@ launch({
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { view.world.onFrame = null; });
   },
   menuTheme: COLONY_THEME,
-  // its own boot intro (intro.ts): module cards build a dome and a greenhouse, then the colony lights up
-  intro: CRATER_COLONY_INTRO,
   scenes: [PlayScene],
   strings: STRINGS,
 });

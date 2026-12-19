@@ -5,7 +5,6 @@ import { TRAFFIC } from './highway';
 import { attractRoad } from './demo';
 import { RACER_THEME } from './theme';
 import { warmText } from './fasttext';
-import { TRAFFIC_RACER_INTRO } from './intro';
 
 const RC = 'racing/png/';
 
@@ -48,8 +47,6 @@ launch({
   // the motorway: sign buttons, an asphalt switch track, hazard stripes and cones, the
   // how-to on a blue information sign (theme.ts)
   menuTheme: RACER_THEME,
-  // its own boot intro (intro.ts): the red car weaving through traffic, grabbing fuel and boosting
-  intro: TRAFFIC_RACER_INTRO,
   // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
   keyHelp: [
     { keys: ['Left Right', 'A D'], label: 'kh_steer' },

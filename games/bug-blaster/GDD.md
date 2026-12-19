@@ -154,9 +154,7 @@ power-up). No platform character.
   the menu. Landscape frames it like the Play scene (`menuFrame` in `frame.ts`: a field camera
   drawn before the menu's), with the night soil and its strips beside it and no panels.
 
-Since 1.3.1 the game opens with its own boot intro (`intro.ts`): the night garden grid in pixel art,
-where the bug wand cuts a lime centipede in two (a mushroom sprouts and the back half turns), pops
-the new head and zaps the spider.
+Since 1.3.2 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/bug-blaster/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 ## Open questions and issues
 

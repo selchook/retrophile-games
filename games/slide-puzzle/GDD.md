@@ -129,7 +129,7 @@ where the Play scene draws it: it is shuffled by a random walk of the gap, as th
 the backdrop plays the walk back one slide at a time, opening part-way through; the last tile drops in
 and a new shuffle follows. In landscape the GOAL card stands beside it.
 
-Since 1.1.3 the game opens with its own boot intro (`intro.ts`): the night-navy room and the neon tray, where rainbow tiles clack into place one slide at a time, each lighting up as it lands home, until the last slide completes the rainbow, the corner tile pops in and pixel sparks fly before the logo lands.
+Since 1.1.4 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/slide-puzzle/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 ## Open questions and issues
 

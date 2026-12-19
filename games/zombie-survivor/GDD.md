@@ -149,7 +149,7 @@ Fixed landscape: the arena is the whole 1280 × 720 screen; the prop spots, the 
   mid-wave and deals a new arena quietly when the survivor falls. It moves its pieces itself (no
   physics world); no sound, score or platform calls; it stops with the menu.
 
-Since 1.2.2 the game opens with its own boot intro (`intro.ts`): the arena at night in pixels under the green moon, the survivor popping four cute cartoon waddlers into puffs of green smoke and stars (nobody is hurt), then a gold ring of light for the cleared wave.
+Since 1.2.3 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/zombie-survivor/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 ## Open questions and issues
 

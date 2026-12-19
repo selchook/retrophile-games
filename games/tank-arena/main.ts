@@ -3,7 +3,6 @@ import meta from './game.json';
 import { PlayScene } from './PlayScene';
 import { arenaDemo } from './demo';
 import { ARENA_THEME } from './theme';
-import { TANK_INTRO } from './intro';
 
 const T = 'tanks/png/';
 const SS = 'space-shooter/png/';
@@ -61,8 +60,6 @@ launch({
   menuDecor: arenaDemo,
   // a desert war-games cabinet: armour-plate keys, a tread frame, the how-to on a map board (theme.ts)
   menuTheme: ARENA_THEME,
-  // its own boot intro (intro.ts): a barrel shelled, the red tank sent spinning, a star scooped up
-  intro: TANK_INTRO,
   // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
   keyHelp: [
     { keys: ['Up Down Left Right', 'W A S D'], label: 'kh_drive' },

@@ -3,7 +3,6 @@ import meta from './game.json';
 import { PlayScene } from './PlayScene';
 import { attractRoad } from './demo';
 import { ROAD_THEME } from './theme';
-import { COLOR_ROAD_INTRO } from './intro';
 
 const J = 'oga/junkala-sfx/general-sounds/';
 
@@ -26,8 +25,6 @@ launch({
   menuDecor: attractRoad,
   // a synthwave highway: block buttons, a kerb frame, the sun setting over the road (theme.ts)
   menuTheme: ROAD_THEME,
-  // its own boot intro (intro.ts): the ball smashing its colour, through a gate, then the logo
-  intro: COLOR_ROAD_INTRO,
   // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
   keyHelp: [
     { keys: ['Left Right', 'A D'], label: 'kh_steer' },

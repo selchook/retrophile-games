@@ -158,7 +158,7 @@ side-on duel across a 3000 px world whose distances, zoom and camera are built f
   and the wreck's flying barrel as in play. It opens mid-round and deals a new round quietly when a
   tank is destroyed. No sound, score or platform calls; it stops with the menu.
 
-Since 1.2.3 the game opens with its own boot intro (`intro.ts`): over sunny hills the teal tank raises its barrel, fills its power ring, fires and lobs the shell over the middle hill into a bullseye target, which bursts into confetti.
+Since 1.2.4 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/tito-tank/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 ## Open questions and issues
 

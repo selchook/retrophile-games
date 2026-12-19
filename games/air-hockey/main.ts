@@ -4,7 +4,6 @@ import { PlayScene } from './PlayScene';
 import { warmText } from './fasttext';
 import { attractTable } from './demo';
 import { HOCKEY_THEME } from './theme';
-import { AIR_HOCKEY_INTRO } from './intro';
 
 launch({
   meta: meta as GameMeta,
@@ -36,8 +35,6 @@ launch({
   },
   // the neon air table: rail-framed buttons, a mallet smashing the puck behind the logo (theme.ts)
   menuTheme: HOCKEY_THEME,
-  // its own boot intro (intro.ts): a smash, a bank off the rail and a goal on the neon table
-  intro: AIR_HOCKEY_INTRO,
   // the keyboard controls (desktop): the menu's how-to, the pause strip and the first match's keys
   keyHelp: [
     { keys: ['Up Down Left Right', 'W A S D'], label: 'kh_move' },

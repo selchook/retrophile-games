@@ -4,7 +4,6 @@ import meta from './game.json';
 import { PlayScene } from './PlayScene';
 import { MineView, layout } from './board';
 import { SWEEPER_THEME } from './theme';
-import { SWEEPER_INTRO } from './intro';
 
 /**
  * The menu's live backdrop: a real MEDIUM field (8 x 12, 16 mines) sweeping itself where the Play
@@ -118,8 +117,6 @@ launch({
   },
   menuDecor: sweeperDecor,
   menuTheme: SWEEPER_THEME,
-  // its own boot intro (intro.ts): the cursor opens a flood of numbers and plants a flag
-  intro: SWEEPER_INTRO,
   keyHelp: [
     { keys: ['Up Down Left Right', 'W A S D'], label: 'kh_move' },
     { keys: ['Space', 'Enter'], label: 'kh_dig' },

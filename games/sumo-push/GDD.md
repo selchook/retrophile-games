@@ -129,7 +129,7 @@ wrestlers, the clay platform, the crowd.
   (`PlayScene.ts:413`). The menu's attract bout is framed the same way (`menuFieldCamera`, `demo.ts`).
   Ring size, speeds and the rival's tuning are unchanged, and the online guest's view too.
 
-Since 1.3.2 the game opens with its own boot intro (`intro.ts`): the dohyo from above in the sumo hall with the crowd round it; the two round wrestlers crouch at their start lines, red rocks back, charges and bumps blue, who slides back over the straw rope and plops down outside the ring in a puff of dust, and red glows gold as the crowd bounces before the themed logo lands.
+Since 1.3.3 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/sumo-push/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 ## Session length
 

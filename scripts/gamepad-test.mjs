@@ -129,7 +129,7 @@ async function testGame(run) {
   let probeResult = null;
   try {
     await page.goto(`${BASE}/games/${slug}/?lang=en`, { waitUntil: 'domcontentloaded' });
-    await page.waitForSelector('#ayvago-boot canvas', { timeout: dev ? 30000 : 15000 });
+    await page.waitForSelector('#ayvago-boot', { timeout: dev ? 30000 : 15000 });
     step.intro = true;
     await page.waitForTimeout(1200);
     // the first button press is what makes a browser show the pad

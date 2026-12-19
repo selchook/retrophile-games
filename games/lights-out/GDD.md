@@ -104,7 +104,7 @@ minutes.
 
 ## Presentation
 
-Since 1.1.2 the game opens with its own boot intro (`intro.ts`): the pixel switchboard's 5 × 5 lamps, the yellow cursor pressing four lamps that each flip a cross until the board goes dark, the panel flashes and pixel stars fly.
+Since 1.1.3 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/lights-out/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 2D, retro genre (Press Start 2P titles) with amber glowing lamps on dark glass tiles inside a cyan
 chamfered panel over a dim pixel grid. **Adaptive** (`game.json`): portrait 720×1280 on phones (the

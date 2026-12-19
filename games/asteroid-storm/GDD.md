@@ -148,7 +148,7 @@ read-outs (the theme's `hud`).
   (`menuFrame` in `frame.ts`: a field camera drawn before the menu's), with space and the drift of
   rocks beside it and no panels.
 
-Since 1.4.1 the game opens with its own boot intro (`intro.ts`): the vector cabinet's black field in chunky pixels: the ice-blue ship rises in on its flame, splits a tumbling rock with one laser, slides under each half to shatter it into sparks and a shock ring, then the logo lands.
+Since 1.4.2 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/asteroid-storm/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 ## Open questions and issues
 

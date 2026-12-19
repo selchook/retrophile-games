@@ -107,7 +107,7 @@ Most players lose their third life somewhere between stages 8 and 12, so a run l
 
 ## Presentation
 
-Since 1.2.2 the game opens with its own boot intro (`intro.ts`): the log spins in the night pines, an axe thunks into it in a spray of chips, the next slices the apple on its rim and the third clears the stage in an amber flash before the logo lands.
+Since 1.2.3 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/axe-throw/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 2D, modern style. The forest backdrop, log, axe and apple are drawn at runtime; Kenney Physics wood
 debris, Shooting Gallery targets and trees. Sound: Junkala sword whooshes, Kenney wood impacts, a

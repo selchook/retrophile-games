@@ -3,7 +3,6 @@ import meta from './game.json';
 import { PlayScene } from './PlayScene';
 import { attractLevels } from './demo';
 import { HOPPER_THEME } from './theme';
-import { HOPPER_INTRO } from './intro';
 
 const P = 'platformer/png/';
 
@@ -50,8 +49,6 @@ launch({
   menuDecor: attractLevels,
   // a sunny meadow: a gem-gold PLAY, grass-topped ground-block buttons, a grass frame (theme.ts)
   menuTheme: HOPPER_THEME,
-  // its own boot intro (intro.ts): a slime stomp, a gem arc and the goal flag
-  intro: HOPPER_INTRO,
   // the keyboard controls (desktop): the menu's how-to, the pause strip and the first level's keys
   keyHelp: [
     { keys: ['Left Right', 'A D'], label: 'kh_run' },

@@ -7,7 +7,6 @@ import { Truck, TRUCK_MODELS } from './truck';
 import { noise2 } from './terrain';
 import { SPECTATORS } from './scenery';
 import { MUD_THEME } from './theme';
-import { MUD_RALLY_INTRO } from './intro';
 
 /** A dirt mound with flat-shaded facets, for the menu stage. */
 function mound(radius: number, seed: number): THREE.Mesh {
@@ -118,8 +117,6 @@ launch({
   menuOption: steeringOption,
   // muddy steel plates, a tyre tread and chequered flags round the screen, a monster truck behind the logo (theme.ts)
   menuTheme: MUD_THEME,
-  // its own boot intro (intro.ts): the truck jumping the ramp into a mud splash, then the logo
-  intro: MUD_RALLY_INTRO,
   // desktop key help (pause strip, the menu's how-to, the first-time keys at the start)
   keyHelp: [
     { keys: ['A D', 'Left Right'], label: 'kh_steer' },

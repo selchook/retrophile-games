@@ -121,7 +121,7 @@ per wave), about 4–8 minutes. Easy runs last much longer.
 2D, retro style (genre `retro`), landscape. Kenney Tanks pack (tanks, barrels, shells, sand, sandbags,
 trees, smoke), a Kenney Sokoban crate and Space Shooter power-ups and shield. Track marks, muzzle
 smoke, barrel recoil, explosions with smoke puffs, hit flashes, shake, wave banners. Junkala SFX.
-Core music. No platform character. Since 1.2.2 the game opens with its own boot intro (`intro.ts`): the pixel desert arena from above, the blue tank rolling in and shelling a red barrel, the blast sending the red tank spinning away dizzy and a star power-up popping out of a broken crate for the blue tank to scoop up.
+Core music. No platform character. Since 1.2.3 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/tank-arena/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 Fixed landscape: the arena is the whole 1280 × 720 screen (16 × 9 cells of 80 px), and the spawn
 points, wall layouts, enemy speeds and firing range (650 px) are tuned to it.
 

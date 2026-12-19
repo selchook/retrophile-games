@@ -4,7 +4,6 @@ import { PlayScene } from './PlayScene';
 import { generate, candidates, popcount, rowOf, colOf, boxOf } from './generator';
 import { SudokuView, layout, unitsDone } from './board';
 import { SUDOKU_THEME } from './theme';
-import { SUDOKU_INTRO } from './intro';
 
 const J = 'oga/junkala-sfx/general-sounds/';
 
@@ -100,8 +99,6 @@ launch({
     });
   },
   menuTheme: SUDOKU_THEME,
-  // its own boot intro (intro.ts): the last digits of the middle box popping in
-  intro: SUDOKU_INTRO,
   // the keyboard controls (desktop): the menu's how-to, the pause strip and the first puzzle's keys
   keyHelp: [
     { keys: ['Up Down Left Right', 'W A S D'], label: 'kh_move' },

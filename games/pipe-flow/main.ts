@@ -3,7 +3,6 @@ import meta from './game.json';
 import { PlayScene } from './PlayScene';
 import { pipeDemo } from './demo';
 import { PIPE_THEME } from './theme';
-import { PIPE_INTRO } from './intro';
 
 const P = 'puzzle2/png/pipes/';
 
@@ -38,8 +37,6 @@ launch({
   // the live backdrop: the real grid solving itself (demo.ts)
   menuDecor: pipeDemo,
   menuTheme: PIPE_THEME,
-  // its own boot intro (intro.ts): a crooked elbow turned, the valve opened, water running to the drain, then the logo
-  intro: PIPE_INTRO,
   // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
   keyHelp: [
     { keys: ['Up Down Left Right', 'W A S D'], label: 'kh_move' },

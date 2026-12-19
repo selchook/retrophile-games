@@ -140,7 +140,7 @@ chosen music tracks (`music: { menu: 'select', play: 'stage1' }`). The front sea
 player's platform character as its 3D model (`train.ts:167`, `playerCharacter3d()`); the other riders are
 Mini Characters.
 
-Since 1.0.9 the game opens with its own boot intro (`intro.ts`): at a sunny fair of timber houses and bunting, the red train clanks up the chain lift, plunges down the drop through a line of popping tokens and whips round the loop with its riders' arms up.
+Since 1.0.10 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/coaster-rush/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 ## Open questions and issues
 

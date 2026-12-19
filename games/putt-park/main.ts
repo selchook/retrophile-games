@@ -9,7 +9,6 @@ import { HOLES } from './holes';
 import { THEMES, DECOR_MODELS, buildHole3D, dressWorld, addClouds } from './course3d';
 import { makeSounds } from './sounds';
 import { PUTT_THEME } from './theme';
-import { PUTT_PARK_INTRO } from './intro';
 
 launch({
   meta: meta as GameMeta,
@@ -79,8 +78,6 @@ launch({
   },
   // putting-green felt, pennant bunting round the screen, a flag and a ball on the lip behind the logo (theme.ts)
   menuTheme: PUTT_THEME,
-  // its own boot intro (intro.ts): a putt banked off the rail, past the spinning bar and into the cup
-  intro: PUTT_PARK_INTRO,
   scenes: [PlayScene],
   strings: STRINGS,
 });

@@ -4,7 +4,6 @@ import { PlayScene } from './PlayScene';
 import { BUBBLE_COLORS, BOARD_BGS } from './board';
 import { bubblePopDemo } from './demo';
 import { BUBBLE_THEME } from './theme';
-import { BUBBLE_INTRO } from './intro';
 
 const J = 'oga/junkala-sfx/';
 
@@ -47,8 +46,6 @@ launch({
   // the live backdrop: the real board playing itself (a simple bot, demo.ts), under the theme's vignette
   menuDecor: bubblePopDemo,
   menuTheme: BUBBLE_THEME,
-  // its own boot intro (intro.ts): the cannon pops a green and a yellow group
-  intro: BUBBLE_INTRO,
   // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
   keyHelp: [
     { keys: ['Left Right', 'A D'], label: 'kh_aim' },

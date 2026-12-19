@@ -4,7 +4,6 @@ import { PlayScene } from './PlayScene';
 import { BIOMES } from './course';
 import { attractClimb } from './demo';
 import { SKY_THEME } from './theme';
-import { SKY_JUMPER_INTRO } from './intro';
 
 const J = 'jumper/png/';
 
@@ -53,8 +52,6 @@ launch({
   menuDecor: attractClimb,
   // a breezy sky: floating-platform buttons, a cloud frame with springs, the cloud how-to card (theme.ts)
   menuTheme: SKY_THEME,
-  // its own boot intro (intro.ts): bounces up the platforms, a spring launch and a golden carrot
-  intro: SKY_JUMPER_INTRO,
   // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
   keyHelp: [
     { keys: ['Left Right', 'A D'], label: 'kh_steer' },

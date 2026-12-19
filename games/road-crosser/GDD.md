@@ -156,7 +156,7 @@ level (the traffic speeds up) and after its third loss a fresh round starts at l
 mid-level with homes filled, plays no sound, never touches the score, the best or the platform,
 sits below the theme's vignette and stops with the menu.
 
-Since 1.2.1 the game opens with its own boot intro (`intro.ts`): in the pixel field the frog hops the three lanes as cars whoosh past right behind it, rides two logs across the river and lands in a lily-pad home that bursts with pixel stars.
+Since 1.2.2 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/road-crosser/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 ## Open questions and issues
 

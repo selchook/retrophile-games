@@ -156,7 +156,7 @@ on touch screens). Behind it a real game plays itself: two AI rivals (Chainer an
 real board in the Play scene's layout, the score card counting, opening mid-game and restarting when
 the board is full (`menuDecor`). The pause and result screens wear the same theme.
 
-Since 1.2.2 the game opens with its own boot intro (`intro.ts`): on the neon board, cyan and pink draw their lines in turn, pink gives away the bottom row and cyan sweeps the whole four-box chain, each box lighting up with a ring and sparkles.
+Since 1.2.3 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/dots-and-boxes/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 ## Open questions and issues
 

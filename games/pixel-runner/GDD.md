@@ -38,7 +38,7 @@ Run → time a jump over the next pit or spike → stomp a slime or bee for a bo
   finger down for a higher jump; tap again in the air for the double jump (`PlayScene.ts:92-96`).
 - **Keyboard:** Space, ↑, W or Z jumps (hold for height, key repeat ignored); ↓ or S in mid-air
   drops fast (vertical speed at least 900 px/s) (`PlayScene.ts:86-91`). Esc or P pauses. The
-  keys are listed as key caps (`keyHelp`, `main.ts:48-52`) in the menu's HOW TO PLAY card and the
+  keys are listed as key caps (`keyHelp`, `main.ts:45-49`) in the menu's HOW TO PLAY card and the
   pause strip, and along the bottom of the first round on a desktop (`showKeyHelp`, `PlayScene.ts:98`).
 - **Gamepad:** house mapping (A = Space jumps, Start pauses).
 
@@ -80,7 +80,7 @@ Run → time a jump over the next pit or spike → stomp a slime or bee for a bo
   `this.endGame({ delay: 1300 })` — `games/pixel-runner/PlayScene.ts:270`. No title: "GAME OVER" /
   "OYUN BİTTİ".
 - **Other:** RETRY or MENU from the pause overlay.
-- **Ads:** `ads: { continue }` is enabled (`main.ts:14`). The rewarded continue (`revive()`,
+- **Ads:** `ads: { continue }` is enabled (`main.ts:13`). The rewarded continue (`revive()`,
   `PlayScene.ts:277-287`) drops the runner onto the next ground ledge with 1 heart and 2.5 s of
   invulnerability, clearing nearby enemies. No double-score offer.
 
@@ -123,14 +123,14 @@ the double jump, dust, a ground shadow and speed lines once the run is fast. Sou
 `oga/junkala-sfx` (jumps, landings, coins rising in pitch, stomps, damage, falls, milestone
 chimes). Core music.
 
-**Menu (1.2).** A themed menu in the retro style (`theme.ts`, `main.ts:44`): a pixel-platformer
+**Menu (1.2).** A themed menu in the retro style (`theme.ts`, `main.ts:43`): a pixel-platformer
 arcade cabinet in Press Start 2P. PLAY is a gold bonus block with a hard pixel bevel and corner
 rivets, the other buttons are blocks of the run's ground (a grass cap over speckled dirt); a strip of
 grass-topped ground runs round the screen with a gold coin in each corner, the how-to sits on a pixel
 sky panel with a sun, clouds and grass, the logo's emblem is a jump over a pit (an arc of coins with a
 gem at its top, a slime, the flag) and the HUD chips are little night-sky panels with a grass line.
 The pause and result screens wear the same sky card and blocks. Behind the menu runs an attract mode
-(`demo.ts`, `main.ts:42`): a bot runs the player's character through the real generated run from
+(`demo.ts`, `main.ts:41`): a bot runs the player's character through the real generated run from
 500 m (the Play scene's sky, hills, tiles, coins, gems and foes from `view.ts`, its speed ramp,
 generation odds, jumps, stomps, bonks and falls), trying a few press-and-hold patterns 1.3 s ahead
 every 50 ms and keeping the one that stays alive and takes the most coins and stomps. The run is
@@ -141,7 +141,7 @@ The scenery, tiles, sprites and physics constants live in `view.ts`, shared by b
 **Orientation.** Landscape only: the jump arcs, the gap widths (from the jump's reach at the current
 speed) and how far ahead the run can be read are tuned for the 1280×720 frame.
 
-Since 1.2.1 the game opens with its own boot intro (`intro.ts`): the runner leaps a pit through an arc of coins with a gem on top, hops over a bouncing slime and runs past the checkpoint as its flag shoots up the pole, then the logo lands.
+Since 1.2.2 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/pixel-runner/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 ## Open questions and issues
 

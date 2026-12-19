@@ -162,7 +162,7 @@ core. No platform character.
   middle on a camera of its own under the transparent menu camera, with the dusk sky on both sides
   (`frameDemo`).
 
-Since 1.2.2 the game opens with its own boot intro (`intro.ts`): the candy tower at dusk, the ball hopping up bar by bar and swapping colour in mid-air to match each bar under the white marker, a splash of colour at every landing.
+Since 1.2.3 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/color-bounce/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 ## Open questions and issues
 

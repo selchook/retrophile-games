@@ -161,7 +161,7 @@ strong build.
 
 ## Presentation
 
-Since 1.2.9 the game opens with its own boot intro (`intro.ts`): goofy cartoon zombies shamble out of the moonlit trees towards the campfire, the survivor lets go a ring of lantern light that poofs them into smoke and stars, their gems zip to the hero and a golden level-up burst crowns it before the logo lands.
+Since 1.2.10 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/zombie-grove/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 3D (`@core/three`), adaptive (landscape on desktops and tablets, portrait on phones). Kenney Mini Forest
 and Mini Characters 2.0: the hero as a rigged Mini Character with layered clips (the Survivor is the

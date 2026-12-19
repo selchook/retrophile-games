@@ -13,7 +13,6 @@ import { makeIcons } from './art';
 import { KICKFLIP_THEME, pickButton } from './theme';
 import { GarageScene } from './garage';
 import Phaser from 'phaser';
-import { KICKFLIP_INTRO } from './intro';
 
 launch({
   meta: meta as GameMeta,
@@ -127,8 +126,6 @@ launch({
   },
   // die-cut stickers on grip tape, taped corners and a flying deck behind the logo (theme.ts)
   menuTheme: KICKFLIP_THEME,
-  // its own boot intro (intro.ts): a kickflip off the kicker, a rail grind, a clean landing
-  intro: KICKFLIP_INTRO,
   scenes: [PlayScene, GarageScene],
   strings: STRINGS,
 });

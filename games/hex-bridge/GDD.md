@@ -157,9 +157,7 @@ wear the same card, buttons and frame. Behind the menu (`menuDecor`, `main.ts`) 
 (depth 1, 35% noise) play a real game on the real board in the Play scene's layout, opening 20–27
 stones in and starting over after a chain wins, under the theme's vignette (depth -100).
 
-Since 1.2.2 the game opens with its own boot intro (`intro.ts`): the glass-hex board, where red and
-blue stones clink down until the last red stone closes the bridge and a gold light runs along it
-from edge to edge.
+Since 1.2.3 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/hex-bridge/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 ## Open questions and issues
 

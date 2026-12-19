@@ -3,7 +3,6 @@ import meta from './game.json';
 import { PlayScene } from './PlayScene';
 import { lunarDemo } from './demo';
 import { LANDER_THEME } from './theme';
-import { LANDER_INTRO } from './intro';
 
 const SS = 'space-shooter/png/';
 
@@ -30,8 +29,6 @@ launch({
   // the attract mode: an autopilot lands the real module behind the menu (demo.ts)
   menuDecor: lunarDemo,
   menuTheme: LANDER_THEME,
-  // its own boot intro (intro.ts): the module burns down to a soft landing on the lit pad
-  intro: LANDER_INTRO,
   keyHelp: [
     { keys: ['Left Right', 'A D'], label: 'kh_rotate' },
     { keys: ['Up', 'Space'], label: 'kh_thrust' },

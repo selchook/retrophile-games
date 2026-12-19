@@ -13,7 +13,6 @@ import { shift, rushShift } from './shifts';
 import { handling, vehicle } from './defs';
 import { makeArt, Badges } from './ui';
 import { DELIVERY_THEME, mapButton } from './theme';
-import { DELIVERY_INTRO } from './intro';
 
 launch({
   meta: meta as GameMeta,
@@ -121,8 +120,6 @@ launch({
   },
   // cardboard and packing tape, a road round the screen, a winged parcel behind the logo (theme.ts)
   menuTheme: DELIVERY_THEME,
-  // its own boot intro (intro.ts): the van drops a parcel at a door
-  intro: DELIVERY_INTRO,
   scenes: [PlayScene, MapScene],
   strings: STRINGS,
 });

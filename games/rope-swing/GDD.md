@@ -122,7 +122,7 @@ backgrounds with nearest filtering (`pixelArt: true`); the hero is the player's 
 flashes and shake. The course's pieces (scenery, ledges, ceilings, coins, the rope) and the hero's
 pose are drawn by `view.ts`, shared with the menu. Sounds from Junkala SFX. Core music.
 
-Since 1.1.2 the game opens with its own boot intro (`intro.ts`): the hero running to a pit, firing the rope at the stone ceiling, swinging over the pit for three coins and landing on the next ledge in a puff of dust.
+Since 1.1.3 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/rope-swing/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 ## Menu (1.1)
 

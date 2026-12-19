@@ -145,9 +145,7 @@ shuttle on linked monorails and dishes turn. Modern style with its own menu them
 guide and sector-secured card prebaked under the intro. Sounds from the Kenney casino, foley, impact and sci-fi packs
 and oga/junkala-sfx. No platform character (the crew are Space Kit astronauts).
 
-Since 1.0.2 the game opens with its own boot intro (`intro.ts`): the colony plot on the lunar plain,
-where module cards fly to glowing cells, a habitat dome and a greenhouse drop in with moon dust,
-corridors link them to the base and the lamps light up in a cyan wave.
+Since 1.0.3 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/crater-colony/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 ## Open questions and issues
 

@@ -166,7 +166,7 @@ away for a new game. The pause and result screens wear the same theme (dark ink 
 Sounds: Kenney `sfx-casino` chip clicks for stones and `oga/junkala-sfx` blips, coins, fanfare and
 negative sounds. No platform character.
 
-Since 1.2.2 the game opens with its own boot intro (`intro.ts`): stones drop in turn on the kaya board under the lantern, black builds an open four, white blocks one end and the fifth black stone lands on the other, a gold glow running along the five with a burst of sparks before the themed logo lands.
+Since 1.2.3 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/gomoku/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 ## Open questions and issues
 

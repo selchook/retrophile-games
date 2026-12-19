@@ -133,7 +133,7 @@ about a minute. A full cup is 3–4 min; an early knock-out ends after 1 min.
 
 ## Presentation
 
-Since 1.4.2 the game opens with its own boot intro (`intro.ts`): under the floodlights a swipe curls up the screen, the ball bends into the top corner past the diving keeper, the net bulges and flash bulbs and confetti fill the stadium before the logo lands.
+Since 1.4.3 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/penalty-kick/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 **Orientation: adaptive** (`frame.ts`). Phones play in portrait exactly as before: the 720 x 1280
 view stands behind the spot looking down the pitch at the goal, 1:1. Desktops and tablets play in

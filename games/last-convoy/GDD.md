@@ -173,7 +173,7 @@ Black Ops One logo font). Juice: hit-stop and shake on finishers, damage numbers
 crash banners, horde and night warnings, tutorial on mission 1. Sounds from `oga/junkala-sfx` and
 Kenney audio packs. The player's platform character picks the starting survivor.
 
-Since 1.0.7 the game opens with its own boot intro (`intro.ts`): the road out of Northdale at dusk, the convoy truck crashing through a plank barricade with a few cute cartoon zombies waddling far behind, and racing under the green highway sign out of town as the dawn comes up.
+Since 1.0.8 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/last-convoy/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 ## Open questions and issues
 

@@ -175,7 +175,7 @@ green felt in a walnut frame. Behind it two computer players play the real board
 `board.ts`): it opens on a game under way, rolls the dice, plays every turn checker by checker with the
 game's own AI, and starts over when a game ends.
 
-Since 1.5.4 the game opens with its own boot intro (`intro.ts`): the walnut tavla box under a warm lamp, an ivory and a red die tumbling to şeşbeş (6-5) and an ivory checker taking the lover's leap, 24 to 18 to 13 over the bar, with a burst of brass sparkles.
+Since 1.5.5 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/backgammon/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 ## Open questions and issues
 

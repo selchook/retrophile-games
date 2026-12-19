@@ -4,7 +4,6 @@ import { PlayScene } from './PlayScene';
 import { ANIMALS } from './field';
 import { ufoDemo } from './demo';
 import { UFO_THEME } from './theme';
-import { UFO_INTRO } from './intro';
 
 const UFO = 'alien-ufo/png/';
 
@@ -44,8 +43,6 @@ launch({
   // the attract mode: a bot flies the saucer behind the menu (demo.ts)
   menuDecor: ufoDemo,
   menuTheme: UFO_THEME,
-  // its own boot intro (intro.ts): the saucer beaming up a giggling cow
-  intro: UFO_INTRO,
   keyHelp: [
     { keys: ['Up Down Left Right', 'W A S D'], label: 'kh_fly' },
     { keys: ['Space', 'Z'], label: 'kh_beam' },

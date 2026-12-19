@@ -3,7 +3,6 @@ import meta from './game.json';
 import { PlayScene, CREW_POSES } from './PlayScene';
 import { duelDemo } from './demo';
 import { DUEL_THEME } from './theme';
-import { TANK_INTRO } from './intro';
 
 const J = 'oga/junkala-sfx/';
 
@@ -43,8 +42,6 @@ launch({
   menuDecor: duelDemo,
   // an artillery duel over sunny hills: hull buttons, a frame of hills, the sky how-to card (theme.ts)
   menuTheme: DUEL_THEME,
-  // its own boot intro (intro.ts): the teal tank lobs a shell over the hill into a bullseye
-  intro: TANK_INTRO,
   // the keyboard controls (desktop): the menu's how-to, the pause strip and the first round's keys
   keyHelp: [
     { keys: ['Up Down', 'W S'], label: 'kh_aim' },

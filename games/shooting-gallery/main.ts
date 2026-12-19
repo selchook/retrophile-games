@@ -3,7 +3,6 @@ import meta from './game.json';
 import { PlayScene } from './PlayScene';
 import { galleryDemo } from './demo';
 import { GALLERY_THEME } from './theme';
-import { GALLERY_INTRO } from './intro';
 
 const SG = 'shooting-gallery/png/';
 
@@ -45,8 +44,6 @@ launch({
   // the menu's live backdrop: an attract-mode bot plays a quiet round at the stall (demo.ts)
   menuDecor: galleryDemo,
   menuTheme: GALLERY_THEME,
-  // its own boot intro (intro.ts): a tin duck, a bullseye and a gold duck knocked down
-  intro: GALLERY_INTRO,
   keyHelp: [
     { keys: ['Up Down Left Right', 'W A S D'], label: 'kh_aim' },
     { keys: ['Space', 'Z'], label: 'kh_fire' },

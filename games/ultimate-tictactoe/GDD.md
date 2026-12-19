@@ -173,7 +173,7 @@ the marks spin away for a new game. The pause and result screens wear the same t
 Sounds: `oga/junkala-sfx` blips, power-ups, coins, fanfare and negative sounds, and a Kenney
 `sfx-casino` chip clatter when the board clears. Does not use the platform character.
 
-Since 1.2.2 the game opens with its own boot intro (`intro.ts`): the board of boards in its violet night room, mid-match; pink X completes a diagonal on the glowing centre board, a big X stamps over it with a burst, and a gold spark carries play to the board that move sends the rival to, where cyan O answers and sends play on again before the themed logo lands.
+Since 1.2.3 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/ultimate-tictactoe/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 ## Open questions and issues
 

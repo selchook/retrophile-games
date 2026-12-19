@@ -148,7 +148,7 @@ export interface MenuTheme {
   frame?: MenuFrame;
   /**
    * The skin pieces the game's own menu widgets use (`menuOption`), painted ahead in Boot under
-   * the Ayvago intro like the core's own. Buttons, plates and round knobs get all three states.
+   * the boot screen like the core's own. Buttons, plates and round knobs get all three states.
    */
   pieces?: Array<{
     kind: SkinKind; w: number; h: number; variant?: 'primary' | 'secondary';
@@ -173,7 +173,7 @@ export interface MenuTheme {
   hud?: HudSkin;
   /**
    * The game's own textures for its themed inner screens (a shop, a talent board, a setup page):
-   * painted in Boot under the Ayvago intro, after the core's pieces, cards and overlays, so opening
+   * painted in Boot under the boot screen, after the core's pieces, cards and overlays, so opening
    * those screens only places images. Paint with `bake` / `skinTexture` / `labelTexture`.
    */
   prebake?: (scene: Phaser.Scene) => void;
@@ -908,7 +908,7 @@ function logoTextures(scene: Phaser.Scene, theme: MenuTheme, title: string, maxW
   return { key, mask: key + '-m' };
 }
 
-/** Paints the logo ahead of time (the Boot scene does it under the Ayvago intro). */
+/** Paints the logo ahead of time (the Boot scene does it under the boot screen). */
 export function bakeMenuLogo(scene: Phaser.Scene, title: string, maxW: number, maxH: number): void {
   const theme = menuTheme();
   if (theme) logoTextures(scene, theme, title, maxW, maxH);
@@ -1094,7 +1094,7 @@ export function notesTexture(scene: Phaser.Scene, w: number, h: number): string 
 /**
  * Paints, ahead of the menu, every texture the themed menu will use: the vignette, the rope,
  * the core's buttons, switch and plates (`brandW`: the width of the Ayvago logo's plate) and the
- * game's declared pieces. Boot runs it under the Ayvago intro: a menu with a live 3D backdrop
+ * game's declared pieces. Boot runs it under the boot screen: a menu with a live 3D backdrop
  * queues that world's shader compilation as it opens, and on a software-rendered GPU every
  * texture uploaded after that waits behind it (and the first round with it).
  */

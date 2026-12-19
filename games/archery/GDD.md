@@ -146,7 +146,7 @@ clear of the how-to card, where a bot raises the bow, draws, reads the wind and 
 the arrow's own flight integration and shoots rounds 5–9 over and over, opening mid-round with arrows
 already in the face. It plays no sound and never touches the score, the best or the platform.
 
-Since 1.2.2 the game opens with its own boot intro (`intro.ts`): the greenwood range under bunting, where the bow draws, looses and sends an arrow arcing into the gold of the target in a flash of sparkles before the logo lands.
+Since 1.2.3 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/archery/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 ## Open questions and issues
 

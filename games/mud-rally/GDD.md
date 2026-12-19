@@ -130,7 +130,7 @@ three can race on indefinitely.
 
 ## Presentation
 
-Since 1.5.9 the game opens with its own boot intro (`intro.ts`): the orange monster truck charges across the floodlit dirt arena, fires its nitro up a ramp, flies and lands in a burst of mud while a green rival follows, and the logo lands.
+Since 1.5.10 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/mud-rally/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 3D through `@core/three` (`World3D`), modern style with its own menu theme (`MUD_THEME`: muddy steel
 plates, tyre tread, chequered flags, a monster truck behind the logo). Shadows, fog, dust and mud

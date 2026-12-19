@@ -11,7 +11,6 @@ import { Sim, NO_INPUT } from './sim';
 import { Bot, SKILL } from './bot';
 import { loadMeta, saveMeta, lookOf } from './meta';
 import { makeIcons } from './art';
-import { COURIER_INTRO } from './intro';
 
 launch({
   meta: meta as GameMeta,
@@ -146,8 +145,6 @@ launch({
   },
   // street signs, airmail stripes and a postage stamp, the logo over a winged parcel (menu.ts)
   menuTheme: COURIER_THEME,
-  // its own boot intro (intro.ts): a leap across the alley, a vault, the parcel into the glowing hatch
-  intro: COURIER_INTRO,
   ads: {
     continue: (play) => (play as PlayScene).revive(),
     double: {

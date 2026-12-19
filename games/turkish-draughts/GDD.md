@@ -156,7 +156,7 @@ A game lasts roughly 40–80 plies; with the CPU answering in under 1.5 s and th
 
 ## Presentation
 
-Since 1.2.2 the game opens with its own boot intro (`intro.ts`): on the walnut board under the coffeehouse lamp a white man takes three black men in one move and is crowned a dama on the last row, and the logo lands.
+Since 1.2.3 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/turkish-draughts/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 2D, modern style (genres strategy / puzzle / casual), **adaptive** (`game.json`): landscape 1280 × 720
 on desktops and tablets, portrait 720 × 1280 on phones (`?orient=portrait|landscape` forces one).

@@ -11,7 +11,6 @@ import { Sim, NO_INPUT } from './sim';
 import { Bot, SKILL } from './bot';
 import { setFieldShape } from './defs';
 import { STAR_THEME, talentsButton } from './theme';
-import { STAR_SQUADRON_INTRO } from './intro';
 
 launch({
   meta: meta as GameMeta,
@@ -125,8 +124,6 @@ launch({
   },
   // brushed-metal plates, a HUD frame and a squadron badge behind the logo (theme.ts)
   menuTheme: STAR_THEME,
-  // its own boot intro (intro.ts): drones popped, a power card taken, then the logo
-  intro: STAR_SQUADRON_INTRO,
   // the keyboard controls (desktop): the pause strip, the menu's how-to and the first-time keys
   keyHelp: [
     { keys: ['W A S D', 'Up Down Left Right'], label: 'kh_fly' },

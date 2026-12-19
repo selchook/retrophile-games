@@ -181,7 +181,7 @@ negative). No platform character.
   - *Menu:* the attract mode shows the same landscape window (down to play's lowest camera stop)
     with the cabinet round it; in portrait it is unchanged.
 
-Since 1.5.1 the game opens with its own boot intro (`intro.ts`): the Neon Nights table in pixels, the plunger firing the ball round the arch through the three pop bumpers (each lighting a rollover light), and the left flipper flicking it into the target bank for a table-wide flash.
+Since 1.5.2 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/pinball/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 ## Open questions and issues
 

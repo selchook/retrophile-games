@@ -3,7 +3,6 @@ import meta from './game.json';
 import { PlayScene } from './PlayScene';
 import { sokobanDemo } from './demo';
 import { SOKOBAN_THEME } from './theme';
-import { SOKOBAN_INTRO } from './intro';
 
 const SK = 'sokoban/png/default_size/';
 
@@ -38,8 +37,6 @@ launch({
   // a real level solving itself behind the menu (demo.ts), in the warehouse theme (theme.ts)
   menuDecor: sokobanDemo,
   menuTheme: SOKOBAN_THEME,
-  // its own boot intro (intro.ts): the worker pushes both crates onto their targets
-  intro: SOKOBAN_INTRO,
   keyHelp: [
     { keys: ['Up Down Left Right', 'W A S D'], label: 'kh_move' },
     { keys: ['Z', 'U', 'Backspace'], label: 'kh_undo' },

@@ -150,9 +150,7 @@ mode.
     (`frame.ts` `frameDemo`), drawn under the menu's camera in the middle, the deeper sky on both
     sides.
 
-Since 1.2.1 the game opens with its own boot intro (`intro.ts`): a morning sky of floating
-platforms, where a little jumper bounces up, is fired skyward by a spring, grabs a golden carrot and
-lands high above.
+Since 1.2.2 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/sky-jumper/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 ## Open questions and issues
 

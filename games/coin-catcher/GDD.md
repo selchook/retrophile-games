@@ -136,7 +136,7 @@ strong player can go much longer, though past level 13 the second-stage ramp kee
 
 ## Presentation
 
-Since 1.2.2 the game opens with its own boot intro (`intro.ts`): on a sunny meadow the runner dashes under the falling gold with the basket overhead, catches coins and gems in golden pops, sidesteps a bomb that thuds into the grass and finishes on a combo burst before the logo lands.
+Since 1.2.3 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/coin-catcher/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 **Orientation: adaptive** (`frame.ts`). The field is always 720 × 1280 game units: the rain falls
 across a 720 px field the hero sprints in under a second, and the spawn pace, fall speeds and the

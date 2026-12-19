@@ -143,9 +143,7 @@ menu's backdrop.
   sound, coins for lines and a perfect solve, a fanfare per picture, countdown beeps, a time-up
   sound). Core music. No platform character.
 
-Since 1.1.2 the game opens with its own boot intro (`intro.ts`): the 10 × 10 grid with its clues as
-runs of paint, painted row by row in cyan until the pixels flip into the hidden rocket picture with
-a sparkle burst.
+Since 1.1.3 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/nonogram/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 ## Open questions and issues
 

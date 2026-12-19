@@ -6,6 +6,6 @@
   "genres": ["action", "arcade", "retro"],
   "orientation": "landscape",
   "controls": ["touch", "keyboard", "mouse"],
-  "version": "1.2.2",
+  "version": "1.2.3",
   "credits": ["Art & audio: Kenney (CC0) — kenney.nl"]
 }

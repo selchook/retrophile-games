@@ -198,7 +198,7 @@ finisher, the cleave's shockwave lane, burning foes, screen-edge arrows to off-s
 from `oga/junkala-sfx` and Kenney `sfx-impact`, `sfx-foley`, `sfx-interface`; the owner's two
 shanties as menu and sea music. Uses its own five pirates, not the player's platform character.
 
-Since 1.4.2 the game opens with its own boot intro (`intro.ts`): a golden-hour sea before Skull Isle with its skull rock and palms; the crew's ship sails in rocking on the swell, its bow cannon fires twice at a floating target keg, which bursts in a splash of planks and doubloons, and the treasure chest on the beach springs open in a gold glow before the themed logo lands.
+Since 1.4.3 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/skull-isle/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 ## Open questions and issues
 

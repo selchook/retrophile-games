@@ -150,7 +150,7 @@ screens, UI icons rendered from the models. Lobbed shots, explosions, splash rin
 flights, camera shake, wave banners with enemy previews, one hint per new idea. Junkala and Kenney
 sounds; the core's `stage1` play track plus select and boss music. No platform character.
 
-Since 1.2.7 the game opens with its own boot intro (`intro.ts`): the pine-wood map at a tilt, where a crystal tower rises from its plot, lobs violet bolts that pop two saucers gliding down the road into sparkles and gold coins, and the keep's crystal flares before the logo lands.
+Since 1.2.8 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/crystal-keep/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 ## Open questions and issues
 

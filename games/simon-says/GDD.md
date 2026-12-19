@@ -106,7 +106,7 @@ answering and about 25 s on the 1.2 s gaps and banners, plus three replays after
 
 ## Presentation
 
-Since 1.1.2 the game opens with its own boot intro (`intro.ts`): the pixel memory toy playing green, red and blue, a pixel hand tapping the same pads back and the toy flashing all four colours in a burst of pixel stars.
+Since 1.1.3 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/simon-says/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 2D, retro style (the `retro` genre: Press Start 2P with the house's Turkish İ, Ö and Ü, Pixelify
 Sans), drawn entirely with Phaser graphics (dark board, four arc pads that light up and scale, a

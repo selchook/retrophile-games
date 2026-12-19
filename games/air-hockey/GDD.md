@@ -171,9 +171,7 @@ sparks, shockwave rings, screen shake and a flash; callouts for POWER SHOT, BANK
 level-ups. Sounds from Kenney sfx-impact and Junkala's OGA effects (horn, fanfare, power-up). Does not
 use the platform character.
 
-Since 1.4.2 the game opens with its own boot intro (`intro.ts`): the neon table seen from above,
-where the red mallet smashes the gold puck, it banks off the rail past the blue mallet into the goal
-and the pocket flashes with sparks.
+Since 1.4.3 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/air-hockey/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 ## Open questions and issues
 

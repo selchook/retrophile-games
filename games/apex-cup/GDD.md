@@ -222,16 +222,11 @@ look-ahead, a fly-in before the lights, skid marks, smoke, dust, nitro glow, a s
 1.3.3 it sits 15% closer (`VIEW_SCALE`, `PlayScene.ts`), so the road and the cars look larger in
 the same proportion while the driving is unchanged, and it zooms with the road ahead
 (`zoomTarget`, `ZOOM`): the sharpest turn of the player's path in the next 9–30 m brings it in to
-0.88 of that distance, a straight at speed takes it out to 1.12, easing over about a second. The game opens with its own boot intro
-(`intro.ts`, through the core's `intro` hook) instead of the Ayvago brand intro: the Ayvago Games
-lockup in the middle, settling at the foot; the start lights over a grid of four cars, lights out,
-a launch in tyre smoke; the Apex Cup logo with a shine (5.3 s, skippable by a tap or a key), with
-the core's loading bar and percentage under the lockup; when loading takes longer, the last frame
-waits with the bar.
+0.88 of that distance, a straight at speed takes it out to 1.12, easing over about a second. Since 1.3.4 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/apex-cup/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 The player's platform character is not used (the drivers are inside the cars). Versions: 1.1
 drift, 1.1.1 landscape on every device, 1.2 Car Kit vehicles, 1.3 one garage window (vehicles and
 upgrades together, also on the menu) and a lasting wallet, upgrades and vehicles, 1.3.3 its own
-intro and a closer, dynamic camera.
+intro and a closer, dynamic camera, 1.3.4 opens on its menu scene.
 
 ## Open questions and issues
 

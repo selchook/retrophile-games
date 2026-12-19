@@ -3,7 +3,6 @@ import meta from './game.json';
 import { PlayScene } from './PlayScene';
 import { hordeDemo } from './demo';
 import { HORDE_THEME } from './theme';
-import { ZOMBIE_SURVIVOR_INTRO } from './intro';
 
 const P = 'topdown-shooter/png/';
 
@@ -46,8 +45,6 @@ launch({
   menuDecor: hordeDemo,
   // a boarded-up safehouse at night: nailed-board keys, barbed wire, the how-to on a torn note (theme.ts)
   menuTheme: HORDE_THEME,
-  // its own boot intro (intro.ts): cute waddlers popped into puffs of smoke round the survivor
-  intro: ZOMBIE_SURVIVOR_INTRO,
   // the keyboard controls (desktop): the menu's how-to, the pause strip and the first run's keys
   keyHelp: [
     { keys: ['Up Down Left Right', 'W A S D'], label: 'kh_run' },

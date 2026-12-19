@@ -216,7 +216,7 @@ Behind the menu two CPU teams play a friendly match while the camera circles the
 reflections, so the menu stays quick to answer on slow devices. The cabinet's fixed boxes are merged
 into a few meshes per material (`view3d.ts:339-414`), and the goal lamps' glows are hidden while dark.
 
-Since 1.0.4 the game opens with its own boot intro (`intro.ts`): the toy table from above in the games room (sideways in landscape, upright on a phone), the red striker meeting a pass and kicking it past the blue backs and a wrong-footed keeper into the net, confetti and a red bead sliding along the score wire, then the Foosball logo.
+Since 1.0.5 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/foosball/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 ## Open questions and issues
 

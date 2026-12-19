@@ -139,7 +139,7 @@ A typical run clears 4–8 ruins in 10–20 minutes; all 20 take 30 minutes or m
 3D through `@core/three`: the Quaternius Ultimate Modular Ruins and Ultimate Platformer packs, a
 real-time torch light that shrinks as it burns, motes, confetti, sparks and screen shake. The game's
 own menu theme (`menu.ts`, Cinzel logo font). Junkala and Kenney impact and foley sounds; gamepad
-rumble on big moments. The hero is the kit's character, not the player's platform character. Since 1.1.9 the game opens with its own boot intro (`intro.ts`): a dark sandstone chamber lit by the explorer's torch, a crate shoved onto a pressure plate, the stone gate grinding up and the relic chest bursting open in gold light.
+rumble on big moments. The hero is the kit's character, not the player's platform character. Since 1.1.10 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/relic-ruins/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 ## Open questions and issues
 

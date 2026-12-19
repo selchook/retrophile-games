@@ -157,9 +157,7 @@ theme's `hud`).
   the menu. Landscape frames it like the Play scene (`menuFrame` in `frame.ts`: a field camera
   drawn before the menu's), with deep space and the hull rails beside it and no console plates.
 
-Since 1.4.1 the game opens with its own boot intro (`intro.ts`): the red fighter climbs out of
-a pixel starfield, splits a tumbling meteor with two shots and grabs a bolt power-up before the
-Space Blaster logo lands.
+Since 1.4.2 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/space-blaster/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 
 ## Open questions and issues

@@ -42,8 +42,6 @@ for (const slug of readdirSync(gamesDir).sort()) {
     const themeSrc = readdirSync(dir).filter((f) => f.endsWith('.ts')).map((f) => readFileSync(join(dir, f), 'utf8')).filter((s) => /\bmenuTheme\b|\bMenuTheme\b/.test(s));
     need(themeSrc.length > 0, 'needs a menuTheme (CLAUDE.md: every game is dressed like a 3D game)');
     need(themeSrc.some((s) => /(^\s*|[{,]\s*)hud\s*:\s*(\{|[A-Za-z_$][\w$.]*\s*(,|\}|$))/m.test(s)), 'its menuTheme needs a `hud` skin (HudSkin: the HUD chips and pause button in the game\'s own look; see games/crater-colony/menu.ts)');
-    // its own boot intro (rule): `intro` in the definition, painted with sceneIntro (src/core/intro-kit.ts)
-    need(/^\s*intro\s*:/m.test(readFileSync(join(dir, 'main.ts'), 'utf8')), 'needs its own boot intro (`intro:` in main.ts, painted with sceneIntro; see games/space-blaster/intro.ts)');
   }
   games.push({ ...m, engine, thumb: existsSync(join(root, 'public', 'thumbs', `${slug}.png`)) ? `thumbs/${slug}.png` : null });
 }

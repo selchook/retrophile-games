@@ -166,9 +166,7 @@ popups for GO AGAIN, EVEN, EMPTY PIT and SIDE CLEARED, flashes, bursts and shake
 Sounds: Kenney `sfx-casino` chip sounds and `sfx-impact` glass for the store, `oga/junkala-sfx`
 coins, power-ups, fanfare and negative sounds. No platform character.
 
-Since 1.2.2 the game opens with its own boot intro (`intro.ts`): the walnut board under the
-coffeehouse lamp, where a pit is sown stone by stone and the last stone drops into the store, which
-glows gold for another turn under a shower of eight-pointed stars.
+Since 1.2.3 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/mangala/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 ## Open questions and issues
 

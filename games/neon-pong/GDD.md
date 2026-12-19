@@ -132,7 +132,7 @@ points, pitch rising with the rally. Sounds from `oga/junkala-sfx`. No platform 
 - **Key help:** `keyHelp` in `main.ts` (← → / A D slide, Esc / P pause) shows in HOW TO PLAY and the pause
   strip; `showKeyHelp(this)` shows it once when play starts (`PlayScene.ts:124`; in landscape at the foot of the right panel).
 
-Since 1.3.2 the game opens with its own boot intro (`intro.ts`): the CPU serves, the cyan paddle angles the ball back off its edge, the CPU lunges the wrong way and the ball bursts through its goal line in pixel sparks, then the logo lands.
+Since 1.3.3 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/neon-pong/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 ## Open questions and issues
 

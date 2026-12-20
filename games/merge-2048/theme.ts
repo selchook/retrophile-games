@@ -213,6 +213,8 @@ const HUD_SKIN: HudSkin = {
 
 export const MERGE_THEME: MenuTheme = {
   font: BALOO_2,
+  // the in-game text (txt titles, popups, banners) in the display face too (menu-theme.ts playFont)
+  playFont: true,
   palette: {
     primary: VIOLET, secondary: BLUE, board: PLUM, trim: GOLD,
     label: '#ffffff', labelStroke: INK, muted: '#a69cc8', accent: '#ffd23f',

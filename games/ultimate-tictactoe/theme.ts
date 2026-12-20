@@ -245,6 +245,8 @@ export const HUD_SKIN: HudSkin = {
 export const UTTT_THEME: MenuTheme = {
   font: BUNGEE,
   fontScale: 0.86,
+  // the in-game text (txt titles, popups, banners) in the display face too (menu-theme.ts playFont)
+  playFont: 'upper',
   palette: {
     primary: GOLD, secondary: VIOLET, board: NIGHT, trim: 0xffe066,
     label: '#ffffff', labelStroke: INK, muted: '#a9a3d8', accent: '#ffd23f',

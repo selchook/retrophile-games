@@ -215,6 +215,8 @@ const AWNING: BorderStyle = {
 export const GALLERY_THEME: MenuTheme = {
   font: SANCREEK,
   fontScale: 0.92,
+  // the in-game text (txt titles, popups, banners) in the display face too (menu-theme.ts playFont)
+  playFont: true,
   palette: {
     primary: VELVET, secondary: WOOD, board: NIGHT, trim: GOLD,
     label: '#fff6e0', labelStroke: INK, muted: '#e6cfa8', accent: '#ffd23f',

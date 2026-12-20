@@ -311,6 +311,8 @@ const HUD_SKIN: HudSkin = {
 export const ARCHERY_THEME: MenuTheme = {
   font: MEDIEVALSHARP,
   fontScale: 1.02,
+  // the in-game text (txt titles, popups, banners) in the display face too (menu-theme.ts playFont)
+  playFont: true,
   palette: {
     primary: RED, secondary: GREEN, board: FELT, trim: GOLD,
     label: '#fff8e6', labelStroke: INK, muted: '#d7e6c4', accent: '#ffd23f',

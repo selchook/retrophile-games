@@ -195,6 +195,8 @@ export function panelUpdate(p: SidePanels, level: number, floors: number, streak
     const random = level >= 3;
     p.rhythmText.setText(random ? t('rhythmRandom') : t('rhythmSteady')).setColor(random ? '#d0342c' : INK);
     p.rhythmNote.setText(random ? '' : t('randomFrom', { n: 3 }));
+    // the Turkish note ("3. seviyeden itibaren değişir") is wider than the card: shrink it to fit
+    p.rhythmNote.setScale(Math.min(1, (half * 2) / Math.max(1, p.rhythmNote.width)));
   }
   if (floors !== p.floors) {
     p.floors = floors;

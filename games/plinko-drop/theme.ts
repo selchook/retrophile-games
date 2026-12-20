@@ -262,6 +262,8 @@ const PLINKO_HUD: HudSkin = {
 export const PLINKO_THEME: MenuTheme = {
   font: SHRIKHAND,
   fontScale: 0.92,
+  // the in-game text (txt titles, popups, banners) in the display face too (menu-theme.ts playFont)
+  playFont: true,
   palette: {
     primary: PINK, secondary: VIOLET, board: NIGHT, trim: GOLD,
     label: '#ffffff', labelStroke: INK, muted: '#b9b4d6', accent: '#ffd23f',

@@ -324,6 +324,8 @@ export const HUD_SKIN: HudSkin = {
 export const SLASH_THEME: MenuTheme = {
   font: RACING_SANS_ONE,
   fontScale: 1,
+  // the in-game text (txt titles, popups, banners) in the display face too (menu-theme.ts playFont)
+  playFont: true,
   palette: {
     primary: MELON, secondary: 0x6b4226, board: WOOD, trim: 0xffd23f,
     label: '#ffffff', labelStroke: INK, muted: '#d9b896', accent: '#ffd23f',

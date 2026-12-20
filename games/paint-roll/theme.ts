@@ -309,6 +309,8 @@ const PAINT_HUD: HudSkin = {
 
 export const PAINT_THEME: MenuTheme = {
   font: RUBIK_WET_PAINT,
+  // the in-game text (txt titles, popups, banners) in the display face too (menu-theme.ts playFont)
+  playFont: true,
   palette: {
     primary: RED, secondary: BLUE, board: WALL, trim: YELLOW,
     label: '#ffffff', labelStroke: '#1a0f2e', muted: '#b9b0e0', accent: '#ffd83a',

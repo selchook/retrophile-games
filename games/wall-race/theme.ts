@@ -330,6 +330,8 @@ export const HUD_SKIN: HudSkin = {
 
 export const GARDEN_THEME: MenuTheme = {
   font: BALOO_2,
+  // the in-game text (txt titles, popups, banners) in the display face too (menu-theme.ts playFont)
+  playFont: true,
   palette: {
     primary: HEDGE, secondary: HONEY, board: SOIL, trim: SUN,
     label: '#ffffff', labelStroke: INK, muted: '#f0dfc0', accent: '#fff1b0',

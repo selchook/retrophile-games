@@ -216,6 +216,8 @@ export const HULL: BorderStyle = {
 export const UFO_THEME: MenuTheme = {
   font: LOBSTER,
   fontScale: 1,
+  // the in-game text (txt titles, popups, banners) in the display face too (menu-theme.ts playFont)
+  playFont: true,
   palette: {
     primary: LIME, secondary: VIOLET, board: NIGHT, trim: MOON,
     label: '#ffffff', labelStroke: INK, muted: '#b9b0e6', accent: '#ffe27a',

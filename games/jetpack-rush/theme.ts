@@ -314,6 +314,8 @@ const HUD_SKIN: HudSkin = {
 export const JETPACK_THEME: MenuTheme = {
   font: RUSSO_ONE,
   fontScale: 0.9,
+  // the in-game text (txt titles, popups, banners) in the display face too (menu-theme.ts playFont)
+  playFont: true,
   palette: {
     primary: HAZARD, secondary: PANEL, board: NIGHT, trim: SHIELD,
     label: '#ffffff', labelStroke: INK, muted: '#8a93c0', accent: '#ffe14d',

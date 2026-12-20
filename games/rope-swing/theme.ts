@@ -297,6 +297,8 @@ const ROPE_HUD: HudSkin = {
 export const ROPE_THEME: MenuTheme = {
   font: SANCREEK,
   fontScale: 0.86,
+  // the in-game text (txt titles, popups, banners) in the display face too (menu-theme.ts playFont)
+  playFont: true,
   palette: {
     primary: GOLD, secondary: ROCK_DK, board: CAVE, trim: GOLD,
     label: '#ffffff', labelStroke: INK, muted: '#c9d6d6', accent: '#ffd83c',

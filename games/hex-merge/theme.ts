@@ -243,6 +243,8 @@ export const HUD_SKIN: HudSkin = {
 
 export const HEX_THEME: MenuTheme = {
   font: AUDIOWIDE,
+  // the in-game text (txt titles, popups, banners) in the display face too (menu-theme.ts playFont)
+  playFont: true,
   palette: {
     primary: PINK, secondary: INDIGO, board: NIGHT, trim: GOLD,
     label: '#ffffff', labelStroke: INK, muted: '#a49cc8', accent: '#ffd23f',

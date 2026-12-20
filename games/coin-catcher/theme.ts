@@ -362,6 +362,8 @@ const HUD_SKIN: HudSkin = {
 export const COIN_THEME: MenuTheme = {
   font: SHRIKHAND,
   fontScale: 0.92,
+  // the in-game text (txt titles, popups, banners) in the display face too (menu-theme.ts playFont)
+  playFont: true,
   palette: {
     primary: GOLD, secondary: DIRT, board: WICKER, trim: 0xfff07a,
     label: '#ffffff', labelStroke: INK, muted: '#f3dcb8', accent: '#ffd23f',

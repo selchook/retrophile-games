@@ -259,6 +259,8 @@ const HUD_SKIN: HudSkin = {
 export const LOOP_THEME: MenuTheme = {
   font: SHRIKHAND,
   fontScale: 0.92,
+  // the in-game text (txt titles, popups, banners) in the display face too (menu-theme.ts playFont)
+  playFont: true,
   palette: {
     primary: ORANGE, secondary: BLUE, board: VIOLET, trim: GOLD,
     label: '#ffffff', labelStroke: '#2a1a52', muted: '#b9b4e6', accent: '#ffd23f',

@@ -95,7 +95,7 @@
         "keyboard",
         "gamepad"
       ],
-      "version": "1.3.4",
+      "version": "1.3.5",
       "credits": [
         "3D models: Kenney Racing Kit, Nature Kit and Car Kit (CC0) — kenney.nl",
         "Sound effects: Juhani Junkala (CC0) — opengameart.org"
@@ -266,7 +266,7 @@
         "mouse"
       ],
       "multiplayer": 2,
-      "version": "1.5.5",
+      "version": "1.5.6",
       "credits": [
         "Art & audio: Kenney (CC0) — kenney.nl",
         "Sound effects: Juhani Junkala (CC0) — opengameart.org"

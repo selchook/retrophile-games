@@ -587,6 +587,14 @@ menuTheme: {
   `ink`, `lose` / `win` (heading colours), `adColor`, and `titles`: the i18n keys of the headings
   the game passes to `endGame({ title })`, so they are painted ahead too. `overlays: false` keeps
   the plain screens.
+- **In-game text in the theme's face (rule).** No modern game shows its play text (scores on the
+  field, banners, countdowns, "+50" popups, turn prompts) in the generic Fredoka. A game whose screens
+  are drawn with `txt` / `popup` sets `playFont: true` in its `menuTheme`: every text named in the
+  pixel title font (`txt(..., { title: true })`, `popup`, a game's own `add.text` with `FONT_TITLE`)
+  is then set in the theme's display face at its size times `fontScale` (`setTitleFace` in
+  `src/core/style.ts`); body text stays in Nunito. A game built on the painted pieces below
+  (`themeLabel`, `labelAt`, `GlyphText`) needs none of it; a retro theme's face is the pixel font
+  already. Check the screenshots for text that now runs wider than its room.
 - **The game's own panels** in the same look: `themeCard(scene, x, y, w, h)` (declare the size in
   `menuTheme.cards`), `themeLabel(scene, x, y, text, style)` (a label painted once and cached by
   text and style; `overlayHeadingStyle(win)` is the result heading's style, so a declared title is

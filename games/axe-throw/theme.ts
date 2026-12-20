@@ -291,6 +291,8 @@ const HUD_SKIN: HudSkin = {
 export const AXE_THEME: MenuTheme = {
   font: SANCREEK,
   fontScale: 0.96,
+  // the in-game text (txt titles, popups, banners) in the display face too (menu-theme.ts playFont)
+  playFont: true,
   palette: {
     primary: RED, secondary: PINE, board: BARK, trim: AMBER,
     label: '#fff6e6', labelStroke: INK, muted: '#d8c8a8', accent: '#ffb347',

@@ -307,6 +307,8 @@ export const HUD_SKIN: HudSkin = {
 export const MOLE_THEME: MenuTheme = {
   font: SPICY_RICE,
   fontScale: 0.95,
+  // the in-game text (txt titles, popups, banners) in the display face too (menu-theme.ts playFont)
+  playFont: true,
   palette: {
     primary: RED, secondary: LAWN, board: EARTH, trim: 0xffe14d,
     label: '#ffffff', labelStroke: INK, muted: '#d7f0c8', accent: '#ffe14d',

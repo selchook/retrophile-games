@@ -235,6 +235,8 @@ const PIXEL_HUD: HudSkin = {
 export const PIXEL_THEME: MenuTheme = {
   font: BUNGEE,
   fontScale: 0.82,
+  // the in-game text (txt titles, popups, banners) in the display face too (menu-theme.ts playFont)
+  playFont: 'upper',
   palette: {
     primary: TEAL, secondary: VIOLET, board: PLUM, trim: GOLD,
     label: '#ffffff', labelStroke: INK, muted: '#8a84a0', accent: '#ffd23f',

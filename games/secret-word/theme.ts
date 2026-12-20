@@ -227,6 +227,8 @@ const HUD_SKIN: HudSkin = {
 
 export const SECRET_THEME: MenuTheme = {
   font: SAIRA_STENCIL_ONE,
+  // the in-game text (txt titles, popups, banners) in the display face too (menu-theme.ts playFont)
+  playFont: true,
   palette: {
     primary: GREEN, secondary: SLATE, board: NIGHT, trim: GOLD,
     label: '#ffffff', labelStroke: INK, muted: '#a6b0d4', accent: '#ffd04a',

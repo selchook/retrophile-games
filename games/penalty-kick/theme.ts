@@ -317,6 +317,8 @@ const PENALTY_HUD: HudSkin = {
 
 export const PENALTY_THEME: MenuTheme = {
   font: RUSSO_ONE,
+  // the in-game text (txt titles, popups, banners) in the display face too (menu-theme.ts playFont)
+  playFont: true,
   palette: {
     primary: RED, secondary: BLUE, board: NAVY, trim: GOLD,
     label: '#ffffff', labelStroke: INK, muted: '#9fb0d0', accent: '#ffd23f',

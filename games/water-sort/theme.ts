@@ -277,6 +277,8 @@ export const HUD_SKIN: HudSkin = {
 export const WATER_THEME: MenuTheme = {
   font: GRANDSTANDER,
   fontScale: 0.94,
+  // the in-game text (txt titles, popups, banners) in the display face too (menu-theme.ts playFont)
+  playFont: true,
   palette: {
     primary: CYAN, secondary: PINK, board: NIGHT, trim: GOLD,
     label: '#ffffff', labelStroke: INK, muted: '#9fb4d8', accent: '#ffd23f',

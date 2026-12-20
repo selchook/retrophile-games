@@ -388,6 +388,8 @@ export const HUD_SKIN: HudSkin = {
 
 export const REEF_THEME: MenuTheme = {
   font: SPICY_RICE,
+  // the in-game text (txt titles, popups, banners) in the display face too (menu-theme.ts playFont)
+  playFont: true,
   palette: {
     primary: ORANGE, secondary: TEAL, board: DEEP, trim: GOLD,
     label: '#ffffff', labelStroke: INK, muted: '#bfe6f5', accent: '#ffd75e',

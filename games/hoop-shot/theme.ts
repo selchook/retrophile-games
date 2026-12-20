@@ -302,6 +302,8 @@ const HUD_SKIN: HudSkin = {
 export const HOOP_THEME: MenuTheme = {
   font: BUNGEE,
   fontScale: 0.92,
+  // the in-game text (txt titles, popups, banners) in the display face too (menu-theme.ts playFont)
+  playFont: 'upper',
   palette: {
     primary: ORANGE, secondary: PLUM, board: DARK, trim: GOLD,
     label: '#ffffff', labelStroke: INK, muted: '#cbb8e0', accent: '#ffd23f',

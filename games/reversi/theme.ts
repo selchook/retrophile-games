@@ -301,6 +301,8 @@ const REVERSI_HUD: HudSkin = {
 export const REVERSI_THEME: MenuTheme = {
   font: CINZEL,
   fontScale: 0.92,
+  // the in-game text (txt titles, popups, banners) in the display face too (menu-theme.ts playFont)
+  playFont: 'upper',
   palette: {
     primary: EMERALD, secondary: LACQUER, board: 0x0f3a22, trim: BRASS,
     label: '#f3efe2', labelStroke: INK, muted: '#8fb8a0', accent: '#e8c06a',

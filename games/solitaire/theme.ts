@@ -240,6 +240,8 @@ const HUD_SKIN: HudSkin = {
 export const SOLITAIRE_THEME: MenuTheme = {
   font: LOBSTER,
   fontScale: 1.08,
+  // the in-game text (txt titles, popups, banners) in the display face too (menu-theme.ts playFont)
+  playFont: true,
   palette: {
     primary: BURGUNDY, secondary: FELT, board: DARK, trim: GOLD,
     label: '#fffaf0', labelStroke: INK, muted: '#9cc8a8', accent: '#ffe27a',

@@ -256,6 +256,8 @@ export const HUD_SKIN: HudSkin = {
 
 export const HUNT_THEME: MenuTheme = {
   font: GRANDSTANDER,
+  // the in-game text (txt titles, popups, banners) in the display face too (menu-theme.ts playFont)
+  playFont: true,
   palette: {
     primary: PINK, secondary: TILE, board: NAVY, trim: YELLOW,
     label: '#ffffff', labelStroke: INK, muted: '#9fb6d9', accent: '#ffd23f',

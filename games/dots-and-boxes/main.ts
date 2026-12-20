@@ -7,6 +7,7 @@ import { DOTS_THEME } from './theme';
 
 launch({
   meta: meta as GameMeta,
+  jingles: 'board', // the result screen's victory and record jingles (src/core/jingles.ts)
   background: '#0f1029',
   physics: 'none',
   difficulty: true,

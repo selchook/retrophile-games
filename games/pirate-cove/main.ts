@@ -22,6 +22,7 @@ const PROPS = ['cannon-ball', 'chest', 'barrel', 'bottle-large'];
 
 launch({
   meta: meta as GameMeta,
+  jingles: 'adventure', // the result screen's victory and record jingles (src/core/jingles.ts)
   background: '#1d6f9e',
   physics: 'none',
   preload(scene) {

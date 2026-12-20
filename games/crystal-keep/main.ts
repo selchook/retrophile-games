@@ -15,6 +15,7 @@ import { prebakeScreens } from './screens';
 
 launch({
   meta: meta as GameMeta,
+  jingles: 'epic', // the result screen's victory and record jingles (src/core/jingles.ts)
   background: '#2b5a3f',
   physics: 'none',
   difficulty: true,

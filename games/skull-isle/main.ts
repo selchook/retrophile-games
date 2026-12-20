@@ -21,6 +21,7 @@ let menuView: View | null = null;
 
 launch({
   meta: meta as GameMeta,
+  jingles: 'adventure', // the result screen's victory and record jingles (src/core/jingles.ts)
   background: '#0b1a24',
   physics: 'none',
   difficulty: true,

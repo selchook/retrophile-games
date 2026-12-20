@@ -48,6 +48,7 @@ function menuCar(name: CarModel, mat: THREE.Material): THREE.Group {
 
 launch({
   meta: meta as GameMeta,
+  jingles: 'action', // the result screen's victory and record jingles (src/core/jingles.ts)
   background: '#1b2230',
   physics: 'none',
   preload(scene) {

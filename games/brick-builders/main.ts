@@ -14,6 +14,7 @@ import { loadMeta, saveMeta, starter } from './meta';
 
 launch({
   meta: meta as GameMeta,
+  jingles: 'adventure', // the result screen's victory and record jingles (src/core/jingles.ts)
   background: '#7ec8f2',
   physics: 'none',
   difficulty: true,

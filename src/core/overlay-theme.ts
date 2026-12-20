@@ -15,6 +15,7 @@ import {
   bake, canvas2d, css, hash, labelTexture, menuTheme, notesTexture, placeLabel, frameBorder, ropeBorder, shadeColor, skinTexture, themeLabel, themeShade,
   SkinButton, ThemeNumber, SKIN_PAD, type LabelStyle, type MenuTheme, type OverlayStyle, type SkinState,
 } from './menu-theme';
+import { resultJingle } from './jingles';
 
 /** The theme the pause and result screens wear, or null (plain screens; online results stay plain). */
 export function overlayTheme(): MenuTheme | null {
@@ -405,10 +406,8 @@ export function themedResult(scene: Phaser.Scene, theme: MenuTheme, v: ResultVie
     scene.tweens.add({ targets: rib, scale: 1.05, duration: 520, delay: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     scene.time.delayedCall(300, () => burst(scene, width / 2, L.score, [shadeColor(P.trim, 0.3), P.primary, 0xffffff], 44, 440));
     scene.time.delayedCall(560, () => burst(scene, width / 2, L.ribbon, [P.trim, 0xfff0b0], 24, 300));
-    v.playJingle('jingle-best');
-  } else {
-    v.playJingle(v.win ? 'jingle-win' : 'jingle-over');
   }
+  v.playJingle(resultJingle(v.win, v.newBest && v.score > 0));
 
   // the buttons
   const opts = { baked: true } as const;

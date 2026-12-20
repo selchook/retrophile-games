@@ -15,6 +15,7 @@ import { prebakeCallouts } from './callouts';
 
 launch({
   meta: meta as GameMeta,
+  jingles: 'epic', // the result screen's victory and record jingles (src/core/jingles.ts)
   background: '#141019',
   physics: 'none',
   difficulty: true,

@@ -73,6 +73,11 @@ const lastPlayed = new Map<string, number>();
 const voices = new Map<string, Phaser.Sound.BaseSound[]>();
 
 /** Plays a loaded sound if it exists; silently ignores missing keys. */
+/** Stops every voice of these sound keys (the result jingles when the result screen goes). */
+export function stopSfx(keys: readonly string[]): void {
+  for (const k of keys) for (const v of voices.get(k) ?? []) if (v.isPlaying) v.stop();
+}
+
 export function playSfx(scene: Phaser.Scene, key: string, config: SfxConfig = {}): void {
   if (isSilenced() || !scene.cache.audio.exists(key)) return;
   const now = performance.now();

@@ -10,6 +10,7 @@ const ISO = 'isometric-blocks/spritesheet/alltiles_sheet';
 
 launch({
   meta: meta as GameMeta,
+  jingles: 'adventure', // the result screen's victory and record jingles (src/core/jingles.ts)
   background: '#9fd0f0',
   physics: 'none',
   // calm music: the stage-select tune on the menu, the gentle ending theme on the islands

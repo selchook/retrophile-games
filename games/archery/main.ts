@@ -9,6 +9,7 @@ const J = 'oga/junkala-sfx/';
 
 launch({
   meta: meta as GameMeta,
+  jingles: 'epic', // the result screen's victory and record jingles (src/core/jingles.ts)
   background: '#2a5d8a',
   physics: 'none',
   preload(scene) {

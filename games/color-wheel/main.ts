@@ -8,6 +8,7 @@ const J = 'oga/junkala-sfx/general-sounds/';
 
 launch({
   meta: meta as GameMeta,
+  jingles: 'neon', // the result screen's victory and record jingles (src/core/jingles.ts)
   background: '#15112a',
   physics: 'none',
   preload(scene) {

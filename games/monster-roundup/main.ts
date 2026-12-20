@@ -17,6 +17,7 @@ const MENU_LEVEL = 2;
 
 launch({
   meta: meta as GameMeta,
+  jingles: 'adventure', // the result screen's victory and record jingles (src/core/jingles.ts)
   background: '#0a0e18',
   physics: 'none',
   difficulty: true,

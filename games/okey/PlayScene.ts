@@ -313,6 +313,7 @@ export class PlayScene extends ArcadeScene {
       mySeat: () => this.me,
       bots: () => [0, 1, 2, 3].filter((s) => s !== this.me && this.seats[s].bot),
       seatAnchor: (seat) => this.seatAnchor(seat),
+      theme: true,
     });
 
     const sync = pendingSync && pendingSync.seat === this.me ? pendingSync : null;
@@ -1251,7 +1252,7 @@ export class PlayScene extends ArcadeScene {
         { label: t('stTiles'), value: this.hands[seat]?.length ?? 0 },
       ],
       lifetime: you ? lifetimeRows(currentGame().meta.id) : undefined,
-    }, { onNext: () => this.openCard(this.next(seat)) });
+    }, { onNext: () => this.openCard(this.next(seat)), theme: true });
   }
 
   // ---------- hand end ----------

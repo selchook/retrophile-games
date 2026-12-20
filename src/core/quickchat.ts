@@ -357,6 +357,9 @@ export function quickChat(scene: Phaser.Scene, o: QuickChatOptions): QuickChat {
       };
       paint(false);
       const label = txt(scene, 0, 0, phraseText(p.id), { size: p.tr ? 26 : 38, color: P ? P.label : '#ffffff', strokeThickness: 0 });
+      // long phrases (Güzel hamle) shrink to fit the face, clear of a themed key's end studs
+      const room = cw - (theme ? 84 : 32);
+      if (label.width > room) label.setScale(room / label.width);
       const chip = scene.add.container(x, y, [g, label]).setSize(cw, ch).setInteractive({ useHandCursor: true });
       chip.on('pointerover', () => { focus = i; paintAll(); });
       chip.on('pointerdown', () => scene.tweens.add({ targets: chip, scale: 0.95, duration: 60 }));

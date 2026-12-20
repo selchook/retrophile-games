@@ -56,7 +56,12 @@ animations/, the 1024 px skins under skins/ (the game sets one as the body's map
 Blocky Characters 2.0 and Brick Kit 1.0 came the same way (the owner's zips, for Brick Builders).
 Unzip them as <dir>/kenney_blocky-characters/ and <dir>/kenney_brick-kit/ (License.txt + Models/GLB
 format/ with its Textures/):
-  python3 -I tools/import-kenney.py <dir> blocky-characters brick-kit"""
+  python3 -I tools/import-kenney.py <dir> blocky-characters brick-kit
+
+Castle Kit 2.0 came the same way (the owner's zip, for Castle Mason). Unzip it as
+<dir>/kenney_castle-kit/ (License.txt + Models/GLB format/ with its Textures/). Every model but the
+siege engines (the studio's games are non-violent) is copied:
+  python3 -I tools/import-kenney.py <dir> castle-kit"""
 import os, re, shutil, subprocess, sys
 
 SRC = sys.argv[1]
@@ -146,6 +151,8 @@ PACKS = {
     # <dir>/kenney_blocky-characters/ and <dir>/kenney_brick-kit/ (License.txt + Models/GLB format/)
     'kenney_blocky-characters': 'blocky-characters',
     'kenney_brick-kit': 'brick-kit',
+    # Castle Kit 2.0 (the owner's zip): <dir>/kenney_castle-kit/ (License.txt + Models/GLB format/)
+    'kenney_castle-kit': 'castle-kit',
 }
 # Kits imported only in part: the models the games load (plus the shared texture and the license).
 PICK = {
@@ -445,6 +452,9 @@ BRICK_PLATES = ['plate-1x1-round', 'plate-1x1', 'plate-1x2', 'plate-1x4', 'plate
                 'plate-2x6', 'plate-2x8', 'plate-4x4', 'plate-4x6', 'plate-4x8', 'plate-corner']
 BRICK_KIT = [f'bevel-hq-{n}' for n in BRICK_SHAPES + BRICK_PLATES] + [f'bevel-lq-{n}' for n in BRICK_PLATES]
 FILES['brick-kit'] = ['License.txt', 'Models/GLB format/Textures/colormap.png'] + [f'Models/GLB format/{n}.glb' for n in BRICK_KIT]
+CASTLE_KIT = sorted(os.path.splitext(f)[0] for f in os.listdir(os.path.join(SRC, 'kenney_castle-kit', 'Models', 'GLB format'))
+                    if f.endswith('.glb') and not f.startswith('siege-')) if os.path.isdir(os.path.join(SRC, 'kenney_castle-kit')) else []
+FILES['castle-kit'] = ['License.txt', 'Models/GLB format/Textures/colormap.png'] + [f'Models/GLB format/{n}.glb' for n in CASTLE_KIT]
 KEEP_TEXTURE_CASE = {'retro-fantasy-kit'}
 
 def norm_file(rel):

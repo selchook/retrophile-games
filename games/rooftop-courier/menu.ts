@@ -6,7 +6,7 @@
 import Phaser from 'phaser';
 import { t, txt, SkinButton, type HudSkin, type MenuTheme, type SkinPainter, type BorderStyle } from '@core';
 import { SAIRA_STENCIL_ONE } from '@core/fonts/saira-stencil-one';
-import { prebakePlay } from './labels';
+import { prebakePlay, SKIP_BTN } from './labels';
 import { STAMP_ICON } from './art';
 
 /** The shift's summary card (PlayScene.finish): without and with the missions done. */
@@ -469,6 +469,8 @@ const COURIER_HUD: HudSkin = {
 
 export const COURIER_THEME: MenuTheme = {
   font: SAIRA_STENCIL_ONE,
+  // the in-game text in the theme face too (menu-theme.ts playFont)
+  playFont: true,
   palette: {
     primary: ORANGE, secondary: INDIGO, board: 0x2a2238, trim: AMBER,
     label: '#fff6e6', labelStroke: INK, muted: '#b8b0d8', accent: '#ffc94a',
@@ -484,7 +486,7 @@ export const COURIER_THEME: MenuTheme = {
   },
   skin: signPainter,
   // the SHOP button (menuOption)
-  pieces: [{ kind: 'button', w: SHOP_W, h: SHOP_H }],
+  pieces: [{ kind: 'button', w: SKIP_BTN.w, h: SKIP_BTN.h }, { kind: 'button', w: SHOP_W, h: SHOP_H }],
   // dim: the backdrop's darkening (main.ts drew it as its own layer before the theme)
   frame: {
     border: COURIER_BORDER,

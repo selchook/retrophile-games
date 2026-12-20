@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { ArcadeScene, Controls, Button, burst, shake, flash, popup, t, txt, rng, isEasy, hudChip, HudChip, showKeyHelp, type EndOptions } from '@core';
+import { ArcadeScene, Controls, SkinButton, burst, shake, flash, popup, t, txt, rng, isEasy, hudChip, HudChip, showKeyHelp, type EndOptions } from '@core';
+import { PICK } from './theme';
 import { Z, PROP_SPOTS, addGround, styleProp, addBushes, makeTextures, styleZombie, bloodPool, heroKey, muzzle } from './field';
 
 type Body = Phaser.Types.Physics.Arcade.ImageWithDynamicBody;
@@ -264,7 +265,7 @@ export class PlayScene extends ArcadeScene {
     objs.push(dim, title);
     let sel = 1;
     this.sfx('menu', { volume: 0.5 });
-    const cards: Button[] = [];
+    const cards: SkinButton[] = [];
     const choose = (k: UpKey) => {
       if (!this.choosing) return;
       this.applyUpgrade(k);
@@ -275,7 +276,7 @@ export class PlayScene extends ArcadeScene {
       this.nextWaveIn = 0.8;
     };
     picks.forEach((k, i) => {
-      const b = new Button(this, width / 2 + (i - 1) * 400, height * 0.55, t(k), () => choose(k), { width: 360, height: 130, size: 22, color: [0xec3013, 0x8b5cff, 0x2a9d8f][i] });
+      const b = new SkinButton(this, width / 2 + (i - 1) * 400, height * 0.55, t(k), () => choose(k), { width: PICK.w, height: PICK.h, size: 22, color: PICK.colors[i] });
       b.setDepth(9102).setName('card');
       b.setScale(0);
       this.tweens.add({ targets: b, scale: 1, duration: 300, delay: i * 100, ease: 'Back.easeOut' });

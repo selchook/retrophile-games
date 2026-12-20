@@ -58,7 +58,7 @@ export type {
   MenuTheme, GameLogo, MenuPalette, MenuFrame, BorderStyle, LogoStyle, EmblemPainter, SkinPainter, SkinKind, SkinState, SkinPaint, NotesPainter, SkinButtonOptions,
   LabelStyle, OverlayStyle, HudSkin,
 } from './menu-theme';
-export { overlayTheme, overlayHeadingStyle, themeCard } from './overlay-theme';
+export { overlayTheme, overlayHeadingStyle, themeCard, cardInk } from './overlay-theme';
 export {
   labelAt, labelWidth, fitWidth, glyphAtlas, GlyphText, NUMERIC_GLYPHS, fmtParts, bakeFmt, FmtLine, wrapLines, bakePara, Para,
   bakeButton, KitButton,

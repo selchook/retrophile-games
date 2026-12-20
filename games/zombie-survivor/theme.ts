@@ -9,6 +9,9 @@
 // canvas under the Ayvago intro; nothing here runs in play.
 import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
 
+/** The upgrade picks between waves (PlayScene), three skin buttons in their colours. */
+export const PICK = { w: 360, h: 130, colors: [0xec3013, 0x8b5cff, 0x2a9d8f] };
+
 const BLOOD = 0xb3261e, PINE = 0x9a6a3c, NIGHT = 0x161a22, TOXIC = 0x9be23a, BONE = 0xe8dfc4;
 const RUST = 0x6b3a22, MOON = 0xd6f57a;
 const INK = '#0b0d10';
@@ -350,6 +353,7 @@ export const HORDE_THEME: MenuTheme = {
   skin: boardPainter,
   frame: { border: BARBED, notes: noteCard, vignette: 0.65, dim: 0.45 },
   // the HUD chips as little night panels in a rusty frame with a toxic-green line
+  pieces: [...PICK.colors.map((color) => ({ kind: 'button' as const, w: PICK.w, h: PICK.h, color }))],
   hud: {
     pad: 8,
     chip(c, w, h, pad) {

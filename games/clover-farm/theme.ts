@@ -335,6 +335,8 @@ const HUD_SKIN: HudSkin = {
 
 export const FARM_THEME: MenuTheme = {
   font: GRANDSTANDER,
+  // the in-game text in the theme face too (menu-theme.ts playFont)
+  playFont: true,
   palette: {
     primary: BARN, secondary: MEADOW, board: WOOD, trim: SUN,
     label: '#ffffff', labelStroke: LABEL_STROKE, muted: '#efe2c4', accent: '#ffe27a',

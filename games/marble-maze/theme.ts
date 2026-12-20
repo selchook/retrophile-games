@@ -10,6 +10,9 @@ import { GRANDSTANDER } from '@core/fonts/grandstander';
 import { CTRL_PIECES } from './tilt-board';
 import { prebakeMaze, clearCard, TILE_PIECES } from './screens';
 
+/** The iOS motion-sensor button (PlayScene.showTiltAsk), in the theme skin. */
+export const TILT_BTN = { w: 360, h: 90, color: 0x8b5cff };
+
 export const CHERRY = 0xc4452a, MAPLE = 0xa8743e, WALNUT = 0x4a2d18, BRASS = 0xffd36b, GREEN = 0x3c9a4a, PLUM = 0x7a4fb0;
 export const INK = '#2a160a';
 
@@ -281,6 +284,8 @@ const HUD_SKIN: HudSkin = {
 export const MAZE_THEME: MenuTheme = {
   font: GRANDSTANDER,
   fontScale: 0.9,
+  // the in-game text in the theme face too (menu-theme.ts playFont)
+  playFont: true,
   palette: {
     primary: CHERRY, secondary: MAPLE, board: WALNUT, trim: BRASS,
     label: '#fff8ec', labelStroke: INK, muted: '#c9a982', accent: '#ffd36b',
@@ -298,7 +303,7 @@ export const MAZE_THEME: MenuTheme = {
   },
   skin: lacquerPainter,
   // the CONTROL switch (touch screens) and the level tiles in the same skin
-  pieces: [...CTRL_PIECES, ...TILE_PIECES],
+  pieces: [...CTRL_PIECES, ...TILE_PIECES, { kind: 'button', w: TILT_BTN.w, h: TILT_BTN.h, color: TILT_BTN.color }],
   // dim: the board's darkening (main.ts drew it as its own layer before the theme)
   frame: { border: FRAME_BORDER, notes: maplePanel, vignette: 0.5, dim: 0.42 },
   overlays: { lose: '#8a3412', titles: ['noMarbles', 'allClear', 'runDone'] },

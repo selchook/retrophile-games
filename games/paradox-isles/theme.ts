@@ -350,6 +350,8 @@ const PARADOX_HUD: HudSkin = {
 export const PARADOX_THEME: MenuTheme = {
   font: CINZEL,
   fontScale: 0.92,
+  // the in-game text in the theme face too (menu-theme.ts playFont)
+  playFont: 'upper',
   palette: {
     primary: APRICOT, secondary: SKY, board: DUSK, trim: GLOW,
     label: '#ffffff', labelStroke: INK, muted: '#c9d8ee', accent: '#fff0b8',

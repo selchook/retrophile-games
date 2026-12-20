@@ -28,6 +28,9 @@ const style = (theme: MenuTheme): OverlayStyle => (theme.overlays || {});
 const ink = (theme: MenuTheme): string => style(theme).ink ?? theme.palette.body;
 const AD_COLOR = 0x2f6b4a;
 
+/** The ink of text written on a theme card (`themeCard`): the overlays' ink, else the palette's body colour. */
+export const cardInk = (): string => ink(menuTheme()!);
+
 // ------------------------------------------------------------------ the layouts
 
 interface Box { x: number; y: number; w: number; h: number }

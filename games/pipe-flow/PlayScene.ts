@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { ArcadeScene, TouchFace, burst, shake, popup, txt, t, rng, hudChip, HudChip, showKeyHelp } from '@core';
+import { ArcadeScene, TouchFace, themeCard, burst, shake, popup, txt, t, rng, hudChip, HudChip, showKeyHelp } from '@core';
 import { N, S, DIRS, DR, OPP, BASE, rot, generate, neighbor, type Kind } from './logic';
 import { UNIT, layout, geom, cellXY, drawRoom, drawPanel, drawEnds, makePipe, tapArt, type Layout } from './board';
 
@@ -329,7 +329,7 @@ export class PlayScene extends ArcadeScene {
     const L = this.L, my = L.cy - 30;
     this.addScore(bonus, L.bandX, my + 20);
     if (this.earlySecs > 0) popup(this, L.bandX, my + 100, `${t('earlyBonus')} +${this.earlySecs * 10 * this.level}`, '#5dff7a', 22);
-    const band = this.add.rectangle(L.bandX, my, L.bandW, 150, 0x000000, 0.75).setDepth(29);
+    const band = themeCard(this, L.bandX, my, L.bandW, 150).setDepth(29);
     const msg = txt(this, L.bandX, my - 20, t('levelClear'), { title: true, size: 38, color: '#5dff7a' }).setDepth(30).setScale(0);
     const sub = txt(this, L.bandX, my + 36, `${t('pipes')}: ${filled}`, { size: 28, color: '#ffd23f' }).setDepth(30);
     this.tweens.add({ targets: msg, scale: 1, duration: 360, ease: 'Back.easeOut' });
@@ -349,7 +349,7 @@ export class PlayScene extends ArcadeScene {
     softFlash(this, 0xec3013);
     this.updateHud();
     const L = this.L, my = L.cy - 30;
-    const band = this.add.rectangle(L.bandX, my, L.bandW, 130, 0x000000, 0.75).setDepth(29);
+    const band = themeCard(this, L.bandX, my, L.bandW, 130).setDepth(29);
     const msg = txt(this, L.bandX, my, t('blocked'), { title: true, size: 34, color: '#ec3013' }).setDepth(30).setScale(0);
     this.tweens.add({ targets: msg, scale: 1, duration: 360, ease: 'Back.easeOut' });
     if (this.earlySecs > 0) popup(this, L.bandX, my + 80, t('earlyLost'), '#ec3013', 18);

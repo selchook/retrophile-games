@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { ArcadeScene, Controls, Button, txt, t, loc, burst, shake, flash, storage, isEasy, COLORS, hudChip, HudChip, HUD_MARGIN, HUD_GAP, HUD_ROW_Y, HUD_ROW2_Y, isLandscape, skinTexture, themeCard, SKIN_PAD, labelAt, fitWidth, GlyphText, FmtLine, Para, KitButton, showKeyHelp, TouchFace, type KeyHelpHint } from '@core';
+import { ArcadeScene, Controls, SkinButton, txt, t, loc, burst, shake, flash, storage, isEasy, COLORS, hudChip, HudChip, HUD_MARGIN, HUD_GAP, HUD_ROW_Y, HUD_ROW2_Y, isLandscape, skinTexture, themeCard, SKIN_PAD, labelAt, fitWidth, GlyphText, FmtLine, Para, KitButton, showKeyHelp, TouchFace, type KeyHelpHint } from '@core';
 import { World3D, THREE } from '@core/three';
 import { LEVELS, WORLDS, LEVELS_PER_WORLD } from './levels';
 import { THEMES, type Theme } from './look';
@@ -9,7 +9,7 @@ import { Bot } from './bot';
 import { boardTilt, controlMode } from './tilt-board';
 import { RollLoop } from './rollsound';
 import { pop, LEVEL_NAME, GO } from './callouts';
-import { INK } from './theme';
+import { INK, TILT_BTN } from './theme';
 import { MS, NUMS, BTN, TILE, MAPLE, WALNUT, GREEN, PLUM, clearCard, worldLine } from './screens';
 
 /** Normal and Easy side by side (§7c). Easy: slower, softer marble, smaller holes, more marbles, longer star times. */
@@ -509,7 +509,7 @@ export class PlayScene extends ArcadeScene {
   private showTiltAsk(): void {
     if (this.tiltBtn || boardTilt.active) return;
     const { width, height } = this.scale;
-    const btn = new Button(this, width / 2, height - 220, t('tiltAsk'), () => {
+    const btn = new SkinButton(this, width / 2, height - 220, t('tiltAsk'), () => {
       void boardTilt.enable().then((r) => {
         if (!this.scene.isActive()) return;
         if (r === 'on') {
@@ -519,7 +519,7 @@ export class PlayScene extends ArcadeScene {
           pop(this, width / 2, 260, t('centred'), '#5dff7a', 24);
         } else pop(this, width / 2, height - 320, t(r === 'denied' ? 'tiltDenied' : 'tiltNone'), '#ff9a7a', 22);
       });
-    }, { width: 360, height: 90, size: 28, color: COLORS.purple }).setDepth(9450);
+    }, { width: TILT_BTN.w, height: TILT_BTN.h, size: 28, color: TILT_BTN.color }).setDepth(9450);
     this.tweens.add({ targets: btn, scale: 1.06, duration: 500, yoyo: true, repeat: -1 });
     this.tiltBtn = btn;
   }

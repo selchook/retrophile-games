@@ -6,6 +6,9 @@
 import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type HudSkin } from '@core';
 import { BALOO_2 } from '@core/fonts/baloo-2';
 
+/** The "continue the run?" card and its two skin buttons (PlayScene.showChoose). */
+export const CHOOSE = { landW: 620, portW: 600, h: 330, yes: { w: 440, h: 76, color: 0x4fb89a }, no: { w: 300, h: 62, color: 0x8a80b8 } };
+
 export const MINT_UI = 0x4fb89a, LAVENDER = 0x8a80c8, PLUM_INK = '#3d3570', GOLD_SOFT = 0xffe3a3;
 
 const rgba = (c: number, a = 1): string => `rgba(${(c >> 16) & 255},${(c >> 8) & 255},${c & 255},${a})`;
@@ -192,5 +195,7 @@ export const CORRIDOR_THEME: MenuTheme = {
   skin: pebblePainter,
   frame: { border: null, notes: frostCard, vignette: 0.3, dim: 0 },
   overlays: { lose: '#7a6fb0', win: '#ffe3a3' },
+  pieces: [{ kind: 'button', w: CHOOSE.yes.w, h: CHOOSE.yes.h, color: CHOOSE.yes.color }, { kind: 'button', w: CHOOSE.no.w, h: CHOOSE.no.h, color: CHOOSE.no.color }],
+  cards: [{ w: CHOOSE.landW, h: CHOOSE.h }, { w: CHOOSE.portW, h: CHOOSE.h }],
   hud: HUD_SKIN,
 };

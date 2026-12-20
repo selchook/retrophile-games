@@ -9,6 +9,9 @@ import { t, txt, SkinButton, isLandscape, type MenuTheme, type SkinPainter, type
 import { SANCREEK } from '@core/fonts/sancreek';
 import { TOKEN_ICON } from './art';
 
+/** The lesson card's SKIP button (ui.ts TutorialCard), on the theme's skin. */
+export const SKIP_BTN = { w: 140, h: 80 };
+
 /** The ride's summary card (PlayScene.finish). */
 export const SUMMARY_W = 620, SUMMARY_H = 520;
 /** The SHOP button on the menu. */
@@ -417,6 +420,8 @@ const HUD_SKIN: HudSkin = {
 
 export const FAIR_THEME: MenuTheme = {
   font: SANCREEK,
+  // the in-game text in the theme face too (menu-theme.ts playFont)
+  playFont: true,
   palette: {
     primary: RED, secondary: BLUE, board: MAROON, trim: GOLD,
     label: '#fff8e6', labelStroke: INK, muted: '#d8c0a8', accent: '#ffd04a',
@@ -432,7 +437,7 @@ export const FAIR_THEME: MenuTheme = {
   },
   skin: ticketPainter,
   // the SHOP button (menuOption)
-  get pieces() { return [{ kind: 'button' as const, w: SHOP().w, h: SHOP().h }]; },
+  get pieces() { return [{ kind: 'button' as const, w: SHOP().w, h: SHOP().h }, { kind: 'button' as const, w: SKIP_BTN.w, h: SKIP_BTN.h }]; },
   // dim: the backdrop's darkening (main.ts drew it as its own layer before the theme)
   frame: {
     border: FAIR_BORDER,

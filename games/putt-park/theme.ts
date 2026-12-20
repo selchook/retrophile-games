@@ -313,6 +313,8 @@ const PUTT_HUD: HudSkin = {
 
 export const PUTT_THEME: MenuTheme = {
   font: RIGHTEOUS,
+  // the in-game text in the theme face too (menu-theme.ts playFont)
+  playFont: true,
   palette: {
     primary: RED, secondary: FELT, board: DARK_FELT, trim: YELLOW,
     label: '#ffffff', labelStroke: INK, muted: '#a9d4b0', accent: '#ffd23f',

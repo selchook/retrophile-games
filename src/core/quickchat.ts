@@ -6,7 +6,7 @@ import { playSfx } from './audio';
 import { loadSfx } from './assets';
 import { pushModal } from './modal';
 import { hudButtonTexture } from './ui';
-import { menuTheme, labelTexture, placeLabel, skinTexture, type LabelStyle, type MenuTheme } from './menu-theme';
+import { menuTheme, labelTexture, placeLabel, skinTexture, themeText, type LabelStyle, type MenuTheme } from './menu-theme';
 import { themeCard } from './overlay-theme';
 
 // Quick chat for online games: a fixed list of phrases. Only the phrase id goes over the wire
@@ -238,7 +238,10 @@ export function quickChat(scene: Phaser.Scene, o: QuickChatOptions): QuickChat {
     if (!a) return;
     const W = scene.scale.width, H = scene.scale.height;
     bubbles.get(seat)?.destroy();
-    const label = txt(scene, 0, 0, phraseText(id), { size: 26, color: P ? P.labelStroke : '#1b1d2e', strokeThickness: 0, shadow: false });
+    // themed: the phrase in the theme's display face, like the panel's keys
+    const label = theme
+      ? themeText(scene, 0, 0, phraseText(id), { size: 26, color: P!.labelStroke, strokeWidth: 0, shadow: false })
+      : txt(scene, 0, 0, phraseText(id), { size: 26, color: '#1b1d2e', strokeThickness: 0, shadow: false });
     const bw = Math.max(76, label.width + 40), bh = 56, tail = 14;
     const dir = a.dir ?? (a.y < H * 0.3 ? 'down' : 'up');
     // the bubble's centre, kept on screen; the tail points at the anchor
@@ -356,7 +359,9 @@ export function quickChat(scene: Phaser.Scene, o: QuickChatOptions): QuickChat {
         g.lineStyle(on ? 3 : 2, on ? 0xffd23f : 0xffffff, on ? 1 : 0.18).strokeRoundedRect(-cw / 2, -ch / 2, cw, ch, ch / 2);
       };
       paint(false);
-      const label = txt(scene, 0, 0, phraseText(p.id), { size: p.tr ? 26 : 38, color: P ? P.label : '#ffffff', strokeThickness: 0 });
+      const label = theme
+        ? themeText(scene, 0, 0, phraseText(p.id), { size: p.tr ? 26 : 38, color: P!.label, strokeWidth: 0, shadow: false })
+        : txt(scene, 0, 0, phraseText(p.id), { size: p.tr ? 26 : 38, color: '#ffffff', strokeThickness: 0 });
       // long phrases (Güzel hamle) shrink to fit the face, clear of a themed key's end studs
       const room = cw - (theme ? 84 : 32);
       if (label.width > room) label.setScale(room / label.width);

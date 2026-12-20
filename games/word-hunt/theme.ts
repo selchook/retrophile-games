@@ -10,6 +10,9 @@
 import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle, type HudSkin } from '@core';
 import { GRANDSTANDER } from '@core/fonts/grandstander';
 
+/** The level-clear card's height (PlayScene; widths: the grid, landscape 580, portrait 660). */
+export const CLEAR_H = 220;
+
 const PINK = 0xff4fa3, TILE = 0x2a9fd6, NAVY = 0x14213d, YELLOW = 0xffd23f, GREEN = 0x5dff7a;
 const INK = '#0d1830';
 const FACE = `"${GRANDSTANDER}", "Nunito", sans-serif`;
@@ -278,5 +281,6 @@ export const HUNT_THEME: MenuTheme = {
   skin: tilePainter,
   frame: { border: TILE_BORDER, notes: pageCard, vignette: 0.55, dim: 0.25 },
   overlays: { lose: '#c62828', win: '#1e8a4a', titles: ['allFound', 'timeUp'] },
+  cards: [{ w: 580, h: CLEAR_H }, { w: 660, h: CLEAR_H }],
   hud: HUD_SKIN,
 };

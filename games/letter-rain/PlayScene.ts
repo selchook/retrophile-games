@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { ArcadeScene, Button, burst, shake, flash, popup, txt, t, getLang, upper, hudText, showKeyHelp } from '@core';
+import { ArcadeScene, SkinButton, burst, shake, flash, popup, txt, t, getLang, upper, hudText, showKeyHelp } from '@core';
+import { SEND_GREEN } from './theme';
 import { makeArt, tileKey, INK, type Kind } from './art';
 import { COLS, ROWS, geo, drawBackdrop, drawBoard, tileView, paintTile, nextView, drawNextRing, type Geo } from './board';
 import {
@@ -129,7 +130,7 @@ export class PlayScene extends ArcadeScene {
   private shuffleBadge!: Phaser.GameObjects.Text;
   private hintBtn!: Phaser.GameObjects.Container;
   private hintBadge!: Phaser.GameObjects.Text;
-  private sendBtn!: Button;
+  private sendBtn!: SkinButton;
 
   createGame(): void {
     this.lang = getLang() as Lang;
@@ -227,7 +228,7 @@ export class PlayScene extends ArcadeScene {
   private buildButtons(): void {
     [this.shuffleBtn, this.shuffleBadge] = this.roundButton(G.SHUFFLE, 'lr-shuffle', 0x4361ee, () => this.useShuffle());
     [this.hintBtn, this.hintBadge] = this.roundButton(G.HINT, 'lr-bulb', 0xf4a261, () => this.useHint());
-    this.sendBtn = new Button(this, G.SEND.x, G.SEND.y, t('send'), () => this.submit(), { width: G.SEND.w, height: 96, color: 0x2fbf71, size: 36 });
+    this.sendBtn = new SkinButton(this, G.SEND.x, G.SEND.y, t('send'), () => this.submit(), { width: G.SEND.w, height: 96, color: SEND_GREEN, size: 36 });
     this.sendBtn.setDepth(10);
     this.refreshButtons();
   }

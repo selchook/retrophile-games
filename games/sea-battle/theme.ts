@@ -9,6 +9,11 @@ import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type B
 import { SAIRA_STENCIL_ONE } from '@core/fonts/saira-stencil-one';
 import { compass, paintShip } from './sea';
 
+/** The fleet setup buttons (ROTATE, AUTO, READY: PlayScene), in the theme skin; widths per orientation (sea.ts btnW). */
+export const SETUP_BTN_H = 88;
+export const SETUP_BLUE = 0x2a6fd6;
+export const SETUP_GREEN = 0x2fa84f;
+
 const SIGNAL = 0xc8402e, STEEL = 0x34597e, NAVY = 0x0b2442, BRASS = 0xe2b04a;
 const INK = '#06111f';
 
@@ -333,5 +338,6 @@ export const SEA_THEME: MenuTheme = {
   skin: steelPainter,
   frame: { border: ROPE_BORDER, notes: chartPanel, vignette: 0.5, dim: 0.3 },
   overlays: { lose: '#ff6a4a', win: '#ffd23f', titles: ['youWin', 'youLose'] },
+  pieces: [...[170, 210].flatMap((w) => [{ kind: 'button' as const, w, h: SETUP_BTN_H, color: SETUP_BLUE }, { kind: 'button' as const, w, h: SETUP_BTN_H, color: SETUP_GREEN }])],
   hud: HUD_SKIN,
 };

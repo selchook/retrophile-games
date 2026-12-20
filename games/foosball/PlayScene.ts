@@ -9,6 +9,7 @@ import { FoosAI, type AiSkill } from './ai';
 import { TableView, TEAM_COLORS, TEAM_CSS, lightRoom, roomEnvironment } from './view3d';
 import { makeSounds } from './sounds';
 import { camView, setCamView, type CamView } from './camera';
+import { GRANDSTANDER } from '@core/fonts/grandstander';
 
 // ---------------------------------------------------------------- rules and tuning
 export const WIN_GOALS = 5;
@@ -191,7 +192,7 @@ export class PlayScene extends ArcadeScene {
     // the scoreboard: my team on the left in its colour, first-to-5 pips under the numbers
     const W2 = land ? 400 : 380;
     this.pips = this.add.graphics();
-    const style = (size: number, color: string) => ({ fontFamily: '"Fredoka", "Nunito", sans-serif', fontSize: `${size}px`, color, fontStyle: '700', stroke: '#1a1208', strokeThickness: 4 });
+    const style = (size: number, color: string) => ({ fontFamily: `"${GRANDSTANDER}", "Fredoka", sans-serif`, fontSize: `${size}px`, color, fontStyle: 'normal', stroke: '#1a1208', strokeThickness: 4 });
     this.nameMe = this.add.text(-W2 / 2 + 8, -14, t('you'), style(20, TEAM_CSS[this.me])).setOrigin(0, 0.5);
     this.nameOp = this.add.text(W2 / 2 - 8, -14, peer, style(20, TEAM_CSS[this.op])).setOrigin(1, 0.5);
     this.numMe = this.add.text(-34, 2, '0', style(40, '#ffffff')).setOrigin(0.5);

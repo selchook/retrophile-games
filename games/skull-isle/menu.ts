@@ -10,6 +10,10 @@ import { MAP, DOUBLOON } from './art';
 import { HERO, type HeroId } from './defs';
 import { loadMeta, saveMeta } from './meta';
 
+/** The tutorial's SKIP and the sea card's OK (PlayScene), on the theme's skin. */
+export const SKIP_BTN = { w: 170, h: 56 };
+export const SEA_OK_BTN = { w: 240, h: 66 };
+
 const INK = '#2a1206';
 /** The run summary's card (PlayScene.showSummary). */
 export const SUMMARY_W = 620, SUMMARY_H = 430;
@@ -194,6 +198,8 @@ const HUD_SKIN: HudSkin = {
 
 export const SKULL_THEME: MenuTheme = {
   font: PIRATA_ONE,
+  // the in-game text in the theme face too (menu-theme.ts playFont)
+  playFont: true,
   palette: {
     primary: 0x8e1c22, secondary: 0x8a5a2e, board: 0x3d2614, trim: 0xe0a93a,
     label: '#ffe39a', labelStroke: '#2a1206', muted: '#c9a77a', accent: '#ffd23f',
@@ -212,7 +218,8 @@ export const SKULL_THEME: MenuTheme = {
   // the pirate board, its arrow knobs and the MAP button (menuRow), in this run's orientation
   get pieces() {
     const r = rowSize();
-    return [{ kind: 'board' as const, w: r.sel, h: r.h }, { kind: 'round' as const, w: r.knob, h: r.knob }, { kind: 'button' as const, w: r.map, h: r.h }];
+    return [{ kind: 'board' as const, w: r.sel, h: r.h }, { kind: 'round' as const, w: r.knob, h: r.knob }, { kind: 'button' as const, w: r.map, h: r.h },
+      { kind: 'button' as const, w: SKIP_BTN.w, h: SKIP_BTN.h }, { kind: 'button' as const, w: SEA_OK_BTN.w, h: SEA_OK_BTN.h, variant: 'primary' as const }];
   },
   // dim: the backdrop's darkening (main.ts drew it as its own layer before the theme)
   frame: { border: 'rope', notes: (c, w, h) => paintSheet(c, w, h, 31), vignette: 0.6, dim: 0.34 },

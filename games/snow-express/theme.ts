@@ -388,6 +388,8 @@ const HUD_SKIN: HudSkin = {
 
 export const SNOW_THEME: MenuTheme = {
   font: BALOO_2,
+  // the in-game text in the theme face too (menu-theme.ts playFont)
+  playFont: true,
   palette: {
     primary: RED, secondary: ICE, board: 0x1b3a6e, trim: GOLD,
     label: '#ffffff', labelStroke: NAVY, muted: '#b8cde8', accent: '#ffe27a',

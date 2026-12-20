@@ -9,6 +9,9 @@
 import { shadeColor, type HudSkin, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
 import { RUSSO_ONE } from '@core/fonts/russo-one';
 
+/** The level-end cards (PlayScene): the band width per orientation (board.ts bandW) and both heights. */
+const BAND_CARDS = [760, 720].flatMap((w) => [{ w, h: 150 }, { w, h: 130 }]);
+
 const GREEN = 0x3fae4a, STEEL = 0x3a6a92, SLATE = 0x16202b, BRASS = 0xffc23f, WATER = 0x3ee6ff, RED = 0xd8402e;
 const INK = '#0c1620';
 
@@ -260,5 +263,6 @@ export const PIPE_THEME: MenuTheme = {
   skin: pipePainter,
   frame: { border: PIPE_BORDER, notes: blueprint, vignette: 0.55, dim: 0.4 },
   overlays: { lose: '#ffc861', win: '#8dff8a' },
+  cards: [...BAND_CARDS],
   hud: PIPE_HUD,
 };

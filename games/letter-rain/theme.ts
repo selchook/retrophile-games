@@ -11,6 +11,9 @@
 import { shadeColor, type HudSkin, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
 import { BALOO_2 } from '@core/fonts/baloo-2';
 
+/** The SEND button's face: a green plank in the theme skin (PlayScene). */
+export const SEND_GREEN = 0x2fbf71;
+
 const GOLD = 0xf6b42a, BLUE = 0x4361ee, NIGHT = 0x1d1b4a, VIOLET = 0x40235f, SKY = 0x173a5e, CYAN = 0x7df9ff;
 const CREAM = 0xfff3d6, INK = '#1b1540';
 
@@ -313,5 +316,6 @@ export const RAIN_THEME: MenuTheme = {
   skin: tilePainter,
   frame: { border: RAIN_BORDER, notes: glassCard, vignette: 0.5, dim: 0.08 },
   overlays: { lose: '#ff8fa3', win: '#ffd23f', titles: ['boardFull'] },
+  pieces: [{ kind: 'button', w: 300, h: 96, color: SEND_GREEN }, { kind: 'button', w: 280, h: 96, color: SEND_GREEN }],
   hud: HUD_SKIN,
 };

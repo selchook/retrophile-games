@@ -356,6 +356,14 @@ function chipTexture(scene: Phaser.Scene, w: number, h: number, accent: number =
   return key;
 }
 
+/**
+ * The pause button's face for another square HUD button (a chat button): the theme's HUD chip
+ * (`MenuTheme.hud`) or the modern glass, `size` square, with the chip's pad round it.
+ */
+export function hudButtonTexture(scene: Phaser.Scene, size: number): string {
+  return chipTexture(scene, size, size);
+}
+
 /** Chip background: a 3-slice in WebGL (cheap to resize, crisp corners), a baked image in Canvas mode. */
 class ChipBg {
   readonly obj: Phaser.GameObjects.NineSlice | Phaser.GameObjects.Image;

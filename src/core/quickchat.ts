@@ -5,6 +5,9 @@ import { txt } from './theme';
 import { playSfx } from './audio';
 import { loadSfx } from './assets';
 import { pushModal } from './modal';
+import { hudButtonTexture } from './ui';
+import { menuTheme, labelTexture, placeLabel, skinTexture, type LabelStyle, type MenuTheme } from './menu-theme';
+import { themeCard } from './overlay-theme';
 
 // Quick chat for online games: a fixed list of phrases. Only the phrase id goes over the wire
 // (`__qc` { id }), so there is no free text and nothing to moderate; every player reads the phrase
@@ -108,6 +111,13 @@ export interface QuickChatOptions {
   key?: string | false;
   /** Called for every phrase shown (own, received or a bot's). */
   onPhrase?: (seat: number, id: string) => void;
+  /**
+   * Dress the button, the panel and the bubbles in the game's menu theme: the button on the HUD
+   * skin's face (as the pause button), the panel on the theme's card with its title painted and
+   * the phrases on the skin's buttons, the bubbles in its colours. Paint it ahead with
+   * `prebakeQuickChat` from the theme's `prebake`.
+   */
+  theme?: boolean;
 }
 
 export interface QuickChat {
@@ -128,6 +138,31 @@ export interface QuickChat {
   cooldown(): number;
 }
 
+/** The phrase panel's layout for the scene's orientation. */
+function panelLayout(scene: Phaser.Scene) {
+  const cols = scene.scale.width > scene.scale.height ? 3 : 2;
+  const rows = Math.ceil(QUICK_PHRASES.length / cols);
+  const cw = cols === 3 ? 268 : 300, ch = 84, gap = 14;
+  return { cols, cw, ch, gap, pw: cols * cw + (cols - 1) * gap + 48, ph: rows * ch + (rows - 1) * gap + 112 };
+}
+
+const titleStyle = (theme: MenuTheme): LabelStyle => ({ size: 34, color: theme.palette.heading, stroke: theme.palette.labelStroke });
+const hex = (s: string): number => Phaser.Display.Color.HexStringToColor(s).color;
+
+/**
+ * Paints the themed quick chat (`quickChat({ theme: true })`) ahead: the button's face, the
+ * panel's card, its phrase buttons (at rest and in focus) and its title in the current language.
+ */
+export function prebakeQuickChat(scene: Phaser.Scene, buttonSize = 76): void {
+  const theme = menuTheme();
+  if (!theme) return;
+  const L = panelLayout(scene);
+  hudButtonTexture(scene, buttonSize);
+  themeCard(scene, 0, 0, L.pw, L.ph).destroy();
+  for (const st of ['up', 'on'] as const) skinTexture(scene, 'button', L.cw, L.ch, st, theme.palette.secondary);
+  labelTexture(scene, UI[getLang()].title, titleStyle(theme));
+}
+
 /** Adds quick chat to a play scene. Listeners and objects go away with the scene. */
 export function quickChat(scene: Phaser.Scene, o: QuickChatOptions): QuickChat {
   const depth = o.depth ?? 9300;
@@ -143,26 +178,33 @@ export function quickChat(scene: Phaser.Scene, o: QuickChatOptions): QuickChat {
   let focus = 0;
   let chips: Array<{ id: string; box: Phaser.GameObjects.Container; paint: (on: boolean) => void }> = [];
   let alive = true;
+  const theme = o.theme ? menuTheme() : null;
+  const P = theme?.palette;
 
-  // ---------- the button: a round glass button with a drawn speech bubble ----------
+  // ---------- the button: a round glass button (themed: the HUD skin's face) with a drawn speech bubble ----------
   const btn = scene.add.container(o.button.x, o.button.y).setDepth(depth).setScrollFactor(0);
+  const face = theme ? scene.add.image(0, 0, hudButtonTexture(scene, size)) : null;
   const bg = scene.add.graphics();
   const ring = scene.add.graphics();
   const drawButton = (hover: boolean) => {
     const r = size / 2;
     bg.clear();
-    bg.fillStyle(0x000000, 0.3).fillCircle(0, 4, r);
-    bg.fillStyle(hover ? 0x1d2a4a : 0x0b1020, 0.72).fillCircle(0, 0, r);
-    bg.lineStyle(2, 0xffffff, 0.4).strokeCircle(0, 0, r);
+    if (face) {
+      if (hover) face.setTint(0xffecc8); else face.clearTint();
+    } else {
+      bg.fillStyle(0x000000, 0.3).fillCircle(0, 4, r);
+      bg.fillStyle(hover ? 0x1d2a4a : 0x0b1020, 0.72).fillCircle(0, 0, r);
+      bg.lineStyle(2, 0xffffff, 0.4).strokeCircle(0, 0, r);
+    }
     // speech bubble with three dots
     const w = r * 1.05, h = r * 0.78;
-    bg.fillStyle(0xffffff, 1).fillRoundedRect(-w / 2, -h / 2 - 3, w, h, h * 0.42);
+    bg.fillStyle(P ? hex(P.label) : 0xffffff, 1).fillRoundedRect(-w / 2, -h / 2 - 3, w, h, h * 0.42);
     bg.fillTriangle(-w * 0.22, h / 2 - 5, -w * 0.02, h / 2 - 5, -w * 0.3, h / 2 + 9);
-    bg.fillStyle(0x0b1020, 1);
+    bg.fillStyle(P ? P.board : 0x0b1020, 1);
     for (let i = -1; i <= 1; i++) bg.fillCircle(i * w * 0.24, -3, Math.max(2.5, r * 0.08));
   };
   drawButton(false);
-  btn.add([bg, ring]);
+  btn.add(face ? [face, bg, ring] : [bg, ring]);
   btn.setSize(size, size).setInteractive({ useHandCursor: true });
   btn.on('pointerover', () => drawButton(true));
   btn.on('pointerout', () => drawButton(false));
@@ -183,7 +225,7 @@ export function quickChat(scene: Phaser.Scene, o: QuickChatOptions): QuickChat {
     const left = cooldown();
     if (left > 0) {
       const f = left / (QUICK_CHAT_COOLDOWN / 1000);
-      ring.lineStyle(5, 0xffd23f, 0.95).beginPath()
+      ring.lineStyle(5, P ? hex(P.accent) : 0xffd23f, 0.95).beginPath()
         .arc(0, 0, size / 2 + 5, -Math.PI / 2, -Math.PI / 2 + f * Math.PI * 2).strokePath();
     }
   };
@@ -196,7 +238,7 @@ export function quickChat(scene: Phaser.Scene, o: QuickChatOptions): QuickChat {
     if (!a) return;
     const W = scene.scale.width, H = scene.scale.height;
     bubbles.get(seat)?.destroy();
-    const label = txt(scene, 0, 0, phraseText(id), { size: 26, color: '#1b1d2e', strokeThickness: 0, shadow: false });
+    const label = txt(scene, 0, 0, phraseText(id), { size: 26, color: P ? P.labelStroke : '#1b1d2e', strokeThickness: 0, shadow: false });
     const bw = Math.max(76, label.width + 40), bh = 56, tail = 14;
     const dir = a.dir ?? (a.y < H * 0.3 ? 'down' : 'up');
     // the bubble's centre, kept on screen; the tail points at the anchor
@@ -217,8 +259,8 @@ export function quickChat(scene: Phaser.Scene, o: QuickChatOptions): QuickChat {
       else g.fillTriangle(-bw / 2 + 2, ty - 11 + dy, -bw / 2 + 2, ty + 11 + dy, -bw / 2 - tail, ty + dy);
     };
     draw(0x000000, 0.28, 5);
-    draw(0xffffff, 1, 0);
-    g.lineStyle(2, 0xffd23f, 0.9).strokeRoundedRect(-bw / 2, -bh / 2, bw, bh, bh / 2);
+    draw(P ? hex(P.label) : 0xffffff, 1, 0);
+    g.lineStyle(P ? 3 : 2, P ? P.trim : 0xffd23f, 0.9).strokeRoundedRect(-bw / 2, -bh / 2, bw, bh, bh / 2);
     const c = scene.add.container(cx, cy, [g, label]).setDepth(depth + 1).setScrollFactor(0).setScale(0.2).setAlpha(0);
     bubbles.set(seat, c);
     scene.tweens.add({ targets: c, scale: 1, alpha: 1, duration: 260, ease: 'Back.easeOut' });
@@ -277,35 +319,44 @@ export function quickChat(scene: Phaser.Scene, o: QuickChatOptions): QuickChat {
   function open(): void {
     if (panel || !alive) return;
     const W = scene.scale.width, H = scene.scale.height;
-    const cols = W > H ? 3 : 2;
-    const rows = Math.ceil(QUICK_PHRASES.length / cols);
-    const cw = cols === 3 ? 268 : 300, ch = 84, gap = 14;
-    const pw = cols * cw + (cols - 1) * gap + 48, ph = rows * ch + (rows - 1) * gap + 112;
-    const back = scene.add.rectangle(0, 0, W, H, 0x0b1020, 0.5).setOrigin(0).setInteractive();
+    const { cols, cw, ch, gap, pw, ph } = panelLayout(scene);
+    const back = scene.add.rectangle(0, 0, W, H, theme ? theme.palette.shade : 0x0b1020, theme ? 0.55 : 0.5).setOrigin(0).setInteractive();
     let downOnBack = false;
     back.on('pointerdown', () => { downOnBack = true; });
     back.on('pointerup', () => { if (downOnBack) close(); });
-    const card = scene.add.graphics();
-    card.fillStyle(0x000000, 0.3).fillRoundedRect(-pw / 2, -ph / 2 + 10, pw, ph, 30);
-    card.fillStyle(0x151b30, 0.97).fillRoundedRect(-pw / 2, -ph / 2, pw, ph, 30);
-    card.lineStyle(2, 0xffffff, 0.14).strokeRoundedRect(-pw / 2, -ph / 2, pw, ph, 30);
+    let card: Phaser.GameObjects.GameObject, title: Phaser.GameObjects.GameObject;
+    if (theme) {
+      card = themeCard(scene, 0, 0, pw, ph);
+      title = placeLabel(scene.add.image(0, -ph / 2 + 46, '__DEFAULT'), labelTexture(scene, UI[getLang()].title, titleStyle(theme)));
+    } else {
+      const g = scene.add.graphics();
+      g.fillStyle(0x000000, 0.3).fillRoundedRect(-pw / 2, -ph / 2 + 10, pw, ph, 30);
+      g.fillStyle(0x151b30, 0.97).fillRoundedRect(-pw / 2, -ph / 2, pw, ph, 30);
+      g.lineStyle(2, 0xffffff, 0.14).strokeRoundedRect(-pw / 2, -ph / 2, pw, ph, 30);
+      card = g;
+      title = txt(scene, 0, -ph / 2 + 40, UI[getLang()].title, { title: true, size: 26, color: '#ffd23f' });
+    }
     const swallow = scene.add.zone(0, 0, pw, ph).setInteractive();
-    const title = txt(scene, 0, -ph / 2 + 40, UI[getLang()].title, { title: true, size: 26, color: '#ffd23f' });
     const box = scene.add.container(W / 2, H / 2, [card, swallow, title]);
     chips = [];
     QUICK_PHRASES.forEach((p, i) => {
       const col = i % cols, row = Math.floor(i / cols);
       const x = -pw / 2 + 24 + cw / 2 + col * (cw + gap);
       const y = -ph / 2 + 84 + ch / 2 + row * (ch + gap);
-      const g = scene.add.graphics();
+      // themed: the skin's button, its focus face swapped in; plain: a drawn pill
+      const g: Phaser.GameObjects.Graphics | Phaser.GameObjects.Image = theme ? scene.add.image(0, 0, '__DEFAULT') : scene.add.graphics();
       const paint = (on: boolean) => {
+        if (g instanceof Phaser.GameObjects.Image) {
+          g.setTexture(skinTexture(scene, 'button', cw, ch, on ? 'on' : 'up', theme!.palette.secondary));
+          return;
+        }
         g.clear();
         g.fillStyle(0x000000, 0.25).fillRoundedRect(-cw / 2, -ch / 2 + 4, cw, ch, ch / 2);
         g.fillStyle(on ? 0x2f6fd8 : 0x24304f, 1).fillRoundedRect(-cw / 2, -ch / 2, cw, ch, ch / 2);
         g.lineStyle(on ? 3 : 2, on ? 0xffd23f : 0xffffff, on ? 1 : 0.18).strokeRoundedRect(-cw / 2, -ch / 2, cw, ch, ch / 2);
       };
       paint(false);
-      const label = txt(scene, 0, 0, phraseText(p.id), { size: p.tr ? 26 : 38, color: '#ffffff', strokeThickness: 0 });
+      const label = txt(scene, 0, 0, phraseText(p.id), { size: p.tr ? 26 : 38, color: P ? P.label : '#ffffff', strokeThickness: 0 });
       const chip = scene.add.container(x, y, [g, label]).setSize(cw, ch).setInteractive({ useHandCursor: true });
       chip.on('pointerover', () => { focus = i; paintAll(); });
       chip.on('pointerdown', () => scene.tweens.add({ targets: chip, scale: 0.95, duration: 60 }));
@@ -356,7 +407,7 @@ export function quickChat(scene: Phaser.Scene, o: QuickChatOptions): QuickChat {
       if (key && e.key.toUpperCase() === key && !e.repeat) open();
       return;
     }
-    const cols = scene.scale.width > scene.scale.height ? 3 : 2;
+    const { cols } = panelLayout(scene);
     const n = QUICK_PHRASES.length;
     if (e.code === 'Escape' || (key && e.key.toUpperCase() === key)) close();
     else if (e.code === 'ArrowRight') focus = (focus + 1) % n;

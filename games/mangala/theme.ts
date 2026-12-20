@@ -260,6 +260,8 @@ const HUD_SKIN: HudSkin = {
 export const MANGALA_THEME: MenuTheme = {
   font: SHRIKHAND,
   fontScale: 0.92,
+  // the in-game text (txt titles, popups, banners) in the display face too (menu-theme.ts playFont)
+  playFont: true,
   palette: {
     primary: TURQ, secondary: COBALT, board: WOOD, trim: GOLD,
     label: '#ffffff', labelStroke: INK, muted: '#b89a72', accent: '#ffd23f',

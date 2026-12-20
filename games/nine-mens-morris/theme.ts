@@ -253,6 +253,8 @@ const MORRIS_HUD: HudSkin = {
 
 export const MORRIS_THEME: MenuTheme = {
   font: CINZEL,
+  // the in-game text (txt titles, popups, banners) in the display face too (menu-theme.ts playFont)
+  playFont: 'upper',
   palette: {
     primary: CHERRY, secondary: WALNUT, board: DARK, trim: BRASS,
     label: '#fff4dc', labelStroke: INK, muted: '#b89a72', accent: '#f2c14e',

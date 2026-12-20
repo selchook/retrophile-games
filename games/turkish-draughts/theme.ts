@@ -293,6 +293,8 @@ export const HUD_SKIN: HudSkin = {
 export const DAMA_THEME: MenuTheme = {
   font: CINZEL,
   fontScale: 0.92,
+  // the in-game text (txt titles, popups, banners) in the display face too (menu-theme.ts playFont)
+  playFont: 'upper',
   palette: {
     primary: KILIM, secondary: WALNUT, board: DARK, trim: BRASS,
     label: '#fff4dc', labelStroke: INK, muted: '#b08a60', accent: '#ffd76a',

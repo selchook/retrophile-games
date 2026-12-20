@@ -413,6 +413,8 @@ export const NAVAL_HUD: HudSkin = {
 
 export const NAVAL_THEME: MenuTheme = {
   font: BERKSHIRE_SWASH,
+  // the in-game text (txt titles, popups, banners) in the display face too (menu-theme.ts playFont)
+  playFont: true,
   palette: {
     primary: ENSIGN, secondary: NAVY, board: DEEP, trim: GOLD,
     label: '#fff6dc', labelStroke: LABEL_STROKE, muted: '#a9bdd4', accent: '#ffd66a',

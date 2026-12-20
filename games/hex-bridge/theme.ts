@@ -264,6 +264,8 @@ export const HUD_SKIN: HudSkin = {
 
 export const HEX_THEME: MenuTheme = {
   font: RUSSO_ONE,
+  // the in-game text (txt titles, popups, banners) in the display face too (menu-theme.ts playFont)
+  playFont: true,
   palette: {
     primary: RED, secondary: STEEL, board: NIGHT, trim: GOLD,
     label: '#ffffff', labelStroke: INK, muted: '#8a98c8', accent: '#ffd23f',

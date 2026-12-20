@@ -271,6 +271,8 @@ const CLOUDS: BorderStyle = {
 export const SKY_THEME: MenuTheme = {
   font: GRANDSTANDER,
   fontScale: 0.92,
+  // the in-game text (txt titles, popups, banners) in the display face too (menu-theme.ts playFont)
+  playFont: true,
   palette: {
     primary: GRASS, secondary: ICE, board: 0xffffff, trim: GOLD,
     label: '#ffffff', labelStroke: INK, muted: '#b9c8ff', accent: '#ffe066',

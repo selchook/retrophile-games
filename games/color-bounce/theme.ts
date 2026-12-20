@@ -282,6 +282,8 @@ const HUD_SKIN: HudSkin = {
 
 export const BOUNCE_THEME: MenuTheme = {
   font: SHRIKHAND,
+  // the in-game text (txt titles, popups, banners) in the display face too (menu-theme.ts playFont)
+  playFont: true,
   palette: {
     primary: RED, secondary: BLUE, board: DUSK, trim: 0xffd83a,
     label: '#ffffff', labelStroke: INK, muted: '#b9b0dc', accent: '#ffd83a',

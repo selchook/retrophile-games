@@ -249,6 +249,8 @@ const HUD_SKIN: HudSkin = {
 
 export const BUBBLE_THEME: MenuTheme = {
   font: SPICY_RICE,
+  // the in-game text (txt titles, popups, banners) in the display face too (menu-theme.ts playFont)
+  playFont: true,
   palette: {
     primary: RASPBERRY, secondary: BLUE, board: WOOD, trim: GOLD,
     label: '#ffffff', labelStroke: '#3a0e1e', muted: '#c9b8e8', accent: '#ffd23f',

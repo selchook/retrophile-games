@@ -315,6 +315,8 @@ export const HUD_SKIN: HudSkin = {
 export const WHEEL_THEME: MenuTheme = {
   font: BUNGEE,
   fontScale: 0.92,
+  // the in-game text (txt titles, popups, banners) in the display face too (menu-theme.ts playFont)
+  playFont: 'upper',
   palette: {
     primary: GREEN, secondary: PURPLE, board: CARD, trim: 0xffd23f,
     label: '#ffffff', labelStroke: INK, muted: '#a69fc4', accent: '#ffd23f',

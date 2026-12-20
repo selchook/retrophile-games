@@ -172,6 +172,8 @@ export const HUD_SKIN: HudSkin = {
 
 export const CORRIDOR_THEME: MenuTheme = {
   font: BALOO_2,
+  // the in-game text (txt titles, popups, banners) in the display face too (menu-theme.ts playFont)
+  playFont: true,
   palette: {
     primary: MINT_UI, secondary: LAVENDER, board: 0x6b62a8, trim: GOLD_SOFT,
     label: '#ffffff', labelStroke: PLUM_INK, muted: '#d9d3f2', accent: '#fff1c4',

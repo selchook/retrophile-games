@@ -311,6 +311,8 @@ const HUD_SKIN: HudSkin = {
 export const SEA_THEME: MenuTheme = {
   font: SAIRA_STENCIL_ONE,
   fontScale: 1,
+  // the in-game text (txt titles, popups, banners) in the display face too (menu-theme.ts playFont)
+  playFont: true,
   palette: {
     primary: SIGNAL, secondary: STEEL, board: NAVY, trim: BRASS,
     label: '#ffffff', labelStroke: INK, muted: '#8fa8c4', accent: '#ffd23f',

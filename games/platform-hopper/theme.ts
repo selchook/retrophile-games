@@ -332,6 +332,8 @@ const HOPPER_HUD: HudSkin = {
 export const HOPPER_THEME: MenuTheme = {
   font: GRANDSTANDER,
   fontScale: 0.92,
+  // the in-game text (txt titles, popups, banners) in the display face too (menu-theme.ts playFont)
+  playFont: true,
   palette: {
     primary: GEM, secondary: DIRT, board: EARTH, trim: GOLD,
     label: '#ffffff', labelStroke: INK, muted: '#f1dcc0', accent: '#ffd83c',

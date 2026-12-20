@@ -330,6 +330,8 @@ const HUD_SKIN: HudSkin = {
 
 export const HOCKEY_THEME: MenuTheme = {
   font: AUDIOWIDE,
+  // the in-game text (txt titles, popups, banners) in the display face too (menu-theme.ts playFont)
+  playFont: true,
   palette: {
     primary: RED, secondary: TABLE, board: SURF, trim: GOLD,
     label: '#ffffff', labelStroke: INK, muted: '#9fb3ff', accent: '#ffd23f',

@@ -259,6 +259,8 @@ const ORBITS: BorderStyle = {
 export const ORBIT_THEME: MenuTheme = {
   font: RIGHTEOUS,
   fontScale: 0.95,
+  // the in-game text (txt titles, popups, banners) in the display face too (menu-theme.ts playFont)
+  playFont: true,
   palette: {
     primary: ORANGE, secondary: VIOLET, board: DEEP, trim: GOLD,
     label: '#ffffff', labelStroke: INK, muted: '#a9a3e0', accent: '#ffd23f',

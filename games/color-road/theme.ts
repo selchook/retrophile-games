@@ -290,6 +290,8 @@ const HUD_SKIN: HudSkin = {
 export const ROAD_THEME: MenuTheme = {
   font: RACING_SANS_ONE,
   fontScale: 1.05,
+  // the in-game text (txt titles, popups, banners) in the display face too (menu-theme.ts playFont)
+  playFont: true,
   palette: {
     primary: PINK, secondary: CYAN, board: ASPHALT, trim: 0xffd83a,
     label: '#ffffff', labelStroke: INK, muted: '#b3a6d9', accent: '#ffd83a',

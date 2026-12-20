@@ -141,6 +141,16 @@ export interface MenuTheme {
   font: string;
   /** Size factor for labels in the display face (condensed faces read small; default 1). */
   fontScale?: number;
+  /**
+   * Set the game's own title text in play in the display face too: every text named in the pixel
+   * title font (`txt(..., { title: true })`, `popup`, banners, counters, a game's own `add.text`)
+   * uses `font` at its size times `fontScale` instead of Fredoka (modern style only; a retro theme's
+   * face is the pixel font already). For games whose screens are drawn with `txt`; a game built on
+   * the theme's painted labels (`themeLabel`, `labelAt`) needs none of it. `'upper'` for a caps-only
+   * face (Bungee, Cinzel): those texts are upper-cased in the game's language first, since such a face
+   * draws a lowercase i without its dot (Turkish "bir" must read BİR).
+   */
+  playFont?: boolean | 'upper';
   palette: MenuPalette;
   logo: LogoStyle;
   /** Buttons, switches and plates: 'plank' (weathered wood, iron straps, rivets) or a painter. */

@@ -286,6 +286,8 @@ const HUD_SKIN: HudSkin = {
 
 export const MEMORY_THEME: MenuTheme = {
   font: BALOO_2,
+  // the in-game text (txt titles, popups, banners) in the display face too (menu-theme.ts playFont)
+  playFont: true,
   palette: {
     primary: RED, secondary: SKY, board: NAVY, trim: GOLD,
     label: '#ffffff', labelStroke: INK, muted: '#a9b8d4', accent: '#ffd23f',

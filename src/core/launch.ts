@@ -3,7 +3,7 @@ import '@fontsource/press-start-2p/400.css';
 import '@fontsource/pixelify-sans/400.css';
 import '@fontsource/pixelify-sans/700.css';
 import { installTurkishI, TURKISH_I_FAMILY } from './turkish-font';
-import { installStyle, isModern, MODERN_BODY, MODERN_TITLE, setStyle, styleOf } from './style';
+import { installStyle, isModern, MODERN_BODY, MODERN_TITLE, setStyle, setTitleFace, styleOf } from './style';
 import { showBootScreen } from './boot-screen';
 import { registerStrings, loc, getLang, setLang } from './i18n';
 import { sdk } from './sdk';
@@ -118,6 +118,11 @@ async function fontsReady(def: GameDefinition, timeoutMs = 3000): Promise<void> 
  */
 export async function launch(def: GameDefinition): Promise<Phaser.Game> {
   setStyle(styleOf(def));
+  setTitleFace(
+    def.menuTheme?.playFont && isModern() ? def.menuTheme.font : null,
+    def.menuTheme?.fontScale,
+    def.menuTheme?.playFont === 'upper' ? () => (getLang() === 'tr' ? 'tr' : 'en') : null,
+  );
   installTurkishI();
   installStyle();
   setCurrentGame(def);

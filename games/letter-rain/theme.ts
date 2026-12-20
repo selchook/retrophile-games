@@ -292,6 +292,8 @@ const HUD_SKIN: HudSkin = {
 
 export const RAIN_THEME: MenuTheme = {
   font: BALOO_2,
+  // the in-game text (txt titles, popups, banners) in the display face too (menu-theme.ts playFont)
+  playFont: true,
   palette: {
     primary: GOLD, secondary: BLUE, board: NIGHT, trim: 0xffd23f,
     label: '#ffffff', labelStroke: INK, muted: '#b9b6ff', accent: '#ffd23f',

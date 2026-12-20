@@ -320,6 +320,8 @@ export const HUD_SKIN: HudSkin = {
 
 export const FOOS_THEME: MenuTheme = {
   font: GRANDSTANDER,
+  // the in-game text (txt titles, popups, banners) in the display face too (menu-theme.ts playFont)
+  playFont: true,
   palette: {
     primary: RED, secondary: FELT, board: DARK_WOOD, trim: YELLOW,
     label: '#ffffff', labelStroke: INK, muted: '#fbe6c4', accent: '#ffd23f',

@@ -294,6 +294,8 @@ export const HUD_SKIN: HudSkin = {
 
 export const GOMOKU_THEME: MenuTheme = {
   font: SPICY_RICE,
+  // the in-game text (txt titles, popups, banners) in the display face too (menu-theme.ts playFont)
+  playFont: true,
   palette: {
     primary: SEAL, secondary: INKC, board: 0x2a1c10, trim: GOLD,
     label: '#fff6e6', labelStroke: INK, muted: '#b8946a', accent: '#ffcf6a',

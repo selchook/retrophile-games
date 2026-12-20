@@ -292,6 +292,8 @@ const HUD_SKIN: HudSkin = {
 
 export const GATE_THEME: MenuTheme = {
   font: RIGHTEOUS,
+  // the in-game text (txt titles, popups, banners) in the display face too (menu-theme.ts playFont)
+  playFont: true,
   palette: {
     primary: MAGENTA, secondary: PURPLE, board: VIOLET, trim: YELLOW,
     label: '#ffffff', labelStroke: INK, muted: '#a99bd6', accent: '#ffd23f',

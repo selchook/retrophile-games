@@ -235,6 +235,8 @@ const STONE_WALL: BorderStyle = {
 export const MAZE_THEME: MenuTheme = {
   font: BUNGEE,
   fontScale: 0.8,
+  // the in-game text (txt titles, popups, banners) in the display face too (menu-theme.ts playFont)
+  playFont: 'upper',
   palette: {
     primary: FLAME, secondary: CRATE, board: SLAB, trim: GOLD,
     label: '#ffffff', labelStroke: INK, muted: '#b8aed6', accent: '#ffd23f',

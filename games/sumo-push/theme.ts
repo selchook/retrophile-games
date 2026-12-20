@@ -277,6 +277,8 @@ export const HUD_SKIN: HudSkin = {
 
 export const SUMO_THEME: MenuTheme = {
   font: SPICY_RICE,
+  // the in-game text (txt titles, popups, banners) in the display face too (menu-theme.ts playFont)
+  playFont: true,
   palette: {
     primary: LACQUER, secondary: INDIGO, board: DARK, trim: GOLD,
     label: '#ffffff', labelStroke: INK, muted: '#d6c6a0', accent: '#ffd23f',

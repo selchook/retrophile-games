@@ -259,6 +259,8 @@ const HUD_SKIN: HudSkin = {
 
 export const SUDOKU_THEME: MenuTheme = {
   font: FONT,
+  // the in-game text (txt titles, popups, banners) in the display face too (menu-theme.ts playFont)
+  playFont: true,
   palette: {
     primary: VIOLET, secondary: INDIGO, board: NAVY, trim: GOLD,
     label: '#ffffff', labelStroke: INK, muted: '#8a90c8', accent: '#ffd23f',

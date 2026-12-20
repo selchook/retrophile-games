@@ -261,6 +261,8 @@ const HUD_SKIN: HudSkin = {
 export const TOWER_THEME: MenuTheme = {
   font: RUSSO_ONE,
   fontScale: 0.95,
+  // the in-game text (txt titles, popups, banners) in the display face too (menu-theme.ts playFont)
+  playFont: true,
   palette: {
     primary: CORAL, secondary: VIOLET, board: 0x251a52, trim: 0xffd23f,
     label: '#ffffff', labelStroke: INK, muted: '#c9c0f0', accent: '#ffd23f',

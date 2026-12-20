@@ -273,6 +273,8 @@ export const HUD_SKIN: HudSkin = {
 
 export const C4_THEME: MenuTheme = {
   font: BALOO_2,
+  // the in-game text (txt titles, popups, banners) in the display face too (menu-theme.ts playFont)
+  playFont: true,
   palette: {
     primary: RED, secondary: BLUE, board: NAVY, trim: YELLOW,
     label: '#ffffff', labelStroke: INK, muted: '#8fa6e8', accent: '#ffd23f',

@@ -238,6 +238,8 @@ const PIPE_HUD: HudSkin = {
 export const PIPE_THEME: MenuTheme = {
   font: RUSSO_ONE,
   fontScale: 0.92,
+  // the in-game text (txt titles, popups, banners) in the display face too (menu-theme.ts playFont)
+  playFont: true,
   palette: {
     primary: GREEN, secondary: STEEL, board: SLATE, trim: BRASS,
     label: '#ffffff', labelStroke: INK, muted: '#8fa6bb', accent: '#ffd23f',

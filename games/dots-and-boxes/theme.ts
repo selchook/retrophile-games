@@ -238,6 +238,8 @@ export const HUD_SKIN: HudSkin = {
 
 export const DOTS_THEME: MenuTheme = {
   font: RIGHTEOUS,
+  // the in-game text (txt titles, popups, banners) in the display face too (menu-theme.ts playFont)
+  playFont: true,
   palette: {
     primary: PINK, secondary: INDIGO, board: NAVY, trim: GOLD,
     label: '#ffffff', labelStroke: INK, muted: '#8a90c8', accent: '#ffd23f',

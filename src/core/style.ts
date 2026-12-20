@@ -41,8 +41,24 @@ const BODY_SCALE = 0.92;
 
 type StyleInput = Phaser.Types.GameObjects.Text.TextStyle | undefined;
 
+// A game whose menu theme asks for it (`menuTheme.playFont`) sets its title text in the theme's
+// display face instead of Fredoka: every text named in the pixel title font (txt(..., { title }),
+// popup, banners, a game's own add.text) then wears the theme in play too. Size: as Fredoka's
+// times the theme's fontScale. Display faces have one weight, so no bold is asked for.
+// A caps-only face (Bungee, Cinzel) draws a lowercase i as a dotless I, so its texts are upper-cased
+// first in the game's language (Turkish i -> İ, ı -> I): `upper` gives that locale.
+let titleFace: { family: string; scale: number; upper: (() => string) | null } | null = null;
+
+/** The theme's display face for title text (launch(), from `menuTheme.playFont`); null for Fredoka. */
+export function setTitleFace(family: string | null, fontScale = 1, upper: (() => string) | null = null): void {
+  titleFace = family ? { family, scale: fontScale, upper } : null;
+}
+
+const inTitleFace = (family: unknown): boolean => !!titleFace && typeof family === 'string' && family.startsWith(`"${titleFace.family}"`);
+
 /** Maps a pixel font stack to the modern one; returns how much to scale the size by. */
 function modernFamily(family: string): [string, number] {
+  if (family.includes('Press Start 2P') && titleFace) return [`"${titleFace.family}", "${MODERN_TITLE}", sans-serif`, TITLE_SCALE * titleFace.scale];
   if (family.includes('Press Start 2P')) return [`"${MODERN_TITLE}", sans-serif`, TITLE_SCALE];
   if (family.includes('Pixelify Sans')) return [`"${MODERN_BODY}", sans-serif`, BODY_SCALE];
   return [family, 1];
@@ -66,14 +82,17 @@ export function modernTextStyle(style: Phaser.Types.GameObjects.Text.TextStyle):
     if (family !== s.fontFamily) {
       s.fontFamily = family;
       s.fontSize = scaleSize(s.fontSize, k);
-      if (!s.fontStyle || s.fontStyle === 'normal') s.fontStyle = family.includes(MODERN_TITLE) ? '700' : '800';
+      if (!s.fontStyle || s.fontStyle === 'normal') s.fontStyle = inTitleFace(family) ? 'normal' : family.includes(MODERN_TITLE) ? '700' : '800';
     }
   }
   if (typeof s.font === 'string' && /Press Start 2P|Pixelify Sans/.test(s.font)) {
     const m = /([\d.]+)px/.exec(s.font);
     const pixel = s.font.includes('Press Start 2P');
-    const px = m ? Math.round(parseFloat(m[1]) * (pixel ? TITLE_SCALE : BODY_SCALE)) : 32;
-    s.font = `${pixel ? 700 : 800} ${px}px "${pixel ? MODERN_TITLE : MODERN_BODY}", sans-serif`;
+    const k = pixel ? TITLE_SCALE * (titleFace?.scale ?? 1) : BODY_SCALE;
+    const px = m ? Math.round(parseFloat(m[1]) * k) : 32;
+    s.font = pixel && titleFace
+      ? `${px}px "${titleFace.family}", "${MODERN_TITLE}", sans-serif`
+      : `${pixel ? 700 : 800} ${px}px "${pixel ? MODERN_TITLE : MODERN_BODY}", sans-serif`;
   }
   if (typeof s.strokeThickness === 'number' && s.strokeThickness > 0) {
     s.strokeThickness = Math.max(2, Math.round(s.strokeThickness * 0.5));
@@ -100,6 +119,18 @@ export function installStyle(): void {
     const [f, k] = modernFamily(family);
     if (k !== 1) this.setFontSize(scaleSize(this.fontSize, k) as string);
     return setFontFamily.call(this, f);
+  };
+
+  // a caps-only title face: the text upper-cased in the game's language before it is drawn
+  const TextProto = Phaser.GameObjects.Text.prototype;
+  const setText = TextProto.setText;
+  TextProto.setText = function (this: Phaser.GameObjects.Text, value: string | string[]) {
+    const up = titleFace?.upper;
+    if (up && this.style && inTitleFace(this.style.fontFamily)) {
+      const loc = up();
+      value = Array.isArray(value) ? value.map((v) => String(v).toLocaleUpperCase(loc)) : String(value ?? '').toLocaleUpperCase(loc);
+    }
+    return setText.call(this, value);
   };
 
   const setStroke = Style.setStroke;

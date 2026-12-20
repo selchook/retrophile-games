@@ -102,7 +102,7 @@ for (const slug of readdirSync(join(root, 'games')).sort()) {
       icon: `/games/${slug}/ayvago/icon-512.png`,
       cover: `/games/${slug}/ayvago/cover-1920x1080.jpg`,
       screenshot: `/games/${slug}/ayvago/screenshot.jpg`,
-      // the catalog card per language: the same frame with the English or the Turkish logo
+      // the catalog card per language: a frame from a run of the game in that language, with its logo
       card: { en: `/games/${slug}/ayvago/card-640x360.webp`, tr: `/games/${slug}/ayvago/card-tr-640x360.webp` },
       card2x: { en: `/games/${slug}/ayvago/card-1280x720.webp`, tr: `/games/${slug}/ayvago/card-tr-1280x720.webp` },
       // an adaptive game's portrait card per language (phones), once gen-store-assets.mjs has made it

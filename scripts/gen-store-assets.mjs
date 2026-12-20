@@ -4,11 +4,13 @@
 //   public/games/<slug>/ayvago/screenshot.jpg        in-game frame (platform Arcade theme tiles)
 //   public/games/<slug>/ayvago/card-640x360.webp     catalog card (Minimal / Modern theme tiles)
 //   public/games/<slug>/ayvago/card-1280x720.webp    the same card for high-density screens
-//   public/games/<slug>/ayvago/card-tr-640x360.webp, card-tr-1280x720.webp  the Turkish cards: the
-//                                                    same frame with the Turkish logo
+//   public/games/<slug>/ayvago/card-tr-640x360.webp, card-tr-1280x720.webp  the Turkish cards: a
+//                                                    frame from a run of the game in Turkish, with the
+//                                                    Turkish logo
 //   public/games/<slug>/ayvago/card-portrait-360x640.webp, card-portrait-720x1280.webp and the Turkish
 //                                                    card-portrait-tr-*: an adaptive game's portrait card
-//                                                    (phones), a frame from its phone run
+//                                                    (phones), a frame from its phone run (the Turkish
+//                                                    one from a phone run in Turkish)
 //   public/games/<slug>/ayvago/logo-en.png, logo-tr.png  the title logo on a transparent background
 //   public/thumbs/<slug>.png                         thumbnail for this repo's own portal
 // Each game is opened (no intro), its menu and a few seconds of play are captured, then the
@@ -18,13 +20,14 @@
 // rendered by the game itself: window.__ayvago.menuLogo) on the card and the cover instead of the
 // plain title, so it looks the same on ayvago.com as on its menu; the Turkish card gets the
 // Turkish one (menuLogo('tr')), a plain card the Turkish title in upper case (tr-TR).
+// Every card shows the game in its own language: the English cards come from a run with
+// ?lang=en, the Turkish ones from a second run with ?lang=tr (the same CARD stage and `pick`), so
+// a Turkish player's card shows the game's Turkish HUD, banners and labels.
 // Usage: npm run build && node scripts/gen-store-assets.mjs [--dev] [--card-only] [slug ...]
 //   --card-only   regenerate just the cards, both languages, an adaptive game's portrait cards
 //                 included (covers, icons, screenshots and thumbnails stay)
-//   --tr-from-en  re-compose just the Turkish cards of portrait games from their current English
-//                 cards, which stay as they are: the frame is taken from the English card (the logo
-//                 sits beside it) and its logo colour is matched. A landscape card's logo covers
-//                 part of its frame, so a landscape game needs --card-only
+//   --tr-cards    regenerate just the Turkish cards (card-tr-*, an adaptive game's card-portrait-tr-*)
+//                 from runs in Turkish; the English cards and everything else stay as they are
 //   --logo-only   regenerate just the logos (logo-en.png, logo-tr.png); a plain logo takes its colour
 //                 from the game's current card, a themed one is rendered by the game
 // An adaptive game (manifest orientation 'any': landscape on desktops and tablets, portrait on phones)
@@ -44,8 +47,8 @@
 //                 --dev) into a temporary folder (printed), never into public/
 //   AYVAGO_TEST_PORT=<n> serves the games on that port instead of a random one.
 //   CARD_FRAMES=<dir> keeps the card candidate frames (an adaptive game's phone run as
-//   <slug>-portrait-<n>.png); with --card-only --from-frames the cards are re-composed from them
-//   without opening the games
+//   <slug>-portrait-<n>.png, the Turkish runs as <slug>-tr-<n>.png and <slug>-tr-portrait-<n>.png);
+//   with --card-only --from-frames the cards are re-composed from them without opening the games
 import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
 import { readdirSync, readFileSync, writeFileSync, existsSync, mkdirSync, mkdtempSync } from 'node:fs';
@@ -70,7 +73,7 @@ if (unityFixture) useUnityFixture();
 const fixtureOut = unityFixture ? mkdtempSync(join(tmpdir(), 'ayvago-unity-fixture-art-')) : null;
 const cardOnly = args.includes('--card-only');
 const logoOnly = args.includes('--logo-only');
-const trFromEn = args.includes('--tr-from-en');
+const trCards = args.includes('--tr-cards');
 const only = args.filter((a) => !a.startsWith('--'));
 const slugs = unityFixture ? [FIXTURE_SLUG] : (only.length ? only : readdirSync(join(root, 'public', 'games')))
   .filter((s) => existsSync(join(root, 'public', 'games', s, 'ayvago.json')));
@@ -2474,99 +2477,26 @@ async function shootCard(browser, html, scale, text, [width, height] = [640, 360
 
 /**
  * Renders the card at device scale `scale` and encodes it as WebP no larger than `maxBytes`.
- * `keep` ({ src: base64 WebP of the same card at this scale, rect: [x, y, w, h] in CSS px }) puts
- * that area of an existing card back over the new one (--tr-from-en: the English card's frame).
  * `size` is the card's CSS size ([640, 360] unless given; the portrait card's is PORTRAIT).
  */
-async function renderCard(browser, lab, html, scale, maxBytes, text, keep = null, size = undefined) {
+async function renderCard(browser, lab, html, scale, maxBytes, text, size = undefined) {
   const { png, fit } = await shootCard(browser, html, scale, text, size);
-  const webp = await lab.evaluate(async ({ src, maxBytes, keep, scale }) => {
+  const webp = await lab.evaluate(async ({ src, maxBytes }) => {
     const img = new Image();
     img.src = `data:image/png;base64,${src}`;
     await img.decode();
     const c = document.createElement('canvas');
     c.width = img.width; c.height = img.height;
     c.getContext('2d').drawImage(img, 0, 0);
-    if (keep) {
-      const old = new Image();
-      old.src = `data:image/webp;base64,${keep.src}`;
-      await old.decode();
-      const [x, y, w, h] = keep.rect.map((v) => v * scale);
-      c.getContext('2d').drawImage(old, x, y, w, h, x, y, w, h);
-    }
     let url;
     for (const q of [0.92, 0.88, 0.84, 0.8, 0.75, 0.7, 0.65, 0.6]) {
       url = c.toDataURL('image/webp', q);
       if ((url.length - 23) * 0.75 <= maxBytes) break;
     }
     return url;
-  }, { src: png, maxBytes, keep, scale });
+  }, { src: png, maxBytes });
   if (!webp.startsWith('data:image/webp')) throw new Error('this Chromium cannot encode WebP');
   return { buf: Buffer.from(webp.split(',')[1], 'base64'), fit };
-}
-
-// ---- Turkish cards from the English ones (--tr-from-en, portrait games). The frame of a portrait
-// card stands in the middle, clear of the logo: it is cut out of the English 1280×720 card back to
-// the capture's size (its border trimmed, the edges stretched over the margin the frame's crop hid),
-// the Turkish card is drawn from it in the English card's logo colour, and the English card's frame
-// area (KEEP_FRAME) is put back over it at each size, so both cards show the very same frame.
-const KEEP_FRAME = [222, 8, 196, 344];
-// The logo colours frameStats can give (its accent hues and the default gold).
-const ACCENTS = ['#ffd23f', ...Array.from({ length: 12 }, (_, i) => `hsl(${i * 30 + 15} 92% 64%)`)];
-
-/** The captured 720×1280 frame of a portrait card (base64 WebP at 1280×720), as base64 PNG. */
-async function recoverFrame(lab, card, modern) {
-  return lab.evaluate(async ({ src, modern }) => {
-    const img = new Image();
-    img.src = `data:image/webp;base64,${src}`;
-    await img.decode();
-    const S = img.width / 640, W = 720, H = 1280;
-    // cardHtml's .frame: 94 % of the height, 9:16, centred; retro frames have a 2 px border inside
-    const fh = 0.94 * 360, fw = (fh * 9) / 16, b = modern ? 0 : 2;
-    const vb = { x: 320 - fw / 2 + b, y: 180 - fh / 2 + b, w: fw - 2 * b, h: fh - 2 * b };
-    const k = Math.max(vb.w / W, vb.h / H);
-    const ib = { x: vb.x + (vb.w - W * k) / 2, y: vb.y + (vb.h - H * k) / 2 };
-    // the visible box, one device pixel in from its edges, mapped back to frame pixels
-    const e = 1 / S, x0 = vb.x + e, y0 = vb.y + e, x1 = vb.x + vb.w - e, y1 = vb.y + vb.h - e;
-    const [ix0, iy0, ix1, iy1] = [(x0 - ib.x) / k, (y0 - ib.y) / k, (x1 - ib.x) / k, (y1 - ib.y) / k];
-    const c = new OffscreenCanvas(W, H), g = c.getContext('2d');
-    g.imageSmoothingQuality = 'high';
-    g.drawImage(img, x0 * S, y0 * S, (x1 - x0) * S, (y1 - y0) * S, ix0, iy0, ix1 - ix0, iy1 - iy0);
-    // the margins the frame's crop and border hid: the edge columns and rows stretched over them
-    const L = Math.ceil(ix0), T = Math.ceil(iy0), R = Math.floor(ix1), B = Math.floor(iy1);
-    if (L > 0) g.drawImage(c, L, 0, 1, H, 0, 0, L, H);
-    if (R < W) g.drawImage(c, R - 1, 0, 1, H, R, 0, W - R, H);
-    if (T > 0) g.drawImage(c, 0, T, W, 1, 0, 0, W, T);
-    if (B < H) g.drawImage(c, 0, B - 1, W, 1, 0, B, W, H - B);
-    const bytes = new Uint8Array(await (await c.convertToBlob({ type: 'image/png' })).arrayBuffer());
-    let bin = '';
-    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-    return btoa(bin);
-  }, { src: card, modern });
-}
-
-/**
- * The English card's logo colour: the card is redrawn from its recovered frame in every colour
- * frameStats can give and compared with the English card left of the frame (logo, scrim, glow).
- * Returns the closest colour, its mean difference per channel and the runner-up's.
- */
-async function matchAccent(browser, lab, m, frame, logo, card) {
-  const tries = [];
-  for (const accent of ACCENTS) {
-    const { png } = await shootCard(browser, cardHtml(m, frame, accent, logo, 'en'), 2, title(m, 'en'));
-    const diff = await lab.evaluate(async ({ a, b }) => {
-      const load = async (src) => { const i = new Image(); i.src = src; await i.decode(); return i; };
-      const [x, y] = await Promise.all([load(`data:image/png;base64,${a}`), load(`data:image/webp;base64,${b}`)]);
-      const px = (i) => { const c = new OffscreenCanvas(444, 420).getContext('2d'); c.drawImage(i, 0, 300, 444, 420, 0, 0, 444, 420); return c.getImageData(0, 0, 444, 420).data; };
-      const [p, q] = [px(x), px(y)];
-      let d = 0;
-      for (let i = 0; i < p.length; i += 4) d += Math.abs(p[i] - q[i]) + Math.abs(p[i + 1] - q[i + 1]) + Math.abs(p[i + 2] - q[i + 2]);
-      return d / (p.length * 0.75);
-    }, { a: png, b: card });
-    tries.push({ accent, diff });
-  }
-  tries.sort((a, b) => a.diff - b.diff);
-  return { accent: tries[0].accent, diff: tries[0].diff, next: tries[1].diff };
 }
 
 // ---- Game logos: logo-en.png / logo-tr.png (manifest assets.logo), the game's title art on a
@@ -2893,10 +2823,11 @@ async function writeLogos(browser, lab, m, out, themed, accent) {
 // Opens a game, captures its menu and a scripted few seconds of play. The cover, icon, screenshot
 // and thumbnail use the frame after step 15 (`play`); the card candidates are the frames after
 // each CAPTURES step (`shots`, `live` = the round was still running).
-async function capture(browser, slug, land, tune) {
+/** One run of the game in `lang`: its menu, a few seconds of play and the card's candidate frames. */
+async function capture(browser, slug, land, tune, lang = 'en') {
   const page = await browser.newPage({ viewport: land ? { width: 1280, height: 720 } : { width: 720, height: 1280 } });
   try {
-    await page.goto(`http://localhost:${PORT}/games/${slug}/?nointro&lang=en${orientQuery(manifest, land)}`);
+    await page.goto(`http://localhost:${PORT}/games/${slug}/?nointro&lang=${lang}${orientQuery(manifest, land)}`);
     // a Phaser game's Menu scene, or a Unity game's `menu` state (its test hooks)
     await page.waitForFunction(() => {
       const a = window.__ayvago;
@@ -2904,8 +2835,8 @@ async function capture(browser, slug, land, tune) {
     }, null, { timeout: dev ? 60000 : 20000 });
     const unity = await page.evaluate(() => window.__ayvago.engine === 'unity');
     const screen = () => page.evaluate(() => window.__ayvago.state()?.screen);
-    // a themed menu's logo (English), and time for its entrance to finish before the menu shot
-    const logo = unity ? null : await page.evaluate(() => window.__ayvago.menuLogo?.('en')?.split(',')[1] ?? null);
+    // a themed menu's logo (in the run's language), and time for its entrance to finish before the menu shot
+    const logo = unity ? null : await page.evaluate((lang) => window.__ayvago.menuLogo?.(lang)?.split(',')[1] ?? null, lang);
     await page.waitForTimeout(logo ? 3000 : 900);
     const canvas = page.locator('canvas').first();
     const menu = (await canvas.screenshot()).toString('base64');
@@ -2953,7 +2884,7 @@ async function capture(browser, slug, land, tune) {
       shots.push({ b64, live: before && (await running()) });
       if (i === 15) {
         play = b64;
-        if (!cardOnly) thumb = await canvas.screenshot({ scale: 'css' });
+        if (!cardOnly && lang === 'en') thumb = await canvas.screenshot({ scale: 'css' });
       }
     }
     return { menu, play, thumb, shots, logo };
@@ -2991,61 +2922,50 @@ for (const slug of slugs) {
       made++;
       continue;
     }
-    if (trFromEn) {
-      if (land) throw new Error('a landscape card\'s logo covers part of its frame: use --card-only');
-      const themed = hasTheme(slug) ? await themedLogos(browser, slug, land) : null;
-      const [en1, en2] = ['card-640x360.webp', 'card-1280x720.webp'].map((f) => readFileSync(join(out, f)).toString('base64'));
-      const frame = await recoverFrame(lab, en2, isModern(m));
-      const match = tune.accent ? { accent: tune.accent } : await matchAccent(browser, lab, m, frame, themed?.en ?? null, en2);
-      const html = cardHtml(m, frame, match.accent, themed?.tr ?? null, 'tr');
-      const big = await renderCard(browser, lab, html, 2, 110_000, title(m, 'tr'), { src: en2, rect: KEEP_FRAME });
-      const small = await renderCard(browser, lab, html, 1, 45_000, title(m, 'tr'), { src: en1, rect: KEEP_FRAME });
-      if (!big.fit.fits || !small.fit.fits) throw new Error(`the Turkish logo does not fit (${big.fit.size}px x${big.fit.lines})`);
-      writeFileSync(join(out, 'card-tr-1280x720.webp'), big.buf);
-      writeFileSync(join(out, 'card-tr-640x360.webp'), small.buf);
-      const how = match.diff === undefined ? 'tuned' : `matched ${match.diff.toFixed(1)} (next ${match.next.toFixed(1)})`;
-      console.log(`ok    ${slug}  card tr ${Math.round(small.buf.length / 1024)}+${Math.round(big.buf.length / 1024)} KB, accent ${match.accent} ${how}, logo ${themed ? `themed ${big.fit.w}x${big.fit.size}px` : `${big.fit.size}px x${big.fit.lines}`}`);
-      made++;
-      continue;
-    }
     // an adaptive game also gets a portrait card from a phone run (the phone on its cover too)
     const adaptive = m.orientation === 'any';
     const phoneTune = { ...tune, ...tune.phone };
-    let shots, phoneShots = null, logo = null, logoTr = null;
+    // the card languages: --tr-cards redoes only the Turkish ones
+    const langs = trCards ? ['tr'] : ['en', 'tr'];
+    // per language: the card candidates of the run in that language (and of its phone run) and the logo
+    const runs = {};
     if (fromFrames) {
       const kept = (tag) => {
         const live = JSON.parse(readFileSync(join(framesDir, `${slug}${tag}.json`), 'utf8'));
         return live.map((l, n) => ({ live: l, b64: readFileSync(join(framesDir, `${slug}${tag}-${n}.png`)).toString('base64') }));
       };
-      shots = kept('');
-      if (adaptive) phoneShots = kept('-portrait');
-      const keptLogo = join(framesDir, `${slug}-logo.png`);
-      if (existsSync(keptLogo)) logo = readFileSync(keptLogo).toString('base64');
-      const keptTr = join(framesDir, `${slug}-logo-tr.png`);
-      if (logo && !existsSync(keptTr)) throw new Error(`${keptTr} missing (the Turkish menu logo)`);
-      if (logo) logoTr = readFileSync(keptTr).toString('base64');
-    } else {
-      const cap = await capture(browser, slug, land, tune);
-      shots = cap.shots;
-      // a Unity game's themed logo is the studio's (games/<slug>/logo.ts), not its menu's
-      logo = cap.logo ?? (unityLogo(slug) ? await themedLogo(browser, slug, land, 'en') : null);
-      // the Turkish menu logo, rendered by the game in Turkish
-      if (logo) logoTr = await themedLogo(browser, slug, land, 'tr');
-      // the phone run: the portrait card's candidates and the phone on the cover
-      const phone = adaptive ? await capture(browser, slug, false, phoneTune) : null;
-      phoneShots = phone?.shots ?? null;
-      if (framesDir) {
-        mkdirSync(framesDir, { recursive: true });
-        const keep = (tag, list) => {
-          list.forEach((f, n) => writeFileSync(join(framesDir, `${slug}${tag}-${n}.png`), Buffer.from(f.b64, 'base64')));
-          writeFileSync(join(framesDir, `${slug}${tag}.json`), JSON.stringify(list.map((f) => f.live)));
+      for (const lang of langs) {
+        const tag = lang === 'en' ? '' : '-tr';
+        const keptLogo = join(framesDir, `${slug}-logo${tag}.png`);
+        runs[lang] = {
+          shots: kept(tag),
+          phoneShots: adaptive ? kept(`${tag}-portrait`) : null,
+          logo: existsSync(keptLogo) ? readFileSync(keptLogo).toString('base64') : null,
         };
-        keep('', shots);
-        if (phoneShots) keep('-portrait', phoneShots);
-        if (logo) writeFileSync(join(framesDir, `${slug}-logo.png`), Buffer.from(logo, 'base64'));
-        if (logoTr) writeFileSync(join(framesDir, `${slug}-logo-tr.png`), Buffer.from(logoTr, 'base64'));
       }
-      if (!cardOnly) {
+    } else {
+      for (const lang of langs) {
+        const cap = await capture(browser, slug, land, tune, lang);
+        // a Unity game's themed logo is the studio's (games/<slug>/logo.ts), not its menu's; the
+        // Turkish menu logo is rendered by the game in Turkish once its theme face has the letters
+        const logo = lang === 'en'
+          ? cap.logo ?? (unityLogo(slug) ? await themedLogo(browser, slug, land, 'en') : null)
+          : hasTheme(slug) ? await themedLogo(browser, slug, land, 'tr') : null;
+        // the phone run: the portrait card's candidates (and, in English, the phone on the cover)
+        const phone = adaptive ? await capture(browser, slug, false, phoneTune, lang) : null;
+        runs[lang] = { shots: cap.shots, phoneShots: phone?.shots ?? null, logo };
+        if (framesDir) {
+          mkdirSync(framesDir, { recursive: true });
+          const tag = lang === 'en' ? '' : '-tr';
+          const keep = (t, list) => {
+            list.forEach((f, n) => writeFileSync(join(framesDir, `${slug}${t}-${n}.png`), Buffer.from(f.b64, 'base64')));
+            writeFileSync(join(framesDir, `${slug}${t}.json`), JSON.stringify(list.map((f) => f.live)));
+          };
+          keep(tag, cap.shots);
+          if (phone) keep(`${tag}-portrait`, phone.shots);
+          if (logo) writeFileSync(join(framesDir, `${slug}-logo${tag}.png`), Buffer.from(logo, 'base64'));
+        }
+        if (lang !== 'en' || cardOnly) continue;
         if (fixtureOut) writeFileSync(join(fixtureOut, `thumb-${slug}.png`), cap.thumb);
         else {
           mkdirSync(join(root, 'public', 'thumbs'), { recursive: true });
@@ -3066,6 +2986,9 @@ for (const slug of slugs) {
         await art.close();
       }
     }
+    // a themed game has its menu logo in both languages (the Turkish card needs the Turkish one)
+    const logo = runs.en?.logo ?? null, logoTr = runs.tr.logo;
+    if (logo && !logoTr) throw new Error('no Turkish menu logo');
 
     // Catalog card: frames during live play first, then the liveliest of them, with a small lean
     // towards later frames (past the round-start banners).
@@ -3076,11 +2999,13 @@ for (const slug of slugs) {
       const best = pick !== undefined ? list[pick] : ranked[0];
       return { best, stats: list.map((s) => `${s.n}${s === best ? '*' : ''}:${s.live ? '' : 'x'}${Math.round(s.rank)}`).join(' ') };
     };
-    const { best, stats } = await choose(shots, tune.pick);
-    // the same frame in both languages, only the logo differs (card-*, card-tr-*)
-    const sizes = [];
-    let big;
-    for (const lang of ['en', 'tr']) {
+    // each language's card from its own run (card-*, card-tr-*), the logo in that language
+    const sizes = [], statsOf = [];
+    let big, accentEn;
+    for (const lang of langs) {
+      const { best, stats } = await choose(runs[lang].shots, tune.pick);
+      if (lang === 'en') accentEn = tune.accent ?? best.accent;
+      statsOf.push(`${lang} [${stats}]`);
       const html = cardHtml(m, best.b64, tune.accent ?? best.accent, lang === 'en' ? logo : logoTr, lang);
       const b = await renderCard(browser, lab, html, 2, 110_000, title(m, lang));
       const small = await renderCard(browser, lab, html, 1, 45_000, title(m, lang));
@@ -3092,26 +3017,28 @@ for (const slug of slugs) {
       big ??= b;
     }
     // the portrait card of an adaptive game (card-portrait-*, card-portrait-tr-*): the liveliest
-    // frame of the phone run (or `phone.pick`), the same logo treatment, both languages
+    // frame of the phone run in that language (or `phone.pick`), the same logo treatment
     let portrait = '';
     if (adaptive) {
-      const p = await choose(phoneShots, phoneTune.pick);
-      const psizes = [];
-      for (const lang of ['en', 'tr']) {
+      const psizes = [], pstats = [];
+      for (const lang of langs) {
+        const p = await choose(runs[lang].phoneShots, phoneTune.pick);
+        pstats.push(`${lang} [${p.stats}]`);
         const html = cardPortraitHtml(m, p.best.b64, phoneTune.accent ?? p.best.accent, lang === 'en' ? logo : logoTr, lang);
-        const b = await renderCard(browser, lab, html, 2, 140_000, title(m, lang), null, PORTRAIT);
-        const small = await renderCard(browser, lab, html, 1, 60_000, title(m, lang), null, PORTRAIT);
+        const b = await renderCard(browser, lab, html, 2, 140_000, title(m, lang), PORTRAIT);
+        const small = await renderCard(browser, lab, html, 1, 60_000, title(m, lang), PORTRAIT);
         if (!b.fit.fits || !small.fit.fits) throw new Error(`the ${lang} portrait logo does not fit (${b.fit.size}px x${b.fit.lines})`);
         const name = lang === 'en' ? 'card-portrait' : 'card-portrait-tr';
         writeFileSync(join(out, `${name}-720x1280.webp`), b.buf);
         writeFileSync(join(out, `${name}-360x640.webp`), small.buf);
         psizes.push(`${lang} ${Math.round(small.buf.length / 1024)}+${Math.round(b.buf.length / 1024)} KB`);
       }
-      portrait = `, portrait [${p.stats}] ${psizes.join(', ')}`;
+      portrait = `, portrait ${pstats.join(' ')} ${psizes.join(', ')}`;
     }
     // the logo files with the full set (the card's colour, the menu logo in both languages)
-    const logos = cardOnly || fromFrames ? '' : `, ${await writeLogos(browser, lab, m, out, logo && { en: logo, tr: logoTr }, tune.accent ?? best.accent)}`;
-    console.log(`ok    ${slug}  card [${stats}] ${sizes.join(', ')}${portrait}, logo ${logo ? `themed ${big.fit.w}x${big.fit.size}px` : `${big.fit.size}px x${big.fit.lines}`}${logos}`);
+    const logos = cardOnly || trCards || fromFrames ? '' : `, ${await writeLogos(browser, lab, m, out, logo && { en: logo, tr: logoTr }, accentEn)}`;
+    const themedLogoUsed = trCards ? logoTr : logo;
+    console.log(`ok    ${slug}  card ${statsOf.join(' ')} ${sizes.join(', ')}${portrait}, logo ${themedLogoUsed ? `themed ${big.fit.w}x${big.fit.size}px` : `${big.fit.size}px x${big.fit.lines}`}${logos}`);
     made++;
   } catch (e) {
     console.log(`FAIL  ${slug}: ${String(e.message).split('\n')[0]}`);

@@ -16,6 +16,7 @@ import { campButton, GROVE_THEME } from './menu';
 
 launch({
   meta: meta as GameMeta,
+  jingles: 'epic', // the result screen's victory and record jingles (src/core/jingles.ts)
   background: '#0d1410',
   physics: 'none',
   difficulty: true,

@@ -14,6 +14,7 @@ import { DT, noRanks } from './defs';
 
 launch({
   meta: meta as GameMeta,
+  jingles: 'epic', // the result screen's victory and record jingles (src/core/jingles.ts)
   background: '#0c0a08',
   physics: 'none',
   difficulty: true,

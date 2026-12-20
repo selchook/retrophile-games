@@ -3,7 +3,7 @@ import { Button, backdrop, hudChip, iconButton, overlayCard } from './ui';
 import { t, loc, upper, getLang, setLang } from './i18n';
 import { txt, COLORS } from './theme';
 import { getBest, submitBest } from './storage';
-import { isMuted, isSilenced, setMuted, onMuteChange, playSfx } from './audio';
+import { isMuted, isSilenced, setMuted, onMuteChange, playSfx, stopSfx } from './audio';
 import { duckMusic, menuTrack, MUSIC_VOLUME, playMusic, restoreMusic } from './music';
 import { addCrt, burst } from './fx';
 import { sdk } from './sdk';
@@ -12,7 +12,8 @@ import { keyNav } from './keynav';
 import { net } from './net';
 import { currentGame, isLandscape, modeBoard } from './registry';
 import { asset, kenney, loadSfx } from './assets';
-import { isModern } from './style';
+import { isModern, visualStyle } from './style';
+import { loadJingles, jingleFamily, resultJingle, JINGLE_KEYS } from './jingles';
 import { difficulty, isEasy, offersDifficulty, setDifficulty, type Difficulty } from './difficulty';
 import { adBusy, adsAvailable, REPLAY_INTERSTITIAL_EVERY, showInterstitial, showRewarded } from './ads';
 import {
@@ -54,9 +55,8 @@ export class BootScene extends Phaser.Scene {
     this.load.image(LOGO, asset('ayvago/menu-logo.png'));
     loadSfx(this.load, 'ui-click', 'sfx-interface/audio/click_002');
     loadSfx(this.load, 'ui-select', 'sfx-interface/audio/select_002');
-    loadSfx(this.load, 'jingle-over', 'jingles/audio/8-bit_jingles/jingles_nes09');
-    loadSfx(this.load, 'jingle-win', 'jingles/audio/8-bit_jingles/jingles_nes03');
-    loadSfx(this.load, 'jingle-best', 'jingles/audio/8-bit_jingles/jingles_nes13');
+    // the result screen's victory, record and game-over jingles, in the family that suits the game
+    loadJingles(this.load, jingleFamily(currentGame().jingles, currentGame().meta.genres, visualStyle()));
     currentGame().preload(this);
   }
 
@@ -622,6 +622,7 @@ export class GameOverScene extends Phaser.Scene {
 
   create(data: ResultData): void {
     duckMusic();
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => stopSfx(JINGLE_KEYS));
     const def = currentGame();
     const { width, height } = this.scale;
     const score = data.score ?? 0;
@@ -684,10 +685,8 @@ export class GameOverScene extends Phaser.Scene {
       const nb = txt(this, width / 2, height * 0.34 + 185, t('newBest'), { title: true, size: 28, color: '#ff4fa3' });
       this.tweens.add({ targets: nb, alpha: 0.2, duration: 300, yoyo: true, repeat: -1 });
       this.time.delayedCall(300, () => burst(this, width / 2, height * 0.34 + 60, [0xffd23f, 0xff4fa3, 0x3ee6ff], 40, 420));
-      playSfx(this, 'jingle-best', { exact: true });
-    } else {
-      playSfx(this, bright ? 'jingle-win' : 'jingle-over', { exact: true });
     }
+    playSfx(this, resultJingle(bright, newBest && score > 0), { exact: true });
 
     // Leaving the result screen: an interstitial may come first ('menu', or 'replay' on every Nth
     // retry). With ads off nothing waits.
@@ -794,7 +793,7 @@ export class GameOverScene extends Phaser.Scene {
         this.adHit = null;
         if (rewarded) {
           def.ads?.double?.grant(this, r.run);
-          playSfx(this, 'jingle-win', { exact: true });
+          playSfx(this, 'jingle-best', { exact: true });
           return 'rewarded';
         }
         return 'failed';
@@ -837,7 +836,7 @@ export class GameOverScene extends Phaser.Scene {
         currentGame().ads?.double?.grant(this, run);
         note.setText(t('adDoubled')).setColor('#5dff7a').setFontSize(30);
         burst(this, x, y, [0x5dff7a, 0xffd23f, 0xffffff], 40, 420);
-        playSfx(this, 'jingle-win', { exact: true });
+        playSfx(this, 'jingle-best', { exact: true });
       } else {
         note.setText(t('adFailed')).setColor('#b9b6cc');
       }

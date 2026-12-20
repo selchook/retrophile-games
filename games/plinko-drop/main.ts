@@ -6,6 +6,7 @@ import { PLINKO_THEME } from './theme';
 
 launch({
   meta: meta as GameMeta,
+  jingles: 'neon', // the result screen's victory and record jingles (src/core/jingles.ts)
   background: '#140f2a',
   physics: 'none',
   preload(scene) {

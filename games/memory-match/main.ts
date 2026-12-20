@@ -6,6 +6,7 @@ import { MEMORY_THEME } from './theme';
 
 launch({
   meta: meta as GameMeta,
+  jingles: 'puzzle', // the result screen's victory and record jingles (src/core/jingles.ts)
   background: '#14243a',
   physics: 'none',
   preload(scene) {

@@ -34,6 +34,7 @@ const PORTRAIT_Y = 0.75;
 
 launch({
   meta: meta as GameMeta,
+  jingles: 'action', // the result screen's victory and record jingles (src/core/jingles.ts)
   background: '#24324a',
   physics: 'none',
   preload(scene) {

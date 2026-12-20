@@ -20,6 +20,7 @@ const BACKDROP: MissionDef = { n: 5, theme: 'desert', kind: 'clear', planet: 'pl
 
 launch({
   meta: meta as GameMeta,
+  jingles: 'adventure', // the result screen's victory and record jingles (src/core/jingles.ts)
   background: '#07061a',
   physics: 'none',
   difficulty: true,

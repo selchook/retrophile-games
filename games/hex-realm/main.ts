@@ -28,6 +28,7 @@ const MENU_FIGHTS: { arena: ArenaKind; room: Room; level: number }[] = [
 
 launch({
   meta: meta as GameMeta,
+  jingles: 'epic', // the result screen's victory and record jingles (src/core/jingles.ts)
   background: '#0e0b16',
   physics: 'none',
   difficulty: true,

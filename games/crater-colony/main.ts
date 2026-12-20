@@ -12,6 +12,7 @@ import { tune } from './defs';
 
 launch({
   meta: meta as GameMeta,
+  jingles: 'adventure', // the result screen's victory and record jingles (src/core/jingles.ts)
   background: '#05070f',
   physics: 'none',
   difficulty: true,

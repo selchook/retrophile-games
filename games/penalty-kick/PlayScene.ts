@@ -714,7 +714,8 @@ export class PlayScene extends ArcadeScene {
     if (d === 'win') {
       this.addScore(300 * this.match, 360, 640);
       this.showBanner(t('matchWin'), '#5dff7a');
-      this.sfx('jingle-win', { volume: 0.6 });
+      // a won match: the record sting (the cup's final gets the victory fanfare on the result screen)
+      if (this.match < MATCHES) this.sfx('jingle-best', { volume: 0.6, exact: true });
       burst(this, 360, 640, [0xffd23f, 0x5dff7a, 0x3ee6ff], 60, 500);
       this.confetti(90);
       if (this.match >= MATCHES) { this.endGame({ win: true, title: t('champion'), delay: 1600 }); return; }
@@ -982,7 +983,7 @@ export class PlayScene extends ArcadeScene {
       const win = d === 'win';
       this.showBanner(win ? t('youWin') : t('youLose'), win ? '#5dff7a' : '#ec3013');
       if (win) {
-        this.sfx('jingle-win', { volume: 0.6 });
+        // the result screen plays the victory fanfare
         burst(this, 360, 640, [0xffd23f, 0x5dff7a, 0x3ee6ff], 60, 500);
       } else {
         this.sfx('lose', { volume: 0.6 });

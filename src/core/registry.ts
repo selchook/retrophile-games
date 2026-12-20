@@ -1,4 +1,5 @@
 import type { MusicChoice } from './music';
+import type { JingleFamily } from './jingles';
 import type Phaser from 'phaser';
 import type { Localized, Strings } from './i18n';
 import type { MenuTheme } from './menu-theme';
@@ -84,6 +85,12 @@ export interface GameDefinition {
    * the game's own file (`{ file: 'music/owner/….mp3', gain? }`, see MusicFile).
    */
   music?: { menu?: MusicChoice | false; play?: MusicChoice | false };
+  /**
+   * The result screen's jingles (src/core/jingles.ts): the family that suits the game's theme, its
+   * victory fanfare for a won round and its record sting for a lost run that set a new best ("The
+   * Lick" ends every lost run). Without one the family follows the genres.
+   */
+  jingles?: JingleFamily;
   /**
    * Offers Easy / Normal (src/core/difficulty.ts): the menu shows the toggle in solo play, the
    * game reads `isEasy()` in createGame(), and GHA_END reports the difficulty. Easy runs are

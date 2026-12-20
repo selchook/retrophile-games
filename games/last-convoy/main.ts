@@ -17,6 +17,7 @@ import { makeSounds } from './audio';
 
 launch({
   meta: meta as GameMeta,
+  jingles: 'epic', // the result screen's victory and record jingles (src/core/jingles.ts)
   background: '#120f0c',
   physics: 'none',
   difficulty: true,

@@ -14,6 +14,7 @@ import { STAR_THEME, talentsButton } from './theme';
 
 launch({
   meta: meta as GameMeta,
+  jingles: 'adventure', // the result screen's victory and record jingles (src/core/jingles.ts)
   background: '#0a0d1f',
   physics: 'none',
   difficulty: true,

@@ -132,6 +132,7 @@ platformer-kit block is about 1.27 wide). Regenerate them with `node tools/index
 |---|---|---|
 | junkala-sfx | 512 retro effects: coins, positive/negative, impacts, jumps, lasers, explosions, menu sounds, alarms… | `oga-junkala-sfx.txt` |
 | junkala-music | 9 chiptune loops, played by the core (`src/core/music.ts`); games only choose | `oga-junkala-music.txt` |
+| victory-jingles | 11 result-screen jingles (victory fanfares, record stings, The Lick for game over), loudness-matched; the core loads each game's family (`src/core/jingles.ts`) | `oga-victory-jingles.txt` |
 | mess110-chicken | one rigged cartoon chicken (GLB, 512 px flat-colour texture; clips idle, walk, eat, jump), Clover Farm's hens | `oga-mess110-chicken.txt` |
 
 ## Owner-made art (`public/assets/owner`)

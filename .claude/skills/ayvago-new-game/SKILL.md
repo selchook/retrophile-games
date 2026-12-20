@@ -166,6 +166,14 @@ Other helpers from `@core`:
 - **No network.** Never load anything from the network. If something is missing, draw it with Graphics/shapes, or generate a texture with `scene.make.graphics(...).generateTexture(key, w, h)`.
 - **Sound.** Use sounds generously but at sane volumes. Good sources:
   - `oga/junkala-sfx` (load with `loadAudio(load, key, 'oga/junkala-sfx/<path>')`, list in `docs/assets/oga-junkala-sfx.txt`): 512 polished retro effects — coins, positive/negative stings, impacts, jumps and landings, lasers, explosions, menu sounds, alarms. Prefer these for game events; they are richer than the Kenney digital set.
+  - Result jingles are automatic too (`src/core/jingles.ts`): the result screen plays a victory
+    fanfare for a won round (`win: true`), a shorter record sting for a lost run that set a new
+    best, and "The Lick" for a plain game over. Each game picks the family that suits its theme
+    with `jingles: 'epic' | 'adventure' | 'sports' | 'action' | 'neon' | 'board' | 'puzzle' |
+    'casual' | 'retro'` in its definition (RPGs and castles `epic`, pirates and exploration
+    `adventure`, space and neon `neon` ...); without one the family follows the genres. Never
+    play `jingle-win` / `jingle-best` / `jingle-over` yourself at the end of a round: the result
+    screen does it (a mid-game moment such as a won match in a series may use `jingle-best`).
   - Music is automatic (the core plays it). Pick a track only when the default does not fit: `music: { play: 'level2' }` in the game definition (`TRACKS` in `src/core/music.ts`); `false` for silence.
   - `sfx-digital`: retro lasers, power-ups, zaps.
   - `sfx-interface`: clicks, confirmations, errors.

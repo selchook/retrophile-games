@@ -1,0 +1,13 @@
+oga/victory-jingles (CC0, OpenGameArt; sources in docs/assets/LICENSES.md)
+
+glorious-nes       5.5 s  (audio: .ogg+.mp3)
+heavy-fanfare      5.5 s  (audio: .ogg+.mp3)
+hyper-fanfare      4.9 s  (audio: .ogg+.mp3)
+the-lick           3.1 s  (audio: .ogg+.mp3)
+trumpet-fanfare    5.5 s  (audio: .ogg+.mp3)
+victory-nes        4.0 s  (audio: .ogg+.mp3)
+victory-orchestra  5.6 s  (audio: .ogg+.mp3)
+win-brass          3.8 s  (audio: .ogg+.mp3)
+win-fantasia       3.8 s  (audio: .ogg+.mp3)
+win-piano          3.8 s  (audio: .ogg+.mp3)
+win-strings        3.8 s  (audio: .ogg+.mp3)

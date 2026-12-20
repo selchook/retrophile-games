@@ -16,6 +16,7 @@ import { DELIVERY_THEME, mapButton } from './theme';
 
 launch({
   meta: meta as GameMeta,
+  jingles: 'casual', // the result screen's victory and record jingles (src/core/jingles.ts)
   background: '#1b2a44',
   physics: 'none',
   difficulty: true,

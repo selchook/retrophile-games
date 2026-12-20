@@ -5,6 +5,9 @@ import { playSfx } from './audio';
 import { storage, getBest } from './storage';
 import { pushModal } from './modal';
 import { isCharacterId, type CharacterId } from './characters';
+import { menuTheme, labelTexture, skinImage, skinTexture, themeText, type LabelStyle, type MenuTheme } from './menu-theme';
+import { themeCard } from './overlay-theme';
+import { labelAt } from './theme-panels';
 
 // Player cards for table and board games: tap a seat or a nameplate to see who sits there and how
 // their match goes; the local player also sees their lifetime record, kept in the core storage.
@@ -147,68 +150,144 @@ export function closePlayerCard(scene: Phaser.Scene): void {
   open.get(scene)?.close();
 }
 
+/** The card's size and its cells' widths for so many match and lifetime rows (both looks). */
+function cardLayout(scene: Phaser.Scene, matchN: number, lifeN: number) {
+  const pw = Math.min(scene.scale.width - 40, 560);
+  const rowsM = Math.ceil(matchN / 2);
+  const rowsL = Math.ceil(lifeN / 3);
+  const ph = 150 + 46 + rowsM * 58 + (rowsL ? 46 + rowsL * 64 : 0) + 56;
+  return { pw, ph, rowsM, rowsL, cw: (pw - 56 - 12) / 2, lw: (pw - 56 - 24) / 3 };
+}
+
+/** The section headings of the themed card, painted in the theme's face. */
+const headStyle = (theme: MenuTheme): LabelStyle => ({ size: 22, color: theme.palette.heading, stroke: theme.palette.labelStroke, strokeWidth: 4 });
+
+/**
+ * Paints the themed card (`openPlayerCard(..., { theme: true })`) ahead: the theme's card at the
+ * size `matchN` match rows and `lifeN` lifetime rows give, the cells' grooves and the headings in
+ * the current language. Call it from the theme's `prebake`, so opening a card paints no texture
+ * but its live Texts (name, rows).
+ */
+export function prebakePlayerCard(scene: Phaser.Scene, matchN: number, lifeN: number): void {
+  const theme = menuTheme();
+  if (!theme) return;
+  const L = cardLayout(scene, matchN, lifeN);
+  themeCard(scene, 0, 0, L.pw, L.ph).destroy();
+  skinTexture(scene, 'track', L.cw, 48);
+  if (lifeN) skinTexture(scene, 'track', L.lw, 56);
+  for (const k of ['thisMatch', 'allTime']) labelTexture(scene, s(k), headStyle(theme));
+}
+
+/** The themed card's content, into `box` (centred on the card). */
+function themedCard(scene: Phaser.Scene, box: Phaser.GameObjects.Container, info: PlayerCardInfo, theme: MenuTheme, next: boolean): void {
+  const P = theme.palette;
+  const { pw, ph, rowsM, cw, lw } = cardLayout(scene, info.match.length, info.lifetime?.length ?? 0);
+  const left = -pw / 2 + 30, top = -ph / 2;
+  box.add([themeCard(scene, 0, 0, pw, ph), scene.add.zone(0, 0, pw, ph).setInteractive()]);
+  box.add(avatar(scene, -pw / 2 + 78, top + 74, 92, { portrait: info.portrait, color: info.color, name: info.name, ring: info.color }));
+  const nameX = -pw / 2 + 142;
+  const name = themeText(scene, nameX, top + 56, info.name, { size: 34, color: P.label }).setOrigin(0, 0.5);
+  if (name.width > pw - 170) name.setScale((pw - 170) / name.width);
+  box.add(name);
+  const tags: string[] = [];
+  const bot = info.bot !== undefined && info.bot !== false;
+  if (info.you) tags.push(s('you'));
+  if (bot) tags.push(info.bot ? `${s('bot')} · ${info.bot}` : s('bot'));
+  else if (!info.you) tags.push(s('player'));
+  if (info.character && isCharacterId(info.character)) tags.push(characterName(info.character));
+  box.add(txt(scene, nameX, top + 100, tags.join('  ·  '), { size: 21, color: bot ? P.muted : P.accent, strokeThickness: 0 }).setOrigin(0, 0.5));
+
+  // this match: label and value in the skin's groove
+  let y = top + 154;
+  box.add(labelAt(scene, left, y, s('thisMatch'), headStyle(theme), 0));
+  y += 30;
+  info.match.forEach((r, i) => {
+    const x = left + (i % 2) * (cw + 12), yy = y + Math.floor(i / 2) * 58;
+    box.add(skinImage(scene, x + cw / 2, yy + 24, 'track', cw, 48));
+    box.add(txt(scene, x + 16, yy + 24, r.label, { size: 19, color: P.body, strokeThickness: 0 }).setOrigin(0, 0.5));
+    box.add(themeText(scene, x + cw - 16, yy + 23, String(r.value), { size: 24, color: P.label, strokeWidth: 3 }).setOrigin(1, 0.5));
+  });
+  y += rowsM * 58;
+  if (info.lifetime) {
+    y += 16;
+    box.add(labelAt(scene, left, y, s('allTime'), headStyle(theme), 0));
+    y += 28;
+    info.lifetime.forEach((r, i) => {
+      const x = left + (i % 3) * (lw + 12);
+      box.add(skinImage(scene, x + lw / 2, y + 28, 'track', lw, 56));
+      box.add(txt(scene, x + lw / 2, y + 17, r.label, { size: 16, color: P.muted, strokeThickness: 0 }));
+      box.add(themeText(scene, x + lw / 2, y + 39, String(r.value), { size: 24, color: P.accent, strokeWidth: 3 }));
+    });
+  }
+  box.add(txt(scene, 0, ph / 2 - 32, next ? `${s('close')}   ·   ${s('next')}` : s('close'), { size: 16, color: P.muted, strokeThickness: 0 }));
+}
+
 /**
  * Opens a player's card in the middle of the screen. It closes with a tap outside or Esc;
- * `onNext` (Tab or I) shows the next player's card instead.
+ * `onNext` (Tab or I) shows the next player's card instead. `theme: true` dresses it in the
+ * game's menu theme (`MenuTheme`): the theme's card (as the pause and result screens), the name
+ * and values in its display face, the cells in its skin's groove, its colours; paint it ahead with
+ * `prebakePlayerCard`.
  */
-export function openPlayerCard(scene: Phaser.Scene, info: PlayerCardInfo, o: { onNext?: () => void; depth?: number } = {}): { close: () => void } {
+export function openPlayerCard(scene: Phaser.Scene, info: PlayerCardInfo, o: { onNext?: () => void; depth?: number; theme?: boolean } = {}): { close: () => void } {
   closePlayerCard(scene);
   const depth = o.depth ?? 9800;
   const W = scene.scale.width, H = scene.scale.height;
-  const pw = Math.min(W - 40, 560);
-  const rowsM = Math.ceil(info.match.length / 2);
-  const rowsL = info.lifetime ? Math.ceil(info.lifetime.length / 3) : 0;
-  const ph = 150 + 46 + rowsM * 58 + (rowsL ? 46 + rowsL * 64 : 0) + 56;
-  const back = scene.add.rectangle(0, 0, W, H, 0x0b1020, 0.45).setOrigin(0).setInteractive().setDepth(depth).setScrollFactor(0);
+  const theme = o.theme ? menuTheme() : null;
+  const { pw, ph, rowsM, rowsL } = cardLayout(scene, info.match.length, info.lifetime?.length ?? 0);
+  const back = scene.add.rectangle(0, 0, W, H, theme ? theme.palette.shade : 0x0b1020, theme ? 0.55 : 0.45).setOrigin(0).setInteractive().setDepth(depth).setScrollFactor(0);
   const box = scene.add.container(W / 2, H / 2).setDepth(depth + 1).setScrollFactor(0);
-  const g = scene.add.graphics();
-  g.fillStyle(0x000000, 0.32).fillRoundedRect(-pw / 2, -ph / 2 + 10, pw, ph, 30);
-  g.fillStyle(0x151b30, 0.97).fillRoundedRect(-pw / 2, -ph / 2, pw, ph, 30);
-  // a band of the seat colour behind the header
-  g.fillStyle(info.color, 0.28).fillRoundedRect(-pw / 2, -ph / 2, pw, 128, { tl: 30, tr: 30, bl: 0, br: 0 });
-  g.lineStyle(3, info.color, 0.9).strokeRoundedRect(-pw / 2, -ph / 2, pw, ph, 30);
-  box.add([g, scene.add.zone(0, 0, pw, ph).setInteractive()]);
-  const top = -ph / 2;
-  box.add(avatar(scene, -pw / 2 + 74, top + 68, 92, { portrait: info.portrait, color: info.color, name: info.name, ring: 0xffffff }));
-  const nameX = -pw / 2 + 136;
-  box.add(txt(scene, nameX, top + 48, info.name, { title: true, size: 32, color: '#ffffff' }).setOrigin(0, 0.5));
-  const tags: string[] = [];
-  if (info.you) tags.push(s('you'));
-  if (info.bot !== undefined && info.bot !== false) tags.push(info.bot ? `${s('bot')} · ${info.bot}` : s('bot'));
-  else if (!info.you) tags.push(s('player'));
-  if (info.character && isCharacterId(info.character)) tags.push(characterName(info.character));
-  box.add(txt(scene, nameX, top + 92, tags.join('  ·  '), { size: 22, color: info.bot !== undefined && info.bot !== false ? '#9fd0ff' : '#ffe08a' }).setOrigin(0, 0.5));
+  if (theme) themedCard(scene, box, info, theme, !!o.onNext);
+  else {
+    const g = scene.add.graphics();
+    g.fillStyle(0x000000, 0.32).fillRoundedRect(-pw / 2, -ph / 2 + 10, pw, ph, 30);
+    g.fillStyle(0x151b30, 0.97).fillRoundedRect(-pw / 2, -ph / 2, pw, ph, 30);
+    // a band of the seat colour behind the header
+    g.fillStyle(info.color, 0.28).fillRoundedRect(-pw / 2, -ph / 2, pw, 128, { tl: 30, tr: 30, bl: 0, br: 0 });
+    g.lineStyle(3, info.color, 0.9).strokeRoundedRect(-pw / 2, -ph / 2, pw, ph, 30);
+    box.add([g, scene.add.zone(0, 0, pw, ph).setInteractive()]);
+    const top = -ph / 2;
+    box.add(avatar(scene, -pw / 2 + 74, top + 68, 92, { portrait: info.portrait, color: info.color, name: info.name, ring: 0xffffff }));
+    const nameX = -pw / 2 + 136;
+    box.add(txt(scene, nameX, top + 48, info.name, { title: true, size: 32, color: '#ffffff' }).setOrigin(0, 0.5));
+    const tags: string[] = [];
+    if (info.you) tags.push(s('you'));
+    if (info.bot !== undefined && info.bot !== false) tags.push(info.bot ? `${s('bot')} · ${info.bot}` : s('bot'));
+    else if (!info.you) tags.push(s('player'));
+    if (info.character && isCharacterId(info.character)) tags.push(characterName(info.character));
+    box.add(txt(scene, nameX, top + 92, tags.join('  ·  '), { size: 22, color: info.bot !== undefined && info.bot !== false ? '#9fd0ff' : '#ffe08a' }).setOrigin(0, 0.5));
 
-  // this match
-  let y = top + 150;
-  box.add(txt(scene, -pw / 2 + 28, y, s('thisMatch'), { title: true, size: 18, color: '#9aa4c4', strokeThickness: 0 }).setOrigin(0, 0.5));
-  y += 34;
-  const cell = (x: number, yy: number, w: number, r: StatRow) => {
-    const cg = scene.add.graphics();
-    cg.fillStyle(0xffffff, 0.06).fillRoundedRect(x, yy, w, 48, 16);
-    box.add(cg);
-    box.add(txt(scene, x + 16, yy + 24, r.label, { size: 20, color: '#c9d1ea', strokeThickness: 0 }).setOrigin(0, 0.5));
-    box.add(txt(scene, x + w - 16, yy + 24, String(r.value), { title: true, size: 24, color: '#ffffff', strokeThickness: 0 }).setOrigin(1, 0.5));
-  };
-  const cw = (pw - 56 - 12) / 2;
-  info.match.forEach((r, i) => cell(-pw / 2 + 28 + (i % 2) * (cw + 12), y + Math.floor(i / 2) * 58, cw, r));
-  y += rowsM * 58;
-  if (info.lifetime) {
-    y += 12;
-    box.add(txt(scene, -pw / 2 + 28, y, s('allTime'), { title: true, size: 18, color: '#9aa4c4', strokeThickness: 0 }).setOrigin(0, 0.5));
-    y += 30;
-    const lw = (pw - 56 - 24) / 3;
-    info.lifetime.forEach((r, i) => {
-      const x = -pw / 2 + 28 + (i % 3) * (lw + 12);
+    // this match
+    let y = top + 150;
+    box.add(txt(scene, -pw / 2 + 28, y, s('thisMatch'), { title: true, size: 18, color: '#9aa4c4', strokeThickness: 0 }).setOrigin(0, 0.5));
+    y += 34;
+    const cell = (x: number, yy: number, w: number, r: StatRow) => {
       const cg = scene.add.graphics();
-      cg.fillStyle(0xffd23f, 0.1).fillRoundedRect(x, y, lw, 56, 16);
+      cg.fillStyle(0xffffff, 0.06).fillRoundedRect(x, yy, w, 48, 16);
       box.add(cg);
-      box.add(txt(scene, x + lw / 2, y + 18, r.label, { size: 17, color: '#e8d9a8', strokeThickness: 0 }));
-      box.add(txt(scene, x + lw / 2, y + 40, String(r.value), { title: true, size: 22, color: '#ffd23f', strokeThickness: 0 }));
-    });
-    y += rowsL * 64;
+      box.add(txt(scene, x + 16, yy + 24, r.label, { size: 20, color: '#c9d1ea', strokeThickness: 0 }).setOrigin(0, 0.5));
+      box.add(txt(scene, x + w - 16, yy + 24, String(r.value), { title: true, size: 24, color: '#ffffff', strokeThickness: 0 }).setOrigin(1, 0.5));
+    };
+    const cw = (pw - 56 - 12) / 2;
+    info.match.forEach((r, i) => cell(-pw / 2 + 28 + (i % 2) * (cw + 12), y + Math.floor(i / 2) * 58, cw, r));
+    y += rowsM * 58;
+    if (info.lifetime) {
+      y += 12;
+      box.add(txt(scene, -pw / 2 + 28, y, s('allTime'), { title: true, size: 18, color: '#9aa4c4', strokeThickness: 0 }).setOrigin(0, 0.5));
+      y += 30;
+      const lw = (pw - 56 - 24) / 3;
+      info.lifetime.forEach((r, i) => {
+        const x = -pw / 2 + 28 + (i % 3) * (lw + 12);
+        const cg = scene.add.graphics();
+        cg.fillStyle(0xffd23f, 0.1).fillRoundedRect(x, y, lw, 56, 16);
+        box.add(cg);
+        box.add(txt(scene, x + lw / 2, y + 18, r.label, { size: 17, color: '#e8d9a8', strokeThickness: 0 }));
+        box.add(txt(scene, x + lw / 2, y + 40, String(r.value), { title: true, size: 22, color: '#ffd23f', strokeThickness: 0 }));
+      });
+      y += rowsL * 64;
+    }
+    box.add(txt(scene, 0, ph / 2 - 30, o.onNext ? `${s('close')}   ·   ${s('next')}` : s('close'), { size: 17, color: '#7f89a8', strokeThickness: 0 }));
   }
-  box.add(txt(scene, 0, ph / 2 - 30, o.onNext ? `${s('close')}   ·   ${s('next')}` : s('close'), { size: 17, color: '#7f89a8', strokeThickness: 0 }));
   box.setScale(0.88).setAlpha(0);
   scene.tweens.add({ targets: box, scale: 1, alpha: 1, duration: 220, ease: 'Back.easeOut' });
   back.setAlpha(0);

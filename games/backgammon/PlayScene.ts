@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import {
-  ArcadeScene, TurnClock, burst, shake, flash, popup, txt, t, rng, net, currentGame,
+  ArcadeScene, TurnClock, burst, shake, flash, t, rng, net, currentGame,
+  hudText, themeCard, themeLabel, labelAt, fitWidth, GlyphText, Para, type LabelStyle,
   quickChat, isModalOpen, openPlayerCard, isPlayerCardOpen, portraitKey, lifetimeRows, recordMatch,
   playerCharacter, peerCharacter, otherCharacters, isCharacterId, isEasy, hudChip, showKeyHelp, isLandscape, TouchFace,
   type QuickChat, type CharacterId,
@@ -10,12 +11,12 @@ import {
   type Pos, type Side, type Step,
 } from './rules';
 import { G, pointX, isTop, drawBoard, checkerSize, dieSize, slotAt } from './board';
+import { MATCH, ST, SIDE, BOTTOM, BANNER, callout } from './screens';
 
 // The board's geometry, its drawing and the checker slots are in board.ts (shared with the menu's
 // live backdrop). Online, the guest sees the board turned around, so both players move the same
 // way on their screen.
 export { G, pointX, drawBoard, checkerSize };
-const MATCH = 5;
 const GOLD = 0xffd23f;
 const GREEN = 0x5dff7a;
 const CYAN = 0x3ee6ff;
@@ -33,6 +34,8 @@ function hudLayout(): void {
 }
 /** Solo: after this long on a turn the CPU may ask the player to hurry. */
 const SLOW_MS = 25000;
+/** The glyphs of the panel's numbers, counts and sums (painted ahead in screens.ts). */
+const DIGITS = '0123456789';
 
 type State = 'wait' | 'move' | 'done' | 'ai' | 'remote' | 'busy';
 type Wire = [number, number, number];
@@ -44,7 +47,7 @@ export class PlayScene extends ArcadeScene {
   protected useHud = false;
   private pos: Pos = initial();
   private stacks: Phaser.GameObjects.Image[][][] = [];
-  private counts: Phaser.GameObjects.Text[] = [];
+  private counts: GlyphText[] = [];
   private state: State = 'wait';
   private mine: Side = 0;
   private turn: Side = 0;
@@ -57,8 +60,8 @@ export class PlayScene extends ArcadeScene {
   private cur = -1;
   private hl!: Phaser.GameObjects.Graphics;
   private hlTop!: Phaser.GameObjects.Graphics;
-  private hlImgs: Array<Phaser.GameObjects.Image | Phaser.GameObjects.Text> = [];
-  private bannerBand!: Phaser.GameObjects.Graphics;
+  private hlImgs: Array<Phaser.GameObjects.Image | GlyphText> = [];
+  private bannerCard: Phaser.GameObjects.Image | null = null;
   private rowGlow!: Phaser.GameObjects.Image;
   private dotsMe: Phaser.GameObjects.Arc[] = [];
   private dotsThem: Phaser.GameObjects.Arc[] = [];
@@ -66,12 +69,10 @@ export class PlayScene extends ArcadeScene {
   private diceImgs: Phaser.GameObjects.Image[] = [];
   private undoBtn!: TouchFace;
   private doneBtn!: TouchFace;
-  private ptsMe!: Phaser.GameObjects.Text;
-  private ptsThem!: Phaser.GameObjects.Text;
-  private pipMe!: Phaser.GameObjects.Text;
-  private pipThem!: Phaser.GameObjects.Text;
+  private ptsMe!: GlyphText;
+  private ptsThem!: GlyphText;
   private nameThem!: Phaser.GameObjects.Text;
-  private banner!: Phaser.GameObjects.Text;
+  private banner: Phaser.GameObjects.Image | null = null;
   private match: [number, number] = [0, 0];
   private gameNo = 0;
   private level = 0;
@@ -86,7 +87,7 @@ export class PlayScene extends ArcadeScene {
   private hudG!: Phaser.GameObjects.Graphics;
   private gameText!: Phaser.GameObjects.Text;
   private nameMe!: Phaser.GameObjects.Text;
-  private scoreText!: Phaser.GameObjects.Text;
+  private scoreText!: GlyphText;
   private portraits: [string, string] = ['', ''];
   private looks: [CharacterId, CharacterId] = ['adventurer', 'explorer'];
   private turnAt = 0;
@@ -112,9 +113,8 @@ export class PlayScene extends ArcadeScene {
     this.hl = this.add.graphics().setDepth(5);
     this.hlTop = this.add.graphics().setDepth(12);
     this.tweens.add({ targets: [this.hl], alpha: { from: 1, to: 0.55 }, duration: 650, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    this.bannerBand = this.add.graphics().setDepth(79).setVisible(false);
-
-    this.banner = txt(this, (G.IX0 + G.IX1) / 2, G.MIDY, '', { title: true, size: 46, strokeThickness: 10 }).setDepth(80).setVisible(false);
+    this.bannerCard = null;
+    this.banner = null;
     this.stats = [{ games: 0, gammons: 0, hits: 0 }, { games: 0, gammons: 0, hits: 0 }];
     this.slowSaid = false;
     this.turnAt = 0;
@@ -131,15 +131,16 @@ export class PlayScene extends ArcadeScene {
     this.hudG = this.add.graphics().setDepth(30);
     const L = HUD.x - HUD.w / 2, R = HUD.x + HUD.w / 2;
     this.add.image(L + 34, HUD.y, this.tex(this.mine)).setDisplaySize(34, 34).setDepth(31);
-    this.nameMe = txt(this, L + 60, HUD.y, t('you'), { title: true, size: 26, color: '#ffd23f' }).setOrigin(0, 0.5).setDepth(31);
+    // the names, the game and the turn in the HUD skin's face (Berkshire Swash)
+    this.nameMe = hudText(this, t('you'), 27, '#ffd23f').setPosition(L + 60, HUD.y).setOrigin(0, 0.5).setDepth(31);
     this.add.image(R - 34, HUD.y, this.tex(other(this.mine))).setDisplaySize(34, 34).setDepth(31);
-    this.nameThem = txt(this, R - 60, HUD.y, '', { title: true, size: 26, color: '#7fd8ff' }).setOrigin(1, 0.5).setDepth(31);
+    this.nameThem = hudText(this, '', 27, '#8fdcff').setPosition(R - 60, HUD.y).setOrigin(1, 0.5).setDepth(31);
     for (let i = 0; i < MATCH; i++) {
       this.dotsMe.push(this.add.circle(L + HUD.dot0 + i * HUD.dotGap, HUD.y, HUD.dotR, 0xffffff, 0.18).setDepth(31));
       this.dotsThem.push(this.add.circle(R - HUD.dot0 - i * HUD.dotGap, HUD.y, HUD.dotR, 0xffffff, 0.18).setDepth(31));
     }
-    this.gameText = txt(this, HUD.x, HUD.y - 13, '', { size: 16, color: '#b9c2dc', strokeThickness: 0 }).setDepth(31);
-    this.status = txt(this, HUD.x, HUD.y + 11, '', { title: true, size: 20, color: '#ffd23f' }).setDepth(31);
+    this.gameText = hudText(this, '', 15, '#f1d48a').setPosition(HUD.x, HUD.y - 13).setDepth(31);
+    this.status = hudText(this, '', 21, '#ffd23f').setPosition(HUD.x, HUD.y + 11).setDepth(31);
     for (const [x, side] of [[L + HUD.side / 2, this.mine], [R - HUD.side / 2, other(this.mine)]] as const) {
       const z = this.add.zone(x, HUD.y, HUD.side, HUD.h).setInteractive({ useHandCursor: true }).setDepth(32);
       z.on('pointerup', () => this.openCard(side));
@@ -171,6 +172,7 @@ export class PlayScene extends ArcadeScene {
     // quick chat: bubbles under the names in the pill
     this.chat = quickChat(this, {
       button: { x: 54, y: 48, size: 76 },
+      theme: true,
       mySeat: () => this.mine,
       bots: () => (this.online ? [] : [other(this.mine)]),
       seatAnchor: (seat) => seat === this.mine ? { x: L + 120, y: HUD.y + HUD.h / 2, dir: 'down' } : { x: R - 120, y: HUD.y + HUD.h / 2, dir: 'down' },
@@ -211,62 +213,59 @@ export class PlayScene extends ArcadeScene {
     if (!this.isOver) this.endGame({ win: true, title: t('peerLeft'), delay: 300 });
   }
 
-  /** Landscape: the panel right of the board (match, pips, score) with undo and done under it. */
+  /**
+   * Landscape: the panel right of the board on the theme's card (screens.ts): the match, each
+   * side's pips and the score, painted labels and glyph numbers; undo and done under it.
+   */
   private sidePanel(): void {
-    const px = 1210;
-    const plaque = this.add.graphics();
-    plaque.fillStyle(0x000000, 0.45).fillRoundedRect(px - 62, 124, 124, 300, 16);
-    plaque.fillStyle(0x3a1e0b, 1).fillRoundedRect(px - 64, 120, 124, 300, 16);
-    plaque.lineStyle(2, 0xf0c98f, 0.35).strokeRoundedRect(px - 63, 121, 122, 298, 15);
-    this.glowPos = [[px, 206], [px, 296]];
-    this.rowGlow = this.add.image(px, 210, 'tv-glow').setDisplaySize(170, 110).setTint(GOLD).setAlpha(0);
+    const px = SIDE.x, top = SIDE.y - SIDE.h / 2;
+    themeCard(this, px, SIDE.y, SIDE.w, SIDE.h);
+    this.glowPos = [[px, top + 96], [px, top + 178]];
+    this.rowGlow = this.add.image(px, top + 96, 'tv-glow').setDisplaySize(150, 100).setTint(GOLD).setAlpha(0);
     this.tweens.add({ targets: this.rowGlow, scale: { from: this.rowGlow.scale * 0.92, to: this.rowGlow.scale * 1.05 }, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    txt(this, px, 146, t('matchTo', { n: MATCH }), { title: true, size: 13, color: '#f0c98f', wrap: 150 });
-    this.add.image(px - 36, 186, this.tex(this.mine)).setDisplaySize(30, 30);
-    txt(this, px + 14, 186, t('pipsLabel'), { size: 18, color: '#d9b48a' }).setOrigin(0.5);
-    this.ptsMe = txt(this, px, 224, '', { title: true, size: 30, color: '#ffd23f' });
-    this.add.image(px - 36, 276, this.tex(other(this.mine))).setDisplaySize(30, 30);
-    txt(this, px + 14, 276, t('pipsLabel'), { size: 18, color: '#d9b48a' }).setOrigin(0.5);
-    this.ptsThem = txt(this, px, 314, '', { title: true, size: 30, color: '#7fd8ff' });
-    this.pipMe = txt(this, px, 364, t('score'), { size: 17, color: '#d9b48a' });
-    this.scoreText = txt(this, px, 392, '0', { title: true, size: 22, color: '#ffffff' });
-    this.pipThem = this.pipMe;
-    for (const [y, side] of [[230, this.mine], [300, other(this.mine)]] as const) {
-      const z = this.add.zone(px, y, 124, 90).setInteractive({ useHandCursor: true });
+    this.matchHead(px, top + 14, SIDE.head);
+    for (const [y, side] of [[top + 78, this.mine], [top + 160, other(this.mine)]] as const) {
+      this.add.image(px - 30, y, this.tex(side)).setDisplaySize(28, 28);
+      labelAt(this, px + 12, y, t('pipsLabel'), ST.cap);
+      const n = new GlyphText(this, px, y + 36, '', side === this.mine ? ST.pipsMe : ST.pipsThem, 0.5, DIGITS);
+      if (side === this.mine) this.ptsMe = n; else this.ptsThem = n;
+      const z = this.add.zone(px, y + 18, SIDE.w - 16, 80).setInteractive({ useHandCursor: true });
       z.on('pointerup', () => this.openCard(side));
     }
-    this.undoBtn = this.panelButton(px, 490, 54, 'bg-undo', 0x8a5428, () => this.undo());
-    this.doneBtn = this.panelButton(px, 620, 54, 'bg-ok', 0x2f9a48, () => this.confirm());
+    fitWidth(labelAt(this, px, top + 240, t('score'), ST.cap), SIDE.w - 34);
+    this.scoreText = new GlyphText(this, px, top + 274, '0', ST.score, 0.5, DIGITS);
+    this.undoBtn = this.panelButton(px, 496, 54, 'bg-undo', 0x8a5428, () => this.undo());
+    this.doneBtn = this.panelButton(px, 624, 54, 'bg-ok', 0x2f9a48, () => this.confirm());
+  }
+
+  /** "MATCH TO 5" in painted lines, wrapped to the panel's width. */
+  private matchHead(x: number, y: number, maxW: number): void {
+    new Para(this, x, y, t('matchTo', { n: MATCH }), ST.head, maxW, 0.5, 19);
   }
 
   /**
-   * Portrait: a walnut plaque under the board with my pips (left), the match and score (middle) and
-   * the opponent's pips (right), and undo and done under it, within the thumb's reach.
+   * Portrait: the theme's card under the board with my pips (left), the match and score (middle)
+   * and the opponent's pips (right), and undo and done under it, within the thumb's reach.
    */
   private bottomPanel(): void {
-    const y0 = G.FY1 + 22, h = 132, x0 = 30, w = 660, mid = x0 + w / 2;
-    const plaque = this.add.graphics();
-    plaque.fillStyle(0x000000, 0.45).fillRoundedRect(x0 + 2, y0 + 4, w, h, 18);
-    plaque.fillStyle(0x3a1e0b, 1).fillRoundedRect(x0, y0, w, h, 18);
-    plaque.lineStyle(2, 0xf0c98f, 0.35).strokeRoundedRect(x0 + 1, y0 + 1, w - 2, h - 2, 17);
-    plaque.lineStyle(1.5, 0xf0c98f, 0.25).lineBetween(x0 + 210, y0 + 18, x0 + 210, y0 + h - 18).lineBetween(x0 + w - 210, y0 + 18, x0 + w - 210, y0 + h - 18);
+    const y0 = G.FY1 + 22, h = BOTTOM.h, w = BOTTOM.w, mid = 360;
+    themeCard(this, mid, y0 + h / 2, w, h);
     const cy = y0 + h / 2;
-    const meX = x0 + 105, themX = x0 + w - 105;
+    const meX = mid - w / 2 + 110, themX = mid + w / 2 - 110;
     this.glowPos = [[meX, cy], [themX, cy]];
-    this.rowGlow = this.add.image(meX, cy, 'tv-glow').setDisplaySize(220, 130).setTint(GOLD).setAlpha(0);
+    this.rowGlow = this.add.image(meX, cy, 'tv-glow').setDisplaySize(200, 120).setTint(GOLD).setAlpha(0);
     this.tweens.add({ targets: this.rowGlow, scale: { from: this.rowGlow.scale * 0.92, to: this.rowGlow.scale * 1.05 }, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     for (const [x, side] of [[meX, this.mine], [themX, other(this.mine)]] as const) {
-      this.add.image(x - 32, y0 + 36, this.tex(side)).setDisplaySize(32, 32);
-      txt(this, x + 16, y0 + 36, t('pipsLabel'), { size: 20, color: '#d9b48a' }).setOrigin(0.5);
-      const z = this.add.zone(x, cy, 200, h).setInteractive({ useHandCursor: true });
+      this.add.image(x - 30, y0 + 42, this.tex(side)).setDisplaySize(30, 30);
+      labelAt(this, x + 14, y0 + 42, t('pipsLabel'), ST.cap);
+      const n = new GlyphText(this, x, y0 + 92, '', side === this.mine ? ST.pipsMe : ST.pipsThem, 0.5, DIGITS);
+      if (side === this.mine) this.ptsMe = n; else this.ptsThem = n;
+      const z = this.add.zone(x, cy, 190, h).setInteractive({ useHandCursor: true });
       z.on('pointerup', () => this.openCard(side));
     }
-    this.ptsMe = txt(this, meX, y0 + 88, '', { title: true, size: 36, color: '#ffd23f' });
-    this.ptsThem = txt(this, themX, y0 + 88, '', { title: true, size: 36, color: '#7fd8ff' });
-    txt(this, mid, y0 + 28, t('matchTo', { n: MATCH }), { title: true, size: 15, color: '#f0c98f', wrap: 220 });
-    this.pipMe = txt(this, mid, y0 + 62, t('score'), { size: 18, color: '#d9b48a' });
-    this.scoreText = txt(this, mid, y0 + 96, '0', { title: true, size: 28, color: '#ffffff' });
-    this.pipThem = this.pipMe;
+    this.matchHead(mid, y0 + 22, BOTTOM.head);
+    labelAt(this, mid, y0 + 80, t('score'), ST.cap);
+    this.scoreText = new GlyphText(this, mid, y0 + 110, '0', ST.score, 0.5, DIGITS);
     const by = y0 + h + 100;
     this.undoBtn = this.panelButton(mid - 150, by, 66, 'bg-undo', 0x8a5428, () => this.undo());
     this.doneBtn = this.panelButton(mid + 150, by, 66, 'bg-ok', 0x2f9a48, () => this.confirm());
@@ -372,7 +371,7 @@ export class PlayScene extends ArcadeScene {
       const n = this.pos.p[side][loc];
       if (n < 6 && !(loc === BAR && n > 1)) continue;
       const p = this.slot(side, loc, n - 1, n);
-      this.counts.push(txt(this, p.x, p.y, String(n), { title: true, size: 16, color: side ? '#ffffff' : '#201e1d', stroke: side ? '#000000' : '#ffffff', strokeThickness: 3, shadow: false }).setDepth(70));
+      this.counts.push(new GlyphText(this, p.x, p.y, String(n), side ? ST.countB : ST.countW, 0.5, DIGITS).setDepth(70));
     }
   }
 
@@ -434,7 +433,7 @@ export class PlayScene extends ArcadeScene {
         { label: t('stOff'), value: this.pos.p[side][OFF] },
       ],
       lifetime: you ? lifetimeRows(currentGame().meta.id) : undefined,
-    }, { onNext: () => this.openCard(other(side)) });
+    }, { onNext: () => this.openCard(other(side)), theme: true });
   }
 
   // ---------------------------------------------------------------- dice
@@ -463,7 +462,7 @@ export class PlayScene extends ArcadeScene {
     });
     this.time.delayedCall(450, () => {
       this.sfx('land', { volume: 0.5 });
-      if (roll[0] === roll[1]) popup(this, cx, G.MIDY - 70, t('doubles'), '#ffd23f', 26);
+      if (roll[0] === roll[1]) callout(this, cx, G.MIDY - 70, t('doubles'), 'gold');
       then();
     });
   }
@@ -493,8 +492,8 @@ export class PlayScene extends ArcadeScene {
       s.setY(G.MIDY).setAlpha(0);
       this.tweens.add({ targets: s, y, alpha: 1, duration: 420, delay: rng.int(0, 300), ease: 'Back.easeOut' });
     }
-    this.banner.setVisible(false);
-    this.bannerBand.setVisible(false);
+    this.banner?.destroy(); this.banner = null;
+    this.bannerCard?.destroy(); this.bannerCard = null;
     this.diceImgs.forEach((d) => d.destroy());
     this.diceImgs = [];
     this.updatePanel();
@@ -528,14 +527,14 @@ export class PlayScene extends ArcadeScene {
       if (this.isOver) return;
       this.sfx('land', { volume: 0.5 });
       if (mine === theirs) {
-        popup(this, (G.IX0 + G.IX1) / 2, G.MIDY - 80, t('openTie'), '#ffd23f', 28);
+        callout(this, (G.IX0 + G.IX1) / 2, G.MIDY - 80, t('openTie'), 'gold');
         this.time.delayedCall(900, () => this.openingRoll());
         return;
       }
       const first: Side = mine > theirs ? this.mine : other(this.mine);
       const win = this.diceImgs[first === this.mine ? 0 : 1];
       if (win) this.tweens.add({ targets: win, scale: win.scale * 1.18, duration: 160, yoyo: true, repeat: 1 });
-      popup(this, (G.IX0 + G.IX1) / 2, G.MIDY - 80, first === this.mine ? t('youStart') : t('theyStart'), first === this.mine ? '#5dff7a' : '#7fd8ff', 30);
+      callout(this, (G.IX0 + G.IX1) / 2, G.MIDY - 80, first === this.mine ? t('youStart') : t('theyStart'), first === this.mine ? 'green' : 'blue');
       this.time.delayedCall(1100, () => this.beginTurn(first));
     });
   }
@@ -561,7 +560,7 @@ export class PlayScene extends ArcadeScene {
       this.tweens.add({ targets: this.nameMe, scale: { from: 1.25, to: 1 }, duration: 320, ease: 'Back.easeOut' });
       this.sfx('turn', { volume: 0.4 });
       // a big "your turn" over my half of the board
-      const cue = txt(this, (G.BAR1 + G.IX1) / 2, G.MIDY - 120, t('yourTurn'), { title: true, size: 40, color: '#ffd23f' }).setDepth(75).setScale(0.3).setAlpha(0);
+      const cue = themeLabel(this, (G.BAR1 + G.IX1) / 2, G.MIDY - 120, t('yourTurn'), ST.call.turn).setDepth(75).setScale(0.3).setAlpha(0);
       this.tweens.add({ targets: cue, scale: 1, alpha: 1, duration: 240, ease: 'Back.easeOut' });
       this.tweens.add({ targets: cue, alpha: 0, y: cue.y - 30, delay: 700, duration: 350, onComplete: () => cue.destroy() });
       this.time.delayedCall(150, () => {
@@ -647,7 +646,7 @@ export class PlayScene extends ArcadeScene {
   /** Animates the steps one by one (the other player or the AI). */
   private playSteps(side: Side, steps: Step[], done: () => void): void {
     if (!steps.length) {
-      popup(this, (G.IX0 + G.IX1) / 2, G.MIDY - 90, t('noMoves'), '#ff7a4a', 28);
+      callout(this, (G.IX0 + G.IX1) / 2, G.MIDY - 90, t('noMoves'), 'red');
       this.sfx('error', { volume: 0.4 });
       this.time.delayedCall(1100, done);
       return;
@@ -676,7 +675,7 @@ export class PlayScene extends ArcadeScene {
         this.sfxAt('hit', p.x, { volume: 0.7 });
         burst(this, p.x, p.y, side === 0 ? [0xffffff, 0xffd23f] : [0x333333, 0xff4f5e], 20, 280);
         shake(this, 0.008, 160);
-        popup(this, p.x, p.y - 50, t('hit'), side === this.mine ? '#5dff7a' : '#ff7a4a', 26);
+        callout(this, p.x, p.y - 50, t('hit'), side === this.mine ? 'green' : 'red');
         if (side === this.mine) this.addScore(stepPoints(m));
       } else if (m.to === OFF) {
         this.sfxAt('off', p.x, { volume: 0.6 });
@@ -695,7 +694,7 @@ export class PlayScene extends ArcadeScene {
       this.state = 'done';
       if (!this.history.length) {
         // nothing can be played with this roll: the turn passes
-        popup(this, (G.BAR1 + G.IX1) / 2, G.MIDY - 90, t('noMoves'), '#ff7a4a', 28);
+        callout(this, (G.BAR1 + G.IX1) / 2, G.MIDY - 90, t('noMoves'), 'red');
         this.sfx('error', { volume: 0.45 });
         this.clearHl();
         this.setButtons();
@@ -824,7 +823,7 @@ export class PlayScene extends ArcadeScene {
         if (chain.length > 1) {
           // the dice this landing uses, as a small number badge
           const sum = chain.reduce((a, c) => a + c.die, 0);
-          const b = txt(this, q.x, q.y, String(sum), { title: true, size: 18, color: '#0b2a33', strokeThickness: 0, shadow: false }).setDepth(13);
+          const b = new GlyphText(this, q.x, q.y, String(sum), ST.sum, 0.5, DIGITS).setDepth(13);
           this.hlImgs.push(b);
         }
       }
@@ -865,7 +864,7 @@ export class PlayScene extends ArcadeScene {
       this.sfx('error', { volume: 0.4 });
       const n = this.pos.p[this.mine][loc];
       const p = this.slot(this.mine, loc, n - 1, n);
-      popup(this, p.x, p.y + (isTop(loc) ? 50 : -50), this.pos.p[this.mine][BAR] ? t('barFirst') : t('cantMove'), '#ff7a4a', 20);
+      callout(this, p.x, p.y + (isTop(loc) ? 50 : -50), this.pos.p[this.mine][BAR] ? t('barFirst') : t('cantMove'), 'redSmall');
     }
     this.drawHl();
   }
@@ -995,19 +994,24 @@ export class PlayScene extends ArcadeScene {
     this.time.delayedCall(150, () => this.beginTurn(other(side)));
   }
 
-  private showBanner(s: string, color: string): void {
-    this.banner.setText(s).setColor(color).setVisible(true).setAlpha(1).setScale(0.3);
-    this.tweens.add({ targets: this.banner, scale: 1, duration: 400, ease: 'Back.easeOut' });
-    const w = Math.max(420, this.banner.width + 120);
+  /** The banner over the board: the theme's card with the line painted on it. */
+  private showBanner(s: string, st: LabelStyle): void {
+    this.banner?.destroy();
+    this.bannerCard?.destroy();
     const cx = (G.IX0 + G.IX1) / 2;
-    this.bannerBand.clear().setVisible(true).setAlpha(0);
-    this.bannerBand.fillStyle(0x0b0705, 0.82).fillRoundedRect(cx - w / 2, G.MIDY - 56, w, 112, 28);
-    this.bannerBand.lineStyle(3, Phaser.Display.Color.HexStringToColor(color).color, 0.8).strokeRoundedRect(cx - w / 2, G.MIDY - 56, w, 112, 28);
-    this.tweens.add({ targets: this.bannerBand, alpha: 1, duration: 200 });
+    const card = themeCard(this, cx, G.MIDY, BANNER.w, BANNER.h).setDepth(79).setAlpha(0);
+    const label = fitWidth(themeLabel(this, cx, G.MIDY, s, st), BANNER.w - 80).setDepth(80);
+    const sc = label.scale;
+    label.setScale(sc * 0.3);
+    this.tweens.add({ targets: label, scale: sc, duration: 400, ease: 'Back.easeOut' });
+    this.tweens.add({ targets: card, alpha: 1, duration: 200 });
+    this.bannerCard = card;
+    this.banner = label;
   }
 
   private hideBanner(): void {
-    this.tweens.add({ targets: [this.banner, this.bannerBand], alpha: 0, duration: 250 });
+    const objs = [this.banner, this.bannerCard].filter((o): o is Phaser.GameObjects.Image => !!o);
+    this.tweens.add({ targets: objs, alpha: 0, duration: 250 });
   }
 
   private gameWon(side: Side, pts: number): void {
@@ -1024,13 +1028,13 @@ export class PlayScene extends ArcadeScene {
     const label = pts === 2 ? t('mars') : win ? t('gameWin') : t('gameLose');
     const cx = (G.IX0 + G.IX1) / 2;
     if (win) {
-      this.showBanner(`${label} +${pts}`, '#5dff7a');
+      this.showBanner(`${label} +${pts}`, ST.gameWin);
       flash(this, 0x5dff7a, 150);
       this.sfx('win', { volume: 0.7 });
       this.addScore(100 * pts + (pts === 2 ? 50 : 0), cx, G.MIDY - 80);
       for (let k = 0; k < 6; k++) this.time.delayedCall(k * 120, () => burst(this, rng.int(G.IX0 + 60, G.IX1 - 60), rng.int(G.IY0 + 60, G.IY1 - 60), [0xffd23f, 0xffffff, 0x5dff7a], 20, 300));
     } else {
-      this.showBanner(`${label} +${pts}`, '#ff4f5e');
+      this.showBanner(`${label} +${pts}`, ST.gameLose);
       flash(this, 0xec3013, 200);
       shake(this, 0.012, 300);
       this.sfx('lose', { volume: 0.6 });
@@ -1049,7 +1053,7 @@ export class PlayScene extends ArcadeScene {
       if (matchWin) this.addScore(300 + 50 * (me - them));
       recordMatch(currentGame().meta.id, { won: matchWin, score: this.score });
       this.time.delayedCall(1600, () => {
-        this.showBanner(matchWin ? t('matchWin') : t('matchLose'), matchWin ? '#ffd23f' : '#ff4f5e');
+        this.showBanner(matchWin ? t('matchWin') : t('matchLose'), matchWin ? ST.matchWin : ST.matchLose);
         if (matchWin) this.sfx('fanfare', { volume: 0.7 });
       });
       this.time.delayedCall(2850, () => this.hideBanner());

@@ -7,6 +7,7 @@
 // frame. Every piece is painted once on a canvas under the Ayvago intro; nothing here runs in play.
 import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle, type HudSkin } from '@core';
 import { BERKSHIRE_SWASH } from '@core/fonts/berkshire-swash';
+import { prebakeScreens, screenCards } from './screens';
 
 const RED = 0xb23a28, WALNUT = 0x6e3d1d, DARK = 0x2a1407, BRASS = 0xf1d48a, FELT = 0x1f5e3b;
 const INK = '#1e0d03';
@@ -302,4 +303,8 @@ export const TAVLA_THEME: MenuTheme = {
   frame: { border: INLAY, notes: feltCard, vignette: 0.55, dim: 0.3 },
   overlays: { lose: '#ff9f80', win: '#f1d48a', titles: ['youWin', 'youLose', 'peerLeft'] },
   hud: HUD_SKIN,
+  // the in-game screens (screens.ts): the score panel, the banner, the calls, the player card and
+  // the quick chat, painted under the boot screen
+  get cards() { return screenCards(); },
+  prebake: prebakeScreens,
 };

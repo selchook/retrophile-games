@@ -263,14 +263,20 @@ every player reads the phrase in their own language. To add it to an online game
   chance and a shared cooldown) and does nothing online;
 - the button opens a panel of chips (C on the keyboard, arrows and Enter inside). One message per
   1.5 s; unknown ids and floods are dropped. While the panel (or a player card) is open,
-  `isModalOpen(this)` is true: skip your own key and tap handling then; Esc closes it instead of pausing.
+  `isModalOpen(this)` is true: skip your own key and tap handling then; Esc closes it instead of pausing;
+- a themed game passes `theme: true`: the button wears the HUD skin's face (as the pause button), the
+  panel sits on the theme's card with its title painted and the phrases on the skin's buttons, the
+  bubbles take the theme's colours; paint it ahead with `prebakeQuickChat(scene)` in the theme's
+  `prebake` (reference `games/backgammon`).
 
 **Player cards** (`src/core/playercard.ts`): tap a seat or nameplate to open
 `openPlayerCard(this, { name, color, portrait, bot, match: [{ label, value }], lifetime })`.
 `portraitKey(this, 'ch-<id>-front', color)` makes a round portrait from a character pose (load
 `loadCharacter(l, { id, prefix: 'ch-' + id, poses: ['front'] })` for every id); `lifetimeRows(id)`
 and `recordMatch(id, { won, score })` keep the local player's record in the core storage. See
-`games/okey` and `games/backgammon`.
+`games/okey` and `games/backgammon`. A themed game opens it with `{ theme: true }` (the theme's card,
+the name and values in its display face, the rows in its skin's groove) and paints it ahead with
+`prebakePlayerCard(scene, matchRows, lifetimeRows)` in the theme's `prebake` (`games/backgammon/screens.ts`).
 
 Verify with the two-player bench, which needs no platform:
 `node scripts/mp-harness.mjs --dev --shots <slug>`.

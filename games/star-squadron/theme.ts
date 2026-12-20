@@ -6,6 +6,7 @@
 import Phaser from 'phaser';
 import { t, txt, isLandscape, SkinButton, shadeColor, type MenuTheme, type SkinPainter, type BorderStyle, type HudSkin } from '@core';
 import { AUDIOWIDE } from '@core/fonts/audiowide';
+import '@core/fonts/audiowide-plain-zero'; // a plain 0 in scores (the face's slashed zero reads as Ø)
 import { DUST } from './art';
 import { loadMeta } from './meta';
 import { prebakeTalents, talentPanel } from './talentsui';

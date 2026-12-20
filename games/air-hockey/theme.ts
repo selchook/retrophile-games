@@ -8,6 +8,7 @@
 // once on a canvas under the Ayvago intro; nothing here runs in play.
 import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle, type HudSkin } from '@core';
 import { AUDIOWIDE } from '@core/fonts/audiowide';
+import '@core/fonts/audiowide-plain-zero'; // a plain 0 in scores (the face's slashed zero reads as Ø)
 import { RED, BLUE, GOLD, PINK, VIOLET } from './table';
 
 const TABLE = 0x1d3fb8, SURF = 0x0c1640, RAIL = 0x3b2a9c;

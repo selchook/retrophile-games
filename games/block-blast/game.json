@@ -6,6 +6,6 @@
   "genres": ["puzzle", "casual"],
   "orientation": "adaptive",
   "controls": ["touch", "keyboard"],
-  "version": "1.2.3",
+  "version": "1.2.4",
   "credits": ["Art & audio: Kenney (CC0) — kenney.nl"]
 }

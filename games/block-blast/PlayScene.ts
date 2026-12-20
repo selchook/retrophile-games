@@ -4,6 +4,9 @@ import { glass } from './art';
 import { N, TINTS, BLOCK_TILES, fitsOn, fullLinesOn, randomShape, type Shape } from './logic';
 import { BlastView, TRAY_SCALE, type Layout } from './board';
 
+/** How far a dragged piece floats above a finger, and the strip at the screen's foot a finger can still reach. */
+const TOUCH_LIFT = 70, TOUCH_EDGE = 12;
+
 export { BLOCK_TILES } from './logic';
 
 interface Piece { shape: Shape; color: number; w: number; h: number; box: Phaser.GameObjects.Container; slot: number }
@@ -144,8 +147,12 @@ export class PlayScene extends ArcadeScene {
 
   private follow(p: Phaser.Input.Pointer): void {
     const pc = this.drag!;
-    const { left: LEFT, top: TOP, cell: CELL } = this.L;
-    pc.box.setPosition(p.x - (pc.w * CELL) / 2, p.y - pc.h * CELL - 70);
+    const { left: LEFT, top: TOP, cell: CELL, sh } = this.L;
+    // A mouse holds the piece by its middle, under the cursor. A finger would hide it, so on touch the
+    // piece floats above the finger, but only as far as still lets it reach the bottom row from the
+    // screen's lower edge (landscape: the board ends 36 px above it).
+    const lift = p.wasTouch ? Phaser.Math.Clamp(sh - TOUCH_EDGE - (TOP + N * CELL), 0, TOUCH_LIFT) : -(pc.h * CELL) / 2;
+    pc.box.setPosition(p.x - (pc.w * CELL) / 2, p.y - pc.h * CELL - lift);
     // the lifted piece casts a soft shadow just below it
     pc.shape.forEach(([x, y], i) => this.shades[i].setVisible(true).setPosition(pc.box.x + x * CELL + CELL / 2 + 8, pc.box.y + y * CELL + CELL / 2 + 12).setAlpha(0.45));
     const c = Math.round((pc.box.x - LEFT) / CELL), r = Math.round((pc.box.y - TOP) / CELL);

@@ -259,7 +259,19 @@ export class MenuScene extends Phaser.Scene {
       if (released || !this.scene.isActive()) return;
       released = true;
       onBootSkip(null);
-      blocker.destroy();
+      // the tap that skipped the boot lifts after the menu is up: the blocker takes that pointerup
+      // (its press may have landed on the boot screen's overlay), so it never reaches a button
+      // under the finger (Delivery Dash's map button at the top of a phone's menu)
+      let dropped = false;
+      const drop = (): void => {
+        if (dropped) return;
+        dropped = true;
+        window.clearTimeout(dropTimer);
+        if (blocker.scene) blocker.destroy();
+      };
+      const dropTimer = window.setTimeout(drop, 400);
+      this.input.once('pointerup', drop);
+      this.events.once(Phaser.Scenes.Events.SHUTDOWN, drop);
       ui.forEach((o) => (o as Vis).setVisible?.(true));
       // the lockup's place in its plate on the bottom row
       const inner = brand ? findImage(brand, LOGO) : null;

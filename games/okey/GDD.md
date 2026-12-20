@@ -202,6 +202,13 @@ false }`, `main.ts:13`); every sound effect stays. Since 1.7.3 the game opens on
   banner adds no texture. The only live Text is a player's name at an online table (any text
   from the platform), set in Baloo 2 in the same colours. The solo result titles naming bots
   ("Winner: Ayşe", "Shared first place: You, Zeynep") are painted ahead too.
+- **Player cards and quick chat in the theme** (1.7.4): a tap on a seat (Tab / I on the keyboard)
+  opens the core player card on the theme's rack card (`openPlayerCard(..., { theme: true })`,
+  `PlayScene.ts` `openCard`): the name in Baloo 2, this match's six rows and my all-time rows in
+  the rack's dark groove, the headings in gold. The chat button wears the HUD's maple-rimmed
+  groove, its panel sits on the rack card with every phrase on the theme's blue tile key
+  (`quickChat({ theme: true })`), and the bubbles are ivory with a gold rim. Both cards (mine
+  with the all-time rows, the others without) and the chat panel are painted in `prebakeOkey`.
 - **Live backdrop** (`menuDecor`, `main.ts:36-39`; `DemoTable`, `table.ts:162-414`): four Normal
   bots play real hands on the Play scene's table, drawn by the same code where the Play scene puts
   it: the middle pile and indicator, the discard corners, the three seats' fans of tiles and the

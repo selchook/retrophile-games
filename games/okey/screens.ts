@@ -13,7 +13,7 @@
 import Phaser from 'phaser';
 import {
   t, labelAt, labelWidth, labelTexture, glyphAtlas, FmtLine, fmtParts, bakeFmt, bakeButton, KitButton,
-  themeText, bake, menuTheme, playSfx, overlayTheme, overlayHeadingStyle, NUMERIC_GLYPHS, touchIconTexture,
+  themeText, bake, menuTheme, prebakePlayerCard, prebakeQuickChat, playSfx, overlayTheme, overlayHeadingStyle, NUMERIC_GLYPHS, touchIconTexture,
   type LabelStyle, type KitButtonOptions, type TouchIcon,
 } from '@core';
 import { SEAT_HEX } from './table';
@@ -411,6 +411,10 @@ export function prebakeOkey(scene: Phaser.Scene): void {
   for (const k of ['botTag', 'standIn']) bakeLabel(scene, t(k), ST.note);
   bakeFmt(scene, 'left', ['n'], ST.chip);
   bakeLabel(scene, t('indicator'), ST.chipInd);
+  // the player cards (mine with the lifetime rows, the others without) and the quick chat, in the theme
+  prebakePlayerCard(scene, 6, 3);
+  prebakePlayerCard(scene, 6, 0);
+  prebakeQuickChat(scene, 80);
   // the game's own notices (the core's carry names: live)
   for (const k of ['timeUp', 'refNetwork', 'refNotTurn', 'cantFinish']) bakeLabel(scene, t(k), ST.notice);
   // the solo result titles: one top seat or several, the player among them or not, or nobody

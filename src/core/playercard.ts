@@ -191,7 +191,7 @@ function themedCard(scene: Phaser.Scene, box: Phaser.GameObjects.Container, info
   box.add(name);
   const tags: string[] = [];
   const bot = info.bot !== undefined && info.bot !== false;
-  if (info.you) tags.push(s('you'));
+  if (info.you && info.name !== s('you')) tags.push(s('you'));
   if (bot) tags.push(info.bot ? `${s('bot')} · ${info.bot}` : s('bot'));
   else if (!info.you) tags.push(s('player'));
   if (info.character && isCharacterId(info.character)) tags.push(characterName(info.character));
@@ -251,7 +251,7 @@ export function openPlayerCard(scene: Phaser.Scene, info: PlayerCardInfo, o: { o
     const nameX = -pw / 2 + 136;
     box.add(txt(scene, nameX, top + 48, info.name, { title: true, size: 32, color: '#ffffff' }).setOrigin(0, 0.5));
     const tags: string[] = [];
-    if (info.you) tags.push(s('you'));
+    if (info.you && info.name !== s('you')) tags.push(s('you'));
     if (info.bot !== undefined && info.bot !== false) tags.push(info.bot ? `${s('bot')} · ${info.bot}` : s('bot'));
     else if (!info.you) tags.push(s('player'));
     if (info.character && isCharacterId(info.character)) tags.push(characterName(info.character));

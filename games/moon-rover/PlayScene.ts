@@ -10,6 +10,7 @@
 import Phaser from 'phaser';
 import { ArcadeScene, Controls, CarSteering, TOUCH_COLORS, TOUCH_REST_ALPHA, TOUCH_DIM_ALPHA, t, isEasy, isLandscape, showKeyHelp, flash, padRumble, labelAt, labelTexture, fitWidth, type LabelStyle, type CarPadButton, type KeyHelpHint } from '@core';
 import type { World3D } from '@core/three';
+import { SAIRA_STENCIL_ONE } from '@core/fonts/saira-stencil-one';
 import { View } from './view';
 import { Sim, NO_INPUT, clearBonus, type Input, type SimEvent } from './sim';
 import { Bot } from './bot';
@@ -511,7 +512,7 @@ export class PlayScene extends ArcadeScene {
   }
 
   private popup(x: number, y: number, text: string): void {
-    const tx = this.add.text(x, y, text, { fontFamily: 'Fredoka, Nunito, sans-serif', fontSize: '30px', fontStyle: '700', color: '#ffe08a', stroke: '#0b1020', strokeThickness: 6 }).setOrigin(0.5).setScrollFactor(0).setDepth(9050);
+    const tx = this.add.text(x, y, text, { fontFamily: `"${SAIRA_STENCIL_ONE}", "Fredoka", sans-serif`, fontSize: '30px', fontStyle: 'normal', color: '#ffe08a', stroke: '#0b1020', strokeThickness: 6 }).setOrigin(0.5).setScrollFactor(0).setDepth(9050);
     this.tweens.add({ targets: tx, y: y - 60, alpha: 0, duration: 900, ease: 'Cubic.easeOut', onComplete: () => tx.destroy() });
   }
 

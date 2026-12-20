@@ -200,13 +200,17 @@ export interface HudSkin {
   chip: (c: CanvasRenderingContext2D, w: number, h: number, pad: number) => void;
   /** Room round the chip for glows and shadows (default 12). */
   pad?: number;
-  /** Readout face (a CSS family, default the style's title face) and weight. */
+  /**
+   * Face of the readouts and their captions (a CSS family) and weight. Default (modern style): the
+   * theme's display face at its normal weight, so no chip shows the generic Fredoka or Nunito in
+   * play; retro games keep the pixel title face.
+   */
   font?: string;
   weight?: string;
   /**
-   * Upper-cases the readouts in the current language (`upper`: i → İ in Turkish). Set it for a
-   * caps-only face (Bungee, Cinzel): their lower case is drawn as capitals, so a Turkish i would
-   * lose its dot.
+   * Upper-cases the readouts and captions in the current language (`upper`: i → İ in Turkish).
+   * Default: on for a caps-only face (Bungee, Cinzel), whose lower case is drawn as capitals, so
+   * a Turkish i would lose its dot.
    */
   upper?: boolean;
   /** Readout and caption colours (default white). */

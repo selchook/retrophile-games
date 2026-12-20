@@ -377,6 +377,8 @@ export const HUD_SKIN: HudSkin = {
 
 export const REALM_THEME: MenuTheme = {
   font: MEDIEVALSHARP,
+  // the in-game text in the theme face too (menu-theme.ts playFont)
+  playFont: true,
   palette: {
     primary: BLUE, secondary: STONE, board: SLATE, trim: GOLD,
     label: '#fff2cc', labelStroke: INK, muted: '#b0a8c0', accent: '#ffd25a',

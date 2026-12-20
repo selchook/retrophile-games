@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { ArcadeScene, TurnClock, PEER_GRACE, Button, burst, shake, flash, popup, txt, t, rng, net, isEasy, showKeyHelp, HudChip, hudChip, HUD_ROW_Y, HUD_ROW2_Y, HUD_GAP } from '@core';
+import { ArcadeScene, TurnClock, PEER_GRACE, SkinButton, burst, shake, flash, popup, txt, t, rng, net, isEasy, showKeyHelp, HudChip, hudChip, HUD_ROW_Y, HUD_ROW2_Y, HUD_GAP } from '@core';
+import { SETUP_BTN_H, SETUP_BLUE, SETUP_GREEN } from './theme';
 import { N, FLEET, LEVEL_TOP, EASY_TOP, EASY_WILD, fits, randomFleet, occupancy, resolve, newGunner, aim, learn, type Ship, type ShotResult, type Gunner } from './fleet';
 import { SeaView, type Grid, type Layout } from './sea';
 
@@ -154,9 +155,9 @@ export class PlayScene extends ArcadeScene {
     this.sel = 0;
     // ROTATE, AUTO, READY in a row under the sea (landscape: in the side column)
     const L = this.L, by = L.btnY, bw = L.btnW, step = bw + L.btnGap;
-    const b1 = new Button(this, L.col - step, by, t('rotate'), () => this.rotateSel(), { width: bw, height: 88, size: 20, color: 0x2a6fd6 });
-    const b2 = new Button(this, L.col, by, t('auto'), () => this.autoPlace(), { width: bw, height: 88, size: 20, color: 0x2a6fd6 });
-    const b3 = new Button(this, L.col + step, by, t('ready'), () => this.confirmPlacement(), { width: bw, height: 88, size: 22, color: 0x2fa84f });
+    const b1 = new SkinButton(this, L.col - step, by, t('rotate'), () => this.rotateSel(), { width: bw, height: SETUP_BTN_H, size: 20, color: SETUP_BLUE });
+    const b2 = new SkinButton(this, L.col, by, t('auto'), () => this.autoPlace(), { width: bw, height: SETUP_BTN_H, size: 20, color: SETUP_BLUE });
+    const b3 = new SkinButton(this, L.col + step, by, t('ready'), () => this.confirmPlacement(), { width: bw, height: SETUP_BTN_H, size: 22, color: SETUP_GREEN });
     b1.setDepth(20); b2.setDepth(20); b3.setDepth(20);
     b3.setName('readyBtn');
     this.view.objs.push(b1, b2, b3);
@@ -273,7 +274,7 @@ export class PlayScene extends ArcadeScene {
     this.incoming = new Int8Array(N * N);
     this.known = new Int8Array(N * N);
     this.shots = 0; this.hits = 0; this.combo = 0; this.shotNo = 0;
-    const btn = this.children.getByName('readyBtn') as Button | null;
+    const btn = this.children.getByName('readyBtn') as SkinButton | null;
     btn?.setAlpha(0.4);
     if (this.online) {
       net.send('rdy', {});
@@ -632,8 +633,10 @@ export class PlayScene extends ArcadeScene {
  */
 class TurnChip extends HudChip {
   setText(s: string | number): this {
-    const v = String(s), changed = v !== this.text.text;
+    // compared after the chip's own case (a caps-only face upper-cases it)
+    const v = String(s), before = this.text.text;
     super.setText(v);
+    const changed = this.text.text !== before;
     this.setVisible(v !== '');
     if (changed && v) this.scene.tweens.add({ targets: this, scale: { from: 1.18, to: 1 }, duration: 260, ease: 'Back.easeOut' });
     return this;

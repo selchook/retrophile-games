@@ -363,6 +363,8 @@ export const HUD_SKIN: HudSkin = {
 
 export const DELIVERY_THEME: MenuTheme = {
   font: BUNGEE,
+  // the in-game text in the theme face too (menu-theme.ts playFont)
+  playFont: 'upper',
   // Bungee's capitals are wide
   fontScale: 0.8,
   palette: {

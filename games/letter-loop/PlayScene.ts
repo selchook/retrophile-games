@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { ArcadeScene, TouchFace, burst, shake, popup, txt, t, getLang, upper, type Lang, hudChip, HudChip, showKeyHelp } from '@core';
+import { ArcadeScene, TouchFace, themeCard, burst, shake, popup, txt, t, getLang, upper, type Lang, hudChip, HudChip, showKeyHelp } from '@core';
+import { CLEAR_H } from './theme';
 import { makePuzzle, shapeFor, fold, type Dict, type Placed, type Puzzle } from './logic';
 import { LoopView, dictFor, ACCENT, GOOD, BAD, GOLD, type WheelLetter } from './board';
 
@@ -406,9 +407,8 @@ export class PlayScene extends ArcadeScene {
     // a wave across the grid
     this.view.wave(true);
     const V = this.view.L, cx = V.gridCx, cy = V.gridTop + V.gridH / 2, bw = Math.min(V.gridW, 640);
-    const band = this.add.graphics().setDepth(29).setAlpha(0);
-    band.fillStyle(0x10132e, 0.82).fillRoundedRect(cx - bw / 2, cy - 70, bw, 170, 34);
-    band.lineStyle(3, GOLD, 0.6).strokeRoundedRect(cx - bw / 2, cy - 70, bw, 170, 34);
+    // the theme's card (theme.ts declares both orientations' sizes)
+    const band = themeCard(this, cx, cy + 15, bw, CLEAR_H).setDepth(29).setAlpha(0);
     this.tweens.add({ targets: band, alpha: 1, duration: 200 });
     const title = txt(this, cx, cy, t('levelClear'), { title: true, size: 58, color: '#ffd23f', wrap: bw - 20 }).setDepth(30).setScale(0.3);
     const sub = txt(this, cx, cy + 64, `${t('timeBonus')} +${bonus}`, { size: 30, color: '#ffffff' }).setDepth(30).setAlpha(0);

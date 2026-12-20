@@ -13,6 +13,9 @@ import { RUBIK_WET_PAINT } from '@core/fonts/rubik-wet-paint';
 import { PALETTE } from './symbols';
 import { WALL, WALL_HI, WALL_LO, WALL_LINE, FLOOR, FLOOR_DOT, BG } from './board';
 
+/** The level select's page arrows (PlayScene), in the theme skin. */
+export const PAGE_BTN = { w: 140, h: 90 };
+
 const [RED, BLUE, YELLOW, GREEN] = PALETTE;
 const INK = '#120a24';
 
@@ -333,5 +336,6 @@ export const PAINT_THEME: MenuTheme = {
   overlays: { lose: '#ff8a7a', win: '#7dff8a', titles: ['setDone', 'allClear'] },
   // the level-clear card in play (PlayScene.levelClear)
   cards: [{ w: 600, h: 380 }],
+  pieces: [{ kind: 'button', w: PAGE_BTN.w, h: PAGE_BTN.h }],
   hud: PAINT_HUD,
 };

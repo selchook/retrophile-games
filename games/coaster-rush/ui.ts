@@ -9,8 +9,8 @@
 //     tutorial card, the first-time hint card, banners and floating words. Every always-visible
 //     readout sits in a core hudChip.
 import Phaser from 'phaser';
-import { txt, hudChip, HudChip, HUD_GAP, labelAt, fitWidth, isLandscape, TouchFace, TOUCH_COLORS, TOUCH_REST_ALPHA, type LabelStyle } from '@core';
-import { INK } from './menu';
+import { txt, SkinButton, hudChip, HudChip, HUD_GAP, labelAt, fitWidth, isLandscape, TouchFace, TOUCH_COLORS, TOUCH_REST_ALPHA, type LabelStyle } from '@core';
+import { INK, SKIP_BTN } from './menu';
 
 // ------------------------------------------------------------------ the callouts' looks
 
@@ -400,11 +400,8 @@ export class TutorialCard {
     this.g = s.add.graphics();
     this.body = txt(s, -TutorialCard.W / 2 + 28, 0, '', { size: 23, color: '#ffffff', strokeThickness: 0, shadow: false, wrap: TutorialCard.W - 270, align: 'left' }).setOrigin(0, 0.5);
     this.tick = s.add.graphics().setVisible(false);
-    const sg = s.add.graphics();
-    sg.fillStyle(0xffffff, 0.14).fillRoundedRect(-70, -40, 140, 80, 40).lineStyle(2, 0xffffff, 0.4).strokeRoundedRect(-70, -40, 140, 80, 40);
-    const st = txt(s, 0, 0, skipLabel, { title: true, size: 20, color: '#ffffff', strokeThickness: 0, shadow: false });
-    const skip = s.add.container(TutorialCard.W / 2 - 88, 0, [sg, st]).setSize(150, 90).setInteractive({ useHandCursor: true });
-    skip.on('pointerup', onSkip);
+    // SKIP on the theme's skin (menu.ts declares the size)
+    const skip = new SkinButton(s, TutorialCard.W / 2 - 88, 0, skipLabel, onSkip, { width: SKIP_BTN.w, height: SKIP_BTN.h, size: 22 });
     this.c.add([this.g, this.body, this.tick, skip]);
   }
 

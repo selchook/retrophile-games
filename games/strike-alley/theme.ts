@@ -386,6 +386,8 @@ const HUD_SKIN: HudSkin = {
 
 export const ALLEY_THEME: MenuTheme = {
   font: LOBSTER,
+  // the in-game text in the theme face too (menu-theme.ts playFont)
+  playFont: true,
   palette: {
     primary: 0xe23a8e, secondary: CHERRY, board: NIGHT, trim: GOLD,
     label: '#ffffff', labelStroke: LABEL_STROKE, muted: '#c9b8e8', accent: '#ffd23f',

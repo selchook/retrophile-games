@@ -7,8 +7,8 @@
 //     its icon), the rubber stamp of a delivery, banners, words, the tutorial card and the
 //     first-time power-up hint. Every always-visible readout sits in a core hudChip.
 import Phaser from 'phaser';
-import { txt, TouchFace, hudChip, HudChip, HUD_CHIP_H, HUD_GAP, labelAt, labelTexture, labelWidth, placeLabel, fitWidth } from '@core';
-import { bannerStyle, subStyle, popStyle, S_STAMP, S_STAMP_SUB, S_CARD_HEAD, S_SKIP } from './labels';
+import { txt, SkinButton, TouchFace, hudChip, HudChip, HUD_CHIP_H, HUD_GAP, labelAt, labelTexture, labelWidth, placeLabel, fitWidth } from '@core';
+import { bannerStyle, subStyle, popStyle, S_STAMP, S_STAMP_SUB, S_CARD_HEAD, SKIP_BTN } from './labels';
 import { clamp } from './defs';
 
 export const UI_DEPTH = 9300;
@@ -229,11 +229,8 @@ export class TutorialCard {
     this.head = labelAt(s, -TutorialCard.W / 2 + 28, 0, '', S_CARD_HEAD, 0);
     this.body = txt(s, -TutorialCard.W / 2 + 28, 0, '', { size: 23, color: '#ffffff', strokeThickness: 0, shadow: false, wrap: TutorialCard.W - 230, align: 'left' }).setOrigin(0, 0.5);
     this.tick = s.add.graphics().setVisible(false);
-    const sg = s.add.graphics();
-    sg.fillStyle(0xffffff, 0.14).fillRoundedRect(-70, -40, 140, 80, 40).lineStyle(2, 0xffffff, 0.4).strokeRoundedRect(-70, -40, 140, 80, 40);
-    const st = fitWidth(labelAt(s, 0, 0, skipLabel, S_SKIP), 124);
-    const skip = s.add.container(TutorialCard.W / 2 - 90, 0, [sg, st]).setSize(150, 88).setInteractive({ useHandCursor: true });
-    skip.on('pointerup', onSkip);
+    // SKIP on the theme's skin, its label painted ahead (menu.ts declares the size)
+    const skip = new SkinButton(s, TutorialCard.W / 2 - 90, 0, skipLabel, onSkip, { width: SKIP_BTN.w, height: SKIP_BTN.h, size: SKIP_BTN.size, baked: true });
     this.c.add([this.g, this.head, this.body, this.tick, skip]);
   }
 

@@ -31,7 +31,8 @@ export const S_STAMP: LabelStyle = { size: 64, color: '#e8443a', stroke: null, s
 export const S_STAMP_SUB: LabelStyle = { size: 26, color: '#fff3c4', stroke: INK, strokeWidth: 6 };
 /** The tutorial's and the hint card's headings, the SKIP pill. */
 export const S_CARD_HEAD: LabelStyle = { size: 22, color: '#ffc94a', stroke: null, shadow: false };
-export const S_SKIP: LabelStyle = { size: 22, color: '#fff6e6', stroke: null, shadow: false };
+/** The lesson card's SKIP button (ui.ts TutorialCard): a SkinButton with a baked label of this size. */
+export const SKIP_BTN = { w: 140, h: 80, size: 22 };
 /** A first-run tip: the body font, cream with the indigo outline. */
 export const S_TIP: LabelStyle = { size: 26, color: '#fff6e6', stroke: INK, strokeWidth: 6, body: true };
 
@@ -91,7 +92,7 @@ export function prebakePlay(scene: Phaser.Scene): void {
   for (const k of ['shieldSavedSub', 'goldSub', 'rushSub']) labelTexture(scene, t(k), subStyle('#ffffff'));
   labelTexture(scene, t('delivered'), S_STAMP);
   for (let n = 1; n <= 4; n++) labelTexture(scene, t('tut_head', { n }), S_CARD_HEAD);
-  labelTexture(scene, t('tut_skip'), S_SKIP);
+  labelTexture(scene, t('tut_skip'), { size: SKIP_BTN.size });
   for (const k of POWERS) labelTexture(scene, t('hintHead', { name: t('pw_' + k) }), S_CARD_HEAD);
   for (const k of ['rollTipTouch', 'rollTip', 'bonk']) bakePara(scene, t(k), S_TIP, 620);
   for (const [k, c, s] of [['hardLanding', '#ff9a6a', 28], ['smash', '#7fe0ff', 30], ['stumble', '#ff7a6a', 30], ['shieldPop', '#7fe0ff', 28], ['flowLost', '#9aa6c8', 22], ['tut_nice', '#7dffa0', 40]] as const) labelTexture(scene, t(k), popStyle(c, s));

@@ -571,6 +571,8 @@ export const HUD_SKIN: HudSkin = {
 
 export const GROVE_THEME: MenuTheme = {
   font: RUBIK_WET_PAINT,
+  // the in-game text in the theme face too (menu-theme.ts playFont)
+  playFont: true,
   palette: {
     primary: 0x557f2a, secondary: 0x5d5040, board: 0x241d16, trim: TOXIC,
     label: '#eef3d6', labelStroke: '#0b1208', muted: '#9da38a', accent: '#c8ff66',

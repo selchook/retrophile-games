@@ -6,10 +6,11 @@
 // every change and every 1.2 s as a heartbeat. Both screens draw only from that state, by
 // comparing it with the one before (`present`), so they always show the same room.
 import {
-  Phaser, ArcadeScene, Controls, StickDir, Button, TouchFace, hudChip, HudChip, HUD_ROW_Y, HUD_ROW2_Y, HUD_MARGIN,
+  Phaser, ArcadeScene, Controls, StickDir, SkinButton, themeCard, themeText, cardInk, menuTheme, TouchFace, hudChip, HudChip, HUD_ROW_Y, HUD_ROW2_Y, HUD_MARGIN,
   hudRightEdge, burst, t, loc, txt, net, storage, quickChat, isModalOpen, showKeyHelp, isLandscape, peerCharacter,
   type QuickChat, type KeyHelpHint,
 } from '@core';
+import { CHOOSE } from './theme';
 import { World3D, THREE, playerCharacter3d, miniKey, CHARACTER_MODELS } from '@core/three';
 import { ROOMS } from './rooms';
 import {
@@ -834,15 +835,13 @@ export class PlayScene extends ArcadeScene {
     const { width: W, height: H } = this.scale;
     const land = isLandscape();
     const c = this.add.container(W / 2, land ? H / 2 : H * 0.46).setDepth(9450).setScrollFactor(0);
-    const pw = land ? 620 : 600, ph = 330;
-    const bg = this.add.graphics();
-    bg.fillStyle(0x2f2a55, 0.55).fillRoundedRect(-pw / 2 + 6, -ph / 2 + 10, pw, ph, 30);
-    bg.fillStyle(0xfbf8ff, 0.96).fillRoundedRect(-pw / 2, -ph / 2, pw, ph, 30);
-    bg.lineStyle(4, 0xc9b6ff, 1).strokeRoundedRect(-pw / 2, -ph / 2, pw, ph, 30);
-    const head = txt(this, 0, -ph / 2 + 50, t('continueTitle'), { title: true, size: 34, color: '#4a3f7a', strokeThickness: 0 });
-    const note = txt(this, 0, -ph / 2 + 100, t('continueNote', { n: save.room + 1, score: save.score }), { size: 26, color: '#6a6198', strokeThickness: 0 });
-    const yes = new Button(this, 0, 20, t('continueRun', { n: save.room + 1 }), () => this.chooseContinue(true), { width: 440, height: 76, size: 24, color: 0x4fb89a });
-    const no = new Button(this, 0, 112, t('newRun'), () => this.chooseContinue(false), { width: 300, height: 62, size: 20, color: 0x8a80b8 });
+    const pw = land ? CHOOSE.landW : CHOOSE.portW, ph = CHOOSE.h;
+    // the theme's card and skin buttons (theme.ts declares their sizes, painted under the boot screen)
+    const bg = themeCard(this, 0, 0, pw, ph);
+    const head = themeText(this, 0, -ph / 2 + 50, t('continueTitle'), { size: 34, color: menuTheme()!.palette.heading });
+    const note = txt(this, 0, -ph / 2 + 100, t('continueNote', { n: save.room + 1, score: save.score }), { size: 26, color: cardInk(), strokeThickness: 0 });
+    const yes = new SkinButton(this, 0, 20, t('continueRun', { n: save.room + 1 }), () => this.chooseContinue(true), { width: CHOOSE.yes.w, height: CHOOSE.yes.h, size: 24, color: CHOOSE.yes.color });
+    const no = new SkinButton(this, 0, 112, t('newRun'), () => this.chooseContinue(false), { width: CHOOSE.no.w, height: CHOOSE.no.h, size: 20, color: CHOOSE.no.color });
     c.add([bg, head, note, yes, no]);
     c.setScale(0.85).setAlpha(0);
     this.tweens.add({ targets: c, scale: 1, alpha: 1, duration: 300, ease: 'Back.easeOut' });

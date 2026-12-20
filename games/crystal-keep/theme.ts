@@ -372,6 +372,8 @@ export const HUD_SKIN: HudSkin = {
 export const KEEP_THEME: MenuTheme = {
   font: CINZEL,
   fontScale: 0.92,
+  // the in-game text in the theme face too (menu-theme.ts playFont)
+  playFont: 'upper',
   palette: {
     primary: AMETHYST, secondary: STONE, board: SLATE, trim: GOLD,
     label: '#fff6ff', labelStroke: LABEL_STROKE, muted: '#c8bcd8', accent: '#ffd27a',

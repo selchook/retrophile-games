@@ -361,8 +361,10 @@ function clip(s: string, n: number): string {
  */
 class TurnChip extends HudChip {
   setText(s: string | number): this {
-    const v = String(s), changed = v !== this.text.text;
+    // compared after the chip's own case (a caps-only face upper-cases it)
+    const v = String(s), before = this.text.text;
     super.setText(v);
+    const changed = this.text.text !== before;
     this.setVisible(v !== '');
     if (changed && v) this.scene.tweens.add({ targets: this, scale: { from: 1.18, to: 1 }, duration: 260, ease: 'Back.easeOut' });
     return this;

@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { ArcadeScene, TouchFace, burst, shake, popup, txt, t, loc, getLang, rng, COLORS, hudChip, hudText, HUD_MARGIN, showKeyHelp } from '@core';
+import { ArcadeScene, TouchFace, themeCard, burst, shake, popup, txt, t, loc, getLang, rng, COLORS, hudChip, hudText, HUD_MARGIN, showKeyHelp } from '@core';
+import { CLEAR_H } from './theme';
 import { THEMES, ALPHABET, type Theme } from './words';
 import { LEVELS, FOUND_COLORS, generate, line, type Cell } from './logic';
 import { GridView, makeHintTexture } from './board';
@@ -265,7 +266,8 @@ export class PlayScene extends ArcadeScene {
       this.time.delayedCall(i * 120, () => burst(this, rng.int(cx - half + 60, cx + half - 60), rng.int(cy - half + 60, cy + half - 60), FOUND_COLORS, 22, 380));
     }
     const pw = Math.min(G.gridSize + 4, 660);
-    const panel = this.add.rectangle(cx, cy, pw, 220, 0x0e0d12, 0.85).setStrokeStyle(4, 0x5dff7a).setDepth(49).setScale(1, 0);
+    // the theme's card (theme.ts declares both orientations' sizes)
+    const panel = themeCard(this, cx, cy, pw, CLEAR_H).setDepth(49).setScale(1, 0);
     this.tweens.add({ targets: panel, scaleY: 1, duration: 250, ease: 'Quad.easeOut' });
     const banner = txt(this, cx, cy - 40, t('levelClear'), { title: true, size: 40, color: '#5dff7a', wrap: pw - 20 }).setDepth(50).setScale(0);
     const sub = txt(this, cx, cy + 40, `${t('timeBonus')} +${bonus}`, { title: true, size: 22, color: '#ffd23f' }).setDepth(50).setAlpha(0);

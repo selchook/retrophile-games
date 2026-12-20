@@ -10,6 +10,9 @@
 import { shadeColor, type HudSkin, type MenuTheme, type SkinPainter, type NotesPainter, type BorderStyle } from '@core';
 import { SHRIKHAND } from '@core/fonts/shrikhand';
 
+/** The level-clear card's height (PlayScene; widths: the grid, landscape 620, portrait 636). */
+export const CLEAR_H = 170;
+
 const ORANGE = 0xff8a3d, BLUE = 0x4361ee, VIOLET = 0x3a2470, GOLD = 0xffd23f, CREAM = 0xfff6e2;
 const INK = '#24263a';
 const FACE = `"${SHRIKHAND}", "Nunito", sans-serif`;
@@ -281,5 +284,6 @@ export const LOOP_THEME: MenuTheme = {
   skin: pillPainter,
   frame: { border: CHAIN_BORDER, notes: duskCard, vignette: 0.5, dim: 0.25 },
   overlays: { lose: '#ff8fa3', win: '#7dffb0', titles: ['timeUp'] },
+  cards: [{ w: 620, h: CLEAR_H }, { w: 636, h: CLEAR_H }],
   hud: HUD_SKIN,
 };

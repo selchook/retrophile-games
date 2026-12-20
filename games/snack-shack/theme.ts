@@ -359,6 +359,8 @@ const HUD_SKIN: HudSkin = {
 
 export const SNACK_THEME: MenuTheme = {
   font: SPICY_RICE,
+  // the in-game text in the theme face too (menu-theme.ts playFont)
+  playFont: true,
   palette: {
     primary: RED, secondary: TEAL, board: CHALK, trim: MUSTARD,
     label: '#ffffff', labelStroke: LABEL_STROKE, muted: '#cfe0d8', accent: '#ffd23f',

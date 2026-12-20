@@ -1,7 +1,8 @@
 import Phaser from 'phaser';
 import {
-  ArcadeScene, TouchFace, burst, shake, flash, t, txt, rng, COLORS, hudChip, HudChip, HUD_MARGIN, showKeyHelp,
+  ArcadeScene, TouchFace, themeCard, burst, shake, flash, t, txt, rng, COLORS, hudChip, HudChip, HUD_MARGIN, showKeyHelp,
 } from '@core';
+import { clearCardH } from './theme';
 import { Tubes, Move, generate, levelSpec, lowerBound, pour, unpour, pourCount, usefulMoves, solved, isDone, top } from './logic';
 import { LIQUIDS, TUBE_W, TUBE_H, makeTextures, surfaceY } from './art';
 import { LIFT, layout, tubeSpots, makeTube, drawTube, drawRoom, Racks, pourTween, splash, type TubeView, type Layout } from './board';
@@ -436,7 +437,8 @@ export class PlayScene extends ArcadeScene {
       if (timeBonus) lines.push(t('timeBonus', { n: timeBonus }));
       if (clean) lines.push(t('clean', { n: nextMult }));
       const banner = txt(this, L.bannerX, L.bannerY, lines.join('\n'), { title: true, size: 26, color: '#5dff7a', strokeThickness: 8 }).setDepth(80).setScale(0.3);
-      const panel = clearPanel(this, L.bannerX, L.bannerY, L.bannerW, banner.height + 50).setDepth(79).setScale(0.3);
+      // the theme's card, one height per line count (theme.ts declares them)
+      const panel = themeCard(this, L.bannerX, L.bannerY, L.bannerW, clearCardH(lines.length)).setDepth(79).setScale(0.3);
       this.tweens.add({ targets: [banner, panel], scale: 1, duration: 260, ease: 'Back.easeOut' });
       this.tweens.add({ targets: [banner, panel], alpha: 0, delay: 1500, duration: 300, onComplete: () => { banner.destroy(); panel.destroy(); } });
     });
@@ -506,13 +508,6 @@ export class PlayScene extends ArcadeScene {
 }
 
 /** The level-clear banner's card: dark frosted glass with a green rim. */
-function clearPanel(scene: Phaser.Scene, x: number, y: number, w: number, h: number): Phaser.GameObjects.Graphics {
-  const g = scene.add.graphics({ x, y });
-  g.fillStyle(0x0a0818, 0.88).fillRoundedRect(-w / 2, -h / 2, w, h, 24);
-  g.lineStyle(4, 0x5dff7a, 1).strokeRoundedRect(-w / 2, -h / 2, w, h, 24);
-  return g;
-}
-
 /** The undo button's art: a white arrow curling back to the left. */
 function undoArt(scene: Phaser.Scene): string {
   const key = 'ws-undo';

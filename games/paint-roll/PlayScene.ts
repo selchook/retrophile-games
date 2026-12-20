@@ -1,9 +1,10 @@
 import Phaser from 'phaser';
 import {
-  ArcadeScene, Button, Controls, burst, shake, txt, t, storage, COLORS, StickDir, type Dir4,
+  ArcadeScene, SkinButton, Controls, burst, shake, txt, t, storage, COLORS, StickDir, type Dir4,
   hudChip, HudChip, HUD_ROW_Y, HUD_ROW2_Y, HUD_MARGIN, isLandscape, showKeyHelp, themeText, themeCard,
   TouchFace, TOUCH_COLORS, type TouchIcon,
 } from '@core';
+import { PAGE_BTN } from './theme';
 import { PALETTE, makeSymbols, softFlash, banner } from './symbols';
 import { generate, slide, DIRS, type Level } from './logic';
 import { BG, MazeView, boardArea, fitLevel } from './board';
@@ -156,8 +157,8 @@ export class PlayScene extends ArcadeScene {
     // portrait: paging under the grid; landscape: a column each side of it
     const prev: [number, number] = land ? [150, 380] : [110, 1185];
     const next: [number, number] = land ? [1130, 380] : [610, 1185];
-    if (this.page > 0) add(new Button(this, prev[0], prev[1], '<', () => this.flip(-1), { width: 140, height: 90, color: 0x333344 }));
-    if (this.page < pages - 1) add(new Button(this, next[0], next[1], '>', () => this.flip(1), { width: 140, height: 90, color: 0x333344 }));
+    if (this.page > 0) add(new SkinButton(this, prev[0], prev[1], '<', () => this.flip(-1), { width: PAGE_BTN.w, height: PAGE_BTN.h }));
+    if (this.page < pages - 1) add(new SkinButton(this, next[0], next[1], '>', () => this.flip(1), { width: PAGE_BTN.w, height: PAGE_BTN.h }));
     add(txt(this, land ? 1130 : 360, land ? 470 : 1185, `${this.page + 1} / ${pages}`, { title: true, size: 22, color: '#aab0d0' }));
     add(themeText(this, land ? 150 : 360, land ? 470 : 1130, `${t('set')} ${this.cleared} / ${SET_LEN}`, { size: 26, color: '#ffd23f' }));
     add(txt(this, land ? 150 : 360, land ? 580 : 1080, t('selectHint'), { size: land ? 20 : 24, color: '#aab0d0', wrap: land ? 230 : 640 }));

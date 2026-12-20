@@ -11,6 +11,9 @@ import { shadeColor, type MenuTheme, type SkinPainter, type NotesPainter, type B
 import { GRANDSTANDER } from '@core/fonts/grandstander';
 import { LIQUIDS } from './art';
 
+/** The level-clear card's height for a banner of `n` lines (PlayScene; widths board.ts bannerW 660 / 680). */
+export const clearCardH = (n: number): number => 66 + n * 36;
+
 const CYAN = 0x22b8d6, PINK = 0xff5fae, NIGHT = 0x161236, GOLD = 0xffd23f;
 const INK = '#0c1030';
 const GLASS = 'rgba(216,244,255,0.9)';
@@ -299,5 +302,6 @@ export const WATER_THEME: MenuTheme = {
   skin: glassPainter,
   frame: { border: PIPE_BORDER, notes: glassCard, vignette: 0.55, dim: 0.3 },
   overlays: { lose: '#ff8a8a', win: '#ffd23f', titles: ['stuck', 'timeUp'] },
+  cards: [...[660, 680].flatMap((w) => [2, 3, 4, 5].map((n) => ({ w, h: clearCardH(n) })))],
   hud: HUD_SKIN,
 };

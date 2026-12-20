@@ -396,6 +396,8 @@ export const HUD_SKIN: HudSkin = {
 
 export const CRYPT_THEME: MenuTheme = {
   font: NEW_ROCKER,
+  // the in-game text in the theme face too (menu-theme.ts playFont)
+  playFont: true,
   palette: {
     primary: OAK, secondary: CRYPT, board: NIGHT, trim: TORCH,
     label: '#f4ead4', labelStroke: LABEL_STROKE, muted: '#a8a0b0', accent: '#ffc04a',

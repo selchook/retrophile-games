@@ -6,11 +6,11 @@
 // card and the swimming hints, and banks the run's doubloons at the end.
 import Phaser from 'phaser';
 import {
-  ArcadeScene, Controls, txt, t, isEasy, hudChip, HudChip, flash, shake,
+  ArcadeScene, Controls, SkinButton, txt, t, isEasy, hudChip, HudChip, flash, shake,
   isLandscape, HUD_MARGIN, HUD_ROW_Y, HUD_ROW2_Y, HUD_GAP, hudRightEdge, themeCard, themeLabel, themeText, overlayHeadingStyle,
   labelAt, labelTexture, fitWidth, GlyphText, showKeyHelp, type LabelStyle, type KeyHelpHint,
 } from '@core';
-import { SUMMARY_W, SUMMARY_H } from './menu';
+import { SUMMARY_W, SUMMARY_H, SKIP_BTN, SEA_OK_BTN } from './menu';
 import { INK } from './chart';
 import type { World3D } from '@core/three';
 import { Sim, NO_INPUT, type Input, type SimEvent } from './sim';
@@ -24,7 +24,7 @@ import { Bot, SKILL } from './bot';
 import { loadMeta, saveMeta, bankRun, type Meta } from './meta';
 import { makeArt, GOLD, powerArt, seaPowerArt, DOUBLOON, SHIP, PEARL, BOONS } from './art';
 import { pauseBoons } from './armoury';
-import { HpBar, PowerChips, BossBar, ProgressChip, SailLever, SailChip, banner, bossIntro, calloutStyle, SUB_STYLE, FLOAT_PX, actionButton, drawButton, showButton, setButtonIcon, glass, Pill, type ActionButton } from './ui';
+import { HpBar, PowerChips, BossBar, ProgressChip, SailLever, SailChip, banner, bossIntro, calloutStyle, SUB_STYLE, FLOAT_PX, actionButton, drawButton, showButton, setButtonIcon, glass, type ActionButton } from './ui';
 import { ShopOverlay, DraftOverlay, RouteOverlay, type OverlayHost } from './shop';
 import type { ShopId, BoonId, ShipId } from './upgrades';
 
@@ -190,7 +190,7 @@ export class PlayScene extends ArcadeScene {
   // the training
   private tut: TutStep | null = null;
   private tutCard: Phaser.GameObjects.Container | null = null;
-  private tutSkip: Pill | null = null;
+  private tutSkip: SkinButton | null = null;
   private tutMoved = 0;
   private tutAt: { x: number; z: number } | null = null;
   private tutTele: { x: number; z: number; r: number; id: number } | null = null;
@@ -1060,8 +1060,7 @@ export class PlayScene extends ArcadeScene {
       if (tx.height > 96) tx.setScale(96 / tx.height);
       c.add(tx);
     });
-    const ok = new Pill(this, 0, h / 2 - 46, 240, 66, 0x2f8ad0, () => this.closeSeaCard(), 26);
-    ok.setLabels(t('seaTutOk') + (this.touch ? '' : ' (Enter)'));
+    const ok = new SkinButton(this, 0, h / 2 - 46, t('seaTutOk') + (this.touch ? '' : ' (Enter)'), () => this.closeSeaCard(), { width: SEA_OK_BTN.w, height: SEA_OK_BTN.h, size: 26, variant: 'primary' });
     c.add(ok);
     c.setScale(0.6).setAlpha(0);
     this.tweens.add({ targets: c, scale: 1, alpha: 1, duration: 260, ease: 'Back.easeOut' });
@@ -1108,8 +1107,9 @@ export class PlayScene extends ArcadeScene {
     this.tutT = 0;
     const { width } = this.scale;
     // under the HUD rows in the middle (the card sits low, between the thumbs)
-    this.tutSkip = new Pill(this, width / 2, LAY().skipY, 170, 56, 0x5a4a6a, () => this.endTutorial(true), 24);
-    this.tutSkip.setLabels(t('skip') + (this.touch ? '' : ' (Q)')).setScrollFactor(0).setDepth(9450);
+    // SKIP and the sea card's OK on the theme's skin (menu.ts declares their sizes)
+    this.tutSkip = new SkinButton(this, width / 2, LAY().skipY, t('skip') + (this.touch ? '' : ' (Q)'), () => this.endTutorial(true), { width: SKIP_BTN.w, height: SKIP_BTN.h, size: 24 });
+    this.tutSkip.setScrollFactor(0).setDepth(9450);
     this.tutPrompt();
   }
 

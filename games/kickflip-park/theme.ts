@@ -335,6 +335,8 @@ const HUD_SKIN: HudSkin = {
 export const KICKFLIP_THEME: MenuTheme = {
   font: SHRIKHAND,
   fontScale: 0.9,
+  // the in-game text in the theme face too (menu-theme.ts playFont)
+  playFont: true,
   palette: {
     primary: PINK, secondary: BLUE, board: 0x1d1c22, trim: YELLOW,
     label: '#ffffff', labelStroke: INK, muted: '#b9b6c4', accent: '#ffe14a',

@@ -400,6 +400,8 @@ const HUD_SKIN: HudSkin = {
 
 export const STAR_THEME: MenuTheme = {
   font: AUDIOWIDE,
+  // the in-game text in the theme face too (menu-theme.ts playFont)
+  playFont: true,
   // Audiowide is wide: labels a touch smaller than the core's sizes
   fontScale: 0.86,
   palette: {

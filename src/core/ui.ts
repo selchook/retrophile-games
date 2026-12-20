@@ -11,6 +11,25 @@ function hudSkin(): HudSkin | null {
   try { return currentGame().menuTheme?.hud ?? null; } catch { return null; }
 }
 
+/** Display faces with no real lower case: a Turkish i would lose its dot, so their texts are upper-cased. */
+const CAPS_ONLY = /^(Bungee|Cinzel)\b/;
+
+/**
+ * The face of the HUD's readouts and captions: the skin's own `font`, else (modern style) the
+ * theme's display face, so no chip falls back to the generic title or body face in play.
+ */
+function hudFace(): { family: string; weight: string; upper: boolean } | null {
+  const skin = hudSkin();
+  if (!skin) return null;
+  let family = skin.font;
+  if (!family && isModern()) try { family = currentGame().menuTheme?.font; } catch { family = undefined; }
+  if (!family) return null;
+  return { family, weight: skin.font ? skin.weight ?? 'normal' : 'normal', upper: skin.upper ?? CAPS_ONLY.test(family) };
+}
+
+/** A HUD string in the face's case (caps-only faces: upper-cased in the game's language). */
+const hudCase = (s: string): string => (hudFace()?.upper ? upper(s) : s);
+
 export interface ButtonOptions {
   width?: number;
   height?: number;
@@ -259,9 +278,10 @@ export interface HudChipOptions {
 export function hudText(scene: Phaser.Scene, s: string, size?: number, color?: string): Phaser.GameObjects.Text {
   const modern = isModern();
   const skin = hudSkin();
+  const face = hudFace();
   const t = scene.add.text(0, 0, s, {
-    fontFamily: skin?.font ? `"${skin.font}", sans-serif` : modern ? `"${MODERN_TITLE}", sans-serif` : FONT_TITLE,
-    fontStyle: skin?.font ? skin.weight ?? 'normal' : modern ? '700' : 'normal',
+    fontFamily: face ? `"${face.family}", sans-serif` : modern ? `"${MODERN_TITLE}", sans-serif` : FONT_TITLE,
+    fontStyle: face ? face.weight : modern ? '700' : 'normal',
     fontSize: `${size ?? (modern ? 26 : 18)}px`,
     color: color ?? skin?.text ?? '#ffffff',
   }).setOrigin(0.5);
@@ -272,9 +292,11 @@ export function hudText(scene: Phaser.Scene, s: string, size?: number, color?: s
 
 function hudCaption(scene: Phaser.Scene, s: string): Phaser.GameObjects.Text {
   const modern = isModern();
-  const t = scene.add.text(0, 0, s, {
-    fontFamily: modern ? `"${MODERN_BODY}", sans-serif` : FONT_TITLE,
-    fontStyle: modern ? '800' : 'normal',
+  // modern: the theme's face like the readout (else the body face); retro keeps the pixel title
+  const face = modern ? hudFace() : null;
+  const t = scene.add.text(0, 0, hudCase(s), {
+    fontFamily: face ? `"${face.family}", sans-serif` : modern ? `"${MODERN_BODY}", sans-serif` : FONT_TITLE,
+    fontStyle: face ? face.weight : modern ? '800' : 'normal',
     fontSize: modern ? '15px' : '12px',
     color: hudSkin()?.caption ?? (modern ? '#ffffff' : '#ffd23f'),
   }).setOrigin(0.5);
@@ -422,7 +444,7 @@ export class HudChip extends Phaser.GameObjects.Container {
     this.bg = new ChipBg(scene, this.chipH, o.accent ?? COLORS.yellow);
     this.add(this.bg.obj);
     if (o.label) { this.caption = hudCaption(scene, o.label); this.add(this.caption); }
-    this.text = hudText(scene, hudSkin()?.upper ? upper(o.text ?? '') : o.text ?? '', o.size, o.color);
+    this.text = hudText(scene, hudCase(o.text ?? ''), o.size, o.color);
     this.add(this.text);
     if (o.icon) this.setIcon(o.icon, o.iconFrame, o.iconSize);
     this.setDepth(o.depth ?? 9000);
@@ -461,13 +483,14 @@ export class HudChip extends Phaser.GameObjects.Container {
   }
 
   setText(s: string | number): this {
-    const v = hudSkin()?.upper ? upper(String(s)) : String(s);
+    const v = hudCase(String(s));
     if (v !== this.text.text) { this.text.setText(v); this.layout(); }
     return this;
   }
 
   setCaption(s: string): this {
-    if (this.caption && this.caption.text !== s) { this.caption.setText(s); this.layout(); }
+    const v = hudCase(s);
+    if (this.caption && this.caption.text !== v) { this.caption.setText(v); this.layout(); }
     return this;
   }
 

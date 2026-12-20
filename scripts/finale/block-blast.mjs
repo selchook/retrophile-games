@@ -29,8 +29,8 @@ export default {
         const sq = []; for (let y = 0; y < 3; y++) for (let x = 0; x < 3; x++) sq.push([x, y]);
         p.tray = [p.makePiece([[0, 0]], 0), p.makePiece(sq, 1), p.makePiece(sq.map(([x, y]) => [x, y]), 2)];
         p.combo = 0; p.sinceClear = 2; p.level = 6; p.setScore(7840); p.updateHud();
-        // the pointer spot that makes follow() land the 1x1 piece on target
-        return { x: LEFT + target.c * CELL + CELL / 2, y: TOP + target.r * CELL + CELL + 70, from: p.L.slots[0] };
+        // the pointer spot that makes follow() land the 1x1 piece on target (a mouse holds it by its middle)
+        return { x: LEFT + target.c * CELL + CELL / 2, y: TOP + target.r * CELL + CELL / 2, from: p.L.slots[0] };
       });
       await t.wait(300);
       await t.drag(drop.from.x, drop.from.y, drop.x, drop.y, 12);

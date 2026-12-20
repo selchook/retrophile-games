@@ -34,8 +34,10 @@ Score as many points as possible before the board jams. Over many rounds: beat t
 
 ## Controls
 
-- **Touch / mouse:** press a piece in the tray, drag it over the board (it floats above the finger,
-  a ghost shows where it lands and the lines it would complete light up), lift to place. A drop on
+- **Touch / mouse:** press a piece in the tray, drag it over the board (a mouse holds it by its middle;
+  on touch it floats above the finger, by at most 70 px and only as far as still reaches the bottom
+  row: 24 px in landscape, `PlayScene.ts:154`; a ghost shows where it lands and the lines it would
+  complete light up), lift to place. A drop on
   occupied or off-board squares slides the piece back to the tray.
 - **Keyboard:** X, Shift or Tab cycles the selected tray piece (`PlayScene.ts:170`), arrows or WASD
   move it over the board, Space, Enter or Z places it (`PlayScene.ts:184`). Esc or P pauses. The keys

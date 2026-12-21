@@ -10,9 +10,9 @@ game's rules updates its GDD in the same change. Regenerate this index with `nod
 
 ## Summary
 
-- **120 games.** 54 endless, 16 levels, 21 campaign, 19 match, 6 puzzle-set, 3 timed, 1 sandbox.
-- **61 can be won** (the result screen says so at least sometimes); 59 only end in a loss or a score.
-- **15 open questions and issues** across 10 games, listed in each GDD's last section.
+- **121 games.** 54 endless, 16 levels, 22 campaign, 19 match, 6 puzzle-set, 3 timed, 1 sandbox.
+- **62 can be won** (the result screen says so at least sometimes); 59 only end in a loss or a score.
+- **17 open questions and issues** across 11 games, listed in each GDD's last section.
 
 ## Games
 
@@ -34,6 +34,7 @@ game's rules updates its GDD in the same change. Regenerate this index with `nod
 | [Brick Builders](../../games/brick-builders/GDD.md) | campaign | vs-ai | Win race 15 (the Castle) in a run that won races 1–14 before it, then press CELEBRATE! on its summary. | A rival finishes its build first while you are on your last heart (loss), or race 15 is won and its summary closed with CELEBRATE! (a win if all 15 races were won in this run, else the run is banked). | 30–120 s a race (pars 28–114 s plus the map, card and summary); 25–35 min for a whole run of 15 | 2 |
 | [Bubble Pop](../../games/bubble-pop/GDD.md) | levels | solo | none | A non-popping bubble sticks on row 15 or lower, or a new row pushes bubbles past it. | 4–8 min (one level is roughly 20–40 shots; most players reach level 3–5) | 0 |
 | [Bug Blaster](../../games/bug-blaster/GDD.md) | endless | solo | none | The player loses the last life to a centipede segment, the spider or a flea. | 3–8 min (a wave takes 30–60 s; three lives plus an extra life every 6,000 points) | 0 |
+| [Castlewright](../../games/castlewright/GDD.md) | campaign | solo | Build all ten islands in one run that set sail from island 1. | The tenth island is built (a win from island 1, a banked score from a later start), or an island runs out of pieces or places before its target. | 20–35 min for a full run, 2–3 min per island (15–35 placements at a few seconds each) | 2 |
 | [Cave Copter](../../games/cave-copter/GDD.md) | endless | solo | none | The helicopter takes its third bump against a wall or rock spike. | 30–90 s (speed 300→640 px/s; 1,000 m takes about 28 s) | 0 |
 | [City Defender](../../games/city-defender/GDD.md) | endless | solo | none | The last of the six cities is destroyed. | 4–10 min (a wave lasts 30–60 s plus a ~4 s tally; most players lose their cities between waves 6 and 12) | 0 |
 | [Clover Farm](../../games/clover-farm/GDD.md) | sandbox | solo | none (an endless farm); the platform records the last Farm Value when the player leaves. | Never in the game; the player leaves (quit, a new visit, closing the page) and the platform records the last Farm Value sent (scoring.submit progress); the farm is saved and carries on next visit. | 5–20 min (the player chooses when to leave; first goals such as the feed mill take about 5 min) | 1 |

@@ -2296,6 +2296,27 @@ const CARD = {
       await sleep(900);
     }`,
   },
+  // Castlewright opens on its island chart: the stage builds Twin Lakes (island 8) on a fixed deck
+  // through the game's own staging hook (__cw.stage: the autopilot's moves until its ring closes a
+  // golden courtyard, 221 of 240, the ghost of the next piece over its best cell), a little closer,
+  // with the corner under the logo kept clear.
+  'castlewright': {
+    stage: `async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      for (let i = 0; i < 100 && !(window.__cw && p.phase === 'chart'); i++) await sleep(100);
+      await sleep(400);
+      window.__cw.stage(8, 0, 26);
+      p.setScore(8460);
+      p.view.zoom = 1.1;
+      p.closeKeyHint();
+      // the logo's corner: no view / undo / guide buttons under it, and in portrait no tray either
+      for (const b of p.buttons()) b.setVisible(false);
+      p.undoBtn.setCount(p, null);
+      if (p.scale.height > p.scale.width) p.tray.setVisible(false);
+      await sleep(1400);
+    }`,
+  },
   // Crater Colony opens on its sector map: the stage builds Shadow Crater (sector 7) fourteen cards
   // in through the game's own staging hook (__cc.stage: the autopilot's moves, a ghost over its next
   // best cell), a little closer than in play so the moon floor fills the frame round the base.

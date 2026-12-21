@@ -1595,6 +1595,7 @@ export const ARCADE_GAMES: SeedGame[] = [
       { id: 'endless', title: { en: 'Endless Street', tr: 'Sonsuz Sokak' } },
     ],
     addedAt: '2026-12-21',
+    portraitCards: true,
   }),
   arcadeGame({
     slug: 'skull-isle',

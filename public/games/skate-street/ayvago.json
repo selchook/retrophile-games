@@ -77,6 +77,14 @@
       "en": "/games/skate-street/ayvago/card-1280x720.webp",
       "tr": "/games/skate-street/ayvago/card-tr-1280x720.webp"
     },
+    "cardPortrait": {
+      "en": "/games/skate-street/ayvago/card-portrait-360x640.webp",
+      "tr": "/games/skate-street/ayvago/card-portrait-tr-360x640.webp"
+    },
+    "cardPortrait2x": {
+      "en": "/games/skate-street/ayvago/card-portrait-720x1280.webp",
+      "tr": "/games/skate-street/ayvago/card-portrait-tr-720x1280.webp"
+    },
     "logo": {
       "en": "/games/skate-street/ayvago/logo-en.png",
       "tr": "/games/skate-street/ayvago/logo-tr.png"

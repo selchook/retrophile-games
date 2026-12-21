@@ -33,7 +33,7 @@ const PORTRAIT: Layout = {
   coach: { w: 650, h: 250, x: 360, y: 300 },
 };
 const LANDSCAPE: Layout = {
-  map: { w: 720, h: 660, x: 392, y: 372, pinDX: 156, pinRow: [196, 322], infoY: 466, btnY: 606 },
+  map: { w: 720, h: 660, x: 392, y: 372, pinDX: 156, pinRow: [190, 306], infoY: 440, btnY: 612 },
   sum: { w: 940, h: 520 },
   coach: { w: 760, h: 224, x: 640, y: 250 },
 };
@@ -422,8 +422,10 @@ export class MapScreen extends Panel {
     I.add(new GlyphText(s, lx, y + 58, `★★ ${s2}   ★★★ ${s3}`, S_INK, 0, GLYPHS));
     I.add(new FmtLine(s, M.x + M.w / 2 - 50, y + 58, S_INK, 1, GLYPHS).set('mStickers', { n: stickerCount(n) }));
     const note = this.run ? (this.run.done.includes(n) ? 'mReplay' : 'mFrom') : n === 1 ? 'mWin' : 'mFrom';
-    I.add(fitWidth(labelAt(s, M.x, y + 102, t(note), S_NOTE), M.w - 80));
-    if (this.run) I.add(new FmtLine(s, M.x, y + 134, S_INK, 0.5, GLYPHS).set('mRun', { n: this.run.score }));
+    // landscape is short: the note and the run line sit closer, clear of RIDE
+    const tall = M.h > M.w, noteY = y + (tall ? 102 : 96), runY = y + (tall ? 134 : 124);
+    I.add(fitWidth(labelAt(s, M.x, noteY, t(note), S_NOTE), M.w - 80));
+    if (this.run) I.add(new FmtLine(s, M.x, runY, S_INK, 0.5, GLYPHS).set('mRun', { n: this.run.score }));
     void this.tune;
   }
 

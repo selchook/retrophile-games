@@ -1,5 +1,5 @@
 {
-  "count": 122,
+  "count": 123,
   "games": [
     {
       "id": "air-hockey",
@@ -3211,7 +3211,7 @@
         ]
       },
       "engine": "phaser",
-      "thumb": null
+      "thumb": "thumbs/skate-street.png"
     },
     {
       "id": "skull-isle",
@@ -3827,6 +3827,43 @@
       },
       "engine": "phaser",
       "thumb": "thumbs/tile-triple.png"
+    },
+    {
+      "id": "tiny-trek",
+      "title": {
+        "tr": "Minik Yolculuk",
+        "en": "Tiny Trek"
+      },
+      "description": {
+        "tr": "Gökyüzünde süzülen minik 3B adalarda sevimli uzaylı gezginleri evlerine ulaştır! Gezginler borudan tek tek çıkar ve kendi kendine yürür; sen yollarına ok tabelaları, yaylar, kalaslar, merdivenler ve dur kutuları koyarsın. Ayak izleri sıradaki gezginin nereye gideceğini önceden gösterir. Dikenler, testereler, yürüyen bantlar, düğmeli kapılar, kollar, anahtarlar ve yükselen bloklarla dolu iki dünyada on altı bölüm: Çayır ve Karlı Zirveler. Her bölümde üç yıldız topla. Kolay ya da Normal.",
+        "en": "Guide cute little alien trekkers home across tiny 3D islands floating in the sky! They pop out of a pipe one by one and walk on their own; you place arrow signs, springs, planks, ladders and stop blocks in their way. Footprints show where the next trekker will go before they set off. Sixteen levels in two worlds, the Meadow and the Snowy Peaks, bring spikes, saws, conveyors, button gates, levers, keys and rising blocks. Earn three stars on every level. Easy or Normal."
+      },
+      "howTo": {
+        "tr": "Tepsiden bir yardımcı seç ve bir kareye dokun; ayak izleri yolu gösterir, koymak için tekrar dokun. Yeşil oynat düğmesi gezginleri yola çıkarır. Yeterince gezgin süre bitmeden eve varmalı. R döndürür, Q/E görüşü çevirir, Z geri alır.",
+        "en": "Pick a helper from the tray and tap a tile; the footprints show the path, tap again to place it. The green play button sends the trekkers off. Enough of them must reach home before the clock runs out. R turns, Q/E turn the view, Z undoes."
+      },
+      "genres": [
+        "puzzle",
+        "casual"
+      ],
+      "orientation": "adaptive",
+      "controls": [
+        "touch",
+        "keyboard",
+        "mouse",
+        "gamepad"
+      ],
+      "version": "1.0.0",
+      "credits": [
+        "3D models: Kenney Platformer Kit and Mini Characters (CC0) — kenney.nl",
+        "Sounds: Juhani Junkala (CC0) — opengameart.org; Kenney Interface and Foley Sounds (CC0) — kenney.nl",
+        "Logo font: Cherry Bomb One by Satsuyako (SIL OFL 1.1)"
+      ],
+      "platform": {
+        "addedAt": "2026-12-21"
+      },
+      "engine": "phaser",
+      "thumb": "thumbs/tiny-trek.png"
     },
     {
       "id": "tito-tank",

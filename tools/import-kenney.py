@@ -67,7 +67,14 @@ Mini Skate 2.0 came the same way (the owner's zip). Every model and file of 2.0 
 kit in mini-skate/ (Kickflip Park), so it is its own pack, mini-skate-2. Unzip it as
 <dir>/kenney_mini-skate/ (License.txt + Models/GLB format/ with its Textures/, and the alternative
 palette Models/Textures/variation-a.png). Every model is copied:
-  python3 -I tools/import-kenney.py <dir> mini-skate-2"""
+  python3 -I tools/import-kenney.py <dir> mini-skate-2
+
+Platformer Kit 4.1 came the same way (the owner's zip). It shares no file with the 1.1 kit in
+platformer-kit/ (other names, an external colormap), so it is its own pack, platformer-kit-4.
+Unzip it as <dir>/kenney_platformer-kit/ (License.txt + Models/GLB format/ with its Textures/, and the
+alternative palette Models/Textures/variation-a.png). Every model but the bomb (the studio's games are
+non-violent) is copied:
+  python3 -I tools/import-kenney.py <dir> platformer-kit-4"""
 import os, re, shutil, subprocess, sys
 
 SRC = sys.argv[1]
@@ -161,6 +168,8 @@ PACKS = {
     'kenney_castle-kit': 'castle-kit',
     # Mini Skate 2.0 (the owner's zip): <dir>/kenney_mini-skate/ (License.txt + Models/GLB format/)
     'kenney_mini-skate': 'mini-skate-2',
+    # Platformer Kit 4.1 (the owner's zip): <dir>/kenney_platformer-kit/ (License.txt + Models/GLB format/)
+    'kenney_platformer-kit': 'platformer-kit-4',
 }
 # Kits imported only in part: the models the games load (plus the shared texture and the license).
 PICK = {
@@ -466,6 +475,9 @@ FILES['castle-kit'] = ['License.txt', 'Models/GLB format/Textures/colormap.png']
 MINI_SKATE_2 = sorted(os.path.splitext(f)[0] for f in os.listdir(os.path.join(SRC, 'kenney_mini-skate', 'Models', 'GLB format'))
                       if f.endswith('.glb')) if os.path.isdir(os.path.join(SRC, 'kenney_mini-skate')) else []
 FILES['mini-skate-2'] = ['License.txt', 'Models/GLB format/Textures/colormap.png', 'Models/Textures/variation-a.png'] + [f'Models/GLB format/{n}.glb' for n in MINI_SKATE_2]
+PLATFORMER_KIT_4 = sorted(os.path.splitext(f)[0] for f in os.listdir(os.path.join(SRC, 'kenney_platformer-kit', 'Models', 'GLB format'))
+                          if f.endswith('.glb') and f != 'bomb.glb') if os.path.isdir(os.path.join(SRC, 'kenney_platformer-kit')) else []
+FILES['platformer-kit-4'] = ['License.txt', 'Models/GLB format/Textures/colormap.png', 'Models/Textures/variation-a.png'] + [f'Models/GLB format/{n}.glb' for n in PLATFORMER_KIT_4]
 KEEP_TEXTURE_CASE = {'retro-fantasy-kit'}
 
 def norm_file(rel):

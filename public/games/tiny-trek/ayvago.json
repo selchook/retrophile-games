@@ -1,0 +1,70 @@
+{
+  "$schema": "https://ayvago.com/schemas/manifest.v1.json",
+  "id": "tinytrek",
+  "title": {
+    "en": "Tiny Trek",
+    "tr": "Minik Yolculuk"
+  },
+  "description": {
+    "en": "Guide cute little alien trekkers home across tiny 3D islands floating in the sky! They pop out of a pipe one by one and walk on their own; you place arrow signs, springs, planks, ladders and stop blocks in their way. Footprints show where the next trekker will go before they set off. Sixteen levels in two worlds, the Meadow and the Snowy Peaks, bring spikes, saws, conveyors, button gates, levers, keys and rising blocks. Earn three stars on every level. Easy or Normal.",
+    "tr": "Gökyüzünde süzülen minik 3B adalarda sevimli uzaylı gezginleri evlerine ulaştır! Gezginler borudan tek tek çıkar ve kendi kendine yürür; sen yollarına ok tabelaları, yaylar, kalaslar, merdivenler ve dur kutuları koyarsın. Ayak izleri sıradaki gezginin nereye gideceğini önceden gösterir. Dikenler, testereler, yürüyen bantlar, düğmeli kapılar, kollar, anahtarlar ve yükselen bloklarla dolu iki dünyada on altı bölüm: Çayır ve Karlı Zirveler. Her bölümde üç yıldız topla. Kolay ya da Normal."
+  },
+  "category": "puzzle",
+  "categories": [
+    "puzzle",
+    "casual"
+  ],
+  "tags": [
+    "tiny",
+    "trek",
+    "retro"
+  ],
+  "entry": "https://ayvago-games-nine.vercel.app/games/tiny-trek/",
+  "orientation": "any",
+  "input": [
+    "touch",
+    "keyboard",
+    "mouse",
+    "gamepad"
+  ],
+  "players": {
+    "min": 1,
+    "max": 1
+  },
+  "scoring": {
+    "metric": "points",
+    "order": "desc",
+    "format": "number",
+    "label": {
+      "en": "Score",
+      "tr": "Puan"
+    },
+    "minDurationMs": 3000,
+    "maxPerSecond": 1000,
+    "maxScore": 10000000
+  },
+  "ads": {
+    "rewarded": [],
+    "interstitial": []
+  },
+  "ageRating": "3+",
+  "sdkVersion": 2,
+  "assets": {
+    "icon": "/games/tiny-trek/ayvago/icon-512.png",
+    "cover": "/games/tiny-trek/ayvago/cover-1920x1080.jpg",
+    "screenshot": "/games/tiny-trek/ayvago/screenshot.jpg",
+    "card": {
+      "en": "/games/tiny-trek/ayvago/card-640x360.webp",
+      "tr": "/games/tiny-trek/ayvago/card-tr-640x360.webp"
+    },
+    "card2x": {
+      "en": "/games/tiny-trek/ayvago/card-1280x720.webp",
+      "tr": "/games/tiny-trek/ayvago/card-tr-1280x720.webp"
+    },
+    "logo": {
+      "en": "/games/tiny-trek/ayvago/logo-en.png",
+      "tr": "/games/tiny-trek/ayvago/logo-tr.png"
+    }
+  },
+  "version": "1.0.0"
+}

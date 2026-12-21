@@ -10,9 +10,9 @@ game's rules updates its GDD in the same change. Regenerate this index with `nod
 
 ## Summary
 
-- **121 games.** 54 endless, 16 levels, 22 campaign, 19 match, 6 puzzle-set, 3 timed, 1 sandbox.
-- **62 can be won** (the result screen says so at least sometimes); 59 only end in a loss or a score.
-- **17 open questions and issues** across 11 games, listed in each GDD's last section.
+- **122 games.** 54 endless, 16 levels, 23 campaign, 19 match, 6 puzzle-set, 3 timed, 1 sandbox.
+- **63 can be won** (the result screen says so at least sometimes); 59 only end in a loss or a score.
+- **19 open questions and issues** across 12 games, listed in each GDD's last section.
 
 ## Games
 
@@ -124,6 +124,7 @@ game's rules updates its GDD in the same change. Regenerate this index with `nod
 | [Tank Arena](../../games/tank-arena/GDD.md) | endless | solo | none | The player's tank loses its last life (3 on Normal, 5 on Easy). | 4–8 min (waves of 3, 4, 6, 7, 8, 10 … tanks; most runs end between waves 5 and 9) | 0 |
 | [Tappy Plane](../../games/tappy-plane/GDD.md) | endless | solo | none | The plane touches a rock, the ground or the ceiling (one life). | 20–60 s (1.7 s per gap at the start, 1 s at full speed; most runs end at 10–30 gaps) | 0 |
 | [Tile Triple](../../games/tile-triple/GDD.md) | endless | solo | none | The 7-slot tray fills with no triple in it (TRAY FULL!). | 5–15 min (a board takes 1–2 min; no clock, the run lasts until one bad pick too many) | 0 |
+| [Tiny Trek](../../games/tiny-trek/GDD.md) | campaign | solo | Clear all sixteen levels in one run that started on level 1. | The last heart is lost to a clock that runs out with too few trekkers home, or level 16 is cleared (a win from level 1, a banked score from a later start). | 15–30 min for a full run, 1–2 min per level (planning plus a 7–12 s walk) | 2 |
 | [Tito's Tank](../../games/tito-tank/GDD.md) | match | vs-ai, online-2p | Win three rounds (destroy the rival tank three times) before the rival does. | One side wins its third round (CHAMPION! or DEFEATED!; online YOU WIN! / YOU LOSE), or the online opponent leaves or times out. | 5–10 min (3–5 rounds of 1–2 min each) | 0 |
 | [Tower Defense](../../games/tower-defense/GDD.md) | levels | solo | Survive all 15 waves (the last ends with a giant tank) with at least one life left. | Wave 15 cleared (win) or lives reach 0 from enemies reaching the gate (loss). | 10–18 min for a full run (20 s before wave 1, waves of about 40–70 s, 12 s between them); lost runs end earlier | 0 |
 | [Lane Weaver](../../games/traffic-racer/GDD.md) | endless | solo | none | The car loses its last life in a crash with a vehicle (3 lives, 4 on Easy) or the fuel tank runs dry. | 2–5 min (levels of 15–35 s; most runs end at level 5–9) | 0 |

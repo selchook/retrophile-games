@@ -12,14 +12,14 @@ export type TouchIcon =
   | 'attack' | 'dodge' | 'dash' | 'slide' | 'special' | 'bomb' | 'swap' | 'use'
   | 'ally' | 'left' | 'right' | 'breathe' | 'stroke' | 'manual' | 'stun' | 'drop'
   | 'launch' | 'nudge' | 'kick' | 'undo' | 'hint' | 'giveup' | 'auto' | 'restart'
-  | 'home' | 'shop' | 'tasks' | 'runs' | 'pairs' | 'discard' | 'finish';
+  | 'home' | 'shop' | 'tasks' | 'runs' | 'pairs' | 'discard' | 'finish' | 'go';
 
 export const TOUCH_ICONS: readonly TouchIcon[] = [
   'gas', 'brake', 'boost', 'lights', 'map', 'collect', 'recover', 'camera', 'jump', 'fire', 'horn',
   'attack', 'dodge', 'dash', 'slide', 'special', 'bomb', 'swap', 'use',
   'ally', 'left', 'right', 'breathe', 'stroke', 'manual', 'stun', 'drop',
   'launch', 'nudge', 'kick', 'undo', 'hint', 'giveup', 'auto', 'restart',
-  'home', 'shop', 'tasks', 'runs', 'pairs', 'discard', 'finish',
+  'home', 'shop', 'tasks', 'runs', 'pairs', 'discard', 'finish', 'go',
 ];
 
 /** A touch button's opacity at rest; it is solid (1) while held. */
@@ -34,7 +34,8 @@ export const TOUCH_REST_ALPHA = 0.7;
  * by itself and pink starts the level over; a house in purple goes home (ends the day), an
  * orange stall opens the shop and a green clipboard opens the tasks (goals and orders); in tile
  * and card games (rummy, okey) blue sorts the hand into runs or pairs, red throws a tile away and
- * gold finishes the hand (goes out, declares the win).
+ * gold finishes the hand (goes out, declares the win); a green play triangle starts what was
+ * planned (GO: the walkers set off, the machine runs).
  */
 export const TOUCH_COLORS: Record<TouchIcon, number> = {
   gas: 0x2fae5a,
@@ -79,6 +80,7 @@ export const TOUCH_COLORS: Record<TouchIcon, number> = {
   pairs: 0x1f5fb8,
   discard: 0xd7263d,
   finish: 0xd99a1e,
+  go: 0x2fae5a,
 };
 
 export function isTouchIcon(v: unknown): v is TouchIcon {
@@ -529,6 +531,13 @@ const GLYPHS: Record<TouchIcon, Glyph> = {
     for (const [x, y] of [[12, 28], [50, 18], [88, 28]]) { g.beginPath(); g.arc(x * u, y * u, 7 * u, 0, Math.PI * 2); g.fill(); }
     rr(g, 12 * u, 80 * u, 76 * u, 12 * u, 5 * u);
     cut(g, () => poly(g, u, [[50, 50], [58, 61], [50, 72], [42, 61]]));
+  },
+  // go, start what was planned: a bold play triangle with rounded corners
+  go: (g, u) => {
+    g.lineJoin = 'round';
+    g.lineWidth = 12 * u;
+    g.beginPath(); g.moveTo(30 * u, 18 * u); g.lineTo(80 * u, 50 * u); g.lineTo(30 * u, 82 * u); g.closePath();
+    g.fill(); g.stroke();
   },
 };
 

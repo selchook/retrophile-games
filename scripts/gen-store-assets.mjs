@@ -2332,6 +2332,23 @@ const CARD = {
       await sleep(1200);
     }`,
   },
+  // Tiny Trek opens on its island map: the stage plays Button Gate (level 8) with its own solution
+  // laid down, a few steps into the walk (trekkers on the path, one past the opened gate, the
+  // footprints of the next), through the game's own staging hook (__tt.stage); the tray and the
+  // round buttons are hidden so nothing sits under the logo.
+  'tiny-trek': {
+    stage: `async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      for (let i = 0; i < 100 && !(window.__tt && p.phase === 'map'); i++) await sleep(100);
+      await sleep(400);
+      window.__tt.stage(8, 13, false);
+      p.setScore(4380);
+      p.view.zoom = 1.12;
+      p.closeKeyHint();
+      await sleep(1200);
+    }`,
+  },
 };
 // Steps of the scripted play (see the capture loop) after which a card candidate is taken.
 const CAPTURES = [7, 11, 15, 19, 23];

@@ -11,7 +11,7 @@
   },
   "genres": ["sports", "arcade"],
   "orientation": "adaptive",
-  "controls": ["touch", "keyboard"],
+  "controls": ["touch", "keyboard", "gamepad"],
   "version": "1.0.0",
   "credits": [
     "3D models: Kenney Mini Skate, City Kit (Commercial, Suburban, Industrial, Roads), Nature Kit and Mini Characters (CC0) — kenney.nl",

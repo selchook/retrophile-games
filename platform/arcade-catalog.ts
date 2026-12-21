@@ -1589,7 +1589,7 @@ export const ARCADE_GAMES: SeedGame[] = [
     categories: ['sports', 'arcade'],
     tags: ['skate', 'street', 'retro'],
     orientation: 'any',
-    input: ['touch', 'keyboard', 'mouse'],
+    input: ['touch', 'keyboard', 'gamepad', 'mouse'],
     boards: [
       { id: 'tour', title: { en: 'Tour', tr: 'Tur' } },
       { id: 'endless', title: { en: 'Endless Street', tr: 'Sonsuz Sokak' } },

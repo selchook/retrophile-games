@@ -5,8 +5,8 @@
   },
   "howToPlay": [
     {
-      "en": "Pick Easy or Normal and press PLAY. On the street map choose TOUR or ENDLESS; on the tour pick an open course and press RIDE.",
-      "tr": "Kolay ya da Normal'i seç ve OYNA'ya bas. Sokak haritasında TUR ya da SONSUZ'u seç; turda açık bir parkur seçip SÜR'e bas."
+      "en": "Pick Easy or Normal and press PLAY. On the street map choose TOUR or ENDLESS, pick a course and press RIDE.",
+      "tr": "Kolay ya da Normal'i seç ve OYNA'ya bas. Sokak haritasında TUR ya da SONSUZ'u seç, bir parkur seçip SÜR'e bas."
     },
     {
       "en": "Switch lanes to dodge what you cannot ride and to reach rails, ramps and stickers. Ollie onto rails, ledges and benches to grind them.",
@@ -33,12 +33,16 @@
     "touch": {
       "en": "Flick the stick anywhere on the left to switch lanes (up ollies, down holds a manual). On the right: the arrow jumps, the star flips, the hand grabs while held and the board button holds a manual.",
       "tr": "Şerit değiştirmek için ekranın herhangi bir yerinde çubuğu sola ya da sağa it (yukarı ollie atar, aşağı manuel yapar). Sağdaki tuşlardan ok zıplar, yıldız kaykayı çevirir, el basılıyken kaykayı tutar, kaykay tuşu basılıyken manuel yapar."
+    },
+    "gamepad": {
+      "en": "D-pad or left stick: left and right switch lanes, up ollies, down holds a manual. A ollies, B or X flips the board, hold Y to grab, Start pauses.",
+      "tr": "Yön tuşları ya da sol çubuk: sol ve sağ şerit değiştirir, yukarı ollie atar, aşağı basılıyken manuel yaparsın. A ollie atar, B ya da X kaykayı çevirir, Y basılıyken kaykayı tutarsın, Start duraklatır."
     }
   },
   "tips": [
     {
-      "en": "Mix it up: the multiplier counts different tricks, so a kickflip, a grind and a manual are worth far more together than three kickflips.",
-      "tr": "Hareketleri çeşitlendir: çarpan farklı hareketleri sayar; bir kickflip, bir grind ve bir manuel birlikte üç kickflip'ten çok daha değerlidir."
+      "en": "Mix it up: the multiplier counts different tricks, so a flip, a grind and a manual beat three kickflips.",
+      "tr": "Hareketleri çeşitlendir: çarpan farklı hareketleri sayar; bir çevirme, bir grind ve bir manuel üç kickflip'ten değerlidir."
     },
     {
       "en": "The flip button goes through kickflip, heelflip, shove-it and 360 flip in a combo. Save the long 360 flip for big air.",
@@ -49,8 +53,8 @@
       "tr": "Rampaya çıkarken ollie tuşuna basarsan daha güçlü fırlar, havada daha uzun kalırsın."
     },
     {
-      "en": "A combo you are not sure of is worth banking: roll on the ground for half a second before the next obstacle.",
-      "tr": "Emin olmadığın bir komboyu puana çevirmek akıllıcadır: sıradaki engelden önce yarım saniye yerde yuvarlan."
+      "en": "Not sure about a combo? Bank it: roll on the ground for half a second before the next obstacle.",
+      "tr": "Bir komboya güvenmiyor musun? Sıradaki engelden önce yarım saniye yerde yuvarlanıp puana çevir."
     }
   ],
   "features": [
@@ -59,8 +63,8 @@
       "tr": "Güneşli meydandan neon gece caddesine, beş semtte elle kurulmuş sekiz parkur"
     },
     {
-      "en": "Grinds, manuals, four flips, three grabs and big air in one combo system with a ×10 multiplier",
-      "tr": "Grind, manuel, dört çevirme, üç tutuş ve büyük uçuşlarla ×10 çarpanlı tek bir kombo sistemi"
+      "en": "Grinds, manuals, four flips, three grabs and big air in one ×10 combo system",
+      "tr": "Grind, manuel, dört çevirme, üç tutuş ve büyük uçuşlarla ×10 çarpanlı kombo sistemi"
     },
     {
       "en": "An endless street that gets faster with every district",
@@ -98,8 +102,8 @@
         "tr": "Neden iki skor tablosu var?"
       },
       "a": {
-        "en": "Tour runs and endless runs score differently, so each has its own board.",
-        "tr": "Tur ve sonsuz sokak koşuları farklı puanlanır, bu yüzden her birinin kendi tablosu vardır."
+        "en": "Tour and endless runs score differently, so each has its own.",
+        "tr": "Tur ve sonsuz sokak farklı puanlanır, bu yüzden her birinin kendi tablosu var."
       }
     },
     {
@@ -108,8 +112,8 @@
         "tr": "Telefonda çalışır mı?"
       },
       "a": {
-        "en": "Yes. Phones play upright with the buttons under your right thumb; computers and tablets play sideways.",
-        "tr": "Evet. Telefonda dik oynanır, tuşlar sağ başparmağının altındadır; bilgisayar ve tablette yatay oynanır."
+        "en": "Yes. Phones play upright, computers and tablets sideways.",
+        "tr": "Evet. Telefonda dik, bilgisayar ve tablette yatay oynanır."
       }
     }
   ]

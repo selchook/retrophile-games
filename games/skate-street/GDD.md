@@ -45,8 +45,8 @@ collect stickers → reach the finish.
   (`TouchPad` in `games/skate-street/hud.ts`): JUMP (ollie), SPECIAL (flip), USE as a hand (grab,
   held) and MANUAL (held); each follows its own finger.
 - **Gamepad:** the core mapping (A = Space ollie, B = X flip, X = J flip, Y = K grab, stick / D-pad
-  = arrows: left / right lanes, up ollie, down manual, Start pauses). Not listed in `game.json`
-  `controls` (not run through the gamepad test yet).
+  = arrows: left / right lanes, up ollie, down manual, Start pauses); `scripts/gamepad-test.mjs`
+  passes and `game.json` lists `gamepad`.
 - **Screens:** the street map, the course-clear card and the coach take arrows, Enter / Space and
   Esc, and taps.
 

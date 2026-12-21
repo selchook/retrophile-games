@@ -1883,6 +1883,7 @@ export const ARCADE_GAMES: SeedGame[] = [
     orientation: 'any',
     input: ['touch', 'keyboard', 'mouse', 'gamepad'],
     addedAt: '2026-12-21',
+    portraitCards: true,
   }),
   arcadeGame({
     slug: 'tito-tank',

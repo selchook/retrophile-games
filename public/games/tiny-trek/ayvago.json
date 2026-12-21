@@ -61,6 +61,14 @@
       "en": "/games/tiny-trek/ayvago/card-1280x720.webp",
       "tr": "/games/tiny-trek/ayvago/card-tr-1280x720.webp"
     },
+    "cardPortrait": {
+      "en": "/games/tiny-trek/ayvago/card-portrait-360x640.webp",
+      "tr": "/games/tiny-trek/ayvago/card-portrait-tr-360x640.webp"
+    },
+    "cardPortrait2x": {
+      "en": "/games/tiny-trek/ayvago/card-portrait-720x1280.webp",
+      "tr": "/games/tiny-trek/ayvago/card-portrait-tr-720x1280.webp"
+    },
     "logo": {
       "en": "/games/tiny-trek/ayvago/logo-en.png",
       "tr": "/games/tiny-trek/ayvago/logo-tr.png"

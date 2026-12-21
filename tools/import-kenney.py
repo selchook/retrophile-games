@@ -61,7 +61,13 @@ format/ with its Textures/):
 Castle Kit 2.0 came the same way (the owner's zip, for Castlewright). Unzip it as
 <dir>/kenney_castle-kit/ (License.txt + Models/GLB format/ with its Textures/). Every model but the
 siege engines (the studio's games are non-violent) is copied:
-  python3 -I tools/import-kenney.py <dir> castle-kit"""
+  python3 -I tools/import-kenney.py <dir> castle-kit
+
+Mini Skate 2.0 came the same way (the owner's zip). Every model and file of 2.0 differs from the 1.2
+kit in mini-skate/ (Kickflip Park), so it is its own pack, mini-skate-2. Unzip it as
+<dir>/kenney_mini-skate/ (License.txt + Models/GLB format/ with its Textures/, and the alternative
+palette Models/Textures/variation-a.png). Every model is copied:
+  python3 -I tools/import-kenney.py <dir> mini-skate-2"""
 import os, re, shutil, subprocess, sys
 
 SRC = sys.argv[1]
@@ -153,6 +159,8 @@ PACKS = {
     'kenney_brick-kit': 'brick-kit',
     # Castle Kit 2.0 (the owner's zip): <dir>/kenney_castle-kit/ (License.txt + Models/GLB format/)
     'kenney_castle-kit': 'castle-kit',
+    # Mini Skate 2.0 (the owner's zip): <dir>/kenney_mini-skate/ (License.txt + Models/GLB format/)
+    'kenney_mini-skate': 'mini-skate-2',
 }
 # Kits imported only in part: the models the games load (plus the shared texture and the license).
 PICK = {
@@ -455,6 +463,9 @@ FILES['brick-kit'] = ['License.txt', 'Models/GLB format/Textures/colormap.png'] 
 CASTLE_KIT = sorted(os.path.splitext(f)[0] for f in os.listdir(os.path.join(SRC, 'kenney_castle-kit', 'Models', 'GLB format'))
                     if f.endswith('.glb') and not f.startswith('siege-')) if os.path.isdir(os.path.join(SRC, 'kenney_castle-kit')) else []
 FILES['castle-kit'] = ['License.txt', 'Models/GLB format/Textures/colormap.png'] + [f'Models/GLB format/{n}.glb' for n in CASTLE_KIT]
+MINI_SKATE_2 = sorted(os.path.splitext(f)[0] for f in os.listdir(os.path.join(SRC, 'kenney_mini-skate', 'Models', 'GLB format'))
+                      if f.endswith('.glb')) if os.path.isdir(os.path.join(SRC, 'kenney_mini-skate')) else []
+FILES['mini-skate-2'] = ['License.txt', 'Models/GLB format/Textures/colormap.png', 'Models/Textures/variation-a.png'] + [f'Models/GLB format/{n}.glb' for n in MINI_SKATE_2]
 KEEP_TEXTURE_CASE = {'retro-fantasy-kit'}
 
 def norm_file(rel):

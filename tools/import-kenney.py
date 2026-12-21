@@ -58,7 +58,7 @@ Unzip them as <dir>/kenney_blocky-characters/ and <dir>/kenney_brick-kit/ (Licen
 format/ with its Textures/):
   python3 -I tools/import-kenney.py <dir> blocky-characters brick-kit
 
-Castle Kit 2.0 came the same way (the owner's zip, for Castle Mason). Unzip it as
+Castle Kit 2.0 came the same way (the owner's zip, for Castlewright). Unzip it as
 <dir>/kenney_castle-kit/ (License.txt + Models/GLB format/ with its Textures/). Every model but the
 siege engines (the studio's games are non-violent) is copied:
   python3 -I tools/import-kenney.py <dir> castle-kit"""

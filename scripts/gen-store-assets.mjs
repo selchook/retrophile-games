@@ -2332,6 +2332,25 @@ const CARD = {
       await sleep(1200);
     }`,
   },
+  // Skate Street opens on its street map: the stage rides course 5 (the freight yard) on the game's
+  // own staging hook (__ss.stage: the autopilot run ahead until the rider is in the air with a
+  // flip or grab in a combo past metre 160), then slows the ride right down so every frame catches
+  // the trick over the street with the combo chip up. The touch buttons and the key help are
+  // hidden, so nothing sits under the logo's corner.
+  'skate-street': {
+    stage: `async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      for (let i = 0; i < 100 && !(window.__ss && p.phase === 'map'); i++) await sleep(100);
+      await sleep(400);
+      window.__ss.stage(5, 'air', 160);
+      p.pad?.setVisible(false);
+      p.closeKeyHint();
+      p.keysShown = true;
+      window.__ss.speed(0.06);
+      await sleep(1500);
+    }`,
+  },
   // Tiny Trek opens on its island map: the stage plays Button Gate (level 8) with its own solution
   // laid down, a few steps into the walk (trekkers on the path, one past the opened gate, the
   // footprints of the next), through the game's own staging hook (__tt.stage); the tray and the

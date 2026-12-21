@@ -10,9 +10,9 @@ game's rules updates its GDD in the same change. Regenerate this index with `nod
 
 ## Summary
 
-- **122 games.** 54 endless, 16 levels, 23 campaign, 19 match, 6 puzzle-set, 3 timed, 1 sandbox.
-- **63 can be won** (the result screen says so at least sometimes); 59 only end in a loss or a score.
-- **19 open questions and issues** across 12 games, listed in each GDD's last section.
+- **123 games.** 54 endless, 16 levels, 24 campaign, 19 match, 6 puzzle-set, 3 timed, 1 sandbox.
+- **64 can be won** (the result screen says so at least sometimes); 59 only end in a loss or a score.
+- **21 open questions and issues** across 13 games, listed in each GDD's last section.
 
 ## Games
 
@@ -106,6 +106,7 @@ game's rules updates its GDD in the same change. Regenerate this index with `nod
 | [Secret Word](../../games/secret-word/GDD.md) | endless | solo | none | The third missed word (six wrong guesses or the word's clock running out) ends the run. | 10–25 min (about 40–80 s per word; most players miss three words somewhere between word 8 and 25) | 0 |
 | [Shooting Gallery](../../games/shooting-gallery/GDD.md) | timed | solo | none | A 30-second round ends with the round's points below its goal (180, then +110 per round). | 3–5 min (30 s rounds plus about 4 s between them; most runs end in round 5–8) | 0 |
 | [Simon Says](../../games/simon-says/GDD.md) | endless | solo | none | The player makes a third mistake (wrong pad or the answer ring runs out). | 1.5–3 min (about 10–14 rounds at the playback and answer times in PlayScene.ts) | 0 |
+| [Skate Street](../../games/skate-street/GDD.md) | campaign | solo | Clear course 8 in a tour run that started on course 1. | The last board is lost in a bail (tour or endless), or course 8's clear card is closed (FINISH TOUR). | 1–9 min (a course is 61–65 s on Normal, 74–78 s on Easy; a full tour about 9 min) | 2 |
 | [Skull Isle](../../games/skull-isle/GDD.md) | endless | solo | none | The hero's health reaches 0 on an island or in the water with no Second Wind left. | 5–30 min (an island takes 2–3 min and a voyage about 45–60 s; most runs end on islands 2–6, strong upgraded runs reach the third lap) | 0 |
 | [Sky Jumper](../../games/sky-jumper/GDD.md) | endless | solo | none | The hero drops below the bottom of the screen (YOU FELL!) or touches a monster any way but a stomp (CAUGHT!). | 1–3 min (about 13–15 m of height per second of bouncing; most runs end between 500 and 2000 m) | 0 |
 | [Sky Road](../../games/sky-road/GDD.md) | endless | solo | none | The car loses its last of three hearts (a crate, spikes or a fall off the road). | 1–3 min (speed rises from 11 to 26 m/s over the first 825 m) | 0 |

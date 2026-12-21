@@ -1,5 +1,5 @@
 {
-  "count": 121,
+  "count": 122,
   "games": [
     {
       "id": "air-hockey",
@@ -607,7 +607,7 @@
         "addedAt": "2026-12-20"
       },
       "engine": "phaser",
-      "thumb": null
+      "thumb": "thumbs/castlewright.png"
     },
     {
       "id": "cave-copter",
@@ -3160,6 +3160,57 @@
       ],
       "engine": "phaser",
       "thumb": "thumbs/simon-says.png"
+    },
+    {
+      "id": "skate-street",
+      "title": {
+        "tr": "Kaykay Sokağı",
+        "en": "Skate Street"
+      },
+      "description": {
+        "tr": "Kaykayınla şehrin sokaklarında 3B bir koşu! Kaykay kendi kendine yuvarlanır; sen üç şerit arasında kayarak paletlerin, bariyerlerin ve park etmiş arabaların üstünden ollie atar, raylarda, kenarlarda ve banklarda grind yapar, rampalardan uçup havada kickflip, heelflip ve grab çekersin. Yere inmeden manuele geçip komboyu sürdür: her farklı hareket çarpanı büyütür. Çıkartmaları topla, alkışlayan kalabalığın önünden geç. Meydan, sahil, okul bahçesi, yük sahası ve gece caddesinden geçen sekiz parkurluk bir tur ya da semtlerin birbirini izlediği, hızın durmadan arttığı sonsuz bir sokak. Kolay ya da Normal.",
+        "en": "A 3D run through the city's streets on a skateboard! The board rolls on by itself; you switch between three lanes, ollie over pallets, barriers and parked cars, grind rails, ledges and benches, and fly off ramps with kickflips, heelflips and grabs. Drop into a manual as you land to keep the combo going: every different trick raises the multiplier. Grab the stickers and roll past the cheering crowd. An eight-course tour through the plaza, the boardwalk, the schoolyard, the freight yard and the night street, or an endless street where the districts roll on and the speed keeps rising. Easy or Normal."
+      },
+      "howTo": {
+        "tr": "←/→ ya da A/D şerit değiştirir, Boşluk / ↑ / W ollie atar. Havada J ya da X kaykayı çevirir, K basılıyken kaykayı tutarsın; çevirmeyi yere inmeden bitir. Yerde ↓ ya da S basılı tutunca manuel yaparsın. Dokunmatikte çubukla şerit değiştir, sağdaki tuşlarla zıpla, çevir, tut ve manuel yap. Bir şeye çarparsan bir kaykay gider; hepsi biterse tur biter.",
+        "en": "←/→ or A/D switch lanes, Space / ↑ / W ollies. In the air J or X flips the board and holding K grabs it; finish the flip before you land. Hold ↓ or S on the ground to manual. On touch, flick the stick to switch lanes and use the buttons on the right to jump, flip, grab and manual. Crash into something and a board is gone; lose them all and the run is over."
+      },
+      "genres": [
+        "sports",
+        "arcade"
+      ],
+      "orientation": "adaptive",
+      "controls": [
+        "touch",
+        "keyboard"
+      ],
+      "version": "1.0.0",
+      "credits": [
+        "3D models: Kenney Mini Skate, City Kit (Commercial, Suburban, Industrial, Roads), Nature Kit and Mini Characters (CC0) — kenney.nl",
+        "Sounds: Juhani Junkala (CC0) — opengameart.org; Kenney Interface, Impact and Foley Sounds (CC0) — kenney.nl",
+        "Logo font: Bangers by Vernon Adams (SIL OFL 1.1)"
+      ],
+      "platform": {
+        "addedAt": "2026-12-21",
+        "boards": [
+          {
+            "id": "tour",
+            "title": {
+              "en": "Tour",
+              "tr": "Tur"
+            }
+          },
+          {
+            "id": "endless",
+            "title": {
+              "en": "Endless Street",
+              "tr": "Sonsuz Sokak"
+            }
+          }
+        ]
+      },
+      "engine": "phaser",
+      "thumb": null
     },
     {
       "id": "skull-isle",

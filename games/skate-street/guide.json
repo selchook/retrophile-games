@@ -1,0 +1,116 @@
+{
+  "about": {
+    "en": "Skate Street is a 3D street-skating run. Your board rolls on by itself down a three-lane street; you pick the lines. Ollie over pallets, barriers and parked cars, grind rails, ledges and benches, launch off kickers and quarter pipes, and spin kickflips, heelflips, shove-its and 360 flips or hold a grab before you come back down.\n\nEvery trick joins your combo, and every different trick raises the multiplier, up to ×10. Roll for half a second and the combo is banked; drop into a manual as you land to carry it on. Crash, or land with the board still turning, and the combo is gone with one of your boards.\n\nThe tour has eight courses in five districts, from the sunny plaza to the neon night street, each with a finish arch, stickers and three stars. The endless street runs through every district and keeps getting faster until your boards run out.",
+    "tr": "Kaykay Sokağı, 3D bir sokak kaykayı koşusu. Kaykayın üç şeritli caddede kendi kendine yuvarlanır; çizgiyi sen seçersin. Paletlerin, bariyerlerin ve park etmiş arabaların üstünden ollie at, raylarda, kenarlarda ve banklarda grind yap, rampalardan uç; yere inmeden kickflip, heelflip, shove-it ve 360 flip çevir ya da kaykayı tut.\n\nHer hareket komboya eklenir ve her farklı hareket çarpanı ×10'a kadar büyütür. Yarım saniye yuvarlanınca kombo puana döner; inerken manuele geçersen komboyu taşırsın. Bir şeye çarparsan ya da kaykay hâlâ dönerken inersen kombo da kaykaylarından biri de gider.\n\nTurda beş semtte sekiz parkur var: güneşli meydandan neon ışıklı gece caddesine, her birinde bir bitiş kemeri, çıkartmalar ve üç yıldız. Sonsuz sokak bütün semtleri dolaşır ve kaykayların bitene kadar hızlanır."
+  },
+  "howToPlay": [
+    {
+      "en": "Pick Easy or Normal and press PLAY. On the street map choose TOUR or ENDLESS; on the tour pick an open course and press RIDE.",
+      "tr": "Kolay ya da Normal'i seç ve OYNA'ya bas. Sokak haritasında TUR ya da SONSUZ'u seç; turda açık bir parkur seçip SÜR'e bas."
+    },
+    {
+      "en": "Switch lanes to dodge what you cannot ride and to reach rails, ramps and stickers. Ollie onto rails, ledges and benches to grind them.",
+      "tr": "Üstünden geçemeyeceğin şeylerden kaçmak, raylara, rampalara ve çıkartmalara ulaşmak için şerit değiştir. Raylara, kenarlara ve banklara ollie atıp grind yap."
+    },
+    {
+      "en": "In the air, flip the board or hold a grab; finish a flip before you land or you bail. Hold manual as you land to keep the combo alive.",
+      "tr": "Havada kaykayı çevir ya da tut; çevirmeyi yere inmeden bitir, yoksa düşersin. İnerken manuel tuşunu basılı tutarsan kombo sürer."
+    },
+    {
+      "en": "A crash costs a board. Reach the finish arch to clear a course: you earn up to three stars, a board back and the next course of your run.",
+      "tr": "Her çarpma bir kaykaya mal olur. Bitiş kemerine ulaşınca parkur tamamdır: üç yıldıza kadar kazanır, bir kaykayını geri alır ve turun sıradaki parkuruna geçersin."
+    },
+    {
+      "en": "Clear all eight courses in a run started on course 1 to win the tour. The endless street has no finish: it ends when the last board is gone.",
+      "tr": "1. parkurdan başlayan bir turda sekiz parkurun hepsini bitirirsen turu kazanırsın. Sonsuz sokağın bitişi yok: son kaykayın gidince biter."
+    }
+  ],
+  "controls": {
+    "keyboard": {
+      "en": "Left / Right or A / D switch lanes, Space, Up or W ollies, J or X flips the board in the air, hold K to grab, hold Down or S to manual, Esc or P pauses.",
+      "tr": "Sol / Sağ ya da A / D şerit değiştirir, Boşluk, Yukarı ya da W ollie atar, havada J ya da X kaykayı çevirir, K basılıyken kaykayı tutarsın, Aşağı ya da S basılıyken manuel yaparsın, Esc ya da P duraklatır."
+    },
+    "touch": {
+      "en": "Flick the stick anywhere on the left to switch lanes (up ollies, down holds a manual). On the right: the arrow jumps, the star flips, the hand grabs while held and the board button holds a manual.",
+      "tr": "Şerit değiştirmek için ekranın herhangi bir yerinde çubuğu sola ya da sağa it (yukarı ollie atar, aşağı manuel yapar). Sağdaki tuşlardan ok zıplar, yıldız kaykayı çevirir, el basılıyken kaykayı tutar, kaykay tuşu basılıyken manuel yapar."
+    }
+  },
+  "tips": [
+    {
+      "en": "Mix it up: the multiplier counts different tricks, so a kickflip, a grind and a manual are worth far more together than three kickflips.",
+      "tr": "Hareketleri çeşitlendir: çarpan farklı hareketleri sayar; bir kickflip, bir grind ve bir manuel birlikte üç kickflip'ten çok daha değerlidir."
+    },
+    {
+      "en": "The flip button goes through kickflip, heelflip, shove-it and 360 flip in a combo. Save the long 360 flip for big air.",
+      "tr": "Çevirme tuşu bir kombo içinde kickflip, heelflip, shove-it ve 360 flip arasında döner. Uzun süren 360 flip'i büyük uçuşlara sakla."
+    },
+    {
+      "en": "Press ollie while you roll up a ramp for a stronger launch and more air time.",
+      "tr": "Rampaya çıkarken ollie tuşuna basarsan daha güçlü fırlar, havada daha uzun kalırsın."
+    },
+    {
+      "en": "A combo you are not sure of is worth banking: roll on the ground for half a second before the next obstacle.",
+      "tr": "Emin olmadığın bir komboyu puana çevirmek akıllıcadır: sıradaki engelden önce yarım saniye yerde yuvarlan."
+    }
+  ],
+  "features": [
+    {
+      "en": "Eight hand-built courses in five districts, from the sunny plaza to the neon night street",
+      "tr": "Güneşli meydandan neon gece caddesine, beş semtte elle kurulmuş sekiz parkur"
+    },
+    {
+      "en": "Grinds, manuals, four flips, three grabs and big air in one combo system with a ×10 multiplier",
+      "tr": "Grind, manuel, dört çevirme, üç tutuş ve büyük uçuşlarla ×10 çarpanlı tek bir kombo sistemi"
+    },
+    {
+      "en": "An endless street that gets faster with every district",
+      "tr": "Her semtte daha da hızlanan sonsuz bir sokak"
+    },
+    {
+      "en": "Skate as your own Ayvago character, with a short skate school on the first ride",
+      "tr": "Kendi Ayvago karakterinle kay; ilk sürüşte kısa bir kaykay okulu"
+    }
+  ],
+  "faq": [
+    {
+      "q": {
+        "en": "Is there an easy mode?",
+        "tr": "Kolay mod var mı?"
+      },
+      "a": {
+        "en": "Yes. Easy is slower, gives five boards instead of three and is more forgiving on flips and lane changes.",
+        "tr": "Evet. Kolay mod daha yavaştır, üç yerine beş kaykay verir; çevirmelerde ve şerit değiştirirken daha affedicidir."
+      }
+    },
+    {
+      "q": {
+        "en": "Do I have to start every tour from course 1?",
+        "tr": "Her tura 1. parkurdan mı başlamalıyım?"
+      },
+      "a": {
+        "en": "No. Every course you cleared stays open and a run can start there; only a run from course 1 wins the tour.",
+        "tr": "Hayır. Bitirdiğin her parkur açık kalır ve tur oradan başlayabilir; turu yalnızca 1. parkurdan başlayan bir tur kazanır."
+      }
+    },
+    {
+      "q": {
+        "en": "Why are there two leaderboards?",
+        "tr": "Neden iki skor tablosu var?"
+      },
+      "a": {
+        "en": "Tour runs and endless runs score differently, so each has its own board.",
+        "tr": "Tur ve sonsuz sokak koşuları farklı puanlanır, bu yüzden her birinin kendi tablosu vardır."
+      }
+    },
+    {
+      "q": {
+        "en": "Does it work on phones?",
+        "tr": "Telefonda çalışır mı?"
+      },
+      "a": {
+        "en": "Yes. Phones play upright with the buttons under your right thumb; computers and tablets play sideways.",
+        "tr": "Evet. Telefonda dik oynanır, tuşlar sağ başparmağının altındadır; bilgisayar ve tablette yatay oynanır."
+      }
+    }
+  ]
+}

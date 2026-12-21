@@ -61,7 +61,14 @@ format/ with its Textures/):
 Castle Kit 2.0 came the same way (the owner's zip, for Castlewright). Unzip it as
 <dir>/kenney_castle-kit/ (License.txt + Models/GLB format/ with its Textures/). Every model but the
 siege engines (the studio's games are non-violent) is copied:
-  python3 -I tools/import-kenney.py <dir> castle-kit"""
+  python3 -I tools/import-kenney.py <dir> castle-kit
+
+Platformer Kit 4.1 came the same way (the owner's zip). It shares no file with the 1.1 kit in
+platformer-kit/ (other names, an external colormap), so it is its own pack, platformer-kit-4.
+Unzip it as <dir>/kenney_platformer-kit/ (License.txt + Models/GLB format/ with its Textures/, and the
+alternative palette Models/Textures/variation-a.png). Every model but the bomb (the studio's games are
+non-violent) is copied:
+  python3 -I tools/import-kenney.py <dir> platformer-kit-4"""
 import os, re, shutil, subprocess, sys
 
 SRC = sys.argv[1]
@@ -153,6 +160,8 @@ PACKS = {
     'kenney_brick-kit': 'brick-kit',
     # Castle Kit 2.0 (the owner's zip): <dir>/kenney_castle-kit/ (License.txt + Models/GLB format/)
     'kenney_castle-kit': 'castle-kit',
+    # Platformer Kit 4.1 (the owner's zip): <dir>/kenney_platformer-kit/ (License.txt + Models/GLB format/)
+    'kenney_platformer-kit': 'platformer-kit-4',
 }
 # Kits imported only in part: the models the games load (plus the shared texture and the license).
 PICK = {
@@ -455,6 +464,9 @@ FILES['brick-kit'] = ['License.txt', 'Models/GLB format/Textures/colormap.png'] 
 CASTLE_KIT = sorted(os.path.splitext(f)[0] for f in os.listdir(os.path.join(SRC, 'kenney_castle-kit', 'Models', 'GLB format'))
                     if f.endswith('.glb') and not f.startswith('siege-')) if os.path.isdir(os.path.join(SRC, 'kenney_castle-kit')) else []
 FILES['castle-kit'] = ['License.txt', 'Models/GLB format/Textures/colormap.png'] + [f'Models/GLB format/{n}.glb' for n in CASTLE_KIT]
+PLATFORMER_KIT_4 = sorted(os.path.splitext(f)[0] for f in os.listdir(os.path.join(SRC, 'kenney_platformer-kit', 'Models', 'GLB format'))
+                          if f.endswith('.glb') and f != 'bomb.glb') if os.path.isdir(os.path.join(SRC, 'kenney_platformer-kit')) else []
+FILES['platformer-kit-4'] = ['License.txt', 'Models/GLB format/Textures/colormap.png', 'Models/Textures/variation-a.png'] + [f'Models/GLB format/{n}.glb' for n in PLATFORMER_KIT_4]
 KEEP_TEXTURE_CASE = {'retro-fantasy-kit'}
 
 def norm_file(rel):

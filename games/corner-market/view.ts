@@ -434,7 +434,8 @@ export class View {
       const n = DISPLAY_MODEL[p] as KitName;
       const c = DISPLAY[p];
       const g = kitGroup(n, this.mat, this.glassMat, placeModel(n, 0, 0, 0, 0, 1.12));
-      const goods = g.children.filter((o) => o.name && o.name !== n);
+      // the goods are every part but the display itself (the loader may name it 'display-bread_1')
+      const goods = g.children.filter((o) => o.name && o.name.replace(/_\d+$/, '') !== n);
       goods.sort((a, b) => b.matrix.elements[13] - a.matrix.elements[13] || a.matrix.elements[12] - b.matrix.elements[12]);
       const outer = new THREE.Group();
       outer.position.set(cx(c), 0, cz(c) + DISPLAY_SHIFT);

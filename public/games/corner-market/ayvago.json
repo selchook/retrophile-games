@@ -1,0 +1,77 @@
+{
+  "$schema": "https://ayvago.com/schemas/manifest.v1.json",
+  "id": "cornermarket",
+  "title": {
+    "en": "Corner Market",
+    "tr": "Mahalle Marketi"
+  },
+  "description": {
+    "en": "Run the neighbourhood's little shop for ten days: carry boxes, fill the displays, ring shoppers up at the till, wipe spills and spend the takings on upgrades.",
+    "tr": "Mahallenin küçük marketini on gün boyunca tek başına çevir: kolileri taşı, rafları doldur, kasada müşterileri hesapla, dökülenleri sil ve kazancınla dükkânı büyüt."
+  },
+  "category": "casual",
+  "categories": [
+    "casual",
+    "arcade"
+  ],
+  "tags": [
+    "corner",
+    "market",
+    "retro"
+  ],
+  "entry": "https://ayvago-games-nine.vercel.app/games/corner-market/",
+  "orientation": "any",
+  "input": [
+    "touch",
+    "keyboard",
+    "mouse"
+  ],
+  "players": {
+    "min": 1,
+    "max": 1
+  },
+  "scoring": {
+    "metric": "points",
+    "order": "desc",
+    "format": "number",
+    "label": {
+      "en": "Score",
+      "tr": "Puan"
+    },
+    "minDurationMs": 3000,
+    "maxPerSecond": 1000,
+    "maxScore": 10000000
+  },
+  "ads": {
+    "rewarded": [],
+    "interstitial": []
+  },
+  "ageRating": "3+",
+  "sdkVersion": 2,
+  "assets": {
+    "icon": "/games/corner-market/ayvago/icon-512.png",
+    "cover": "/games/corner-market/ayvago/cover-1920x1080.jpg",
+    "screenshot": "/games/corner-market/ayvago/screenshot.jpg",
+    "card": {
+      "en": "/games/corner-market/ayvago/card-640x360.webp",
+      "tr": "/games/corner-market/ayvago/card-tr-640x360.webp"
+    },
+    "card2x": {
+      "en": "/games/corner-market/ayvago/card-1280x720.webp",
+      "tr": "/games/corner-market/ayvago/card-tr-1280x720.webp"
+    },
+    "cardPortrait": {
+      "en": "/games/corner-market/ayvago/card-portrait-360x640.webp",
+      "tr": "/games/corner-market/ayvago/card-portrait-tr-360x640.webp"
+    },
+    "cardPortrait2x": {
+      "en": "/games/corner-market/ayvago/card-portrait-720x1280.webp",
+      "tr": "/games/corner-market/ayvago/card-portrait-tr-720x1280.webp"
+    },
+    "logo": {
+      "en": "/games/corner-market/ayvago/logo-en.png",
+      "tr": "/games/corner-market/ayvago/logo-tr.png"
+    }
+  },
+  "version": "1.0.0"
+}

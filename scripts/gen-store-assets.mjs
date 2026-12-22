@@ -2368,6 +2368,20 @@ const CARD = {
       await sleep(1200);
     }`,
   },
+  // Corner Market: a busy day 6 (flowers, VIPs, a spill) forty seconds in, the autopilot at work.
+  'corner-market': {
+    stage: `async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      for (let i = 0; i < 100 && !(window.__cm && p.phase === 'map' && p.panel); i++) await sleep(100);
+      await sleep(400);
+      window.__cm.stage(6, 40);
+      p.setScore(1460);
+      // landscape: the shop to the right, clear of the logo bottom left
+      if (p.scale.width > p.scale.height) p.view.shiftX = 1.9;
+      await sleep(1200);
+    }`,
+  },
 };
 // Steps of the scripted play (see the capture loop) after which a card candidate is taken.
 const CAPTURES = [7, 11, 15, 19, 23];

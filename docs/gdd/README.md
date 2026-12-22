@@ -10,9 +10,9 @@ game's rules updates its GDD in the same change. Regenerate this index with `nod
 
 ## Summary
 
-- **123 games.** 54 endless, 16 levels, 24 campaign, 19 match, 6 puzzle-set, 3 timed, 1 sandbox.
-- **64 can be won** (the result screen says so at least sometimes); 59 only end in a loss or a score.
-- **21 open questions and issues** across 13 games, listed in each GDD's last section.
+- **124 games.** 54 endless, 16 levels, 25 campaign, 19 match, 6 puzzle-set, 3 timed, 1 sandbox.
+- **65 can be won** (the result screen says so at least sometimes); 59 only end in a loss or a score.
+- **23 open questions and issues** across 14 games, listed in each GDD's last section.
 
 ## Games
 
@@ -45,6 +45,7 @@ game's rules updates its GDD in the same change. Regenerate this index with `nod
 | [Color Road](../../games/color-road/GDD.md) | endless | solo | none | The ball rolls into a block of another colour (one hit, no lives). | 1–3 min (a level every 12 rows, about 6–10 s each; speed caps at level 11) | 0 |
 | [Color Wheel](../../games/color-wheel/GDD.md) | endless | solo | none | The first dot that strikes a segment of another colour ends the run. | 1–3 min (waves of 11, 14, 17 … dots at about 15 s a wave; most players fall in waves 4–8) | 0 |
 | [Four in a Row](../../games/connect-four/GDD.md) | endless | vs-ai, online-2p | Online only, by lining up four first; a solo run against the computer has no win and ends when the third round is lost. | Solo, the third lost round; online, the first line of four, a full board (draw), the opponent leaving or timing out. | 5–10 min solo (rounds of about 1 min; most runs last 5–8 rounds), 1–2 min online | 0 |
+| [Corner Market](../../games/corner-market/GDD.md) | campaign | solo | Finish all ten days in one run that started on day 1 without losing every heart. | The last heart goes to an unhappy shopper, or day 10's card is closed (a win from day 1, a banked score from a later start). | 20–25 min for a full run, about 2 min per day (75–135 s of opening hours plus the last shoppers) | 2 |
 | [Couch Hop](../../games/couch-hop/GDD.md) | campaign | solo | Clear room 12 (the Villa's Grand Hall) in a run that cleared rooms 1–11 before it, then press CELEBRATE! on its card. | The hero touches the floor with no heart left (loss) or room 12 is cleared and its card closed with CELEBRATE! (win). | 1–2 min a room (pars 15–32 s plus the map and card); 15–25 min for a whole run of 12 | 1 |
 | [Crater Colony](../../games/crater-colony/GDD.md) | campaign | solo | Secure all 8 sectors in one run, the last being sector 8 (Polar Summit). Securing sector 8 without the rest of the campaign in that run banks the run's score with win = false. | A sector's supplies run out below its target or no card in hand can be built anywhere (loss), or sector 8 is secured and FINISH pressed (a win after all 8 sectors in that run, otherwise banked). | 1–3 min per sector (12–25 cards, one build every few seconds); 15–25 min for all 8 | 0 |
 | [Crypt Crawler](../../games/crypt-crawler/GDD.md) | endless | solo | none | The hero loses the last heart (5 on Normal, 7 on Easy, plus upgrades); one rewarded continue may restore half. | 6–12 min (bot balance: median floor 3–5 on Normal; about 2 min per floor) | 0 |

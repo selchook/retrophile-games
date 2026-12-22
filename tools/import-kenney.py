@@ -74,7 +74,12 @@ platformer-kit/ (other names, an external colormap), so it is its own pack, plat
 Unzip it as <dir>/kenney_platformer-kit/ (License.txt + Models/GLB format/ with its Textures/, and the
 alternative palette Models/Textures/variation-a.png). Every model but the bomb (the studio's games are
 non-violent) is copied:
-  python3 -I tools/import-kenney.py <dir> platformer-kit-4"""
+  python3 -I tools/import-kenney.py <dir> platformer-kit-4
+
+Mini Shop 2.1 came the same way (the owner's zip, for Corner Market). Unzip it as
+<dir>/kenney_mini-shop/ (License.txt + Models/GLB format/ with its Textures/, and the alternative
+palettes Models/Textures/variation-a.png, -b.png and -c.png). Every model is copied:
+  python3 -I tools/import-kenney.py <dir> mini-shop"""
 import os, re, shutil, subprocess, sys
 
 SRC = sys.argv[1]
@@ -170,6 +175,8 @@ PACKS = {
     'kenney_mini-skate': 'mini-skate-2',
     # Platformer Kit 4.1 (the owner's zip): <dir>/kenney_platformer-kit/ (License.txt + Models/GLB format/)
     'kenney_platformer-kit': 'platformer-kit-4',
+    # Mini Shop 2.1 (the owner's zip): <dir>/kenney_mini-shop/ (License.txt + Models/GLB format/)
+    'kenney_mini-shop': 'mini-shop',
 }
 # Kits imported only in part: the models the games load (plus the shared texture and the license).
 PICK = {
@@ -478,6 +485,9 @@ FILES['mini-skate-2'] = ['License.txt', 'Models/GLB format/Textures/colormap.png
 PLATFORMER_KIT_4 = sorted(os.path.splitext(f)[0] for f in os.listdir(os.path.join(SRC, 'kenney_platformer-kit', 'Models', 'GLB format'))
                           if f.endswith('.glb') and f != 'bomb.glb') if os.path.isdir(os.path.join(SRC, 'kenney_platformer-kit')) else []
 FILES['platformer-kit-4'] = ['License.txt', 'Models/GLB format/Textures/colormap.png', 'Models/Textures/variation-a.png'] + [f'Models/GLB format/{n}.glb' for n in PLATFORMER_KIT_4]
+MINI_SHOP = sorted(os.path.splitext(f)[0] for f in os.listdir(os.path.join(SRC, 'kenney_mini-shop', 'Models', 'GLB format'))
+                   if f.endswith('.glb')) if os.path.isdir(os.path.join(SRC, 'kenney_mini-shop')) else []
+FILES['mini-shop'] = ['License.txt', 'Models/GLB format/Textures/colormap.png'] + [f'Models/Textures/variation-{v}.png' for v in 'abc'] + [f'Models/GLB format/{n}.glb' for n in MINI_SHOP]
 KEEP_TEXTURE_CASE = {'retro-fantasy-kit'}
 
 def norm_file(rel):

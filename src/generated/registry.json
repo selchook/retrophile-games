@@ -1,5 +1,5 @@
 {
-  "count": 123,
+  "count": 124,
   "games": [
     {
       "id": "air-hockey",
@@ -948,6 +948,41 @@
       ],
       "engine": "phaser",
       "thumb": "thumbs/connect-four.png"
+    },
+    {
+      "id": "corner-market",
+      "title": {
+        "tr": "Mahalle Marketi",
+        "en": "Corner Market"
+      },
+      "description": {
+        "tr": "Mahallenin küçük marketini on gün boyunca tek başına çevir: kolileri taşı, rafları doldur, kasada müşterileri hesapla, dökülenleri sil ve kazancınla dükkânı büyüt.",
+        "en": "Run the neighbourhood's little shop for ten days: carry boxes, fill the displays, ring shoppers up at the till, wipe spills and spend the takings on upgrades."
+      },
+      "howTo": {
+        "tr": "Dokunmatik: sol başparmakla yürü, sağdaki düğmeyle koş. Klavye: WASD / oklarla yürü, Boşluk ile koş. Renkli karelerde durunca koli alırsın, rafı doldurursun, sarı karede kasayı çalıştırırsın.",
+        "en": "Touch: walk with your left thumb, dash with the button on the right. Keys: WASD / arrows to walk, Space to dash. Stand on the coloured squares to take boxes and fill displays, and on the yellow one to run the till."
+      },
+      "genres": [
+        "casual",
+        "arcade"
+      ],
+      "orientation": "adaptive",
+      "controls": [
+        "touch",
+        "keyboard"
+      ],
+      "version": "1.0.0",
+      "credits": [
+        "3D art: Kenney Mini Shop and Mini Characters (CC0) — kenney.nl",
+        "Sound: Kenney (CC0) and Juhani Junkala's 512 sound effects (CC0, OpenGameArt)",
+        "Font: Lobster by Pablo Impallari (SIL OFL)"
+      ],
+      "platform": {
+        "addedAt": "2026-12-22"
+      },
+      "engine": "phaser",
+      "thumb": "thumbs/corner-market.png"
     },
     {
       "id": "couch-hop",

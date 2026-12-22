@@ -5,8 +5,8 @@
   },
   "howToPlay": [
     {
-      "en": "Pick a day on the calendar and press OPEN SHOP. The first time, day 1 starts with a three-step tutorial.",
-      "tr": "Takvimden bir gün seç ve DÜKKÂNI AÇ'a bas. İlk gün, ilk seferde üç adımlık kısa bir eğitimle başlar."
+      "en": "Pick a day on the calendar and press OPEN SHOP. The first time, day 1 shows your goal, then guides you through your first boxes, display and shopper.",
+      "tr": "Takvimden bir gün seç ve DÜKKÂNI AÇ'a bas. İlk seferde ilk gün önce hedefini gösterir, sonra dükkânın saati beklerken ilk kolilerinde, ilk dolu rafında ve ilk müşterinde sana yol gösterir."
     },
     {
       "en": "Walk to a cart on the back wall and stand in its coloured spot to pick up boxes of that good.",
@@ -41,11 +41,11 @@
       "tr": "Müşterilerin başındaki balonlara bak: bekledikleri ürünü gösterir, önce o rafı doldur."
     },
     {
-      "en": "Carry a full armful and fill a display in one trip instead of walking back for every box.",
+      "en": "Carry a full armful and fill a display in one trip.",
       "tr": "Her koli için geri dönmek yerine kucağını doldur ve aynı ürünün rafını tek seferde tamamla."
     },
     {
-      "en": "Watch the till: the queue drains patience too, and the ring on the till bubble turns red before a shopper leaves.",
+      "en": "Watch the till: the queue drains patience too, and its ring turns red before a shopper leaves.",
       "tr": "Kasayı gözden kaçırma: sırada beklemek de sabrı azaltır, kasa balonunun halkası kızarınca müşteri gitmek üzeredir."
     },
     {

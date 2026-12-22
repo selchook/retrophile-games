@@ -22,13 +22,13 @@ import {
   type Tune, type UpgradeId,
 } from './defs';
 import { loadMeta, saveMeta, DAY_COUNT, type Meta } from './meta';
-import { CalendarScreen, ShopScreen, ClearScreen, Coach, type Panel, type ScreenHost } from './screens';
+import { CalendarScreen, ShopScreen, ClearScreen, Coach, TaskBar, type Panel, type ScreenHost } from './screens';
 import { PlayHud, Bubbles, S_BANNER, S_BIG, S_LOSE, S_SUB, S_TOAST, S_WARN, S_POP, S_POPG, POP_GLYPHS } from './hud';
 import { makeArt } from './art';
 
 type Phase = 'map' | 'intro' | 'play' | 'done' | 'summary' | 'lost' | 'end';
 
-const INTRO_TIME = 1.8;
+const INTRO_TIME = 2.6;
 /** Steps the clock may take in one frame at most (a slow frame does not leap far ahead). */
 const MAX_STEPS = 5;
 
@@ -64,6 +64,11 @@ export class PlayScene extends ArcadeScene {
   private said = new Set<string>();
   /** The tutorial's arrow on the first day played for the first time. */
   private guide = false;
+  /** The first day's guided task (1..3; 0 when none) and its strip. */
+  private task = 0;
+  private taskBar: TaskBar | null = null;
+  /** A box went onto a display during the second task. */
+  private putSeen = false;
   private bot: Bot | null = null;
   /** The autopilot plays the day (tests, store art, the calendar's preview). */
   auto = false;
@@ -90,6 +95,9 @@ export class PlayScene extends ArcadeScene {
     this.keyHint = null;
     this.said = new Set();
     this.guide = false;
+    this.task = 0;
+    this.taskBar = null;
+    this.putSeen = false;
     this.bot = null;
     this.auto = false;
     this.lastShare = 0;
@@ -210,41 +218,95 @@ export class PlayScene extends ArcadeScene {
     this.toastAt = new Map();
     this.lastShare = 0;
     this.guide = false;
+    this.taskBar?.destroy();
+    this.taskBar = null;
+    this.task = 0;
+    this.putSeen = false;
     this.phase = 'intro';
     this.phaseT = 0;
     this.showPlayUi(true);
     this.hud.setLevel(n);
     this.hud.setLives(this.hearts, this.tune.hearts);
     this.hudp.update(this.sim);
-    this.banner(t('d' + n), S_BANNER, 300, 1600);
-    this.banner(t('dayN', { n }), S_SUB, 232, 1600);
+    this.banner(t('d' + n), S_BANNER, 300, 2300);
+    this.banner(t('dayN', { n }), S_SUB, 232, 2300);
+    this.banner(t('goalLine', { n: this.sim.total }), S_SUB, 372, 2300);
     this.sfx('start', { volume: 0.5 });
   }
 
   /** The doors open (after the day's name, and the tutorial on the very first day). */
   private open(): void {
     const n = this.dayN;
-    const land = isLandscape();
-    const keys = () => { if (!this.keyHint) this.keyHint = showKeyHelp(this, land ? { maxW: 900, x: 600, bottom: 20 } : { bottom: 250 }); };
-    if (n === 1 && !this.meta.tutorial && !this.auto) {
+    if (n === 1 && !this.meta.tutorial && !this.auto && this.sim) {
+      // the goal card, then three guided tasks while the shop clock waits
       this.guide = true;
-      this.coach = new Coach(this, this.host, () => {
-        this.coach = null;
-        this.meta.tutorial = true;
-        this.meta.hints = [...new Set([...this.meta.hints, 'tutorial'])];
-        saveMeta(this.meta);
-        this.letIn();
-        keys();
-      }, (k) => this.coachStep(k));
+      this.sim.hold = true;
+      this.sim.calm = true;
+      this.coach = new Coach(this, this.host, () => { this.coach = null; this.beginTasks(); }, () => { this.coach = null; this.endTutorial(false); });
       return;
     }
     this.letIn();
-    keys();
+    this.showKeys();
     const f = DAYS[n - 1].fresh;
     if (f && f !== 'tutorial' && !this.meta.hints.includes(f)) {
       this.time.delayedCall(600, () => { if (this.phase === 'play' && this.dayN === n) this.toast('f_' + f, S_TOAST, 4200); });
       this.meta.hints = [...new Set([...this.meta.hints, f])];
       saveMeta(this.meta);
+    }
+  }
+
+  /** The keyboard's keys along the bottom on the first play (above the task strip during the tutorial). */
+  private showKeys(): void {
+    if (this.keyHint) return;
+    const tut = this.task > 0;
+    this.keyHint = showKeyHelp(this, isLandscape() ? { maxW: 900, x: 600, bottom: tut ? 112 : 20 } : { bottom: tut ? 330 : 250 });
+  }
+
+  // ---------------------------------------------------------------- the first day's guided tasks
+
+  private beginTasks(): void {
+    this.letIn();
+    this.taskBar = new TaskBar(this);
+    this.setTask(1);
+    this.showKeys();
+  }
+
+  private setTask(k: number): void {
+    this.task = k;
+    this.putSeen = false;
+    this.taskBar?.set(k);
+    if (k > 1) { this.sfx('star', { volume: 0.4, exact: true }); this.view.cheer(); }
+    // the last task brings the first shopper in at once; they keep their patience until served
+    if (k === 3) this.sim?.release();
+  }
+
+  /** Checks the guided task against what the player did (every frame of play). */
+  private checkTask(): void {
+    const s = this.sim;
+    if (!s || !this.task) return;
+    const me = s.player, z = s.zoneOf(me.x, me.z);
+    if (this.task === 1 && me.n > 0 && (me.n >= s.carryCapacity || z.kind !== 'cart')) this.setTask(2);
+    else if (this.task === 2 && this.putSeen && (me.n === 0 || z.kind !== 'shelf')) this.setTask(3);
+  }
+
+  /** The tutorial ends: done (the first shopper paid) or skipped on the goal card. */
+  private endTutorial(done: boolean): void {
+    const s = this.sim;
+    this.task = 0;
+    if (s) { s.hold = false; s.calm = false; }
+    this.meta.tutorial = true;
+    this.meta.hints = [...new Set([...this.meta.hints, 'tutorial'])];
+    saveMeta(this.meta);
+    if (done) {
+      this.taskBar?.finish();
+      this.taskBar = null;
+      this.sfx('fanfare', { volume: 0.45, exact: true });
+      this.toast('tutDone', S_TOAST, 4200);
+    } else {
+      this.taskBar?.destroy();
+      this.taskBar = null;
+      this.letIn();
+      this.showKeys();
     }
   }
 
@@ -256,22 +318,16 @@ export class PlayScene extends ArcadeScene {
     this.sfx('bell', { volume: 0.5 });
   }
 
-  /** The tutorial's cards point at the place they talk about. */
-  private coachStep(k: number): void {
-    const s = this.sim;
-    if (!s) return;
-    const p = s.products[0];
-    const c = k === 1 ? stationSpot(p) : k === 2 ? displaySpot(p) : CASHIER;
-    this.view.pointAt = { x: cx(c), z: cz(c) };
-  }
-
   /** The tutorial arrow on the first day: the next thing to do. */
   private guideArrow(): void {
     const s = this.sim;
     if (!s || !this.guide) { this.view.pointAt = null; return; }
     const me = s.player;
     let c;
-    if (s.regQ.length && !s.atTill && me.n === 0) c = CASHIER;
+    if (this.task === 1) c = me.n > 0 && me.carry ? displaySpot(me.carry) : stationSpot(s.products[0]);
+    else if (this.task === 2) c = displaySpot(me.carry ?? s.products[0]);
+    else if (this.task === 3) c = CASHIER;
+    else if (s.regQ.length && !s.atTill && me.n === 0) c = CASHIER;
     else if (me.n > 0 && me.carry) c = displaySpot(me.carry);
     else {
       const p = s.neediest() ?? s.products.find((q) => (s.stock.get(q) ?? 0) < s.cap * 0.5) ?? null;
@@ -322,6 +378,7 @@ export class PlayScene extends ArcadeScene {
         case 'scan': this.sfx('beep', { volume: 0.35 }); break;
         case 'pay': {
           this.sfx(e.vip ? 'cash' : 'coin', { volume: 0.5 });
+          if (this.task === 3) this.endTutorial(true);
           const c = e.self ? { x: 9.5, z: 6.5 } : { x: cx(REGISTER), z: cz(REGISTER) };
           const q = this.view.screenOf(c.x, c.z, 1.2);
           if (q.visible) this.popText(q.x, q.y, '+' + (e.amount + e.tip), e.tip > 0 ? S_POPG : S_POP);
@@ -331,7 +388,7 @@ export class PlayScene extends ArcadeScene {
         case 'sad': this.unhappy(); break;
         case 'pick': if (e.who === 'player') this.sfx('pick', { volume: 0.4 }); break;
         case 'swap': this.toast('t_swap'); this.sfx('swap', { volume: 0.4 }); break;
-        case 'stock': if (e.who === 'player') this.sfx('put', { volume: 0.4 }); break;
+        case 'stock': if (e.who === 'player') { this.sfx('put', { volume: 0.4 }); if (this.task === 2) this.putSeen = true; } break;
         case 'full': this.toastOnce('t_full'); this.sfx('deny', { volume: 0.3 }); break;
         case 'dash': this.sfx('dash', { volume: 0.4 }); padRumble(40, 0.2); break;
         case 'spill': this.toastEvery('t_spill', t('t_spill'), S_WARN, 12); this.sfx('splash', { volume: 0.45 }); break;
@@ -477,6 +534,7 @@ export class PlayScene extends ArcadeScene {
       const share = s.dayShare;
       if (s.day.rush.some(([a]) => this.lastShare < a && share >= a)) { this.banner(t('rushBanner'), S_BIG, 320, 1200); this.sfx('rush', { volume: 0.45 }); }
       this.lastShare = share;
+      if (!this.blocked()) this.checkTask();
       this.guideArrow();
       // standing at a display with the wrong boxes, or at a full one
       const me = s.player, z = s.zoneOf(me.x, me.z);
@@ -536,7 +594,9 @@ export class PlayScene extends ArcadeScene {
     this.toastImg?.destroy();
     // landscape: along the bottom, between the stick's corner and the DASH button; portrait: above the controls
     const land = isLandscape();
-    const x = this.scale.width / 2, y = land ? this.scale.height - 40 : this.scale.height - 330;
+    // above the first day's task strip while it is up
+    const bar = !!this.taskBar;
+    const x = this.scale.width / 2, y = this.scale.height - (land ? (bar ? 150 : 40) : (bar ? 430 : 330));
     const img = labelAt(this, x, y, text, style).setScrollFactor(0).setDepth(9100);
     fitWidth(img, land ? 760 : 680);
     const sc = img.scale;
@@ -562,7 +622,7 @@ export class PlayScene extends ArcadeScene {
             stock: Object.fromEntries(s.stock), spills: s.spills.length,
           } : null,
           tune: { ...this.tune }, textures: this.textures.getTextureKeys().length, perf: { ...this.perf },
-          panel: this.panel && !this.panel.closed ? this.panel.constructor.name : null, shop: !!this.shop, coach: !!this.coach,
+          panel: this.panel && !this.panel.closed ? this.panel.constructor.name : null, shop: !!this.shop, coach: !!this.coach, task: this.task,
         };
       },
       /** Starts day n (a run from `from`, default n) and skips its name and the tutorial. */
@@ -618,7 +678,7 @@ export class PlayScene extends ArcadeScene {
     switch (which) {
       case 'map': this.openMap(); break;
       case 'shop': this.openShop(); break;
-      case 'coach': this.phase = 'intro'; this.coach?.close(); this.coach = new Coach(this, this.host, () => { this.coach = null; this.letIn(); }, (k) => this.coachStep(k)); break;
+      case 'coach': this.coach?.close(); this.coach = null; this.meta.tutorial = false; this.startDay(1); this.phaseT = INTRO_TIME; break;
       case 'clear':
         this.closePanel();
         this.phase = 'summary'; this.showPlayUi(false); this.hud.setVisible(true);

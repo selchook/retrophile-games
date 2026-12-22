@@ -960,8 +960,8 @@
         "en": "Run the neighbourhood's little shop for ten days: carry boxes, fill the displays, ring shoppers up at the till, wipe spills and spend the takings on upgrades."
       },
       "howTo": {
-        "tr": "Dokunmatik: sol başparmakla yürü, sağdaki düğmeyle koş. Klavye: WASD / oklarla yürü, Boşluk ile koş. Renkli karelerde durunca koli alırsın, rafı doldurursun, sarı karede kasayı çalıştırırsın.",
-        "en": "Touch: walk with your left thumb, dash with the button on the right. Keys: WASD / arrows to walk, Space to dash. Stand on the coloured squares to take boxes and fill displays, and on the yellow one to run the till."
+        "tr": "Hedef: müşterileri küstürmeden kapanışa kadar hizmet et. Arabanın önündeki renkli karede koli al, aynı renkli karede rafı doldur, sarı karede kasada hesabı yap. Sol başparmak / WASD ile yürü, sağdaki düğme / Boşluk ile koş.",
+        "en": "Goal: serve every shopper before they run out of patience, until closing time. Take boxes on a cart's coloured square, fill the display on the square of the same colour, ring shoppers up on the yellow square. Walk with your left thumb / WASD, dash with the right button / Space."
       },
       "genres": [
         "casual",
@@ -972,7 +972,7 @@
         "touch",
         "keyboard"
       ],
-      "version": "1.0.0",
+      "version": "1.1.0",
       "credits": [
         "3D art: Kenney Mini Shop and Mini Characters (CC0) — kenney.nl",
         "Sound: Kenney (CC0) and Juhani Junkala's 512 sound effects (CC0, OpenGameArt)",

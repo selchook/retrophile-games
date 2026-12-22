@@ -1,0 +1,77 @@
+{
+  "$schema": "https://ayvago.com/schemas/manifest.v1.json",
+  "id": "beltworks",
+  "title": {
+    "en": "Belt Works",
+    "tr": "Bant Atölyesi"
+  },
+  "description": {
+    "en": "Lay the conveyor belts of a toy factory: route every hopper's parts through the painters, the packer and the scanners to the right loading door. 18 puzzles in three halls.",
+    "tr": "Oyuncak fabrikasının yürüyen bantlarını sen döşe: her hazneden çıkan parçayı boyacılardan, paketleyiciden ve tarayıcılardan geçirip doğru yükleme kapısına ulaştır. Üç salonda 18 bulmaca."
+  },
+  "category": "puzzle",
+  "categories": [
+    "puzzle",
+    "casual"
+  ],
+  "tags": [
+    "belt",
+    "works",
+    "retro"
+  ],
+  "entry": "https://ayvago-games-nine.vercel.app/games/belt-works/",
+  "orientation": "any",
+  "input": [
+    "touch",
+    "keyboard",
+    "mouse"
+  ],
+  "players": {
+    "min": 1,
+    "max": 1
+  },
+  "scoring": {
+    "metric": "points",
+    "order": "desc",
+    "format": "number",
+    "label": {
+      "en": "Score",
+      "tr": "Puan"
+    },
+    "minDurationMs": 3000,
+    "maxPerSecond": 1000,
+    "maxScore": 10000000
+  },
+  "ads": {
+    "rewarded": [],
+    "interstitial": []
+  },
+  "ageRating": "3+",
+  "sdkVersion": 2,
+  "assets": {
+    "icon": "/games/belt-works/ayvago/icon-512.png",
+    "cover": "/games/belt-works/ayvago/cover-1920x1080.jpg",
+    "screenshot": "/games/belt-works/ayvago/screenshot.jpg",
+    "card": {
+      "en": "/games/belt-works/ayvago/card-640x360.webp",
+      "tr": "/games/belt-works/ayvago/card-tr-640x360.webp"
+    },
+    "card2x": {
+      "en": "/games/belt-works/ayvago/card-1280x720.webp",
+      "tr": "/games/belt-works/ayvago/card-tr-1280x720.webp"
+    },
+    "cardPortrait": {
+      "en": "/games/belt-works/ayvago/card-portrait-360x640.webp",
+      "tr": "/games/belt-works/ayvago/card-portrait-tr-360x640.webp"
+    },
+    "cardPortrait2x": {
+      "en": "/games/belt-works/ayvago/card-portrait-720x1280.webp",
+      "tr": "/games/belt-works/ayvago/card-portrait-tr-720x1280.webp"
+    },
+    "logo": {
+      "en": "/games/belt-works/ayvago/logo-en.png",
+      "tr": "/games/belt-works/ayvago/logo-tr.png"
+    }
+  },
+  "version": "1.0.0"
+}

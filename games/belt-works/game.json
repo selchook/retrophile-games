@@ -1,0 +1,34 @@
+{
+  "id": "belt-works",
+  "title": {
+    "tr": "Bant Atölyesi",
+    "en": "Belt Works"
+  },
+  "description": {
+    "tr": "Oyuncak fabrikasının yürüyen bantlarını sen döşe: her hazneden çıkan parçayı boyacılardan, paketleyiciden ve tarayıcılardan geçirip doğru yükleme kapısına ulaştır. Üç salonda 18 bulmaca.",
+    "en": "Lay the conveyor belts of a toy factory: route every hopper's parts through the painters, the packer and the scanners to the right loading door. 18 puzzles in three halls."
+  },
+  "howTo": {
+    "tr": "Zeminde sürükleyip bant döşe, dokunup sil, sonra ÇALIŞTIR. Her kapının siparişini tam karşıla. Klavye: oklar, Boşluk, Enter.",
+    "en": "Drag on the floor to lay belts, tap one to erase it, then RUN. Fill every door's order exactly. Keys: arrows, Space, Enter."
+  },
+  "genres": [
+    "puzzle",
+    "casual"
+  ],
+  "orientation": "adaptive",
+  "controls": [
+    "touch",
+    "keyboard",
+    "mouse"
+  ],
+  "version": "1.0.0",
+  "credits": [
+    "3D art: Kenney Factory Kit and Mini Characters (CC0) — kenney.nl",
+    "Sound: Kenney (CC0) and Juhani Junkala's 512 sound effects (CC0, OpenGameArt)",
+    "Font: Saira Stencil One by Omnibus-Type (SIL OFL)"
+  ],
+  "platform": {
+    "addedAt": "2026-12-22"
+  }
+}

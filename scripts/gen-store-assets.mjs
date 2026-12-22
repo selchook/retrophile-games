@@ -2381,6 +2381,19 @@ const CARD = {
       if (p.scale.width > p.scale.height) p.view.shiftX = 1.9;
       await sleep(1200);
     }`,
+  },  // Belt Works: level 14 (two hoppers, a scanner and a painter) running, parts on every belt; the line
+  // nearly held still so the scripted play's frames all show it.
+  'belt-works': {
+    stage: `async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      for (let i = 0; i < 100 && !(window.__bw && p.phase === 'map' && p.panel); i++) await sleep(100);
+      await sleep(400);
+      window.__bw.stage(14, 3.2);
+      window.__bw.speed(0.04);
+      p.setScore(9400);
+      await sleep(1200);
+    }`,
   },
 };
 // Steps of the scripted play (see the capture loop) after which a card candidate is taken.

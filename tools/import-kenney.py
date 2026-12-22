@@ -79,7 +79,12 @@ non-violent) is copied:
 Mini Shop 2.1 came the same way (the owner's zip, for Corner Market). Unzip it as
 <dir>/kenney_mini-shop/ (License.txt + Models/GLB format/ with its Textures/, and the alternative
 palettes Models/Textures/variation-a.png, -b.png and -c.png). Every model is copied:
-  python3 -I tools/import-kenney.py <dir> mini-shop"""
+  python3 -I tools/import-kenney.py <dir> mini-shop
+
+Factory Kit 3.0 came the same way (the owner's zip, for Belt Works). Unzip it as
+<dir>/kenney_factory-kit/ (License.txt + Models/GLB format/ with its Textures/, and the alternative
+palette Models/Textures/variation-a.png). Every model is copied:
+  python3 -I tools/import-kenney.py <dir> factory-kit"""
 import os, re, shutil, subprocess, sys
 
 SRC = sys.argv[1]
@@ -177,6 +182,8 @@ PACKS = {
     'kenney_platformer-kit': 'platformer-kit-4',
     # Mini Shop 2.1 (the owner's zip): <dir>/kenney_mini-shop/ (License.txt + Models/GLB format/)
     'kenney_mini-shop': 'mini-shop',
+    # Factory Kit 3.0 (the owner's zip): <dir>/kenney_factory-kit/ (License.txt + Models/GLB format/)
+    'kenney_factory-kit': 'factory-kit',
 }
 # Kits imported only in part: the models the games load (plus the shared texture and the license).
 PICK = {
@@ -488,6 +495,9 @@ FILES['platformer-kit-4'] = ['License.txt', 'Models/GLB format/Textures/colormap
 MINI_SHOP = sorted(os.path.splitext(f)[0] for f in os.listdir(os.path.join(SRC, 'kenney_mini-shop', 'Models', 'GLB format'))
                    if f.endswith('.glb')) if os.path.isdir(os.path.join(SRC, 'kenney_mini-shop')) else []
 FILES['mini-shop'] = ['License.txt', 'Models/GLB format/Textures/colormap.png'] + [f'Models/Textures/variation-{v}.png' for v in 'abc'] + [f'Models/GLB format/{n}.glb' for n in MINI_SHOP]
+FACTORY_KIT = sorted(os.path.splitext(f)[0] for f in os.listdir(os.path.join(SRC, 'kenney_factory-kit', 'Models', 'GLB format'))
+                     if f.endswith('.glb')) if os.path.isdir(os.path.join(SRC, 'kenney_factory-kit')) else []
+FILES['factory-kit'] = ['License.txt', 'Models/GLB format/Textures/colormap.png', 'Models/Textures/variation-a.png'] + [f'Models/GLB format/{n}.glb' for n in FACTORY_KIT]
 KEEP_TEXTURE_CASE = {'retro-fantasy-kit'}
 
 def norm_file(rel):

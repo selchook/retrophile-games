@@ -10,9 +10,9 @@ game's rules updates its GDD in the same change. Regenerate this index with `nod
 
 ## Summary
 
-- **124 games.** 54 endless, 16 levels, 25 campaign, 19 match, 6 puzzle-set, 3 timed, 1 sandbox.
-- **65 can be won** (the result screen says so at least sometimes); 59 only end in a loss or a score.
-- **23 open questions and issues** across 14 games, listed in each GDD's last section.
+- **125 games.** 54 endless, 16 levels, 26 campaign, 19 match, 6 puzzle-set, 3 timed, 1 sandbox.
+- **66 can be won** (the result screen says so at least sometimes); 59 only end in a loss or a score.
+- **25 open questions and issues** across 15 games, listed in each GDD's last section.
 
 ## Games
 
@@ -26,6 +26,7 @@ game's rules updates its GDD in the same change. Regenerate this index with `nod
 | [Astro Crew](../../games/astro-crew/GDD.md) | campaign | solo | Beat the Magma King in mission 12 (Galaxy saved!); a run may start at any unlocked planet. | The hero falls or a defended dome is destroyed (one rewarded continue per run), or mission 12 is won. | 15–40 min (missions run 3–6 min against 210–300 s pars; a run is usually 3–8 missions with draft and base screens) | 0 |
 | [Axe Throw](../../games/axe-throw/GDD.md) | endless | solo | none | The player loses the last of three lives by throwing an axe into one already in the log. | 1.5–3 min (stages of 8–15 s, most runs end between stages 8 and 12) | 0 |
 | [Backgammon](../../games/backgammon/GDD.md) | match | vs-ai, online-2p | Reach 5 match points first (a game is 1 point, a gammon / mars 2). | One side reaches 5 match points, or the opponent leaves an online match or times out. | 15–30 min (a game of about 25 turns each takes 3–5 min; a match is 3–9 games) | 0 |
+| [Belt Works](../../games/belt-works/GDD.md) | campaign | solo | Ship level 18 in one run that started at level 1 without losing every heart. | The last heart goes to a failed run of the line, or level 18's order-shipped card is closed (a win from level 1, a banked score from a later start). | 25–40 min for a full run, 1–2 min per level (drawing plus a 4–10 s run) | 2 |
 | [Block Burst](../../games/block-blast/GDD.md) | endless | solo | none | None of the pieces left in the tray fits anywhere on the board. | 5–10 min (roughly 60–150 placements at a few seconds each, no clock) | 0 |
 | [Block Drop](../../games/block-drop/GDD.md) | endless | solo | none | A new piece cannot spawn, or a piece locks entirely above the visible well (top-out). | 4–10 min (about 10 lines per level; casual players top out around levels 4–8) | 0 |
 | [Bomb Maze](../../games/bomb-maze/GDD.md) | levels | solo | none | The player loses the last of three lives to a blast (their own or a bot's). | 4–8 min (three lives, about 1–2 min per level, most runs end on level 3–5) | 0 |

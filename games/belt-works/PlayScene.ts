@@ -22,7 +22,7 @@ import { LEVELS, LEVEL_COUNT } from './levels';
 import { SCORE_BASE, SCORE_STAR, SCORE_FIRST, SCORE_HINT, HINTS, FAST, tune as tuneOf, type Dir, type Tune } from './defs';
 import { loadMeta, saveMeta, type Meta } from './meta';
 import { MapScreen, ClearScreen, Coach, TaskBar, LAYOUT, type Panel, type ScreenHost } from './screens';
-import { PlayHud, S_BANNER, S_BIG, S_LOSE, S_SUB, S_TOAST, S_WARN, S_BADGE, POP_GLYPHS } from './hud';
+import { PlayHud, toastLines, toastRoom, S_BANNER, S_BIG, S_LOSE, S_SUB, S_TOAST, S_WARN, S_BADGE, POP_GLYPHS } from './hud';
 import { makeArt } from './art';
 
 type Phase = 'map' | 'intro' | 'edit' | 'run' | 'fail' | 'shipped' | 'summary' | 'lost' | 'end';
@@ -56,7 +56,7 @@ export class PlayScene extends ArcadeScene {
   private touch = false;
   private phaseT = 0;
   private coach: Coach | null = null;
-  private toastImg: Phaser.GameObjects.Image | null = null;
+  private toastImg: Phaser.GameObjects.Container | null = null;
   private toastKey = '';
   private bannerImgs: Phaser.GameObjects.Image[] = [];
   private keyHint: KeyHelpHint | null = null;
@@ -178,7 +178,7 @@ export class PlayScene extends ArcadeScene {
   private playRect(): { x: number; y: number; w: number; h: number } {
     const { width, height } = this.scale;
     // the first level's task strip keeps its band along the bottom
-    const strip = this.taskBar ? (isLandscape() ? 132 : 150) : 0;
+    const strip = this.taskBar ? (isLandscape() ? 136 : 158) : 0;
     return isLandscape() ? { x: 20, y: 96, w: width - 196, h: height - 112 - strip } : { x: 14, y: 196, w: width - 28, h: height - 196 - 196 - strip };
   }
 
@@ -676,13 +676,14 @@ export class PlayScene extends ArcadeScene {
     const bar = !!this.taskBar;
     const x = land ? (this.scale.width - 170) / 2 : this.scale.width / 2;
     const y = land ? (bar ? 552 : this.scale.height - 40) : this.scale.height - (bar ? 372 : 214);
-    const img = labelAt(this, x, y, text, style).setScrollFactor(0).setDepth(9100);
-    fitWidth(img, land ? 900 : 680);
-    const sc = img.scale;
-    img.setScale(sc * 0.6);
-    this.toastImg = img;
-    this.tweens.add({ targets: img, scale: sc, duration: 160, ease: 'Back.easeOut' });
-    this.tweens.add({ targets: img, alpha: 0, delay: ms, duration: 300, onComplete: () => { if (this.toastImg === img) { this.toastImg = null; this.toastKey = ''; } img.destroy(); } });
+    // a long line (a level's new idea) wraps onto lines that stack upwards from y, never shrinks
+    const lines = toastLines(text, style), lh = Math.round((style.size ?? 23) * 1.3);
+    const box = this.add.container(x, y).setScrollFactor(0).setDepth(9100);
+    lines.forEach((line, i) => box.add(fitWidth(labelAt(this, 0, (i - (lines.length - 1)) * lh, line, style), toastRoom())));
+    box.setScale(0.6);
+    this.toastImg = box;
+    this.tweens.add({ targets: box, scale: 1, duration: 160, ease: 'Back.easeOut' });
+    this.tweens.add({ targets: box, alpha: 0, delay: ms, duration: 300, onComplete: () => { if (this.toastImg === box) { this.toastImg = null; this.toastKey = ''; } box.destroy(); } });
   }
 
   // ---------------------------------------------------------------- test hooks

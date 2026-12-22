@@ -234,7 +234,8 @@ export class Panel {
       for (let p = o as Phaser.GameObjects.GameObject | null; p; p = (p as Phaser.GameObjects.GameObject).parentContainer) if (p === this.root) return true;
       return false;
     };
-    return tw.targets.some((o) => inside(o) || this.counters.includes(o));
+    // a tween that has already been destroyed has no targets left
+    return (tw.targets ?? []).some((o) => inside(o) || this.counters.includes(o));
   }
 
   protected sparkle(x: number, y: number, tint: number[], n = 30): void {

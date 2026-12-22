@@ -5,7 +5,7 @@
 //   one row; portrait: the belts chip on row two.
 import Phaser from 'phaser';
 import {
-  t, isLandscape, labelTexture, glyphAtlas, hudChip, HUD_ROW_Y, HUD_ROW2_Y, HUD_MARGIN, HUD_GAP,
+  t, isLandscape, labelTexture, glyphAtlas, wrapLines, hudChip, HUD_ROW_Y, HUD_ROW2_Y, HUD_MARGIN, HUD_GAP,
   type Hud, type HudChip, type LabelStyle,
 } from '@core';
 import { LEVELS, LEVEL_COUNT } from './levels';
@@ -26,6 +26,14 @@ export const POP_GLYPHS = '0123456789+-−×/';
 const TOASTS = ['heartLost', 'heartBack', 't_noHint', 't_hint', 't_hintOk', 't_cleared', 't_noUndo', 't_noBelts', 't_fixed', 't_ready', 'tutDone'];
 const FAILS = ['spill', 'jam', 'loop', 'wrong', 'over', 'short'];
 
+/** The widest a toast line may be: left of the buttons in landscape, the screen less its margins in portrait. */
+export const toastRoom = (): number => (isLandscape() ? 900 : 640);
+
+/** A toast's lines: one when it fits, else wrapped (a level's new idea on a phone). */
+export function toastLines(text: string, style: LabelStyle): string[] {
+  return wrapLines(text, style, toastRoom());
+}
+
 /** Paints the play scene's words ahead (Boot, under the boot screen). */
 export function prebakePlay(scene: Phaser.Scene): void {
   makeArt(scene);
@@ -33,9 +41,10 @@ export function prebakePlay(scene: Phaser.Scene): void {
   labelTexture(scene, t('goalLine'), S_SUB);
   for (const k of ['shipped', 'perfect', 'runBanner']) labelTexture(scene, t(k), S_BIG);
   for (const k of ['loseHearts']) labelTexture(scene, t(k), S_LOSE);
-  for (const k of TOASTS) labelTexture(scene, t(k), S_TOAST);
-  for (const f of FAILS) labelTexture(scene, t('fail_' + f), S_WARN);
-  for (const f of new Set(LEVELS.map((l) => l.fresh).filter(Boolean))) labelTexture(scene, t('f_' + f), S_TOAST);
+  const toast = (text: string, o: LabelStyle): void => { for (const line of toastLines(text, o)) labelTexture(scene, line, o); };
+  for (const k of TOASTS) toast(t(k), S_TOAST);
+  for (const f of FAILS) toast(t('fail_' + f), S_WARN);
+  for (const f of new Set(LEVELS.map((l) => l.fresh).filter(Boolean))) toast(t('f_' + f), S_TOAST);
   for (const o of [S_POP, S_BADGE]) glyphAtlas(scene, o, POP_GLYPHS);
 }
 

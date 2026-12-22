@@ -37,14 +37,14 @@ const PORTRAIT: Layout = {
   preview: { x: 20, y: 108, w: 680, h: 370 },
   sum: { w: 640, h: 780 },
   coach: { w: 660, h: 380, x: 360, y: 860 },
-  task: { w: 660, h: 132, x: 360, y: 1000 },
+  task: { w: 660, h: 144, x: 360, y: 1000 },
 };
 const LANDSCAPE: Layout = {
   map: { w: 640, h: 700, x: 336, y: 362 },
   preview: { x: 670, y: 96, w: 590, h: 600 },
   sum: { w: 920, h: 520 },
   coach: { w: 680, h: 360, x: 640, y: 380 },
-  task: { w: 760, h: 116, x: 560, y: 648 },
+  task: { w: 760, h: 128, x: 560, y: 650 },
 };
 let layoutNow: Layout | null = null;
 export const LAYOUT = (): Layout => (layoutNow ??= isLandscape() ? LANDSCAPE : PORTRAIT);
@@ -84,6 +84,8 @@ const BLOCK = 94;
 
 const coachW = (): number => LAYOUT().coach.w - 84;
 const taskW = (): number => LAYOUT().task.w - 196;
+/** The task strip's paper middle, from the card's centre (the clip makes the paper sit a little low). */
+const TASK_PAPER_Y = 3;
 /** The guided tasks of the first level: the picture beside each. */
 export const TASK_ICONS = ['bw-belt', 'bw-tick', 'bw-cog'];
 
@@ -494,11 +496,14 @@ export class TaskBar {
   set(k: number): void {
     const s = this.scene, T = LAYOUT().task, left = -T.w / 2;
     this.body.removeAll(true);
-    const cy = 12;
+    // the middle of the card's paper (paintCard: the paper runs from 28 below the top to 22 above the bottom)
+    const cy = TASK_PAPER_Y;
     this.body.add(labelAt(s, left + 44, cy, `${k}/3`, S_STEP));
     this.body.add(icon(s, left + 106, cy, TASK_ICONS[k - 1], 52));
-    const text = t(k === 1 && this.keys ? 'task1k' : `task${k}`), lh = 24, lines = wrapLines(text, S_TASK, taskW()).length;
-    this.body.add(new Para(s, left + 146, cy - ((lines - 1) * lh) / 2, text, S_TASK, taskW(), 0, lh));
+    const text = t(k === 1 && this.keys ? 'task1k' : `task${k}`), lines = wrapLines(text, S_TASK, taskW()).length;
+    const lh = lines > 2 ? 22 : 25;
+    // a Para's y is the top of its first line, so the block's middle sits on the paper's middle
+    this.body.add(new Para(s, left + 146, cy - (lines * lh) / 2, text, S_TASK, taskW(), 0, lh));
     // only a slide: the strip's words never wait on a fade
     s.tweens.killTweensOf(this.body);
     this.body.setAlpha(1).setX(18);
@@ -508,7 +513,7 @@ export class TaskBar {
   /** The last task is done: a tick, then the strip folds away. */
   finish(): void {
     const s = this.scene;
-    const tick = icon(s, LAYOUT().task.w / 2 - 50, 12, 'bw-tick', 50).setScale(0);
+    const tick = icon(s, LAYOUT().task.w / 2 - 50, TASK_PAPER_Y, 'bw-tick', 50).setScale(0);
     this.root.add(tick);
     s.tweens.add({ targets: tick, scale: 50 / 64, duration: 260, ease: 'Back.easeOut' });
     s.tweens.add({ targets: this.root, alpha: 0, y: this.root.y + 30, delay: 1400, duration: 320, onComplete: () => this.root.destroy() });

@@ -11,7 +11,7 @@
 //   - The day is done when the last shopper of the day has left.
 import {
   type Product, type DayDef, type Tune, type Upgrades, type Cell,
-  GRID_W, GRID_D, STATION, DISPLAY, DECOR, REGISTER, CASHIER, REG_QUEUE, SELF, SELF_QUEUE, DOOR, OUTSIDE, HELPER_HOME, TOYS,
+  GRID_W, GRID_D, STATION, DISPLAY, DISPLAY_SIZE, DISPLAY_SHIFT, DECOR, REGISTER, CASHIER, REG_QUEUE, SELF, SELF_QUEUE, DOOR, OUTSIDE, HELPER_HOME, TOYS,
   PRICE, PRODUCTS, STEP, PICK_TIME, PUT_TIME, SWAP_TIME, CLEAN_TIME, TAKE_TIME, REACH, WALK, DASH, SHOPPER_SPEED,
   SHOES, CARRY, SCAN, SHELF_CAP, SELF_SCAN, HELPER, TOYS_PATIENCE, TIP, STAR2, STAR3,
   stationSpot, displaySpot, cx, cz,
@@ -110,6 +110,8 @@ export class Sim {
   readonly stock = new Map<Product, number>();
   readonly cap: number;
   readonly blocked = new Set<number>();
+  /** The real footprint of a blocked cell's thing when it is smaller than the cell (x0, z0, x1, z1). */
+  private readonly boxes = new Map<number, [number, number, number, number]>();
   readonly player: Worker & { dashT: number; dashCd: number; timer: number; zone: string; fullSaid: boolean };
   helper: Helper | null = null;
   shoppers: Shopper[] = [];
@@ -156,11 +158,14 @@ export class Sim {
     this.patienceBudget = tune.patience * TOYS_PATIENCE[up.toys];
     for (const p of PRODUCTS) this.stock.set(p, this.products.includes(p) ? Math.ceil(this.cap * 0.5) : 0);
     // what stands in the way
-    for (const p of PRODUCTS) { this.block(STATION[p]); this.block(DISPLAY[p]); }
-    for (const d of DECOR) this.block(d.cell);
+    // every cart stands on the back wall; only the goods on sale today have a display on the floor
+    // (a display or a piece of decor smaller than its cell stops the player at its own edge)
+    for (const p of PRODUCTS) this.block(STATION[p]);
+    for (const p of this.products) this.block(DISPLAY[p], DISPLAY_SIZE[p], DISPLAY_SHIFT);
+    for (const d of DECOR) this.block(d.cell, d.size);
     this.block(REGISTER);
-    if (this.hasSelf) this.block(SELF);
-    if (this.hasToys) this.block(TOYS);
+    if (this.hasSelf) this.block(SELF, [0.59, 0.94]);
+    if (this.hasToys) this.block(TOYS, [0.49, 0.47]);
     this.player = { x: cx(CASHIER) + 0.6, z: cz(CASHIER) - 1.2, face: Math.PI, carry: null, n: 0, act: 'idle', moving: false, dashT: 0, dashCd: 0, timer: 0, zone: '', fullSaid: false };
     const h = HELPER[up.helper];
     if (h) this.helper = { x: cx(HELPER_HOME), z: cz(HELPER_HOME), face: Math.PI, carry: null, n: 0, act: 'idle', moving: false, path: [], task: null, timer: 0, speed: h.speed, cap: h.carry };
@@ -169,7 +174,12 @@ export class Sim {
     this.plan();
   }
 
-  private block(c: Cell): void { this.blocked.add(key(c.x, c.z)); }
+  /** A blocked cell; with `size` only that box in its middle stops the player (shoppers keep to whole cells). */
+  private block(c: Cell, size?: [number, number], dz = 0): void {
+    const k = key(c.x, c.z);
+    this.blocked.add(k);
+    if (size) this.boxes.set(k, [cx(c) - size[0] / 2, cz(c) + dz - size[1] / 2, cx(c) + size[0] / 2, cz(c) + dz + size[1] / 2]);
+  }
   isBlocked(x: number, z: number): boolean { return x < 0 || z < 0 || x >= GRID_W || z >= GRID_D || this.blocked.has(key(x, z)); }
 
   /** The day's arrivals: spread over the opening hours, twice as thick in the busy spans. */
@@ -213,18 +223,34 @@ export class Sim {
     return 1;
   }
 
+  /** The first day's guided tasks: the shop clock stands still (no arrivals, no spills, no closing). */
+  hold = false;
+  /** Shoppers keep all their patience (the guided first shopper). */
+  calm = false;
+
+  /** Ends the hold: the clock runs again and the next shopper comes in about a second from now. */
+  release(): void {
+    if (!this.hold) return;
+    this.hold = false;
+    const next = this.arrivals[this.next];
+    if (next && next.t > this.time + 1) {
+      const d = next.t - (this.time + 1);
+      for (let i = this.next; i < this.arrivals.length; i++) this.arrivals[i].t -= d;
+    }
+  }
+
   step(): void {
     const dt = STEP;
-    this.time += dt;
+    if (!this.hold) this.time += dt;
     if (this.state === 'done') return;
     // arrivals
-    while (this.next < this.arrivals.length && this.arrivals[this.next].t <= this.time) this.spawn(this.arrivals[this.next++]);
+    while (!this.hold && this.next < this.arrivals.length && this.arrivals[this.next].t <= this.time) this.spawn(this.arrivals[this.next++]);
     if (this.state === 'open' && this.next >= this.arrivals.length && this.time >= this.day.length * this.tune.gap) {
       this.state = 'closing';
       this.events.push({ k: 'closing' });
     }
     // spills
-    if (this.day.spills) {
+    if (this.day.spills && !this.hold) {
       this.spillT -= dt;
       if (this.spillT <= 0) { this.spillT = this.day.spills * (0.8 + this.rnd() * 0.4); this.makeSpill(); }
     }
@@ -274,7 +300,13 @@ export class Sim {
       for (const [ox, oz] of [[-r, -r], [r, -r], [-r, r], [r, r], [0, -r], [0, r], [-r, 0], [r, 0]]) {
         const gx = Math.floor(x + ox * 0.95), gz = Math.floor(z + oz * 0.95);
         if (gz >= GRID_D) continue;
-        if (this.blocked.has(key(gx, gz))) return false;
+        const k = key(gx, gz);
+        if (!this.blocked.has(k)) continue;
+        const b = this.boxes.get(k);
+        if (!b) return false;
+        // the body (a circle of radius r) against the thing's box
+        const nx = Math.max(b[0], Math.min(x, b[2])), nz = Math.max(b[1], Math.min(z, b[3]));
+        if ((x - nx) ** 2 + (z - nz) ** 2 < r * r * 0.9) return false;
       }
       return true;
     };
@@ -303,6 +335,8 @@ export class Sim {
     p.act = p.moving ? 'walk' : 'idle';
     if (z.kind === 'cart' && z.p) {
       if (p.carry && p.carry !== z.p && p.n > 0) {
+        // boxes of another good are swapped only when the player stops here (walking past keeps them)
+        if (p.moving) { p.timer = 0; return; }
         p.timer += dt; p.act = 'pick';
         if (p.timer >= SWAP_TIME) { p.timer = 0; p.carry = z.p; p.n = 0; this.events.push({ k: 'swap', p: z.p }); }
       } else if (p.n < this.carryCap) {
@@ -411,7 +445,8 @@ export class Sim {
     s.t += dt;
     const budget = this.patienceBudget * (s.vip ? 0.72 : 1);
     const before = s.patience;
-    if (s.state === 'wait') s.patience -= dt / budget;
+    if (this.calm) { /* the guided first shopper waits as long as it takes */ }
+    else if (s.state === 'wait') s.patience -= dt / budget;
     else if (s.state === 'queue' || s.state === 'toQueue') s.patience -= (dt / budget) * 0.75;
     if (s.patience < 0.35 && before >= 0.35 && !s.warned) { s.warned = true; this.events.push({ k: 'impatient', id: s.id }); }
     if (s.patience <= 0 && s.state !== 'sad' && s.state !== 'leave' && s.state !== 'out' && s.state !== 'scan' && s.state !== 'happy') {

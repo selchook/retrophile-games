@@ -14,6 +14,14 @@ export const DISPLAY_MODEL: Record<Product, string> = {
   milk: 'shelf-boxes', flowers: 'display-flowers', clothes: 'clothing-table',
 };
 
+/** Each display's footprint on the floor (x, z; the model at 1.12 scale, a hair of room round it). */
+export const DISPLAY_SIZE: Record<Product, [number, number]> = {
+  bread: [0.82, 0.71], drinks: [0.94, 0.49], snacks: [0.94, 0.82], cans: [0.94, 0.94],
+  milk: [0.94, 0.82], flowers: [0.94, 0.94], clothes: [1, 0.69],
+};
+/** How far a display stands towards the front of its cell (its spot), here and in the view. */
+export const DISPLAY_SHIFT = 0.08;
+
 /** A good's colour (its box label, its bubble ring, its map stamp). */
 export const PRODUCT_COLOR: Record<Product, number> = {
   bread: 0xe8a04a, drinks: 0x8a5ae0, snacks: 0xf07a2a, cans: 0xd83a4a, milk: 0x4aa8f0, flowers: 0xe85aa8, clothes: 0x2ab89a,
@@ -61,13 +69,14 @@ export const OUTSIDE = { x: 8.5, z: 10.6 };
 export const HELPER_HOME: Cell = { x: 9, z: 8 };
 
 /** Decor that stands in the way (a fruit stand, a mannequin, a freezer chest, a bottle machine). */
-export const DECOR: { cell: Cell; model: string; rot?: number }[] = [
-  { cell: { x: 0, z: 2 }, model: 'display-fruit' },
-  { cell: { x: 0, z: 4 }, model: 'mannequin' },
-  { cell: { x: 9, z: 2 }, model: 'freezer', rot: Math.PI / 2 },
-  { cell: { x: 9, z: 0 }, model: 'bottle-return' },
-  { cell: { x: 8, z: 0 }, model: 'freezers-standing' },
-  { cell: { x: 0, z: 0 }, model: 'display-small' },
+/** `size`: the footprint on the floor (x, z, after turning), so the player walks up to the thing itself. */
+export const DECOR: { cell: Cell; model: string; rot?: number; size: [number, number] }[] = [
+  { cell: { x: 0, z: 2 }, model: 'display-fruit', size: [0.64, 0.64] },
+  { cell: { x: 0, z: 4 }, model: 'mannequin', size: [0.62, 0.39] },
+  { cell: { x: 9, z: 2 }, model: 'freezer', rot: Math.PI / 2, size: [0.64, 0.84] },
+  { cell: { x: 9, z: 0 }, model: 'bottle-return', size: [0.49, 0.52] },
+  { cell: { x: 8, z: 0 }, model: 'freezers-standing', size: [1, 0.52] },
+  { cell: { x: 0, z: 0 }, model: 'display-small', size: [0.43, 0.32] },
 ];
 /** The toy machine (the Cosy Corner upgrade) stands here. */
 export const TOYS: Cell = { x: 9, z: 4 };

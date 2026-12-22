@@ -7,14 +7,15 @@
 //   - The day-done card: the three stars popping in with what each was for, the sales, the tips,
 //     the happy and unhappy shoppers, the day's score counting up, the run total and the savings;
 //     UPGRADES and NEXT DAY (CELEBRATE after the last day).
-//   - The tutorial (first day, first time): three short receipt cards, skippable.
+//   - The tutorial (first day, first time): a goal card (keep the shoppers happy; the take, fill, ring
+//     up loop), then three guided tasks on a strip of till roll while the shop clock waits (TaskBar).
 // The game is adaptive: every screen reads its geometry from LAYOUT, chosen once at boot.
 // Touch: tap. Keyboard and pad: arrows move, Enter presses, Esc goes back. Everything is painted under
 // the Ayvago boot screen (prebakeScreens): opening a screen only places images and glyph numbers.
 import Phaser from 'phaser';
 import {
   t, isLandscape, labelTexture, skinTexture, SKIN_PAD, bakeButton, bakeFmt, bakePara, glyphAtlas, themeCard,
-  labelAt, fitWidth, GlyphText, FmtLine, Para, KitButton, pushModal, type LabelStyle,
+  labelAt, fitWidth, GlyphText, FmtLine, Para, KitButton, pushModal, wrapLines, type LabelStyle,
 } from '@core';
 import { DAYS, PRODUCTS, UPGRADES, UPGRADE_COST, STAR2, type Tune, type UpgradeId } from './defs';
 import { totalStars, DAY_COUNT, type Meta } from './meta';
@@ -28,23 +29,26 @@ interface Layout {
   shop: { w: number; h: number; x: number; y: number };
   sum: { w: number; h: number };
   coach: { w: number; h: number; x: number; y: number };
+  task: { w: number; h: number; x: number; y: number };
 }
 const PORTRAIT: Layout = {
   cal: { w: 692, h: 790, x: 360, y: 872 },
   shop: { w: 700, h: 1150, x: 360, y: 652 },
   sum: { w: 640, h: 800 },
-  coach: { w: 660, h: 300, x: 360, y: 1000 },
+  coach: { w: 660, h: 344, x: 360, y: 900 },
+  task: { w: 640, h: 104, x: 360, y: 980 },
 };
 const LANDSCAPE: Layout = {
   cal: { w: 660, h: 690, x: 346, y: 364 },
   shop: { w: 1200, h: 660, x: 640, y: 370 },
   sum: { w: 940, h: 540 },
-  coach: { w: 600, h: 232, x: 960, y: 572 },
+  coach: { w: 680, h: 340, x: 900, y: 488 },
+  task: { w: 700, h: 92, x: 640, y: 664 },
 };
 let layoutNow: Layout | null = null;
 export const LAYOUT = (): Layout => (layoutNow ??= isLandscape() ? LANDSCAPE : PORTRAIT);
 /** The themed cards the core paints ahead (the day-done card and the tutorial card in this orientation). */
-export const screenCards = (): { w: number; h: number }[] => [LAYOUT().sum, { w: LAYOUT().coach.w, h: LAYOUT().coach.h }];
+export const screenCards = (): { w: number; h: number }[] => [LAYOUT().sum, { w: LAYOUT().coach.w, h: LAYOUT().coach.h }, { w: LAYOUT().task.w, h: LAYOUT().task.h }];
 
 const CREAMT = '#fff6e6';
 export const S_TITLE: LabelStyle = { size: 50, fill: ['#ffffff', '#fff0c0', '#ffc84a'], stroke: INK, strokeWidth: 9 };
@@ -70,10 +74,16 @@ const S_CAP: LabelStyle = { size: 15, color: '#8a3a30', stroke: null, shadow: fa
 const S_CNAME: LabelStyle = { size: 32, color: '#c2362c', stroke: null, shadow: false };
 const S_CINK: LabelStyle = { size: 19, color: '#2a1820', stroke: null, shadow: false, body: true };
 const S_COACH: LabelStyle = { size: 21, color: '#2a1820', stroke: null, shadow: false, body: true };
+const S_LOOP: LabelStyle = { size: 18, color: '#8a3a30', stroke: null, shadow: false, body: true };
+const S_TASK: LabelStyle = { size: 20, color: '#2a1820', stroke: null, shadow: false, body: true };
+const S_STEP: LabelStyle = { size: 26, color: '#c2362c', stroke: null, shadow: false };
 const GLYPHS = '0123456789:/.,+-−×★% ';
 const BTN_SIZES: [number, number, number][] = [[280, 70, RED], [250, 66, TEAL], [200, 60, TEAL], [230, 66, RED], [172, 66, LEAF], [172, 66, TEAL]];
 
-const coachW = (): number => LAYOUT().coach.w - 150;
+const coachW = (): number => LAYOUT().coach.w - 84;
+const taskW = (): number => LAYOUT().task.w - 196;
+/** The guided tasks of the first day: the picture beside each. */
+export const TASK_ICONS = ['cm-box', 'cm-p-bread', 'cm-till'];
 /** The upgrades screen: two columns in landscape (four and three rows), one column of seven in portrait. */
 const shopCols = (): number => (isLandscape() ? 2 : 1);
 const shopRowW = (): number => (isLandscape() ? 560 : 640);
@@ -95,7 +105,7 @@ export function prebakeScreens(scene: Phaser.Scene): void {
     labelTexture(scene, t('d' + n), S_NAME); labelTexture(scene, t('dayN', { n }), S_SMALL); labelTexture(scene, String(n), S_PIN); labelTexture(scene, t('d' + n), S_CNAME);
   }
   for (const f of new Set(DAYS.map((d) => d.fresh).filter(Boolean))) bakePara(scene, t('f_' + f), S_FRESH, L.cal.w - 200);
-  for (const k of ['mShoppers', 'mGoods', 'mBest']) bakeFmt(scene, k, ['n'], S_INK, GLYPHS);
+  for (const k of ['mShoppers', 'mBest']) bakeFmt(scene, k, ['n'], S_INK, GLYPHS);
   bakeFmt(scene, 'needMore', ['n'], S_TOAST, GLYPHS);
   labelTexture(scene, t('mNew'), S_NEW);
   for (const k of ['mFrom', 'mWin']) labelTexture(scene, t(k), S_NOTE);
@@ -111,7 +121,9 @@ export function prebakeScreens(scene: Phaser.Scene): void {
   labelTexture(scene, t('cScore'), S_CINK);
   labelTexture(scene, t('cNew'), S_RIB);
   for (const k of ['cWinNote', 'cBankNote', 'cPerfect']) labelTexture(scene, t(k), S_CINK);
-  for (const k of [1, 2, 3]) { labelTexture(scene, t(`tut${k}T`), S_CNAME); bakePara(scene, t(`tut${k}`), S_COACH, coachW()); }
+  labelTexture(scene, t('tutGoalT'), S_CNAME);
+  bakePara(scene, t('tutGoal'), S_COACH, coachW());
+  for (const k of [1, 2, 3]) { labelTexture(scene, t(`tutLoop${k}`), S_LOOP); bakePara(scene, t(`task${k}`), S_TASK, taskW()); labelTexture(scene, `${k}/3`, S_STEP); }
   for (const o of [S_SCORE, S_NUM, S_INK, S_LINE, S_PRICE]) glyphAtlas(scene, o, GLYPHS);
 }
 
@@ -550,49 +562,71 @@ export class ClearScreen extends Panel {
 
 /** Three short cards on the first day: take boxes, fill a display, ring shoppers up. */
 export class Coach extends Panel {
-  private step = 1;
-  private body: Phaser.GameObjects.Container;
-  private nextBtn: KitButton;
-
-  constructor(scene: Phaser.Scene, host: ScreenHost, private onDone: () => void, private onStep?: (k: number) => void) {
-    super(scene, host, { dim: 0.1 });
-    const s = scene, C = LAYOUT().coach;
+  constructor(scene: Phaser.Scene, host: ScreenHost, private onGo: () => void, private onSkip: () => void) {
+    super(scene, host, { dim: 0.22 });
+    const s = scene, C = LAYOUT().coach, top = C.y - C.h / 2, left = C.x - C.w / 2;
     this.content.add(themeCard(s, C.x, C.y, C.w, C.h));
-    this.body = s.add.container(0, 0);
-    this.content.add(this.body);
+    this.content.add(fitWidth(labelAt(s, left + 42, top + 46, t('tutGoalT'), S_CNAME, 0), C.w - 120));
+    this.content.add(icon(s, C.x + C.w / 2 - 62, top + 50, 'cm-happy', 58));
+    this.content.add(new Para(s, left + 42, top + 84, t('tutGoal'), S_COACH, coachW(), 0, 27));
+    // the loop the day is made of: take boxes, fill the display, ring the shopper up
+    const ly = top + C.h - 96, gap = Math.min(200, (C.w - 120) / 3);
+    TASK_ICONS.forEach((k, i) => {
+      const x = C.x + (i - 1) * gap;
+      this.content.add(icon(s, x, ly, k, 58));
+      this.content.add(fitWidth(labelAt(s, x, ly + 46, t(`tutLoop${i + 1}`), S_LOOP), gap - 12));
+      if (i < 2) this.content.add(icon(s, x + gap / 2, ly, 'cm-next', 30));
+    });
     const by = C.y + C.h / 2 + 2;
-    this.button(C.x - 120, by, 200, 60, TEAL, t('skip'), () => this.finish(), { size: 'S' });
-    this.nextBtn = this.button(C.x + 110, by, 230, 66, RED, t('next'), () => this.advance());
+    this.button(C.x - 120, by, 200, 60, TEAL, t('skip'), () => this.finish(false), { size: 'S' });
+    this.button(C.x + 110, by, 230, 66, RED, t('go'), () => this.finish(true));
     this.fi = 1;
     this.showFocus();
-    this.draw();
   }
 
-  private draw(): void {
-    const s = this.scene, C = LAYOUT().coach, top = C.y - C.h / 2;
+  private finish(go: boolean): void { if (this.closed) return; this.close(); if (go) this.onGo(); else this.onSkip(); }
+
+  protected escape(): void { this.finish(false); }
+}
+
+/** The first day's guided task on a strip of till roll: the step, a picture and what to do. Not a
+ *  modal: play goes on under it. */
+export class TaskBar {
+  readonly root: Phaser.GameObjects.Container;
+  private body: Phaser.GameObjects.Container;
+
+  constructor(private scene: Phaser.Scene) {
+    const T = LAYOUT().task;
+    this.root = scene.add.container(T.x, T.y).setScrollFactor(0).setDepth(9050);
+    this.root.add(themeCard(scene, 0, 0, T.w, T.h));
+    this.body = scene.add.container(0, 0);
+    this.root.add(this.body);
+    this.root.setScale(0.6).setAlpha(0);
+    scene.tweens.add({ targets: this.root, scale: 1, alpha: 1, duration: 260, ease: 'Back.easeOut' });
+  }
+
+  /** Shows task k (1..3). */
+  set(k: number): void {
+    const s = this.scene, T = LAYOUT().task, left = -T.w / 2;
     this.body.removeAll(true);
-    const dots = [1, 2, 3].map((k) => s.add.image(C.x + C.w / 2 - 92 + k * 20, top + 36, 'cm-dot').setAlpha(k === this.step ? 1 : 0.35).setScale(k === this.step ? 1.3 : 1));
-    this.body.add(dots);
-    const pic = this.step === 1 ? 'cm-box' : this.step === 2 ? productKey('bread') : 'cm-till';
-    this.body.add(icon(s, C.x - C.w / 2 + 72, top + 106, pic, 88));
-    this.body.add(fitWidth(labelAt(s, C.x - C.w / 2 + 134, top + 44, t(`tut${this.step}T`), S_CNAME, 0), C.w - 250));
-    this.body.add(new Para(s, C.x - C.w / 2 + 134, top + 82, t(`tut${this.step}`), S_COACH, coachW(), 0, 27));
-    this.body.setAlpha(0);
-    s.tweens.add({ targets: this.body, alpha: 1, duration: 160 });
-    this.nextBtn.setLabel(t(this.step === 3 ? 'go' : 'next'));
-    this.onStep?.(this.step);
+    this.body.add(labelAt(s, left + 40, 0, `${k}/3`, S_STEP));
+    this.body.add(icon(s, left + 104, 0, TASK_ICONS[k - 1], 56));
+    const text = t(`task${k}`), lh = 25, lines = wrapLines(text, S_TASK, taskW()).length;
+    this.body.add(new Para(s, left + 146, -((lines - 1) * lh) / 2, text, S_TASK, taskW(), 0, lh));
+    this.body.setAlpha(0).setX(18);
+    s.tweens.add({ targets: this.body, alpha: 1, x: 0, duration: 220 });
   }
 
-  private advance(): void {
-    if (this.step >= 3) { this.finish(); return; }
-    this.step++;
-    this.host.sfx('move', 0.35);
-    this.draw();
+  /** The last task is done: a tick, then the strip folds away. */
+  finish(): void {
+    const s = this.scene;
+    const tick = icon(s, LAYOUT().task.w / 2 - 44, 0, 'cm-happy', 52).setScale(0);
+    this.root.add(tick);
+    s.tweens.add({ targets: tick, scale: 52 / 64, duration: 260, ease: 'Back.easeOut' });
+    s.tweens.add({ targets: this.root, alpha: 0, y: this.root.y + 30, delay: 1400, duration: 320, onComplete: () => this.root.destroy() });
   }
 
-  private finish(): void { if (this.closed) return; this.close(); this.onDone(); }
-
-  protected escape(): void { this.finish(); }
+  destroy(): void { this.scene.tweens.killTweensOf(this.root); this.root.destroy(); }
 }
 
 /** Colours the HUD and the play scene share with the screens. */

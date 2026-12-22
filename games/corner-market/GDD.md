@@ -50,10 +50,17 @@ stars on every day, a higher run total and every upgrade bought.
 
 - **The shop** (`defs.ts`): a 10 × 9 cell floor. Seven stockroom carts on the back wall (bread,
   drinks, snacks, cans, milk, flowers, clothes), each with a coloured spot in front; seven
-  displays in two rows, each with a coloured spot in front; the till at the front left with its
-  queue running right along row 7; the door front right.
+  displays in two rows, each with a coloured spot in front (only the day's goods have a display
+  on the floor; the other places are open floor); the till at the front left with its queue
+  running right along row 7; the door front right. Every spot is a floor tag with a picture (a box
+  at a cart, the good at a display, the till) that swells and pulses while the player stands on it.
+  Carts, the register and full-size displays block their whole cell; smaller things (the decor,
+  the narrow drinks shelf, the self-checkout, the toy machine) only their real footprint
+  (`DISPLAY_SIZE`, `DECOR` in `defs.ts`), so the player walks right up to them. Shoppers keep to
+  whole cells.
 - **Stock:** standing on a cart's spot takes a box every 0.2 s up to the carry limit (3; 4–6 with
-  the Strong Arms upgrade). Boxes of another good are swapped for the new one in 0.55 s. On a
+  the Strong Arms upgrade). Boxes of another good are swapped for the new one after 0.55 s standing still on the spot
+  (walking across another cart's spot keeps them). On a
   display's spot of the same good a box goes on every 0.17 s until the display is full (6; 8 or
   10 with Bigger Shelves). Each display starts the day half full.
 - **Shoppers** (`sim.ts`): each wants 1–3 goods (2–3 from day 7), walks to each display and takes
@@ -61,7 +68,7 @@ stars on every day, a higher run total and every upgrade bought.
   while they wait at a display (19 s in all on Normal, 30 on Easy) and at three quarters of that
   rate in the queue; VIP shoppers (in a hurry, they pay double) have 72% of the patience. Their
   bubble shows the good they wait for or the till, ringed green, yellow then red. A shopper whose
-  patience runs out leaves sad (`sim.ts:419`) and costs a heart.
+  patience runs out leaves sad (`sim.ts:459`) and costs a heart.
 - **The till:** standing behind it scans the first basket at 0.5 s per item (0.4, 0.32, 0.25 with
   the Quick Scanner). The shopper pays the basket's price (double for a VIP) plus a tip of half
   the basket times the patience left.
@@ -78,27 +85,39 @@ stars on every day, a higher run total and every upgrade bought.
 ## How a round ends
 
 - **Loss:** the last heart is lost to a shopper who left unhappy: `PlayScene.unhappy`
-  (`PlayScene.ts:353`) ends the run with "TOO MANY UNHAPPY SHOPPERS" / "MÜŞTERİLER KÜSTÜ"
-  (`PlayScene.ts:366`), `win` false. A rewarded continue is offered (`main.ts`, `revive()`):
+  (`PlayScene.ts:410`) ends the run with "TOO MANY UNHAPPY SHOPPERS" / "MÜŞTERİLER KÜSTÜ"
+  (`PlayScene.ts:423`), `win` false. A rewarded continue is offered (`main.ts`, `revive()`):
   one heart back and every shopper still inside calmed to full patience; the day goes on.
-- **Win:** a day ends when the doors have closed and the last shopper has left (`sim.ts:238`);
-  2.6 s later its card opens (`PlayScene.ts:461`). On day 10 its button is CELEBRATE, which ends
-  the run (`PlayScene.ts:428`): with "THE MARKET IS A HIT!" / "MARKET ÇOK SEVİLDİ!" and
+- **Win:** a day ends when the doors have closed and the last shopper has left (`sim.ts:265`);
+  2.6 s later its card opens (`PlayScene.ts:455`). On day 10 its button is CELEBRATE, which ends
+  the run (`PlayScene.ts:485`): with "THE MARKET IS A HIT!" / "MARKET ÇOK SEVİLDİ!" and
   `win: true` when the run started on day 1.
 - **Banked:** the same CELEBRATE on day 10 of a run that started on a later day ends it with
-  "FINAL DAY DONE!" / "SON GÜN TAMAM!" and `banked: true` (`PlayScene.ts:428`): no win, the run's
+  "FINAL DAY DONE!" / "SON GÜN TAMAM!" and `banked: true` (`PlayScene.ts:485`): no win, the run's
   score is kept.
 - **Other:** quitting from the pause menu. There is no button that ends a run early.
 
 ## Progression and difficulty
 
-Each day adds an idea, shown once as a hint when the day opens: day 1 bread and drinks (with a
-three-step tutorial the first time), day 2 snacks, day 3 cans, day 4 spills, day 5 milk and the
+Each day adds an idea, shown once as a hint when the day opens: day 1 bread and drinks (with the
+guided tutorial the first time, below), day 2 snacks, day 3 cans, day 4 spills, day 5 milk and the
 first busy hour, day 6 flowers and VIPs, day 7 clothes and bigger lists, day 8 two busy hours,
 day 9 payday, day 10 the big sale. Shoppers per day rise from 7 to 19 and opening hours from
 75 s to 135 s (`DAYS` in `defs.ts`). A run may start on any day already reached (the calendar).
 Easy: 5 hearts, 30 s patience and arrivals 15% further apart; Easy runs are practice (not ranked)
 but their takings still go into the savings.
+
+**The first day's tutorial** (the first time, `PlayScene.open`): the day's name and its goal ("Goal:
+send 7 shoppers home happy") show for 2.6 s, then a goal card says what the game is about (keep the
+shoppers happy: those who find their goods and get through the till quickly pay and tip, one who
+waits too long costs a heart) with the day's loop in three pictures (take boxes → fill the display
+→ ring them up). SKIP starts the day as usual; GO starts three guided tasks on a strip at the
+bottom, with the arrow over the place to go: 1/3 take bread boxes at its cart, 2/3 put them on the
+bread display, 3/3 ring the first shopper up at the till. The shop clock stands still and no
+shopper comes in until the third task (`Sim.hold`, then `Sim.release` brings the first shopper in at
+once); shoppers keep their patience until the first one has paid (`Sim.calm`). Then "Great! Keep the
+displays full and the queue short until closing at 18:00" and the day goes on as normal. Every
+later day shows its goal line under its name the same way.
 
 ## Scoring and records
 
@@ -119,7 +138,7 @@ Shopper arrivals and lists come from a seed per day, so a day plays the same eac
 ## Session length
 
 A day is its opening hours (75–135 s, ×1.15 on Easy) plus 15–25 s for the last shoppers: about
-2 minutes. The headless autopilot (`balance.ts`) runs the ten days in 103–182 s each, so a full
+2 minutes. The headless autopilot (`balance.ts`) runs the ten days in 94–183 s each, so a full
 run is about 20–25 minutes; a single day from the calendar is a 2-minute session.
 
 ## Presentation
@@ -134,8 +153,9 @@ effects; casual jingles.
 
 ## Open questions and issues
 
-- The autopilot gets three stars on every day with no upgrades (`balance.ts`), so the challenge is
-  the human's routing and reaction; a second, harder lane (more shoppers or less patience from
+- The autopilot gets three stars on most days with no upgrades (two on days 8 and 10, one unhappy
+  shopper on day 10) and on every day with upgrades (`balance.ts`), so the challenge is the
+  human's routing and reaction; a second, harder lane (more shoppers or less patience from
   day 8) could be considered if players find the late days easy (`defs.ts:117`).
-- Easy runs add their takings to the savings (`PlayScene.ts:415`), so upgrades can be bought in
+- Easy runs add their takings to the savings (`PlayScene.ts:473`), so upgrades can be bought in
   practice; the upgrades are not ranked, but this makes Normal runs easier after Easy play.

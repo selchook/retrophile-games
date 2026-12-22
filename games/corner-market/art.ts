@@ -118,7 +118,7 @@ const heart: Draw = (c, s) => {
   c.fillStyle = 'rgba(255,255,255,0.6)'; c.beginPath(); c.ellipse(s * 0.34, s * 0.38, s * 0.07, s * 0.04, -0.7, 0, Math.PI * 2); c.fill();
 };
 
-const till: Draw = (c, s) => {
+export const till: Draw = (c, s) => {
   c.fillStyle = '#7a8ab8'; c.beginPath(); c.roundRect(s * 0.14, s * 0.44, s * 0.72, s * 0.4, s * 0.06); c.fill();
   c.lineWidth = s * 0.05; c.strokeStyle = INK; c.stroke();
   c.fillStyle = '#9af0e0'; c.beginPath(); c.roundRect(s * 0.3, s * 0.16, s * 0.4, s * 0.24, s * 0.03); c.fill(); c.stroke();
@@ -157,6 +157,11 @@ export function makeArt(scene: Phaser.Scene): void {
   sq(scene, 'cm-till', 64, till);
   sq(scene, 'cm-vip', 48, (c, s) => { c.fillStyle = css(RED); c.beginPath(); c.arc(s / 2, s / 2, s * 0.45, 0, Math.PI * 2); c.fill(); c.lineWidth = 3; c.strokeStyle = INK; c.stroke(); star(c, s / 2, s / 2 + 1, s * 0.3, css(SUN), INK); });
   bakeTex(scene, 'cm-bubble', 96, 104, (c) => bubble(c, 96, 104));
+  // a chevron between the steps of the loop on the goal card
+  sq(scene, 'cm-next', 48, (c, s) => {
+    c.beginPath(); c.moveTo(s * 0.3, s * 0.2); c.lineTo(s * 0.72, s * 0.5); c.lineTo(s * 0.3, s * 0.8);
+    c.lineWidth = s * 0.14; c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = '#c2362c'; c.stroke();
+  });
   bakeTex(scene, 'cm-pill', 72, 30, (c) => {
     c.fillStyle = css(SUN); c.beginPath(); c.roundRect(2, 2, 68, 26, 13); c.fill();
     c.lineWidth = 2.5; c.strokeStyle = INK; c.stroke();

@@ -30,13 +30,16 @@ export const S_POPG: LabelStyle = { size: 28, fill: ['#ffffff', '#c8ffd8', '#5ae
 export const POP_GLYPHS = '0123456789+-−×/';
 
 const TOASTS = [
-  't_full', 't_swap', 't_shelfFull', 't_till', 't_spill', 't_slip', 't_clean', 't_vip', 't_last', 't_dash', 'heartLost', 'closingBanner',
+  't_full', 't_swap', 't_shelfFull', 't_till', 't_spill', 't_slip', 't_vip', 'heartLost', 'closingBanner', 'tutDone',
 ];
 
 /** Paints the play scene's words ahead (Boot, under the boot screen). */
 export function prebakePlay(scene: Phaser.Scene): void {
   makeArt(scene);
-  for (let n = 1; n <= DAY_COUNT; n++) { labelTexture(scene, t('d' + n), S_BANNER); labelTexture(scene, t('dayN', { n }), S_SUB); }
+  for (let n = 1; n <= DAY_COUNT; n++) {
+    labelTexture(scene, t('d' + n), S_BANNER); labelTexture(scene, t('dayN', { n }), S_SUB);
+    labelTexture(scene, t('goalLine', { n: DAYS[n - 1].customers }), S_SUB);
+  }
   for (const k of ['openBanner', 'dayDone', 'perfectDay', 'rushBanner']) labelTexture(scene, t(k), S_BIG);
   for (const k of ['loseHearts', 'closingBanner']) labelTexture(scene, t(k), S_LOSE);
   for (const k of TOASTS) labelTexture(scene, t(k), S_TOAST);

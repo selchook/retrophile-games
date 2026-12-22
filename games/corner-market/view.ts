@@ -14,11 +14,12 @@ import { THREE, World3D, model, modelClips, playerCharacter3d } from '@core/thre
 import { isLandscape } from '@core';
 import { kitMap, kitGroup, placeModel, Merger, bounds, shopperKeys, kitKey, parts, type KitName } from './kit';
 import {
-  type Product, PRODUCTS, STATION, DISPLAY, DISPLAY_MODEL, DECOR, REGISTER, CASHIER, SELF, DOOR, TOYS, GRID_W, GRID_D, PRODUCT_COLOR,
+  type Product, PRODUCTS, STATION, DISPLAY, DISPLAY_MODEL, DISPLAY_SHIFT, DECOR, REGISTER, CASHIER, SELF, DOOR, TOYS, GRID_W, GRID_D, PRODUCT_COLOR,
   stationSpot, displaySpot, cx, cz, OUTSIDE,
 } from './defs';
 import type { Sim, SimEvent, Shopper } from './sim';
-import { PRODUCT_ICON, coinIcon, css, INK, SUN, star } from './paint';
+import { PRODUCT_ICON, boxIcon, coinIcon, css, INK, SUN, star } from './paint';
+import { till as tillIcon } from './art';
 
 // ------------------------------------------------------------------ textures
 
@@ -44,13 +45,16 @@ function badge(p: Product, dim: boolean): (c: CanvasRenderingContext2D, s: numbe
   };
 }
 
-/** A floor tag: a rounded square outline in a colour with a faint fill. */
-function floorTag(color: number, dashed: boolean): (c: CanvasRenderingContext2D, s: number) => void {
+/** A floor tag: a rounded square outline in a colour with a faint fill and what it is for in the
+ *  middle (a box at a cart: take boxes; the good at its display: fill it; a till behind the counter). */
+function floorTag(color: number, dashed: boolean, icon: ((c: CanvasRenderingContext2D, s: number) => void) | null): (c: CanvasRenderingContext2D, s: number) => void {
   return (c, s) => {
     c.fillStyle = css(color, 0.22); c.beginPath(); c.roundRect(s * 0.08, s * 0.08, s * 0.84, s * 0.84, s * 0.16); c.fill();
     c.lineWidth = s * 0.07; c.strokeStyle = css(color, 0.95);
     if (dashed) c.setLineDash([s * 0.12, s * 0.08]);
     c.stroke();
+    c.setLineDash([]);
+    if (icon) { c.save(); c.globalAlpha = 0.78; c.translate(s * 0.27, s * 0.27); icon(c, s * 0.46); c.restore(); }
   };
 }
 
@@ -410,27 +414,30 @@ export class View {
     // the floor tags: where to stand
     const tagGeo = new THREE.PlaneGeometry(0.86, 0.86).rotateX(-Math.PI / 2);
     this.own.push(tagGeo);
+    this.tags.clear();
     for (const p of sim.products) {
-      for (const c of [stationSpot(p), displaySpot(p)]) {
-        const tag = new THREE.Mesh(tagGeo, this.tagMat(PRODUCT_COLOR[p], c.z === 1));
+      for (const [c, kind] of [[stationSpot(p), 'cart'], [displaySpot(p), 'shelf']] as const) {
+        const tag = new THREE.Mesh(tagGeo, this.tagMat(p, kind));
         tag.position.set(cx(c), 0.012, cz(c));
         tag.renderOrder = 1;
         shop.add(tag);
+        this.tags.set(kind + ':' + p, tag);
       }
     }
-    const till = new THREE.Mesh(tagGeo, this.tagMat(SUN, false));
+    const till = new THREE.Mesh(tagGeo, this.tagMat(null, 'till'));
     till.position.set(cx(CASHIER), 0.012, cz(CASHIER));
     shop.add(till);
+    this.tags.set('till', till);
 
-    // the displays
-    for (const p of PRODUCTS) {
+    // the displays: only the goods on sale today stand on the floor (the others' places are free to walk)
+    for (const p of sim.products) {
       const n = DISPLAY_MODEL[p] as KitName;
       const c = DISPLAY[p];
       const g = kitGroup(n, this.mat, this.glassMat, placeModel(n, 0, 0, 0, 0, 1.12));
       const goods = g.children.filter((o) => o.name && o.name !== n);
       goods.sort((a, b) => b.matrix.elements[13] - a.matrix.elements[13] || a.matrix.elements[12] - b.matrix.elements[12]);
       const outer = new THREE.Group();
-      outer.position.set(cx(c), 0, cz(c) + 0.08);
+      outer.position.set(cx(c), 0, cz(c) + DISPLAY_SHIFT);
       outer.add(g);
       shop.add(outer);
       this.displays.set(p, { goods, shown: goods.length, group: outer, bump: 0 });
@@ -481,10 +488,16 @@ export class View {
   }
 
   private tagMats = new Map<string, THREE.MeshBasicMaterial>();
-  private tagMat(color: number, dashed: boolean): THREE.MeshBasicMaterial {
-    const k = color + ':' + dashed;
+  /** The floor tags by what they are for ('cart:bread', 'shelf:bread', 'till'), to light the one the player stands on. */
+  private tags = new Map<string, THREE.Mesh>();
+  private tagMat(p: Product | null, kind: 'cart' | 'shelf' | 'till'): THREE.MeshBasicMaterial {
+    const k = kind + ':' + p;
     let m = this.tagMats.get(k);
-    if (!m) { m = new THREE.MeshBasicMaterial({ map: canvasTex(floorTag(color, dashed), 128), transparent: true, depthWrite: false }); this.tagMats.set(k, m); }
+    if (!m) {
+      const draw = kind === 'till' ? floorTag(SUN, false, tillIcon) : floorTag(PRODUCT_COLOR[p!], kind === 'cart', kind === 'cart' ? boxIcon : PRODUCT_ICON[p!]);
+      m = new THREE.MeshBasicMaterial({ map: canvasTex(draw, 128), transparent: true, depthWrite: false });
+      this.tagMats.set(k, m);
+    }
     return m;
   }
 
@@ -566,6 +579,14 @@ export class View {
     if (p.carry && p.n > 0) this.carryIcon.material = this.badge(p.carry, false);
     this.carryIcon.position.y = 0.95 + p.n * 0.07;
     fig.update(dt);
+    // the floor tag under the player swells while its job is being done
+    const z = sim.zoneOf(p.x, p.z);
+    const on = z.kind === 'till' ? 'till' : z.kind === 'cart' || z.kind === 'shelf' ? z.kind + ':' + z.p : '';
+    for (const [k, tag] of this.tags) {
+      const want = k === on ? 1.14 + Math.sin(this.t * 9) * 0.05 : 1;
+      const sc = tag.scale.x + (want - tag.scale.x) * Math.min(1, dt * 14);
+      tag.scale.set(sc, 1, sc);
+    }
     // the helper
     if (this.helper && sim.helper) {
       const h = sim.helper;

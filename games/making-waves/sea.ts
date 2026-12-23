@@ -136,7 +136,7 @@ void main() { vec3 d = normalize(vD); float k = smoothstep(0.0, 0.62, d.y); vec3
 /** Puffy flat-bottomed clouds round the horizon, one mesh. */
 export function clouds(color: number, shade: number, rnd: () => number, n = 16): THREE.Mesh {
   const pos: number[] = [], col: number[] = [];
-  const a = new THREE.Color(color), b = new THREE.Color(shade), c = new THREE.Color(), base = new THREE.IcosahedronGeometry(1, 1).toNonIndexed();
+  const a = new THREE.Color(color), b = new THREE.Color(shade), c = new THREE.Color(), base = new THREE.IcosahedronGeometry(1, 1);
   const bp = base.attributes.position as THREE.BufferAttribute;
   for (let i = 0; i < n; i++) {
     const ang = (i / n) * Math.PI * 2 + rnd() * 0.3, R = 300 + rnd() * 80, y = 52 + rnd() * 46, s = 9 + rnd() * 9;

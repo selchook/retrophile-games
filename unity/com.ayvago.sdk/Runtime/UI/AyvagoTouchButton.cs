@@ -51,6 +51,8 @@ namespace Ayvago
         Pairs,
         Discard,
         Finish,
+        Go,
+        Sail,
     }
 
     /// <summary>

@@ -1,5 +1,5 @@
 {
-  "count": 125,
+  "count": 126,
   "games": [
     {
       "id": "air-hockey",
@@ -301,7 +301,7 @@
         "keyboard",
         "mouse"
       ],
-      "version": "1.0.0",
+      "version": "1.0.1",
       "credits": [
         "3D art: Kenney Factory Kit and Mini Characters (CC0) — kenney.nl",
         "Sound: Kenney (CC0) and Juhani Junkala's 512 sound effects (CC0, OpenGameArt)",
@@ -1993,6 +1993,69 @@
       ],
       "engine": "phaser",
       "thumb": "thumbs/lunar-lander.png"
+    },
+    {
+      "id": "making-waves",
+      "title": {
+        "tr": "Dalga Dalga",
+        "en": "Making Waves"
+      },
+      "description": {
+        "tr": "Bir regata gününde dört su sporu: sürat teknesiyle yarış, wakeboard'da hünerini göster, yelkenle rüzgârı kovala, hava teknesiyle slalom yap. Beş rakibi geç, kupayı al, üç limanı ve on tekneyi aç.",
+        "en": "Four water sports in one regatta day: race a speedboat, do wakeboard tricks, chase the wind under sail and slalom an airboat. Beat five rivals to the cup, open three harbours and ten boats."
+      },
+      "howTo": {
+        "tr": "Dört yarışta en çok puanı topla. Dokunmatik: solda yön, sağda düğmeler. Klavye: yön tuşları ve Boşluk.",
+        "en": "Score the most over four events. Touch: steer on the left, buttons on the right. Keys: arrows and Space."
+      },
+      "genres": [
+        "sports",
+        "arcade",
+        "action"
+      ],
+      "orientation": "adaptive",
+      "controls": [
+        "touch",
+        "keyboard"
+      ],
+      "version": "1.0.0",
+      "credits": [
+        "3D art: Kenney Watercraft Kit, Mini Characters, Nature Kit, Racing Kit and more (CC0) — kenney.nl",
+        "Sound: Juhani Junkala's 512 sound effects (CC0, OpenGameArt) and Kenney (CC0)",
+        "Font: Sansita Swashed by Omnibus-Type (SIL OFL)"
+      ],
+      "platform": {
+        "addedAt": "2026-12-23",
+        "scoring": {
+          "maxScore": 4000,
+          "minDurationMs": 150000
+        },
+        "boards": [
+          {
+            "id": "sunny",
+            "title": {
+              "en": "Sunny Bay",
+              "tr": "Güneşli Koy"
+            }
+          },
+          {
+            "id": "port",
+            "title": {
+              "en": "Container Port",
+              "tr": "Konteyner Limanı"
+            }
+          },
+          {
+            "id": "fjord",
+            "title": {
+              "en": "Twilight Fjord",
+              "tr": "Alacakaranlık Fiyordu"
+            }
+          }
+        ]
+      },
+      "engine": "phaser",
+      "thumb": null
     },
     {
       "id": "mangala",

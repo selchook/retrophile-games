@@ -27,6 +27,7 @@ export { adsAvailable, showRewarded, showInterstitial, adBusy, REPLAY_INTERSTITI
 export type { AdPlacement, AdFormat } from './ads';
 export { difficulty, isEasy, setDifficulty, offersDifficulty } from './difficulty';
 export type { Difficulty } from './difficulty';
+export { isAdaptiveRun, playerSkill, adaptSkill } from './adaptive';
 export { net } from './net';
 export { padAxes, padConnected, padRumble, inputMode, onInputMode } from './gamepad';
 export type { InputMode } from './gamepad';

@@ -18,6 +18,7 @@ const common: Strings = {
     hostYou: 'Masanın yeni sahibi sensin', hostNow: 'Masanın yeni sahibi: {name}',
     yourTurn: 'SIRA SENDE', theirTurn: 'RAKİBİN SIRASI', you: 'SEN',
     diffEasy: 'KOLAY', diffNormal: 'NORMAL', diffEasyNote: 'Kolay: sıralamaya girmez',
+    diffAdaptive: 'ADAPTİF', diffAdaptiveNote: 'Adaptif: bölümler sana göre ayarlanır',
     // driving games (src/core/steering)
     steerTitle: 'KONTROL', steer_arrows: 'OKLAR', steer_wheel: 'DİREKSİYON', steer_tilt: 'EĞİM',
     tiltAsk: 'EĞİMİ AÇ', tiltOn: 'Eğerek sür: telefonu direksiyon gibi çevir',
@@ -42,6 +43,7 @@ const common: Strings = {
     hostYou: 'You are the host now', hostNow: '{name} is the host now',
     yourTurn: 'YOUR TURN', theirTurn: "THEIR TURN", you: 'YOU',
     diffEasy: 'EASY', diffNormal: 'NORMAL', diffEasyNote: 'Easy: not ranked',
+    diffAdaptive: 'ADAPTIVE', diffAdaptiveNote: 'Adaptive: levels adjust to you',
     // driving games (src/core/steering)
     steerTitle: 'STEERING', steer_arrows: 'ARROWS', steer_wheel: 'WHEEL', steer_tilt: 'TILT',
     tiltAsk: 'TURN TILT ON', tiltOn: 'Tilt steering: turn the phone like a wheel',

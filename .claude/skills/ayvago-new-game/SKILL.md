@@ -376,7 +376,8 @@ through `@core/three` (`src/core/three/index.ts`). The pilot is `games/sky-road`
 
 ## 7c. Difficulty (optional)
 
-Games against an AI and action games may offer **Easy / Normal**. Word and puzzle games do not.
+Games against an AI and action games may offer **Easy / Normal**. Word and puzzle games do not,
+except with **Easy / Adaptive** (below).
 
 - **Opt in.** Set `difficulty: true` in the `launch({...})` definition. The menu then shows a
   two-segment toggle, KOLAY | NORMAL / EASY | NORMAL: under PLAY in portrait, beside it in
@@ -403,6 +404,20 @@ Games against an AI and action games may offer **Easy / Normal**. Word and puzzl
 - **Test it.** Expose the tuning on the scene (`tune`, or `ai()` for AI games) so a Playwright check
   can compare Easy with Normal. `scripts/platform-harness.mjs` picks Easy on the menu toggle of
   every game that opts in and checks that `GHA_END` says `'easy'`.
+- **Adaptive (pilot: `games/gem-match`; other games only once the owner approves).** `difficulty: 'adaptive'` puts ADAPTIVE in NORMAL's
+  place: the game fits its levels to the player so that beginners stay in and good players are not
+  bored. It is stored and reported as `'normal'`, so it is ranked.
+  - The core (`src/core/adaptive.ts`) keeps one number per game, `playerSkill()` from -1 to 1 (0 =
+    the designed curve), between rounds. After each level the game calls `adaptSkill(delta)`;
+    `isAdaptiveRun()` says whether the run adapts.
+  - Measure **how well** the player played (points per move, hits taken, time), not only whether the
+    level was cleared: early levels are easy for everyone, and skill learnt from clears alone sends
+    beginners into a wall.
+  - Put the numbers in a pure module and choose them with a bench of bots of several strengths
+    (`adapt.ts`, `balance.ts`): every bot should play longer than on the fixed levels, and a better
+    bot must still score more.
+  - Announce help on screen, cap it per run, and never make a level harder while it is played or
+    time a loss.
 
 ## 7d. Driving games (required for every car game)
 

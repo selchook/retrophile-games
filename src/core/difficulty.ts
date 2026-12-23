@@ -2,7 +2,8 @@
 // definition; the menu then offers a two-segment toggle and the player's choice is stored per game.
 // Easy runs are practice: GHA_END reports the difficulty and the platform keeps easy runs off the
 // leaderboards (and gives less XP), so the local best is not updated in Easy either.
-// Online matches are always Normal.
+// `difficulty: 'adaptive'` names the second segment ADAPTIVE (src/core/adaptive.ts); it is stored and
+// reported as 'normal'. Online matches are always Normal.
 import { storage } from './storage';
 import { currentGame } from './registry';
 import { net } from './net';

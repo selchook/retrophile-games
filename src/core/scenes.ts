@@ -83,6 +83,18 @@ export class BootScene extends Phaser.Scene {
   }
 }
 
+/** The switch's second segment: NORMAL, or ADAPTIVE in a game that fits its levels to the player. */
+function normalName(): string {
+  return t(currentGame().difficulty === 'adaptive' ? 'diffAdaptive' : 'diffNormal');
+}
+
+/** The caption under the switch: Easy is not ranked; Adaptive says what it does; Normal needs none. */
+function difficultyNote(note: Phaser.GameObjects.Text, d: Difficulty): void {
+  const adaptive = d === 'normal' && currentGame().difficulty === 'adaptive';
+  note.setText(d === 'easy' ? t('diffEasyNote') : adaptive ? t('diffAdaptiveNote') : '')
+    .setColor(adaptive ? '#ffe08a' : '#5dff7a').setVisible(d === 'easy' || adaptive);
+}
+
 export class MenuScene extends Phaser.Scene {
   /** Where the Easy/Normal toggle's segments are (world coordinates); read by the test harnesses. */
   difficultyHit: { easy: { x: number; y: number }; normal: { x: number; y: number } } | null = null;
@@ -163,7 +175,8 @@ export class MenuScene extends Phaser.Scene {
     } else if (side) {
       const x = land ? width / 2 + 200 : width / 2;
       const y = land ? playY : height * 0.535;
-      if (diff) this.difficultyToggle(x, y);
+      // beside PLAY in landscape the how-to starts right under the switch: its caption goes above
+      if (diff) this.difficultyToggle(x, y, land);
       else option!.build(this, x, y);
     }
 
@@ -370,10 +383,10 @@ export class MenuScene extends Phaser.Scene {
    * Two-segment Easy | Normal switch. Tap a segment, or Left/Right on the keyboard. The selected
    * segment carries a bright knob that slides across; in Easy a caption says the run is not ranked.
    */
-  private difficultyToggle(x: number, y: number): void {
+  private difficultyToggle(x: number, y: number, noteAbove = false): void {
     const theme = menuTheme();
     if (theme) {
-      this.plankToggle(theme, x, y);
+      this.plankToggle(theme, x, y, noteAbove);
       return;
     }
     const SEG = 160, H = 80, W = SEG * 2, modern = isModern();
@@ -399,9 +412,9 @@ export class MenuScene extends Phaser.Scene {
     };
     const labels: Record<Difficulty, Phaser.GameObjects.Text> = {
       easy: txt(this, x - SEG / 2, y + 2, t('diffEasy'), { title: true, size: 20, strokeThickness: 0, shadow: false }),
-      normal: txt(this, x + SEG / 2, y + 2, t('diffNormal'), { title: true, size: 20, strokeThickness: 0, shadow: false }),
+      normal: txt(this, x + SEG / 2, y + 2, normalName(), { title: true, size: 20, strokeThickness: 0, shadow: false }),
     };
-    const note = txt(this, x, y + H / 2 + 24, t('diffEasyNote'), { size: 22, color: '#5dff7a' });
+    const note = txt(this, x, noteAbove ? y - H / 2 - 24 : y + H / 2 + 24, '', { size: 22, color: '#5dff7a' });
     const segX = (d: Difficulty) => (d === 'easy' ? x - SEG / 2 : x + SEG / 2);
     this.difficultyHit = { easy: { x: segX('easy'), y }, normal: { x: segX('normal'), y } };
 
@@ -412,7 +425,7 @@ export class MenuScene extends Phaser.Scene {
       if (animate) this.tweens.add({ targets: knob, x: segX(cur), duration: 180, ease: 'Back.easeOut' });
       else knob.x = segX(cur);
       for (const d of ['easy', 'normal'] as Difficulty[]) labels[d].setColor(d === cur ? '#14121c' : '#b9b6cc');
-      note.setVisible(cur === 'easy');
+      difficultyNote(note, cur);
       if (animate) this.tweens.add({ targets: labels[cur], scale: { from: 1.25, to: 1 }, duration: 220, ease: 'Back.easeOut' });
     };
     const choose = (d: Difficulty) => {
@@ -437,7 +450,7 @@ export class MenuScene extends Phaser.Scene {
    * chosen one stands raised with a gold rim, the other sits dark and low. Same hit areas, keys
    * and caption as the plain switch.
    */
-  private plankToggle(theme: MenuTheme, x: number, y: number): void {
+  private plankToggle(theme: MenuTheme, x: number, y: number, noteAbove: boolean): void {
     const SEG = 160, H = 80, P = theme.palette;
     const segX = (d: Difficulty) => (d === 'easy' ? x - SEG / 2 : x + SEG / 2);
     const track = skinImage(this, x, y, 'track', SEG * 2 + 16, H + 14);
@@ -447,10 +460,10 @@ export class MenuScene extends Phaser.Scene {
     const labels = {} as Record<Difficulty, Phaser.GameObjects.Text>;
     for (const d of ['easy', 'normal'] as Difficulty[]) {
       planks[d] = this.add.image(segX(d), y + SKIN_PAD / 2, keys.off);
-      labels[d] = themeText(this, segX(d), y, d === 'easy' ? t('diffEasy') : t('diffNormal'), { size: 30 });
+      labels[d] = themeText(this, segX(d), y, d === 'easy' ? t('diffEasy') : normalName(), { size: 30 });
       if (labels[d].width > w - 20) labels[d].setScale((w - 20) / labels[d].width);
     }
-    const note = txt(this, x, y + H / 2 + 26, t('diffEasyNote'), { size: 22, color: '#5dff7a' });
+    const note = txt(this, x, noteAbove ? y - H / 2 - 26 : y + H / 2 + 26, '', { size: 22, color: '#5dff7a' });
     this.difficultyHit = { easy: { x: segX('easy'), y }, normal: { x: segX('normal'), y } };
     let cur = difficulty();
     const show = (animate: boolean) => {
@@ -459,7 +472,7 @@ export class MenuScene extends Phaser.Scene {
         planks[d].setTexture(on ? keys.on : keys.off).setY(y + SKIN_PAD / 2 + (on ? 0 : 3));
         labels[d].setColor(on ? P.label : P.muted).setY(y + (on ? 0 : 3)).setAlpha(on ? 1 : 0.85);
       }
-      note.setVisible(cur === 'easy');
+      difficultyNote(note, cur);
       if (animate) {
         const s = labels[cur].scale;
         this.tweens.add({ targets: [planks[cur]], scaleY: { from: 0.86, to: 1 }, duration: 240, ease: 'Back.easeOut' });

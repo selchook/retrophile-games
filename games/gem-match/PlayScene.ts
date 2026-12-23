@@ -1,16 +1,11 @@
 import Phaser from 'phaser';
-import { ArcadeScene, burst, shake, flash, popup, t, txt, rng, hudChip, HudChip, showKeyHelp } from '@core';
+import { ArcadeScene, burst, shake, flash, popup, t, txt, rng, hudChip, HudChip, showKeyHelp, isEasy, playerSkill, adaptSkill } from '@core';
 import { THEMES, makeBar, makeGlass } from './art';
 import { COLS, ROWS, findGroups, findMoves, type Special, type Cell, type Group } from './logic';
+import { LEVELS, TUNE, CONTINUE_MOVES, levelTarget, needsGift, givesMoves, skillDelta, type Mode } from './adapt';
 import { GemView, GEM_TINTS, type Gem, type Layout } from './board';
 
 const AUTO_BACK_MS = 380;       // a swap that matches nothing waits this long for a second swap
-
-// target score, moves, colour count
-const LEVELS: Array<[number, number, number]> = [
-  [600, 18, 5], [900, 18, 5], [1200, 20, 5], [1100, 20, 6], [1400, 20, 6],
-  [1700, 22, 6], [2000, 22, 6], [2300, 23, 6], [2600, 24, 6], [3000, 25, 6],
-];
 
 export class PlayScene extends ArcadeScene {
   private g: (Gem | null)[][] = [];
@@ -24,6 +19,16 @@ export class PlayScene extends ArcadeScene {
   private levelScore = 0;
   private target = 0;
   private colors = 5;
+  // ADAPTIVE (adapt.ts): the level fits the player, a gift gem when it goes badly, a few more moves
+  // when they run out close to the target. EASY has fixed low targets and none of this.
+  private mode: Mode = 'adaptive';
+  private total = 0;            // the level's moves
+  private used = 0;             // moves played in it
+  private gifts = 0;
+  private extraHere = false;
+  private extraRun = 0;
+  private lossSkill = 0;        // what the last loss took from the skill; a continue gives it back
+  private outTxt: Phaser.GameObjects.Text | null = null;
   private gen = 0;
   private idle = 0;
   private hinting = false;
@@ -64,6 +69,10 @@ export class PlayScene extends ArcadeScene {
     this.g = []; this.busy = false; this.sel = null; this.cursor = { r: 3, c: 3 }; this.kbMode = false;
     this.drag = null; this.level = 0; this.idle = 0; this.hinting = false;
     this.barK = 0;
+    this.mode = isEasy() ? 'easy' : 'adaptive';
+    this.extraRun = 0;
+    this.lossSkill = 0;
+    this.outTxt = null;
 
     // the backdrop of the level's colour theme with drifting orbs of light, and the frosted-glass board
     const view = this.view = new GemView(this);
@@ -133,9 +142,11 @@ export class PlayScene extends ArcadeScene {
   private startLevel(): void {
     this.clearPending();
     this.closeCombo();
-    const [target, moves, colors] = LEVELS[this.level];
+    const [, moves, colors] = LEVELS[this.level];
     this.view.applyTheme(this.level % THEMES.length);
-    this.target = target; this.moves = moves; this.colors = colors; this.levelScore = 0;
+    this.target = levelTarget(this.level, playerSkill(), this.mode);
+    this.moves = this.total = moves; this.colors = colors; this.levelScore = 0;
+    this.used = 0; this.gifts = 0; this.extraHere = false;
     this.updateUi();
     // specials earned on the last level carry over to the same cells of the new board
     const carry: Array<{ r: number; c: number; sp: Special }> = [];
@@ -373,6 +384,7 @@ export class PlayScene extends ArcadeScene {
       this.sfx('special', { volume: 0.5 });
     }
     this.moves--;
+    this.used++;
     this.updateUi();
     if (this.moves === 3 && this.levelScore < this.target) this.sfx('low', { volume: 0.35 });
     this.comboOpen = true; this.comboUsed = false;
@@ -481,10 +493,14 @@ export class PlayScene extends ArcadeScene {
   }
 
   private afterMove(): void {
-    if (this.levelScore >= this.target) { this.closeCombo(); this.levelComplete(); return; }
+    if (this.levelScore >= this.target) { this.closeCombo(); this.learn(false); this.levelComplete(); return; }
+    if (this.moves <= 0 && this.canGiveMoves()) this.giveMoves();
     if (this.moves <= 0) {
+      const before = playerSkill();
+      this.learn(true);
+      this.lossSkill = before - playerSkill();
       this.closeCombo();
-      const m = txt(this, this.L.cx, this.L.cy, t('outOfMoves'), { title: true, size: 40, color: '#ec3013' }).setDepth(50);
+      const m = this.outTxt = txt(this, this.L.cx, this.L.cy, t('outOfMoves'), { title: true, size: 40, color: '#ec3013' }).setDepth(50);
       this.tweens.add({ targets: m, scale: { from: 0.4, to: 1 }, duration: 350, ease: 'Back.easeOut' });
       shake(this, 0.01, 200);
       this.sfx('fail', { volume: 0.6 });
@@ -494,12 +510,79 @@ export class PlayScene extends ArcadeScene {
     if (!this.findMove()) {
       const s = txt(this, this.L.cx, this.L.cy, t('shuffle'), { title: true, size: 40, color: '#3ee6ff' }).setDepth(50);
       this.tweens.add({ targets: s, alpha: 0, delay: 700, duration: 300, onComplete: () => s.destroy() });
-      this.reshuffleColors();
-      this.sfx('shuffle', { volume: 0.45 });
-      for (const row of this.g) for (const gem of row) if (gem) gem.img.setTexture(gem.special === 'rainbow' ? 'gm-rainbow' : `gem${gem.color}`);
+      this.shuffleBoard();
     }
     this.closeCombo();
+    if (this.mode === 'adaptive' && needsGift({ target: this.target, score: this.levelScore, moves: this.moves, total: this.total, gifts: this.gifts, skill: playerSkill() })) this.giveGem();
     this.busy = false;
+  }
+
+  /** No move left on the board: new colours. */
+  private shuffleBoard(): void {
+    this.reshuffleColors();
+    this.sfx('shuffle', { volume: 0.45 });
+    for (const row of this.g) for (const gem of row) if (gem) gem.img.setTexture(gem.special === 'rainbow' ? 'gm-rainbow' : `gem${gem.color}`);
+  }
+
+  // ---------- adaptive ----------
+  /** The level is over: what it showed moves the player's skill, for the next level and the next run. */
+  private learn(lost: boolean): void {
+    if (this.mode !== 'adaptive') return;
+    adaptSkill(skillDelta(playerSkill(), { score: this.levelScore, used: this.used, colors: this.colors, lost }));
+  }
+
+  private canGiveMoves(): boolean {
+    return this.mode === 'adaptive' && givesMoves({ target: this.target, score: this.levelScore, usedHere: this.extraHere, usedRun: this.extraRun });
+  }
+
+  /** The moves ran out close to the target: a few more. */
+  private giveMoves(): void {
+    this.extraHere = true;
+    this.extraRun++;
+    this.addMoves(TUNE.extraMoves);
+  }
+
+  /** Rewarded continue (`ads.continue`): the same level and board go on with more moves. */
+  revive(): void {
+    this.outTxt?.destroy();
+    this.outTxt = null;
+    // the level is not over after all: its result is learnt when it really ends
+    if (this.mode === 'adaptive') adaptSkill(this.lossSkill);
+    this.lossSkill = 0;
+    this.addMoves(CONTINUE_MOVES);
+    if (!this.findMove()) this.shuffleBoard();
+    this.idle = 0;
+    this.busy = false;
+  }
+
+  private addMoves(n: number): void {
+    this.moves += n;
+    this.updateUi();
+    this.helpBanner(t('extraMoves', { n }));
+    this.sfx('combo', { volume: 0.6 });
+    this.tweens.add({ targets: this.movesTxt, scale: 1.18, duration: 160, yoyo: true, repeat: 1 });
+  }
+
+  /** The level is going badly: a plain gem turns into a line gem or a bomb. */
+  private giveGem(): void {
+    const plain = this.g.flat().filter((x): x is Gem => !!x && !x.special);
+    if (!plain.length) return;
+    this.gifts++;
+    const gem = rng.pick(plain);
+    this.setSpecial(gem, rng.pick<Special>(['h', 'v', 'bomb']));
+    this.layer.bringToTop(gem.ov!);
+    this.tweens.add({ targets: gem.img, scale: gem.img.scale * 1.35, duration: 200, yoyo: true, repeat: 1 });
+    this.view.glowAt(gem.img.x, gem.img.y, 0xffd23f, 1.8, 700);
+    this.view.shockAt(gem.img.x, gem.img.y, 0xffd23f, 2.4, 520);
+    this.sfxAt('special', gem.img.x, { volume: 0.6 });
+    this.helpBanner(t('giftGem'));
+  }
+
+  private helpBanner(text: string): void {
+    const pill = this.add.image(this.L.cx, this.L.cy, makeGlass(this, 360, 110, 55)).setDepth(49);
+    const m = txt(this, this.L.cx, this.L.cy, text, { title: true, size: 38, color: '#ffe08a' }).setDepth(50);
+    this.tweens.add({ targets: [m, pill], scale: { from: 0.4, to: 1 }, duration: 260, ease: 'Back.easeOut' });
+    this.tweens.add({ targets: [m, pill], alpha: 0, y: m.y - 40, delay: 900, duration: 300, onComplete: () => { m.destroy(); pill.destroy(); } });
   }
 
   private levelComplete(): void {

@@ -17,6 +17,7 @@
 import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
 import { readdirSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { drawsSomething } from './flat-frame.mjs';
 import { join, dirname } from 'node:path';
 import { availableParallelism, tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
@@ -144,8 +145,7 @@ async function testGame(run) {
       await page.keyboard.up(k);
     }
     // canvas must not be a flat colour
-    const shot = await page.locator('canvas').first().screenshot();
-    step.nonBlank = new Set(Array.from(shot.subarray(200, Math.min(shot.length, 20000)))).size > 40;
+    step.nonBlank = await drawsSomething(page, page.locator('canvas').first(), join(root, 'reports', `blank-${run.label.replace(/\W+/g, '-')}.png`));
 
     // the flow must survive a forced end of round
     // (if a stray input still left the round for the menu, start a fresh one first)
@@ -244,8 +244,7 @@ async function testUnity(run) {
       await page.waitForTimeout(150);
       await page.keyboard.up(k);
     }
-    const shot = await canvas.screenshot();
-    step.nonBlank = new Set(Array.from(shot.subarray(200, Math.min(shot.length, 20000)))).size > 40;
+    step.nonBlank = await drawsSomething(page, canvas, join(root, 'reports', `blank-${run.label.replace(/\W+/g, '-')}.png`));
     // the round ends (unless it already did): `end`, then the result screen
     let s = await screen();
     if (s === 'menu') { await command('play'); await waitScreen('play', 10000); s = 'play'; }

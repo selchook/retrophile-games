@@ -6,7 +6,7 @@ orientation: adaptive
 structure: levels
 modes: [solo]
 win: Reach the target score on all 10 levels within each level's moves.
-ends_when: Level 10's target is reached (win) or a level's moves run out below its target (loss).
+ends_when: Level 10's target is reached (win) or a level's moves run out below its target (loss; a rewarded continue gives five more moves once).
 won_flag: sometimes
 levels: 10
 session: 8–15 min for all ten levels (18–25 moves each, a few seconds per move with cascades)
@@ -36,42 +36,43 @@ harder target.
 ## Controls
 
 - **Touch / mouse:** swipe a gem 28 px towards a neighbour, or tap two neighbouring gems in turn.
-  Tapping a gem of a waiting (non-matching) swap puts it back (`PlayScene.ts:214-242`).
+  Tapping a gem of a waiting (non-matching) swap puts it back (`PlayScene.ts:225-253`).
 - **Keyboard:** arrows / WASD move a cursor (the first press only shows it), Space / Enter / Z picks
-  a gem, then an arrow swaps it; X or Backspace takes back a waiting swap (`PlayScene.ts:244-271`).
+  a gem, then an arrow swaps it; X or Backspace takes back a waiting swap (`PlayScene.ts:255-282`).
   Esc or P pauses. On desktops the keys are shown as key caps (`keyHelp`, `main.ts`) in the menu's
   HOW TO PLAY card and on the pause screen, and once along the bottom of the first round
-  (`showKeyHelp`, `PlayScene.ts:99`).
+  (`showKeyHelp`, `PlayScene.ts:108`).
 - **Gamepad:** house mapping (D-pad moves, A picks, Start pauses).
 
 ## Rules and mechanics
 
 - **Board:** 8×8 cells (84 px in portrait, 72 px in landscape); 5 gem colours on levels 1–3, 6 from
-  level 4. A new board never starts with a match and always has a move (`PlayScene.ts:145-161`).
-- **Matching** (`findGroups`, `logic.ts:12-62`, called from `PlayScene.ts:605`): runs of 3+ in a row or column; runs sharing a
+  level 4. A new board never starts with a match and always has a move (`PlayScene.ts:156-172`).
+- **Matching** (`findGroups`, `logic.ts:12-62`, called from `PlayScene.ts:688`): runs of 3+ in a row or column; runs sharing a
   cell merge into one group. A group whose longest run is 5+ makes a **rainbow**, an L/T shape makes
   a **bomb**, a straight 4 makes a **line gem** (horizontal or vertical as the run). The special
   appears on the moved gem's cell if it is in the group, else at the run's middle / the crossing.
-- **Specials** (`expandSpecials`, `PlayScene.ts:610-662`): a line gem caught in a clear wipes its
+- **Specials** (`expandSpecials`, `PlayScene.ts:693-745`): a line gem caught in a clear wipes its
   row or column; a bomb wipes its 3×3 square; a rainbow caught in a clear wipes every gem of the
   most common colour. Specials set each other off.
-- **Rainbow swaps** (`PlayScene.ts:325-338`): swapping a rainbow with a gem clears every gem of that
+- **Rainbow swaps** (`PlayScene.ts:336-349`): swapping a rainbow with a gem clears every gem of that
   gem's colour and nothing else: the swapped rainbow fires at that colour, not at the most common
-  one (`rainbowAim`, `PlayScene.ts:335`, `:612-613`, `:649`). A special of that colour caught in it
+  one (`rainbowAim`, `PlayScene.ts:346`, `:695-696`, `:732`). A special of that colour caught in it
   still fires its own effect. Two rainbows clear the whole board. Costs a move like any swap.
 - **Cascades:** cleared gems fall, new random gems drop in, and new matches burst as chain step 2,
-  3 … (`resolve`, `PlayScene.ts:528-603`).
+  3 … (`resolve`, `PlayScene.ts:611-686`).
 - **Double move:** a swap that matches nothing waits 380 ms and then slides back without costing a
   move. A second swap made in that window that creates a match counts the pair as one move and
   scores +50; if the second also fails, both go back and no move is spent
-  (`PlayScene.ts:339-374`).
+  (`PlayScene.ts:350-385`).
 - **Combo move:** while the chain of a matching swap is clearing, one more swap is allowed; it plays
   as soon as both gems are at rest, must form a match with one of them or it bounces back, costs no
-  move and scores +100 (`PlayScene.ts:385-448`). The line under the board says "Combo move: swap one
+  move and scores +100 (`PlayScene.ts:397-460`). The line under the board says "Combo move: swap one
   more!".
 - **No moves left:** the colours are reshuffled (SHUFFLE) until there is no match and at least one
-  move (`PlayScene.ts:494-500`, `:680-686`). After 6 s idle, two gems pulse to show a move.
-- **Levels** (`LEVELS`, `PlayScene.ts:10-13`): target / moves / colours.
+  move (`PlayScene.ts:510-514`, `:763-769`). After 6 s idle, two gems pulse to show a move.
+- **Levels** (`LEVELS`, `adapt.ts`): the designed target / moves / colours. The target a player really
+  gets depends on the menu's switch, see Progression and difficulty.
 
 | Level | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -81,26 +82,66 @@ harder target.
 
 - **Level clear:** checked after each move's chain ends: when the level's points reach the target,
   LEVEL CLEAR, +60 per unused move, and after 1.7 s the next level with a new colour theme. Special
-  gems still on the board carry over to the same cells (`PlayScene.ts:140-160`, `:505-523`).
+  gems still on the board carry over to the same cells (`PlayScene.ts:151-171`, `:588-606`).
 
 ## How a round ends
 
 - **Win:** clearing level 10 calls `this.endGame({ win: true, delay: 200 })` —
-  `games/gem-match/PlayScene.ts:521`. No title, so the result screen shows "YOU WIN!" /
-  "KAZANDIN!". Reachable: level 10 needs 3,000 points in 25 moves (120 per move), which cascades,
-  specials and +100 combo moves make realistic for a practised player.
-- **Loss:** a move that leaves 0 moves with the level below its target shows "OUT OF MOVES" on the
-  board and calls `this.endGame({ delay: 1400 })` — `games/gem-match/PlayScene.ts:491`. No title:
+  `games/gem-match/PlayScene.ts:604`. No title, so the result screen shows "YOU WIN!" /
+  "KAZANDIN!". Reachable at every skill: the target follows the player's own points per
+  move (level 10 asks for 90% of them), and the bench's weakest bot wins about one run in four.
+- **Loss:** a move that leaves 0 moves with the level below its target (and, on ADAPTIVE, no extra
+  moves to give, below) shows "OUT OF MOVES" on the
+  board and calls `this.endGame({ delay: 1400 })` — `games/gem-match/PlayScene.ts:507`. No title:
   "GAME OVER" / "OYUN BİTTİ".
 - **Other:** RETRY or MENU from the pause overlay.
-- **Ads:** no `ads` field in `main.ts`: no rewarded continue and no double-score offer.
+- **Continue:** `ads: { continue }` is on (`main.ts`). When the platform has ads on, the result screen
+  of a loss offers CONTINUE once per run, on EASY and ADAPTIVE: watch a rewarded ad and `revive()`
+  (`PlayScene.ts:546`) goes on with the same level, score and board and +5 moves (`CONTINUE_MOVES`,
+  `adapt.ts`). The skill the loss took is given back and learnt when the level really ends. On the
+  bench the five moves clear about half of the lost levels. No double-score offer.
 
 ## Progression and difficulty
 
-Fixed ten-level ladder: targets rise from 600 to 3,000, moves only from 18 to 25, so the points
-needed per move grow from ~33 to 120; a sixth colour on level 4 makes matches and cascades rarer
-(level 4's target drops to 1,100 to soften it). Carried-over specials help the next level. No
-Easy/Normal switch, no saved level progress (every run starts at level 1).
+A ladder of ten levels with 18 to 25 moves; a sixth colour on level 4 makes matches and cascades
+rarer. Carried-over specials help the next level. Every run starts at level 1. The menu offers
+**EASY | ADAPTIVE** (`difficulty: 'adaptive'`, `main.ts`; core `src/core/adaptive.ts`; 1.6).
+
+- **EASY:** every target is 60% of the designed one, fixed; practice, not ranked.
+- **ADAPTIVE** (the default, ranked): the levels fit the player. The numbers are in `adapt.ts`.
+  - **Skill:** -1 to 1, 0 for a new player, kept in the browser between runs. After each level it
+    moves towards the points per move the player made there, against a par of 190 on five colours
+    and 105 on six (`skillDelta`): 12% of the way on the easy five-colour levels, 35% on the others,
+    and 0.12 lower after a loss. Clearing a level says little by itself, because the first levels
+    are easy for everyone; adapting to clears alone made runs shorter on the bench.
+  - **Target** (`levelTarget`): the share of what this player usually makes in the level's moves, 24%
+    on level 1 rising to 90% on level 10, kept within 0.5 to 1.7 times the designed target.
+  - **Gift gem** (`needsGift`, `giveGem`): when at least 40% of the moves are played and the pace
+    falls more than 15% short of the target, a random plain gem becomes a line gem or a bomb, with
+    GIFT GEM! on the board. Once per level, twice (from 70%) at a skill of -0.3 or lower.
+  - **Extra moves** (`givesMoves`, `giveMoves`): out of moves with 75% of the target or more, the
+    level goes on with +3 moves. Once per level, twice per run.
+  - The game never makes a level harder while it is played, and all help is announced.
+
+| Skill | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| -1 | 400 | 550 | 700 | 550 | 700 | 850 | 1,000 | 1,150 | 1,300 | 1,500 |
+| 0 (new player) | 800 | 1,100 | 1,350 | 1,150 | 1,250 | 1,550 | 1,700 | 1,900 | 2,150 | 2,350 |
+| 1 | 1,000 | 1,550 | 2,050 | 1,850 | 2,400 | 2,900 | 3,200 | 3,600 | 4,050 | 4,500 |
+| EASY | 350 | 550 | 700 | 650 | 850 | 1,000 | 1,200 | 1,400 | 1,550 | 1,800 |
+
+**Bench** (`npx tsx games/gem-match/balance.ts [players] [bot]`: 40 players per bot, 12 runs in a row,
+designed levels → adaptive):
+
+| Bot | Level reached | Wins | Moves per run | Score per run |
+|---|---|---|---|---|
+| beginner (any valid move) | 6.4 → 8.6 | 0% → 28% | 78 → 117 | 11,700 → 16,200 |
+| casual (best of 3) | 7.3 → 8.7 | 2% → 26% | 86 → 114 | 14,400 → 18,100 |
+| good (biggest clear) | 7.4 → 8.1 | 5% → 16% | 81 → 99 | 15,400 → 17,700 |
+| expert (and combo moves) | 10.0 → 9.9 | 98% → 83% | 86 → 124 | 26,300 → 31,500 |
+
+A better player still scores more, so the one leaderboard keeps its order; the scores as a whole are
+higher than before 1.6.
 
 ## Scoring and records
 

@@ -11,6 +11,8 @@ launch({
   meta: meta as GameMeta,
   background: '#1a1030',
   physics: 'none',
+  difficulty: 'adaptive',   // EASY | ADAPTIVE: the levels fit the player (adapt.ts)
+  ads: { continue: (play) => (play as PlayScene).revive() },   // out of moves: watch an ad, +5 moves, once per run
   preload(scene) {
     const l = scene.load;
     GEM_FILES.forEach((f, i) => l.image(`gem${i}`, kenney(`puzzle/png/element_${f}_glossy.png`)));
@@ -46,7 +48,7 @@ launch({
     tr: {
       target: 'HEDEF', shuffle: 'KARIŞTIRILIYOR', outOfMoves: 'HAMLE BİTTİ', nice: 'GÜZEL!', great: 'SÜPER!',
       awesome: 'MÜTHİŞ!', bonus: 'BONUS', hint: 'Taşları kaydır, 3 tane eşle!',
-      double: 'ÇİFT HAMLE!',
+      double: 'ÇİFT HAMLE!', giftGem: 'HEDİYE TAŞ!', extraMoves: '+{n} HAMLE!', adContinueNote: 'Reklam izle, +5 hamle kazan',
       comboNow: 'Kombo hamlesi: bir taş daha kaydır!', comboMove: 'KOMBO HAMLESİ',
       kh_move: 'İmleç / seçili taşı kaydır', kh_pick: 'Taş seç', kh_back: 'Bekleyen kaydırmayı geri al',
       lg_line: "4'lü: çizgi taşı", lg_bomb: 'L ya da T: bomba', lg_rainbow: "5'li: gökkuşağı",
@@ -54,7 +56,7 @@ launch({
     en: {
       target: 'TARGET', shuffle: 'SHUFFLE', outOfMoves: 'OUT OF MOVES', nice: 'NICE!', great: 'GREAT!',
       awesome: 'AWESOME!', bonus: 'BONUS', hint: 'Swap gems to match 3!',
-      double: 'DOUBLE MOVE!',
+      double: 'DOUBLE MOVE!', giftGem: 'GIFT GEM!', extraMoves: '+{n} MOVES!', adContinueNote: 'Watch an ad for +5 moves',
       comboNow: 'Combo move: swap one more!', comboMove: 'COMBO MOVE',
       kh_move: 'Move cursor / swap picked gem', kh_pick: 'Pick a gem', kh_back: 'Take back a waiting swap',
       lg_line: '4 in a row: line gem', lg_bomb: 'L or T shape: bomb', lg_rainbow: '5 in a row: rainbow',

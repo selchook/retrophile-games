@@ -94,9 +94,10 @@ export interface GameDefinition {
   /**
    * Offers Easy / Normal (src/core/difficulty.ts): the menu shows the toggle in solo play, the
    * game reads `isEasy()` in createGame(), and GHA_END reports the difficulty. Easy runs are
-   * practice (off the leaderboards, no local best). For AI opponents and action games only.
+   * practice (off the leaderboards, no local best). `'adaptive'` puts ADAPTIVE in NORMAL's place:
+   * the game fits its levels to the player (src/core/adaptive.ts); those runs are ranked.
    */
-  difficulty?: boolean;
+  difficulty?: boolean | 'adaptive';
   /** Optional decoration for the menu (sprites behind the title). */
   menuDecor?: (scene: Phaser.Scene) => void;
   /**

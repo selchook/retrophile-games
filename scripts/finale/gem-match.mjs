@@ -1,4 +1,5 @@
 // Gem Match: ten levels, each a score target in a number of moves (games/gem-match/GDD.md).
+// Adaptive (the default) gives three more moves from 75% of the target on, so the loss starts at 40%.
 // Both cases load level 10 with the game's own loader and leave one move.
 const toLastLevel = async (t, share) => {
   await t.play((p) => { p.level = 9; p.setScore(21480); p.startLevel(); });
@@ -20,6 +21,6 @@ export default {
     id: 'lose',
     expect: 'lose',
     note: 'Out of moves: the last move of level 10 leaves the score below the target.',
-    run: async (t) => { await toLastLevel(t, 0.6); await swap(t); },
+    run: async (t) => { await toLastLevel(t, 0.4); await swap(t); },
   }],
 };

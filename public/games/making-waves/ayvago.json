@@ -84,6 +84,14 @@
       "en": "/games/making-waves/ayvago/card-1280x720.webp",
       "tr": "/games/making-waves/ayvago/card-tr-1280x720.webp"
     },
+    "cardPortrait": {
+      "en": "/games/making-waves/ayvago/card-portrait-360x640.webp",
+      "tr": "/games/making-waves/ayvago/card-portrait-tr-360x640.webp"
+    },
+    "cardPortrait2x": {
+      "en": "/games/making-waves/ayvago/card-portrait-720x1280.webp",
+      "tr": "/games/making-waves/ayvago/card-portrait-tr-720x1280.webp"
+    },
     "logo": {
       "en": "/games/making-waves/ayvago/logo-en.png",
       "tr": "/games/making-waves/ayvago/logo-tr.png"

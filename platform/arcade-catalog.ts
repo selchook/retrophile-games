@@ -1055,6 +1055,7 @@ export const ARCADE_GAMES: SeedGame[] = [
       { id: 'fjord', title: { en: 'Twilight Fjord', tr: 'Alacakaranlık Fiyordu' } },
     ],
     addedAt: '2026-12-23',
+    portraitCards: true,
   }),
   arcadeGame({
     slug: 'mangala',

@@ -6044,8 +6044,8 @@
           "tr": "Hava teknesi slalomu: zamana karşı tek tur; yanında en iyi rakibin hayaleti gider. Sarı okun altındaki şamandıraların arasından geç, kaçırdığın her kapı sürene saniye ekler."
         },
         {
-          "en": "After the fourth event the totals decide the cup. First place wins the regatta; the top three stand on the podium and open the next harbour.",
-          "tr": "Dördüncü yarıştan sonra kupayı toplam puan belirler. Birinci olan regatayı kazanır; ilk üç kürsüye çıkar ve sıradaki limanı açar."
+          "en": "After the fourth event the totals decide the cup. The top three stand on the podium and open the next harbour.",
+          "tr": "Dördüncü yarıştan sonra kupayı toplam puan belirler. İlk üç kürsüye çıkar ve sıradaki limanı açar."
         }
       ],
       "controls": {
@@ -6096,10 +6096,6 @@
         {
           "en": "Five named rivals, each better at some sports than others",
           "tr": "Her biri farklı sporlarda iyi olan beş rakip"
-        },
-        {
-          "en": "Easy and Normal, and three ways to steer on touch screens",
-          "tr": "Kolay ve Normal zorluk, dokunmatik ekranda üç ayrı direksiyon seçeneği"
         }
       ],
       "faq": [
@@ -6131,16 +6127,6 @@
           "a": {
             "en": "Yes. Easy, on the menu, slows the rivals, forgives crooked wakeboard landings and makes missed gates cheaper. Easy runs are practice and stay off the leaderboards.",
             "tr": "Evet. Menüdeki Kolay seçeneği rakipleri yavaşlatır, wakeboard'da yamuk inişleri daha çok bağışlar ve kaçan kapıların cezasını azaltır. Kolay oyunlar alıştırmadır, sıralamaya girmez."
-          }
-        },
-        {
-          "q": {
-            "en": "Does it work on phones and tablets?",
-            "tr": "Telefonda ve tablette çalışıyor mu?"
-          },
-          "a": {
-            "en": "Yes. Phones play it upright, tablets and computers in landscape, and your harbours, boats and records are kept in your browser.",
-            "tr": "Evet. Telefonda dik, tablette ve bilgisayarda yatay oynanır; limanların, teknelerin ve rekorların tarayıcında saklanır."
           }
         }
       ]

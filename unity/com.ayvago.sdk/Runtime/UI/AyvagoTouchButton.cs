@@ -137,6 +137,8 @@ namespace Ayvago
                 case AyvagoTouchIcon.Pairs: return AyvagoUI.Hex("#1f5fb8");
                 case AyvagoTouchIcon.Discard: return AyvagoUI.Hex("#d7263d");
                 case AyvagoTouchIcon.Finish: return AyvagoUI.Hex("#d99a1e");
+                case AyvagoTouchIcon.Go: return AyvagoUI.Hex("#2fae5a");
+                case AyvagoTouchIcon.Sail: return AyvagoUI.Hex("#1f9e78");
                 default: return AyvagoUI.Hex("#4a5a78");
             }
         }

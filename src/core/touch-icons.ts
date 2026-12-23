@@ -12,14 +12,14 @@ export type TouchIcon =
   | 'attack' | 'dodge' | 'dash' | 'slide' | 'special' | 'bomb' | 'swap' | 'use'
   | 'ally' | 'left' | 'right' | 'breathe' | 'stroke' | 'manual' | 'stun' | 'drop'
   | 'launch' | 'nudge' | 'kick' | 'undo' | 'hint' | 'giveup' | 'auto' | 'restart'
-  | 'home' | 'shop' | 'tasks' | 'runs' | 'pairs' | 'discard' | 'finish' | 'go';
+  | 'home' | 'shop' | 'tasks' | 'runs' | 'pairs' | 'discard' | 'finish' | 'go' | 'sail';
 
 export const TOUCH_ICONS: readonly TouchIcon[] = [
   'gas', 'brake', 'boost', 'lights', 'map', 'collect', 'recover', 'camera', 'jump', 'fire', 'horn',
   'attack', 'dodge', 'dash', 'slide', 'special', 'bomb', 'swap', 'use',
   'ally', 'left', 'right', 'breathe', 'stroke', 'manual', 'stun', 'drop',
   'launch', 'nudge', 'kick', 'undo', 'hint', 'giveup', 'auto', 'restart',
-  'home', 'shop', 'tasks', 'runs', 'pairs', 'discard', 'finish', 'go',
+  'home', 'shop', 'tasks', 'runs', 'pairs', 'discard', 'finish', 'go', 'sail',
 ];
 
 /** A touch button's opacity at rest; it is solid (1) while held. */
@@ -35,7 +35,8 @@ export const TOUCH_REST_ALPHA = 0.7;
  * orange stall opens the shop and a green clipboard opens the tasks (goals and orders); in tile
  * and card games (rummy, okey) blue sorts the hand into runs or pairs, red throws a tile away and
  * gold finishes the hand (goes out, declares the win); a green play triangle starts what was
- * planned (GO: the walkers set off, the machine runs).
+ * planned (GO: the walkers set off, the machine runs); a green balloon sail opens or closes a
+ * boat's spinnaker.
  */
 export const TOUCH_COLORS: Record<TouchIcon, number> = {
   gas: 0x2fae5a,
@@ -81,6 +82,7 @@ export const TOUCH_COLORS: Record<TouchIcon, number> = {
   discard: 0xd7263d,
   finish: 0xd99a1e,
   go: 0x2fae5a,
+  sail: 0x1f9e78,
 };
 
 export function isTouchIcon(v: unknown): v is TouchIcon {
@@ -538,6 +540,19 @@ const GLYPHS: Record<TouchIcon, Glyph> = {
     g.lineWidth = 12 * u;
     g.beginPath(); g.moveTo(30 * u, 18 * u); g.lineTo(80 * u, 50 * u); g.lineTo(30 * u, 82 * u); g.closePath();
     g.fill(); g.stroke();
+  },
+  // sail, open or close the balloon sail: the big sail bellying out from the mast over the hull
+  sail: (g, u) => {
+    rr(g, 26 * u, 10 * u, 7 * u, 66 * u, 3 * u);
+    g.beginPath(); g.moveTo(38 * u, 12 * u);
+    g.bezierCurveTo(74 * u, 12 * u, 94 * u, 36 * u, 86 * u, 66 * u);
+    g.bezierCurveTo(72 * u, 56 * u, 54 * u, 58 * u, 38 * u, 68 * u);
+    g.closePath(); g.fill();
+    cut(g, () => {
+      g.lineWidth = 5 * u;
+      for (const [x, y, e] of [[56, 40, 52], [74, 44, 70]]) { g.beginPath(); g.moveTo(38 * u, 12 * u); g.quadraticCurveTo(x * 1.06 * u, 22 * u, e * u, (y + 18) * u); g.stroke(); }
+    });
+    g.beginPath(); g.moveTo(10 * u, 78 * u); g.lineTo(88 * u, 78 * u); g.quadraticCurveTo(80 * u, 93 * u, 66 * u, 93 * u); g.lineTo(28 * u, 93 * u); g.quadraticCurveTo(15 * u, 92 * u, 10 * u, 78 * u); g.closePath(); g.fill();
   },
 };
 

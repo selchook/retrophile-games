@@ -84,7 +84,11 @@ palettes Models/Textures/variation-a.png, -b.png and -c.png). Every model is cop
 Factory Kit 3.0 came the same way (the owner's zip, for Belt Works). Unzip it as
 <dir>/kenney_factory-kit/ (License.txt + Models/GLB format/ with its Textures/, and the alternative
 palette Models/Textures/variation-a.png). Every model is copied:
-  python3 -I tools/import-kenney.py <dir> factory-kit"""
+  python3 -I tools/import-kenney.py <dir> factory-kit
+
+Watercraft Kit 2.1 came the same way (the owner's zip, for Making Waves). Unzip it as
+<dir>/kenney_watercraft-pack/ (License.txt + Models/GLB format/ with its Textures/). Every model is copied:
+  python3 -I tools/import-kenney.py <dir> watercraft-kit"""
 import os, re, shutil, subprocess, sys
 
 SRC = sys.argv[1]
@@ -184,6 +188,8 @@ PACKS = {
     'kenney_mini-shop': 'mini-shop',
     # Factory Kit 3.0 (the owner's zip): <dir>/kenney_factory-kit/ (License.txt + Models/GLB format/)
     'kenney_factory-kit': 'factory-kit',
+    # Watercraft Kit 2.1 (the owner's zip): <dir>/kenney_watercraft-pack/ (License.txt + Models/GLB format/)
+    'kenney_watercraft-pack': 'watercraft-kit',
 }
 # Kits imported only in part: the models the games load (plus the shared texture and the license).
 PICK = {
@@ -498,6 +504,9 @@ FILES['mini-shop'] = ['License.txt', 'Models/GLB format/Textures/colormap.png'] 
 FACTORY_KIT = sorted(os.path.splitext(f)[0] for f in os.listdir(os.path.join(SRC, 'kenney_factory-kit', 'Models', 'GLB format'))
                      if f.endswith('.glb')) if os.path.isdir(os.path.join(SRC, 'kenney_factory-kit')) else []
 FILES['factory-kit'] = ['License.txt', 'Models/GLB format/Textures/colormap.png', 'Models/Textures/variation-a.png'] + [f'Models/GLB format/{n}.glb' for n in FACTORY_KIT]
+WATERCRAFT = sorted(os.path.splitext(f)[0] for f in os.listdir(os.path.join(SRC, 'kenney_watercraft-pack', 'Models', 'GLB format'))
+                    if f.endswith('.glb')) if os.path.isdir(os.path.join(SRC, 'kenney_watercraft-pack')) else []
+FILES['watercraft-kit'] = ['License.txt', 'Models/GLB format/Textures/colormap.png'] + [f'Models/GLB format/{n}.glb' for n in WATERCRAFT]
 KEEP_TEXTURE_CASE = {'retro-fantasy-kit'}
 
 def norm_file(rel):

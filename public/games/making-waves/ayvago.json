@@ -1,0 +1,101 @@
+{
+  "$schema": "https://ayvago.com/schemas/manifest.v1.json",
+  "id": "makingwaves",
+  "title": {
+    "en": "Making Waves",
+    "tr": "Dalga Dalga"
+  },
+  "description": {
+    "en": "Four water sports in one regatta day: race a speedboat, do wakeboard tricks, chase the wind under sail and slalom an airboat. Beat five rivals to the cup, open three harbours and ten boats.",
+    "tr": "Bir regata gününde dört su sporu: sürat teknesiyle yarış, wakeboard'da hünerini göster, yelkenle rüzgârı kovala, hava teknesiyle slalom yap. Beş rakibi geç, kupayı al, üç limanı ve on tekneyi aç."
+  },
+  "category": "sports",
+  "categories": [
+    "sports",
+    "arcade",
+    "action"
+  ],
+  "tags": [
+    "making",
+    "waves",
+    "retro"
+  ],
+  "entry": "https://ayvago-games-nine.vercel.app/games/making-waves/",
+  "orientation": "any",
+  "input": [
+    "touch",
+    "keyboard",
+    "mouse"
+  ],
+  "players": {
+    "min": 1,
+    "max": 1
+  },
+  "scoring": {
+    "metric": "points",
+    "order": "desc",
+    "format": "number",
+    "label": {
+      "en": "Score",
+      "tr": "Puan"
+    },
+    "minDurationMs": 150000,
+    "maxPerSecond": 1000,
+    "maxScore": 4000
+  },
+  "boards": [
+    {
+      "id": "sunny",
+      "title": {
+        "en": "Sunny Bay",
+        "tr": "Güneşli Koy"
+      }
+    },
+    {
+      "id": "port",
+      "title": {
+        "en": "Container Port",
+        "tr": "Konteyner Limanı"
+      }
+    },
+    {
+      "id": "fjord",
+      "title": {
+        "en": "Twilight Fjord",
+        "tr": "Alacakaranlık Fiyordu"
+      }
+    }
+  ],
+  "ads": {
+    "rewarded": [],
+    "interstitial": []
+  },
+  "ageRating": "3+",
+  "sdkVersion": 2,
+  "assets": {
+    "icon": "/games/making-waves/ayvago/icon-512.png",
+    "cover": "/games/making-waves/ayvago/cover-1920x1080.jpg",
+    "screenshot": "/games/making-waves/ayvago/screenshot.jpg",
+    "card": {
+      "en": "/games/making-waves/ayvago/card-640x360.webp",
+      "tr": "/games/making-waves/ayvago/card-tr-640x360.webp"
+    },
+    "card2x": {
+      "en": "/games/making-waves/ayvago/card-1280x720.webp",
+      "tr": "/games/making-waves/ayvago/card-tr-1280x720.webp"
+    },
+    "cardPortrait": {
+      "en": "/games/making-waves/ayvago/card-portrait-360x640.webp",
+      "tr": "/games/making-waves/ayvago/card-portrait-tr-360x640.webp"
+    },
+    "cardPortrait2x": {
+      "en": "/games/making-waves/ayvago/card-portrait-720x1280.webp",
+      "tr": "/games/making-waves/ayvago/card-portrait-tr-720x1280.webp"
+    },
+    "logo": {
+      "en": "/games/making-waves/ayvago/logo-en.png",
+      "tr": "/games/making-waves/ayvago/logo-tr.png"
+    }
+  },
+  "version": "1.0.0"
+}

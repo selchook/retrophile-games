@@ -10,9 +10,9 @@ game's rules updates its GDD in the same change. Regenerate this index with `nod
 
 ## Summary
 
-- **125 games.** 54 endless, 16 levels, 26 campaign, 19 match, 6 puzzle-set, 3 timed, 1 sandbox.
-- **66 can be won** (the result screen says so at least sometimes); 59 only end in a loss or a score.
-- **25 open questions and issues** across 15 games, listed in each GDD's last section.
+- **126 games.** 54 endless, 16 levels, 27 campaign, 19 match, 6 puzzle-set, 3 timed, 1 sandbox.
+- **67 can be won** (the result screen says so at least sometimes); 59 only end in a loss or a score.
+- **28 open questions and issues** across 16 games, listed in each GDD's last section.
 
 ## Games
 
@@ -73,6 +73,7 @@ game's rules updates its GDD in the same change. Regenerate this index with `nod
 | [Lights Out](../../games/lights-out/GDD.md) | endless | solo | none | The player runs out of moves on a board for the third time (three lives). | 5–15 min (a board takes 20–90 s; an average player reaches level 8–14) | 0 |
 | [Luna Survey](../../games/luna-survey/GDD.md) | campaign | solo | Finish all five sample missions before the battery runs out. | The fifth mission is completed (win) or the battery reaches zero (loss, one rewarded recharge allowed). | 10–15 min (the win bonus counts seconds under 15 minutes; the far missions are long drives) | 1 |
 | [Moon Landing](../../games/lunar-lander/GDD.md) | endless | solo | none | The third crash (off a pad, too fast, tilted, or the body hitting the ground). | 3–6 min (about 20–30 s a landing; most runs reach levels 5–10, strong pilots go past 20) | 0 |
+| [Making Waves](../../games/making-waves/GDD.md) | campaign | solo | Have the highest total of the six after the fourth event of a regatta (first on the podium). | Every regatta ends after its fourth event, at the ceremony; first place is the win, any other place a loss. No event can stop a regatta early. | 6–8 min for a regatta, 60–100 s per event | 3 |
 | [Mangala](../../games/mangala/GDD.md) | match | vs-ai, online-2p | Solo has no win (the run ends after two lost games); online, more stones in your store than the opponent's when a side runs empty. | Solo, the second lost game; online, one game won, lost or drawn, the opponent leaving or timing out. | 10–25 min solo (games of 3–5 min, a run of 3–6 games); 3–5 min online | 0 |
 | [Marble Maze](../../games/marble-maze/GDD.md) | levels | solo | Clear level 24 in the run (ALL CLEAR!); FINISH on the level select before that banks the run (not a win). | The last marble falls (OUT OF MARBLES, loss), FINISH is pressed on the level select (RUN COMPLETE: banked, won = false; a win if this run cleared level 24), or NEXT on level 24's clear card (ALL CLEAR!, win). | 5–15 min (levels take 20–80 s par time; a full 24-level run is 20–30 min) | 0 |
 | [Maze Muncher](../../games/maze-muncher/GDD.md) | endless | solo | none | A cave creature catches the digger robot when no lives are left (3 lives, +1 at 10,000 points). | 5–10 min (about 1.5–2 min per mine, most runs end on level 3–6) | 0 |

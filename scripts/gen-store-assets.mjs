@@ -2395,6 +2395,32 @@ const CARD = {
       await sleep(1200);
     }`,
   },
+  // Making Waves' cards (adaptive: the same stage in both runs): the speedboat race in Sunny Bay in
+  // the middle of the pack, a pilot at the wheel, held almost still as the player's boat flies off
+  // a ramp, with the rivals around it, the shouts and the tip cleared.
+  'making-waves': {
+    stage: `async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      for (let i = 0; i < 300 && !window.__mw; i++) await sleep(100);
+      await sleep(600);
+      const mw = window.__mw, p = mw.scene;
+      // the same race in every run: English and Turkish cards show one frame
+      let seed = 5;
+      const random = Math.random;
+      Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+      p.seed = 5;
+      mw.event('sunny', 0, 6);
+      const me = p.fleet.me;
+      for (let i = 0; i < 1200 && !(me.air && me.airTime > 0.3 && me.y > 1.6); i++) mw.adv(1 / 30);
+      Math.random = random;
+      p.call.clear(); p.call.clearTip();
+      p.keyHint?.close();
+      p.setScore(1840);
+      const step = p.step.bind(p);
+      p.step = (dt) => step(dt * 0.004);
+      await sleep(1500);
+    }`,
+  },
 };
 // Steps of the scripted play (see the capture loop) after which a card candidate is taken.
 const CAPTURES = [7, 11, 15, 19, 23];

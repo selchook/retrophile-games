@@ -112,8 +112,10 @@ jobs:
             workflow_dispatch) list="${{ inputs.games }}" ;;
             *) list= ;;
           esac
+          # about four games per smoke job (each takes about a minute), at most 15 jobs at once
           if [ "$list" = all ]; then n=99; else n=$(wc -w <<< "$list"); fi
-          if [ "$n" -ge 40 ]; then shards='[1,2,3,4]'; elif [ "$n" -ge 12 ]; then shards='[1,2,3]'; elif [ "$n" -ge 6 ]; then shards='[1,2]'; else shards='[1]'; fi
+          k=$(( (n + 3) / 4 )); if [ "$k" -lt 1 ]; then k=1; elif [ "$k" -gt 15 ]; then k=15; fi
+          shards="[$(seq -s, 1 "$k")]"
           echo "Games: ${list:-none} (shards: $shards)"
           echo "list=$list" >> "$GITHUB_OUTPUT"
           echo "shards=$shards" >> "$GITHUB_OUTPUT"
@@ -151,7 +153,7 @@ jobs:
           npx playwright@1.56.1 install chromium
       - run: npm i --no-save playwright@1.56.1
       - name: Build and smoke-test
-        run: node scripts/test-changed.mjs --games "$GAME_LIST" --shard ${{ matrix.shard }}/${{ strategy.job-total }} --smoke-only
+        run: node scripts/test-changed.mjs --games "$GAME_LIST" --shard ${{ matrix.shard }}/${{ strategy.job-total }} --smoke-only --typechecked
         env:
           # Not GAMES: vite.config.ts reads that one to pick what to build.
           GAME_LIST: ${{ needs.plan.outputs.list }}

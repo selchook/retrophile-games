@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { ArcadeScene, burst, shake, flash, popup, t, txt, rng, hudChip, HudChip, showKeyHelp, isEasy, playerSkill, adaptSkill } from '@core';
 import { THEMES, makeBar, makeGlass } from './art';
 import { COLS, ROWS, findGroups, findMoves, type Special, type Cell, type Group } from './logic';
-import { LEVELS, TUNE, levelTarget, needsGift, givesMoves, skillDelta, type Mode } from './adapt';
+import { LEVELS, TUNE, CONTINUE_MOVES, levelTarget, needsGift, givesMoves, skillDelta, type Mode } from './adapt';
 import { GemView, GEM_TINTS, type Gem, type Layout } from './board';
 
 const AUTO_BACK_MS = 380;       // a swap that matches nothing waits this long for a second swap
@@ -27,6 +27,8 @@ export class PlayScene extends ArcadeScene {
   private gifts = 0;
   private extraHere = false;
   private extraRun = 0;
+  private lossSkill = 0;        // what the last loss took from the skill; a continue gives it back
+  private outTxt: Phaser.GameObjects.Text | null = null;
   private gen = 0;
   private idle = 0;
   private hinting = false;
@@ -69,6 +71,8 @@ export class PlayScene extends ArcadeScene {
     this.barK = 0;
     this.mode = isEasy() ? 'easy' : 'adaptive';
     this.extraRun = 0;
+    this.lossSkill = 0;
+    this.outTxt = null;
 
     // the backdrop of the level's colour theme with drifting orbs of light, and the frosted-glass board
     const view = this.view = new GemView(this);
@@ -492,9 +496,11 @@ export class PlayScene extends ArcadeScene {
     if (this.levelScore >= this.target) { this.closeCombo(); this.learn(false); this.levelComplete(); return; }
     if (this.moves <= 0 && this.canGiveMoves()) this.giveMoves();
     if (this.moves <= 0) {
+      const before = playerSkill();
       this.learn(true);
+      this.lossSkill = before - playerSkill();
       this.closeCombo();
-      const m = txt(this, this.L.cx, this.L.cy, t('outOfMoves'), { title: true, size: 40, color: '#ec3013' }).setDepth(50);
+      const m = this.outTxt = txt(this, this.L.cx, this.L.cy, t('outOfMoves'), { title: true, size: 40, color: '#ec3013' }).setDepth(50);
       this.tweens.add({ targets: m, scale: { from: 0.4, to: 1 }, duration: 350, ease: 'Back.easeOut' });
       shake(this, 0.01, 200);
       this.sfx('fail', { volume: 0.6 });
@@ -504,13 +510,18 @@ export class PlayScene extends ArcadeScene {
     if (!this.findMove()) {
       const s = txt(this, this.L.cx, this.L.cy, t('shuffle'), { title: true, size: 40, color: '#3ee6ff' }).setDepth(50);
       this.tweens.add({ targets: s, alpha: 0, delay: 700, duration: 300, onComplete: () => s.destroy() });
-      this.reshuffleColors();
-      this.sfx('shuffle', { volume: 0.45 });
-      for (const row of this.g) for (const gem of row) if (gem) gem.img.setTexture(gem.special === 'rainbow' ? 'gm-rainbow' : `gem${gem.color}`);
+      this.shuffleBoard();
     }
     this.closeCombo();
     if (this.mode === 'adaptive' && needsGift({ target: this.target, score: this.levelScore, moves: this.moves, total: this.total, gifts: this.gifts, skill: playerSkill() })) this.giveGem();
     this.busy = false;
+  }
+
+  /** No move left on the board: new colours. */
+  private shuffleBoard(): void {
+    this.reshuffleColors();
+    this.sfx('shuffle', { volume: 0.45 });
+    for (const row of this.g) for (const gem of row) if (gem) gem.img.setTexture(gem.special === 'rainbow' ? 'gm-rainbow' : `gem${gem.color}`);
   }
 
   // ---------- adaptive ----------
@@ -528,9 +539,26 @@ export class PlayScene extends ArcadeScene {
   private giveMoves(): void {
     this.extraHere = true;
     this.extraRun++;
-    this.moves += TUNE.extraMoves;
+    this.addMoves(TUNE.extraMoves);
+  }
+
+  /** Rewarded continue (`ads.continue`): the same level and board go on with more moves. */
+  revive(): void {
+    this.outTxt?.destroy();
+    this.outTxt = null;
+    // the level is not over after all: its result is learnt when it really ends
+    if (this.mode === 'adaptive') adaptSkill(this.lossSkill);
+    this.lossSkill = 0;
+    this.addMoves(CONTINUE_MOVES);
+    if (!this.findMove()) this.shuffleBoard();
+    this.idle = 0;
+    this.busy = false;
+  }
+
+  private addMoves(n: number): void {
+    this.moves += n;
     this.updateUi();
-    this.helpBanner(t('extraMoves', { n: TUNE.extraMoves }));
+    this.helpBanner(t('extraMoves', { n }));
     this.sfx('combo', { volume: 0.6 });
     this.tweens.add({ targets: this.movesTxt, scale: 1.18, duration: 160, yoyo: true, repeat: 1 });
   }

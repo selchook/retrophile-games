@@ -4,7 +4,7 @@
 // Not modelled: the double move and (except for the expert) the combo move, so real players do
 // a little better than their bot.
 import { COLS, ROWS, findGroups, findMoves, type Special, type Cell } from './logic';
-import { LEVELS, levelTarget, needsGift, givesMoves, skillDelta, TUNE } from './adapt';
+import { CONTINUE_MOVES, LEVELS, levelTarget, needsGift, givesMoves, skillDelta, TUNE } from './adapt';
 
 declare const process: { argv: string[] };
 
@@ -104,6 +104,7 @@ interface Bot { name: string; look: number; combo: number }
 const BOTS: Bot[] = [{ name: 'beginner', look: 1, combo: 0 }, { name: 'casual', look: 3, combo: 0 }, { name: 'good', look: 99, combo: 0 }, { name: 'expert', look: 99, combo: 0.6 }];
 
 const RATE: Record<number, [number, number]> = { 5: [0, 0], 6: [0, 0] };
+const SAVED = [0, 0];
 interface Run { level: number; win: boolean; score: number; moves: number; helps: number }
 function run(bot: Bot, skill: { v: number } | null, tune = TUNE): Run {
   let b: Board | null = null, score = 0, played = 0, extraRun = 0, helps = 0;
@@ -127,6 +128,16 @@ function run(bot: Bot, skill: { v: number } | null, tune = TUNE): Run {
       if (pts >= target) break;
       if (moves <= 0) {
         if (skill && givesMoves({ target, score: pts, usedHere: extra, usedRun: extraRun }, tune)) { moves += tune.extraMoves; extra = true; extraRun++; helps++; continue; }
+        // how often a rewarded continue would clear the level (a random move each time)
+        let extraPts = pts;
+        const copy = b.map((r) => r.slice());
+        for (let i = 0; i < CONTINUE_MOVES && extraPts < target; i++) {
+          const ms = findMoves(colours(copy));
+          if (!ms.length) break;
+          const m = ms[int(ms.length)];
+          extraPts += play(copy, m[0], m[1], colors);
+        }
+        if (skill) { SAVED[1]++; if (extraPts >= target) SAVED[0]++; }
         learn(true);
         return { level: l + 1, win: false, score, moves: played, helps };
       }
@@ -155,5 +166,5 @@ for (const bot of BOTS.filter((b) => !process.argv[3] || b.name === process.argv
   }
   const avg = (f: (r: Run) => number): number => all.reduce((s, r) => s + f(r), 0) / all.length;
   console.log(`${bot.name.padEnd(10)} ${(adaptive ? 'adaptive' : 'designed').padEnd(9)} ${avg((r) => r.level).toFixed(1).padStart(4)}   ${pct(avg((r) => +(!r.win && r.level <= 3))).padStart(5)}   ${pct(avg((r) => +r.win)).padStart(5)}   ${avg((r) => r.moves).toFixed(0).padStart(5)}   ${avg((r) => r.score).toFixed(0).padStart(6)}  ${avg((r) => r.helps).toFixed(1).padStart(4)}  ${ends.length ? (ends.reduce((a, b) => a + b, 0) / ends.length).toFixed(2) : ''}`);
-  if (process.argv[3] && adaptive) console.log(`  points per move: ${[5, 6].map((c) => `${c} colours ${(RATE[c][0] / Math.max(1, RATE[c][1])).toFixed(0)}`).join(', ')}`);
+  if (process.argv[3] && adaptive) console.log(`  points per move: ${[5, 6].map((c) => `${c} colours ${(RATE[c][0] / Math.max(1, RATE[c][1])).toFixed(0)}`).join(', ')}; ${pct(SAVED[0] / Math.max(1, SAVED[1]))} of the losses are cleared with ${CONTINUE_MOVES} more moves`);
 }

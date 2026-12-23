@@ -28,6 +28,9 @@ export const TUNE = {
   extraRun: 2,        // at most this often in a run
 };
 
+/** Moves a rewarded continue adds to the lost level (EASY and ADAPTIVE). */
+export const CONTINUE_MOVES = 5;
+
 export type Mode = 'easy' | 'adaptive';
 
 /** The points per move a skill stands for, as a share of par. */

@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 // Build and test only the games a change touches (scripts/changed-games.mjs): the smoke test and,
-// unless --smoke-only, the platform protocol check. Shared code changes test every game.
-// Usage: node scripts/test-changed.mjs [base-ref | all, default origin/main] [--games "a b"] [--shard i/n] [--smoke-only]
+// unless --smoke-only, the platform protocol check. Shared code changes test a sample of the games.
+// Usage: node scripts/test-changed.mjs [base-ref | all, default origin/main] [--games "a b"] [--shard i/n] [--smoke-only] [--typechecked]
 // --games skips the diff and tests the listed games (CI passes the list it already worked out);
 // --shard i/n tests every n-th of them, starting with the i-th (CI splits big runs over parallel jobs).
+// --typechecked skips tsc (CI checks the types once, in its plan job).
 // `unity-fixture` in the list (a change to the Unity package or pipeline) runs `npm run test:unity`
 // (check:unity, then the smoke test and, unless --smoke-only, the platform harness of the fixture);
 // a full run (`all`) includes it, and Unity games ("engine": "unity") are tested like any game.
@@ -47,7 +48,7 @@ if (unity) console.log('The Unity pipeline changed: test:unity runs too.');
 
 if (games !== 'none') {
   run('node', ['scripts/gen-registry.mjs']);
-  run('npx', ['tsc', '--noEmit']);
+  if (!args.includes('--typechecked')) run('npx', ['tsc', '--noEmit']);
   // Always set GAMES, so a value inherited from the environment cannot narrow a full build.
   run('npx', ['vite', 'build'], { GAMES: slugs.join(' ') });
   run('node', ['scripts/smoke-test.mjs', ...slugs]);

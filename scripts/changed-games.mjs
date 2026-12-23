@@ -11,21 +11,23 @@
 //   public/assets/kenney/<pack>/...           -> the games that load that pack
 //   public/assets/oga/<pack>/<dir>/...        -> the games that load sounds from that folder
 //   public/assets/characters/, characters.ts  -> the games with player characters
-//   src/core/three/                           -> the 3D games (they import '@core/three')
+//   src/core/three/                           -> sample 3D games, one per combination of what they use
+//                                               (steering, 3D people, city, matcap / environment);
+//                                               three/city/ -> the games with the city generator
 //   src/words/<file>                          -> the games that import that word list
 //   any other shared runtime (src/core, ...)  -> the canary set: one game for every combination of
 //                                               style, orientation, online, physics, pixel art and
 //                                               characters (an error in shared code shows up in
-//                                               every game alike; the variants catch the rest);
-//                                               a core file with orientation code (isLandscape,
-//                                               gameOrientation, isPhone) adds every adaptive game
+//                                               every game alike; the variants catch the rest;
+//                                               adaptive ones run in both orientations)
 //   package.json / package-lock.json          -> all (a library upgrade can break any game)
 //   a Unity game ("engine": "unity"): games/<slug>/ (not guide.json or GDD.md) or its build in
 //   public/games/<slug>/                      -> that game; shared runtime changes never pick Unity
 //                                               games (they do not use src/core)
 //   unity/, tools/unity-*, the Unity scripts, the vendored adapter, vite.config.ts and the test
 //   scripts' Unity paths                      -> `unity-fixture`: test-changed runs `npm run test:unity`
-// The full suite runs every night and on demand (Actions -> ci -> Run workflow).
+// The full suite runs every night and on demand (Actions -> ci -> Run workflow): a shared change that
+// breaks only a game outside the samples shows up there, so test the games closest to it by hand.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -48,11 +50,7 @@ const UNITY_INFRA = /^(unity\/|tools\/unity-|scripts\/(check-unity|build-unity-a
 const usesCharacters = (s) => /loadCharacter\(/.test(gameSrc.get(s));
 const uses3d = (s) => /from '@core\/three'/.test(gameSrc.get(s));
 const metaOf = (s) => JSON.parse(readFileSync(join(root, 'games', s, 'game.json'), 'utf8'));
-/** Adaptive games (landscape on desktops and tablets, portrait on phones). */
-const adaptive = () => slugsAll.filter((s) => metaOf(s).orientation === 'adaptive');
-/** A shared file that decides layout by orientation: its change must be tried in both orientations. */
-const ORIENT_CODE = /\b(isLandscape|gameOrientation|isPhone|resolveOrientation)\b/;
-const orientCode = (f) => existsSync(join(root, f)) && ORIENT_CODE.test(readFileSync(join(root, f), 'utf8'));
+const usesCity = (s) => /\b(CityView|CityKit|KitLayer|CityBuilder)\b/.test(gameSrc.get(s));
 
 /** One game per combination of the properties that change how the shared runtime behaves. */
 function canary() {
@@ -68,6 +66,23 @@ function canary() {
       /pixelArt: true/.test(src) ? 'pixel' : 'smooth',
       usesCharacters(s) ? 'characters' : 'plain',
       uses3d(s) ? '3d' : '2d',
+    ].join(' ');
+    if (!pick.has(sig)) pick.set(sig, s);
+  }
+  return [...pick.values()];
+}
+
+/** Sample 3D games: one per combination of the parts of the 3D runtime they use. */
+function canary3d() {
+  const pick = new Map();
+  for (const s of slugsAll.filter(uses3d)) {
+    const src = gameSrc.get(s);
+    const sig = [
+      metaOf(s).orientation,
+      /CarSteering/.test(src),
+      /loadCharacter3d|loadMiniCharacter/.test(src),
+      usesCity(s),
+      /setEnvironment\(/.test(src),
     ].join(' ');
     if (!pick.has(sig)) pick.set(sig, s);
   }
@@ -100,8 +115,12 @@ for (const f of files) {
     all = true; say(f, 'all');
   } else if (/^public\/assets\/characters\//.test(f) || /^src\/core\/(characters\.ts|character-rig\.json)$/.test(f)) {
     add(f, slugsAll.filter(usesCharacters), 'character games');
+  } else if (/^src\/core\/three\/city\//.test(f)) {
+    const list = slugsAll.filter(usesCity);
+    if (list.length) add(f, list, 'city games');
+    else say(f, 'no game uses the city generator');
   } else if (/^src\/core\/three\//.test(f)) {
-    add(f, slugsAll.filter(uses3d), '3D games');
+    add(f, canary3d(), 'sample 3D games');
   } else if ((m = f.match(/^src\/words\/([^/]+)\.ts$/))) {
     // shared word lists: the games that import them (`from '../../src/words/tr'`)
     const re = new RegExp(`from '[./]*src/words/${m[1]}'`);
@@ -120,7 +139,6 @@ for (const f of files) {
     else add(f, slugsAll.filter((s) => gameSrc.get(s).includes(key)), `games using oga/${m[1]}/${m[2]}`);
   } else if (/^src\/(?!generated\/)/.test(f) || /^public\/assets\//.test(f) || /^(vite\.config\.ts|tsconfig\.json)$/.test(f)) {
     add(f, canary(), 'canary');
-    if (/\.ts$/.test(f) && orientCode(f)) add(f, adaptive(), 'adaptive games (orientation code)');
   } else say(f, 'no game');
 }
 if (all) console.log('all');

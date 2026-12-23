@@ -74,7 +74,7 @@ travel online; a refereed table runs the same rules on the platform's server.
   (`handPoints`, `logic.ts:342-344`; `endHand`, `PlayScene.ts:1258-1266`; a refereed table takes the
   referee's points). Only the winner scores.
 - **Empty pile:** drawing from an empty middle pile ends the hand with no winner (`PlayScene.ts:646-651`).
-- **Bots** (`logic.ts:353-436`; the choice of move, `botDraw` / `botThrow` in `games/okey/table.ts:134-155`,
+- **Bots** (`logic.ts:353-436`; the choice of move, `botDraw` / `botThrow` in `games/okey/table.ts:156-177`,
   is shared by the Play scene and the menu's live table): value a hand by tiles in groups, near-groups, wilds and pairs. Normal
   (all online bots): low discard noise 0.2, takes a discard when it improves the hand by 1.5, always
   finishes with a spare okey. Easy (solo only): noise 2.5, edge 3, ignores a wanted discard 35% of the
@@ -154,7 +154,7 @@ Online match scores stay off the leaderboard.
 
 One rule set; deals are generated from a seed. Table felt, rack and tiles are painted in code
 (`games/okey/art.ts`); the table's layout and drawing (pile, indicator, discard corners, the seats'
-fans of tiles, the tiles' flights, the rack's sort) live in `games/okey/table.ts`, shared by the Play
+racks, the tiles' flights, the rack's sort) live in `games/okey/table.ts`, shared by the Play
 scene and the menu.
 
 ## Session length
@@ -202,6 +202,13 @@ false }`, `main.ts:13`); every sound effect stays. Since 1.7.3 the game opens on
   banner adds no texture. The only live Text is a player's name at an online table (any text
   from the platform), set in Baloo 2 in the same colours. The solo result titles naming bots
   ("Winner: Ayşe", "Shared first place: You, Zeynep") are painted ahead too.
+- **Rivals' racks** (1.8.0, `seatRack` in `table.ts`, `makeRivalRack` in `art.ts`): every rival has an
+  istaka of their own in front of them, seen from behind: a sloping wooden back with the backs of
+  their tiles standing over it in sorted groups. As many tiles stand on it as the hand holds (14, or 15 before a throw);
+  drawn tiles fly to it and thrown ones from it. The seat across the table sits beside its rack.
+- **Result screen** (1.8.0, `resultTable` in `theme.ts`, `menuTheme.overlays.result`): the table
+  itself, solo and online: the heading on the rack's wood, the score (online: the players) on the felt
+  between finished runs, a set and the glowing okey (a loss: a hand thrown over), the buttons on the istaka.
 - **Player cards and quick chat in the theme** (1.7.4): a tap on a seat (Tab / I on the keyboard)
   opens the core player card on the theme's rack card (`openPlayerCard(..., { theme: true })`,
   `PlayScene.ts` `openCard`): the name in Baloo 2, this match's six rows and my all-time rows in
@@ -209,14 +216,14 @@ false }`, `main.ts:13`); every sound effect stays. Since 1.7.3 the game opens on
   groove, its panel sits on the rack card with every phrase on the theme's blue tile key
   (`quickChat({ theme: true })`), and the bubbles are ivory with a gold rim. Both cards (mine
   with the all-time rows, the others without) and the chat panel are painted in `prebakeOkey`.
-- **Live backdrop** (`menuDecor`, `main.ts:36-39`; `DemoTable`, `table.ts:162-414`): four Normal
+- **Live backdrop** (`menuDecor`, `main.ts:36-39`; `DemoTable`, `table.ts:184-437`): four Normal
   bots play real hands on the Play scene's table, drawn by the same code where the Play scene puts
-  it: the middle pile and indicator, the discard corners, the three seats' fans of tiles and the
+  it: the middle pile and indicator, the discard corners, the three seats' racks and the
   bottom seat's tiles face up on the rack, with the same flights. No avatars, names, chips or buttons,
-  no sounds, no score, no platform calls. It opens on a hand under way (`table.ts:204-223`); a
+  no sounds, no score, no platform calls. It opens on a hand under way (`table.ts:226-245`); a
   finished hand flies its last tile to the middle in a glow and a new hand is dealt, a drawn-out hand
-  is dealt again (`table.ts:376-413`). At an online table the menu shows the still table only
-  (`drawStillTable`, `table.ts:417-423`), so nothing plays moves while the platform's referee or the
+  is dealt again (`table.ts:399-436`). At an online table the menu shows the still table only
+  (`drawStillTable`, `table.ts:440-446`), so nothing plays moves while the platform's referee or the
   host owns the game; the table-rejoin code (`main.ts:40-61`) is unchanged.
 
 ## Open questions and issues

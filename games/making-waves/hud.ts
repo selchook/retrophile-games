@@ -24,7 +24,7 @@ export const S_SUB: LabelStyle = { size: 28, color: '#ffffff', stroke: INK, stro
 export const S_HINT: LabelStyle = { size: 24, color: '#ffffff', stroke: INK, strokeWidth: 6, body: true };
 const NUM = '0123456789+-−×.:/';
 
-export const HINTS = ['t_boost', 't_slide', 't_wakeHold', 't_wakeGo', 't_wakeSpin', 't_fallSpin', 't_fallFlip', 't_fallBuoy', 't_wind', 't_chuteUp', 't_chuteDown', 't_gate', 't_back'];
+export const HINTS = ['t_boost', 't_slide', 't_wakeHold', 't_wakeGo', 't_wakeSpin', 't_fallSpin', 't_fallFlip', 't_fallBuoy', 't_wind', 't_chuteUp', 't_chuteDown', 't_gate', 't_back', 't_gas', 't_gasKey', 't_sheet', 't_sheetKey'];
 const hintW = (): number => (isLandscape() ? 720 : 600);
 
 export function prebakePlay(scene: Phaser.Scene): void {

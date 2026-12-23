@@ -6,17 +6,23 @@ import { clamp, damp, wrapPi, type CraftStats } from './defs';
 import { waveY } from './waves';
 
 export const GRAVITY = 15;
+/** The hull for collisions: half the keel's length and half the beam. */
+const KEEL = 0.95, BEAM = 0.85;
+/** Speed when a motor boat backs off. */
+const REVERSE = 3.4;
 /** Height of the ramp's lip over its foot, as a slope. */
 const SLOPE = RAMP.h / RAMP.l;
 
 export interface CraftInput {
   /** -1 left .. 1 right. */
   steer: number;
+  /** The throttle (in the sailing race: the sail held in the wind). Without it the boat runs out of way. */
+  gas: boolean;
   boost: boolean;
-  /** The second button: power slide (speedboat), brake (airboat). */
+  /** The second button: power slide (speedboat), brake (airboat); at rest it backs a motor boat off. */
   slide: boolean;
 }
-export const IDLE: CraftInput = { steer: 0, boost: false, slide: false };
+export const IDLE: CraftInput = { steer: 0, gas: false, boost: false, slide: false };
 
 /** What happened in a step, for sounds, sparks and the coach. */
 export interface CraftEvents {
@@ -25,6 +31,9 @@ export interface CraftEvents {
   pad?: boolean;
   bump?: number;
   edge?: boolean;
+  /** Ran into something hard: its index in `course.solids`, and how hard. */
+  hit?: number;
+  hitV?: number;
   boostOn?: boolean;
 }
 
@@ -63,6 +72,10 @@ export class Craft {
   /** Which ramp it is on (-1: none). */
   ramp = -1;
   private lastPad = -1;
+  /** The float or buoy just knocked away, and how long it stays out of the way. */
+  private knocked = -1; private knockT = 0;
+  /** The sail is held in (sailing boats): 0 loose .. 1. */
+  sheet = 0;
   readonly ev: CraftEvents = {};
 
   constructor(readonly course: Course, public stats: CraftStats, readonly waves: number) {}
@@ -92,7 +105,7 @@ export class Craft {
   get lap(): number { return clamp(Math.floor(this.prog / this.course.len) + 1, 1, this.course.laps); }
 
   /** Forgets the events of the last frame (a frame may run several steps). */
-  fresh(): void { const ev = this.ev; ev.launched = ev.pad = ev.edge = ev.boostOn = undefined; ev.landed = ev.bump = undefined; }
+  fresh(): void { const ev = this.ev; ev.launched = ev.pad = ev.edge = ev.boostOn = undefined; ev.hit = ev.hitV = undefined; ev.landed = ev.bump = undefined; }
 
   step(dt: number, t: number, inp: CraftInput, go: boolean): void {
     const c = this.course, st = this.stats, ev = this.ev;
@@ -123,16 +136,21 @@ export class Craft {
     // off the marked water: the shallows hold the boat back
     const over = Math.abs(this.spot.d) - c.half;
     if (over > 0 && !this.air) top *= Math.max(0.42, 0.82 - over * 0.08);
-    if (!go) top = 0;
+    // no throttle, no way on: a boost arrow still pushes for its second
+    const gas = inp.gas || burn || this.push > 0;
+    if (sail) this.sheet = damp(this.sheet, gas ? 1 : 0, 5, dt);
+    const idle = !go || !gas;
+    if (idle) top = go && !sail && inp.slide && this.u < 6 ? -REVERSE : 0;
     if (!this.air) {
-      if (this.u < top) this.u = Math.min(top, this.u + acc * (1 - clamp(this.u / Math.max(top, 0.1), 0, 1) ** 2 * 0.86) * dt);
+      if (idle) this.u = damp(this.u, top, over > 0 ? 2 : inp.slide && !sail ? 1.9 : sail ? 0.55 : 0.8, dt);
+      else if (this.u < top) this.u = Math.min(top, this.u + acc * (1 - clamp(this.u / Math.max(top, 0.1), 0, 1) ** 2 * 0.86) * dt);
       else this.u = damp(this.u, top, over > 0 ? 2 : this.sliding && fan ? 1.6 : 0.95, dt);
     }
 
     // ---- turning: the nose turns, the way it was going carries on until the hull grips
     const bite = clamp(this.speed / 7, 0, 1) * (this.air ? 0.35 : 1);
     const turn = st.turn * (this.sliding ? 1.5 : 1) * (1 - 0.16 * clamp(this.u / st.vmax, 0, 1.4)) * bite;
-    const dh = -this.steer * turn * dt;
+    const dh = -this.steer * turn * dt * (this.u < -0.4 ? -1 : 1);
     this.h = wrapPi(this.h + dh);
     if (!this.air || dh) {
       // keep the velocity in the world while the nose turns under it
@@ -159,6 +177,7 @@ export class Craft {
     const was = this.spot;
     this.spot = c.project(this.x, this.z, was.i);
     this.prog += c.delta(was.s, this.spot.s);
+    this.crash(dt);
     this.hold(dt);
     this.ride(dt, t);
     if (c.kind === 'race' && !this.air) this.pads();
@@ -167,6 +186,44 @@ export class Craft {
     const off = Math.abs(wrapPi(this.h - c.at(this.spot.s).h));
     if (go && !this.finished && ((off > 2.1 && this.u > 2) || Math.abs(this.spot.d) > c.half + 16)) this.lost += dt;
     else this.lost = Math.max(0, this.lost - dt * 2);
+  }
+
+  /**
+   * Floats, buoys and the arches' legs. The boat is a short capsule along its keel. A float is
+   * light: it is knocked aside and costs some way; a slalom buoy and the inflated arches throw the
+   * boat back and turn its nose along them.
+   */
+  private crash(dt: number): void {
+    this.knockT = Math.max(0, this.knockT - dt);
+    const fx = Math.sin(this.h), fz = Math.cos(this.h), S = this.course.solids;
+    for (let i = 0; i < S.length; i++) {
+      const o = S[i], dx = this.x - o.x, dz = this.z - o.z;
+      if (dx > 4 || dx < -4 || dz > 4 || dz < -4) continue;
+      if (o.k !== 'leg' && (this.y > 1.3 || (this.knocked === i && this.knockT > 0))) continue;
+      const a = clamp(-(dx * fx + dz * fz), -KEEL, KEEL), px = dx + fx * a, pz = dz + fz * a;
+      const d = Math.hypot(px, pz) || 0.01, over = o.r + BEAM - d;
+      if (over <= 0) continue;
+      const nx = px / d, nz = pz / d, light = o.k === 'float';
+      let vx = fx * this.u - fz * this.w, vz = fz * this.u + fx * this.w;
+      const vn = vx * nx + vz * nz;
+      if (!light) { this.x += nx * over; this.z += nz * over; }
+      if (vn >= 0) continue;
+      const j = -vn * (light ? 0.34 : o.k === 'buoy' ? 1.15 : 1.3), keep = light ? 0.9 : 0.82;
+      vx = (vx + nx * j) * keep; vz = (vz + nz * j) * keep;
+      if (!light) {
+        // the nose slides off along whatever it met
+        // (past an arch's leg always on the side of the open water, so nobody is caught behind one)
+        const p = this.course.at(this.spot.s), inX = -Math.sign(this.spot.d) * -Math.cos(p.h), inZ = -Math.sign(this.spot.d) * Math.sin(p.h), legs = o.k === 'leg';
+        const side = Math.sign(legs ? inX * -nz + inZ * nx : fx * -nz + fz * nx) || 1;
+        this.h = wrapPi(this.h + wrapPi(Math.atan2(-nz * side, nx * side) - this.h) * clamp(-vn / 40, legs ? 0.12 : 0.05, 0.4));
+        if (legs) { this.x += inX * dt * 9; this.z += inZ * dt * 9; }
+      }
+      const hx = Math.sin(this.h), hz = Math.cos(this.h);
+      this.u = vx * hx + vz * hz;
+      this.w = -vx * hz + vz * hx;
+      if (o.k !== 'leg') { this.knocked = i; this.knockT = 0.7; }
+      if (-vn > (this.ev.hitV ?? 0.8)) { this.ev.hit = i; this.ev.hitV = -vn; }
+    }
   }
 
   /** The rope of buoys: past it the water pushes back, harder and harder. */

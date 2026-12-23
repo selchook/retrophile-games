@@ -13,7 +13,7 @@ export class Pilot {
   private tack = 1;
   private hold = 0;
   private spinWait = 0;
-  readonly inp: CraftInput = { steer: 0, boost: false, slide: false };
+  readonly inp: CraftInput = { steer: 0, gas: true, boost: false, slide: false };
 
   constructor(readonly c: Craft, seed: number, /** 0..1: how clean the lines are. */ readonly skill = 0.8) {
     this.rnd = seeded(seed);
@@ -49,7 +49,9 @@ export class Pilot {
       const a = co.delta(c.spot.s, o.spot.s);
       if (a > 0 && a < 9 && Math.abs(o.spot.d - c.spot.d) < 2.6 && o.u < c.u + 1) d += o.spot.d > c.spot.d ? -3.4 : 3.4;
     }
-    this.aim(c.spot.s + look, clamp(d, -co.half * 0.85, co.half * 0.85));
+    // through an arch well inside its legs
+    const lim = co.half * (co.arches.some((s) => { const a = co.delta(c.spot.s, s); return a > -2 && a < 36; }) ? 0.68 : 0.85);
+    this.aim(c.spot.s + look, clamp(d, -lim, lim));
     const straight = Math.abs(co.at(c.spot.s + 14).k) < 0.014;
     inp.boost = c.gauge > (c.boosting ? 0.02 : 0.55) && straight;
     inp.slide = Math.abs(inp.steer) > 0.9 && this.skill > 0.85;

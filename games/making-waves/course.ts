@@ -1,7 +1,7 @@
 // The courses: closed loops round a middle island, described by a radius and a few harmonics, so a
 // loop never crosses itself. Everything on the water is placed in course coordinates: `s` metres along
 // the centre line and `d` metres to the right of it. Each sport puts its own things on its loop:
-//   - race: arches at every quarter, ramps on the straightest stretches, boost arrows between them;
+//   - race: arches about every quarter, ramps on the straightest stretches, boost arrows between them;
 //   - wake: life rings, ramps and buoys met along the run (laid over the whole run's length);
 //   - sail: a rounded triangle with the wind chosen so that every leg can be sailed;
 //   - slalom: pairs of buoys, alternately right and left of the line.
@@ -52,9 +52,18 @@ export type WakeItem =
   | { k: 'buoy'; at: number; d: number };
 export interface Gust { x: number; z: number; r: number }
 export interface Spot { i: number; s: number; d: number }
+/** Something hard on the water, as a circle: an edge float, a slalom buoy or part of an arch's leg. `id` counts within its kind. */
+export interface Solid { x: number; z: number; r: number; k: 'float' | 'buoy' | 'leg'; id: number }
 export interface Pose { x: number; z: number; h: number; k: number }
 
 const STEP = 2;
+/** The floats of the marked edge: one of each side every so many metres, this far past the edge. */
+export const FLOAT = { step: 8.5, out: 1, r: 0.55 };
+/** An arch's legs at the waterline: where they begin and end in the model, and half their depth as drawn. */
+const LEG = { a: 1.94, b: 2.79, z: 1.44 };
+/** How wide an arch is drawn: its legs stand just outside the marked water. */
+export const archScale = (half: number): number => (half + 0.9) / LEG.a;
+export const BUOY_OUT = 0.5;
 /** The ramp as it stands on the water (the kit's ramp, scaled). */
 export const RAMP = { w: 6, l: 7.2, h: 2.1 };
 export const RAMP_WIDE_W = 10.2;
@@ -70,6 +79,8 @@ export class Course {
   readonly gates: SlalomGate[] = [];
   readonly items: WakeItem[] = [];
   readonly arches: number[] = [];
+  /** What a boat can run into (craft.ts). The wakeboard's buoys are the rider's own business (wake.ts). */
+  readonly solids: Solid[] = [];
   /** Sailing: where the wind blows from, as a heading. */
   wind = 0;
   readonly gusts: Gust[] = [];
@@ -121,6 +132,7 @@ export class Course {
     else if (kind === 'slalom') this.laySlalom(rnd);
     else if (kind === 'sail') this.laySail(rnd);
     else this.layWake(rnd, HARBOURS.findIndex((x) => x.id === harbour));
+    this.laySolids();
   }
 
   private straightest(): number {
@@ -201,6 +213,18 @@ export class Course {
   /** The tightest turn, as a radius. */
   get minRadius(): number { return 1 / Math.max(...Array.from(this.kk, Math.abs)); }
 
+  /** Floats per side of the marked edge. */
+  get floats(): number { return Math.floor(this.len / FLOAT.step); }
+
+  private laySolids(): void {
+    const put = (s: number, d: number, r: number, k: Solid['k'], id: number): void => { const p = this.point(s, d); this.solids.push({ x: p.x, z: p.z, r, k, id }); };
+    const n = this.floats, w = archScale(this.half);
+    for (let i = 0; i < n; i++) for (const side of [-1, 1]) put((i / n) * this.len, side * (this.half + FLOAT.out), FLOAT.r, 'float', i * 2 + (side > 0 ? 1 : 0));
+    this.gates.forEach((q, i) => { for (const side of [-1, 1]) put(q.s, q.d + side * (q.gap + BUOY_OUT), 0.62, 'buoy', i * 2 + (side > 0 ? 1 : 0)); });
+    const from = LEG.a * w + LEG.z, to = LEG.b * w - LEG.z;
+    this.arches.forEach((s, i) => { for (const side of [-1, 1]) for (const k of [0, 0.5, 1]) put(s, side * lerp(from, to, k), LEG.z, 'leg', i); });
+  }
+
   private bend(s: number, before: number, after: number): number {
     let v = 0;
     for (let k = -before; k <= after; k += 4) v += Math.abs(this.at(s + k).k);
@@ -210,7 +234,13 @@ export class Course {
   // ---------------------------------------------------------------- what each sport lays on it
 
   private layRace(def: CourseDef, rnd: () => number): void {
-    for (let i = 0; i < 4; i++) this.arches.push((i / 4) * this.len);
+    // the start arch, and one near every quarter where the water before it is straightest (their legs are solid)
+    this.arches.push(0);
+    for (let i = 1; i < 4; i++) {
+      let best = 0, bv = Infinity;
+      for (let o = -36; o <= 36; o += 4) { const s = (i / 4) * this.len + o, v = this.bend(s, 44, 4) + Math.abs(o) * 0.0004; if (v < bv) { bv = v; best = s; } }
+      this.arches.push(best);
+    }
     // ramps: the straightest places, well apart from each other, the arches and the start
     const spots: { s: number; v: number }[] = [];
     for (let s = 50; s < this.len - 40; s += 6) {
@@ -239,7 +269,7 @@ export class Course {
     let side = rnd() < 0.5 ? 1 : -1;
     const hard = HARBOURS.findIndex((x) => x.id === this.harbour);
     for (let s = 46; s < this.len - 34; s += 27 + rnd() * 6) {
-      this.gates.push({ s, d: side * (4.2 + rnd() * 2.6 + hard * 0.5), gap: 3.7 - hard * 0.25 });
+      this.gates.push({ s, d: side * (4.2 + rnd() * 2.6 + hard * 0.5), gap: 4.4 - hard * 0.25 });
       side = -side;
     }
   }

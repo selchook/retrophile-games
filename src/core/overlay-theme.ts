@@ -8,7 +8,6 @@
 // taps from the first frame, the entrance is cosmetic) and resume never waits for a tween.
 import Phaser from 'phaser';
 import { currentGame, isLandscape } from './registry';
-import { net } from './net';
 import { t } from './i18n';
 import { burst } from './fx';
 import {
@@ -17,10 +16,10 @@ import {
 } from './menu-theme';
 import { resultJingle } from './jingles';
 
-/** The theme the pause and result screens wear, or null (plain screens; online results stay plain). */
+/** The theme the pause and result screens wear, solo and online, or null (plain screens). */
 export function overlayTheme(): MenuTheme | null {
   const theme = menuTheme();
-  if (!theme || theme.overlays === false || net.active) return null;
+  if (!theme || theme.overlays === false) return null;
   return theme;
 }
 
@@ -88,6 +87,16 @@ function cardTexture(scene: Phaser.Scene, w: number, h: number): string {
   return bake(scene, `mt-card-${w}x${h}`, w + SKIN_PAD * 2, h + SKIN_PAD * 3, (c) => {
     c.translate(SKIN_PAD, SKIN_PAD);
     card(c, w, h);
+  });
+}
+
+/** The result screen's card (cached per outcome): the game's own picture of a win or a loss, else the overlays' card. */
+function resultCardTexture(scene: Phaser.Scene, w: number, h: number, win: boolean): string {
+  const paint = style(menuTheme()!).result;
+  if (!paint) return cardTexture(scene, w, h);
+  return bake(scene, `mt-result-${win ? 'win' : 'loss'}-${w}x${h}`, w + SKIN_PAD * 2, h + SKIN_PAD * 3, (c) => {
+    c.translate(SKIN_PAD, SKIN_PAD);
+    paint(c, w, h, win);
   });
 }
 
@@ -221,7 +230,8 @@ export function prebakeOverlays(scene: Phaser.Scene): void {
   const land = isLandscape();
   const L = layout(land), o = style(theme), P = theme.palette;
   themeShadeKey(scene, theme);
-  for (const box of [L.pause.card, L.result.card]) cardTexture(scene, box.w, box.h);
+  cardTexture(scene, L.pause.card.w, L.pause.card.h);
+  for (const win of [true, false]) resultCardTexture(scene, L.result.card.w, L.result.card.h, win);
   for (const c of theme.cards ?? []) cardTexture(scene, c.w, c.h);
   if (L.pause.emblem) emblemTexture(scene, L.pause.emblem.size);
   if (L.result.emblem) emblemTexture(scene, L.result.emblem.size);
@@ -265,7 +275,7 @@ function digitTextureFor(scene: Phaser.Scene, o: LabelStyle): void {
 // ------------------------------------------------------------------ the screens
 
 /** The shade, the rope and the card: the frame both screens share. */
-function frame(scene: Phaser.Scene, theme: MenuTheme, card: Box, quick: boolean): { card: Phaser.GameObjects.Image; items: Phaser.GameObjects.GameObject[] } {
+function frame(scene: Phaser.Scene, theme: MenuTheme, card: Box, quick: boolean, tex = cardTexture(scene, card.w, card.h)): { card: Phaser.GameObjects.Image; items: Phaser.GameObjects.GameObject[] } {
   const { width, height } = scene.scale;
   const o = style(theme);
   // the shade also takes the taps meant for the round underneath
@@ -275,7 +285,7 @@ function frame(scene: Phaser.Scene, theme: MenuTheme, card: Box, quick: boolean)
   scene.tweens.add({ targets: shade, alpha: 1, duration: quick ? 100 : 220, ease: 'Quad.easeOut' });
   const items: Phaser.GameObjects.GameObject[] = [];
   if (o.border ?? !!theme.frame?.border) for (const r of (theme.frame?.border ? frameBorder(scene) : ropeBorder(scene)) as Phaser.GameObjects.Image[]) { r.setDepth(1); items.push(r); }
-  const img = themeCard(scene, card.x, card.y, card.w, card.h).setDepth(2);
+  const img = scene.add.image(card.x, card.y + SKIN_PAD / 2, tex).setDepth(2);
   return { card: img, items };
 }
 
@@ -355,17 +365,11 @@ export interface ResultView {
   playJingle: (key: string) => void;
 }
 
-/**
- * The themed result: the card drops in with the emblem, the heading is stamped on, the score
- * counts up in painted digits, NEW BEST unfurls as a ribbon with a burst, the buttons pop row by
- * row (tappable at once). Same buttons, keys and ad flow as the plain screen.
- */
-export function themedResult(scene: Phaser.Scene, theme: MenuTheme, v: ResultView): void {
+/** What the solo and the online result share: the card drops in with the emblem, the heading is stamped on. */
+function resultCard(scene: Phaser.Scene, theme: MenuTheme, win: boolean, heading: string): void {
   const { width } = scene.scale;
-  const land = isLandscape();
-  const L = layout(land).result;
-  const P = theme.palette;
-  const { card, items } = frame(scene, theme, L.card, false);
+  const L = layout(isLandscape()).result;
+  const { card, items } = frame(scene, theme, L.card, false, resultCardTexture(scene, L.card.w, L.card.h, win));
   const y0 = card.y;
   card.y = y0 - 60;
   card.setAlpha(0.002);
@@ -375,7 +379,7 @@ export function themedResult(scene: Phaser.Scene, theme: MenuTheme, v: ResultVie
   if (ek && L.emblem) pop(scene, [scene.add.image(width / 2, L.emblem.y, ek).setDepth(3)], 140, 320, 0.4);
 
   // the heading: stamped onto the card
-  const head = themeLabel(scene, width / 2, L.head, v.heading, v.win ? winStyle(theme, L.headSize) : headStyle(theme, L.headSize)).setDepth(3);
+  const head = themeLabel(scene, width / 2, L.head, heading, win ? winStyle(theme, L.headSize) : headStyle(theme, L.headSize)).setDepth(3);
   if (head.width > L.card.w - 70) head.setScale((L.card.w - 70) / head.width);
   const hs = head.scale;
   // stamped on from a little larger, but never wider than the card at any point of the entrance
@@ -385,6 +389,19 @@ export function themedResult(scene: Phaser.Scene, theme: MenuTheme, v: ResultVie
     targets: head, scale: hs, alpha: 1, duration: 260, delay: 160, ease: 'Cubic.easeIn',
     onComplete: () => { if (scene.scene.isActive()) scene.cameras.main.shake(120, 0.004); },
   });
+}
+
+/**
+ * The themed result: the card drops in with the emblem, the heading is stamped on, the score
+ * counts up in painted digits, NEW BEST unfurls as a ribbon with a burst, the buttons pop row by
+ * row (tappable at once). Same buttons, keys and ad flow as the plain screen.
+ */
+export function themedResult(scene: Phaser.Scene, theme: MenuTheme, v: ResultView): void {
+  const { width } = scene.scale;
+  const land = isLandscape();
+  const L = layout(land).result;
+  const P = theme.palette, own = !!style(theme).result;
+  resultCard(scene, theme, v.win, v.heading);
   if (v.easy) pop(scene, [themeLabel(scene, width / 2, L.easy, t('diffEasy'), easyStyle(theme)).setDepth(3)], 380, 260, 0);
 
   // the score
@@ -403,7 +420,7 @@ export function themedResult(scene: Phaser.Scene, theme: MenuTheme, v: ResultVie
   bn.setX(width / 2 + total / 2 - bn.textWidth / 2);
 
   if (v.newBest && v.score > 0) {
-    const rib = scene.add.image(width / 2, L.ribbon, ribbonTexture(scene, t('newBest'))).setDepth(5);
+    const rib = scene.add.image(width / 2, L.ribbon + (own && land ? 12 : 0), ribbonTexture(scene, t('newBest'))).setDepth(5);
     rib.setScale(0.1, 0.1).setAngle(-8).setAlpha(0);
     scene.tweens.add({ targets: rib, scaleX: 1, scaleY: 1, angle: 0, alpha: 1, duration: 420, delay: 300, ease: 'Back.easeOut' });
     scene.tweens.add({ targets: rib, scale: 1.05, duration: 520, delay: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
@@ -416,7 +433,8 @@ export function themedResult(scene: Phaser.Scene, theme: MenuTheme, v: ResultVie
   const opts = { baked: true } as const;
   if (!v.offer) {
     const rx = land ? width / 2 - L.side / 2 : width / 2, mx = land ? width / 2 + L.side / 2 : width / 2;
-    const by = L.buttons - (v.newBest && v.score > 0 ? 0 : land ? 30 : 40);
+    // (a card with the game's own picture has the buttons' place painted, so they stay there)
+    const by = L.buttons - (own || (v.newBest && v.score > 0) ? 0 : land ? 30 : 40);
     const my = land ? by : by + 125;
     const retry = new SkinButton(scene, rx, by, t('retry'), v.retry, { ...opts, width: 380, height: 104, size: BTN.big, variant: 'primary' }).setDepth(4);
     const menu = new SkinButton(scene, mx, my, t('menu'), v.menu, { ...opts, width: 360, height: 96, size: BTN.small }).setDepth(4);
@@ -460,4 +478,85 @@ export function themedResult(scene: Phaser.Scene, theme: MenuTheme, v: ResultVie
   });
   scene.time.delayedCall(400, () => scene.input.keyboard?.once('keydown-C', () => void press()));
   v.placed({ menu: { x: width / 2 + L.offerSide, y: ry }, ad: { x: ax, y: ay } });
+}
+
+export interface OnlineResultView {
+  /** A win or a draw is dressed bright; only a win gets the burst. */
+  win: boolean;
+  draw: boolean;
+  heading: string;
+  /** Who was there and who starts next, in the players' own names (painted when shown). */
+  lines: string[];
+  rematch: () => void;
+  menu: () => void;
+}
+
+/** The size of the online result's emblem on a landscape card (a portrait card has its own on the top edge). */
+const ONLINE_EMBLEM = 190;
+
+/** Paints the online result's textures (in Boot, for an online match; the names' lines are painted when shown). */
+export function prebakeOnlineResult(scene: Phaser.Scene): void {
+  const theme = overlayTheme();
+  if (!theme) return;
+  const L = layout(isLandscape()).result, P = theme.palette;
+  themeShadeKey(scene, theme);
+  for (const win of [true, false]) resultCardTexture(scene, L.card.w, L.card.h, win);
+  emblemTexture(scene, L.emblem?.size ?? ONLINE_EMBLEM);
+  for (const st of ['up', 'over', 'down'] as SkinState[]) {
+    skinTexture(scene, 'button', 380, 104, st, P.primary);
+    skinTexture(scene, 'button', 360, 96, st);
+  }
+  labelTexture(scene, t('rematch'), { size: BTN.big });
+  labelTexture(scene, t('menu'), { size: BTN.small });
+  labelTexture(scene, t('waitHost'), onlineStyle(theme, 30));
+  for (const k of ['youWin', 'youLose', 'draw', 'peerLeft', ...(style(theme).titles ?? [])]) for (const st of [headStyle, winStyle]) labelTexture(scene, t(k), st(theme, L.headSize));
+}
+
+const onlineStyle = (theme: MenuTheme, size: number): LabelStyle => ({ size, color: ink(theme), stroke: null, shadow: false, body: true });
+
+/**
+ * The themed online result: the solo result's card and heading, the players' line and who starts
+ * next in the score's place, and REMATCH and MENU where RETRY and MENU stand (the host's), or the
+ * guest's wait. Returns the function that draws those controls again when a table's host changes.
+ */
+export function themedOnlineResult(scene: Phaser.Scene, theme: MenuTheme, v: OnlineResultView): (host: boolean) => void {
+  const { width } = scene.scale;
+  const land = isLandscape();
+  const L = layout(land).result, P = theme.palette;
+  resultCard(scene, theme, v.win || v.draw, v.heading);
+  // landscape: the emblem stands in the middle of the card (portrait has it on the top edge)
+  let y = land ? 390 : L.scoreLabel + 40;
+  const ek = land ? emblemTexture(scene, ONLINE_EMBLEM) : null;
+  if (ek) pop(scene, [scene.add.image(width / 2, 266, ek).setDepth(3)], 260, 320, 0.4);
+  else if (land) y = 270;
+  const room = land ? 400 : 420;
+  v.lines.forEach((text, i) => {
+    const l = themeLabel(scene, width / 2, y + i * (land ? 42 : 60), text, onlineStyle(theme, i ? 26 : 30)).setDepth(3);
+    if (l.width > room) l.setScale(room / l.width);
+    pop(scene, [l], 320 + i * 80, 260);
+  });
+  if (v.win) {
+    scene.time.delayedCall(420, () => burst(scene, width / 2, L.head, [shadeColor(P.trim, 0.3), P.primary, 0xffffff], 44, 440));
+  }
+  let controls: Phaser.GameObjects.GameObject[] = [];
+  return (host) => {
+    for (const o of controls) { scene.tweens.killTweensOf(o); o.destroy(); }
+    controls = [];
+    const by = L.buttons - (style(theme).result ? 0 : land ? 30 : 40);
+    if (host) {
+      const opts = { baked: true } as const;
+      const rx = land ? width / 2 - L.side / 2 : width / 2, mx = land ? width / 2 + L.side / 2 : width / 2;
+      const again = new SkinButton(scene, rx, by, t('rematch'), v.rematch, { ...opts, width: 380, height: 104, size: BTN.big, variant: 'primary' }).setDepth(4);
+      again.fitLabel(320);
+      const menu = new SkinButton(scene, mx, land ? by : by + 125, t('menu'), v.menu, { ...opts, width: 360, height: 96, size: BTN.small }).setDepth(4);
+      pop(scene, [again], 420, 260);
+      pop(scene, [menu], 490, 260);
+      controls.push(again, menu);
+      return;
+    }
+    const wait = themeLabel(scene, width / 2, by, t('waitHost'), onlineStyle(theme, 30)).setDepth(4);
+    if (wait.width > L.card.w - 120) wait.setScale((L.card.w - 120) / wait.width);
+    scene.tweens.add({ targets: wait, alpha: 0.4, duration: 700, yoyo: true, repeat: -1 });
+    controls.push(wait);
+  };
 }

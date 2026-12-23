@@ -332,19 +332,31 @@ export class World3D {
   }
 
   /**
+   * Empties the scene and frees what stood in it, to build another one in the same world (the next
+   * event, a podium). The loaded models' own resources stay, like when the world goes away.
+   */
+  clear(): void {
+    freeTree(this.scene);
+    if (this.sun) disposeShadow(this.sun); // even if the game took it out of the scene
+    this.scene.clear();
+    this.sun = null;
+    // three.js uploads a geometry at most once per frame number, and the shadow pass of the last
+    // frame used the number the next frame starts with: a geometry freed here and drawn again at
+    // once (a game's cached shape) would be skipped and stay invisible. A new number prevents that.
+    this.renderer.info.render.frame++;
+  }
+
+  /**
    * Frees what this world put on the GPU. The renderer is shared and outlives the scene, so
    * anything left here would pile up with every restart. Resources still in use elsewhere are
    * safe to free: three.js uploads them again on their next render.
    */
   private dispose(): void {
     this.image.destroy();
-    freeTree(this.scene);
-    if (this.sun) disposeShadow(this.sun); // even if the game took it out of the scene
+    this.clear();
     // a render target's texture is not freed by its own dispose(): free the target
     this.envTarget?.dispose();
     this.envTarget = null;
-    this.scene.clear();
-    this.sun = null;
     this.onFrame = null;
   }
 }

@@ -187,6 +187,12 @@ and dice sums are painted digits. The core's player card and quick chat open in 
 name and values in the display face and the rows in walnut grooves, the chat button on the HUD's
 walnut face like the pause button, the phrases on walnut keys, the bubbles in ivory and brass.
 
+**Result screen (1.6).** The tavla box lying open, solo and online (`resultBoard` in `theme.ts`,
+`menuTheme.overlays.result`): points and checkers either side of a dark walnut plaque with the score,
+the heading and the buttons on the wood. A win shows my ivory checkers holding the board and a double
+six; a loss the ebony ones, a two and a one, and one ivory checker left behind. Online the plaque has the emblem and
+the two players, with REMATCH and MENU for the host and the wait for the guest.
+
 Since 1.5.5 the game opens on its own menu scene (the core's boot screen, `src/core/boot-screen.ts`): a still of the menu's backdrop (`public/games/backgammon/menu-backdrop-*.webp`) under the Ayvago Games lockup and the loading bar, then the live backdrop once loaded, with the menu coming in on top.
 
 ## Open questions and issues

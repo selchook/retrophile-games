@@ -8,12 +8,13 @@ export type Clip = 'static' | 'idle' | 'walk' | 'jump' | 'fall' | 'crouch' | 'si
 
 let skin: THREE.MeshLambertMaterial | null = null;
 let ghostSkin: THREE.MeshLambertMaterial | null = null;
+export function ghostFade(a: number): void { if (ghostSkin) ghostSkin.opacity = a; }
 function skinOf(src: THREE.Material, ghost: boolean): THREE.MeshLambertMaterial {
   if (!skin) {
     const map = (src as THREE.MeshStandardMaterial).map ?? null;
     if (map) map.colorSpace = THREE.SRGBColorSpace;
     skin = new THREE.MeshLambertMaterial({ map });
-    ghostSkin = new THREE.MeshLambertMaterial({ map, transparent: true, opacity: 0.45, depthWrite: true });
+    ghostSkin = new THREE.MeshLambertMaterial({ map, color: 0xbfe6ff, emissive: 0x4fa8dc, transparent: true, opacity: 0.45, depthWrite: true });
   }
   return ghost ? ghostSkin! : skin;
 }

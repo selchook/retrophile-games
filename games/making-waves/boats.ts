@@ -2,7 +2,7 @@
 // spinnaker), its lean and its nose over the waves. The numbers come from craft.ts.
 import { THREE } from '@core/three';
 import { parts, waterMap } from './kit';
-import { Person } from './people';
+import { Person, ghostFade } from './people';
 import type { Craft } from './craft';
 import { clamp, damp, wrapPi } from './defs';
 import { waveSlope } from './waves';
@@ -11,7 +11,7 @@ let hullMat: THREE.MeshLambertMaterial | null = null, ghostMat: THREE.MeshLamber
 function hull(ghost: boolean): THREE.MeshLambertMaterial {
   if (!hullMat) {
     hullMat = new THREE.MeshLambertMaterial({ map: waterMap() });
-    ghostMat = new THREE.MeshLambertMaterial({ map: waterMap(), transparent: true, opacity: 0.38 });
+    ghostMat = new THREE.MeshLambertMaterial({ map: waterMap(), color: 0xbfe6ff, emissive: 0x4fa8dc, transparent: true, opacity: 0.38 });
   }
   return ghost ? ghostMat! : hullMat;
 }
@@ -36,10 +36,11 @@ export class BoatView {
   private chute: THREE.Mesh | null = null;
   private roll = 0; private pitch = 0; private boom = 0;
   private slope = { x: 0, z: 0 };
-  /** How deep the hull sits. */
+  /** How deep the hull sits: the airboat skims on its flat bottom, the sailing boats float light. */
   sink = 0.24;
 
   constructor(readonly name: string, who: string | null, readonly color: number, readonly ghost = false) {
+    if (name === 'boat-fan') this.sink = -0.12; else if (name.startsWith('boat-sail')) this.sink = 0.12;
     const g = this.lean, mat = hull(ghost);
     for (const p of parts(name)) {
       const m = new THREE.Mesh(p.geo, mat);
@@ -95,7 +96,7 @@ export class BoatView {
   free(): void { this.lean.traverse((o) => { if ((o as THREE.SkinnedMesh).isSkinnedMesh) (o as THREE.SkinnedMesh).skeleton.dispose(); }); }
 
   /** How solid a ghost looks. */
-  fade(a: number): void { ghostMat!.opacity = a; }
+  fade(a: number): void { ghostMat!.opacity = a; ghostFade(a); }
 
   /** The driver looks and leans into the turn. */
   steerPose(steer: number): void {

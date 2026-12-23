@@ -97,6 +97,58 @@ export function makeRack(scene: Phaser.Scene, w: number, h: number): string {
   });
 }
 
+/** A rival's istaka: its length and the height of its wooden back (world px), and its tiles' size. */
+export const RIVAL_RACK = { w: 316, back: 28, tileW: 18, tileH: 40 };
+const RK2 = 2;   // painted at twice the size, so it stays sharp on large screens
+
+/**
+ * A rival's rack as I see it across the table: from behind and a little above. "ok-rr-bed" is the far
+ * tier that looks out over the tiles, "ok-rr-back" the sloping wooden back in front of them and
+ * "ok-rr-tile" a tile's back, whose foot stands behind the wood. All drawn at scale 1 / RK2.
+ */
+export function makeRivalRack(scene: Phaser.Scene): void {
+  const { w, back, tileW, tileH } = RIVAL_RACK, pad = 12;
+  make(scene, 'ok-rr-bed', (w + pad * 2) * RK2, (64 + pad * 2) * RK2, (c) => {
+    c.scale(RK2, RK2); c.translate(pad, pad);
+    c.save(); c.shadowColor = 'rgba(0,0,0,0.55)'; c.shadowBlur = 16;
+    rr(c, 0, 0, w, 64, 8);
+    const g = c.createLinearGradient(0, 0, 0, 64);
+    g.addColorStop(0, '#b87a42'); g.addColorStop(0.16, '#8a5529'); g.addColorStop(0.3, '#4e2c13'); g.addColorStop(1, '#3a200d');
+    c.fillStyle = g; c.fill(); c.restore();
+    c.strokeStyle = 'rgba(255,230,190,0.55)'; c.lineWidth = 1.2; rr(c, 0.8, 0.8, w - 1.6, 62.4, 7.5); c.stroke();
+  });
+  make(scene, 'ok-rr-back', (w + pad * 2) * RK2, (back + pad * 2) * RK2, (c) => {
+    c.scale(RK2, RK2); c.translate(pad, pad);
+    c.save(); c.shadowColor = 'rgba(0,0,0,0.5)'; c.shadowBlur = 6;
+    rr(c, 0, 0, w, back, 7);
+    const g = c.createLinearGradient(0, 0, 0, back);
+    g.addColorStop(0, '#e0a866'); g.addColorStop(0.14, '#c98b4f'); g.addColorStop(0.7, '#9a6231'); g.addColorStop(1, '#6e421d');
+    c.fillStyle = g; c.fill(); c.restore();
+    const rnd = seeded(21);
+    c.save(); rr(c, 0, 0, w, back, 7); c.clip();
+    c.strokeStyle = 'rgba(70,35,10,0.28)'; c.lineWidth = 1;
+    for (let y = 5; y < back; y += 3.4) { c.beginPath(); c.moveTo(0, y + rnd()); c.bezierCurveTo(w * 0.4, y + rnd() * 3, w * 0.7, y - rnd() * 3, w, y + rnd()); c.stroke(); }
+    // the lit top edge, and the foot the back stands on
+    c.fillStyle = 'rgba(255,238,205,0.6)'; c.fillRect(0, 0, w, 2);
+    c.fillStyle = 'rgba(40,20,5,0.4)'; c.fillRect(0, back - 7, w, 1.4);
+    c.fillStyle = 'rgba(255,225,180,0.28)'; c.fillRect(0, back - 5.6, w, 1);
+    c.restore();
+    c.strokeStyle = 'rgba(50,25,8,0.7)'; c.lineWidth = 1; rr(c, 0.5, 0.5, w - 1, back - 1, 6.5); c.stroke();
+  });
+  make(scene, 'ok-rr-tile', (tileW + 4) * RK2, (tileH + 4) * RK2, (c) => {
+    c.scale(RK2, RK2); c.translate(2, 2);
+    c.save(); c.shadowColor = 'rgba(0,0,0,0.45)'; c.shadowBlur = 3;
+    rr(c, 0, 0, tileW, tileH, 3); c.fillStyle = '#b49c70'; c.fill(); c.restore();
+    // its top edge catches the light, then the back with its engraved frame
+    rr(c, 0, 0, tileW, 8, 3); c.fillStyle = '#fffaf0'; c.fill();
+    const g = c.createLinearGradient(0, 4, 0, tileH);
+    g.addColorStop(0, '#efe1c2'); g.addColorStop(1, '#cdb98f');
+    rr(c, 0, 4.5, tileW, tileH - 4.5, 2.5); c.fillStyle = g; c.fill();
+    c.strokeStyle = 'rgba(120,80,30,0.5)'; c.lineWidth = 1.1; rr(c, 3.4, 8, tileW - 6.8, tileH - 12, 2); c.stroke();
+    c.strokeStyle = 'rgba(80,60,30,0.45)'; c.lineWidth = 0.8; rr(c, 0.4, 0.4, tileW - 0.8, tileH - 0.8, 3); c.stroke();
+  });
+}
+
 function tileBase(c: Ctx, w: number, h: number, pad: number, face: boolean): void {
   c.save(); c.shadowColor = 'rgba(0,0,0,0.45)'; c.shadowBlur = 6; c.shadowOffsetY = 4;
   rr(c, pad, pad, w, h, 9);

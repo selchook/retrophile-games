@@ -250,6 +250,76 @@ export function okeyEmblem(c: CanvasRenderingContext2D, size: number): void {
   c.lineWidth = Math.max(1, 0.8 * u); c.strokeStyle = 'rgba(40,20,5,0.8)'; c.stroke(rounded(rx, ry, rw, rh, 4 * u));
 }
 
+/** A number tile leaning by `a`, centred on (x, y), `u` its scale (null: face down, 0: the false joker). */
+function lying(c: CanvasRenderingContext2D, x: number, y: number, a: number, u: number, n: number | null, col = 0, glow = false): void {
+  const w = 62 * u, h = 86 * u;
+  c.save();
+  c.translate(x, y); c.rotate(a);
+  if (glow) {
+    const g = c.createRadialGradient(0, 0, w * 0.3, 0, 0, h * 0.95);
+    g.addColorStop(0, 'rgba(255,205,70,0.95)'); g.addColorStop(1, 'rgba(255,205,70,0)');
+    c.fillStyle = g; c.fillRect(-h, -h, h * 2, h * 2);
+  }
+  tile(c, -w / 2, -h / 2, w, h, (cx, top) => {
+    if (n === null) { c.fillStyle = 'rgba(214,196,158,0.9)'; c.fill(rounded(-w / 2, top, w, h * 0.9, w * 0.15)); c.lineWidth = 3 * u; c.strokeStyle = 'rgba(120,80,30,0.45)'; c.stroke(rounded(-w / 2 + 10 * u, top + 10 * u, w - 20 * u, h - 28 * u, 6 * u)); return; }
+    if (n === 0) { c.fillStyle = '#2a7a3d'; star5(c, cx, top + h * 0.44, w * 0.34); return; }
+    c.fillStyle = NUM_COLORS[col];
+    c.font = `700 ${Math.round((n >= 10 ? 36 : 42) * u)}px ${TILE_FONT}`;
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText(String(n), cx, top + h * 0.38);
+    tileDot(c, cx, top + h * 0.72, 6.5 * u, NUM_COLORS[col]);
+  });
+  c.restore();
+}
+
+/**
+ * The result screen's card (solo and online): the okey table in the rack's maple. The heading stands
+ * on the wood, the score on the felt and the buttons, tiles themselves, on the istaka in front. A win:
+ * finished runs and a set, the okey glowing; a loss: the hand thrown over, most of it face down.
+ */
+function resultTable(c: CanvasRenderingContext2D, w: number, h: number, win: boolean): void {
+  const r = rng(w * 13 + h), outer = rounded(0, 0, w, h, 20), m = 16, top = 128, bottom = h - 204;
+  c.save();
+  c.shadowColor = 'rgba(0,0,0,0.6)'; c.shadowBlur = 22; c.shadowOffsetY = 8;
+  c.fillStyle = maple(c, 0, h); c.fill(outer);
+  c.restore();
+  c.save(); c.clip(outer); grain(c, w, h, r, 0.28); c.restore();
+  // the heading's board: a dark groove, as on the rack's name plate
+  const plate = rounded(m, m, w - m * 2, top - m * 2 + 4, 12), pg = c.createLinearGradient(0, m, 0, top);
+  pg.addColorStop(0, '#2a170a'); pg.addColorStop(1, '#4a2b16');
+  c.fillStyle = pg; c.fill(plate); c.lineWidth = 1.5; c.strokeStyle = 'rgba(255,230,190,0.45)'; c.stroke(plate);
+  // the felt
+  const felt = rounded(m, top, w - m * 2, bottom - top, 14);
+  const fg = c.createRadialGradient(w / 2, (top + bottom) / 2, 40, w / 2, (top + bottom) / 2, w * 0.55);
+  fg.addColorStop(0, '#1f8a55'); fg.addColorStop(0.6, '#136a40'); fg.addColorStop(1, '#0a4227');
+  c.fillStyle = fg; c.fill(felt);
+  c.save(); c.clip(felt);
+  for (let i = 0; i < 1800; i++) { c.fillStyle = r() < 0.5 ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.06)'; c.fillRect(m + r() * w, top + r() * (bottom - top), 2, 2); }
+  c.lineWidth = 3; c.strokeStyle = 'rgba(255,255,255,0.08)';
+  for (const k of [0, 18]) { c.beginPath(); c.ellipse(w / 2, (top + bottom) / 2, 226 - k, 142 - k, 0, 0, Math.PI * 2); c.stroke(); }
+  c.shadowColor = 'rgba(0,0,0,0.75)'; c.shadowBlur = 16; c.lineWidth = 10; c.strokeStyle = 'rgba(0,0,0,0.75)'; c.stroke(rounded(m - 5, top - 5, w - m * 2 + 10, bottom - top + 10, 17));
+  c.restore();
+  // [x from the edge, y, lean, number (null face down, 0 joker), colour, glow], left then right
+  const L = win
+    ? [[52, 206, -0.2, 11, 0], [104, 196, -0.05, 12, 0], [156, 202, 0.1, 13, 0], [58, 330, -0.12, 7, 1], [110, 326, 0, 7, 2], [162, 332, 0.12, 7, 3]]
+    : [[60, 200, -0.5, null], [128, 214, 0.35, 4, 2], [186, 196, -0.15, null], [66, 336, 0.7, 9, 3], [132, 322, -0.3, null], [188, 350, 0.2, null]];
+  const R = win
+    ? [[156, 202, -0.1, 1, 2], [104, 196, 0.05, 2, 2], [52, 206, 0.2, 3, 2], [140, 328, -0.16, 0, 0], [70, 326, 0.12, 5, 0, 1]]
+    : [[186, 206, 0.3, null], [122, 196, -0.4, 13, 0], [60, 212, 0.15, null], [184, 344, -0.6, 2, 1], [120, 330, 0.12, null], [58, 340, -0.2, null]];
+  const u = 0.8;
+  for (const [x, y, a, n, col, glow] of L as Array<[number, number, number, number | null, number?, number?]>) lying(c, m + x, y, a, u, n, col, !!glow);
+  for (const [x, y, a, n, col, glow] of R as Array<[number, number, number, number | null, number?, number?]>) lying(c, w - m - x, y, a, u, n, col, !!glow);
+  // the istaka in front: its long groove under the buttons and the lit lip
+  const g0 = bottom + 14, gr = rounded(m + 6, g0, w - m * 2 - 12, h - g0 - 26, 12);
+  const gg = c.createLinearGradient(0, g0, 0, h - 26);
+  gg.addColorStop(0, 'rgba(40,20,6,0.85)'); gg.addColorStop(0.25, 'rgba(70,38,16,0.7)'); gg.addColorStop(1, 'rgba(110,66,32,0.5)');
+  c.fillStyle = gg; c.fill(gr);
+  c.fillStyle = 'rgba(255,225,180,0.45)'; c.fillRect(m + 14, h - 27, w - m * 2 - 28, 3);
+  c.lineWidth = 2; c.strokeStyle = 'rgba(255,230,190,0.55)'; c.stroke(rounded(1, 1, w - 2, h - 2, 19));
+  c.lineWidth = 1.5; c.strokeStyle = 'rgba(40,20,5,0.8)'; c.stroke(outer);
+  for (let i = 0; i < 4; i++) for (const s of [0, 1]) tileDot(c, s ? w - 26 - i * 16 : 26 + i * 16, h - 13, 4, NUM_COLORS[i]);
+}
+
 /** Round the screen: a maple rail between two ivory hairlines with a row of the four colours' circles; a false-joker tile in each corner. */
 const RACK_BORDER: BorderStyle = {
   thick: 16,
@@ -294,7 +364,7 @@ export const OKEY_THEME: MenuTheme = {
   },
   skin: tilePainter,
   frame: { border: RACK_BORDER, notes: rackCard, vignette: 0.5, dim: 0.26 },
-  overlays: { lose: '#ff9f80', win: '#ffd23f', titles: ['matchWon', 'noWinner'] },
+  overlays: { result: resultTable, lose: '#ff9f80', win: '#ffd23f', titles: ['matchWon', 'noWinner'] },
   // the in-game screens (screens.ts): the hand panel and the okey banner on the rack card, every
   // chip of the HUD (the scoreboard, the pile and indicator captions, the pause and chat buttons) a
   // maple-rimmed groove, and every key, label and digit of the table painted under the intro

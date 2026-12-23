@@ -11,8 +11,8 @@ import {
 } from './logic';
 import { TILE_H, TILE_W, tileKey } from './art';
 import {
-  W, SLOT, SLOTS, ROW_Y, RACK_X0, PILE, IND, MID, SEAT_POS, CORNER, SEAT_COL, SEAT_HEX, BOT_DELAY,
-  arc, botDraw, botThrow, cornerTiles, drawCentre, drawCornerFrames, drawFelt, seatFan, slotPos, sortedIds,
+  W, SLOT, SLOTS, ROW_Y, RACK_X0, PILE, IND, MID, SEAT_POS, RACK_POS, CORNER, SEAT_COL, SEAT_HEX, BOT_DELAY,
+  arc, botDraw, botThrow, cornerTiles, drawCentre, drawCornerFrames, drawFelt, seatRack, setRackCount, slotPos, sortedIds,
 } from './table';
 import { NETWORK_REASONS, readRack, readView, sameEntry, type RefEntry, type RefRack, type RefView, type RefWin } from './referee-view';
 import {
@@ -386,17 +386,15 @@ export class PlayScene extends ArcadeScene {
       const seat = (this.me + r) % 4;
       const p = SEAT_POS[r];
       const s = this.seats[seat];
-      // a little fan of face-down tiles beside the avatar (table.ts)
-      const backs = seatFan(this, r);
+      // the seat's istaka in front of it, its tiles' backs towards me (table.ts)
+      const backs = seatRack(this, r);
       const av = avatar(this, p.x, p.y, AVATAR, { portrait: s.portrait, color: SEAT_COL[r], name: s.name, ring: SEAT_COL[r] }).setDepth(5);
       // the tiles in hand: a number on an ivory disc at the portrait's shoulder
       const countBg = this.add.image(p.x + 34, p.y - 31, discKey(this, 30)).setDepth(6);
       const count = new GlyphText(this, p.x + 34, p.y - 32, '', ST.count).setDepth(7);
       // a player who left: a bot plays the seat until they come back
-      // (across the table it sits beside the avatar, clear of the middle pile)
-      const ax = r === 2 ? 0 : 0.5;
-      const note = this.add.container(r === 2 ? p.x + 54 : p.x, r === 2 ? p.y + 8 : p.y + 104).setDepth(6).setVisible(false);
-      note.add([label(this, 0, -9, t('botTag'), ST.note, ax), label(this, 0, 9, t('standIn'), ST.note, ax)]);
+      const note = this.add.container(p.x, p.y + 104).setDepth(6).setVisible(false);
+      note.add([label(this, 0, -9, t('botTag'), ST.note), label(this, 0, 9, t('standIn'), ST.note)]);
       let name: LabelObj | null = null;
       if (r === 0) { av.setVisible(false); count.setVisible(false); countBg.setVisible(false); }
       else {
@@ -553,7 +551,7 @@ export class PlayScene extends ArcadeScene {
       img.setScale(0.6).setAlpha(0);
       this.tweens.add({ targets: img, x: p.x, y: p.y, scale: 1, alpha: 1, duration: 380, delay: 30 * i, ease: 'Cubic.easeOut' });
     });
-    // the others' fans slide in
+    // the others' racks appear
     for (let r = 1; r < 4; r++) this.tweens.add({ targets: this.seatUi[r].backs, alpha: { from: 0, to: 1 }, duration: 500, delay: 120 * r });
     this.sfx('shuffle', { volume: 0.5 });
     this.refresh();
@@ -723,12 +721,12 @@ export class PlayScene extends ArcadeScene {
       });
       this.select(id);
     } else {
-      const to = SEAT_POS[this.rel(seat)];
+      const to = RACK_POS[this.rel(seat)];
       const ghost = this.add.image(from.x, from.y, fromCorner === null ? 'ok-t-back' : tileKey(this.tiles[id])).setDepth(40).setScale(0.85);
       this.arc(ghost, to, 460, 40, (f) => ghost.setScale(0.85 - 0.45 * f).setAlpha(1 - 0.6 * f), () => {
         ghost.destroy();
         const ui = this.seatUi[this.rel(seat)];
-        this.tweens.add({ targets: ui.backs, scale: { from: 1.15, to: 1 }, duration: 200, ease: 'Back.easeOut' });
+        this.tweens.add({ targets: ui.backs, scale: { from: 1.06, to: 1 }, duration: 200, ease: 'Back.easeOut' });
       });
     }
     this.refresh();
@@ -737,7 +735,7 @@ export class PlayScene extends ArcadeScene {
   private animateDiscard(seat: number, id: number): void {
     const r = this.rel(seat);
     const to = CORNER[r];
-    let from = SEAT_POS[r];
+    let from = RACK_POS[r];
     if (this.isMine(seat)) {
       const slot = this.rack.indexOf(id);
       if (slot >= 0) this.rack[slot] = null;
@@ -1170,6 +1168,7 @@ export class PlayScene extends ArcadeScene {
       const n = this.hands[seat]?.length ?? 0;
       ui.count.setText(String(n)).setVisible(!dealing);
       ui.countBg.setVisible(!dealing);
+      setRackCount(ui.backs, dealing ? 0 : n);
       if (this.away.has(seat)) ui.name?.setTint(0x9aa4b2); else ui.name?.clearTint();
       ui.avatar.setAlpha(this.away.has(seat) ? 0.55 : 1);
       ui.note.setVisible(this.away.has(seat) && !this.seats[seat].bot);
@@ -1282,13 +1281,13 @@ export class PlayScene extends ArcadeScene {
     // the thrown tile flies to the middle; with the okey it is a celebration
     const from = this.isMine(win.seat) ? (() => {
       const img = this.sprites.get(win.last);
-      const p = img ? { x: img.x, y: img.y } : SEAT_POS[0];
+      const p = img ? { x: img.x, y: img.y } : RACK_POS[0];
       const slot = this.rack.indexOf(win.last);
       if (slot >= 0) this.rack[slot] = null;
       img?.destroy();
       this.sprites.delete(win.last);
       return p;
-    })() : SEAT_POS[this.rel(win.seat)];
+    })() : RACK_POS[this.rel(win.seat)];
     if (win.withOkey) this.celebrateOkey(win.seat, win.last, from, show);
     else {
       const fly = this.add.image(from.x, from.y, tileKey(this.tiles[win.last])).setDepth(110).setScale(this.isMine(win.seat) ? 1 : 0.5);

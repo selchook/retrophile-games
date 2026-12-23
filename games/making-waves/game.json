@@ -9,8 +9,8 @@
     "en": "Four water sports in one regatta day: race a speedboat, do wakeboard tricks, chase the wind under sail and slalom an airboat. Beat five rivals to the cup, open three harbours and ten boats."
   },
   "howTo": {
-    "tr": "Dört yarışta en çok puanı topla. Dokunmatik: solda yön, sağda düğmeler. Klavye: yön tuşları ve Boşluk.",
-    "en": "Score the most over four events. Touch: steer on the left, buttons on the right. Keys: arrows and Space."
+    "tr": "Dört yarışta en çok puanı topla. Dokunmatik: solda yön, sağda yeşil gaz pedalı ve düğmeler. Klavye: ↑ gaz, ←→ yön, Boşluk hareket.",
+    "en": "Score the most over four events. Touch: steer on the left, green gas pedal and buttons on the right. Keys: ↑ gas, ←→ steer, Space acts."
   },
   "genres": [
     "sports",
@@ -22,7 +22,7 @@
     "touch",
     "keyboard"
   ],
-  "version": "1.0.0",
+  "version": "1.1.0",
   "credits": [
     "3D art: Kenney Watercraft Kit, Mini Characters, Nature Kit, Racing Kit and more (CC0) — kenney.nl",
     "Sound: Juhani Junkala's 512 sound effects (CC0, OpenGameArt) and Kenney (CC0)",

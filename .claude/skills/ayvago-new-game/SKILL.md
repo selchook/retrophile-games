@@ -589,9 +589,12 @@ menuTheme: {
   buttons for RESUME / RETRY / MENU / sound and the rewarded CONTINUE / 2× (a green plank with a
   brass AD tag), the score counting up in painted digits, the best line in ink and NEW BEST on a
   ribbon in the primary colour with a burst. Same buttons, keys, ad flow and test hit points as the
-  plain screens; online results stay plain. The pause is fully drawn on its first frame (the
+  plain screens. The online result wears it as well (`themedOnlineResult`: the same card and stamped
+  heading, the players and who starts next in the score's place, REMATCH and MENU for the host, the
+  wait for the guest; painted in an online match's Boot). The pause is fully drawn on its first frame (the
   entrance only moves and scales it) and resume never waits. Overrides in `menuTheme.overlays`:
-  `card` ('notes' | 'board' | painter), `dim`, `vignette`, `emblem` (painter or null), `border`,
+  `card` ('notes' | 'board' | painter), `result` (a painter `(c, w, h, win)` for the result card
+  alone: a picture of how the round went, e.g. Backgammon's open board and Okey's table), `dim`, `vignette`, `emblem` (painter or null), `border`,
   `ink`, `lose` / `win` (heading colours), `adColor`, and `titles`: the i18n keys of the headings
   the game passes to `endGame({ title })`, so they are painted ahead too. `overlays: false` keeps
   the plain screens.

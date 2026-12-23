@@ -2,7 +2,7 @@
 // rings, the boats or the wakeboard rider, the spray and the camera. Reads the sims, never changes
 // them. A new event clears the world and builds the next one in it.
 import { THREE, playerCharacter3d, miniKey, type World3D } from '@core/three';
-import { course as courseOf, RAMP, RAMP_WIDE_W, type Course, type Pose, type WakeItem } from './course';
+import { archScale, course as courseOf, BUOY_OUT, FLOAT, RAMP, RAMP_WIDE_W, type Course, type Pose, type Solid, type WakeItem } from './course';
 import { gustPos, type Craft } from './craft';
 import type { Fleet } from './fleet';
 import { CREST, CREST_H, type WakeRun } from './wake';
@@ -13,27 +13,6 @@ import { BoatView, HULL, nameTag } from './boats';
 import { Person } from './people';
 import { PLAYER_COLOR, RIVALS, clamp, damp, lerp, seeded, wrapPi, type EventKind, type HarbourId } from './defs';
 import { waveY } from './waves';
-
-/** Empties the world and frees what stood in it (loaded models upload themselves again when used). */
-export function clearWorld(world: World3D): void {
-  const geo = new Set<THREE.BufferGeometry>(), mat = new Set<THREE.Material>(), tex = new Set<THREE.Texture>();
-  world.scene.traverse((o) => {
-    const m = o as THREE.Mesh;
-    if (m.geometry && !(o as THREE.Sprite).isSprite) geo.add(m.geometry);
-    for (const x of Array.isArray(m.material) ? m.material : m.material ? [m.material] : []) mat.add(x);
-    if ((o as THREE.SkinnedMesh).isSkinnedMesh) (o as THREE.SkinnedMesh).skeleton.dispose();
-    if ((o as THREE.InstancedMesh).isInstancedMesh) (o as THREE.InstancedMesh).dispose();
-    const sh = (o as THREE.DirectionalLight).shadow;
-    if ((o as THREE.Light).isLight && sh) { sh.dispose(); sh.map = null; }
-  });
-  for (const x of mat) {
-    for (const v of Object.values(x)) if ((v as THREE.Texture)?.isTexture) tex.add(v as THREE.Texture);
-    for (const u of Object.values((x as THREE.ShaderMaterial).uniforms ?? {})) if ((u.value as THREE.Texture)?.isTexture) tex.add(u.value as THREE.Texture);
-  }
-  geo.forEach((g) => g.dispose()); mat.forEach((m) => m.dispose()); tex.forEach((t) => t.dispose());
-  world.scene.clear();
-  world.sun = null;
-}
 
 const O = new THREE.Object3D(), V = new THREE.Vector3(), V2 = new THREE.Vector3(), C = new THREE.Color();
 
@@ -51,6 +30,9 @@ export class EventView {
   private floats: THREE.InstancedMesh;
   private floatAt: { x: number; z: number }[] = [];
   private bobbers: { o: THREE.Object3D; x: number; z: number; tilt: boolean; y: number }[] = [];
+  private arches: THREE.Object3D[] = [];
+  /** What a boat ran into a moment ago: it is pushed along, rocks and settles. */
+  private kicks: { q: Solid; t: number; x: number; z: number; k: number }[] = [];
   private pads: THREE.Group[] = [];
   private banners: THREE.Mesh[] = [];
   private marker: THREE.Group;
@@ -76,12 +58,12 @@ export class EventView {
     const rnd = seeded(77);
 
     // ---- the marked water: red and white floats along both edges
-    const step = 8.5, n = Math.floor(c.len / step);
-    const fg = new THREE.IcosahedronGeometry(0.55, 1);
+    const n = c.floats;
+    const fg = new THREE.IcosahedronGeometry(FLOAT.r, 1);
     fg.scale(1, 0.8, 1);
     this.floats = new THREE.InstancedMesh(fg, new THREE.MeshLambertMaterial({ color: 0xffffff }), n * 2);
     for (let i = 0; i < n; i++) for (const side of [-1, 1]) {
-      const p = c.point((i / n) * c.len, side * (c.half + 1));
+      const p = c.point((i / n) * c.len, side * (c.half + FLOAT.out));
       const k = this.floatAt.length;
       this.floatAt.push({ x: p.x, z: p.z });
       this.floats.setColorAt(k, C.set(i % 2 ? 0xffffff : side > 0 ? 0xff4a3d : 0xffc928));
@@ -93,9 +75,10 @@ export class EventView {
     const mat = new THREE.MeshLambertMaterial({ map: waterMap() });
     c.arches.forEach((s, i) => {
       const g = this.model(i ? 'gate' : 'gate-finish', mat), p = c.at(s);
-      g.scale.set((c.half * 2 + 1) / 4.35, 2.7, 2.4);
+      g.scale.set(archScale(c.half), 2.7, 2.4);
       g.position.set(p.x, -1.1, p.z); g.rotation.y = p.h;
       scene.add(g);
+      this.arches.push(g);
     });
     const ramp = (s: number, d: number, wide: boolean): void => {
       const nme = wide ? 'ramp-wide' : 'ramp', b = bounds(nme), g = this.model(nme, mat), p = c.point(s, d);
@@ -127,7 +110,7 @@ export class EventView {
     for (const q of c.gates) {
       const p = c.point(q.s, q.d);
       for (const side of [-1, 1]) {
-        const g = this.model(side < 0 ? 'buoy' : 'buoy-flag', mat), a = c.point(q.s, q.d + side * (q.gap + 0.5));
+        const g = this.model(side < 0 ? 'buoy' : 'buoy-flag', mat), a = c.point(q.s, q.d + side * (q.gap + BUOY_OUT));
         g.scale.setScalar(1.5); g.position.set(a.x, 0, a.z); g.rotation.y = p.h;
         scene.add(g);
         this.bobbers.push({ o: g, x: a.x, z: a.z, tilt: true, y: 0.1 });
@@ -198,7 +181,7 @@ export class EventView {
     if (run) this.rig = new Rider(scene, run, amp);
 
     // the bouncing arrow over the next gate
-    this.marker = this.model('arrow', new THREE.MeshLambertMaterial({ map: waterMap(), emissive: 0x6a5200 }));
+    this.marker = this.model('arrow', new THREE.MeshBasicMaterial({ color: 0xffd21f, fog: false }));
     this.marker.scale.setScalar(0.8);
     this.marker.rotation.order = 'YXZ';
     this.marker.visible = false;
@@ -250,6 +233,7 @@ export class EventView {
     this.boats.forEach((b, i) => {
       b.v.update(b.c, dt, time);
       this.boatFx(b.c, dt, i, b.who < 0, b.v);
+      if (b.c.ev.hit !== undefined) this.kick(this.course.solids[b.c.ev.hit], b.c);
       if (b.tag) this.tag(b.tag, b.c.x, b.c.y + (this.kind === 'sail' ? 6.6 : 2.6), b.c.z);
     });
     if (this.ghost) this.sailGhost(dt, this.fleet!.time, time);
@@ -257,12 +241,18 @@ export class EventView {
     this.wakes.update(dt, time);
     this.spray.update(dt);
 
-    this.floatAt.forEach((f, i) => { O.position.set(f.x, waveY(f.x, f.z, time, amp) + 0.1, f.z); O.rotation.set(0, 0, 0); O.scale.setScalar(1); O.updateMatrix(); this.floats.setMatrixAt(i, O.matrix); });
+    this.kicks = this.kicks.filter((q) => (q.t += dt) < 2.6);
+    this.floatAt.forEach((f, i) => {
+      const q = this.kicks.length ? this.rock('float', i) : null;
+      O.position.set(f.x + (q?.x ?? 0), waveY(f.x, f.z, time, amp) + 0.1 - (q?.dip ?? 0), f.z + (q?.z ?? 0)); O.rotation.set(0, 0, 0); O.scale.setScalar(1); O.updateMatrix(); this.floats.setMatrixAt(i, O.matrix);
+    });
     this.floats.instanceMatrix.needsUpdate = true;
-    for (const b of this.bobbers) {
-      b.o.position.y = waveY(b.x, b.z, time, amp) + b.y;
-      if (b.tilt) { b.o.rotation.x = Math.sin(time * 1.7 + b.x) * 0.1; b.o.rotation.z = Math.cos(time * 1.4 + b.z) * 0.1; }
-    }
+    this.bobbers.forEach((b, i) => {
+      const q = this.kicks.length ? this.rock('buoy', i) : null;
+      b.o.position.set(b.x + (q?.x ?? 0), waveY(b.x, b.z, time, amp) + b.y - (q?.dip ?? 0), b.z + (q?.z ?? 0));
+      if (b.tilt) { b.o.rotation.x = Math.sin(time * 1.7 + b.x) * 0.1 + (q?.rx ?? 0); b.o.rotation.z = Math.cos(time * 1.4 + b.z) * 0.1 + (q?.rz ?? 0); }
+    });
+    this.arches.forEach((g, i) => { const q = this.kicks.length ? this.rock('leg', i) : null; g.rotation.z = q?.sway ?? 0; g.position.y = -1.1 - (q?.dip ?? 0); });
     this.pads.forEach((p, i) => { p.position.y = waveY(p.position.x, p.position.z, time, amp) * 0.8 + 0.14 + Math.sin(time * 4 + i) * 0.08; const h = p.children[1]; h.scale.setScalar(0.9 + ((time * 0.9 + i * 0.3) % 1) * 0.5); ((h as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity = 0.45 * (1 - ((time * 0.9 + i * 0.3) % 1)); });
     this.course.gusts.forEach((g, i) => { const m = this.gusts[i]; if (!m) return; const p = gustPos(this.course, g, time); m.position.set(p.x, 0.3 * amp + 0.35, p.z); (m.material as THREE.ShaderMaterial).uniforms.uT.value = time; });
     if (this.fleet && this.kind === 'slalom') this.gates(time);
@@ -275,6 +265,21 @@ export class EventView {
     if (this.streaks) this.wind(dt);
     this.place.update(dt, time, this.world.camera.position);
     this.world.followSun(this.focus(V));
+  }
+
+  private kick(q: Solid, c: Craft): void {
+    const dx = q.x - c.x, dz = q.z - c.z, d = Math.hypot(dx, dz) || 1;
+    this.kicks = this.kicks.filter((o) => o.q !== q);
+    if (this.kicks.length < 24) this.kicks.push({ q, t: 0, x: dx / d, z: dz / d, k: clamp((c.ev.hitV ?? 0) / 14, 0.2, 1) });
+  }
+
+  /** Where the i-th float, buoy or arch is on its way back to rest, or null when it is at rest. */
+  private rock(k: Solid['k'], i: number): { x: number; z: number; rx: number; rz: number; dip: number; sway: number } | null {
+    const o = this.kicks.find((q) => q.q.k === k && q.q.id === i);
+    if (!o) return null;
+    const out = o.k * 2.6 * o.t * Math.exp(1 - o.t * 2.4) * (1 - o.t / 2.6), w = Math.exp(-o.t * 1.9) * o.k, sw = Math.sin(o.t * 9);
+    const far = k === 'float' ? 1.5 : k === 'buoy' ? 0.7 : 0;
+    return { x: o.x * out * far, z: o.z * out * far, rx: o.z * w * sw * 0.8, rz: -o.x * w * sw * 0.8, dip: k === 'leg' ? 0 : Math.max(0, Math.cos(o.t * 6)) * w * 0.5, sway: w * sw * 0.07 };
   }
 
   private tag(s: THREE.Sprite, x: number, y: number, z: number): void {
@@ -305,8 +310,10 @@ export class EventView {
     const x = lerp(g.x[i], g.x[j], q), z = lerp(g.z[i], g.z[j], q);
     Object.assign(c, { x, z, y: waveY(x, z, time, this.place.sea.amp), h: g.h[i] + wrapPi(g.h[j] - g.h[i]) * q, steer: g.w[i], u: 18, air: false, vy: 0, ramp: -1, sliding: false, boosting: false, push: 0 });
     this.ghost!.update(c, dt, time);
-    this.ghost!.fade(clamp(Math.hypot(x - f.me.x, z - f.me.z) / 9, 0.12, 1) * 0.42);
-    const show = t > 0.2 && i < g.n - 2;
+    // gone while it sails through the player: one see-through hull inside another reads as a sunken boat
+    const seen = clamp((Math.hypot(x - f.me.x, z - f.me.z) - 4.5) / 6, 0, 1);
+    this.ghost!.fade(seen * 0.5);
+    const show = seen > 0.03 && t > 0.2 && i < g.n - 2;
     this.ghost!.root.visible = this.ghostTag!.visible = show;
     this.tag(this.ghostTag!, x, 3, z);
   }

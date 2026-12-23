@@ -14,7 +14,7 @@ import Phaser from 'phaser';
 import {
   t, labelAt, labelWidth, labelTexture, glyphAtlas, FmtLine, fmtParts, bakeFmt, bakeButton, KitButton,
   themeText, bake, menuTheme, prebakePlayerCard, prebakeQuickChat, playSfx, overlayTheme, overlayHeadingStyle, NUMERIC_GLYPHS, touchIconTexture,
-  type LabelStyle, type KitButtonOptions, type TouchIcon,
+  type LabelStyle, type KitButtonOptions, type TouchIcon, net,
 } from '@core';
 import { SEAT_HEX } from './table';
 
@@ -418,7 +418,7 @@ export function prebakeOkey(scene: Phaser.Scene): void {
   // the game's own notices (the core's carry names: live)
   for (const k of ['timeUp', 'refNetwork', 'refNotTurn', 'cantFinish']) bakeLabel(scene, t(k), ST.notice);
   // the solo result titles: one top seat or several, the player among them or not, or nobody
-  if (overlayTheme()) {
+  if (overlayTheme() && !net.active) {
     const nameOf = (s: number): string => names[s];
     const done = new Set<string>();
     for (let mask = 0; mask < 16; mask++) {

@@ -54,6 +54,7 @@ const ICONS: Record<string, (c: C, s: number) => void> = {
   slalom: (c, s) => { disc(c, s, '#ffe2c0', '#8fe0ff'); sea(c, s, 0.64); gateBuoy(c, s, 0.26, 0.56, 0.36, '#ff5140'); gateBuoy(c, s, 0.76, 0.56, 0.36, '#2fae6a'); c.save(); c.strokeStyle = '#fff'; c.lineWidth = s * 0.06; c.lineCap = 'round'; c.setLineDash([s * 0.07, s * 0.09]); c.beginPath(); c.moveTo(s * 0.4, s * 0.9); c.quadraticCurveTo(s * 0.62, s * 0.66, s * 0.5, s * 0.36); c.stroke(); c.restore(); rim(c, s); },
   pad: (c, s) => { disc(c, s, '#5fc4f4', '#1f86cc'); for (const y of [0.68, 0.42]) { const p = new Path2D(); p.moveTo(s * 0.24, s * y); p.lineTo(s * 0.5, s * (y - 0.2)); p.lineTo(s * 0.76, s * y); p.lineTo(s * 0.76, s * (y + 0.15)); p.lineTo(s * 0.5, s * (y - 0.05)); p.lineTo(s * 0.24, s * (y + 0.15)); p.closePath(); outlined(c, p, css(SUN), s * 0.022); } rim(c, s); },
   ramp: (c, s) => { disc(c, s, '#fff2cc', '#9fe4ff'); sea(c, s, 0.7); outlined(c, new Path2D(`M${s * 0.14} ${s * 0.76} L${s * 0.6} ${s * 0.52} L${s * 0.6} ${s * 0.76} Z`), '#ffa640', s * 0.022); sideBoat(c, s * 0.6, s * 0.34, s * 0.25, CORAL, -0.4); rim(c, s); },
+  float: (c, s) => { disc(c, s, '#ffe2c0', '#8fe0ff'); sea(c, s, 0.7); sideBoat(c, s * 0.38, s * 0.56, s * 0.25, CORAL, -0.1); c.save(); c.lineWidth = s * 0.024; c.strokeStyle = INK; c.beginPath(); c.arc(s * 0.74, s * 0.7, s * 0.11, 0, 6.3); c.fillStyle = '#ffffff'; c.fill(); c.stroke(); c.beginPath(); c.arc(s * 0.74, s * 0.7, s * 0.11, Math.PI, 0); c.closePath(); c.fillStyle = css(CORAL); c.fill(); c.stroke(); c.strokeStyle = css(SUN); c.lineCap = 'round'; c.lineWidth = s * 0.045; for (const a of [-2.3, -1.6, -0.9]) { c.beginPath(); c.moveTo(s * (0.68 + Math.cos(a) * 0.17), s * (0.6 + Math.sin(a) * 0.17)); c.lineTo(s * (0.68 + Math.cos(a) * 0.28), s * (0.6 + Math.sin(a) * 0.28)); c.stroke(); } c.restore(); rim(c, s); },
   bolt: (c, s) => { disc(c, s, '#ff9a5a', '#e4502e'); bolt(c, s, 0.5, 0.5, 0.62); rim(c, s); },
   pop: (c, s) => { disc(c, s, '#c9f3ff', '#6fd0ff'); c.save(); c.beginPath(); c.arc(s / 2, s / 2, s * 0.45, 0, 6.3); c.clip(); waves(c, -s * 0.05, s * 0.62, s * 1.2, s * 0.5, s * 0.55, '#1f86cc'); waves(c, -s * 0.05, s * 0.72, s * 1.2, s * 0.4, s * 0.55, '#ffffff66'); c.restore(); rider(c, s, 0.42, 0.34, 0.32, -0.3); arrow(c, s, 0.78, 0.4, 0.34, -Math.PI / 2, 0.1, css(SUN)); rim(c, s); },
   spin: (c, s) => { disc(c, s, '#e2d4ff', '#9a8cf4'); rider(c, s, 0.5, 0.5, 0.3, 0.5); c.save(); c.lineCap = 'round'; for (const [w, col] of [[0.12, INK], [0.07, css(SUN)]] as [number, string][]) { c.lineWidth = w * s; c.strokeStyle = col; c.beginPath(); c.arc(s / 2, s / 2, s * 0.32, -2.3, 1.4); c.stroke(); } c.restore(); arrow(c, s, 0.52, 0.82, 0.2, Math.PI, 0.09, css(SUN)); rim(c, s); },
@@ -107,7 +108,7 @@ function postcard(c: C, id: HarbourId): void {
   c.lineWidth = 2; c.strokeStyle = INK; c.beginPath(); c.roundRect(1, 1, w - 2, h - 2, 13); c.stroke();
 }
 
-export const STEPS = { race: ['pad', 'ramp', 'bolt'], wake: ['pop', 'spin', 'land'], sail: ['zigzag', 'gust', 'chute'], slalom: ['gate', 'miss', 'brake'] } as const;
+export const STEPS = { race: ['pad', 'ramp', 'float'], wake: ['pop', 'spin', 'land'], sail: ['zigzag', 'gust', 'chute'], slalom: ['gate', 'miss', 'brake'] } as const;
 
 export function makeArt(scene: Phaser.Scene): void {
   if (scene.textures.exists('mw-race')) return;

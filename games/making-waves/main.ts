@@ -25,7 +25,8 @@ launch({
   // desktop: the keys along the bottom of the first event and of the pause (src/core/key-help.ts)
   keyHelp: [
     { keys: ['Left Right', 'A D'], label: 'kh_steer' },
-    { keys: ['Space', 'Up'], label: 'kh_a' },
+    { keys: ['Up', 'W'], label: 'kh_gas' },
+    { keys: ['Space'], label: 'kh_a' },
     { keys: ['Down', 'X'], label: 'kh_b' },
     { keys: ['Esc'], label: 'kh_pause' },
   ],
@@ -45,6 +46,7 @@ launch({
     loadAudio(l, 'pad', G + 'positive-sounds/sfx-sounds-powerup4');
     loadAudio(l, 'boost', G + 'positive-sounds/sfx-sounds-powerup16');
     loadSfx(l, 'bump', 'sfx-impact/audio/impactplank_medium_001');
+    loadSfx(l, 'balloon', 'sfx-impact/audio/impactsoft_heavy_004');
     loadSfx(l, 'rope', 'sfx-impact/audio/impactsoft_heavy_001');
     loadSfx(l, 'sail', 'sfx-impact/audio/impactsoft_medium_002');
     loadAudio(l, 'gate', G + 'coins/sfx-coin-double3');

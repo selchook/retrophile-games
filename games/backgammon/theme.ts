@@ -191,6 +191,8 @@ function die(c: CanvasRenderingContext2D, x: number, y: number, s: number, angle
   c.fillStyle = 'rgba(255,255,255,0.3)'; c.beginPath(); c.roundRect(-s / 2 + s * 0.08, -s / 2 + s * 0.06, s * 0.84, s * 0.3, s * 0.12); c.fill();
   const q = s * 0.26, pr = s * 0.085;
   const at: Record<number, Array<[number, number]>> = {
+    1: [[0, 0]],
+    2: [[-q, -q], [q, q]],
     5: [[-q, -q], [q, -q], [0, 0], [-q, q], [q, q]],
     6: [[-q, -q], [q, -q], [-q, 0], [q, 0], [-q, q], [q, q]],
   };
@@ -208,6 +210,73 @@ export function diceEmblem(c: CanvasRenderingContext2D, size: number): void {
   checker(c, size * 0.64, size * 0.34, size * 0.25, 0x2a2624);
   die(c, size * 0.3, size * 0.72, size * 0.36, -0.28, 6, false);
   die(c, size * 0.7, size * 0.74, size * 0.36, 0.22, 5, true);
+}
+
+/**
+ * The result screen's card (solo and online): the tavla box lying open. The board's points stand on
+ * either side of a dark walnut plaque for the score, the heading and the buttons on the box's own
+ * wood. A win: the ivory checkers hold the board and the dice show a double six; a loss: the ebony
+ * ones do, a two and a one, and one ivory checker is left behind.
+ */
+function resultBoard(c: CanvasRenderingContext2D, w: number, h: number, win: boolean): void {
+  const r = rng(w * 17 + h), outer = rounded(0, 0, w, h, 20);
+  const top = 134, bottom = h - 210, side = 246, m = 16, IVORY = 0xf4e2bb, EBONY = 0x2a2624;
+  c.save();
+  c.shadowColor = 'rgba(0,0,0,0.6)'; c.shadowBlur = 22; c.shadowOffsetY = 8;
+  const wood = c.createLinearGradient(0, 0, 0, h);
+  wood.addColorStop(0, '#7d4824'); wood.addColorStop(0.5, '#64371a'); wood.addColorStop(1, '#47260f');
+  c.fillStyle = wood; c.fill(outer);
+  c.restore();
+  c.save(); c.clip(outer); grain(c, w, h, r, 0.3); c.restore();
+  // the plaque the score is written on
+  const px = m + side + 8, pw = w - px * 2, plaque = rounded(px, top, pw, bottom - top, 10);
+  const pg = c.createRadialGradient(w / 2, (top + bottom) / 2, 20, w / 2, (top + bottom) / 2, pw * 0.8);
+  pg.addColorStop(0, '#4a2a14'); pg.addColorStop(1, '#1f0f05');
+  c.fillStyle = pg; c.fill(plaque);
+  c.lineWidth = 2; c.strokeStyle = rgba(BRASS, 0.7); c.stroke(plaque);
+  for (let y = top + 18; y < bottom - 10; y += 18) { lozenge(c, px + 11, y, 7, 11, 0.85); lozenge(c, px + pw - 11, y, 7, 11, 0.85); }
+  // the two halves of the board
+  const n = 5, pt = side / n, tall = (bottom - top) * 0.42, R = pt * 0.43;
+  for (const x0 of [m, w - m - side]) {
+    const half = rounded(x0, top, side, bottom - top, 8);
+    const fg = c.createLinearGradient(0, top, 0, bottom);
+    fg.addColorStop(0, '#2a7a4e'); fg.addColorStop(1, '#18502f');
+    c.fillStyle = fg; c.fill(half);
+    c.save(); c.clip(half);
+    for (let i = 0; i < 700; i++) { c.fillStyle = r() < 0.5 ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.07)'; c.fillRect(x0 + r() * side, top + r() * (bottom - top), 2, 2); }
+    for (let i = 0; i < n; i++) for (const up of [false, true]) {
+      const x = x0 + i * pt, y = up ? bottom : top, tip = up ? bottom - tall : top + tall;
+      c.beginPath(); c.moveTo(x + 2, y); c.lineTo(x + pt / 2, tip); c.lineTo(x + pt - 2, y); c.closePath();
+      c.fillStyle = (i % 2 === 0) !== up ? '#c4402c' : '#f0dfbb'; c.fill();
+      c.lineWidth = 1.5; c.strokeStyle = 'rgba(40,18,5,0.55)'; c.stroke();
+    }
+    c.shadowColor = 'rgba(0,0,0,0.8)'; c.shadowBlur = 12; c.lineWidth = 8; c.strokeStyle = 'rgba(0,0,0,0.8)'; c.stroke(rounded(x0 - 4, top - 4, side + 8, bottom - top + 8, 11));
+    c.restore();
+    c.lineWidth = 2; c.strokeStyle = rgba(BRASS, 0.75); c.stroke(half);
+  }
+  // the checkers left standing: [half, point, from the bottom, how many, mine]
+  const mine = win ? IVORY : EBONY, other = win ? EBONY : IVORY;
+  const stacks: Array<[number, number, boolean, number, number]> = [
+    [0, 0, false, 4, mine], [0, 2, false, 2, mine], [0, 1, true, 4, mine], [0, 4, true, 3, mine],
+    [1, 4, false, 4, mine], [1, 2, false, 2, mine], [1, 0, true, 3, mine], [1, 3, true, 1, other],
+  ];
+  for (const [k, i, up, count, col] of stacks) {
+    const x = (k ? w - m - side : m) + (i + 0.5) * pt;
+    for (let j = 0; j < count; j++) checker(c, x, up ? bottom - 4 - R - j * R * 1.5 : top + 4 + R + j * R * 1.5, R, col);
+  }
+  // the last roll, on the right half
+  const dx = w - m - side / 2 + 18, dy = (top + bottom) / 2 - 8;
+  die(c, dx - 36, dy, 50, -0.22, win ? 6 : 2, false);
+  die(c, dx + 30, dy + 10, 50, 0.3, win ? 6 : 1, true);
+  // pearl inlay under the heading and over the buttons, stars in the corners
+  for (let x = 34; x < w - 24; x += 22) for (const y of [top - 13, bottom + 13]) lozenge(c, x, y, 12, 8, 0.92);
+  c.lineWidth = 1.5; c.strokeStyle = rgba(BRASS, 0.6); c.stroke(rounded(8, 8, w - 16, h - 16, 14));
+  c.lineWidth = 2; c.strokeStyle = INK; c.stroke(outer);
+  for (const [x, y] of [[24, 24], [w - 24, 24], [24, h - 24], [w - 24, h - 24]]) {
+    const s = star8(c, x, y, 13);
+    c.fillStyle = pearl(c, x - 13, y - 13, 26); c.fill(s);
+    c.lineWidth = 1; c.strokeStyle = 'rgba(60,30,10,0.6)'; c.stroke(s);
+  }
 }
 
 /** Round the screen: a walnut band inlaid with pearl lozenges between two brass lines, a pearl star in a walnut square at each corner. */
@@ -301,7 +370,7 @@ export const TAVLA_THEME: MenuTheme = {
   },
   skin: inlayPainter,
   frame: { border: INLAY, notes: feltCard, vignette: 0.55, dim: 0.3 },
-  overlays: { lose: '#ff9f80', win: '#f1d48a', titles: ['youWin', 'youLose', 'peerLeft'] },
+  overlays: { result: resultBoard, lose: '#ff9f80', win: '#f1d48a', titles: ['youWin', 'youLose', 'peerLeft'] },
   hud: HUD_SKIN,
   // the in-game screens (screens.ts): the score panel, the banner, the calls, the player card and
   // the quick chat, painted under the boot screen

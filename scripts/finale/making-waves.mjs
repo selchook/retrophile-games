@@ -22,8 +22,8 @@ const ending = (id, expect, note, me, best) => ({ id, expect, note, timeout: 450
 export default {
   cases: [
     ending('win', 'win', 'REGATTA CHAMPION!: the highest total after the fourth event.', 2700, 2500),
-    ending('second', 'lose', 'SECOND PLACE!: one rival is ahead on points.', 1745, 2060),
-    ending('third', 'lose', 'THIRD PLACE!: two rivals are ahead on points.', 1700, 2060),
+    ending('second', 'lose', 'SECOND PLACE!: one rival is ahead on points.', 1805, 2060),
+    ending('third', 'lose', 'THIRD PLACE!: two rivals are ahead on points.', 1735, 2060),
     ending('rest', 'lose', 'REGATTA OVER: off the podium, in front of it.', 700, 2500),
   ],
 };

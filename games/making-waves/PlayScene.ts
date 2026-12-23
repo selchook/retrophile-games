@@ -15,7 +15,7 @@ import { BOATS, EVENTS, HARBOURS, RIVALS, clamp, tuning, wrapPi, type BoatId, ty
 import { SPIN_FROM } from './course';
 import { Fleet } from './fleet';
 import { CREST, WakeBot, WakeRun, type Trick } from './wake';
-import { EventView, clearWorld } from './view';
+import { EventView } from './view';
 import { PodiumView } from './podium';
 import { Pilot } from './pilots';
 import { isOpen, loadMeta, saveMeta, type Meta } from './meta';
@@ -58,6 +58,7 @@ export class PlayScene extends ArcadeScene {
   private seed = 1;
   private lap = 1;
   private wasA = false;
+  private gasOn = false;
   private wipeImg!: Phaser.GameObjects.Image;
   private pending: (() => void) | null = null;
   private wiping = false;
@@ -111,7 +112,7 @@ export class PlayScene extends ArcadeScene {
   /** Puts event `n` of the chosen harbour on the water. */
   private build(): void {
     const old = this.view;
-    if (old || this.podium) clearWorld(this.world);
+    if (old || this.podium) this.world.clear();
     this.podium = null;
     const k = this.kind, t0 = Math.random() * 60, seed = this.seed + this.n * 101, h = this.harbour;
     this.fleet = k === 'wake' ? null : new Fleet(h, k, this.meta.boat, this.tune, seed, t0);
@@ -204,11 +205,14 @@ export class PlayScene extends ArcadeScene {
     let s = this.steers.get(k);
     if (!s) {
       const { width: W, height: H } = this.scale, land = isLandscape(), A = ACTIONS[k];
+      // the big spot in the corner: the throttle, or JUMP behind the tow boat; the others round it
       const big = land ? { x: W - 98, y: H - 118, r: 78 } : { x: W - 92, y: H - 122, r: 74 };
-      const small = land ? { x: W - 264, y: H - 86, r: 62 } : { x: W - 236, y: H - 92, r: 58 };
+      const near = land ? { x: W - 258, y: H - 86, r: 62 } : { x: W - 222, y: H - 86, r: 58 };
+      const over = land ? { x: W - 244, y: H - 226, r: 58 } : { x: W - 212, y: H - 216, r: 54 };
       const buttons: CarPadButton[] = [];
-      if (A.a) buttons.push({ id: 'a', shape: 'round', ...big, color: TOUCH_COLORS[A.a[1]], icon: A.a[1], hit: 26 });
-      if (A.b) buttons.push({ id: 'b', shape: 'round', ...(A.a ? small : big), color: TOUCH_COLORS[A.b[1]], icon: A.b[1], hit: A.a ? 14 : 26 });
+      if (A.gas) buttons.push({ id: 'gas', shape: 'pedal', ...(land ? { x: W - 96, y: H - 134, w: 148, h: 214 } : { x: W - 82, y: H - 132, w: 132, h: 204 }), color: TOUCH_COLORS.gas, icon: A.gas[1], hit: 18 });
+      if (A.a) buttons.push({ id: 'a', shape: 'round', ...(!A.gas ? big : A.b ? over : near), color: TOUCH_COLORS[A.a[1]], icon: A.a[1], hit: A.gas ? 12 : 26, holds: k === 'race' ? 'gas' : undefined });
+      if (A.b) buttons.push({ id: 'b', shape: 'round', ...near, color: TOUCH_COLORS[A.b[1]], icon: A.b[1], hit: 14 });
       s = new CarSteering(this, { touch: this.controls.touchUi, buttons, ramp: k === 'sail' ? 0.3 : 0.16, keyRamp: k === 'sail' ? 0.25 : 0.12, tiltLock: 28 });
       s.pad?.setVisible(false);
       this.steers.set(k, s);
@@ -235,7 +239,7 @@ export class PlayScene extends ArcadeScene {
         this.orbit = 1;
         if (this.phase !== 'board') v?.intro(1 + Math.sin(this.phaseT * 0.25) * 0.12);
         else v?.intro(Math.min(0.8, this.phaseT * 0.3));
-        this.sim(dt, 0, false, false);
+        this.sim(dt, 0, false, false, false);
         this.ambient(0.10);
         break;
       }
@@ -250,8 +254,8 @@ export class PlayScene extends ArcadeScene {
     }
   }
 
-  private sim(dt: number, steer: number, a: boolean, b: boolean): void {
-    if (this.fleet) this.fleet.update(dt, { steer, boost: a, slide: b });
+  private sim(dt: number, steer: number, gas: boolean, a: boolean, b: boolean): void {
+    if (this.fleet) this.fleet.update(dt, { steer, gas, boost: a, slide: b });
     else if (this.run) this.run.update(dt, { steer, jump: a, grab: b });
     this.view?.update(dt);
   }
@@ -266,7 +270,7 @@ export class PlayScene extends ArcadeScene {
       this.call.shout(t(['three', 'two', 'one'][at]), S_COUNT, { hold: 380 });
       this.sfx('count', { volume: 0.6, exact: true });
     }
-    this.sim(dt, 0, false, false);
+    this.sim(dt, 0, false, false, false);
     this.showHud();
     this.ambient(0.35);
     if (T >= COUNT) {
@@ -287,10 +291,11 @@ export class PlayScene extends ArcadeScene {
     const c = this.controls, st = this.steering, k = this.kind, v = this.view!;
     let steer = st ? st.steer(dt, c.axisX) : 0;
     const go = this.phase === 'run';
-    let a = go && (c.a || c.up || !!st?.isDown('a')), b = go && (c.b || c.down || !!st?.isDown('b'));
+    // up is the throttle; behind the tow boat, where there is none, it jumps
+    let gas = go && (c.up || !!st?.isDown('gas')), a = go && (c.a || (k === 'wake' && c.up) || !!st?.isDown('a')), b = go && (c.b || c.down || !!st?.isDown('b'));
     if (this.bot) {
       const i = this.bot instanceof WakeBot ? this.bot.think(dt) : null, j = this.bot instanceof Pilot ? this.bot.think(dt, this.fleet!.entries.map((e) => e.craft)) : null;
-      steer = i?.steer ?? j!.steer; a = i?.jump ?? j!.boost; b = i?.grab ?? j!.slide;
+      steer = i?.steer ?? j!.steer; gas = true; a = i?.jump ?? j!.boost; b = i?.grab ?? j!.slide;
     }
     if (!go) steer = 0;
     if (k === 'sail' && !this.bot) {
@@ -298,8 +303,8 @@ export class PlayScene extends ArcadeScene {
       if (a && !this.wasA && go) { me.spin = !me.spin; this.sfx('sail', { volume: 0.6 }); this.know('t_chuteUp'); }
       if (!go) me.spin = false;
     }
-    this.wasA = a;
-    this.sim(dt, steer, k === 'sail' ? false : a, b);
+    this.wasA = a; this.gasOn = gas || a;
+    this.sim(dt, steer, gas, k === 'sail' ? false : a, b);
     if (this.fleet) this.boatEvents(dt); else this.wakeEvents(dt);
     this.showHud();
     this.sounds();
@@ -347,6 +352,11 @@ export class PlayScene extends ArcadeScene {
     }
     if (ev.pad) { this.sfx('pad', { volume: 0.55 }); }
     if (ev.boostOn) { this.sfx('boost', { volume: 0.5 }); this.know('t_boost'); }
+    if (ev.hit !== undefined) {
+      const q = f.course.solids[ev.hit], hard = clamp(ev.hitV! / 16, 0.15, 1);
+      if (q.k === 'float') { this.sfx('rope', { volume: 0.3 + hard * 0.3 }); v.shake(0.1 + hard * 0.2); }
+      else { this.sfx(q.k === 'leg' ? 'balloon' : 'bump', { volume: 0.35 + hard * 0.45 }); v.shake(0.2 + hard * 0.7); v.splash(q.x, q.z, 8 + Math.round(hard * 16)); padRumble(60 + hard * 120, 0.3 + hard * 0.5); }
+    }
     if (f.bumped > 1.5) { this.sfx('bump', { volume: clamp(f.bumped / 8, 0.25, 0.7) }); v.shake(clamp(f.bumped / 10, 0.15, 0.6)); }
     this.lastEdge = Math.max(0, this.lastEdge - dt);
     if ((ev.edge || ev.bump) && this.lastEdge <= 0) { this.lastEdge = 0.9; this.sfx('rope', { volume: 0.35 }); v.shake(0.15); }
@@ -366,6 +376,8 @@ export class PlayScene extends ArcadeScene {
     // the coach
     const bend = Math.abs(f.course.at(me.spot.s + 14).k), deg = (Math.abs(wrapPi(me.h - f.course.wind)) * 180) / Math.PI;
     if (this.held('back', me.lost > 0.7, dt) > 0) this.call.tip('t_back', 1.6);
+    // no throttle: say where it is (at once in the first seconds, later only to whoever stands still)
+    if (this.held('gas', !this.gasOn && !this.bot && me.u < 5, dt) > (f.time < 4 ? 0.5 : 2)) this.call.tip((k === 'sail' ? 't_sheet' : 't_gas') + (this.controls.touchUi ? '' : 'Key'), 1.5);
     if (k === 'race') {
       if (me.gauge > 0.55 && bend < 0.012 && f.time > 5) this.hintOnce('t_boost', 3.4);
       if (bend > 0.03 && me.u > 18 && f.time > 9) this.hintOnce('t_slide', 3);
@@ -499,7 +511,7 @@ export class PlayScene extends ArcadeScene {
     saveMeta(m);
     this.phase = 'card';
     this.wipe(() => {
-      clearWorld(this.world);
+      this.world.clear();
       this.view = null; this.fleet = null; this.run = null;
       this.shiftView(0);
       this.podium = new PodiumView(this.world, this.harbour, order, { portrait: !isLandscape(), height: this.scale.height, font: SANSITA_SWASHED, youName: t('rYou') }, 10);

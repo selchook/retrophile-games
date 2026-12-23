@@ -65,13 +65,13 @@ const ARROW = 62;
 const stepW = (): number => (isLandscape() ? 290 : 470);
 const goalW = (): number => LAYOUT().event.w - (isLandscape() ? 330 : 96);
 const stepText = (k: EventKind, i: number, miss: number): string => t(`s_${k}${i}`, k === 'slalom' && i === 2 ? { n: miss } : undefined);
-const AUTO: Record<EventKind, string> = { race: 'auto', wake: 'autoTow', sail: 'autoWind', slalom: 'auto' };
-/** The two buttons of each event: what they do and their touch icon. */
-export const ACTIONS: Record<EventKind, { a?: [string, TouchIcon]; b?: [string, TouchIcon] }> = {
-  race: { a: ['c_boost', 'boost'], b: ['c_slide', 'slide'] },
+const AUTO: Record<EventKind, string> = { race: 'auto', wake: 'autoTow', sail: 'autoWind', slalom: 'autoAir' };
+/** The throttle and the two buttons of each event: what they do and their touch icon. */
+export const ACTIONS: Record<EventKind, { gas?: [string, TouchIcon]; a?: [string, TouchIcon]; b?: [string, TouchIcon] }> = {
+  race: { gas: ['c_gas', 'gas'], a: ['c_boost', 'boost'], b: ['c_slide', 'slide'] },
   wake: { a: ['c_jump', 'jump'], b: ['c_grab', 'special'] },
-  sail: { a: ['c_chute', 'sail'] },
-  slalom: { b: ['c_brake', 'brake'] },
+  sail: { gas: ['c_sheet', 'gas'], a: ['c_chute', 'sail'] },
+  slalom: { gas: ['c_gas', 'gas'], b: ['c_brake', 'brake'] },
 };
 
 function keycap(scene: Phaser.Scene, key: string, w: number, draw: (c: CanvasRenderingContext2D) => void): void {
@@ -115,6 +115,7 @@ export function prebakeScreens(scene: Phaser.Scene): void {
   labelTexture(scene, t('c_steer'), S_KEY);
   bakeFmt(scene, 'evOf', ['n'], S_COF, GLYPHS);
   keycap(scene, 'mw-key-lr', 84, (c) => { tri(c, 24, 18, Math.PI); tri(c, 60, 18, 0); });
+  keycap(scene, 'mw-key-up', 44, (c) => tri(c, 22, 17, -Math.PI / 2));
   keycap(scene, 'mw-key-down', 44, (c) => tri(c, 22, 17, Math.PI / 2));
   keycap(scene, 'mw-key-space', 122, (c) => { c.lineWidth = 3; c.lineJoin = 'round'; c.beginPath(); c.moveTo(34, 13); c.lineTo(34, 23); c.lineTo(88, 23); c.lineTo(88, 13); c.stroke(); });
   bake(scene, 'mw-disc', 64, 64, (c) => { c.fillStyle = '#ffffff'; c.beginPath(); c.arc(32, 32, 31, 0, 6.3); c.fill(); });
@@ -372,6 +373,7 @@ export class EventCard extends Panel {
     // the controls: keys on a desktop, the touch buttons' icons on a phone
     const cy = top + (land ? 442 : 684), A = ACTIONS[k];
     const cells: { key: string; name: string; icon?: TouchIcon }[] = [{ key: 'mw-key-lr', name: t('c_steer') }];
+    if (A.gas) cells.push({ key: 'mw-key-up', name: t(A.gas[0]), icon: A.gas[1] });
     if (A.a) cells.push({ key: 'mw-key-space', name: t(A.a[0]), icon: A.a[1] });
     if (A.b) cells.push({ key: 'mw-key-down', name: t(A.b[0]), icon: A.b[1] });
     const box = s.add.container(X, cy);

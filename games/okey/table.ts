@@ -3,11 +3,11 @@ import {
   analyse, botDiscard, botTakesDiscard, deal, faceOf, findFinish, makeTiles, rng, BOT_NORMAL,
   type BotSkill, type Tile,
 } from './logic';
-import { TILE_H, TILE_W, makeRack, makeTable, makeTiles as makeTileArt, tileKey } from './art';
+import { RIVAL_RACK, TILE_H, TILE_W, makeRack, makeRivalRack, makeTable, makeTiles as makeTileArt, tileKey } from './art';
 
 // The table's view, shared by the Play scene and the menu's live backdrop (DemoTable below): the
 // layout, the felt and the rack, the middle pile and the indicator, the discard corners, the
-// others' fans of tiles, the arc a tile flies along, the rack's sort and the bots' choice of move.
+// others' racks, the arc a tile flies along, the rack's sort and the bots' choice of move.
 // The rules stay in logic.ts (never edited here); the bots' choice is the Play scene's own.
 
 // ---------- layout (landscape 1280 × 720) ----------
@@ -22,7 +22,11 @@ export const PILE = { x: 586, y: 296 };
 export const IND = { x: 694, y: 296 };
 export const MID = { x: 640, y: 296 };
 /** Where each relative seat sits: 0 me (bottom), 1 right, 2 top, 3 left. */
-export const SEAT_POS = [{ x: 640, y: 520 }, { x: 1180, y: 282 }, { x: 640, y: 128 }, { x: 100, y: 282 }];
+export const SEAT_POS = [{ x: 640, y: 520 }, { x: 1180, y: 282 }, { x: 420, y: 128 }, { x: 100, y: 282 }];
+/** The middle of each relative seat's rack: mine at the bottom, the others' in front of them. */
+export const RACK_POS = [{ x: 640, y: 613 }, { x: 1006, y: 304 }, { x: 676, y: 128 }, { x: 274, y: 304 }];
+/** A hand holds one tile more than its fourteen while it is about to throw. */
+const MAX_TILES = 15;
 /** Discard corner between relative seat r and the next one. */
 export const CORNER = [{ x: 1086, y: 440 }, { x: 1086, y: 176 }, { x: 194, y: 176 }, { x: 194, y: 440 }];
 /** Seat colours by relative seat (me, right, top, left): avatar rings, HUD chips, cards. */
@@ -45,6 +49,7 @@ export function slotPos(i: number): Pt {
 /** The felt table and my wooden rack (and every tile texture). */
 export function drawFelt(scene: Phaser.Scene, add: Add = direct): void {
   makeTileArt(scene, TILE_FONT);
+  makeRivalRack(scene);
   add(scene.add.image(0, 0, makeTable(scene, W, H)).setOrigin(0).setDepth(-10));
   add(scene.add.image(W / 2, (ROW_Y[0] + ROW_Y[1]) / 2 + 2, makeRack(scene, SLOTS * SLOT + 36, 196)).setDepth(-5));
 }
@@ -66,16 +71,33 @@ export function drawCornerFrames(scene: Phaser.Scene, add: Add = direct): void {
   }
 }
 
-/** A little fan of face-down tiles beside relative seat r's avatar (empty for my own seat). */
-export function seatFan(scene: Phaser.Scene, r: number, add: Add = direct): Phaser.GameObjects.Container {
-  const p = SEAT_POS[r];
-  const backs = add(scene.add.container(p.x, p.y).setDepth(3));
-  if (r === 0) return backs;
-  for (let k = 0; k < 5; k++) backs.add(scene.add.image((k - 2) * 12, -8, 'ok-t-back').setScale(0.42).setAngle((k - 2) * 9).setAlpha(0.95));
-  if (r === 1) backs.setPosition(p.x - 70, p.y + 4).setAngle(-90);
-  else if (r === 3) backs.setPosition(p.x + 70, p.y + 4).setAngle(90);
-  else backs.setPosition(p.x - 110, p.y + 4);
-  return backs;
+/**
+ * Relative seat r's istaka (empty for my own seat, whose rack is the big one): its wooden back
+ * towards me and the backs of its tiles standing over it, turned to face its player. Its centre is
+ * where that seat's tiles fly to and from.
+ */
+export function seatRack(scene: Phaser.Scene, r: number, add: Add = direct): Phaser.GameObjects.Container {
+  const p = RACK_POS[r];
+  const rack = add(scene.add.container(p.x, p.y).setDepth(3));
+  if (r === 0) return rack;
+  const tiles: Phaser.GameObjects.Image[] = [];
+  rack.add(scene.add.image(0, 0, 'ok-rr-bed').setScale(0.5));
+  // up to fifteen tiles in three groups, as a player sorts them; each stands a hair out of line
+  const step = RIVAL_RACK.tileW + 0.6, gap = 7, groups = [[4, 9], [5, 11], [3, 8]][r - 1];
+  for (let k = 0; k < MAX_TILES; k++) {
+    const x = -RIVAL_RACK.w / 2 + 18 + k * step + groups.filter((g) => k >= g).length * gap;
+    tiles.push(scene.add.image(x, -7 + ((k * 7 + r * 3) % 3) * 0.6, 'ok-rr-tile').setScale(0.5));
+  }
+  rack.add(tiles);
+  rack.add(scene.add.image(0, 18, 'ok-rr-back').setScale(0.5));
+  rack.setData('tiles', tiles).setAngle(r === 1 ? 90 : r === 3 ? -90 : 0);
+  setRackCount(rack, SLOTS);
+  return rack;
+}
+
+/** How many tiles stand on a rival's rack. */
+export function setRackCount(rack: Phaser.GameObjects.Container, n: number): void {
+  (rack.getData('tiles') as Phaser.GameObjects.Image[] | undefined)?.forEach((img, k) => img.setVisible(k < n));
 }
 
 /** The top of a discard pile in corner r, and a hint of the tile under it. */
@@ -154,7 +176,7 @@ export function botThrow(
 
 /**
  * Four Normal bots play real hands on the Play scene's table behind the menu: the middle pile, the
- * indicator, the discard corners, the fans of the three seats round the table and the bottom seat's
+ * indicator, the discard corners, the racks of the three seats round the table and the bottom seat's
  * tiles face up on the rack, with the Play scene's flights. No avatars, names, chips or buttons (the
  * menu's own buttons stand over it), no sounds, no score, no platform calls. It opens on a hand
  * under way, a finished or drawn-out hand fades and a new one is dealt, and it stops with the menu.
@@ -173,7 +195,7 @@ export class DemoTable {
   private rack: number[] = [];
   private sprites = new Map<number, Phaser.GameObjects.Image>();
   private corners: Array<Array<Phaser.GameObjects.Image | null>> = [[null, null], [null, null], [null, null], [null, null]];
-  private fans: Phaser.GameObjects.Container[] = [];
+  private racks: Phaser.GameObjects.Container[] = [];
   private pileImg: Phaser.GameObjects.Image;
   private indImg: Phaser.GameObjects.Image;
   private hand = 0;
@@ -187,7 +209,7 @@ export class DemoTable {
     this.pileImg = c.pileImg;
     this.indImg = c.indImg;
     drawCornerFrames(scene, this.add);
-    for (let r = 0; r < 4; r++) this.fans.push(seatFan(scene, r, this.add));
+    for (let r = 0; r < 4; r++) this.racks.push(seatRack(scene, r, this.add));
     this.deal(14 + Math.floor(Math.random() * 18));
     scene.time.delayedCall(600, () => this.next());
   }
@@ -263,7 +285,7 @@ export class DemoTable {
       const p = this.shelfPos(i);
       this.rackSprite(id, p.x, p.y);
     });
-    for (let s = 0; s < 4; s++) this.refreshCorner(s);
+    for (let s = 0; s < 4; s++) { this.refreshCorner(s); setRackCount(this.racks[s], this.hands[s].length); }
     this.pileImg.setVisible(this.pile.length > 0);
   }
 
@@ -332,18 +354,19 @@ export class DemoTable {
     const ghost = this.add(this.scene.add.image(from.x, from.y, fromCorner === null ? 'ok-t-back' : tileKey(this.tiles[id])).setDepth(40).setScale(0.85));
     arc(this.scene, ghost, to, 460, 40, (f) => ghost.setScale(0.85 - 0.45 * f).setAlpha(1 - 0.6 * f), () => {
       ghost.destroy();
-      this.scene.tweens.add({ targets: this.fans[seat], scale: { from: 1.15, to: 1 }, duration: 200, ease: 'Back.easeOut' });
+      setRackCount(this.racks[seat], this.hands[seat].length);
+      this.scene.tweens.add({ targets: this.racks[seat], scale: { from: 1.06, to: 1 }, duration: 200, ease: 'Back.easeOut' });
     });
   }
 
-  /** Where a seat's tiles go and come from: its fan (no avatars here). */
+  /** Where a seat's tiles go and come from: its rack (no avatars here). */
   private spot(seat: number): Pt {
-    return { x: this.fans[seat].x, y: this.fans[seat].y };
+    return { x: this.racks[seat].x, y: this.racks[seat].y };
   }
 
   /** Takes a tile off the bottom rack (its sprite) or starts it at a seat's place. */
   private takeOff(seat: number, id: number): { from: Pt; mine: boolean } {
-    if (seat !== 0) return { from: this.spot(seat), mine: false };
+    if (seat !== 0) { setRackCount(this.racks[seat], this.hands[seat].length); return { from: this.spot(seat), mine: false }; }
     this.rack = this.rack.filter((x) => x !== id);
     const img = this.sprites.get(id);
     const from = img ? { x: img.x, y: img.y } : SEAT_POS[0];
@@ -419,5 +442,5 @@ export function drawStillTable(scene: Phaser.Scene, layer: Phaser.GameObjects.La
   drawFelt(scene, add);
   drawCentre(scene, add);
   drawCornerFrames(scene, add);
-  for (let r = 1; r < 4; r++) seatFan(scene, r, add);
+  for (let r = 1; r < 4; r++) seatRack(scene, r, add);
 }

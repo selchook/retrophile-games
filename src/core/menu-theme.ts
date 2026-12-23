@@ -225,6 +225,14 @@ export interface OverlayStyle {
    * default when the frame has one), 'board' (the skin's board) or the game's own painter.
    */
   card?: 'notes' | 'board' | NotesPainter;
+  /**
+   * The result screen's own card (solo and online), a picture of how the round went: the game's
+   * board with the winner's pieces, a rack with a finished hand. Painted for a win and for a loss
+   * at the result card's size (940 x 640 landscape, 640 x 880 portrait); keep the middle
+   * 420 px calm (score, best, ribbon) and the rows of the heading and the buttons plain.
+   * Default: `card`.
+   */
+  result?: (c: CanvasRenderingContext2D, w: number, h: number, win: boolean) => void;
   /** Flat darkening over the frozen round (0 to 1, default 0.5), under the vignette. */
   dim?: number;
   /** Vignette strength (default the frame's vignette, or 0.6). */

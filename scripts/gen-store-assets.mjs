@@ -2405,13 +2405,14 @@ const CARD = {
       await sleep(600);
       const mw = window.__mw, p = mw.scene;
       // the same race in every run: English and Turkish cards show one frame
-      let seed = 5;
+      let seed = 42;
       const random = Math.random;
       Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-      p.seed = 5;
+      p.seed = 42;
       mw.event('sunny', 0, 6);
       const me = p.fleet.me;
-      for (let i = 0; i < 1200 && !(me.air && me.airTime > 0.3 && me.y > 1.6); i++) mw.adv(1 / 30);
+      // the second ramp, side by side with a boosting rival
+      for (let i = 0; i < 1200 && !(i > 450 && me.air && me.airTime > 0.3 && me.y > 1.6); i++) mw.adv(1 / 30);
       Math.random = random;
       p.call.clear(); p.call.clearTip();
       p.keyHint?.close();

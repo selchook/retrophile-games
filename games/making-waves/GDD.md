@@ -32,7 +32,8 @@ ten race boats, better records.
 
 1. The harbour screen (`screens.ts` `HarbourPanel`): pick one of the open harbours and the race boat.
 2. An event card (`EventCard`): what the event wants and its buttons. START, 3 2 1 GO.
-3. The event: the craft drives itself forward, the player steers and uses the event's buttons.
+3. The event: the player holds the gas, steers and uses the event's buttons (on the wakeboard the tow
+   boat sets the pace).
 4. The results board (`ResultsBoard`): the event's order and points, the regatta's table, a record or
    a new boat. NEXT RACE.
 5. After the fourth event the ceremony on the water, then the result screen.
@@ -40,9 +41,11 @@ ten race boats, better records.
 ## Controls
 
 - **Touch:** the shared car steering (arrows, wheel or tilt, picked on the menu) on the left, the
-  event's icon buttons on the right (`PlayScene.pad`): race `boost` and `slide`, wakeboard `jump` and
-  `special` (grab), sailing `sail` (the balloon sail), slalom `brake`.
-- **Keyboard:** ← → or A D steer; Space, ↑, Z or Enter is the first button; ↓, X or Shift the second;
+  event's icon buttons on the right (`PlayScene.pad`): the green `gas` pedal in every event but the
+  wakeboard; race `boost` (gives gas too) and `slide`, wakeboard `jump` and `special` (grab), sailing
+  `sail` (the balloon sail), slalom `brake`.
+- **Keyboard:** ← → or A D steer; ↑ or W is the gas (on the wakeboard it jumps); Space, Z or Enter is
+  the first button; ↓, X or Shift the second;
   arrows and Enter work the boards; Esc pauses. Listed in `keyHelp` (`main.ts`) and shown along the
   bottom of the first event.
 - **Gamepad:** the core mapping (stick, A, B, Start); not listed in `game.json` `controls`.
@@ -52,7 +55,15 @@ ten race boats, better records.
 The numbers are in `defs.ts`, the courses in `course.ts`, the boats' physics in `craft.ts`; the
 simulation runs in steps of about 1/60 s and knows nothing of the screen.
 
-- **All boats:** hold their throttle by themselves. Outside the buoy line the shallows slow them, and
+- **All boats:** go only while the gas is held (since 1.1). Without it a motor boat glides to a stop, a
+  sailing boat's sail flaps and it slows; the brake held at rest backs a motor boat up slowly. After a
+  few seconds without gas a tip says which key or pedal it is.
+- **Collisions** (`craft.ts` `crash`, `course.ts` `solids`): the floats of the ropes, the slalom's
+  buoys and the legs of the finish and checkpoint arches are solid for every boat, the rivals'
+  included. A float is knocked aside and costs little speed, a buoy or a leg throws the boat back and
+  turns it towards open water, with a sound, a splash and a rocking buoy or balloon. The race's arches
+  stand on the straightest water near each quarter of the lap.
+- Outside the buoy line the shallows slow them, and
   further out a push turns them back. Wrong way or far off for a while: put back on the centre line.
 - **Speedboat race** (`Fleet`, 3 laps, six boats): yellow arrows give a free push; ramps throw the
   boat into the air, which fills the boost gauge, as does a real slide (SLIDE in a bend); BOOST burns
@@ -70,7 +81,7 @@ simulation runs in steps of about 1/60 s and knows nothing of the screen.
   it. Dark gusts add up to a quarter more. The wind of each course is chosen so that most of the lap is
   open and one leg is a beat.
 - **Airboat slalom** (1 lap, alone): pass every pair of buoys on the arrow's side; a gate missed adds
-  3 s (2 s). The hull barely grips, so it is turned early and braked before the gate. The rivals' runs
+  3 s (2 s). The hull barely grips, so it is turned early and slowed before the gate. The rivals' runs
   are worked out before the start and the quickest is shown as a ghost.
 - **An event always closes:** 25 s after the last rival is home (35 s after the slowest slalom time)
   the player is placed last with TIME'S UP (`fleet.ts:163`).
@@ -80,8 +91,8 @@ simulation runs in steps of about 1/60 s and knows nothing of the screen.
 ## How a round ends
 
 A round is one regatta. Its four events always run to their end (`PlayScene.showResults`,
-`games/making-waves/PlayScene.ts:459`), then the ceremony decides (`ceremony`, `:493`). All endings
-go through one call, `leavePodium` at `games/making-waves/PlayScene.ts:522`:
+`games/making-waves/PlayScene.ts:471`), then the ceremony decides (`ceremony`, `:505`). All endings
+go through one call, `leavePodium` at `games/making-waves/PlayScene.ts:534`:
 `endGame({ win: finalPlace === 1, title, board: harbour })`, on a tap or Enter, or by itself after
 5.4 s.
 

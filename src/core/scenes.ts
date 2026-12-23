@@ -20,7 +20,7 @@ import {
   bakeMenuLogo, menuTheme, notesCard, notesTexture, playMenuIntro, prebakeMenuTheme, frameBorder, SkinButton, skinIconButton, skinImage, skinTexture, SKIN_PAD,
   themeLogo, themeShade, themeText, type MenuTheme,
 } from './menu-theme';
-import { overlayTheme, prebakeOverlays, themedPause, themedResult } from './overlay-theme';
+import { overlayTheme, prebakeOnlineResult, prebakeOverlays, themedOnlineResult, themedPause, themedResult } from './overlay-theme';
 import { keyHelpBlock, keyHelpShown, keyHelpStrip } from './key-help';
 
 /** "Play again" presses from the result screen this session (every Nth may bring an interstitial). */
@@ -74,7 +74,7 @@ export class BootScene extends Phaser.Scene {
       prebakeOverlays(this);
       // and the game's own themed screens (a shop, a talent board ...)
       theme.prebake?.(this);
-    }
+    } else if (theme) prebakeOnlineResult(this);
     // work started during preload that the game needs before the menu (3D models being parsed)
     await Promise.all(bootWork);
     setBootProgress(1);
@@ -869,6 +869,44 @@ export class GameOverScene extends Phaser.Scene {
     const board = modeBoard(def.meta, data.board);
     sdk.end(data.score ?? 0, !!data.win, difficulty(), board);
     sdk.emit('gameOver', { score: data.score ?? 0, win: !!data.win, online: true, difficulty: difficulty(), board });
+    const rematch = () => {
+      if (net.isHost && this.scene.isActive()) startOnlineRound(this);
+    };
+    const toMenu = () => {
+      net.send('__menu');
+      this.scene.stop('Play');
+      this.scene.start('Menu');
+    };
+    this.time.delayedCall(400, () => this.input.keyboard?.on('keydown-ENTER', rematch));
+    // The guest follows the host: a rematch restarts Play, "menu" goes back to the menu.
+    net.onScene(this, '__start', (d: { seed?: number; starter?: number } | undefined) => {
+      if (net.isHost) return;
+      net.applyStart(d);
+      this.scene.stop();
+      this.scene.get('Play').scene.restart();
+    });
+    net.onScene(this, '__menu', () => {
+      if (net.isHost) return;
+      this.scene.stop('Play');
+      this.scene.start('Menu');
+    });
+    // who was there and, in a room, who starts next (a table game decides who starts each hand itself)
+    const starter = net.nextStarter === net.seat ? t('you') : net.peerName || t('opponent');
+
+    const theme = overlayTheme();
+    if (theme) {
+      const draw = !data.win && data.title === t('draw');
+      const lines = net.isTable
+        ? [t('atTable', { names: net.seats.map((s) => s.name).join(' · ') })]
+        : [...(net.peerName ? [t('vs', { name: net.peerName })] : []), t('nextFirst', { name: starter })];
+      const controls = themedOnlineResult(this, theme, {
+        win: !!data.win, draw, heading: data.title ?? (data.win ? t('youWin') : t('youLose')), lines, rematch, menu: toMenu,
+      });
+      playSfx(this, resultJingle(!!data.win, false), { exact: true });
+      controls(net.isHost);
+      net.onHostChange(this, () => controls(net.isHost));
+      return;
+    }
     backdrop(this, 0.78);
     if (land) overlayCard(this, 0.1, 0.92, 760);
     else overlayCard(this, 0.17, 0.8);
@@ -884,27 +922,18 @@ export class GameOverScene extends Phaser.Scene {
       txt(this, width / 2, height * 0.4, t('atTable', { names: net.seats.map((s) => s.name).join(' · ') }), { size: 26, color: '#f3f2f2', wrap: width - 80 });
     } else {
       if (net.peerName) txt(this, width / 2, height * 0.38, t('vs', { name: net.peerName }), { size: 30, color: '#f3f2f2' });
-      const first = net.nextStarter === net.seat ? t('you') : net.peerName || t('opponent');
-      txt(this, width / 2, height * 0.44, t('nextFirst', { name: first }), { size: 26, color: '#3ee6ff', wrap: width - 80 });
+      txt(this, width / 2, height * 0.44, t('nextFirst', { name: starter }), { size: 26, color: '#3ee6ff', wrap: width - 80 });
     }
 
     const by = height * (land ? 0.6 : 0.56);
     // The host's choices (or the guest's wait), drawn again when a table's host changes.
     let controls: Phaser.GameObjects.GameObject[] = [];
-    const rematch = () => {
-      if (net.isHost && this.scene.isActive()) startOnlineRound(this);
-    };
-    this.time.delayedCall(400, () => this.input.keyboard?.on('keydown-ENTER', rematch));
     const drawControls = () => {
       for (const o of controls) o.destroy();
       controls = [];
       if (net.isHost) {
         controls.push(new Button(this, width / 2, by, t('rematch'), rematch, { color: COLORS.red, width: 380, height: 104, size: 34 }));
-        controls.push(new Button(this, width / 2, by + 140, t('menu'), () => {
-          net.send('__menu');
-          this.scene.stop('Play');
-          this.scene.start('Menu');
-        }, { color: 0x333344 }));
+        controls.push(new Button(this, width / 2, by + 140, t('menu'), toMenu, { color: 0x333344 }));
       } else {
         const wait = txt(this, width / 2, by, t('waitHost'), { size: 30, color: '#f3f2f2', wrap: width - 120 });
         this.tweens.add({ targets: wait, alpha: 0.35, duration: 700, yoyo: true, repeat: -1 });
@@ -913,18 +942,6 @@ export class GameOverScene extends Phaser.Scene {
     };
     drawControls();
     net.onHostChange(this, drawControls);
-    // The guest follows the host: a rematch restarts Play, "menu" goes back to the menu.
-    net.onScene(this, '__start', (d: { seed?: number; starter?: number } | undefined) => {
-      if (net.isHost) return;
-      net.applyStart(d);
-      this.scene.stop();
-      this.scene.get('Play').scene.restart();
-    });
-    net.onScene(this, '__menu', () => {
-      if (net.isHost) return;
-      this.scene.stop('Play');
-      this.scene.start('Menu');
-    });
   }
 }
 

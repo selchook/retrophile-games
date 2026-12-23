@@ -266,7 +266,7 @@
         "mouse"
       ],
       "multiplayer": 2,
-      "version": "1.5.6",
+      "version": "1.6.0",
       "credits": [
         "Art & audio: Kenney (CC0) — kenney.nl",
         "Sound effects: Juhani Junkala (CC0) — opengameart.org"
@@ -2005,8 +2005,8 @@
         "en": "Four water sports in one regatta day: race a speedboat, do wakeboard tricks, chase the wind under sail and slalom an airboat. Beat five rivals to the cup, open three harbours and ten boats."
       },
       "howTo": {
-        "tr": "Dört yarışta en çok puanı topla. Dokunmatik: solda yön, sağda düğmeler. Klavye: yön tuşları ve Boşluk.",
-        "en": "Score the most over four events. Touch: steer on the left, buttons on the right. Keys: arrows and Space."
+        "tr": "Dört yarışta en çok puanı topla. Dokunmatik: solda yön, sağda yeşil gaz pedalı ve düğmeler. Klavye: ↑ gaz, ←→ yön, Boşluk hareket.",
+        "en": "Score the most over four events. Touch: steer on the left, green gas pedal and buttons on the right. Keys: ↑ gas, ←→ steer, Space acts."
       },
       "genres": [
         "sports",
@@ -2018,7 +2018,7 @@
         "touch",
         "keyboard"
       ],
-      "version": "1.0.0",
+      "version": "1.1.0",
       "credits": [
         "3D art: Kenney Watercraft Kit, Mini Characters, Nature Kit, Racing Kit and more (CC0) — kenney.nl",
         "Sound: Juhani Junkala's 512 sound effects (CC0, OpenGameArt) and Kenney (CC0)",
@@ -2538,7 +2538,7 @@
         "mouse"
       ],
       "multiplayer": 4,
-      "version": "1.7.4",
+      "version": "1.8.0",
       "credits": [
         "Art: painted in code. Audio: Kenney (CC0) — kenney.nl",
         "Sound effects: Juhani Junkala (CC0) — opengameart.org"

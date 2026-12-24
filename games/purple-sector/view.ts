@@ -53,12 +53,16 @@ export class RaceView {
     this.scenery.setLights(s.phase === 'grid' ? s.lights : 0); this.scenery.update(dt, s.rain);
     // the shadow box moves in steps of its own pixels so that edges do not crawl
     const sun = g.sun, off = sun.position.clone().sub(sun.target.position), fwd = new THREE.Vector3(); cam.getWorldDirection(fwd); const p = drive ? new THREE.Vector3(c.x, c.y, c.z).addScaledVector(fwd.setY(0).normalize(), 14) : new THREE.Vector3(c.x, c.y, c.z); const px = 68 / sun.shadow.mapSize.x * 8; p.set(Math.round(p.x / px) * px, Math.round(p.y), Math.round(p.z / px) * px); sun.target.position.copy(p); sun.position.copy(p).add(off);
+    this.behind(c, t);
   }
+
+  /** What is behind the car, in the cockpit's mirrors (at full quality only). */
+  private behind(c: Car, t: Track): void { const m = this.cars.live(this.cars.cockpit && !this.low && step() === 0); m?.draw(this.world, c, Math.atan(t.slope(c.s))); }
 
   private camera(dt: number, c: Car, t: Track, cam: THREE.PerspectiveCamera): void {
     const k = this.snap ? 1 : 0, sn = Math.sin(c.h), cs = Math.cos(c.h), fast = clamp(c.v / 88, 0, 1), P = this.pos, L = this.look; let fov = 60, up = 0; const tall = this.wide ? 0 : 1;
     const at = (l: number, w: number, h: number, out: THREE.Vector3): THREE.Vector3 => out.set(c.x + sn * l + cs * w, c.y + h - l * 0, c.z + cs * l - sn * w), pitch = Math.atan(t.slope(c.s));
-    if (this.show === 'drive' && this.cam === 'cockpit') { at(-0.16, 0, 0.735, P); P.y += Math.sin(c.s * 0.9) * 0.002 * fast; at(10, c.steer * 0.9, 0.80 + 10 * Math.tan(pitch), L); fov = lerp(66, 74, fast) + tall * 14; }
+    if (this.show === 'drive' && this.cam === 'cockpit') { at(-0.055, 0, 0.785, P); P.y += Math.sin(c.s * 0.9) * 0.002 * fast; at(10, c.steer * 0.7, 0.785 - 10 * Math.tan(0.125 - pitch), L); fov = lerp(66, 71, fast) + tall * 17; }
     else if (this.show === 'drive' && this.cam === 'hoop') { at(-0.72, 0.0, 1.22, P); at(12, c.steer * 0.7, 0.55 + 12 * Math.tan(pitch), L); fov = lerp(60, 72, fast) + tall * 12; }
     else if (this.show === 'drive' || this.show === 'back') {
       const back = this.show === 'back', far = this.cam === 'far', dist = (far ? 8.4 : 5.9) + fast * 0.9 + clamp(-c.ax * 0.012, -0.35, 0.5) + tall * 1.8, high = (far ? 3.0 : 1.95) + tall * 0.55;

@@ -85,9 +85,9 @@ simulation runs in steps of 1/60 s and knows nothing of the screen.
 
 ## How a round ends
 
-All endings go through one call, `over` at `games/purple-sector/PlayScene.ts:312`, which calls
+All endings go through one call, `over` at `games/purple-sector/PlayScene.ts:315`, which calls
 `endGame({ win, title, board })` when the player presses CONTINUE on the last results panel
-(`results`, `games/purple-sector/PlayScene.ts:292`).
+(`results`, `games/purple-sector/PlayScene.ts:295`).
 
 | Mode (board) | Condition | Title | `win` |
 |---|---|---|---|
@@ -160,6 +160,11 @@ Hot laps are an out lap and three laps. A season is eight times a flying lap and
   of each circuit are built in code (`land.ts`, `ground.ts`, `scenery.ts`, `sights.ts`).
 - Four cameras (near, far, roll hoop, cockpit) and a trackside view after the flag. Phones draw fewer
   trees, simpler rivals and only the player's shadow.
+- From the cockpit the driver's gloved hands hold the steering wheel and the arms follow it
+  (`driver.ts`); the wheel's own display shows gear, speed, revs, clock, place, lap, battery, wing and tyre
+  (`cars.ts` `display`), so the dash at the foot of the screen steps aside (`hud.ts` `cockpit`). On a computer
+  at full quality the mirrors show the road behind (`mirrors.ts`); elsewhere the glass reflects the sky.
+- Six liveries, helmets, carbon and rubber are drawn by shaders and small painted sheets (`carskin.ts`).
 - A device that falls under about 26 frames a second gets a lighter picture by itself, in three steps
   (`pace.ts`): a softer picture first, then no sun shadows (the patches under the cars stay).
 - A timing-screen theme in carbon and purple, Exo 2 for the display face; the race tower, sector strip,
@@ -173,7 +178,7 @@ Hot laps are an out lap and three laps. A season is eight times a flying lap and
 - The season has no rubber band, so a player who masters Normal wins most rounds; a harder third level is
   worth a thought if the leaderboard bunches at the top (`games/purple-sector/defs.ts` `TUNING`).
 - RETRY from the pause in a season drives the same round again from the same grid
-  (`games/purple-sector/PlayScene.ts:64`), so a patient player can polish every round. Accepted: a season is
+  (`games/purple-sector/PlayScene.ts:66`), so a patient player can polish every round. Accepted: a season is
   long, and a crash in the seventh round should not spoil it.
 - Changing the difficulty on the menu changes which season is running; both are kept, but nothing on the
   calendar says which one is shown (`games/purple-sector/meta.ts` `seasonOf`).

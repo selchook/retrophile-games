@@ -14,10 +14,10 @@ import type { World3D } from '@core/three';
 import { Loops } from './audio';
 import { botInput } from './bot';
 import { CIRCUITS, FACTS, circuit, purpleTime, type CircuitId } from './circuits';
-import { FIELD, TEAMS, TUNING, TYRE, TYRES, clamp, rivals, type TeamId, type Tune, type TyreId } from './defs';
+import { FIELD, TEAMS, TUNING, TYRE, TYRES, clamp, lapText, rivals, type TeamId, type Tune, type TyreId } from './defs';
 import { PIT_KEYS, S_BAD, S_GO, S_PURPLE, S_SHOUT, PlayHud, Radio, S_WIPE, curtainKey, type TowerRow } from './hud';
 import { SEASON_LAPS, bookRound, loadGhost, loadMeta, newSeason, saveGhost, saveMeta, seasonOf, seasonScore, setSeason, skyOf, standings, type Meta, type Mode } from './meta';
-import { SLATE } from './paint';
+import { SLATE, TONE } from './paint';
 import { NO_INPUT, Session, type Ev, type Input, type Kind, type Tone, type Weather } from './race';
 import { beatPurple, raceScore, trialScore } from './score';
 import { FinalScreen, GARAGE_SHIFT, GridScreen, HubScreen, ResultScreen, SeasonScreen, SetupScreen, TrialScreen, adviceFor, type FinishRow, type LapRow, type Panel, type ScreenHost } from './screens';
@@ -41,6 +41,8 @@ export class PlayScene extends ArcadeScene {
   panel: Panel | null = null;
   bar: PlayHud | null = null;
   private host!: ScreenHost; private controls!: Controls; private pads = new Map<string, CarSteering>(); private pad: CarSteering | null = null; private radio!: Radio; private loops!: Loops; private keyHint: KeyHelpHint | null = null;
+  /** The clock on the steering wheel's display wears the last sector's colour. */
+  private tone = '#ffffff';
   private phaseT = 0; private parked = false; private mode: Mode = 'race';
   private curtain!: Phaser.GameObjects.Container; private pending: { f: () => void; id: CircuitId } | null = null; private wiping = false; private later: (() => void)[] = [];
   private strip: Phaser.GameObjects.Container | null = null; private back!: Phaser.Input.Keyboard.Key;
@@ -77,7 +79,7 @@ export class PlayScene extends ArcadeScene {
     if (this.view) this.world.clear();
     this.bar?.destroy(); this.bar = null; this.plan = p; this.parked = false; this.clean = true; this.laps = []; this.trace = null; this.record = false; this.ghostBest = Infinity; this.lapSeen = null; this.tvT = 0; this.wrongT = 0; this.wingT = 0;
     this.ss = new Session({ track: trackOf(circuit(p.id)), kind: p.kind, laps: p.laps, team: p.team, tyre: p.tyre, weather: p.weather, tune: this.tune, seed: p.seed, grid: p.grid, brakeHelp: this.meta.help, manual: this.meta.manual && !this.host.touch, playerName: t('you') });
-    this.view = new RaceView(this.world, this, this.ss, { low: this.host.touch }); this.view.cam = this.meta.cam; this.view.aid = this.meta.line;
+    this.view = new RaceView(this.world, this, this.ss, { low: this.host.touch }); this.tone = '#ffffff'; this.view.cam = this.meta.cam; this.view.aid = this.meta.line;
   }
 
   /** The curtain falls (with the circuit it leads to), `f` builds behind it, the curtain goes on. */
@@ -212,7 +214,8 @@ export class PlayScene extends ArcadeScene {
     }
     if (this.plan.kind === 'trial') this.view.ghost(this.phase === 'run' ? this.trace : null, s.me.laps >= 0 ? s.time - s.me.lapStart : -1);
     this.bar?.update(dt);
-    if (this.view.cam === 'cockpit') { const c = s.me; this.view.cars.display(c.gear < 0 ? 'R' : c.mode === 'hold' ? 'N' : String(c.gear + 1), Math.round(Math.abs(c.v) * 3.6), clamp((c.rpm - 0.45) / 0.55, 0, 1), c.laps >= 0 ? (s.time - c.lapStart).toFixed(1) : '-', '#c07bff'); }
+    const wheel = this.view.cam === 'cockpit' && this.view.show === 'drive'; this.bar?.cockpit(wheel);
+    if (wheel) { const c = s.me, race = this.plan.kind === 'race'; this.view.cars.display({ gear: c.gear < 0 ? 'R' : c.mode === 'hold' ? 'N' : String(c.gear + 1), speed: Math.round(Math.abs(c.v) * 3.6), rev: clamp((c.rpm - 0.45) / 0.55, 0, 1), clock: c.laps >= 0 || race ? lapText(Math.max(0.001, s.time - (c.laps < 0 ? 0 : c.lapStart)), 1) : '-:--.-', tone: this.tone, lap: `${clamp(c.laps + 1, 1, this.plan.laps)}/${this.plan.laps}`, place: race ? String(s.place) : '-', tyre: TYRE[c.tyre].letter, tyreColor: TYRE[c.tyre].color, wear: c.wear, charge: c.battery, wing: c.wing }); }
   }
 
   /** After the flag and behind the screens: trackside cameras, now and then another one. */
@@ -235,7 +238,7 @@ export class PlayScene extends ArcadeScene {
       case 'light': b?.light(e.n); this.sfx('ps-light', { volume: 0.55, exact: true }); this.pad?.centre(); break;
       case 'go': b?.lightsOut(); R.lights = false; R.shout(t('go'), S_GO, 550); this.sfx('ps-go', { volume: 0.5, exact: true }); this.sfx('ps-roar', { volume: 0.35 }); this.pad?.centre(); break;
       case 'launch': R.say(e.good > 0 ? 'eGood' : 'eBad', undefined, 2); break;
-      case 'sector': b?.sector(e.i, e.tone, e.time, e.gap); this.sfx('ps-' + e.tone, { volume: 0.5, exact: true }); if (e.tone === 'purple' && e.i < 2) R.shout(t('purple'), S_PURPLE, 550); break;
+      case 'sector': this.tone = TONE[e.tone]; b?.sector(e.i, e.tone, e.time, e.gap); this.sfx('ps-' + e.tone, { volume: 0.5, exact: true }); if (e.tone === 'purple' && e.i < 2) R.shout(t('purple'), S_PURPLE, 550); break;
       case 'lap': this.lapDone(e.time, e.tone, e.valid, e.gap); break;
       case 'fastest': if (e.car === 0 && race) { R.say('eFast', undefined, 2); } break;
       case 'place': if (e.to < e.from) { R.say('eUp', { n: e.to }, 1); this.sfx('up', { volume: 0.4 }); } else R.say('eDown', { n: e.to }, 0, 2.4); break;

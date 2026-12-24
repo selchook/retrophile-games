@@ -2422,9 +2422,9 @@ const CARD = {
       await sleep(1500);
     }`,
   },
-  // Purple Sector's cards (adaptive: the same stage in both runs): the autopilot races to the bend
-  // before Saltwind Bay's grandstand, where a rival is beaten on the outside; there time all but
-  // stops and the camera swings a little to the side of the player's car.
+  // Purple Sector's cards: the autopilot races to the bend before Saltwind Bay's grandstand, where a
+  // rival is beaten on the outside; there time all but stops and the camera swings a little to the
+  // side of the player's car.
   'purple-sector': {
     stage: `async () => {
       const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -2434,10 +2434,8 @@ const CARD = {
       const frame = p.updateGame.bind(p);
       let slow = 1;
       p.updateGame = (t, d) => frame(t, d * slow);
-      const wide = window.__ayvago.game.scale.width > 720;
       window.__ps.full();
       window.__ps.go({ id: 'saltwind', laps: 3, tyre: 'soft', seed: 11 }, 31.5, 0.99);
-      if (!wide) p.view.cam = 'far';
       slow = 0.002;
       p.keyHint?.close();
       // the first frame of the new road sets the camera straight behind the car
@@ -2445,12 +2443,10 @@ const CARD = {
       p.radio.clear();
       p.bar.lights?.setVisible(false);
       for (let i = 0; i < 30; i++) p.bar.update(0.05);
-      p.view.yaw = p.ss.me.h - (wide ? 0.32 : 0.17);
+      p.view.yaw = p.ss.me.h - 0.32;
       // no shake left over from the last touch: with time standing still it would never settle
       p.view.shakeT = 0;
-      p.world.camera.position.y = p.ss.me.y + (wide ? 1.95 : 3.55);
-      // a phone's card: the logo stands where the dash is
-      if (!wide) p.bar.parts.filter((o) => o.y > 900).forEach((o) => o.setVisible(false));
+      p.world.camera.position.y = p.ss.me.y + 1.95;
       await sleep(2500);
     }`,
   },

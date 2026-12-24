@@ -6,7 +6,7 @@
 //   Landscape: tower left, box on top, map under the pause button, dash at the foot. Portrait: box on
 //   top, a tower of six and the map under it, the dash over the pedals.
 import Phaser from 'phaser';
-import { t, isLandscape, bake, bakePara, labelAt, fitWidth, labelTexture, glyphAtlas, GlyphText, labelWidth, wrapLines, type LabelStyle } from '@core';
+import { t, isLandscape, isPhone, bake, bakePara, labelAt, fitWidth, labelTexture, glyphAtlas, GlyphText, labelWidth, wrapLines, type LabelStyle } from '@core';
 import { makeArt } from './art';
 import { GREEN, INK, LILAC, PURPLE, RED, TONE, YELLOW, css, lean, mapPath, plate, sectorStrip, weave } from './paint';
 import { FIELD, KMH, TEAMS, clamp, damp, gapText, lapText, type TyreId } from './defs';
@@ -26,7 +26,9 @@ export const S_WIPE: LabelStyle = { size: 44, fill: ['#ffffff', '#ead9ff', '#b57
 export const PIT_KEYS = ['Digit1', 'Digit2', 'Digit3', 'Digit4'];
 const S_CAP = flat(17, '#bfa8ea'), S_TIME = flat(34, '#ffffff'), S_BEST = flat(26, '#d9c8ff'), S_PLACE = flat(38, '#ffd95a'), S_GEAR = flat(66, '#ffffff'), S_SPEED = flat(40, '#ffffff'), S_UNIT = flat(15, '#bfa8ea');
 const S_TONE: Record<Tone, LabelStyle> = { purple: flat(25, TONE.purple), green: flat(25, TONE.green), yellow: flat(25, TONE.yellow) };
-const S_ROW = (): LabelStyle => flat(isLandscape() ? 17 : 22, '#ffffff');
+/** A phone's screen is small in either shape: fewer rows of the tower, in larger letters. */
+const big = (): boolean => !isLandscape() || isPhone();
+const S_ROW = (): LabelStyle => flat(big() ? 22 : 17, '#ffffff');
 const S_WING = flat(16, '#ffffff'), S_PIT = flat(22, '#ffffff');
 
 export const TALK = ['eLights', 'eGood', 'eBad', 'eFast', 'eLast', 'eDamage', 'eVoid', 'eTyres', 'eRain', 'eTyresKey', 'eRainKey', 'eDry', 'ePit', 'ePitOff', 'ePitIn', 'ePitOut', 'ePitLate', 'eRecover', 'eWing', 'eBoost', 'eWall', 'eWrong', 'eDone', 'ready'];
@@ -52,8 +54,9 @@ const DASH_W = 412, DASH_H = 112, HEAD = 34;
 interface Geo { box: { x: number; y: number; w: number; h: number }; tower: { x: number; y: number; w: number; rows: number }; map: { x: number; y: number; w: number; h: number }; dash: { x: number; y: number }; pop: { x: number; y: number }; talk: { x: number; y: number }; shout: number; lights: number }
 const LAND: Geo = { box: { x: 640, y: 50, w: 470, h: 72 }, tower: { x: 14, y: 14, w: 204, rows: FIELD }, map: { x: 1266, y: 104, w: 176, h: 132 }, dash: { x: 640, y: 650 }, pop: { x: 640, y: 112 }, talk: { x: 640, y: 166 }, shout: 236, lights: 206 };
 const PORT: Geo = { box: { x: 310, y: 58, w: 590, h: 84 }, tower: { x: 14, y: 112, w: 226, rows: 6 }, map: { x: 706, y: 122, w: 166, h: 136 }, dash: { x: 360, y: 962 }, pop: { x: 390, y: 136 }, talk: { x: 360, y: 372 }, shout: 460, lights: 460 };
-const geo = (): Geo => (isLandscape() ? LAND : PORT);
-const rowH = (): number => (isLandscape() ? 23 : 30);
+const PHONE: Geo = { ...LAND, tower: { ...LAND.tower, w: 226, rows: 7 } };
+const geo = (): Geo => (isLandscape() ? (isPhone() ? PHONE : LAND) : PORT);
+const rowH = (): number => (big() ? 30 : 23);
 const towerH = (n: number): number => HEAD + n * rowH() + 8;
 const PAD = 10;
 /** The tower on hot laps: three laps, the purple time and the best. */
@@ -84,12 +87,12 @@ class Tower {
   title(v: string): void { this.head.setText(v); }
   set(rows: TowerRow[]): void {
     const s = this.s, st = S_ROW(), first = this.order.length === 0, mine = rows.findIndex((r) => r.me);
-    this.from = rows.length <= this.n ? 0 : clamp(mine - Math.floor(this.n / 2) + 1, 0, rows.length - this.n);
+    this.from = rows.length <= this.n ? 0 : clamp(mine - Math.floor(this.n / 2), 0, rows.length - this.n);
     this.order = rows.map((r) => r.id);
     rows.forEach((r, i) => {
       let q = this.rows.get(r.id);
       if (!q) {
-        const c = s.add.container(0, 0), px = isLandscape() ? 1 : 1.25;
+        const c = s.add.container(0, 0), px = big() ? 1.25 : 1;
         const place = new GlyphText(s, 30 * px, 0, '', st, 1, ALNUM), code = new GlyphText(s, 48 * px, 0, r.code, st, 0, ALNUM), value = new GlyphText(s, this.w - 12, 0, '', st, 1, ALNUM);
         const bar = s.add.image(39 * px, 0, 'ps-px').setDisplaySize(5, rowH() - 6).setTint(Phaser.Display.Color.HexStringToColor(r.color).color), tyre = s.add.image(102 * px, 0, 'ps-ts-soft').setDisplaySize(rowH() - 6, rowH() - 6).setVisible(false);
         c.add([place, bar, code, tyre, value]); this.list.add(c); this.rows.set(r.id, q = { c, place, code, value, tyre, y: (i - this.from + 0.5) * rowH() });

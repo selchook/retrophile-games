@@ -159,8 +159,11 @@ async function check(run) {
     // the menu's own sound button: off and on again, both reported to the platform
     const box = await frame().locator('canvas').first().boundingBox();
     const [gw, gh] = await frame().evaluate(() => [window.__ayvago.game.scale.width, window.__ayvago.game.scale.height]);
+    // (each press waits for its report: a 3D menu on a software GPU may draw only a few frames a second)
     for (let i = 0; i < 2; i++) {
+      const said = await page.evaluate(() => window.log.filter((m) => m.type === 'GHA_MUTE_STATE').length);
       await page.mouse.click(box.x + (60 * box.width) / gw, box.y + ((gh - 60) * box.height) / gh);
+      await page.waitForFunction((n) => window.log.filter((m) => m.type === 'GHA_MUTE_STATE').length > n, said, { timeout: 3000 }).catch(() => {});
       await page.waitForTimeout(250);
     }
     // difficulty: games that offer it get Easy from a tap on the menu toggle

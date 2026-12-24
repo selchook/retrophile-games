@@ -1,5 +1,6 @@
 import { defineConfig, type Plugin } from 'vite';
-import { readdirSync, existsSync, statSync, createReadStream } from 'node:fs';
+import { readdirSync, readFileSync, existsSync, statSync, createReadStream } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { resolve, extname, sep } from 'node:path';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
@@ -13,6 +14,30 @@ const input: Record<string, string> = { portal: resolve(__dirname, 'index.html')
 for (const slug of only?.length ? only : readdirSync(gamesDir)) {
   const html = resolve(gamesDir, slug, 'index.html');
   if (existsSync(html)) input[slug] = html;
+}
+
+/**
+ * A content tag for every folder of public/assets whose files we make or convert ourselves, keyed by
+ * its first two levels ('ayvago/purple-sector'). asset() (src/core/assets.ts) puts it in the URL, so a
+ * browser that still holds last week's file fetches the new one. The packs in kenney/ and oga/ are
+ * used as they came and never change.
+ */
+function assetTags(): Record<string, string> {
+  const root = resolve(__dirname, 'public', 'assets');
+  const files = new Map<string, string[]>();
+  for (const top of readdirSync(root).sort()) {
+    if (top === 'kenney' || top === 'oga' || !statSync(resolve(root, top)).isDirectory()) continue;
+    for (const f of (readdirSync(resolve(root, top), { recursive: true }) as string[]).map((q) => [top, ...q.split(sep)].join('/')).sort()) {
+      if (statSync(resolve(root, f)).isDirectory()) continue;
+      const key = f.split('/').slice(0, -1).slice(0, 2).join('/');
+      files.set(key, [...(files.get(key) ?? []), f]);
+    }
+  }
+  return Object.fromEntries([...files].map(([key, list]) => {
+    const h = createHash('sha1');
+    for (const f of list) h.update(f).update(readFileSync(resolve(root, f)));
+    return [key, h.digest('hex').slice(0, 8)];
+  }));
 }
 
 const MIME: Record<string, string> = {
@@ -85,6 +110,7 @@ function unityGames(): Plugin {
 export default defineConfig({
   base: './',
   plugins: [unityGames()],
+  define: { __ASSET_TAGS__: JSON.stringify(assetTags()) },
   // parallel dev servers (smoke tests from several agents) each get their own dep cache
   cacheDir: process.env.VITE_CACHE_DIR ?? 'node_modules/.vite',
   optimizeDeps: { include: ['phaser'] },

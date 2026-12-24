@@ -10,9 +10,9 @@
     "en": "Race to the front and take the flag. Touch: steer on the left; gas, brake and boost on the right. Keys: ↑ gas, ↓ brake, ←→ steer, Space boost."
   },
   "genres": ["sports", "action", "arcade"],
-  "orientation": "adaptive",
+  "orientation": "landscape",
   "controls": ["touch", "keyboard"],
-  "version": "1.1.0",
+  "version": "1.1.1",
   "credits": [
     "3D car, trees, skies and circuits: Ayvago Games",
     "Sound: made by the game; Juhani Junkala's 512 sound effects (CC0, OpenGameArt) and Kenney (CC0)",

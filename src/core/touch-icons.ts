@@ -12,14 +12,14 @@ export type TouchIcon =
   | 'attack' | 'dodge' | 'dash' | 'slide' | 'special' | 'bomb' | 'swap' | 'use'
   | 'ally' | 'left' | 'right' | 'breathe' | 'stroke' | 'manual' | 'stun' | 'drop'
   | 'launch' | 'nudge' | 'kick' | 'undo' | 'hint' | 'giveup' | 'auto' | 'restart'
-  | 'home' | 'shop' | 'tasks' | 'runs' | 'pairs' | 'discard' | 'finish' | 'go' | 'sail';
+  | 'home' | 'shop' | 'tasks' | 'runs' | 'pairs' | 'discard' | 'finish' | 'go' | 'sail' | 'pit';
 
 export const TOUCH_ICONS: readonly TouchIcon[] = [
   'gas', 'brake', 'boost', 'lights', 'map', 'collect', 'recover', 'camera', 'jump', 'fire', 'horn',
   'attack', 'dodge', 'dash', 'slide', 'special', 'bomb', 'swap', 'use',
   'ally', 'left', 'right', 'breathe', 'stroke', 'manual', 'stun', 'drop',
   'launch', 'nudge', 'kick', 'undo', 'hint', 'giveup', 'auto', 'restart',
-  'home', 'shop', 'tasks', 'runs', 'pairs', 'discard', 'finish', 'go', 'sail',
+  'home', 'shop', 'tasks', 'runs', 'pairs', 'discard', 'finish', 'go', 'sail', 'pit',
 ];
 
 /** A touch button's opacity at rest; it is solid (1) while held. */
@@ -36,7 +36,7 @@ export const TOUCH_REST_ALPHA = 0.7;
  * and card games (rummy, okey) blue sorts the hand into runs or pairs, red throws a tile away and
  * gold finishes the hand (goes out, declares the win); a green play triangle starts what was
  * planned (GO: the walkers set off, the machine runs); a green balloon sail opens or closes a
- * boat's spinnaker.
+ * boat's spinnaker; a deep blue wheel under a wrench calls a pit stop.
  */
 export const TOUCH_COLORS: Record<TouchIcon, number> = {
   gas: 0x2fae5a,
@@ -83,6 +83,7 @@ export const TOUCH_COLORS: Record<TouchIcon, number> = {
   finish: 0xd99a1e,
   go: 0x2fae5a,
   sail: 0x1f9e78,
+  pit: 0x2b56c4,
 };
 
 export function isTouchIcon(v: unknown): v is TouchIcon {
@@ -553,6 +554,21 @@ const GLYPHS: Record<TouchIcon, Glyph> = {
       for (const [x, y, e] of [[56, 40, 52], [74, 44, 70]]) { g.beginPath(); g.moveTo(38 * u, 12 * u); g.quadraticCurveTo(x * 1.06 * u, 22 * u, e * u, (y + 18) * u); g.stroke(); }
     });
     g.beginPath(); g.moveTo(10 * u, 78 * u); g.lineTo(88 * u, 78 * u); g.quadraticCurveTo(80 * u, 93 * u, 66 * u, 93 * u); g.lineTo(28 * u, 93 * u); g.quadraticCurveTo(15 * u, 92 * u, 10 * u, 78 * u); g.closePath(); g.fill();
+  },
+  // pit, call a pit stop: a wheel on its hub with a wrench laid across it
+  pit: (g, u) => {
+    g.lineWidth = 15 * u;
+    g.beginPath(); g.arc(44 * u, 44 * u, 29 * u, 0, Math.PI * 2); g.stroke();
+    g.beginPath(); g.arc(44 * u, 44 * u, 9 * u, 0, Math.PI * 2); g.fill();
+    const wrench = (w: number): void => {
+      g.save(); g.translate(70 * u, 70 * u); g.rotate(-Math.PI / 4);
+      g.lineWidth = w * u; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(0, -20 * u); g.lineTo(0, 24 * u); g.stroke();
+      g.beginPath(); g.arc(0, -27 * u, 9 * u, -Math.PI * 0.22, Math.PI * 1.22); g.stroke();
+      g.restore();
+    };
+    cut(g, () => wrench(22));
+    wrench(11);
   },
 };
 

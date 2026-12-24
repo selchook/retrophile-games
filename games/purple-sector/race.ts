@@ -1,0 +1,502 @@
+// Purple Sector: one session on a circuit, without any drawing. Twelve cars, the player's physics, the
+// rivals' driving, traffic, contacts, tyres, weather, the pit lane, track limits and the timing.
+// The player's car lives in the world (x, z, heading) and is projected on the lap every step; the
+// rivals live on the lap itself (distance s, offset d). A session is a race (standing start), one
+// qualifying lap or hot laps (both flying starts, alone on the road).
+import {
+  CAR, FIELD, G, GEARS, LIMIT_PENALTY, PLAYER_NO, TEAMS, TYRES, brakeLimit, clamp, damp, gearOf, latLimit, lerp, rivals, seeded, smooth, tractLimit, tyreGrip, wrapPi, TYRE,
+  type DriverDef, type TeamId, type Tune, type TyreId,
+} from './defs';
+import { PIT_IN, PIT_OUT, PIT_SPEED, STEP, type Track } from './track';
+
+export type Kind = 'race' | 'quali' | 'trial';
+export type Weather = 'dry' | 'wet' | 'rainLater' | 'dryLater';
+export interface SessionOpts {
+  track: Track; kind: Kind; laps: number; team: TeamId; tyre: TyreId; weather: Weather; tune: Tune; seed: number;
+  /** Starting order as car ids (0 is the player); without it the player starts eighth. */
+  grid?: number[];
+  /** Easy keeps the car on a shorter leash: automatic braking is stronger. */
+  brakeHelp: boolean; manual: boolean;
+  playerName: string;
+}
+export interface Input { steer: number; gas: number; brake: number; boost: boolean; up?: boolean; down?: boolean; recover?: boolean }
+export const NO_INPUT: Input = { steer: 0, gas: 0, brake: 0, boost: false };
+
+export type Tone = 'purple' | 'green' | 'yellow';
+export type Ev =
+  | { t: 'light'; n: number } | { t: 'go' } | { t: 'launch'; good: number }
+  | { t: 'sector'; i: number; time: number; tone: Tone; gap: number } | { t: 'lap'; time: number; tone: Tone; valid: boolean; gap: number; n: number }
+  | { t: 'fastest'; car: number; time: number } | { t: 'place'; from: number; to: number } | { t: 'lastLap' } | { t: 'finish'; place: number } | { t: 'chequer'; car: number }
+  | { t: 'wall'; hit: number } | { t: 'bump'; hit: number; car: number; other: number } | { t: 'damage' } | { t: 'off' } | { t: 'limits'; n: number } | { t: 'penalty'; sec: number } | { t: 'void' }
+  | { t: 'pitCall'; on: boolean } | { t: 'pitIn' } | { t: 'pitStop'; tyre: TyreId } | { t: 'pitOut' } | { t: 'rain'; on: boolean } | { t: 'wing'; on: boolean } | { t: 'recover' } | { t: 'shift'; up: boolean } | { t: 'tyresGone' };
+
+export interface Car {
+  id: number; who: DriverDef; human: boolean; team: number;
+  /** drive: the player's physics; ai: on the lap; pit: in the lane; hold: on the grid. */
+  mode: 'drive' | 'ai' | 'pit' | 'hold';
+  x: number; y: number; z: number;
+  /** Where the body points, where the car goes and how fast. */
+  h: number; dir: number; v: number;
+  /** Place on the lap, offset and total distance raced (negative on the grid). */
+  s: number; d: number; dist: number;
+  /** Sideways speed on the lap (rivals), steering shown (-1..1, left positive), accelerations for the view. */
+  dv: number; steer: number; ax: number; ay: number;
+  gas: number; brake: number; gear: number; rpm: number;
+  tyre: TyreId; wear: number; damage: number;
+  battery: number; boosting: boolean; tow: number; wing: boolean; wingOk: number;
+  /** 0 road, 1 kerb, 2 run-off. slip: 0..1 how much the tyres slide. spin: wheelspin. */
+  ground: number; slip: number; spin: number;
+  /** Grip share of a rival (skill), its plan to pass and its timers. */
+  pace: number; pass: number | null; passT: number; think: number; slipT: number; slipSide: number; bias: number;
+  /** Timing. */
+  lapStart: number; sectorStart: number; next: number; laps: number; last: number; best: number; bestS: [number, number, number]; valid: boolean; done: number; penalty: number;
+  marks: Float32Array; mark: number;
+  /** Pit lane. */
+  pitCall: boolean; pitTyre: TyreId; pitT: number; stops: number; pitFrom: number;
+  hitT: number; stuck: number;
+}
+
+const MARK = 100;
+const LAUNCH = 5;
+
+export class Session {
+  readonly track: Track;
+  readonly cars: Car[] = [];
+  readonly me: Car;
+  time = 0;
+  /** Counts down to the lights; the lights go out at 0. */
+  toGo = 0; lights = 0;
+  phase: 'grid' | 'run' | 'done' = 'grid';
+  /** Water on the road and in the air. */
+  wet = 0; rain = 0;
+  events: Ev[] = [];
+  order: Car[] = [];
+  /** Best sectors and lap of the session (for the purple marks). */
+  bestSector: [number, number, number] = [Infinity, Infinity, Infinity]; bestLap = Infinity; bestLapBy = -1;
+  warnings = 0;
+  place = 1;
+  private rnd: () => number;
+  private offT = 0; private limitT = 0; private rainAt = Infinity; private dryAt = Infinity; private gasT = -1; private bog = 0; private goT = -1; private sling = 0;
+  private acc = 0;
+  /** Hot laps left out of the standings: the ghost being recorded. */
+  trace: number[] = [];
+
+  constructor(readonly o: SessionOpts) {
+    this.track = o.track; this.rnd = seeded(o.seed);
+    const tr = this.track, mine = TEAMS.findIndex((t) => t.id === o.team);
+    const you: DriverDef = { name: o.playerName, code: 'YOU', team: o.team, no: PLAYER_NO, skill: 1, nerve: 1 };
+    const field = [you, ...rivals(o.team)];
+    const len = Math.ceil(((o.laps + 2) * tr.len) / MARK) + 4;
+    field.forEach((who, id) => {
+      if (id > 0 && o.kind !== 'race') return;
+      const team = id === 0 ? mine : TEAMS.findIndex((t) => t.id === who.team);
+      this.cars.push({
+        id, who, human: id === 0, team, mode: 'hold', x: 0, y: 0, z: 0, h: 0, dir: 0, v: 0, s: 0, d: 0, dist: 0, dv: 0, steer: 0, ax: 0, ay: 0, gas: 0, brake: 0, gear: 0, rpm: 0,
+        tyre: o.tyre, wear: 0, damage: 0, battery: 1, boosting: false, tow: 0, wing: false, wingOk: -1, ground: 0, slip: 0, spin: 0,
+        pace: this.paceOf(who), pass: null, passT: 0, think: this.rnd() * 0.3, slipT: 0, slipSide: 1, bias: (this.rnd() - 0.5) * 0.7,
+        lapStart: 0, sectorStart: 0, next: 0, laps: -1, last: 0, best: Infinity, bestS: [Infinity, Infinity, Infinity], valid: true, done: 0, penalty: 0, marks: new Float32Array(len).fill(-1), mark: 0,
+        pitCall: false, pitTyre: 'medium', pitT: 0, stops: 0, pitFrom: 0, hitT: 0, stuck: 0,
+      });
+    });
+    this.me = this.cars[0];
+    this.plan();
+    if (o.kind === 'race') {
+      const grid = o.grid ?? this.defaultGrid();
+      grid.forEach((id, i) => { const g = tr.grid(i); this.put(this.cars[id], g.s, g.d, 0); });
+      this.cars.forEach((c) => { if (!c.human) c.tyre = this.pickTyre(); });
+      this.toGo = 4 + LAUNCH + 0.4 + this.rnd() * 1.4;
+    } else {
+      this.put(this.me, -Math.min(560, tr.len * 0.14), 0, 0);
+      const c = this.me; c.d = tr.read(tr.line, c.s); c.v = tr.limit(c.s, 0.8) * 0.8; if (c.v > 62) c.v = 62; this.toWorld(c); c.mode = 'drive'; this.phase = 'run'; this.toGo = 0;
+    }
+    this.sort(); this.place = this.placeOf(this.me);
+  }
+
+  /** The share of the grip a rival uses: spread between the best and the slowest by skill. */
+  private paceOf(who: DriverDef): number { return lerp(this.o.tune.tail, this.o.tune.best, who.skill) + (this.rnd() - 0.5) * 0.012; }
+  private defaultGrid(): number[] { const r = this.cars.slice(1).sort((a, b) => b.pace - a.pace).map((c) => c.id); r.splice(7, 0, 0); return r; }
+
+  /** The weather plan of the session. */
+  private plan(): void {
+    const w = this.o.weather, total = this.o.laps * this.track.ideal * 1.12;
+    this.wet = this.rain = w === 'wet' || w === 'dryLater' ? 1 : 0;
+    if (w === 'rainLater') this.rainAt = total * (0.3 + this.rnd() * 0.25);
+    if (w === 'dryLater') this.dryAt = total * (0.25 + this.rnd() * 0.2);
+  }
+  private pickTyre(): TyreId {
+    if (this.wet > 0.5) return 'rain';
+    const km = (this.o.laps * this.track.len) / 1000, r = this.rnd();
+    if (km * TYRE.soft.wear < 0.9) return r < 0.55 ? 'soft' : 'medium';
+    if (km * TYRE.medium.wear < 0.95) return r < 0.65 ? 'medium' : r < 0.8 ? 'soft' : 'hard';
+    return r < 0.5 ? 'hard' : 'medium';
+  }
+
+  /** Lap times of the rivals in qualifying, fastest first (new softs, or rain tyres in the wet). */
+  static quali(track: Track, team: TeamId, tune: Tune, wet: number, seed: number): { id: number; who: DriverDef; time: number }[] {
+    const rnd = seeded(seed ^ 0x51ab), tg = wet > 0.5 ? tyreGrip('rain', 0, wet) : tyreGrip('soft', 0, 0);
+    return rivals(team).map((who, i) => ({ id: i + 1, who, time: track.lapAt((lerp(tune.tail, tune.best, who.skill) + (rnd() - 0.5) * 0.02) * tg) * 1.012 })).sort((a, b) => a.time - b.time);
+  }
+
+  private put(c: Car, dist: number, d: number, v: number): void {
+    c.dist = dist; c.s = this.track.wrap(dist); c.d = d; c.v = v; c.laps = -1; c.next = 0; c.mark = 0;
+    this.toWorld(c);
+  }
+  private toWorld(c: Car, yaw = 0): void { const p = this.track.point(c.s, c.d), h = this.track.heading(c.s); c.x = p.x; c.y = p.y; c.z = p.z; c.dir = h + yaw; c.h = c.dir; }
+
+  /** Puts the player's car on a grid box and leaves it there (the garage, the menu). */
+  park(box = 7): void { const g = this.track.grid(box), c = this.me; this.put(c, g.s, g.d, 0); c.mode = 'hold'; c.gear = 0; this.phase = 'grid'; this.toGo = Infinity; }
+
+  ev(e: Ev): void { this.events.push(e); }
+  drain(): Ev[] { const e = this.events; this.events = []; return e; }
+
+  // ---------------------------------------------------------------- a step
+
+  update(dt: number, inp: Input): void {
+    this.acc = Math.min(0.12, this.acc + dt);
+    while (this.acc >= 1 / 60) { this.acc -= 1 / 60; this.tick(1 / 60, inp); inp.up = inp.down = inp.recover = false; }
+  }
+
+  /** The throttle opened just as the lights went out: a push off the line. */
+  private nice(): void { this.goT = -1; this.me.battery = Math.min(1, this.me.battery + 0.25); this.sling = 1.1; this.ev({ t: 'launch', good: 1 }); }
+
+  private tick(dt: number, inp: Input): void {
+    const tr = this.track;
+    if (this.phase === 'grid') {
+      this.toGo -= dt;
+      const lit = clamp(Math.ceil(LAUNCH - Math.max(0, this.toGo - 1.2)), 0, 5), n = this.toGo > LAUNCH + 1.2 ? 0 : lit;
+      if (n > this.lights) { this.lights = n; this.ev({ t: 'light', n }); }
+      if (inp.gas > 0.4) { if (this.gasT < 0) this.gasT = this.toGo; } else this.gasT = -1;
+      this.me.gas = inp.gas; this.me.rpm = damp(this.me.rpm, 0.25 + inp.gas * 0.62, 8, dt);
+      for (const c of this.cars) if (!c.human) c.rpm = damp(c.rpm, 0.75 + 0.1 * Math.sin(this.toGo * 5 + c.id), 5, dt);
+      if (this.toGo <= 0) {
+        this.phase = 'run'; this.lights = 0; this.ev({ t: 'go' });
+        // the throttle was open long before the lights went out: wheelspin (Easy forgives it)
+        this.bog = this.gasT > 0.3 && this.o.tune.slips < 0.4 ? 1 : 0; this.goT = 0; if (this.bog) this.ev({ t: 'launch', good: -1 }); else if (this.gasT > 0) this.nice();
+        for (const c of this.cars) { c.mode = c.human ? 'drive' : 'ai'; c.slipT = 0; c.think = 0.6 + this.rnd() * 0.8; if (!c.human) c.stuck = -0.08 - this.rnd() * 0.3; }
+      }
+      return;
+    }
+    this.time += dt;
+    if (this.goT >= 0 && (this.goT += dt) > 0.32) this.goT = -1; else if (this.goT > 0 && inp.gas > 0.4 && !this.bog) this.nice();
+    this.weather(dt);
+    for (const c of this.cars) {
+      if (c.mode === 'drive') { this.drive(c, inp, dt / 2); this.drive(c, inp, dt / 2); if (inp.up || inp.down) this.shift(c, inp.up ? 1 : -1); }
+      else if (c.mode === 'ai') this.steerAi(c, dt);
+      else if (c.mode === 'pit') this.pit(c, dt);
+      if (c.hitT > 0) c.hitT -= dt;
+    }
+    this.contacts();
+    for (const c of this.cars) { this.wearTyres(c, dt); this.timing(c); }
+    this.sort();
+    const p = this.placeOf(this.me);
+    if (p !== this.place) { if (this.time > 6 && this.me.done === 0 && this.o.kind === 'race' && this.phase === 'run') this.ev({ t: 'place', from: this.place, to: p }); this.place = p; }
+    if (this.me.mode === 'drive') this.watch(dt, inp);
+    if (this.o.kind === 'trial' && this.me.laps >= 0 && this.me.done === 0) { const i = Math.floor((this.time - this.me.lapStart) * 10); while (this.trace.length / 3 <= i) this.trace.push(Math.round(this.me.s * 10), Math.round(this.me.d * 20), Math.round(wrapPi(this.me.h - tr.heading(this.me.s)) * 200)); }
+  }
+
+  private weather(dt: number): void {
+    const was = this.rain > 0.5, target = this.time > this.dryAt ? 0 : this.time > this.rainAt ? 1 : this.o.weather === 'wet' || this.o.weather === 'dryLater' ? 1 : 0;
+    this.rain += clamp(target - this.rain, -dt / 6, dt / 6);
+    this.wet = clamp(this.wet + (this.rain > 0.3 ? dt / 32 : -dt / 75), 0, 1);
+    if (was !== this.rain > 0.5) this.ev({ t: 'rain', on: this.rain > 0.5 });
+  }
+
+  // ---------------------------------------------------------------- shared forces
+
+  /** Pull of the engine less drag, before the tyres' limit. */
+  private engine(c: Car, throttle: number, dt: number, power: number): number {
+    const v = c.v, wing = c.wing ? CAR.wing : 0, drag = CAR.drag * v * v * (1 - wing) * (1 - CAR.tow * c.tow) * (1 + 0.1 * c.damage);
+    const boost = c.boosting && c.battery > 0 && throttle > 0.3 ? CAR.boostPower : 0;
+    if (boost > 0) c.battery = Math.max(0, c.battery - dt / CAR.boostTime);
+    const p = (CAR.power * power + boost) * throttle;
+    return p / Math.max(9, v) - drag - CAR.roll - (throttle < 0.05 ? 2.2 + v * 0.03 : 0);
+  }
+  /** The tow of the cars ahead, 0..1. */
+  private towOf(c: Car): number {
+    let t = 0; if (c.v < 35) return 0;
+    for (const o of this.cars) { if (o === c || o.mode === 'pit') continue; const ds = this.track.diff(c.s, o.s); if (ds > 4 && ds < 48 && Math.abs(o.d - c.d) < 2.2) t = Math.max(t, (1 - (ds - 4) / 44) * (1 - Math.abs(o.d - c.d) / 2.6) * 1.25); }
+    return Math.min(1, t);
+  }
+  /** The rear wing opens by itself in its zones: alone on the lap always, in a race within a second of the car ahead. */
+  private wingOf(c: Car): void {
+    const z = this.track.wingZone(c.s), was = c.wing;
+    if (z < 0) { c.wingOk = -1; c.wing = false; } else {
+      if (c.wingOk !== z * 2 && c.wingOk !== z * 2 + 1) c.wingOk = z * 2 + (this.wet < 0.4 && (this.o.kind !== 'race' || (c.laps >= 1 && this.gapAhead(c) < 1)) ? 1 : 0);
+      c.wing = c.wingOk === z * 2 + 1 && c.brake < 0.1 && c.gas > 0.3 && c.v > 45;
+    }
+    if (c.human && was !== c.wing) this.ev({ t: 'wing', on: c.wing });
+  }
+  /** Seconds to the car in front on the road (Infinity: none near). */
+  gapAhead(c: Car): number { let g = Infinity; for (const o of this.cars) { if (o === c || o.mode === 'pit') continue; const ds = this.track.diff(c.s, o.s); if (ds > 0 && ds < 130) g = Math.min(g, (ds - CAR.length) / Math.max(10, c.v)); } return g; }
+
+  // ---------------------------------------------------------------- the player's car
+
+  private drive(c: Car, inp: Input, dt: number): void {
+    const tr = this.track, hw = tr.hw, v = c.v, tune = this.o.tune, over = Math.abs(c.d) - hw, left = c.d > 0, kerb = tr.read(left ? tr.kerbL : tr.kerbR, c.s);
+    c.ground = over < -0.55 ? 0 : over < 1.25 && kerb > 0.3 ? 1 : over > -0.1 ? 2 : 0;
+    const trap = tr.def.trap, sg = c.ground === 2 ? (trap === 'tarmac' ? 0.86 : trap === 'grass' ? 0.52 : 0.5) : c.ground === 1 ? lerp(0.98, 0.86, this.wet) : 1;
+    const drag2 = c.ground === 2 ? (trap === 'tarmac' ? 0.6 + v * 0.02 : trap === 'grass' ? 1.4 + v * 0.05 : 3 + v * 0.13) * smooth(-0.1, 1.2, over) : 0;
+    const grip = tyreGrip(c.tyre, c.wear, this.wet) * sg * tune.grip * (1 - 0.13 * c.damage);
+    // pedals (the braking help comes in where the line's limit is passed)
+    let gas = inp.gas, brake = inp.brake;
+    if (this.o.brakeHelp && v > 14 && c.ground !== 2) { const lim = Math.min(tr.limit(c.s + v * 0.12, grip * 0.93), tr.limit(c.s + v * 0.02, grip * 0.93)) * 1.005; if (v > lim) { const need = clamp((v - lim) / 2.2, 0, 1); brake = Math.max(brake, need); gas = Math.min(gas, 1 - need); } }
+    if (brake > 0.05) gas *= 0.2;
+    c.gas = gas; c.brake = brake; c.boosting = inp.boost && c.battery > 0.01 && gas > 0.3; c.tow = damp(c.tow, this.towOf(c), 5, dt); this.wingOf(c);
+    // lengthwise
+    const tract = tractLimit(v, grip) * (this.bog > 0 && v < 32 ? lerp(0.72, 1, v / 32) : this.sling > 0 ? 1.12 : 1), cap = brakeLimit(v, grip);
+    // traction control: the wheel comes first, the engine gets what the tyres have left
+    const lat = latLimit(v, grip), vv = Math.max(Math.abs(v), 2.5), full = Math.min(CAR.lock * 1.15, (lat * 1.1) / (vv * vv)), ask = -inp.steer * full * v * Math.abs(v), bend = clamp(Math.abs(ask) / lat, 0, 1);
+    let ax = this.engine(c, gas, dt, tune.power * this.gearPull(c)); const want = ax; ax = Math.min(ax, tract * Math.sqrt(1 - 0.86 * bend * bend));
+    c.spin = damp(c.spin, clamp((want - tract) / 9, 0, 1) * gas * (v < 34 ? 1 : 0.2), 9, dt);
+    if (brake > 0.02) { if (v > 0.6 && !(v < 3 && c.gear < 0)) ax -= cap * brake * 0.97; else if (inp.brake > 0.3) ax = v > -9 ? -4 : 0; }
+    else if (v < 0 && gas > 0.1) ax = 9;
+    ax -= Math.sign(v) * Math.min(Math.abs(v) * 4, drag2) + G * tr.slope(c.s) * Math.cos(c.dir - tr.heading(c.s));
+    if (c.gas < 0.05 && brake < 0.05 && Math.abs(v) < 1.2 && inp.gas < 0.05) ax = -v * 3;
+    // sideways: the tyres share their grip between braking and turning
+    const use = brake > 0.05 ? brake * 0.62 : clamp(ax / Math.max(1, tract), 0, 1) * 0.3, avail = lat * Math.sqrt(1 - use * use), ay = clamp(ask, -avail, avail), wide = Math.max(0, Math.abs(ask) - avail) / Math.max(4, lat);
+    ax -= wide * 5.5 + (ay / lat) ** 2 * 1.3;
+    c.dir = wrapPi(c.dir + (v > 0.4 || v < -0.4 ? (ay / v) * dt : 0));
+    // hands off on a straight: the car settles along the road
+    if (Math.abs(inp.steer) < 0.04 && v > 15 && over < 1) { const e = wrapPi(tr.heading(c.s) - c.dir), k = Math.abs(tr.read(tr.k, c.s)); if (Math.abs(e) < 0.35) c.dir += e * 1.15 * (1 - smooth(0.0015, 0.006, k)) * dt; }
+    const beta = 0.05 * (ay / 40) + Math.sign(ay) * c.spin * 0.16 * clamp(Math.abs(ay) / 9, 0, 1) + Math.sign(ask) * wide * 0.10;
+    const off = wrapPi(c.h - c.dir); c.h = c.dir + damp(off, beta, 7, dt);
+    c.v = clamp(v + ax * dt, -9, 104); c.ax = damp(c.ax, ax, 12, dt); c.ay = damp(c.ay, ay, 12, dt); c.steer = damp(c.steer, -inp.steer, 14, dt);
+    c.slip = damp(c.slip, clamp(wide * 2.4 + c.spin * 0.8 + (brake > 0.9 && v > 12 ? 0.22 : 0) + Math.abs(off) * 1.2, 0, 1), 10, dt);
+    if (brake > 0.1 && v > 10) c.battery = Math.min(1, c.battery + brake * dt * 0.135); else if (!c.boosting) c.battery = Math.min(1, c.battery + dt * 0.012);
+    if (this.bog > 0 && v > 32) this.bog = 0; if (this.sling > 0) this.sling -= dt;
+    c.x += Math.sin(c.dir) * c.v * dt; c.z += Math.cos(c.dir) * c.v * dt;
+    this.place3(c);
+    this.walls(c);
+    if (!this.o.manual || c.v < 2) c.gear = c.v < -0.3 ? -1 : gearOf(Math.max(0, c.v)); else c.gear = clamp(c.gear, 0, 7);
+    c.rpm = damp(c.rpm, clamp(Math.abs(c.v) / GEARS[Math.max(0, c.gear)], 0.22, 1.03) + (c.spin > 0.3 ? 0.12 : 0), 16, dt);
+  }
+  /** Manual gears: the engine pulls less far from its best revs. */
+  private gearPull(c: Car): number { if (!this.o.manual || c.gear < 0) return 1; const r = c.v / GEARS[c.gear]; return r > 1 ? 0 : r > 0.7 ? 1 : lerp(0.35, 1, clamp(r / 0.7, 0, 1)); }
+  private shift(c: Car, n: number): void { if (!this.o.manual || c.gear < 0) return; const g = clamp(c.gear + n, 0, 7); if (n < 0 && c.v > GEARS[g] * 1.08) return; if (g !== c.gear) { c.gear = g; this.ev({ t: 'shift', up: n > 0 }); } }
+
+  /** World position to the lap: s, d and the distance raced. */
+  private place3(c: Car): void {
+    const tr = this.track, q = tr.project(c.x, c.z, c.s), ds = tr.diff(c.s, q.s);
+    c.dist += ds; c.s = q.s; c.d = q.d; c.y = tr.read(tr.y, c.s);
+  }
+
+  private walls(c: Car): void {
+    const tr = this.track, left = c.d > 0, w = tr.read(left ? tr.wallL : tr.wallR, c.s) - CAR.half - 0.15, pen = Math.abs(c.d) - w;
+    if (pen <= 0) return;
+    const h = tr.heading(c.s), side = left ? 1 : -1, nx = Math.cos(h) * side, nz = -Math.sin(h) * side;
+    c.x -= nx * pen; c.z -= nz * pen; c.d = w * side;
+    const vx = Math.sin(c.dir) * c.v, vz = Math.cos(c.dir) * c.v, vn = vx * nx + vz * nz;
+    if (vn <= 0) return;
+    const tx = vx - vn * nx * 1.22, tz = vz - vn * nz * 1.22, sp = Math.hypot(tx, tz) * (1 - clamp(vn * 0.014, 0.004, 0.4));
+    if (c.hitT <= 0 && vn > 1.2) { this.ev({ t: 'wall', hit: vn }); if (vn > 7) this.hurt(c, (vn - 5) * 0.045); c.hitT = 0.35; }
+    const back = c.v < 0; c.dir = Math.atan2(tx, tz) + (back ? Math.PI : 0); c.v = back ? -sp : sp;
+    c.h = c.dir + clamp(wrapPi(c.h - c.dir), -0.25, 0.25) * 0.5;
+  }
+  private hurt(c: Car, n: number): void { const was = c.damage; c.damage = clamp(c.damage + n, 0, 1); if (c.human && was < 0.12 && c.damage >= 0.12) this.ev({ t: 'damage' }); }
+
+  /** Stuck cars, track limits, the wrong way. */
+  private watch(dt: number, inp: Input): void {
+    const c = this.me, tr = this.track, out = Math.abs(c.d) > tr.hw + 1.15;
+    if (out && this.offT === 0 && c.v > 18) this.ev({ t: 'off' });
+    this.offT = out ? this.offT + dt : 0;
+    if (out && c.v > 20 && c.hitT <= -0 && this.limitT <= 0 && this.offT > 0.28 && c.laps >= 0) {
+      this.limitT = 5;
+      if (this.o.kind === 'race') { this.warnings++; if (this.warnings % 3 === 0) { c.penalty += LIMIT_PENALTY; this.ev({ t: 'penalty', sec: LIMIT_PENALTY }); } else this.ev({ t: 'limits', n: this.warnings % 3 }); }
+      else if (c.valid) { c.valid = false; this.ev({ t: 'void' }); }
+    }
+    if (!out) this.limitT -= dt;
+    const wrong = Math.abs(wrapPi(c.dir - tr.heading(c.s))) > 2.1 && c.v > 3, trying = inp.gas > 0.3 || inp.brake > 0.3;
+    c.stuck = (Math.abs(c.v) < 2.5 && trying && this.time > 5) || wrong ? c.stuck + dt : 0;
+    if (inp.recover || c.stuck > 2.6) this.recover(c);
+  }
+  /** Back on the road, slowly. */
+  recover(c: Car): void { if (c.mode !== 'drive') return; c.d = clamp(this.track.read(this.track.line, c.s), -2, 2); c.v = 14; c.stuck = 0; c.hitT = 1; this.toWorld(c); c.slip = 0; this.ev({ t: 'recover' }); }
+  /** The autopilot takes the player's car (after the flag, in the menu show and in tests) or gives it back. */
+  autopilot(on: boolean, pace = 0.86): void {
+    const c = this.me; if (c.mode === 'pit' || c.mode === 'hold') { if (on) c.pace = pace; return; }
+    if (on && c.mode !== 'ai') { c.mode = 'ai'; c.pace = pace; c.dv = Math.sin(wrapPi(c.dir - this.track.heading(c.s))) * c.v; c.v = Math.max(6, c.v); }
+    if (!on && c.mode === 'ai') { c.mode = 'drive'; }
+  }
+
+  // ---------------------------------------------------------------- the rivals
+
+  private steerAi(c: Car, dt: number): void {
+    const tr = this.track, room = tr.hw - 1.12, grip = tyreGrip(c.tyre, c.wear, this.wet) * c.pace * (1 - 0.1 * c.damage), v = c.v;
+    if (c.stuck < 0) { c.stuck += dt; if (c.stuck < 0) return; }   // reaction to the lights
+    c.think -= dt; c.passT -= dt; c.tow = damp(c.tow, this.towOf(c), 5, dt); this.wingOf(c);
+    const start = c.dist < 260 && c.laps < 1;
+    let lo = -room, hi = room, ahead: Car | null = null, gap = Infinity;
+    for (const o of this.cars) {
+      if (o === c || o.mode === 'pit') continue;
+      const ds = tr.diff(c.s, o.s);
+      if (Math.abs(ds) < 6.4 + Math.max(0, (ds > 0 ? v - o.v : o.v - v)) * 0.25) { if (o.d > c.d) hi = Math.min(hi, o.d - 2.25); else lo = Math.max(lo, o.d + 2.25); }
+      if (ds > 0 && ds < 14 + v * 1.15 && ds < gap && Math.abs(o.d - c.d) < 2.7) { gap = ds; ahead = o; }
+    }
+    const look = c.s + v * 0.34, lineD = tr.read(tr.line, look), bend = Math.abs(tr.read(tr.lk, c.s + v * 0.5));
+    let want = start ? lerp(c.d, lineD, smooth(60, 260, c.dist)) : lineD + c.bias * (1 - smooth(0.002, 0.008, bend));
+    let vmax = tr.limit(c.s + v * 0.03, grip);
+    // off the line a bend is slower
+    vmax *= 1 - clamp(Math.abs(c.d - tr.read(tr.line, c.s)) - 0.8, 0, 6) * 0.011 * smooth(0.003, 0.01, bend);
+    // passing: pull out when faster and there is room; the inside of the next bend first
+    if (ahead && c.think <= 0) {
+      c.think = 0.22 + this.rnd() * 0.2;
+      const closing = Math.min(vmax, v + 6) > ahead.v + 0.6 || c.tow > 0.35, dare = bend < 0.0035 || (this.rnd() < c.who.nerve * 0.35 && gap < 12);
+      if (closing && dare && gap < 10 + v * 0.5) {
+        const nb = tr.nextBend(c.s), inside = nb && tr.wrap(nb.apex - c.s) < 340 ? nb.side : 0;
+        const opts = [1, -1].map((side) => { const d = ahead!.d + side * 2.75, fit = d > lo - 0.2 && d < hi + 0.2 && Math.abs(d) < room; let q = fit ? 10 : -99; q += side === inside ? 2.5 : 0; q -= Math.abs(d - c.d) * 0.8; for (const o of this.cars) { if (o === c || o === ahead) continue; const ds = tr.diff(c.s, o.s); if (ds > -8 && ds < gap + 22 && Math.abs(o.d - d) < 2.2) q -= 7; } return { d, q }; }).sort((a, b) => b.q - a.q);
+        if (opts[0].q > 1) { c.pass = opts[0].d; c.passT = 1.6 + this.rnd(); }
+      }
+      // spend the battery where it helps
+      c.boosting = c.battery > 0.25 && bend < 0.003 && (gap < 45 || this.rnd() < 0.15) && v > 40;
+    } else if (c.think <= 0) { c.think = 0.4; c.boosting = c.battery > 0.8 && bend < 0.003 && v > 45; }
+    if (c.pass !== null) { if (c.passT <= 0 || (!ahead && c.passT < 1.2)) c.pass = null; else want = lerp(c.pass, lineD, smooth(0.004, 0.014, bend) * 0.45); }
+    // a mistake: too deep into a bend, wide on the way out
+    if (c.slipT > 0) { c.slipT -= dt; want = lineD - c.slipSide * 3.4 * Math.min(1, c.slipT); vmax *= 0.9; c.slip = 0.7; }
+    else if (!start && c.id > 0 && bend > 0.007 && this.rnd() < (this.o.tune.slips / 60) * dt * 6 * (1.35 - c.who.skill)) { c.slipT = 1.5; c.slipSide = Math.sign(tr.read(tr.lk, c.s + v * 0.5)) || 1; }
+    want = lo > hi ? (lo + hi) / 2 : clamp(want, lo, hi); want = clamp(want, -room, room);
+    // behind a car: keep off its gearbox
+    if (ahead && Math.abs(ahead.d - c.d) < 2.05) { const free = gap - 6.1; vmax = Math.min(vmax, Math.max(3, ahead.v + (free - 0.5) * 1.25 + (c.pass !== null ? 2.4 : 0))); }
+    // pedals
+    let gas = 1, brake = 0; const full = this.engine(c, 1, dt, 1), tract = tractLimit(v, tyreGrip(c.tyre, c.wear, this.wet) * lerp(1, c.pace, 0.45)) * (start ? 0.93 : 1);
+    const ang = tr.read(tr.lk, c.s) * v * v, use = clamp(Math.abs(ang) / latLimit(v, grip), 0, 1), pull = Math.min(full, tract * Math.sqrt(Math.max(0.12, 1 - use * use * 0.9)));
+    let ax: number;
+    if (v > vmax + 0.02) { const need = (v - vmax) / dt; ax = -Math.min(need, brakeLimit(v, grip) * 1.08); brake = clamp(-ax / brakeLimit(v, grip), 0, 1); gas = 0; c.battery = Math.min(1, c.battery + brake * dt * 0.135); }
+    else { ax = Math.min(pull - G * tr.slope(c.s), (vmax - v) / dt); gas = clamp(ax / Math.max(0.5, pull), 0.25, 1); }
+    c.v = Math.max(0, v + ax * dt);
+    // sideways: smooth, no faster than the tyres would
+    const lim = Math.min(5.5, 0.6 + v * 0.075), dv = clamp((want - c.d) * 1.9 + (tr.read(tr.line, c.s + v * 0.1) - tr.read(tr.line, c.s)) * (c.pass === null && c.slipT <= 0 ? 6 : 0), -lim, lim);
+    c.dv = damp(c.dv, dv, 5.5, dt); c.d = clamp(c.d + c.dv * dt, -room - 1, room + 1);
+    const k = tr.read(tr.k, c.s), ds = (c.v * dt) / Math.max(0.4, 1 - k * c.d); c.dist += ds; c.s = tr.wrap(c.s + ds);
+    const p = tr.point(c.s, c.d); c.x = p.x; c.y = p.y; c.z = p.z;
+    c.dir = wrapPi(tr.heading(c.s) + Math.atan2(c.dv, Math.max(8, c.v))); c.h = c.dir + 0.05 * (ang / 40) + (c.slipT > 0 ? c.slipSide * 0.08 * c.slipT : 0);
+    c.gas = gas; c.brake = brake; c.ax = damp(c.ax, ax, 10, dt); c.ay = damp(c.ay, ang, 10, dt); c.steer = damp(c.steer, clamp((k * c.v * c.v) / 32 + c.dv * 0.04, -1, 1), 8, dt);
+    c.gear = gearOf(c.v); c.rpm = damp(c.rpm, clamp(c.v / GEARS[c.gear], 0.3, 1), 16, dt); if (c.slipT <= 0) c.slip = damp(c.slip, brake > 0.95 ? 0.15 : 0, 8, dt);
+    const over = Math.abs(c.d) - tr.hw; c.ground = over > -0.5 ? 1 : 0;
+    // tyres that are worn out or wrong for the road: into the pits
+    if (c.id > 0 && !c.pitCall && this.o.kind === 'race') {
+      const left = this.o.laps - c.laps - 1, wrong = (this.wet > 0.55 && c.tyre !== 'rain') || (this.wet < 0.25 && this.rain < 0.2 && c.tyre === 'rain'), km = ((left + 1 - (c.s / tr.len)) * tr.len) / 1000;
+      if (left >= 1 && c.laps >= 0 && (wrong || (c.wear > 0.72 && c.wear + km * TYRE[c.tyre].wear > 1.08))) { c.pitCall = true; c.pitTyre = this.wet > 0.45 ? 'rain' : km * TYRE.soft.wear < 0.95 ? 'soft' : km * TYRE.medium.wear < 0.95 ? 'medium' : 'hard'; }
+    }
+  }
+
+  // ---------------------------------------------------------------- the pit lane
+
+  callPit(tyre: TyreId): void {
+    const c = this.me; if (c.mode === 'pit' || c.done) return;
+    if (c.pitCall && c.pitTyre === tyre) { c.pitCall = false; this.ev({ t: 'pitCall', on: false }); return; }
+    c.pitCall = true; c.pitTyre = tyre; this.ev({ t: 'pitCall', on: true });
+  }
+  /** Into the lane? Checked when a car passes the entry. */
+  private pitEntry(c: Car, was: number): void {
+    if (c.mode === 'pit' || c.done || this.o.kind !== 'race') return;
+    const a = this.track.diff(0, was), b = this.track.diff(0, c.s);
+    // a player who steers into the lane wants to stop
+    if (c.human && !c.pitCall && b > -PIT_IN + 20 && b < -PIT_IN + 95 && c.d * this.track.def.pit > this.track.hw + 3 && c.dist > 0 && c.laps < this.o.laps - 1) { c.mode = 'pit'; c.pitT = 0; c.pitFrom = c.d; c.pitTyre = this.wet > 0.45 ? 'rain' : c.tyre === 'rain' ? 'medium' : c.tyre; this.ev({ t: 'pitIn' }); return; }
+    if (!c.pitCall) return;
+    if (a < -PIT_IN && b >= -PIT_IN && b < -PIT_IN + 60 && c.dist > 0 && c.laps < this.o.laps - 1) { c.mode = 'pit'; c.pitT = 0; c.pitFrom = c.d; c.pitCall = false; if (c.human) this.ev({ t: 'pitIn' }); }
+  }
+  private pit(c: Car, dt: number): void {
+    const tr = this.track, ds0 = tr.diff(0, c.s), box = tr.box(c.team) + (this.cars.some((o) => o !== c && o.mode === 'pit' && o.team === c.team && o.pitT > 0 && o.pitT < 3) ? -9 : 0);
+    let vt = ds0 < -PIT_IN + 70 ? Math.max(PIT_SPEED, PIT_SPEED + (-PIT_IN + 70 - ds0) * 0.62) : ds0 > PIT_OUT - 75 ? 95 : PIT_SPEED;
+    const toBox = box - ds0;
+    if (c.pitT === 0 && toBox > 0) vt = Math.min(vt, Math.sqrt(2 * 9 * Math.max(0, toBox)) + 0.4);
+    if (c.pitT === 0 && toBox < 0.6 && toBox > -6) { c.v = 0; c.pitT = 0.001; if (c.human) this.ev({ t: 'pitStop', tyre: c.pitTyre }); }
+    if (c.pitT > 0 && c.pitT < STOP(c)) { c.pitT += dt; c.v = 0; if (c.pitT >= STOP(c)) { c.tyre = c.pitTyre; c.wear = 0; c.damage = 0; c.stops++; c.pitT = 99; if (c.human) this.ev({ t: 'pitOut' }); } }
+    else c.v += clamp(vt - c.v, -26 * dt, (ds0 > PIT_OUT - 75 ? 13 : 10) * dt);
+    // hold back behind a car in the lane
+    for (const o of this.cars) if (o !== c && o.mode === 'pit') { const q = tr.diff(c.s, o.s); if (q > 0 && q < 9 && o.pitT !== 99 && o.pitT > 0 && tr.box(o.team) !== box) continue; else if (q > 0 && q < 8 && o.v < c.v) c.v = Math.max(0, o.v); }
+    c.dist += c.v * dt; c.s = tr.wrap(c.s + c.v * dt);
+    const ds = tr.diff(0, c.s), boxIn = smooth(16, 2, Math.abs(ds - box)) * 3.1 * Math.sign(tr.pitD), d = tr.pitOffset(ds, c.pitFrom) + boxIn; c.dv = damp(c.dv, (d - c.d) / dt, 20, dt); c.d = d;
+    const p = tr.point(c.s, c.d); c.x = p.x; c.y = p.y; c.z = p.z; c.dir = wrapPi(tr.heading(c.s) + clamp(Math.atan2(c.dv, Math.max(6, c.v)), -0.35, 0.35)); c.h = c.dir; c.gas = 0.4; c.brake = 0; c.slip = 0; c.wing = false; c.boosting = false; c.ground = 0;
+    c.gear = gearOf(c.v); c.rpm = damp(c.rpm, 0.35 + c.v / 60, 8, dt); c.battery = Math.min(1, c.battery + dt * 0.03); c.steer = clamp(c.dv * 0.1, -1, 1);
+    if (ds > PIT_OUT && ds < PIT_OUT + 90) { c.mode = c.human && !c.done ? 'drive' : 'ai'; c.dv = 0; c.pitT = 0; c.think = 0.5; }
+  }
+
+  // ---------------------------------------------------------------- contacts
+
+  private contacts(): void {
+    const cars = this.cars, tr = this.track, L = 5.15, W = 1.98;
+    for (let i = 0; i < cars.length; i++) for (let j = i + 1; j < cars.length; j++) {
+      const a = cars[i], b = cars[j]; if (a.mode === 'pit' || b.mode === 'pit') continue;
+      const ds = tr.diff(a.s, b.s), dd = b.d - a.d, ps = L - Math.abs(ds), pd = W - Math.abs(dd); if (ps <= 0 || pd <= 0) continue;
+      const rel = a.v - b.v, me = a.human || b.human;
+      if (ps < pd * 2.4 && Math.abs(ds) > 3.2) {   // nose to tail
+        const rear = ds > 0 ? a : b, front = ds > 0 ? b : a, dvv = rear.v - front.v; this.shove(rear, -ps * 0.6, 0); this.shove(front, ps * 0.4, 0);
+        if (dvv > 0) { const m = (rear.v * 0.52 + front.v * 0.48); front.v = Math.min(front.v + dvv * 0.55, m + 1.5); rear.v = m - 1.2 - dvv * 0.12; if (me && dvv > 1.5) { this.bump(a, b, dvv); if (dvv > 7) this.hurt(rear, (dvv - 5) * 0.05); } }
+      } else {                                      // side by side
+        const sg = Math.sign(dd) || 1, soft = 0.5; this.shove(a, 0, -sg * pd * soft); this.shove(b, 0, sg * pd * soft); a.v -= 0.02 * Math.abs(rel); b.v -= 0.02 * Math.abs(rel);
+        for (const [c, q] of [[a, -sg], [b, sg]] as const) { if (c.mode === 'drive') { c.dir = wrapPi(c.dir + q * 0.012); c.h = wrapPi(c.h + q * 0.02); } else c.dv += q * 0.6; }
+        if (me) this.bump(a, b, 1 + Math.abs(rel) * 0.2 + pd * 4);
+      }
+    }
+  }
+  private bump(a: Car, b: Car, hit: number): void { const m = a.human ? a : b; if (m.hitT <= 0) { this.ev({ t: 'bump', hit, car: a.id, other: b.id }); m.hitT = 0.3; } }
+  private shove(c: Car, ds: number, dd: number): void {
+    if (c.mode === 'drive') { const h = this.track.heading(c.s); c.x += Math.sin(h) * ds + Math.cos(h) * dd; c.z += Math.cos(h) * ds - Math.sin(h) * dd; this.place3(c); }
+    else { c.s = this.track.wrap(c.s + ds); c.dist += ds; c.d = clamp(c.d + dd, -this.track.hw - 1, this.track.hw + 1); }
+  }
+
+  // ---------------------------------------------------------------- tyres and timing
+
+  private wearTyres(c: Car, dt: number): void {
+    if (c.mode === 'pit' || c.v < 5) return;
+    const hard = 0.6 + 0.55 * Math.min(1, Math.abs(c.ay) / 30) + 0.5 * c.slip + 0.15 * c.brake, dry = c.tyre === 'rain' ? lerp(3.2, 1, smooth(0.1, 0.5, this.wet)) : 1, was = c.wear;
+    c.wear = clamp(c.wear + ((c.v * dt) / 1000) * TYRE[c.tyre].wear * hard * dry * (c.human ? 1 : 0.9), 0, 1);
+    if (c.human && was < 0.8 && c.wear >= 0.8 && this.o.kind === 'race') this.ev({ t: 'tyresGone' });
+  }
+
+  private timing(c: Car): void {
+    const tr = this.track, L = tr.len;
+    while (c.dist >= c.mark * MARK && c.mark < c.marks.length) { c.marks[c.mark] = this.time - Math.max(0, c.dist - c.mark * MARK) / Math.max(5, c.v); c.mark++; }
+    const before = tr.wrap(c.s - c.v / 60); this.pitEntry(c, before);
+    // checkpoints: the line, sector one, sector two, the line ...
+    for (let guard = 0; guard < 3; guard++) {
+      const lap = Math.floor(c.next / 3), i = c.next % 3, at = lap * L + (i === 0 ? 0 : tr.sectors[i - 1]); if (c.dist < at) break;
+      const now = this.time - (c.dist - at) / Math.max(5, c.v); c.next++;
+      if (c.next > 1) this.sector(c, (i + 2) % 3, now - c.sectorStart);
+      c.sectorStart = now;
+      if (i === 0) this.line(c, lap, now);
+    }
+  }
+  private sector(c: Car, i: number, time: number): void {
+    if (c.done) return;
+    const all = this.bestSector[i], own = c.bestS[i], tone: Tone = time < all - 1e-4 ? 'purple' : time < own - 1e-4 ? 'green' : 'yellow';
+    if (c.valid || this.o.kind === 'race') { if (time < all) this.bestSector[i] = time; if (time < own) c.bestS[i] = time; }
+    if (c.human) this.ev({ t: 'sector', i, time, tone, gap: own < Infinity ? time - own : all < Infinity ? time - all : 0 });
+  }
+  private line(c: Car, lap: number, now: number): void {
+    const first = c.laps < 0; c.laps = lap;
+    if (!first && !c.done) {
+      const time = now - c.lapStart, was = c.best, ok = c.valid || this.o.kind === 'race'; c.last = time;
+      const tone: Tone = ok && time < this.bestLap ? 'purple' : ok && time < was ? 'green' : 'yellow';
+      if (c.human) this.ev({ t: 'lap', time, tone, valid: ok, gap: this.bestLap < Infinity ? time - this.bestLap : 0, n: lap });
+      if (ok && time < was) c.best = time;
+      if (ok && time < this.bestLap) { this.bestLap = time; this.bestLapBy = c.id; if (this.o.kind === 'race' && lap > 1) this.ev({ t: 'fastest', car: c.id, time }); }
+    }
+    c.lapStart = now; c.valid = true; if (c.human) { this.onLap?.(lap, this.trace); this.trace = []; }
+    if (lap >= this.o.laps && !c.done) { c.done = now; if (c.human) { this.ev({ t: 'finish', place: this.placeOf(c) }); this.autopilot(true, 0.7); } else if (this.o.kind === 'race' && this.cars.every((o) => o === c || !o.done)) this.ev({ t: 'chequer', car: c.id }); }
+    else if (c.human && lap === this.o.laps - 1 && this.o.laps > 1) this.ev({ t: 'lastLap' });
+  }
+  /** Called when the player starts a lap, with the trace of the one before (hot laps). */
+  onLap: ((lap: number, trace: number[]) => void) | null = null;
+
+  private sort(): void {
+    this.order = this.cars.slice().sort((a, b) => (a.done && b.done ? a.done - b.done : a.done ? -1 : b.done ? 1 : b.dist - a.dist));
+  }
+  placeOf(c: Car): number { return this.order.indexOf(c) + 1; }
+  /** Seconds between a car and one in front of it, from the last mark both passed. */
+  gap(front: Car, back: Car): number {
+    if (front.done && back.done) return back.done - front.done;
+    const m = Math.min(front.mark, back.mark) - 1; if (m < 0) return Math.max(0, front.dist - back.dist) / 60;
+    return Math.max(0, back.marks[m] - front.marks[m]);
+  }
+
+  /** The final result: everybody still running is timed to the flag at their pace; penalties count. */
+  classify(): { car: Car; time: number; place: number }[] {
+    const L = this.track.len * this.o.laps;
+    const t = this.cars.map((c) => ({ car: c, time: (c.done || this.time + (L - c.dist) / Math.max(20, c.dist / Math.max(1, this.time))) + c.penalty, place: 0 }));
+    t.sort((a, b) => a.time - b.time); t.forEach((r, i) => { r.place = i + 1; }); return t;
+  }
+}
+const STOP = (c: Car): number => 2.5 + c.damage * 2.2;
+export { FIELD, MARK, STEP, TYRES };

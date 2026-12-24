@@ -6,9 +6,10 @@
 // checks the result screen it opens: reached at all, `win` as expected, no errors. It saves a frame
 // of the final moment and of the result screen for scripts/finale-gallery.mjs.
 //
-// Usage: node scripts/finale.mjs [--dev] [--lang tr|en|both] [--out <dir>] [slug ...]
+// Usage: node scripts/finale.mjs [--dev] [--lang tr|en|both] [--case <id,id>] [--out <dir>] [slug ...]
 //   --dev    serve the sources with Vite (no build needed); otherwise dist/ (npm run build first)
 //   --lang   the game's language for the frames (default tr)
+//   --case   only these cases of the recipes (to split a slow game over two runs, each with its own --out)
 //   --out    where to write frames and report.json (default reports/finale)
 //   AYVAGO_TEST_PORT=<n> serves on that port instead of a random one.
 //
@@ -45,6 +46,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
 const opt = (name, def) => { const i = args.indexOf(name); return i >= 0 ? args.splice(i, 2)[1] : def; };
 const outDir = join(root, opt('--out', 'reports/finale'));
+const onlyCases = opt('--case', '').split(',').filter(Boolean);
 const langArg = opt('--lang', 'tr');
 const langs = langArg === 'both' ? ['tr', 'en'] : [langArg];
 const dev = args.includes('--dev');
@@ -146,7 +148,7 @@ for (const slug of slugs) {
   if (!existsSync(file)) { results.push({ slug, skipped: 'no recipe' }); console.log(`SKIP  ${slug} (no recipe)`); continue; }
   if (!servable(root, slug, dev)) { results.push({ slug, skipped: 'not built' }); console.log(`SKIP  ${slug} (not built: npm run build or --dev)`); continue; }
   const recipe = (await import(pathToFileURL(file).href)).default;
-  for (const c of recipe.cases) {
+  for (const c of recipe.cases.filter((q) => !onlyCases.length || onlyCases.includes(q.id))) {
     for (const lang of langs) {
       const r = await runCase(slug, recipe, c, lang, meta);
       results.push(r);

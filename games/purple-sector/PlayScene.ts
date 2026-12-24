@@ -1,0 +1,360 @@
+// Purple Sector: the play scene. PLAY opens the garage; from there one of three ways to drive:
+//   season      eight rounds: the calendar → one qualifying lap (or skip it) → the grid → a race of
+//               three laps → the result → the calendar ... → the final table (a run, board "season")
+//   quick race  circuit, laps, weather and tyres → a race from eighth place → the result (board "race")
+//   hot laps    three flying laps against the ghost of the best lap (board "trial")
+// A season is saved after every round, so it can be driven over many sittings. Nothing ends a run on
+// purpose: the player leaves through the pause.
+// The rules live in race.ts (no drawing), the 3D in view.ts, the HUD in hud.ts, the screens in screens.ts.
+import Phaser from 'phaser';
+import {
+  ArcadeScene, Controls, CarSteering, KitButton, TOUCH_COLORS, inputMode, isEasy, isLandscape, labelAt, padAxes, padConnected, padRumble, playMusic, showKeyHelp, stopMusic, t, type CarPadButton, type KeyHelpHint,
+} from '@core';
+import type { World3D } from '@core/three';
+import { Loops } from './audio';
+import { botInput } from './bot';
+import { CIRCUITS, FACTS, circuit, purpleTime, type CircuitId } from './circuits';
+import { FIELD, TEAMS, TUNING, TYRE, TYRES, clamp, rivals, type TeamId, type Tune, type TyreId } from './defs';
+import { PIT_KEYS, S_BAD, S_GO, S_PURPLE, S_SHOUT, PlayHud, Radio, S_WIPE, curtainKey, type TowerRow } from './hud';
+import { SEASON_LAPS, bookRound, loadGhost, loadMeta, newSeason, saveGhost, saveMeta, seasonOf, seasonScore, setSeason, skyOf, standings, type Meta, type Mode } from './meta';
+import { SLATE } from './paint';
+import { NO_INPUT, Session, type Ev, type Input, type Kind, type Tone, type Weather } from './race';
+import { beatPurple, raceScore, trialScore } from './score';
+import { FinalScreen, GARAGE_SHIFT, GridScreen, HubScreen, ResultScreen, SeasonScreen, SetupScreen, TrialScreen, adviceFor, type FinishRow, type LapRow, type Panel, type ScreenHost } from './screens';
+import { trackOf } from './track';
+import { hold } from './pace';
+import { CAMS, RaceView, newWorld } from './view';
+
+type Phase = 'garage' | 'screen' | 'intro' | 'run' | 'after' | 'end';
+interface Plan { kind: Kind; id: CircuitId; laps: number; weather: Weather; tyre: TyreId; team: TeamId; seed: number; grid?: number[] }
+
+/** RETRY goes back to the screen of the mode just driven; the menu starts in the garage. */
+let again = false;
+
+export class PlayScene extends ArcadeScene {
+  protected useHud = false;
+  phase: Phase = 'garage';
+  /** The 3D world (also found by the GPU memory check). */
+  world!: World3D;
+  meta!: Meta; tune!: Tune;
+  ss!: Session; view!: RaceView; plan!: Plan;
+  panel: Panel | null = null;
+  bar: PlayHud | null = null;
+  private host!: ScreenHost; private controls!: Controls; private pads = new Map<string, CarSteering>(); private pad: CarSteering | null = null; private radio!: Radio; private loops!: Loops; private keyHint: KeyHelpHint | null = null;
+  private phaseT = 0; private parked = false; private mode: Mode = 'race';
+  private curtain!: Phaser.GameObjects.Container; private pending: { f: () => void; id: CircuitId } | null = null; private wiping = false; private later: (() => void)[] = [];
+  private strip: Phaser.GameObjects.Container | null = null; private back!: Phaser.Input.Keyboard.Key;
+  private once: Input = { ...NO_INPUT }; private clean = true; private laps: LapRow[] = []; private best = 0; private trace: number[] | null = null; private record = false; private ghostBest = Infinity;
+  private rivalTimes: { id: number; code: string; color: string; time: number }[] = []; private lapSeen: number | null = null; private said = new Set<string>(); private wingT = 0; private tvT = 0; private wrongT = 0;
+  /** Tests and store art: the pilot's skill, or null for the player's hands. */
+  bot: number | null = null;
+
+  createGame(): void {
+    this.meta = loadMeta(); this.tune = isEasy() ? TUNING.easy : TUNING.normal; this.mode = this.meta.mode;
+    this.phase = 'garage'; this.panel = null; this.bar = null; this.pads = new Map(); this.pad = null; this.keyHint = null; this.phaseT = 0; this.parked = false; this.pending = null; this.wiping = false; this.later = []; this.strip = null;
+    this.once = { ...NO_INPUT }; this.bot = null; this.said = new Set();
+    this.controls = new Controls(this, {});
+    this.host = { sfx: (k, v) => this.sfx(k, { volume: v ?? 0.5 }), touch: this.controls.touchUi, pause: () => this.pauseGame() };
+    this.world = newWorld(this); this.radio = new Radio(this); this.loops = new Loops(this);
+    const { width: W, height: H } = this.scale; this.curtain = this.add.container(W * 3, H / 2).setDepth(9350).setScrollFactor(0).setVisible(false);
+    const kb = this.input.keyboard!; kb.on('keydown', (e: KeyboardEvent) => this.keyDown(e)); this.back = kb.addKey('B', false);
+    this.input.on('pointerup', () => this.skip());
+    const menu = this.scene.get('Menu'); const fresh = (): void => { again = false; }; menu?.events.off('create', fresh).once('create', fresh);
+    this.hooks(); this.showcase();
+    if (again) { again = false; this.shift(0); this.openMode(this.mode); } else this.openHub();
+  }
+
+  // ---------------------------------------------------------------- the worlds
+
+  /** The player's car alone on the start straight: behind the garage and its screens. */
+  private showcase(): void {
+    const se = this.mode === 'season' ? seasonOf(this.meta) : null;
+    this.build({ kind: 'trial', id: se ? CIRCUITS[se.round].id : this.meta.circuit, laps: 1, weather: 'dry', tyre: 'soft', team: this.meta.team, seed: 1 });
+    this.ss.park(); this.view.show = 'fly'; this.view.cut(); this.view.update(1 / 60); this.parked = true;
+  }
+
+  private build(p: Plan): void {
+    if (this.view) this.world.clear();
+    this.bar?.destroy(); this.bar = null; this.plan = p; this.parked = false; this.clean = true; this.laps = []; this.trace = null; this.record = false; this.ghostBest = Infinity; this.lapSeen = null; this.tvT = 0; this.wrongT = 0; this.wingT = 0;
+    this.ss = new Session({ track: trackOf(circuit(p.id)), kind: p.kind, laps: p.laps, team: p.team, tyre: p.tyre, weather: p.weather, tune: this.tune, seed: p.seed, grid: p.grid, brakeHelp: this.meta.help, manual: this.meta.manual && !this.host.touch, playerName: t('you') });
+    this.view = new RaceView(this.world, this, this.ss, { low: this.host.touch }); this.view.cam = this.meta.cam; this.view.aid = this.meta.line;
+  }
+
+  /** The curtain falls (with the circuit it leads to), `f` builds behind it, the curtain goes on. */
+  private wipe(id: CircuitId, f: () => void): void {
+    this.pending = { f, id }; if (this.wiping) return; this.wiping = true;
+    const { width: W } = this.scale, c = this.curtain; c.removeAll(true); c.add(this.add.image(0, 0, curtainKey(this))); c.add([this.add.image(0, -30, 'ps-map-' + id).setScale(isLandscape() ? 1.3 : 1.5), labelAt(this, 0, isLandscape() ? 160 : 190, t('c_' + id), S_WIPE)]); c.setScrollFactor(0, 0, true);
+    c.setVisible(true).setX(-W * 1.2); this.sfx('swish', { volume: 0.4 });
+    this.tweens.add({ targets: c, x: W / 2, duration: 280, ease: 'Sine.easeOut', onComplete: () => this.time.delayedCall(40, () => {
+      const p = this.pending; this.pending = null; p?.f();
+      this.time.delayedCall(80, () => this.tweens.add({ targets: c, x: W * 2.2, duration: 320, ease: 'Sine.easeIn', onComplete: () => {
+        c.setVisible(false); this.wiping = false; if (this.pending) { this.wipe(this.pending.id, this.pending.f); return; } const l = this.later; this.later = []; l.forEach((q) => q());
+      } }));
+    }) });
+  }
+  private idle(f: () => void): void { if (this.wiping) this.later.push(f); else f(); }
+
+  /** The picture moves into the part of the screen the garage leaves free. */
+  private shift(k: number): void { const { width: W, height: H } = this.scale, s = GARAGE_SHIFT(), c = this.world.camera; if (k <= 0) { if (c.view?.enabled) c.clearViewOffset(); } else c.setViewOffset(W, H, -s.x * W * k, -s.y * H * k, W, H); }
+
+  // ---------------------------------------------------------------- the screens
+
+  private toScreen(p: () => Panel): void { this.phase = 'screen'; this.phaseT = 0; this.closePanel(); this.radio.clear(); this.panel = p(); }
+  private closePanel(): void { const p = this.panel; this.panel = null; if (p && !p.closed) p.close(); }
+
+  private openHub(): void {
+    again = false;
+    const open = (): void => { this.phase = 'garage'; this.phaseT = 0; this.closePanel(); this.shift(1); playMusic(this, 'select', 0.16); this.panel = new HubScreen(this, this.host, this.meta, { mode: (m) => { this.mode = this.meta.mode = m; this.save(); this.shift(0); this.openMode(m); }, team: (id) => { this.view.cars.repaint(0, TEAMS.findIndex((q) => q.id === id)); this.save(); }, saved: () => this.save() }); };
+    if (this.parked) open(); else { this.closePanel(); this.phase = 'screen'; this.wipe(this.meta.circuit, () => this.showcase()); this.idle(open); }
+  }
+  private save(): void { saveMeta(this.meta); }
+
+  private openMode(m: Mode): void {
+    if (m === 'season') { this.openSeason(); return; }
+    playMusic(this, 'select', 0.16);
+    this.toScreen(() => new SetupScreen(this, this.host, this.meta, m === 'trial', { back: () => this.openHub(), saved: () => this.save(), start: () => {
+      const q = this.meta, seed = 1 + Math.floor(Math.random() * 1e6);
+      this.launchPlan(m === 'trial' ? { kind: 'trial', id: q.circuit, laps: 3, weather: 'dry', tyre: 'soft', team: q.team, seed } : { kind: 'race', id: q.circuit, laps: q.laps, weather: q.weather, tyre: q.tyre, team: q.team, seed });
+    } }));
+  }
+
+  private openSeason(): void {
+    let se = seasonOf(this.meta); if (!se) { se = newSeason(this.meta.team); setSeason(this.meta, se); this.save(); }
+    const s = se, id = CIRCUITS[s.round].id, sky = skyOf(s); playMusic(this, 'select', 0.16);
+    this.toScreen(() => new SeasonScreen(this, this.host, s, sky, {
+      back: () => this.openHub(),
+      quali: () => this.launchPlan({ kind: 'quali', id, laps: 1, weather: sky === 'rainLater' ? 'dry' : sky, tyre: sky === 'wet' || sky === 'dryLater' ? 'rain' : 'soft', team: s.team, seed: s.seed + s.round * 31 }),
+      grid: () => this.openGrid(), skip: () => { this.setGrid(0); this.openGrid(); },
+      fresh: () => { setSeason(this.meta, newSeason(this.meta.team)); this.save(); this.openSeason(); },
+    }));
+  }
+
+  /** Qualifying: the rivals' laps are drawn from the season's seed, the player's is the one just driven. */
+  private rivalLaps(): { id: number; time: number }[] { const s = seasonOf(this.meta)!, sky = skyOf(s); return Session.quali(trackOf(circuit(CIRCUITS[s.round].id)), s.team, this.tune, sky === 'wet' || sky === 'dryLater' ? 1 : 0, s.seed + s.round * 31); }
+  private setGrid(mine: number): void {
+    const s = seasonOf(this.meta)!, order = this.rivalLaps().map((r) => ({ id: r.id, time: r.time })); order.push({ id: 0, time: mine > 0 ? mine : 1e6 }); order.sort((a, b) => a.time - b.time);
+    s.grid = order.map((o) => o.id); this.lapSeen = mine > 0 ? mine : null; this.save();
+  }
+  private openGrid(): void {
+    const s = seasonOf(this.meta)!, id = CIRCUITS[s.round].id, sky = skyOf(s), names = [null, ...rivals(s.team)], times = new Map(this.rivalLaps().map((r) => [r.id, r.time])); if (this.lapSeen) times.set(0, this.lapSeen);
+    const advice = adviceFor(id, sky, SEASON_LAPS); let tyre = advice;
+    this.toScreen(() => new GridScreen(this, this.host, s.grid!.map((q) => ({ id: q, name: names[q]?.name ?? null, team: names[q]?.team ?? s.team, time: times.get(q) ?? 0 })), id, sky, advice, tyre, { tyre: (v) => { tyre = v; }, start: () => this.launchPlan({ kind: 'race', id, laps: SEASON_LAPS, weather: sky, tyre, team: s.team, seed: s.seed + s.round * 977, grid: s.grid! }) }));
+  }
+
+  // ---------------------------------------------------------------- on the road
+
+  private launchPlan(p: Plan): void { again = true; this.closePanel(); this.phase = 'screen'; stopMusic(); this.wipe(p.id, () => { this.shift(0); this.build(p); this.start(); }); }
+
+  private start(): void {
+    const { ss, plan: p, meta } = this, race = p.kind === 'race'; this.phase = race ? 'intro' : 'run'; this.phaseT = 0; this.said = new Set(); this.once = { ...NO_INPUT };
+    if (p.kind === 'trial') { const g = loadGhost(p.id, ss.track.len); this.best = meta.lap[p.id] ?? 0; this.ghostBest = this.best || Infinity; if (g && !isEasy()) this.trace = g.trace; ss.onLap = (lap, trace) => this.keepLap(lap, trace); }
+    if (p.kind === 'quali') { const who = rivals(p.team); this.rivalTimes = this.rivalLaps().map((r) => ({ id: r.id, code: who[r.id - 1].code, color: TEAMS.find((q) => q.id === who[r.id - 1].team)!.main, time: r.time })); }
+    this.bar = new PlayHud(this, ss, p.kind === 'trial' ? this.best : 0); this.bar.extra = p.kind === 'race' ? null : () => this.rows();
+    if (race) { this.bar.setVisible(false); this.view.show = 'fly'; this.radio.lights = true; } else { ss.autopilot(true, 0.8); this.view.show = 'drive'; this.radio.say('ready', undefined, 3, 3); this.takeWheel(); }
+    this.view.cut(); this.view.update(1 / 60);
+  }
+  /** The tower outside a race: the qualifying list, or the hot laps with the purple time among them. */
+  private rows(): TowerRow[] {
+    const f = (q: number): string => { const m = Math.floor(q / 60); return `${m}:${(q - m * 60).toFixed(2).padStart(5, '0')}`; }, mine = TEAMS[this.ss.me.team].main;
+    if (this.plan.kind === 'quali') { const l = this.lapSeen, a = this.rivalTimes.map((r) => ({ id: r.id, code: r.code, color: r.color, time: r.time })); a.push({ id: 0, code: t('hYou'), color: mine, time: l && l > 0 ? l : 1e6 }); a.sort((x, y) => x.time - y.time); return a.map((r) => ({ id: r.id, code: r.code, color: r.color, me: r.id === 0, value: r.time > 9e5 ? '' : f(r.time) })); }
+    const a = this.laps.map((l, i) => ({ id: i + 1, code: `${t('hLap')} ${i + 1}`, color: mine, time: l.valid ? l.time : 1e6 })); a.push({ id: 20, code: t('hPurple'), color: '#a45cff', time: purpleTime(this.plan.id) }); if (this.best) a.push({ id: 21, code: t('hBest'), color: '#ffffff', time: this.best });
+    return a.sort((x, y) => x.time - y.time).map((r) => ({ id: r.id, code: r.code, color: r.color, value: r.time > 9e5 ? '-' : f(r.time) }));
+  }
+
+  private takeWheel(): void { for (const s of this.pads.values()) s.end(); this.pad = this.steering(this.plan.kind === 'race'); this.pad.begin(); this.keyHint?.close(); this.keyHint = showKeyHelp(this, isLandscape() ? { x: 222, maxW: 400, bottom: 22 } : {}) ?? null; }
+
+  /** The shared car steering and, under the right thumb, the pedals, the boost, the pit call and the camera. */
+  private steering(race: boolean): CarSteering {
+    const k = race ? 'race' : 'lap'; let s = this.pads.get(k); if (s) return s;
+    const { width: W, height: H } = this.scale, land = isLandscape(), C = TOUCH_COLORS;
+    const b: CarPadButton[] = land
+      ? [{ id: 'gas', shape: 'pedal', x: W - 92, y: H - 128, w: 138, h: 208, color: C.gas, icon: 'gas', hit: 14 }, { id: 'brake', shape: 'pedal', x: W - 244, y: H - 108, w: 128, h: 168, color: C.brake, icon: 'brake', hit: 12 }, { id: 'boost', shape: 'round', x: W - 226, y: H - 262, r: 56, color: C.boost, icon: 'boost', hit: 10, holds: 'gas' }, { id: 'cam', shape: 'round', x: W - 46, y: 286, r: 36, color: C.camera, icon: 'camera', hit: 12 }]
+      : [{ id: 'gas', shape: 'pedal', x: W - 80, y: H - 128, w: 126, h: 206, color: C.gas, icon: 'gas', hit: 12 }, { id: 'brake', shape: 'pedal', x: W - 216, y: H - 106, w: 116, h: 162, color: C.brake, icon: 'brake', hit: 10 }, { id: 'boost', shape: 'round', x: W - 76, y: H - 300, r: 54, color: C.boost, icon: 'boost', hit: 10, holds: 'gas' }, { id: 'cam', shape: 'round', x: W - 50, y: 312, r: 36, color: C.camera, icon: 'camera', hit: 12 }];
+    if (race) b.push(land ? { id: 'pit', shape: 'round', x: W - 96, y: H - 296, r: 44, color: C.pit, icon: 'pit', hit: 10 } : { id: 'pit', shape: 'round', x: 76, y: H - 300, r: 50, color: C.pit, icon: 'pit', hit: 10 });
+    s = new CarSteering(this, { touch: this.controls.touchUi, buttons: b, ramp: 0.2, keyRamp: 0.16, tiltLock: 28, ...(land ? {} : { steer: { x: 178 } }) }); s.pad?.setVisible(false); this.pads.set(k, s); return s;
+  }
+
+  /** The four tyres to come in for (touch: over the dash, after the pit button). */
+  private pitStrip(open: boolean): void {
+    this.strip?.destroy(); this.strip = null; if (!open) return;
+    const land = isLandscape(), { width: W, height: H } = this.scale, c = this.strip = this.add.container(W / 2, land ? H - 176 : H - 418).setDepth(9410);
+    TYRES.forEach((id, i) => { const b = new KitButton(this, (i - 1.5) * 108, 0, { w: 92, h: 92, kind: 'round', color: SLATE, sfx: null }, () => { this.callPit(id); this.pitStrip(false); }); b.addContent(this.add.image(0, -3, 'ps-t-' + id).setDisplaySize(68, 68)); b.setHit(106, 110); c.add(b); }); c.setScrollFactor(0, 0, true);
+  }
+  private callPit(id: TyreId): void {
+    const c = this.ss.me; if (this.phase !== 'run' || this.plan.kind !== 'race' || this.ss.phase !== 'run' || c.mode === 'pit' || c.done) return;
+    if (c.laps >= this.plan.laps - 1) { this.radio.say('ePitLate', undefined, 3); this.sfx('deny', { volume: 0.4 }); return; }
+    this.ss.callPit(id);
+  }
+  /** What the engineer would put on now. */
+  private pitAdvice(): TyreId { const s = this.ss, km = ((this.plan.laps - Math.max(0, s.me.laps) - 1) * s.track.len) / 1000; return s.wet > 0.45 || s.rain > 0.5 ? 'rain' : km * TYRE.soft.wear < 0.95 ? 'soft' : km * TYRE.medium.wear < 0.95 ? 'medium' : 'hard'; }
+
+  // ---------------------------------------------------------------- the frame
+
+  updateGame(_t: number, delta: number): void { const dt = delta / 1000; this.pad?.update(dt); this.radio.update(dt); this.step(dt); this.view.update(dt); this.view.keepPace(); this.sounds(); this.loops.update(dt); }
+
+  private step(dt: number): void {
+    const s = this.ss; this.phaseT += dt;
+    if (this.phase === 'garage') return;
+    if (this.phase === 'screen' || this.phase === 'end') { if (s.phase === 'run') { s.update(dt, NO_INPUT); s.drain(); this.broadcast(dt); } return; }
+    if (this.phase === 'intro') {
+      s.update(dt, NO_INPUT); s.drain();
+      if (this.phaseT > 3 || s.toGo < 6.6) { this.phase = 'run'; this.phaseT = 0; this.view.show = 'drive'; this.view.cut(); this.bar?.setVisible(true); this.takeWheel(); if (this.hint('eLights', 3)) this.radio.say('eLights', undefined, 2, 4); }
+      return;
+    }
+    if (this.phase === 'run') {
+      // the first metres of a flying lap are the autopilot's, then it hands over
+      if (this.plan.kind !== 'race' && s.me.mode === 'ai' && !s.me.done && s.time > 1.9) { s.autopilot(false); this.pad?.centre(); }
+      const inp = this.hands(dt); this.view.show = this.back.isDown && !this.panel ? 'back' : 'drive';
+      s.update(dt, inp); this.once.up = inp.up; this.once.down = inp.down; this.once.recover = inp.recover; for (const e of s.drain()) this.tell(e); this.coach(dt);
+      if (this.pad?.take('cam')) this.nextCam(); if (this.pad?.take('pit')) { if (s.me.pitCall) this.callPit(s.me.pitTyre); else this.pitStrip(!this.strip); }
+    } else {
+      s.update(dt, NO_INPUT); s.drain(); this.broadcast(dt); if (this.phaseT > 1.6) this.bar?.setVisible(false); if (this.phaseT > (this.plan.kind === 'race' ? 7 : 3.4)) this.results();
+    }
+    if (this.plan.kind === 'trial') this.view.ghost(this.phase === 'run' ? this.trace : null, s.me.laps >= 0 ? s.time - s.me.lapStart : -1);
+    this.bar?.update(dt);
+    if (this.view.cam === 'cockpit') { const c = s.me; this.view.cars.display(c.gear < 0 ? 'R' : c.mode === 'hold' ? 'N' : String(c.gear + 1), Math.round(Math.abs(c.v) * 3.6), clamp((c.rpm - 0.45) / 0.55, 0, 1), c.laps >= 0 ? (s.time - c.lapStart).toFixed(1) : '-', '#c07bff'); }
+  }
+
+  /** After the flag and behind the screens: trackside cameras, now and then another one. */
+  private broadcast(dt: number): void { this.view.show = 'tv'; this.tvT += dt; if (this.tvT > 11) { this.tvT = 0; this.view.cut(); } }
+
+  private hands(dt: number): Input {
+    const s = this.ss, c = this.controls, p = this.pad, i = this.once; if (this.bot !== null) return { ...botInput(s, this.bot, this.bot > 0.9), up: i.up, down: i.down, recover: i.recover };
+    const ax = padAxes(), pad = padConnected() && inputMode() === 'gamepad', stick = pad && Math.hypot(ax.lx, ax.ly) > 0.12;
+    let steer = p ? p.steer(dt, stick ? 0 : c.axisX) : c.axisX; if (stick) steer = Math.sign(ax.lx) * Math.abs(ax.lx) ** 1.4;
+    i.steer = clamp(steer, -1, 1); i.gas = pad && ax.rt > 0.04 ? Math.min(1, ax.rt * 1.1) : p?.isDown('gas') || (c.up && !stick) ? 1 : 0; i.brake = pad && ax.lt > 0.04 ? Math.min(1, ax.lt * 1.1) : p?.isDown('brake') || (c.down && !stick) ? 1 : 0; i.boost = c.a || !!p?.isDown('boost'); return i;
+  }
+
+  private nextCam(): void { const v = this.view; v.cam = CAMS[(CAMS.indexOf(v.cam) + 1) % CAMS.length]; v.cut(); this.meta.cam = v.cam; this.save(); this.sfx('move', { volume: 0.35 }); }
+
+  // ---------------------------------------------------------------- what the race says
+
+  private tell(e: Ev): void {
+    const R = this.radio, s = this.ss, v = this.view, b = this.bar, race = this.plan.kind === 'race';
+    switch (e.t) {
+      case 'light': b?.light(e.n); this.sfx('ps-light', { volume: 0.55, exact: true }); this.pad?.centre(); break;
+      case 'go': b?.lightsOut(); R.lights = false; R.shout(t('go'), S_GO, 550); this.sfx('ps-go', { volume: 0.5, exact: true }); this.sfx('ps-roar', { volume: 0.35 }); this.pad?.centre(); break;
+      case 'launch': R.say(e.good > 0 ? 'eGood' : 'eBad', undefined, 2); break;
+      case 'sector': b?.sector(e.i, e.tone, e.time, e.gap); this.sfx('ps-' + e.tone, { volume: 0.5, exact: true }); if (e.tone === 'purple' && e.i < 2) R.shout(t('purple'), S_PURPLE, 550); break;
+      case 'lap': this.lapDone(e.time, e.tone, e.valid, e.gap); break;
+      case 'fastest': if (e.car === 0 && race) { R.say('eFast', undefined, 2); } break;
+      case 'place': if (e.to < e.from) { R.say('eUp', { n: e.to }, 1); this.sfx('up', { volume: 0.4 }); } else R.say('eDown', { n: e.to }, 0, 2.4); break;
+      case 'lastLap': if (race) { R.shout(t('lastLap'), S_SHOUT, 900); this.sfx('lap', { volume: 0.5, exact: true }); if (this.strip) this.pitStrip(false); } break;
+      case 'finish': this.finish(); break;
+      case 'wall': { const k = clamp(e.hit / 14, 0.12, 1); this.sfx(k > 0.35 ? 'ps-knock' : 'ps-scrape', { volume: 0.25 + k * 0.6 }); v.shake(0.06 + k * 0.4); this.sparks(k); padRumble(60 + k * 160, 0.3 + k * 0.6); if (k > 0.5) { this.clean = false; R.say('eWall', undefined, 1); } break; }
+      case 'bump': { const k = clamp(e.hit / 9, 0.12, 1); this.sfx('ps-knock', { volume: 0.2 + k * 0.5 }); v.shake(0.05 + k * 0.25); this.sparks(k * 0.6); padRumble(70, 0.3 + k * 0.4); break; }
+      case 'damage': this.clean = false; R.say('eDamage', undefined, 3, 4); break;
+      case 'limits': this.clean = false; R.say('eLimits', { n: e.n }, 3); this.sfx('deny', { volume: 0.4 }); break;
+      case 'penalty': this.clean = false; R.say('ePenalty', { n: e.sec }, 4, 4); this.sfx('deny', { volume: 0.55 }); break;
+      case 'void': R.shout(t('voided'), S_BAD, 700); R.say('eVoid', undefined, 3); this.sfx('deny', { volume: 0.5 }); break;
+      case 'pitCall': R.say(e.on ? 'ePit' : 'ePitOff', undefined, 3); this.sfx('ps-talk', { volume: 0.4 }); break;
+      case 'pitIn': R.say('ePitIn', undefined, 3); this.pitStrip(false); break;
+      case 'pitStop': this.sfx('ps-gun', { volume: 0.6 }); break;
+      case 'pitOut': R.say('ePitOut', undefined, 3, 2.6); break;
+      case 'rain': R.say(e.on ? (this.host.touch ? 'eRain' : 'eRainKey') : 'eDry', undefined, 3, 4.5); if (e.on) this.sfx('ps-talk', { volume: 0.4 }); break;
+      case 'tyresGone': if (s.me.laps < this.plan.laps - 1) R.say(this.host.touch ? 'eTyres' : 'eTyresKey', undefined, 3, 4.5); break;
+      case 'recover': R.say('eRecover', undefined, 2, 2); v.cut(); break;
+      case 'shift': this.sfx('ps-shift', { volume: 0.3 }); break;
+      default:
+    }
+  }
+
+  private sparks(k: number): void { const c = this.ss.me; this.view.fx.sparks(c.x, c.y, c.z, Math.sin(c.dir) * c.v, Math.cos(c.dir) * c.v, Math.round(4 + k * 26)); }
+
+  private lapDone(time: number, tone: Tone, valid: boolean, gap: number): void {
+    const k = this.plan.kind; this.bar?.lapDone(tone, time, gap, valid);
+    if (k === 'trial') { const purple = valid && beatPurple(this.plan.id, time); this.laps.push({ time, valid, tone }); if (purple) { this.radio.shout(t('purpleLap'), S_PURPLE, 1000); this.sfx('record', { volume: 0.5, exact: true }); } }
+    if (k === 'quali') { this.lapSeen = valid ? time : -1; if (valid && this.rivalTimes.every((r) => r.time > time)) this.radio.shout(t('purpleLap'), S_PURPLE, 1000); }
+  }
+  /** The best lap becomes the ghost of the next one (kept between runs in Normal). */
+  private keepLap(lap: number, trace: number[]): void {
+    const c = this.ss.me, time = c.last; if (lap < 1 || !(time > 0) || c.best !== time || time >= this.ghostBest) return;
+    this.ghostBest = time; this.trace = trace; if (isEasy()) return;
+    this.record = true; this.meta.lap[this.plan.id] = time; this.save(); saveGhost(this.plan.id, { time, trace });
+  }
+
+  /** Lessons said a few times over the player's first races. */
+  private hint(k: string, times = 1): boolean { if (this.bot !== null || this.said.has(k)) return false; this.said.add(k); const h = this.meta.hints, n = h.filter((q) => q === k).length; if (n >= times) return false; h.push(k); this.save(); return true; }
+  private coach(dt: number): void {
+    const s = this.ss, c = s.me; if (s.phase !== 'run' || c.mode !== 'drive') return;
+    if (this.plan.kind === 'race' && c.laps >= 1 && s.track.wingZone(c.s) >= 0 && (this.wingT += dt) > 0.3 && !this.said.has('eWing') && this.hint('eWing', 2)) this.radio.say('eWing', undefined, 1, 4.5);
+    if (c.laps >= 0 && c.battery > 0.85 && c.v > 50 && Math.abs(s.track.read(s.track.lk, c.s + 60)) < 0.002 && !this.said.has('eBoost') && this.hint('eBoost', 2)) this.radio.say('eBoost', undefined, 1, 4);
+    const wrong = Math.cos(c.dir - s.track.heading(c.s)) < -0.4 && c.v > 3; this.wrongT = wrong ? this.wrongT + dt : 0; if (this.wrongT > 0.7) this.radio.say('eWrong', undefined, 4, 1.2);
+  }
+
+  private finish(): void {
+    this.phase = 'after'; this.phaseT = 0; this.pitStrip(false); this.pad?.end(); this.pad = null; this.keyHint?.close(); this.keyHint = null; this.view.cut();
+    this.radio.shout(t('flag'), S_SHOUT, 1400); this.radio.say('eDone', undefined, 5, 4); this.sfx('finish', { volume: 0.55, exact: true }); this.sfx('ps-roar', { volume: this.ss.place <= 3 || this.plan.kind !== 'race' ? 0.7 : 0.4 });
+  }
+
+  // ---------------------------------------------------------------- results
+
+  private results(): void {
+    if (this.phase !== 'after') return; const s = this.ss, p = this.plan, m = this.meta; this.bar?.destroy(); this.bar = null; playMusic(this, 'select', 0.16);
+    if (p.kind === 'quali') { this.setGrid(this.lapSeen ?? 0); this.openGrid(); return; }
+    if (p.kind === 'trial') {
+      const best = this.laps.reduce((a, l) => (l.valid ? Math.min(a, l.time) : a), Infinity), ok = isFinite(best), score = ok ? trialScore(p.id, best) : 0, win = ok && beatPurple(p.id, best);
+      if (this.record) this.sfx('record', { volume: 0.5, exact: true });
+      this.toScreen(() => new TrialScreen(this, this.host, p.id, this.laps, ok ? best : 0, this.record, () => this.over(score, win, win ? 'endPurple' : 'endTrial', 'trial'))); return;
+    }
+    const table = s.classify(), order = table.map((r) => r.car.id), place = order.indexOf(0) + 1, rows: FinishRow[] = table.map((r) => ({ id: r.car.id, name: r.car.human ? null : r.car.who.name, team: TEAMS[r.car.team].id, time: r.time, best: r.car.best, stops: r.car.stops, penalty: r.car.penalty }));
+    if (this.mode === 'season') {
+      const se = seasonOf(m)!, x = bookRound(se, order, s.bestLapBy), last = se.round >= CIRCUITS.length; if (!last) this.save(); else this.closeSeason();
+      this.toScreen(() => new ResultScreen(this, this.host, rows, { season: { ...x, total: se.points[0] } }, () => { if (!last) { this.openSeason(); return; } const score = seasonScore(se), champion = standings(se)[0].id === 0; if (champion) this.sfx('fanfare', { volume: 0.55, exact: true }); this.toScreen(() => new FinalScreen(this, this.host, se, () => this.over(score, champion, champion ? 'endChampion' : 'endSeason', 'season'))); })); return;
+    }
+    if (!isEasy()) { m.place[p.id] = Math.min(m.place[p.id] || FIELD, place); this.save(); }
+    const score = raceScore({ place, start: 8, laps: p.laps, clean: this.clean, best: s.me.best, ideal: FACTS[p.id].ideal });
+    this.toScreen(() => new ResultScreen(this, this.host, rows, { score }, () => this.over(score.total, place === 1, place === 1 ? 'endWin' : place <= 3 ? 'endPodium' : 'endRace', 'race')));
+  }
+  /** The eighth round is booked: the season leaves the save, a title is kept. */
+  private closeSeason(): void { const se = seasonOf(this.meta)!; if (standings(se)[0].id === 0 && !isEasy()) this.meta.titles++; setSeason(this.meta, null); this.save(); }
+
+  private over(score: number, win: boolean, title: string, board: Mode): void { if (this.isOver || this.phase === 'end') return; this.closePanel(); this.phase = 'end'; again = true; stopMusic(); this.setScore(score); this.endGame({ win, title: t(title), board, delay: 120 }); }
+
+  // ---------------------------------------------------------------- sound
+
+  private sounds(): void {
+    const L = this.loops, s = this.ss, c = s.me, v = this.view, cam = v.world.camera.position; L.quiet();
+    const seen = v.show === 'drive' || v.show === 'back', far = seen ? 0 : Math.hypot(cam.x - c.x, cam.z - c.z), near = seen ? 1 : 1 / (1 + (far / 26) ** 1.5), hush = this.panel ? 0.3 : 1;
+    L.set('crowd', (this.parked ? 0.04 : 0.02 + 0.2 * clamp(1 - Math.abs(s.track.diff(0, c.s)) / 300, 0, 1)) * hush); if (s.rain > 0.05) L.set('rain', 0.16 * s.rain * hush);
+    if (this.parked || this.phase === 'end') return;
+    // a car coming towards a trackside camera sounds higher than one going away
+    const dir = far > 1 ? ((c.x - cam.x) * Math.sin(c.dir) + (c.z - cam.z) * Math.cos(c.dir)) / far : 0, shift = 1 - clamp((dir * c.v) / 420, -0.2, 0.2), cut = v.show === 'drive' && v.cam === 'cockpit' ? 1.12 : 1;
+    const on = clamp(c.gas * 1.1, 0, 1), rate = (0.34 + c.rpm * 1.75) * shift, vol = 0.2 * near * hush * cut; L.set('on', vol * (0.2 + 0.8 * on), rate); L.set('off', vol * 1.25 * (1 - 0.75 * on), rate);
+    if (c.boosting) L.set('whine', 0.035 * near * hush, 0.7 + c.v / 90);
+    if (seen) {
+      const q = clamp(c.v / 88, 0, 1); L.set('wind', 0.26 * q * q * hush, 0.7 + q * 0.6); if (c.ground === 1 && c.v > 8) L.set('kerb', 0.3 * hush, clamp(c.v / 34, 0.5, 2.6)); if (c.ground === 2 && c.v > 4) L.set('gravel', clamp(c.v / 30, 0.1, 0.42) * hush, 0.7 + q * 0.6);
+      if (c.slip > 0.22 && c.v > 8 && c.ground < 2) L.set('squeal', clamp((c.slip - 0.22) * 0.32, 0, 0.17) * (1 - 0.7 * s.wet) * hush, 0.85 + c.slip * 0.3);
+    }
+    // the nearest rival
+    let o: (typeof s.cars)[number] | null = null, d = 60; for (const r of s.cars) { if (r === c || r.mode === 'hold') continue; const q = Math.hypot(r.x - cam.x, r.z - cam.z); if (q < d) { d = q; o = r; } }
+    if (o) { const e = v.world.camera.matrixWorld.elements, pan = clamp(((o.x - cam.x) * e[0] + (o.z - cam.z) * e[2]) / Math.max(4, d), -0.85, 0.85); L.set('rivalOn', (0.17 * hush) / (1 + (d / 14) ** 1.6), (0.34 + o.rpm * 1.75) * 0.97 * (1 + clamp((o.v - (seen ? c.v : 0)) / 700, -0.1, 0.1)), pan); }
+  }
+
+  // ---------------------------------------------------------------- keys, taps and test hooks
+
+  /** A tap or a key moves on from the show before the start and after the flag. */
+  private skip(): void { if (this.phase === 'intro' && this.phaseT > 0.6) this.ss.toGo = Math.min(this.ss.toGo, 6.5); else if (this.phase === 'after' && this.phaseT > 2) this.results(); }
+
+  private keyDown(e: KeyboardEvent): void {
+    if (this.isOver) return;
+    if (this.panel && !this.panel.closed) { if (!e.repeat || e.code.startsWith('Arrow')) this.panel.key(e.code); return; }
+    if (e.repeat) return;
+    if (this.phase === 'intro' || this.phase === 'after') { if (e.code === 'Enter' || e.code === 'Space') this.skip(); return; }
+    if (this.phase !== 'run') return;
+    const n = PIT_KEYS.indexOf(e.code); if (n >= 0) { this.callPit(TYRES[n]); return; }
+    if (e.code === 'KeyF' || e.code === 'KeyJ') this.callPit(this.ss.me.pitCall ? this.ss.me.pitTyre : this.pitAdvice()); else if (e.code === 'KeyC') this.nextCam(); else if (e.code === 'KeyR') this.once.recover = true; else if (e.code === 'KeyE') this.once.up = true; else if (e.code === 'KeyQ') this.once.down = true;
+  }
+
+  private hooks(): void {
+    (window as unknown as Record<string, unknown>).__ps = {
+      scene: this,
+      state: () => ({ phase: this.phase, mode: this.mode, kind: this.plan.kind, circuit: this.plan.id, panel: this.panel && !this.panel.closed ? this.panel.constructor.name : null, wiping: this.wiping, over: this.isOver, score: this.score, sess: this.ss.phase, time: this.ss.time, toGo: this.ss.toGo, lap: this.ss.me.laps, laps: this.plan.laps, place: this.ss.place, dist: this.ss.me.dist, len: this.ss.track.len, v: this.ss.me.v, d: this.ss.me.d, steer: this.pad?.current ?? 0, gas: this.ss.me.gas, tyre: this.ss.me.tyre, wear: this.ss.me.wear, stops: this.ss.me.stops, wet: this.ss.wet, season: seasonOf(this.meta), cam: this.view.cam, textures: this.textures.getTextureKeys().length }),
+      /** Straight onto the road: a plan (missing parts filled in), `sec` seconds driven by the pilot. */
+      go: (o: Partial<Plan> = {}, sec = 0, skill: number | null = 0.94, mode: Mode = o.kind === 'trial' ? 'trial' : 'race') => { this.closePanel(); this.radio.clear(); this.mode = mode; this.shift(0); this.build({ kind: 'race', id: 'pinewood', laps: 3, weather: 'dry', tyre: 'medium', team: this.meta.team, seed: 5, ...o }); this.start(); this.phaseT = 9; this.bot = skill; this.ahead(sec); this.radio.clear(); this.view.cut(); },
+      /** The best picture whatever the frame rate (store art). */ full: () => { hold(0); this.view.economy(); }, adv: (sec: number) => this.ahead(sec), pilot: (k: number | null) => { this.bot = k; }, open: (m: Mode) => { this.shift(0); this.mode = this.meta.mode = m; this.openMode(m); }, hub: () => this.openHub(), results: () => { this.phase = 'after'; this.results(); }, grid: () => { this.setGrid(0); this.openGrid(); },
+    };
+  }
+  /** Runs seconds of the race at once. */
+  private ahead(sec: number): void { for (let i = 0; i < sec * 60 && !this.isOver && !this.panel; i++) this.step(1 / 60); }
+}

@@ -10,9 +10,9 @@ game's rules updates its GDD in the same change. Regenerate this index with `nod
 
 ## Summary
 
-- **127 games.** 54 endless, 16 levels, 28 campaign, 19 match, 6 puzzle-set, 3 timed, 1 sandbox.
-- **68 can be won** (the result screen says so at least sometimes); 59 only end in a loss or a score.
-- **28 open questions and issues** across 16 games, listed in each GDD's last section.
+- **128 games.** 54 endless, 16 levels, 29 campaign, 19 match, 6 puzzle-set, 3 timed, 1 sandbox.
+- **69 can be won** (the result screen says so at least sometimes); 59 only end in a loss or a score.
+- **32 open questions and issues** across 17 games, listed in each GDD's last section.
 
 ## Games
 
@@ -99,6 +99,7 @@ game's rules updates its GDD in the same change. Regenerate this index with `nod
 | [Pixel Runner](../../games/pixel-runner/GDD.md) | endless | solo | none | The runner loses the last of three hearts (enemy, spikes, a ledge face or a pit). | 1–3 min (speed 6→15 m/s over about 2 min; most runs end between 400 and 1,500 m) | 0 |
 | [Platform Hopper](../../games/platform-hopper/GDD.md) | levels | solo | Clear all 10 levels (collect every gem, then touch the flag) before losing the third life. | Level 10's flag is reached (win), or the third life is lost to a hazard, an enemy or a fall (loss). | 4–8 min (10 single-screen levels of 20–40 s plus banners; failed runs end sooner) | 0 |
 | [Peg Drop](../../games/plinko-drop/GDD.md) | endless | solo | none | The last ball of a board lands with the board's score below its goal (GOAL MISSED!). | 4–10 min (boards of 10 balls, about 40–60 s each; most runs reach board 6–12) | 0 |
+| [Purple Sector](../../games/purple-sector/GDD.md) | campaign | solo | Season, the most points after round 8 (champion); quick race, first place; hot laps, a lap under the circuit's purple time. | A season ends after its eighth race, a quick race at the flag after 3, 5 or 8 laps, hot laps after three laps. Nothing else ends a run. | 4–7 min for a quick race of 3 laps, 5 min for hot laps, 45–55 min for a whole season (saved after every round) | 4 |
 | [Putt Park](../../games/putt-park/GDD.md) | levels | solo | Finish the chosen round (9 or 18 holes) in its total par or fewer strokes. A finished round over par is banked (the points count, win = false). | The last hole of the chosen course is finished (holed or stopped at the stroke limit) and its scorecard closed. | 6–9 min for 9 holes, 12–18 min for 18 (about 40–60 s per hole) | 0 |
 | [Relic Ruins](../../games/relic-ruins/GDD.md) | campaign | solo | Clear all 20 ruins in one run, the last being ruin 20 (Citadel Fall). Clearing ruin 20 without the rest of the campaign in that run banks the run's score with win = false. | The hero runs out of hearts in a ruin (loss) or ruin 20 is cleared (a win after all 20 ruins in that run, otherwise banked). | 10–20 min for a run of 4–8 ruins (pars 45–130 s, plus map and camp); 30+ min for all 20 | 0 |
 | [Retro Snake](../../games/retro-snake/GDD.md) | endless | solo | none | The snake's head hits its own body, a rock or (WALLS mode only) the border; there is one life. | 2–4 min (about 30–50 fruit at 0.16 s falling to 0.06 s per step) | 0 |

@@ -158,6 +158,11 @@ Hot laps are an out lap and three laps. A season is eight times a flying lap and
 - 3D (three.js) with the studio's own car (three levels of detail), trees, skies, ground and buildings
   (`docs/assets/purple-sector.txt`, `tools/purple-sector/`); terrain, kerbs, stands, pit buildings and the sights
   of each circuit are built in code (`land.ts`, `ground.ts`, `scenery.ts`, `sights.ts`).
+- The car has the proportions of a real top-class open-wheeler since 1.2 (owner request; the published rules
+  were the guide, no real team's car): a high, flat, square-shouldered deck from the dashboard to the front axle,
+  a broad nose with a blunt tip 1.2 m ahead of it, a full-width front wing with tall endplates, and fins over the
+  front tyres that steer with them (`cars.ts` `guards`). In the cockpit, painted head-rest wings and black padding
+  run along both sides, a carbon cowl arches over the steering wheel and the footwell stays dark.
 - Landscape on every device since 1.1.1 (owner request): ayvago.com asks a phone held upright to be turned
   and pauses the race meanwhile. On a phone the race tower shows seven rows round the player in larger
   letters (`hud.ts` `PHONE`).

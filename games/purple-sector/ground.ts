@@ -162,7 +162,7 @@ export class Ground {
         gPud=uWet*smoothstep(.50,.62,a2.g*.55+a3.g*.45+(uWet-.6)*.16+smoothstep(uHw-2.2,uHw,abs(d))*.05); col*=mix(1.,.50,uWet*.85);
         float white=bar(abs(d),uHw-.17,.085); float z=uLen-s;
         if(s<1.25){ float ch=mod(floor(d/.62)+floor(s/.625),2.); col=mix(col,vec3(ch*.86+.02),bar(s,.62,.62)); }
-        if(z<104.&&z>1.){ float i=floor((z-2.)/8.2); float zz=z-(7.+8.2*i)+2.9; float sd=mod(i,2.)<.5?uSide:-uSide; float x=d-sd*3.1; if(i<12.){ white=max(white,bar(zz,0.,.09)*bar(x,0.,1.35)); white=max(white,bar(abs(x),1.30,.055)*bar(zz,.75,.8)); } }
+        if(z<104.&&z>1.){ float i=floor((z-2.)/8.2); float zz=z-(7.+8.2*i)+3.15; float sd=mod(i,2.)<.5?uSide:-uSide; float x=d-sd*3.1; if(i<12.){ white=max(white,bar(zz,0.,.09)*bar(x,0.,1.35)); white=max(white,bar(abs(x),1.30,.055)*bar(zz,.75,.8)); } }
         col=mix(col,vec3(.80,.80,.78)*(.62+.4*a1.g),white*(.92-.25*rub));
         if(uAid>.01){ float ah=s-uCar.x; ah-=uLen*floor(ah/uLen+.5); float vis=smoothstep(3.,10.,ah)*smoothstep(uCar.w,uCar.w*.55,ah); if(uAid<1.5) vis*=vQ.y;
           if(vis>.01){ float can=sqrt(max(0.,uCar.y*uCar.y-max(0.,ah-6.)*26.)); float over=can-vR.w; vec3 lc=mix(vec3(.10,.86,.38),vec3(1.,.74,.05),smoothstep(-5.,-1.5,over)); lc=mix(lc,vec3(1.,.10,.13),smoothstep(-1.,1.2,over));

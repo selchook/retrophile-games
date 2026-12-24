@@ -19,14 +19,15 @@ uniform vec3 cA, cB, cC, cInk; uniform float kind; uniform sampler2D decals;
 float on(float d){ return clamp(.5 - d / max(fwidth(d), 1e-5), 0., 1.); }   // 1 where d < 0, one soft pixel wide
 vec3 lay(vec3 c, vec3 k, float d){ return mix(c, k, on(d)); }
 vec3 livery(vec3 p){
-  float w = abs(p.x), h = p.y, l = p.z; vec3 c = cA; float wing = step(l, -1.86), front = step(1.93, l) * step(h, .33);
+  float w = abs(p.x), h = p.y, l = p.z; vec3 c = cA; float wing = step(l, -1.86), front = step(2.1, l) * step(mix(.176, .150, smoothstep(1.9, 2.75, l)), w);
   if (kind < .5) {            // quince: a green tail that sweeps down off the airbox, cream pinstripes, a green blade on the nose
     float d = l + .42 + 1.05 * (h - .45) + .22 * w; c = lay(c, cC, abs(d - .085) - .016); c = lay(c, cC, abs(d - .150) - .007); c = lay(c, cB, d);
-    float b = w - (.020 + .050 * smoothstep(2.6, .6, l)); if (l > .5 && front < .5) { c = lay(c, cC, b - .010); c = lay(c, cB, b); }
-    if (front > .5) { c = lay(c, cB, .70 + .25 * (l - 2.2) - w); c = lay(c, cC, abs(w - .685 - .25 * (l - 2.2)) - .010); }
+    float b = w - (.020 + .050 * smoothstep(2.85, .6, l)); if (l > .5 && front < .5) { c = lay(c, cC, b - .010); c = lay(c, cB, b); }
+    if (front > .5) { c = lay(c, cB, .70 + .25 * (l - 2.44) - w); c = lay(c, cC, abs(w - .685 - .25 * (l - 2.44)) - .010); }
     if (wing > .5) c = lay(cB, cA, h - .70 + .5 * (l + 2.2));
   } else if (kind < 1.5) {    // violet: mint slats that thicken towards the nose, a dark keel under a mint line
-    float k = clamp((l - .35) / 1.9, 0., 1.), s = (l + .62 * w + .35 * h) * 7.; c = lay(c, cB, abs(fract(s) - .5) - .62 * k * k + .06);
+    float k = clamp((l - .35) / 2.15, 0., 1.), s = (l + .62 * w + .35 * h) * 7.; float a = .62 * k * k - .06, f = max(fwidth(s), 1e-5);
+    if (a > 0.) c = mix(c, cB, mix(clamp(.5 - (abs(fract(s) - .5) - a) / f, 0., 1.), min(1., 2. * a), smoothstep(.3, .8, f)));   // too fine to tell apart: their average
     float e = .285 + .085 * sin(l * 1.35 + .5) + .10 * smoothstep(-.8, -1.9, l) - h; if (front < .5) { c = lay(c, cC, -e); c = lay(c, cB, abs(e) - .007); }
     float t = l + 1.25 + .5 * (h - .5); c = lay(c, cC, t); c = lay(c, cB, abs(t - .05) - .012); c = lay(c, cB, abs(t - .10) - .006);
     if (front > .5) c = lay(cC, cB, abs(w - .60) - .035);
@@ -38,12 +39,12 @@ vec3 livery(vec3 p){
     if (wing > .5) c = lay(cB, cC, h - .56);
   } else if (kind < 3.5) {    // glacier: chevrons that open into deep blue
     float d = l + .20 + 1.25 * w - .25 * h; c = lay(c, cC, abs(d - .30) - .012); c = lay(c, cC, abs(d - .20) - .022); c = lay(c, cC, abs(d - .085) - .036); c = lay(c, cB, d);
-    float n = 2.28 - .5 * w - l; c = lay(c, cC, n - .030); c = lay(c, cB, n);
+    float n = 2.46 - .5 * w - l; c = lay(c, cC, n - .030); c = lay(c, cB, n);
     if (front > .5) { c = lay(cB, cA, abs(w - .52) - .20); c = lay(c, cC, abs(abs(w - .52) - .20) - .008); }
     if (wing > .5) c = lay(cB, cC, abs(h - .66 + .4 * (l + 2.2)) - .016);
   } else if (kind < 4.5) {    // ember: a bolt of pink along the side, a pink nose and tail
     float z = abs(fract(l * 1.25 + .12) - .5) * 2., e = .385 + .105 * (z - .5) - .03 * l; c = lay(c, cC, abs(h - e) - .046); c = lay(c, cB, abs(h - e) - .036);
-    c = lay(c, cB, 2.20 - .35 * w - l); c = lay(c, cC, abs(2.17 - .35 * w - l) - .008); float t = l + 1.52 - .55 * (h - .5); c = lay(c, cB, t); c = lay(c, cC, abs(t - .035) - .009);
+    c = lay(c, cB, 2.38 - .35 * w - l); c = lay(c, cC, abs(2.35 - .35 * w - l) - .008); float t = l + 1.52 - .55 * (h - .5); c = lay(c, cB, t); c = lay(c, cC, abs(t - .035) - .009);
     if (front > .5) c = lay(cA, cB, .62 - w);
     if (wing > .5) c = lay(cB, cA, h - .74);
   } else {                    // forest: two broad cream stripes from nose to tail, a dark keel, gold-thin edges
@@ -53,17 +54,28 @@ vec3 livery(vec3 p){
   }
   return c;
 }
+// joints between the panels: hairlines that fade out before they could shimmer
+float seam(float d, float k){ return on(abs(d) - k) * clamp(k * 1.6 / max(fwidth(d), 1e-5), 0., 1.); }
+vec3 joints(vec3 c, vec3 p){
+  float w = abs(p.x), h = p.y, l = p.z, s = 0.; bool tub = w < .30 && l > .56 && h > .16 && w < mix(.27, .185, smoothstep(.6, 1.7, l)) + .012;
+  if (tub) {
+    s = max(s, seam(l - 1.86, .0016)); s = max(s, seam(l - 2.78, .0014));                                       // nose box, tip
+    if (h > .55) { vec2 q = abs(vec2(w, l - 1.27)) - vec2(.085, .135); s = max(s, seam(length(max(q, 0.)) + min(max(q.x, q.y), 0.) - .022, .0013)); }   // the hatch over the pedals
+  }
+  if (l < .41 && l > -.47 && w > .15 && w < .29 && h > .645) c = lay(c, cB, abs(w - (.245 - .046 * smoothstep(.02, .42, l))) - .0045);   // a stripe along the head rest's wings
+  return mix(c, c * .22, s * .85);
+}
 // numbers and names, thrown on from the side, from above and from behind: which part of the sheet, how large
 vec4 marks(vec3 p, vec3 n){
   vec2 q = vec2(0.), s = vec2(1.); vec4 r = vec4(0.); float side = sign(n.x), px = 0.; float l = p.z, h = p.y;
-  if (n.y > .55 && l > 1.62 && l < 1.98 && h > .3) { q = vec2(.5 + p.x / .25, (1.98 - l) / .36); r = vec4(0., .5, .25, .5); px = 256. / .25; }
+  if (n.y > .55 && l > 1.98 && l < 2.40 && h > .36 && abs(p.x) < .16) { q = vec2(.5 + p.x / .28, (2.40 - l) / .42); r = vec4(0., .5, .25, .5); px = 256. / .28; }
   else if (n.z < -.30 && l < -1.95 && h > .86 && abs(p.x) < .43) { q = vec2(.5 - p.x / .84, (h - .872) / .105); r = vec4(.25, .5, .75, .25); px = 768. / .84; }
   else if (abs(n.x) > .4) {
     if (l > -.98 && l < .06 && h > .315 && h < .488 && abs(p.x) > .5) { q = vec2(.5 - side * (l + .46) / 1.04, (h - .315) / .173); r = vec4(.25, .75, .75, .25); px = 768. / 1.04; }
     else if (l > -1.93 && l < -1.60 && h > .655 && h < .885 && abs(p.x) < .2) { q = vec2(.5 - side * (l + 1.765) / .29, (h - .655) / .23); r = vec4(0., .5, .25, .5); px = 256. / .29; }
-    else if (l > .95 && l < 1.55 && h > .335 && h < .435 && abs(p.x) < .3) { q = vec2(.5 - side * (l - 1.25) / .60, (h - .335) / .10); r = vec4(.25, .5, .75, .25); px = 768. / .60; }
+    else if (l > .82 && l < 1.58 && h > .410 && h < .537 && abs(p.x) < .3) { q = vec2(.5 - side * (l - 1.20) / .76, (h - .410) / .127); r = vec4(.25, .5, .75, .25); px = 768. / .76; }
     else if (l < -1.97 && l > -2.37 && h > .60 && h < .667 && abs(p.x) > .4) { q = vec2(.5 - side * (l + 2.17) / .40, (h - .60) / .067); r = vec4(.25, .5, .75, .25); px = 768. / .40; }
-    else if (l > 2.03 && l < 2.38 && h > .125 && h < .183 && abs(p.x) > .9) { q = vec2(.5 - side * (l - 2.205) / .35, (h - .125) / .058); r = vec4(.25, .5, .75, .25); px = 768. / .35; }
+    else if (l > 2.21 && l < 2.57 && h > .245 && h < .305 && abs(p.x) > .9) { q = vec2(.5 - side * (l - 2.39) / .36, (h - .245) / .060); r = vec4(.25, .5, .75, .25); px = 768. / .36; }
   }
   if (r.z == 0. || q.x < 0. || q.x > 1. || q.y < 0. || q.y > 1.) return vec4(0.);
   return textureLod(decals, r.xy + q * r.zw, max(0., log2(px * max(length(dFdx(p)), length(dFdy(p))))));
@@ -100,7 +112,7 @@ export function lacquer(team: TeamDef, no: number, big: boolean, low: boolean, s
   const coat = (m: THREE.Material, mode: 'body' | 'helmet'): THREE.Material => {
     m.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${PLACE_V}`).replace('#include <begin_vertex>', '#include <begin_vertex>\nvP = vec3(position.x, uv.y, uv.x); vO = normal;');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${LIVERY}${mode === 'helmet' ? HELMET : ''}`).replace('#include <color_fragment>', mode === 'helmet' ? 'diffuseColor.rgb = lid(vP, cA, cB, cC);' : 'vec3 li = livery(vP); vec4 mk = marks(vP, vO); diffuseColor.rgb = mix(vec3(.10, .10, .11) * vColor.rgb, mix(li, mk.rgb, mk.a) * vColor.rgb, smoothstep(.07, .20, vColor.r));');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${LIVERY}${mode === 'helmet' ? HELMET : ''}`).replace('#include <color_fragment>', mode === 'helmet' ? 'diffuseColor.rgb = lid(vP, cA, cB, cC);' : 'vec3 li = joints(livery(vP), vP); vec4 mk = marks(vP, vO); diffuseColor.rgb = mix(vec3(.10, .10, .11) * vColor.rgb, mix(li, mk.rgb, mk.a) * vColor.rgb, smoothstep(.07, .20, vColor.r));');
       if (mode === 'helmet') s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, .06, eye);');
     };
     m.customProgramCacheKey = () => 'ps-coat-' + mode; return m;

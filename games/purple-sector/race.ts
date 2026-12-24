@@ -415,7 +415,7 @@ export class Session {
   // ---------------------------------------------------------------- contacts
 
   private contacts(): void {
-    const cars = this.cars, tr = this.track, L = 5.15, W = 1.98;
+    const cars = this.cars, tr = this.track, L = 5.44, W = 1.98;   // the car: 5.38 m from the nose to the rear wing
     for (let i = 0; i < cars.length; i++) for (let j = i + 1; j < cars.length; j++) {
       const a = cars[i], b = cars[j]; if (a.mode === 'pit' || b.mode === 'pit') continue;
       const ds = tr.diff(a.s, b.s), dd = b.d - a.d, ps = L - Math.abs(ds), pd = W - Math.abs(dd); if (ps <= 0 || pd <= 0) continue;

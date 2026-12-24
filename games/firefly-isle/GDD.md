@@ -170,7 +170,8 @@ walking, more with cards, map and courses. The save lets a journey run over many
 tents, canoes and the lantern stones, the treasure chest from the Pirate Kit, Kenney Mini Characters for the
 campers, the player's own platform character as the walker with its own clips, animals by Quaternius
 (all CC0). Terrain and plants are baked into chunks that stream in round the walker; plants near the
-camera thin out so the walker is never hidden. Sky, light, sea and fog follow the hour, fireflies
+camera thin out so the walker is never hidden. Where a high wall is right behind the walker
+the camera comes in before it, and swings along it to the open side while the walker stands. Sky, light, sea and fog follow the hour, fireflies
 glow brighter and the crickets start at night. Modern style with a storybook theme (Ribeye, painted-paper
 cards, twig frame with leaves, lacquered-wood HUD chips, a firefly-jar emblem), an illustrated island
 map, themed resume, story and talk cards, all prebaked. Sea, river, wind, fire, birds and crickets are

@@ -71,7 +71,8 @@ export class Rubble {
   burst(o: Rock, v: number): void {
     const { region } = this.isle.slides[o.lane];
     if (!this.near(o.x, o.z, 90)) return;
-    this.dust(o.x, o.y - o.r * 0.4, o.z, Math.round(10 + v), 1.1 + o.r * 0.7, o.r * 1.2, region, o.vx * 0.15, o.vz * 0.15);
+    this.dust(o.x, o.y, o.z, Math.round(14 + v), 1.9 + o.r * 0.9, o.r * 1.5, region, o.vx * 0.2, o.vz * 0.2);
+    this.dust(o.x, o.y + o.r * 0.7, o.z, 8, 1.3 + o.r * 0.6, o.r * 0.9, region);
     const l = v || 1;
     for (let q = Math.round(7 + o.r * 6); q > 0; q--) { const a = Math.random() * 6.283, r = Math.random() * o.r * 0.7, w = 0.8 + Math.random() * (1.4 + v * 0.35); this.chunk(o.x + Math.sin(a) * r, o.y + (Math.random() - 0.5) * o.r, o.z + Math.cos(a) * r, Math.sin(a) * w - (o.vx / l) * v * 0.12, (0.6 + Math.random()) * (1 + v * 0.45), Math.cos(a) * w - (o.vz / l) * v * 0.12, o.r * (0.16 + Math.random() * 0.24), 1.8 + Math.random() * 1.8, region); }
   }

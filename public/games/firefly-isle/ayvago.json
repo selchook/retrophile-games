@@ -1,0 +1,78 @@
+{
+  "$schema": "https://ayvago.com/schemas/manifest.v1.json",
+  "id": "fireflyisle",
+  "title": {
+    "en": "Firefly Isle",
+    "tr": "Ateşböceği Adası"
+  },
+  "description": {
+    "en": "A storm has scattered the fireflies over a whole island. Walk, climb, swim, glide, ride and paddle to find them, light the six lantern stones, make friends and wake the Great Lantern Tree before festival night has passed.",
+    "tr": "Fırtınanın dağıttığı ateşböceklerini koca bir adada ara: yürü, tırman, yüz, süzül, ata ve kanoya bin. Altı fener taşını yak, dostlar edin ve şenlik gecesi geçmeden Büyük Fener Ağacı'nı uyandır."
+  },
+  "category": "action",
+  "categories": [
+    "action",
+    "casual",
+    "arcade"
+  ],
+  "tags": [
+    "firefly",
+    "isle",
+    "retro"
+  ],
+  "entry": "https://ayvago-games-nine.vercel.app/games/firefly-isle/",
+  "orientation": "any",
+  "input": [
+    "touch",
+    "keyboard",
+    "mouse"
+  ],
+  "players": {
+    "min": 1,
+    "max": 1
+  },
+  "scoring": {
+    "metric": "points",
+    "order": "desc",
+    "format": "number",
+    "label": {
+      "en": "Score",
+      "tr": "Puan"
+    },
+    "minDurationMs": 5000,
+    "maxPerSecond": 3000,
+    "maxScore": 25000
+  },
+  "ads": {
+    "rewarded": [],
+    "interstitial": []
+  },
+  "ageRating": "3+",
+  "sdkVersion": 2,
+  "assets": {
+    "icon": "/games/firefly-isle/ayvago/icon-512.png",
+    "cover": "/games/firefly-isle/ayvago/cover-1920x1080.jpg",
+    "screenshot": "/games/firefly-isle/ayvago/screenshot.jpg",
+    "card": {
+      "en": "/games/firefly-isle/ayvago/card-640x360.webp",
+      "tr": "/games/firefly-isle/ayvago/card-tr-640x360.webp"
+    },
+    "card2x": {
+      "en": "/games/firefly-isle/ayvago/card-1280x720.webp",
+      "tr": "/games/firefly-isle/ayvago/card-tr-1280x720.webp"
+    },
+    "cardPortrait": {
+      "en": "/games/firefly-isle/ayvago/card-portrait-360x640.webp",
+      "tr": "/games/firefly-isle/ayvago/card-portrait-tr-360x640.webp"
+    },
+    "cardPortrait2x": {
+      "en": "/games/firefly-isle/ayvago/card-portrait-720x1280.webp",
+      "tr": "/games/firefly-isle/ayvago/card-portrait-tr-720x1280.webp"
+    },
+    "logo": {
+      "en": "/games/firefly-isle/ayvago/logo-en.png",
+      "tr": "/games/firefly-isle/ayvago/logo-tr.png"
+    }
+  },
+  "version": "1.0.0"
+}

@@ -2422,6 +2422,34 @@ const CARD = {
       await sleep(1500);
     }`,
   },
+  'firefly-isle': {
+    // the walker under the leaf, gliding over the farm towards Lantern Peak late in the day
+    stage: `async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      for (let i = 0; i < 300 && !(p.sim && p.panel); i++) await sleep(100);
+      await sleep(400);
+      p.skip();
+      p.keyHint?.close();
+      p.give(9, 3);
+      const s = p.sim, v = p.view, wide = window.__ayvago.game.scale.width > 720, PI = Math.PI;
+      for (let r = 0; r < 7; r++) s.regions.add(r);
+      s.time = 225 * 2 + 144; s.day0 = 3;
+      s.score += 700; p.setScore(s.score);
+      const cam = PI - 0.7, pitch = wide ? 0.33 : 0.36;
+      const look = () => { v.yaw = cam; v.pitch = pitch; };
+      s.leaveAll(); s.place(-60, 110, PI - 1.5);
+      s.y = 30; s.mode = 'glide'; s.leaf = true; s.vx = Math.sin(s.yaw) * 9.6; s.vz = Math.cos(s.yaw) * 9.6; s.vy = -2;
+      v.snap(s); look();
+      // the leaf unfolds, the land around streams in, then time all but stands still
+      const frame = p.updateGame.bind(p);
+      let slow = 1;
+      p.updateGame = (t, d) => { look(); s.x = Math.min(s.x, -54); s.y = Math.max(s.y, 28); frame(t, d * slow); };
+      await sleep(2600);
+      slow = 0.01;
+      await sleep(1500);
+    }`,
+  },
 };
 // Steps of the scripted play (see the capture loop) after which a card candidate is taken.
 const CAPTURES = [7, 11, 15, 19, 23];

@@ -18,7 +18,7 @@ issues: 0
 
 ## Pitch
 
-An open-world 3D adventure on one big island made of the Kenney Nature Kit: walk, climb, swim,
+An open-world 3D adventure on one big island made of the Kenney Nature Kit: walk, jump, swim,
 glide, ride and paddle wherever you like to gather the fireflies a storm has scattered, and light
 the lanterns again in time for the festival. Nobody to fight, always something to find on the next
 ridge.
@@ -33,17 +33,16 @@ and hearts to spare.
 ## Core loop
 
 1. Look round from a high place or on the map: a glow, a blue beam, a smoking camp, a swirl of air.
-2. Get there your own way (path, cliff, water, leaf, horse, canoe) while your breath lasts.
+2. Get there your own way (path, ledges, water, leaf, horse, canoe).
 3. Gather what is there: fireflies, an acorn, a chest, an animal friend, a camper's task.
 4. With five fireflies, light the next stone: hearts full, longer breath, a new place to travel to.
 5. With all six lit, take twelve fireflies up the peak.
 
 ## Controls
 
-- **Keyboard:** WASD or the arrows move (also up and sideways on a wall); Space / Z / Enter jumps,
+- **Keyboard:** WASD or the arrows move; Space / Z / Enter jumps,
   once more in the air opens or folds the leaf, held it glides on; Shift / X runs; F or J uses what
-  the prompt names (talk, light, open, rest, ride, board, get off) and lets go of a wall; Q / E turn
-  the camera, C / K puts it behind the walker, M the map, Esc or P pauses. Cards and the map take
+  the prompt names (talk, light, open, rest, ride, board, get off); Q / E turn the camera, C / K puts it behind the walker, M the map, Esc or P pauses. Cards and the map take
   the arrows, Enter and Esc.
 - **Mouse:** drag to look round; click the little map.
 - **Touch:** the floating stick on the left half (how far it is pushed sets the pace), the jump
@@ -62,16 +61,19 @@ Rules are a pure 60 Hz simulation (`sim.ts`) over a world made once from a fixed
   Palm Shore, Amber Wood, Whispering Pines, Red Canyon, Mushroom Marsh) round Lantern Peak, a river
   with bridges, ponds, seven islets, ten paths that can all simply be walked. Walking pace up to
   3.2 m/s with a light stick, 7 at full stick, 10.2 running.
-- **Breath (stamina):** 100, +10 for every golden acorn and every lit stone. Climbing costs 25 a
-  second, hanging 4, a leap up the wall 16, swimming 7.5, running 9; it comes back at 42 a second on firm
-  ground. Out of breath on a wall: the walker lets go. Out of breath in the water: the waves carry
-  them back to the last firm ground for one heart.
-- **Climbing:** every cliff and rock can be climbed by walking against it; steps up to 2.35 m are
-  vaulted for free.
+- **Breath (stamina):** 100, +10 for every golden acorn and every lit stone. Swimming costs 7.5 a
+  second, running 9; it comes back at 42 a second on firm ground. Out of breath while running: the
+  walker walks. Out of breath in the water: the waves carry them back to the last firm ground for one
+  heart.
+- **Walls and ledges:** nobody climbs walls. Walking against a ledge of one half-level (2 m, `mantle`
+  2.35) hops up it, on foot or on a horse; in the air a lip up to 1.2 m over the feet (`grab`) is
+  still made. Anything higher (4 m and more) only stops the walker, jump or no jump, and says once
+  that a way round is needed. 24 flights of two to four such ledges
+  (`World.hewSteps`), worn like the paths, lead up to the places the paths do not reach.
 - **The leaf:** the first lit stone gives it. A second jump in the air opens it: 9.6 m/s forward,
   sinking 2.1 m/s; eight warm winds (white swirls) lift it up to 34 m.
 - **Rides:** four canoes at the shore (9.5 m/s, no breath needed) and four horses (12.6 m/s, 15.5
-  running; they jump but do not climb or swim). They stay where they are left.
+  running; they jump and take ledges but do not swim). They stay where they are left.
 - **Giant mushrooms** throw the walker 7 m up.
 - **Fireflies:** 79. 29 along the paths, 25 on high ground, 13 over people's heads (jump), 12 over
   water. The lantern holds what is found and not yet given.
@@ -91,8 +93,19 @@ Rules are a pure 60 Hz simulation (`sim.ts`) over a world made once from a fixed
 - **Hearts:** three. A fall of more than 12.5 m onto firm ground costs one (two beyond 23.7 m; none
   into water, on a giant mushroom or under the leaf), so do the bees of four hives (they mind only
   people who run past within 5 m or touch the tree; water or 24 m of distance shakes them off), the
-  boulders that roll down the canyon path and two stretches of the peak path, and drowning. Cacti push away and cost breath, not
-  hearts. Resting at a camp, lighting a stone and heart chests fill them all.
+  rockfalls (below), and drowning. Cacti push away and cost breath, not hearts. Resting at a camp,
+  lighting a stone and heart chests fill them all.
+- **Rockfalls** (`rocks.ts`, `SLIDES` in `layout.ts`): above four stretches of path (the canyon
+  camp's way down and three sides of the peak) loose rock lies on the edge of the cliff. While the
+  walker is within 72 m a rock comes loose every 5 to 22 s, mostly after 6 to 12; one in four is
+  followed by a second 1.1 to 2.8 s later, one in six is only a trickle of pebbles. It trembles for
+  1.3 to 2 s while pebbles run over the edge, rolls to the lip, tips over, falls and bounces, then
+  follows the gully: the slopes speed it up (9 m/s at most), flat ground slows it down, every edge
+  is another drop. It bursts against a cliff, a tree or the rocks at the end, or comes to rest and
+  crumbles after 5 to 10 s. Radius 0.7 to 1.2 m, more small ones than large. A rock on the move
+  costs a heart and throws the walker (and a rider off the horse) aside; one at rest is only in the
+  way. A sign at the edge of the screen shows where one comes from until it is in view. The times
+  come from a seeded stream, so a run can be replayed.
 - **Camps:** seven. Resting fills hearts and breath, saves, and passes 11 s of the day.
 - **The clock:** a day is 225 s: 165 s from six in the morning to eight in the evening, then a night
   of 60 s. The journey starts at 08:33 on day 1. The last day is announced at its dawn.
@@ -103,14 +116,14 @@ Rules are a pure 60 Hz simulation (`sim.ts`) over a world made once from a fixed
 ## How a round ends
 
 - **Win:** USE at the Great Lantern Tree with all six stones lit and 12 fireflies in the lantern
-  (`sim.ts:546`) starts the festival: the tree lights up from its foot, night falls, the days and
+  (`sim.ts:507`) starts the festival: the tree lights up from its foot, night falls, the days and
   hearts to spare are counted, and after 9 s the run ends with "THE ISLE IS AGLOW!" / "ADA IŞIL
-  IŞIL!" and `win: true` (`PlayScene.ts:416`).
-- **Loss, hearts:** the last heart is lost to a fall, bees, a boulder or the water (`sim.ts:611`):
-  "OUT OF HEARTS" / "KALPLERİN BİTTİ", `win: false` (`PlayScene.ts:370`). A rewarded continue is
+  IŞIL!" and `win: true` (`PlayScene.ts:436`).
+- **Loss, hearts:** the last heart is lost to a fall, bees, a boulder or the water (`sim.ts:570`):
+  "OUT OF HEARTS" / "KALPLERİN BİTTİ", `win: false` (`PlayScene.ts:390`). A rewarded continue is
   offered (`main.ts:30`, `revive()`): back at the last camp with every heart.
-- **Loss, days:** the last day (8 on Normal, 14 on Easy) passes with the tree dark (`sim.ts:720`):
-  "FESTIVAL NIGHT HAS PASSED" / "ŞENLİK GECESİ GEÇTİ", `win: false` (`PlayScene.ts:370`). No continue (`canContinue()`).
+- **Loss, days:** the last day (8 on Normal, 14 on Easy) passes with the tree dark (`sim.ts:681`):
+  "FESTIVAL NIGHT HAS PASSED" / "ŞENLİK GECESİ GEÇTİ", `win: false` (`PlayScene.ts:390`). No continue (`canContinue()`).
 - **Other:** leaving through the pause menu keeps the journey saved; it goes on from there next time.
 
 ## Progression and difficulty
@@ -118,11 +131,11 @@ Rules are a pure 60 Hz simulation (`sim.ts`) over a world made once from a fixed
 The island is open from the start; what grows is the walker. The leaf comes with the first stone,
 breath nearly triples over a full journey (100 to 280 with everything found), and each lit stone is one more
 place to travel to. The near regions (meadow, palms) are low and gentle, the canyon and the pines
-steep, the peak is the longest climb and has the most fireflies on ledges. Easy (`TUNING` in
+steep, the peak is the longest way up, has the most fireflies on ledges and three of the four rockfalls. Easy (`TUNING` in
 `defs.ts`): 14 days instead of 8, five hearts instead of three, falls hurt from 18 m instead of 12.5,
 bees 18% slower. Easy journeys are practice (not ranked) and have their own save.
 
-First-time messages explain a move when it first happens (climbing, swimming, the horse, bees ...),
+First-time messages explain a move when it first happens (a wall that is too high, swimming, the horse, bees, loose rock ...),
 once per browser. The goal line at the top and the markers in the world and on the map always say what
 to do next; the nearest unlit stone is marked once five fireflies are in the lantern.
 
@@ -143,11 +156,11 @@ Solo only, Easy or Normal from the menu.
 One handmade-by-seed island (`world.ts`: land, water, paths; `places.ts`: camps, stones, finds,
 courses, plants; about 5 300 props), 7 regions, 7 campers, 6 tasks, 79 fireflies, 12 acorns, 10
 chests, 6 friends, 4 horses, 4 canoes, 8 warm winds. `check.ts` proves that every one of them can be
-reached from the beach and lets the autopilot (`bot.ts`) play a whole journey.
+reached from the beach without climbing a wall and lets the autopilot (`bot.ts`) play a whole journey.
 
 ## Session length
 
-The autopilot, which knows where everything is, lights the tree after 1.7 days (about 6.5 minutes of
+The autopilot, which knows where everything is, lights the tree after 1.8 days (about 7 minutes of
 play) with 43 fireflies. A player who explores needs four to eight days of 225 s: 15 to 30 minutes of
 walking, more with cards, map and courses. The save lets a journey run over many short sittings.
 
@@ -157,7 +170,8 @@ walking, more with cards, map and courses. The save lets a journey run over many
 tents, canoes and the lantern stones, the treasure chest from the Pirate Kit, Kenney Mini Characters for the
 campers, the player's own platform character as the walker with its own clips, animals by Quaternius
 (all CC0). Terrain and plants are baked into chunks that stream in round the walker; plants near the
-camera thin out so the walker is never hidden. Sky, light, sea and fog follow the hour, fireflies
+camera thin out so the walker is never hidden. Where a high wall is right behind the walker
+the camera comes in before it, and swings along it to the open side while the walker stands. Sky, light, sea and fog follow the hour, fireflies
 glow brighter and the crickets start at night. Modern style with a storybook theme (Ribeye, painted-paper
 cards, twig frame with leaves, lacquered-wood HUD chips, a firefly-jar emblem), an illustrated island
 map, themed resume, story and talk cards, all prebaked. Sea, river, wind, fire, birds and crickets are

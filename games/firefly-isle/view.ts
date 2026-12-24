@@ -9,6 +9,7 @@ import { decor } from './decor';
 import { Sky } from './sky';
 import { Things } from './things';
 import { Bits } from './glow';
+import { Rubble } from './rubble';
 import { Person } from './figures';
 import { piece } from './kit';
 import type { Sim } from './sim';
@@ -30,6 +31,7 @@ export class IsleView {
   readonly lm = landMaterial();
   readonly things: Things;
   readonly bits: Bits;
+  readonly rubble: Rubble;
   readonly me: Person;
   private leaf: THREE.Mesh; private leafK = 0;
   private lamp: THREE.PointLight;
@@ -47,6 +49,8 @@ export class IsleView {
   pose: string | null = null;
   private lift = 0; private snapped = true; private easeT = 0; private easeP = new THREE.Vector3(); private easeQ = new THREE.Quaternion();
   readonly hero = new THREE.Vector3(); heroYaw = 0;
+  /** Where the camera swings to when a high wall is right behind it. */
+  private aim: number | null = null;
   private px = 0; private py = 0; private pz = 0; private pyaw = 0;
 
   constructor(host: Phaser.Scene, o: { radius?: number; quality?: number; fov?: number; dist?: number } = {}) {
@@ -62,6 +66,7 @@ export class IsleView {
     }
     this.things = new Things(this.w3, this.isle);
     this.bits = new Bits(this.w3);
+    this.rubble = new Rubble(this.w3, this.isle, this.bits);
     this.me = new Person(playerCharacter3d());
     this.w3.scene.add(this.me.root);
     this.leaf = new THREE.Mesh(piece('lily_large', 0, [8.4, 4, 8.4], { leafsGreen: 0x7ddc5a, leafsDark: 0x4fae48 }), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
@@ -91,7 +96,7 @@ export class IsleView {
   // ---------------------------------------------------------------- the camera
 
   /** The walker is somewhere else at once: no gliding of the picture. */
-  snap(sim: Sim): void { this.px = sim.x; this.py = sim.y; this.pz = sim.z; this.pyaw = sim.yaw; this.hero.set(sim.x, sim.y, sim.z); this.heroYaw = sim.yaw; this.look.copy(this.hero).y += 1.5; this.yaw = sim.yaw; this.stream(sim.x, sim.z, true); this.camD = this.dist; this.snapped = true; }
+  snap(sim: Sim): void { this.aim = null; this.px = sim.x; this.py = sim.y; this.pz = sim.z; this.pyaw = sim.yaw; this.hero.set(sim.x, sim.y, sim.z); this.heroYaw = sim.yaw; this.look.copy(this.hero).y += 1.5; this.yaw = sim.yaw; this.stream(sim.x, sim.z, true); this.camD = this.dist; this.snapped = true; }
   /** Remembers where the walker was before a step of the rules. */
   before(sim: Sim): void { this.px = sim.x; this.py = sim.y; this.pz = sim.z; this.pyaw = sim.yaw; this.stepped = true; }
   turn(dyaw: number, dpitch: number): void { this.yaw = wrapPi(this.yaw + dyaw); this.pitch = clamp(this.pitch + dpitch, -0.25, 1.15); this.touchT = 0; }
@@ -106,27 +111,56 @@ export class IsleView {
   follow(dt: number, sim: Sim): void {
     const v = this.w3.camera, h = this.hero, w = this.isle.world, ride = sim.mode === 'ride' || sim.mode === 'canoe', sp = sim.speed;
     this.touchT += dt;
-    if (this.touchT > (ride ? 0.7 : 1.5) && sp > 1.5 && sim.mode !== 'climb') {
+    if (this.touchT > (ride ? 0.7 : 1.5) && sp > 1.5) {
       const d = wrapPi(this.heroYaw - this.yaw), k = Math.abs(d) > 2.5 ? 0.15 : 1;
       this.yaw = wrapPi(this.yaw + d * Math.min(1, dt * (ride ? 1.7 : sim.mode === 'glide' ? 1.6 : 0.85) * k * Math.min(1, sp / 6)));
       this.pitch += ((sim.mode === 'glide' ? 0.5 : sim.vy < -9 ? 0.6 : 0.36) - this.pitch) * Math.min(1, dt * 0.7);
     }
-    if (sim.mode === 'climb' && this.touchT > 0.8) { const d = wrapPi(this.heroYaw - this.yaw); this.yaw = wrapPi(this.yaw + d * Math.min(1, dt * 1.4)); this.pitch += (0.12 - this.pitch) * Math.min(1, dt); }
     this.wantDist = this.dist * (sim.mode === 'canoe' ? 1.35 : sim.mode === 'ride' ? 1.18 : sim.mode === 'glide' ? 1.3 : 1);
     const ty = h.y + (sim.mode === 'ride' ? 2.1 : sim.mode === 'canoe' ? 1.2 : 1.45);
     this.look.x = lerp(this.look.x, h.x, Math.min(1, dt * 16)); this.look.z = lerp(this.look.z, h.z, Math.min(1, dt * 16)); this.look.y = lerp(this.look.y, ty, Math.min(1, dt * 9));
     // land that rises behind the walker lifts the camera over it; what still stands between thins out (terrain.ts)
-    const sy = -Math.sin(this.yaw), cy = -Math.cos(this.yaw), knee = h.y + 0.35, top = (x: number, z: number): number => Math.max(w.ground(x, z), w.waterAt(x, z)) + 0.1;
-    let need = this.pitch;
+    const sy = -Math.sin(this.yaw), cy = -Math.cos(this.yaw), knee = h.y + 0.35;
+    // the land r metres behind the walker, a little to the sides as well: cliffs are not cut straight
+    const top = (dx: number, dz: number, r: number, wide = 1): number => {
+      const x = this.look.x + dx * r, z = this.look.z + dz * r, m = Math.min(0.38, r * 0.16) * wide;
+      return Math.max(w.ground(x, z), w.ground(x + dz * m, z - dx * m), w.ground(x - dz * m, z + dx * m), w.waterAt(x, z)) + 0.1;
+    };
+    let need = this.pitch, high = -99;
     for (let q = 1; q <= 20; q++) {
       // an edge may be anywhere since the last sample, and its lip hangs over a little
-      const r = (q / 20) * this.wantDist, a = Math.atan2(top(this.look.x + sy * r, this.look.z + cy * r) - knee, Math.max(0.3, r - this.wantDist / 20 - 0.2));
-      need = Math.max(need, a - Math.asin(Math.min(1, (Math.cos(a) * (this.look.y - knee)) / this.wantDist)));
+      const r = (q / 20) * this.wantDist, g = top(sy, cy, r), a = Math.atan2(g - knee, Math.max(0.3, r - this.wantDist / 20 - 0.2));
+      high = Math.max(high, g); need = Math.max(need, a - Math.asin(Math.min(1, (Math.cos(a) * (this.look.y - knee)) / this.wantDist)));
+    }
+    // a wall too high to look over: the camera comes in before it instead, and swings along it to where it has room
+    let d = this.wantDist;
+    if (high > h.y + 4.7 && need > Math.max(this.pitch, 1.05)) {
+      const room = (yaw: number, p: number, wide = 1): number => {
+        const c = Math.cos(p), up = Math.sin(p), ax = -Math.sin(yaw), az = -Math.cos(yaw); let r = 0.3;
+        while (r < this.wantDist && top(ax, az, r * c + 0.5, wide) + 0.15 < this.look.y + up * r) r += 0.2;
+        return Math.min(r, this.wantDist);
+      };
+      let best = -9;
+      for (const p of [this.pitch, 0.6, 0.85, 1.1]) {
+        if (p < this.pitch) continue;
+        const q = room(this.yaw, p), k = q - (p - this.pitch) * 1.2;
+        if (k > best) { best = k; need = p; d = Math.max(1.5, q); }
+      }
+      if (d < 4.6 && this.aim === null) {
+        let turn = 0; best = -9;
+        for (let q = 1; q <= 10; q++) for (const o of [q * 0.2, q * -0.2]) { const k = Math.min(5.4, room(this.yaw + o, Math.max(this.pitch, 0.36), 2.5)) - q * 0.12; if (k > best) { best = k; turn = o; } }
+        this.aim = wrapPi(this.yaw + turn);
+      }
+    }
+    if (this.aim !== null) {
+      // (not while the player looks round, nor while walking off from the wall: that makes room by itself)
+      const q = wrapPi(this.aim - this.yaw);
+      if (this.touchT < 0.5 || Math.abs(q) < 0.03 || (sp > 1 && Math.abs(wrapPi(this.heroYaw - this.yaw)) < 0.9)) this.aim = null;
+      else this.yaw = wrapPi(this.yaw + clamp(q * 2.6, -1.9, 1.9) * dt);
     }
     const lift = Math.min(need, Math.max(this.pitch, 1.12)) - this.pitch;
     this.lift = this.snapped ? lift : lerp(this.lift, lift, Math.min(1, dt * (lift > this.lift ? 9 : 2.4)));
     const pitch = this.pitch + this.lift, cp = Math.cos(pitch), dx = sy * cp, dy = Math.sin(pitch), dz = cy * cp;
-    const d = this.wantDist;
     if (this.snapped) { this.camD = d; this.snapped = false; }
     this.camD = d < this.camD ? lerp(this.camD, d, Math.min(1, dt * 14)) : lerp(this.camD, d, Math.min(1, dt * 2.2));
     const x = this.look.x + dx * this.camD, z = this.look.z + dz * this.camD, y = Math.max(this.look.y + dy * this.camD, Math.max(w.ground(x, z), w.waterAt(x, z)) + 0.55);
@@ -151,6 +185,7 @@ export class IsleView {
     this.things.heroYaw = this.heroYaw;
     this.drawMe(dt, sim);
     this.things.update(dt, sim, this.hero, this.sky.dark);
+    this.rubble.update(dt, sim.rocks);
     this.bits.update(dt, this.sky.dark);
     const h = this.hero, e = this.w3.camera.position;
     this.lm.uni.uTime.value += dt; this.lm.uni.uEye.value.copy(e); this.lm.uni.uHero.value.set(h.x, h.y + 1, h.z);
@@ -169,7 +204,7 @@ export class IsleView {
     r.position.set(h.x, y, h.z);
     if (m === 'canoe' || m === 'ride') { const back = m === 'canoe' ? -0.25 : 0.05; r.position.x += Math.sin(this.heroYaw) * back; r.position.z += Math.cos(this.heroYaw) * back; }
     r.rotation.set(0, this.heroYaw, lerp(r.rotation.z, bank, Math.min(1, dt * 7)), 'YXZ');
-    const k = m === 'climb' ? sim.climbMove : m === 'swim' ? clamp(sim.speed / 2, 0, 1) : m === 'canoe' ? clamp(sim.speed / 3, 0, 1) : 1;
+    const k = m === 'swim' ? clamp(sim.speed / 2, 0, 1) : m === 'canoe' ? clamp(sim.speed / 3, 0, 1) : 1;
     p.act(this.pose ?? m, sim.speed, sim.vy, k);
     p.update(dt);
     // hurt a moment ago: it blinks

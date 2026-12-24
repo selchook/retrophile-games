@@ -29,7 +29,7 @@ const S_DIST: LabelStyle = { size: 19, color: '#fff8e2', stroke: INK, strokeWidt
 const POP_GLYPHS = '0123456789+-−×/ m';
 
 const TOASTS = [
-  'm_first', 'm_five', 'm_climb', 'm_swim', 'm_tired', 'm_animal', 'm_friend', 'm_bees', 'm_prick', 'm_boulder', 'm_fall', 'm_drown', 'm_acorn', 'm_chestHeart', 'm_chestFlies', 'm_rest',
+  'm_first', 'm_five', 'm_high', 'm_rocks', 'm_swim', 'm_tired', 'm_animal', 'm_friend', 'm_bees', 'm_prick', 'm_boulder', 'm_fall', 'm_drown', 'm_acorn', 'm_chestHeart', 'm_chestFlies', 'm_rest',
   'm_allFarm', 'm_allSoup', 'm_dog', 'm_dogHome', 'm_go', 'm_late', 'm_reward', 'm_dusk', 'm_edge', 'm_needFlies', 'm_needStones', 'm_noTravel', 'm_horse', 'm_vent',
 ];
 
@@ -64,6 +64,7 @@ export class PlayHud {
   private mini: MiniMap;
   private ring: Phaser.GameObjects.Graphics; private ringA = 0;
   private marker: Phaser.GameObjects.Container; private markIcon: Phaser.GameObjects.Image; private markArrow: Phaser.GameObjects.Image; private markDist: GlyphText; private markA = 0; private dist = '';
+  private danger: Phaser.GameObjects.Container; private dangerArrow: Phaser.GameObjects.Image; private dangerA = 0;
   private asks: Phaser.GameObjects.Image[] = [];
   private shown = { flies: -1, stones: -1, goal: '', day: '', hearts: -1, max: -1 };
   private bannerBox: Phaser.GameObjects.Container | null = null;
@@ -83,6 +84,8 @@ export class PlayHud {
     this.markIcon = scene.add.image(0, 0, 'fi-stone').setDisplaySize(46, 46);
     this.markDist = new GlyphText(scene, 0, 36, '', S_DIST, 0.5, POP_GLYPHS);
     this.marker = scene.add.container(0, 0, [this.markArrow, this.markIcon, this.markDist]).setDepth(8600).setScrollFactor(0).setAlpha(0);
+    this.dangerArrow = scene.add.image(0, 0, 'fi-point').setDisplaySize(24, 24);
+    this.danger = scene.add.container(0, 0, [this.dangerArrow, scene.add.image(0, 0, 'fi-rock').setDisplaySize(62, 62)]).setDepth(8650).setScrollFactor(0).setAlpha(0);
   }
 
   setVisible(v: boolean): void {
@@ -90,7 +93,7 @@ export class PlayHud {
     this.on = v;
     for (const o of [this.flies, this.stones, this.goal]) o.setVisible(v);
     this.hud.setVisible(v); this.mini.setVisible(v);
-    if (!v) { this.ring.clear(); this.prompt.setVisible(false); this.marker.setAlpha(0); this.markA = 0; this.asks.forEach((a) => a.setVisible(false)); }
+    if (!v) { this.ring.clear(); this.prompt.setVisible(false); this.marker.setAlpha(0); this.danger.setAlpha(0); this.markA = this.dangerA = 0; this.asks.forEach((a) => a.setVisible(false)); }
     this.shown = { flies: -1, stones: -1, goal: '', day: '', hearts: -1, max: -1 };
   }
 
@@ -134,6 +137,7 @@ export class PlayHud {
     this.doPrompt(sim, quiet);
     this.doBubbles(sim, quiet, quiet ? null : o.target);
     this.mark(dt, sim, quiet ? null : o.target);
+    this.warn(dt, sim, quiet);
   }
 
   private at(x: number, y: number, z: number): { x: number; y: number; ok: boolean } {
@@ -154,7 +158,6 @@ export class PlayHud {
   }
 
   private promptText(sim: Sim): { text: string; ok: boolean } | null {
-    if (sim.mode === 'climb') return null;
     const p = sim.prompt;
     if (!p) return null;
     switch (p.kind) {
@@ -215,6 +218,22 @@ export class PlayHud {
     this.markArrow.setVisible(out).setPosition(Math.cos(a) * 40, Math.sin(a) * 40).setRotation(a + Math.PI / 2);
     const s = Math.round(d) + ' m';
     if (s !== this.dist) { this.dist = s; this.markDist.setText(s); }
+  }
+
+  /** A sign for a rock that is coming the walker's way, until the rock itself is in full view. */
+  private warn(dt: number, sim: Sim, quiet: boolean): void {
+    const o = quiet ? null : sim.rocks.threat(sim.x, sim.y, sim.z), { width, height } = this.scene.scale, p = o && this.at(o.x, o.y, o.z);
+    const seen = !!o && !!p && o.st === 'roll' && p.ok && p.x > 20 && p.x < width - 20 && p.y > (this.land ? 76 : 200) && p.y < height;
+    this.dangerA = Phaser.Math.Clamp(this.dangerA + (o && !seen ? dt * 7 : -dt * 4), 0, 1);
+    const near = o ? Phaser.Math.Clamp(1.2 - Math.hypot(o.x - sim.x, o.z - sim.z) / 34, 0.2, 1) : 0.4;
+    this.danger.setAlpha(this.dangerA).setScale(this.dangerA * (0.92 + 0.13 * Math.sin(this.scene.time.now / (o && o.st === 'roll' ? 70 : 120)) * near));
+    if (!o || !p || seen) return;
+    const top = this.land ? 118 : 262, side = this.land ? 200 : 60, low = height * 0.56;
+    let x = p.x, y = p.y - 60;
+    if (!p.ok) { x = width - x; y = low; if (Math.abs(x - width / 2) < width * 0.3) x = x < width / 2 ? side : width - side; }
+    const qx = Phaser.Math.Clamp(x, side, width - side), qy = Phaser.Math.Clamp(y, top, low), out = !p.ok || qx !== x || qy !== y, a = Math.atan2(y - qy, x - qx);
+    this.danger.setPosition(qx, qy);
+    this.dangerArrow.setVisible(out).setPosition(Math.cos(a) * 43, Math.sin(a) * 43).setRotation(a + Math.PI / 2);
   }
 
   // ---------------------------------------------------------------- words

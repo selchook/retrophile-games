@@ -1,9 +1,10 @@
 // Firefly Isle: everything that stands, hides or lives on the island: the camps and their campers, the
-// lantern stones, fireflies, acorns, chests, animals, horses, canoes, bee hives, boulders, updrafts,
+// lantern stones, fireflies, acorns, chests, animals, horses, canoes, bee hives, rockfalls, updrafts,
 // giant mushrooms, the three courses, and the plants and rocks. Made once from the fixed seed, so
 // every run plays the same island and what is learnt in one run helps in the next.
 import { C, HL, N, REGION_ID, ci, cx, rand, type Region } from './defs';
-import { CAMPS, FARM, STONES, TORS, TREE, buildWorld } from './layout';
+import { CAMPS, FARM, SLIDES, STONES, TORS, TREE, buildWorld } from './layout';
+import { PERCH, type Slide } from './rocks';
 import { DIRS, ISLETS, type Prop, type World } from './world';
 
 export interface Spot { x: number; y: number; z: number }
@@ -15,7 +16,6 @@ export const TASKS: TaskId[] = ['farm', 'row', 'run', 'dog', 'glide', 'soup'];
 export interface Npc extends Turned { id: string; model: string; task: TaskId | null; region: number }
 export type AnimalKind = 'sheep' | 'donkey' | 'fox' | 'deer' | 'alpaca' | 'cow';
 export interface Friend extends Spot { id: number; kind: AnimalKind; region: number }
-export interface Boulder { pts: Spot[]; len: number; every: number; phase: number; speed: number; r: number }
 export interface Vent extends Spot { r: number; top: number }
 export interface Course { gates: Turned[]; time: number }
 
@@ -33,7 +33,7 @@ export interface Isle {
   horses: Turned[];
   canoes: Turned[];
   hives: Spot[];
-  boulders: Boulder[];
+  slides: Slide[];
   vents: Vent[];
   courses: Record<'row' | 'run' | 'glide', Course>;
   items: Record<'farm' | 'soup', Spot[]>;
@@ -143,19 +143,28 @@ export function buildIsle(): Isle {
   const courses = { run: courseOf(runPts, 5.3), row: courseOf(rowPts, 7), glide: courseOf(glidePts, 3.6) };
   for (const g of runPts) claim(g.x, g.z, 2);
 
-  // ---------------------------------------------------------------- boulders that roll down the paths
-  const lane = (path: number, from: number, to: number, every: number, speed: number, r: number): Boulder => {
-    const pts: Spot[] = [], dir = Math.sign(to - from), cells = w.paths[path];
-    let len = 0;
-    for (let q = from; q !== to; q += dir) {
-      const [ax, az] = cells[q], [bx, bz] = cells[q + dir];
-      for (let k = 0; k < 4; k++) { const x = ax + ((bx - ax) * k) / 4, z = az + ((bz - az) * k) / 4; pts.push({ x, z, y: w.ground(x, z) }); }
-    }
-    for (let q = 1; q < pts.length; q++) len += Math.hypot(pts[q].x - pts[q - 1].x, pts[q].z - pts[q - 1].z);
-    return { pts, len, every, phase: rnd() * every, speed, r };
-  };
-  // the way down from the canyon camp, and two of the climbs up the peak
-  const boulders: Boulder[] = [lane(6, 1, 11, 6.5, 7, 1.15), lane(9, 99, 88, 7, 6, 1.1), lane(9, 144, 133, 7.5, 6.5, 1.1)];
+  // ---------------------------------------------------------------- the rockfalls: loose rock on a ledge, scree where they end
+  const slides: Slide[] = SLIDES.map((o) => {
+    const [dx, dz] = o.to, x = cx(o.perch[0]) + dx * C * 0.5, z = cx(o.perch[1]) + dz * C * 0.5, region = w.regionAt(x - dx, z - dz);
+    const way = o.way.map(([i, j]) => [cx(i), cx(j)] as [number, number]), sort = region === REGION_ID.canyon ? 'rock' : 'stone';
+    const lay = (kind: string, px: number, pz: number, s: number, big: boolean): void => {
+      const y = w.ground(px, pz);
+      w.props.push({ kind: sort + kind, x: px, y, z: pz, rot: rnd() * 6.283, s, region, big });
+      if (big) w.addPillar({ x: px, z: pz, r: 0.42 * s, y0: y - 0.5, y1: y + 0.36 * s, stand: true });
+    };
+    const from = (a: number, b: number): [number, number] => [x + dx * a + dz * b, z + dz * a - dx * b];
+    // a gap between two big rocks at the edge; more loose rock lies behind
+    for (const b of [-1.65, 1.65]) lay('_largeb', ...from(-0.95, b), 1.5, true);
+    lay('_larged', ...from(-PERCH - 1.1, 0.3), 1.9, false); lay('_smalld', ...from(-1.6, -0.9), 2.6, false); lay('_smallb', ...from(-0.5, 0.7), 2.4, false);
+    claim(x - dx * PERCH, z - dz * PERCH, 2.6);
+    const line: [number, number][] = [[x, z], ...way];
+    for (let q = 1; q < line.length; q++) for (let k = 0; k < 4; k++) claim(line[q - 1][0] + ((line[q][0] - line[q - 1][0]) * k) / 4, line[q - 1][1] + ((line[q][1] - line[q - 1][1]) * k) / 4, 1.5);
+    const e = way[way.length - 1], l = way[way.length - 2], a = Math.atan2(e[0] - l[0], e[1] - l[1]);
+    for (let q = 0; q < 7; q++) { const f = -1 + q * 0.7, b = (q % 2 ? 1 : -1) * (1.2 + rnd() * 1.3); lay(q % 3 ? '_smalld' : '_smallb', e[0] + Math.sin(a) * f + Math.cos(a) * b, e[1] + Math.cos(a) * f - Math.sin(a) * b, 1.8 + rnd() * 1.4, false); }
+    // two standing rocks catch most of them
+    for (const b of [-1.05, 1.05]) lay('_largeb', e[0] + Math.sin(a) * 2.7 + Math.cos(a) * b, e[1] + Math.cos(a) * 2.7 - Math.sin(a) * b, 2.5, true);
+    return { lip: { x, z, y: w.ground(x - dx, z - dz) }, dx, dz, way, r: o.r, gap: o.gap, push: o.push, region };
+  });
 
   // ---------------------------------------------------------------- hidden things
   const acorns: Spot[] = [], chests: Turned[] = [], flies: Fly[] = [];
@@ -244,7 +253,7 @@ export function buildIsle(): Isle {
   farmFence().forEach((f) => { const al = Math.abs(Math.sin(f.rot)) > 0.5; for (const o of [-0.8, 0, 0.8]) w.addPillar({ x: farm.x + f.x + (al ? 0 : o), z: farm.z + f.z + (al ? o : 0), r: 0.4, y0: farm.y - 0.5, y1: farm.y + 0.95, stand: false }); });
   stones.forEach((s) => { const a = Math.atan2(s.x - tree.x, s.z - tree.z), x = tree.x + Math.sin(a) * 9, z = tree.z + Math.cos(a) * 9; w.addPillar({ x, z, r: 0.7, y0: tree.y - 1, y1: tree.y + 3, stand: false }); });
   grow(w, rnd, free);
-  return { world: w, start, camps, stones, tree, npcs, flies, acorns, chests, friends, horses, canoes, hives, boulders, vents, courses, items, dog };
+  return { world: w, start, camps, stones, tree, npcs, flies, acorns, chests, friends, horses, canoes, hives, slides, vents, courses, items, dog };
 }
 
 // ------------------------------------------------------------------ what grows

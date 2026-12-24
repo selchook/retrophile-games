@@ -93,6 +93,7 @@ export function landMaterial(): { mat: THREE.MeshLambertMaterial; uni: { uTime: 
         { // a window through whatever stands between the camera and the walker: a tree, or the land itself
           vec3 d = uHero - uEye; float l = max(length(d), .01); d /= l; vec3 q = vAt - uEye; float t = dot(q, d), o = length(q - d * t), r = mix(.7, 1.5, clamp(t / l, 0., 1.)) * (vProp > .5 ? 1. : .8);
           float thin = (vProp > .5 ? 1. - smoothstep(l - 1., l - .3, t) : (1. - smoothstep(l - .8, l - .1, t)) * smoothstep(uHero.y - .8, uHero.y - .5, vAt.y)) * (1. - smoothstep(r * .6, r, o)); // never the ground underfoot
+          if (vProp < .5) thin *= smoothstep(-1.1, -.8, uEye.y + q.y * l / max(t, .05) - uHero.y); // nor the inside of a cliff, below the walker's feet
           if (thin > .05) { vec2 g = mod(gl_FragCoord.xy, 4.); float th = fract(dot(floor(g), vec2(.3125, .5625)) + .1); if (th < thin * .95) discard; }
         }
         float ew = max(fwidth(vEdge), .001);

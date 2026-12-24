@@ -34,7 +34,7 @@ launch({
     const J = 'oga/junkala-sfx/', G = J + 'general-sounds/', I = 'sfx-impact/audio/';
     // walking about (the sea, the wind, the fire, the birds and the firefly's bell are made in audio.ts)
     for (const [k, f] of [['step-grass', 'footstep_grass_001'], ['step-stone', 'footstep_concrete_002'], ['step-wood', 'footstep_wood_001'], ['step-sand', 'footstep_snow_002'], ['step-wet', 'footstep_carpet_003'],
-      ['land', 'impactsoft_medium_001'], ['grab', 'impactsoft_heavy_002'], ['plank', 'impactplank_medium_002'], ['mount', 'impactsoft_heavy_003'], ['leaf', 'footstep_snow_004']] as const) loadSfx(l, k, I + f);
+      ['land', 'impactsoft_medium_001'], ['thud', 'impactsoft_heavy_002'], ['crack', 'impactmining_002'], ['plank', 'impactplank_medium_002'], ['mount', 'impactsoft_heavy_003'], ['leaf', 'footstep_snow_004']] as const) loadSfx(l, k, I + f);
     loadAudio(l, 'jump', J + 'movement/jumping-and-landing/sfx-movement-jump8');
     loadAudio(l, 'bounce', J + 'movement/jumping-and-landing/sfx-movement-jump14');
     loadAudio(l, 'tired', G + 'negative-sounds/sfx-sounds-error5');

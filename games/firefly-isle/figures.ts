@@ -1,5 +1,5 @@
 // Firefly Isle: who moves: people (Kenney Mini Characters) and animals (Quaternius), each with one
-// AnimationMixer. A move is the model's own clip; climbing, swimming and hanging from the leaf turn
+// AnimationMixer. A move is the model's own clip; swimming and hanging from the leaf turn
 // the model's own arms and legs over a clip. Nothing is ever drawn on top of a body.
 import { THREE, model, modelClips, modelSize } from '@core/three';
 import { ANIMALS, animalKey } from './kit';
@@ -71,14 +71,10 @@ export class Person extends Acted {
 
   /** The clip and pose of a way of moving. `v`: speed over the ground, `k`: how much of the move is going on (0 resting). */
   act(mode: string, v: number, vy: number, k: number): void {
-    const w = this.want, s = Math.sin(this.t * (mode === 'climb' ? 7.5 : 5.2)), c = Math.cos(this.t * 5.2);
+    const w = this.want, s = Math.sin(this.t * 5.2), c = Math.cos(this.t * 5.2);
     for (const b of BONES) delete w[b];
     let lean = 0, sink = 0;
     switch (mode) {
-      case 'climb':
-        this.play('static', 1, 0.12);
-        w['arm-left'] = [0, 0, 1.15 + 0.42 * s * k]; w['arm-right'] = [0, 0, -1.15 + 0.42 * s * k]; w['leg-left'] = [-0.75 * Math.max(0, -s) * k - 0.15, 0, 0]; w['leg-right'] = [-0.75 * Math.max(0, s) * k - 0.15, 0, 0]; w.head = [-0.3, 0, 0];
-        break;
       case 'swim':
         this.play('static', 1, 0.15);
         lean = k > 0.2 ? 1.12 : 0.25; sink = k > 0.2 ? 0.62 : 0;

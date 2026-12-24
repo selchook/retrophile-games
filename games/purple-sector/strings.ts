@@ -100,7 +100,7 @@ const S: Record<string, Pair> = {
   endPodium: ['PODYUM!', 'PODIUM!'],
   endRace: ['YARIŞ BİTTİ', 'RACE FINISHED'],
   endPurple: ['MOR TUR!', 'PURPLE LAP!'],
-  endTrial: ['SÜRE TAMAM', 'LAPS DONE'],
+  endTrial: ['TURLAR TAMAM', 'LAPS DONE'],
   fTitle: ['SEZON FİNALİ', 'FINAL STANDINGS'],
   fChamp: ['Kupa senin: sezonun şampiyonusun!', 'The cup is yours: you are the champion!'],
   fNot: ['Sezonu {n}. sırada bitirdin', 'You finished the season in place {n}'],

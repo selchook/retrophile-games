@@ -85,9 +85,9 @@ simulation runs in steps of 1/60 s and knows nothing of the screen.
 
 ## How a round ends
 
-All endings go through one call, `over` at `games/purple-sector/PlayScene.ts:311`, which calls
+All endings go through one call, `over` at `games/purple-sector/PlayScene.ts:312`, which calls
 `endGame({ win, title, board })` when the player presses CONTINUE on the last results panel
-(`results`, `games/purple-sector/PlayScene.ts:291`).
+(`results`, `games/purple-sector/PlayScene.ts:292`).
 
 | Mode (board) | Condition | Title | `win` |
 |---|---|---|---|
@@ -97,7 +97,7 @@ All endings go through one call, `over` at `games/purple-sector/PlayScene.ts:311
 | Quick race | second or third | PODIUM! / PODYUM! | false |
 | Quick race | fourth to twelfth | RACE FINISHED / YARIŞ BİTTİ | false |
 | Hot laps (`trial`) | the best valid lap beats the purple time | PURPLE LAP! / MOR TUR! | true |
-| Hot laps | it does not, or no lap was valid (score 0) | LAPS DONE / SÜRE TAMAM | false |
+| Hot laps | it does not, or no lap was valid (score 0) | LAPS DONE / TURLAR TAMAM | false |
 
 Rounds one to seven of a season are not endings: the result leads back to the calendar and the season is
 saved. Leaving through the pause menu ends nothing: a race left is not counted and a season waits where it was.
@@ -160,6 +160,8 @@ Hot laps are an out lap and three laps. A season is eight times a flying lap and
   of each circuit are built in code (`land.ts`, `ground.ts`, `scenery.ts`, `sights.ts`).
 - Four cameras (near, far, roll hoop, cockpit) and a trackside view after the flag. Phones draw fewer
   trees, simpler rivals and only the player's shadow.
+- A device that falls under about 26 frames a second gets a lighter picture by itself, in three steps
+  (`pace.ts`): a softer picture first, then no sun shadows (the patches under the cars stay).
 - A timing-screen theme in carbon and purple, Exo 2 for the display face; the race tower, sector strip,
   circuit map, dash and engineer's radio are the HUD (`hud.ts`).
 - Engine, wind, kerbs, tyres and rain are synthesised in `audio.ts`; no music on the road, the title and
@@ -171,7 +173,7 @@ Hot laps are an out lap and three laps. A season is eight times a flying lap and
 - The season has no rubber band, so a player who masters Normal wins most rounds; a harder third level is
   worth a thought if the leaderboard bunches at the top (`games/purple-sector/defs.ts` `TUNING`).
 - RETRY from the pause in a season drives the same round again from the same grid
-  (`games/purple-sector/PlayScene.ts:63`), so a patient player can polish every round. Accepted: a season is
+  (`games/purple-sector/PlayScene.ts:64`), so a patient player can polish every round. Accepted: a season is
   long, and a crash in the seventh round should not spoil it.
 - Changing the difficulty on the menu changes which season is running; both are kept, but nothing on the
   calendar says which one is shown (`games/purple-sector/meta.ts` `seasonOf`).

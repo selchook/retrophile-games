@@ -202,12 +202,18 @@ interface Shared {
   renderer: THREE.WebGLRenderer;
   canvas: HTMLCanvasElement;
   textureKey: string;
+  /** The size the worlds asked for; the canvas is smaller while setQuality() saves pixels. */
+  w: number;
+  h: number;
 }
 const shared = new WeakMap<Phaser.Game, Shared>();
 
 function sharedRenderer(game: Phaser.Game, w: number, h: number): Shared {
   let s = shared.get(game);
-  if (s && s.canvas.width === w && s.canvas.height === h) return s;
+  if (s && s.w === w && s.h === h) {
+    if (s.canvas.width !== w || s.canvas.height !== h) s.renderer.setSize(w, h, false);
+    return s;
+  }
   if (s) {
     s.renderer.dispose();
     game.textures.remove(s.textureKey);
@@ -221,7 +227,7 @@ function sharedRenderer(game: Phaser.Game, w: number, h: number): Shared {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NoToneMapping;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  s = { renderer, canvas, textureKey: `__world3d_${w}x${h}` };
+  s = { renderer, canvas, textureKey: `__world3d_${w}x${h}`, w, h };
   const tex = game.textures.create(s.textureKey, canvas as unknown as HTMLImageElement, w, h);
   tex?.add('__BASE', 0, 0, 0, w, h);
   shared.set(game, s);
@@ -244,6 +250,7 @@ export class World3D {
   private image: Phaser.GameObjects.Image;
   private texture: Phaser.Textures.Texture;
   private last = 0;
+  private size: { w: number; h: number };
   /** The environment map's render target (setEnvironment). */
   private envTarget: THREE.WebGLRenderTarget | null = null;
 
@@ -253,6 +260,7 @@ export class World3D {
     const w = Math.round(width * q), h = Math.round(height * q);
     const s = sharedRenderer(host.game, w, h);
     this.renderer = s.renderer;
+    this.size = { w, h };
     this.renderer.shadowMap.enabled = opts.shadows ?? true;
     this.texture = host.textures.get(s.textureKey);
     this.camera = new THREE.PerspectiveCamera(opts.fov ?? 55, width / height, opts.near ?? 0.1, opts.far ?? 400);
@@ -304,6 +312,16 @@ export class World3D {
     const v = p.clone().project(this.camera);
     const { width, height } = this.host.scale;
     return { x: (v.x + 1) / 2 * width, y: (1 - v.y) / 2 * height, visible: v.z < 1 };
+  }
+
+  /**
+   * Draws at a part of the world's own resolution from now on (0.3 to 1), for a game that sees its
+   * device fall behind: the picture keeps its place and size on screen and only gets softer. It
+   * holds for this world; the next one starts at full size again.
+   */
+  setQuality(q: number): void {
+    const k = Phaser.Math.Clamp(q, 0.3, 1), w = Math.round(this.size.w * k), h = Math.round(this.size.h * k);
+    if (this.renderer.domElement.width !== w || this.renderer.domElement.height !== h) this.renderer.setSize(w, h, false);
   }
 
   /** Draws the world now (it also draws itself after every scene update). */

@@ -368,6 +368,9 @@ through `@core/three` (`src/core/three/index.ts`). The pilot is `games/sky-road`
   - Keep scenes small: a few hundred meshes, one shadow-casting sun, fog to hide the far end.
   - Recycle rows and objects instead of growing the scene.
   - `quality: 0.75` renders at a lower resolution when a scene is heavy.
+  - `world.setQuality(0.6)` lowers it while the game runs. A heavy scene watches its own frame time and
+    steps down on a slow device: pixels first, then the sun's shadows (`games/purple-sector/pace.ts`,
+    with a hold at full quality for the menu still and the store art).
 - **Controls.** The standard rules apply: steering uses `Controls` with the joystick and buttons.
   A 3D driving game uses the car steering of §7d instead (see `games/sky-road`, `games/mud-rally`).
 - **Tests.** The smoke test and the screenshot step are the same. Headless Chromium renders WebGL

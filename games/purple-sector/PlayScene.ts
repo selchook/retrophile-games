@@ -22,6 +22,7 @@ import { NO_INPUT, Session, type Ev, type Input, type Kind, type Tone, type Weat
 import { beatPurple, raceScore, trialScore } from './score';
 import { FinalScreen, GARAGE_SHIFT, GridScreen, HubScreen, ResultScreen, SeasonScreen, SetupScreen, TrialScreen, adviceFor, type FinishRow, type LapRow, type Panel, type ScreenHost } from './screens';
 import { trackOf } from './track';
+import { hold } from './pace';
 import { CAMS, RaceView, newWorld } from './view';
 
 type Phase = 'garage' | 'screen' | 'intro' | 'run' | 'after' | 'end';
@@ -189,7 +190,7 @@ export class PlayScene extends ArcadeScene {
 
   // ---------------------------------------------------------------- the frame
 
-  updateGame(_t: number, delta: number): void { const dt = delta / 1000; this.pad?.update(dt); this.radio.update(dt); this.step(dt); this.view.update(dt); this.sounds(); this.loops.update(dt); }
+  updateGame(_t: number, delta: number): void { const dt = delta / 1000; this.pad?.update(dt); this.radio.update(dt); this.step(dt); this.view.update(dt); this.view.keepPace(); this.sounds(); this.loops.update(dt); }
 
   private step(dt: number): void {
     const s = this.ss; this.phaseT += dt;
@@ -342,7 +343,7 @@ export class PlayScene extends ArcadeScene {
     if (this.phase === 'intro' || this.phase === 'after') { if (e.code === 'Enter' || e.code === 'Space') this.skip(); return; }
     if (this.phase !== 'run') return;
     const n = PIT_KEYS.indexOf(e.code); if (n >= 0) { this.callPit(TYRES[n]); return; }
-    if (e.code === 'KeyF') this.callPit(this.ss.me.pitCall ? this.ss.me.pitTyre : this.pitAdvice()); else if (e.code === 'KeyC') this.nextCam(); else if (e.code === 'KeyR') this.once.recover = true; else if (e.code === 'KeyE') this.once.up = true; else if (e.code === 'KeyQ') this.once.down = true;
+    if (e.code === 'KeyF' || e.code === 'KeyJ') this.callPit(this.ss.me.pitCall ? this.ss.me.pitTyre : this.pitAdvice()); else if (e.code === 'KeyC') this.nextCam(); else if (e.code === 'KeyR') this.once.recover = true; else if (e.code === 'KeyE') this.once.up = true; else if (e.code === 'KeyQ') this.once.down = true;
   }
 
   private hooks(): void {
@@ -351,7 +352,7 @@ export class PlayScene extends ArcadeScene {
       state: () => ({ phase: this.phase, mode: this.mode, kind: this.plan.kind, circuit: this.plan.id, panel: this.panel && !this.panel.closed ? this.panel.constructor.name : null, wiping: this.wiping, over: this.isOver, score: this.score, sess: this.ss.phase, time: this.ss.time, toGo: this.ss.toGo, lap: this.ss.me.laps, laps: this.plan.laps, place: this.ss.place, dist: this.ss.me.dist, len: this.ss.track.len, v: this.ss.me.v, d: this.ss.me.d, steer: this.pad?.current ?? 0, gas: this.ss.me.gas, tyre: this.ss.me.tyre, wear: this.ss.me.wear, stops: this.ss.me.stops, wet: this.ss.wet, season: seasonOf(this.meta), cam: this.view.cam, textures: this.textures.getTextureKeys().length }),
       /** Straight onto the road: a plan (missing parts filled in), `sec` seconds driven by the pilot. */
       go: (o: Partial<Plan> = {}, sec = 0, skill: number | null = 0.94, mode: Mode = o.kind === 'trial' ? 'trial' : 'race') => { this.closePanel(); this.radio.clear(); this.mode = mode; this.shift(0); this.build({ kind: 'race', id: 'pinewood', laps: 3, weather: 'dry', tyre: 'medium', team: this.meta.team, seed: 5, ...o }); this.start(); this.phaseT = 9; this.bot = skill; this.ahead(sec); this.radio.clear(); this.view.cut(); },
-      adv: (sec: number) => this.ahead(sec), pilot: (k: number | null) => { this.bot = k; }, open: (m: Mode) => { this.shift(0); this.mode = this.meta.mode = m; this.openMode(m); }, hub: () => this.openHub(), results: () => { this.phase = 'after'; this.results(); }, grid: () => { this.setGrid(0); this.openGrid(); },
+      /** The best picture whatever the frame rate (store art). */ full: () => { hold(0); this.view.economy(); }, adv: (sec: number) => this.ahead(sec), pilot: (k: number | null) => { this.bot = k; }, open: (m: Mode) => { this.shift(0); this.mode = this.meta.mode = m; this.openMode(m); }, hub: () => this.openHub(), results: () => { this.phase = 'after'; this.results(); }, grid: () => { this.setGrid(0); this.openGrid(); },
     };
   }
   /** Runs seconds of the race at once. */

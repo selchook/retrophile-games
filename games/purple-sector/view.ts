@@ -7,6 +7,7 @@ import { clamp, damp, lerp, smooth, wrapPi } from './defs';
 import { Fx } from './fx';
 import { Ground } from './ground';
 import { Land } from './land';
+import { Pace, STEPS, step } from './pace';
 import type { Car, Session } from './race';
 import { Scenery } from './scenery';
 import type { Track } from './track';
@@ -16,7 +17,7 @@ export const CAMS: CamId[] = ['chase', 'far', 'hoop', 'cockpit'];
 const lands = new Map<string, Land>();
 const landOf = (t: Track): Land => { let l = lands.get(t.def.id); if (!l) { lands.clear(); lands.set(t.def.id, l = new Land(t)); } return l; };
 
-export const newWorld = (scene: Phaser.Scene, quality = 1): World3D => new World3D(scene, { fov: 60, near: 0.12, far: 3200, background: null, shadows: true, quality });
+export const newWorld = (scene: Phaser.Scene): World3D => new World3D(scene, { fov: 60, near: 0.12, far: 3200, background: null, shadows: true });
 
 export class RaceView {
   readonly ground: Ground; readonly scenery: Scenery; readonly cars: CarViews; readonly fx: Fx;
@@ -25,11 +26,16 @@ export class RaceView {
   private pos = new THREE.Vector3(); private look = new THREE.Vector3(); private vel = new THREE.Vector3(); private old = new THREE.Vector3(); private yaw = 0; private snap = true; private shakeT = 0; private shakeA = 0; private t = 0; private tvAt: THREE.Vector3 | null = null; private tvS = 0; private fov = 60; private wide: boolean;
 
   /** Builds the circuit in `world`, which must be new or cleared. */
-  constructor(readonly world: World3D, scene: Phaser.Scene, readonly session: Session, o: { low?: boolean; focus?: Car } = {}) {
+  constructor(readonly world: World3D, scene: Phaser.Scene, readonly session: Session, o: { low?: boolean; focus?: Car; /** Render scale at the best step. */ quality?: number } = {}) {
     const t = session.track, land = landOf(t); this.wide = scene.scale.width > scene.scale.height; const low = o.low ?? !this.wide;
     this.ground = new Ground(this.world, scene.game, t, land, low); this.scenery = new Scenery(this.world, scene.game, t, land, this.ground.look, this.ground.fine, low);
-    this.cars = new CarViews(this.world, scene.game, session.cars, low); this.fx = new Fx(this.world, low, !!this.ground.look.night); this.focus = o.focus ?? session.me;
+    this.cars = new CarViews(this.world, scene.game, session.cars, low); this.fx = new Fx(this.world, low, !!this.ground.look.night); this.focus = o.focus ?? session.me; this.quality = o.quality ?? 1; this.low = low; this.economy();
   }
+  private pace = new Pace(); private quality: number; private low: boolean;
+  /** Once per drawn frame: a device that falls behind gets a lighter picture. */
+  keepPace(): void { if (this.pace.frame()) this.economy(); }
+  /** Draws what the present step of pace.ts allows. */
+  economy(): void { const q = STEPS[step()]; this.world.setQuality(this.quality * q.scale); this.ground.sun.castShadow = q.shadows; this.cars.economy(this.low || !q.fine, !q.shadows); }
   focus: Car;
   shake(a: number): void { this.shakeA = Math.max(this.shakeA, a); this.shakeT = 0.4; }
   /** Puts the camera where it belongs at once (a cut). */

@@ -1,0 +1,101 @@
+{
+  "$schema": "https://ayvago.com/schemas/manifest.v1.json",
+  "id": "purplesector",
+  "title": {
+    "en": "Purple Sector",
+    "tr": "Mor Sektör"
+  },
+  "description": {
+    "en": "An open-wheel season over eight circuits: set a qualifying lap, pass eleven rivals, pick your tyres and your moment to pit. Changing rain, a boost battery and a purple time to chase in every sector.",
+    "tr": "Açık tekerlekli yarış arabasıyla sekiz pistlik bir sezon: sıralama turunu at, on bir rakibi geç, lastiğini ve pit zamanını doğru seç. Yağmur, takviye bataryası ve her sektörde mor süre avı."
+  },
+  "category": "sports",
+  "categories": [
+    "sports",
+    "action",
+    "arcade"
+  ],
+  "tags": [
+    "purple",
+    "sector",
+    "retro"
+  ],
+  "entry": "https://ayvago-games-nine.vercel.app/games/purple-sector/",
+  "orientation": "any",
+  "input": [
+    "touch",
+    "keyboard",
+    "mouse"
+  ],
+  "players": {
+    "min": 1,
+    "max": 1
+  },
+  "scoring": {
+    "metric": "points",
+    "order": "desc",
+    "format": "number",
+    "label": {
+      "en": "Score",
+      "tr": "Puan"
+    },
+    "minDurationMs": 60000,
+    "maxPerSecond": 1000,
+    "maxScore": 25600
+  },
+  "boards": [
+    {
+      "id": "season",
+      "title": {
+        "en": "Season",
+        "tr": "Sezon"
+      }
+    },
+    {
+      "id": "race",
+      "title": {
+        "en": "Quick Race",
+        "tr": "Hızlı Yarış"
+      }
+    },
+    {
+      "id": "trial",
+      "title": {
+        "en": "Hot Lap",
+        "tr": "Hızlı Tur"
+      }
+    }
+  ],
+  "ads": {
+    "rewarded": [],
+    "interstitial": []
+  },
+  "ageRating": "3+",
+  "sdkVersion": 2,
+  "assets": {
+    "icon": "/games/purple-sector/ayvago/icon-512.png",
+    "cover": "/games/purple-sector/ayvago/cover-1920x1080.jpg",
+    "screenshot": "/games/purple-sector/ayvago/screenshot.jpg",
+    "card": {
+      "en": "/games/purple-sector/ayvago/card-640x360.webp",
+      "tr": "/games/purple-sector/ayvago/card-tr-640x360.webp"
+    },
+    "card2x": {
+      "en": "/games/purple-sector/ayvago/card-1280x720.webp",
+      "tr": "/games/purple-sector/ayvago/card-tr-1280x720.webp"
+    },
+    "cardPortrait": {
+      "en": "/games/purple-sector/ayvago/card-portrait-360x640.webp",
+      "tr": "/games/purple-sector/ayvago/card-portrait-tr-360x640.webp"
+    },
+    "cardPortrait2x": {
+      "en": "/games/purple-sector/ayvago/card-portrait-720x1280.webp",
+      "tr": "/games/purple-sector/ayvago/card-portrait-tr-720x1280.webp"
+    },
+    "logo": {
+      "en": "/games/purple-sector/ayvago/logo-en.png",
+      "tr": "/games/purple-sector/ayvago/logo-tr.png"
+    }
+  },
+  "version": "1.0.0"
+}

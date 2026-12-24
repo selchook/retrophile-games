@@ -6,7 +6,7 @@ import { THREE, type World3D } from '@core/three';
 import { TEAMS, clamp, seeded, smooth } from './defs';
 import type { Land } from './land';
 import { TREES, type Look, type TreeId } from './looks';
-import { paint, tex } from './kit';
+import { owns, paint, tex } from './kit';
 import { Mason, type Spot } from './mason';
 import { rgb, sunDir, strip, type Fine } from './ground';
 import { sights } from './sights';
@@ -65,7 +65,7 @@ export class Scenery {
       for (let j = 0; j < cols; j++) { const p = t.point(ds, side * Math.max(a[j], t.hw + 0.02)), q = i * cols + j; pos[q * 3] = p.x; pos[q * 3 + 1] = p.y + (a[j] < t.hw + 0.4 ? 0.004 : 0.022); pos[q * 3 + 2] = p.z; at[q * 2] = ds; at[q * 2 + 1] = a[j] - c; }
     });
     const g = strip(rows.length, cols, pos, side > 0); g.setAttribute('aP', new THREE.BufferAttribute(at, 2)); g.computeVertexNormals();
-    const asp = tex(this.game, 'ps-asphalt', { repeat: true, aniso: 4 }), mat = new THREE.MeshLambertMaterial(); mat.polygonOffset = true; mat.polygonOffsetFactor = -1; mat.polygonOffsetUnits = -1;
+    const asp = tex(this.game, 'ps-asphalt', { repeat: true, aniso: 4 }), mat = new THREE.MeshLambertMaterial(); owns(mat, asp); mat.polygonOffset = true; mat.polygonOffsetFactor = -1; mat.polygonOffsetUnits = -1;
     const cols6 = TEAMS.map((x) => new THREE.Color(x.main));
     mat.onBeforeCompile = (s) => { Object.assign(s.uniforms, { uA: { value: asp }, uTint: { value: rgb(this.look.asphalt).multiplyScalar(1.12) }, uTeam: { value: cols6 } });
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aP; varying vec2 vP; varying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP=aP; vW=position;');

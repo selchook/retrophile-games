@@ -23,6 +23,8 @@ export function tex(game: Phaser.Game, key: string, o: { repeat?: boolean; repea
   t.colorSpace = o.linear ? THREE.NoColorSpace : THREE.SRGBColorSpace; t.wrapS = o.repeat || o.repeatX ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; t.wrapT = o.repeat ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
   t.anisotropy = o.aniso ?? 1; t.needsUpdate = true; return t;
 }
+/** Textures a material reads through onBeforeCompile: the world cannot see them there, so they go when the material goes. */
+export function owns(m: THREE.Material, ...ts: THREE.Texture[]): void { m.addEventListener('dispose', () => { for (const t of ts) t.dispose(); }); }
 /** A canvas painted here and now as a texture. */
 export function paint(w: number, h: number, draw: (c: CanvasRenderingContext2D, w: number, h: number) => void, o: { repeat?: boolean; aniso?: number; flip?: boolean } = {}): THREE.CanvasTexture {
   const cv = document.createElement('canvas'); cv.width = w; cv.height = h; draw(cv.getContext('2d')!, w, h);

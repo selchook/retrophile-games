@@ -5,7 +5,7 @@ import { THREE, type World3D } from '@core/three';
 import { clamp, lerp, seeded, smooth, wrapPi } from './defs';
 import { CELL, type Land } from './land';
 import { LOOKS, skyKey, type Look } from './looks';
-import { paint, tex } from './kit';
+import { owns, paint, tex } from './kit';
 import { PIT_IN, PIT_OUT, STEP, type Track } from './track';
 
 const R = Math.PI / 180;
@@ -50,17 +50,19 @@ export class Ground {
   // ---------------------------------------------------------------- sky
 
   private sky(): void {
-    const sc = this.w.scene, mk = (key: string, order: number): THREE.Mesh => {
-      const m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, transparent: order > 0, uniforms: { map: { value: tex(this.game, key, { repeatX: true }) }, haze: { value: new THREE.Color(this.look.haze) }, a: { value: order > 0 ? 0 : 1 } },
-        vertexShader: 'varying vec3 v; void main(){ v=position; vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.); gl_Position=p.xyww; }',
-        fragmentShader: `uniform sampler2D map; uniform vec3 haze; uniform float a; varying vec3 v;
-          void main(){ vec3 d=normalize(v); float el=asin(clamp(d.y,-1.,1.))/1.5707963; float u=atan(d.x,d.z)/6.2831853; vec2 g=vec2(u,pow(max(el,0.),.6));
-            float fu=fract(u+.5)-.5; vec3 c=textureGrad(map,vec2(u,clamp(g.y,.004,.996)),vec2(dFdx(fu),dFdx(g.y))*.5*step(abs(dFdx(fu)),.3),vec2(dFdy(fu),dFdy(g.y))*.5*step(abs(dFdy(fu)),.3)).rgb;
-            c=mix(c,haze,smoothstep(.035,-.01,el)); gl_FragColor=vec4(c,a); #include <colorspace_fragment>
-          }`.replace(' #include', '\n#include') });
-      const q = new THREE.Mesh(new THREE.SphereGeometry(10, 48, 24), m); q.frustumCulled = false; q.renderOrder = -20 + order; sc.add(q); this.domes.push(q); return q;
+    // a dome with its own map coordinates (round, height, elevation), finer towards the horizon; the
+    // clear sky is drawn after everything solid, so that only the pixels left free are painted
+    const sc = this.w.scene, N = 72, V = 22, pos: number[] = [], at: number[] = [], idx: number[] = [];
+    for (let j = -3; j <= V; j++) for (let i = 0; i <= N; i++) { const v = Math.max(0, j / V), el = j < 0 ? [-1, -0.08, -0.008][j + 3] : v ** (1 / 0.6), f = el * Math.PI / 2, a = (i / N) * Math.PI * 2; pos.push(Math.sin(a) * Math.cos(f) * 10, Math.sin(f) * 10, Math.cos(a) * Math.cos(f) * 10); at.push(i / N, v, el); }
+    for (let j = 0; j < V + 3; j++) for (let i = 0; i < N; i++) { const a = j * (N + 1) + i, b = a + N + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aS', new THREE.Float32BufferAttribute(at, 3)); g.setIndex(idx);
+    const mk = (key: string, over: boolean): THREE.Mesh => {
+      const m = new THREE.ShaderMaterial({ side: THREE.DoubleSide, depthWrite: false, fog: false, transparent: over, uniforms: { map: { value: tex(this.game, key, { repeatX: true }) }, haze: { value: new THREE.Color(this.look.haze) }, a: { value: over ? 0 : 1 } },
+        vertexShader: 'attribute vec3 aS; varying vec3 v; void main(){ v=aS; vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.); gl_Position=p.xyww; }',
+        fragmentShader: 'uniform sampler2D map; uniform vec3 haze; uniform float a; varying vec3 v; void main(){ vec3 c=mix(haze,texture2D(map,vec2(v.x,clamp(v.y,.004,.996))).rgb,smoothstep(-.01,.035,v.z)); gl_FragColor=vec4(c,a);\n#include <colorspace_fragment>\n}' });
+      const q = new THREE.Mesh(g, m); q.frustumCulled = false; q.renderOrder = over ? -19 : 30; sc.add(q); this.domes.push(q); return q;
     };
-    mk(skyKey(this.track.def.sky), 0); if (this.track.def.rain > 0) mk(skyKey('storm'), 1).visible = false;
+    mk(skyKey(this.track.def.sky), false); if (this.track.def.rain > 0) mk(skyKey('storm'), true).visible = false;
     this.ridge();
   }
   /** The far horizon: a painted band of hills, towers or cranes that always stays as far away. */
@@ -122,6 +124,7 @@ export class Ground {
     const g = strip(L.nz, L.nx, pos, true); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.computeVertexNormals();
     const grass = tex(this.game, id === 'copper' ? 'ps-gravel' : 'ps-grass', { repeat: true, aniso: 2 }), stripes = id === 'tulip' ? 1 : 0;
     const m = new THREE.MeshLambertMaterial({ vertexColors: true });
+    owns(m, grass);
     m.onBeforeCompile = (s) => { s.uniforms.uG = { value: grass }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=position;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; uniform sampler2D uG;').replace('#include <map_fragment>', `vec3 a=texture2D(uG,vW.xz*.115).rgb, b=texture2D(uG,vW.zx*.0171+.3).rgb, e=texture2D(uG,vW.xz*.0031).rgb; vec3 gg=mix(a,b,.42)*(.55+e.g*.75)*1.55; gg=mix(vec3(dot(gg,vec3(.3,.6,.1))),gg,.80); diffuseColor.rgb*=gg;
         ${stripes ? `{ vec2 f=vec2(vW.x*.94+vW.z*.34, -vW.x*.34+vW.z*.94); vec2 cell=floor(f/vec2(230.,150.)); float h=fract(sin(dot(cell,vec2(12.98,78.2)))*43758.5); vec2 r=fract(f/vec2(230.,150.)); float in1=smoothstep(.02,.03,r.x)*smoothstep(.98,.97,r.x)*smoothstep(.03,.05,r.y)*smoothstep(.97,.95,r.y); float row=floor(f.y/7.5); float hr=fract(sin(row*17.3+h*9.)*917.3); float furrow=smoothstep(.0,.12,abs(fract(f.y/1.5)-.5)-.12); vec3 t=hr<.2?vec3(.86,.05,.08):hr<.4?vec3(.95,.62,.05):hr<.58?vec3(.82,.12,.42):hr<.74?vec3(.92,.88,.80):hr<.88?vec3(.42,.10,.55):vec3(.95,.30,.06); t=mix(vec3(.10,.16,.05),t*(.55+.6*a.g/.6),furrow); if(h>.38) diffuseColor.rgb=mix(diffuseColor.rgb,t,in1*vTul); }` : ''}`);
@@ -146,7 +149,7 @@ export class Ground {
       for (let j = 0; j < cols; j++) { const d = (1 - (2 * j) / (cols - 1)) * (t.hw + 0.05), q = i * cols + j; pos[q * 3] = f.x[i] + f.cx[i] * d; pos[q * 3 + 1] = f.y[i]; pos[q * 3 + 2] = f.z[i] + f.cz[i] * d; a[q * 4] = s; a[q * 4 + 1] = d; a[q * 4 + 2] = line; a[q * 4 + 3] = lim; b[q * 2] = rub; b[q * 2 + 1] = smooth(0.0032, 0.0065, Math.max(k, Math.abs(t.read(t.lk, s + 60)), Math.abs(t.read(t.lk, s + 120)))); nor[q * 3] = f.cz[i] * sl; nor[q * 3 + 1] = 1; nor[q * 3 + 2] = -f.cx[i] * sl; }
     }
     const g = strip(rows, cols, pos, false); g.setAttribute('aR', new THREE.BufferAttribute(a, 4)); g.setAttribute('aQ', new THREE.BufferAttribute(b, 2)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
-    const m = new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0 }), asp = tex(this.game, 'ps-asphalt', { repeat: true, aniso: 8 }), side = -t.def.pit;
+    const m = new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0 }), asp = tex(this.game, 'ps-asphalt', { repeat: true, aniso: 8 }), side = -t.def.pit; owns(m, asp);
     m.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, this.u, { uA: { value: asp }, uTint: { value: rgb(l.asphalt) }, uHw: { value: t.hw }, uLen: { value: t.len }, uSide: { value: side }, uNight: { value: l.night ? 1 : 0 } });
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aR; attribute vec2 aQ; varying vec4 vR; varying vec2 vQ;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvR=aR; vQ=aQ;');
@@ -177,7 +180,7 @@ export class Ground {
 
   private verges(): void {
     const t = this.track, f = this.fine, l = this.look, grass = tex(this.game, t.def.id === 'copper' ? 'ps-gravel' : 'ps-grass', { repeat: true, aniso: 4 }), grit = tex(this.game, t.def.trap === 'tarmac' ? 'ps-asphalt' : 'ps-gravel', { repeat: true, aniso: 4 });
-    const m = new THREE.MeshLambertMaterial({ side: THREE.FrontSide }), [ka, kb] = l.kerb.map((c) => new THREE.Color(c)), street = t.def.id === 'lantern';
+    const m = new THREE.MeshLambertMaterial({ side: THREE.FrontSide }), [ka, kb] = l.kerb.map((c) => new THREE.Color(c)), street = t.def.id === 'lantern'; owns(m, grass, grit);
     m.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, { uG: { value: grass }, uP: { value: grit }, uKa: { value: ka }, uKb: { value: kb }, uGt: { value: rgb(l.grass) }, uRun: { value: new THREE.Color(l.run) }, uWet: this.u.uWet, uTar: { value: t.def.trap === 'tarmac' ? 1 : 0 }, uStreet: { value: street ? 1 : 0 } });
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aV; varying vec4 vV; varying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvV=aV; vW=position;');

@@ -75,6 +75,9 @@ export class CarViews {
     const g = this.spook; g.root.visible = true; g.root.position.set(p.x, p.y + 0.015, p.z); g.root.rotation.set(p.pitch, p.h, 0, 'YXZ'); for (const w of g.wheels) w.rotation.x = p.spin * (w.userData.side as number);
   }
 
+  /** Less to draw: the plainer models start nearer; without the sun's shadows the patches under the cars get darker. */
+  economy(low: boolean, dark: boolean): void { this.low = low; (this.blobs.material as THREE.MeshBasicMaterial).opacity = dark ? 0.85 : 0.62; }
+
   /** The player's car, seen from its cockpit: only what the driver sees. */
   cockpit = false;
 
@@ -86,8 +89,9 @@ export class CarViews {
     cars.forEach((c) => {
       const big = c.human, W = big ? (low ? 1024 : 2048) : low ? 512 : 1024, H = Math.round((W * 4.2) / 5.6), t = paint(W, H, (q) => paintLivery(q, W, H, TEAMS[c.team], c.who.no, null), { flip: false, aniso: big ? 8 : 4 }); this.skins.push(t);
       const paintM = new THREE.MeshPhysicalMaterial({ map: t, vertexColors: true, roughness: 0.34, metalness: 0.05, clearcoat: big ? 1 : 0.8, clearcoatRoughness: 0.08 });
+      const glossy = new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.26, metalness: 0.05 });
       const plain = new THREE.MeshLambertMaterial({ map: t, vertexColors: true });
-      const root = new THREE.Object3D(), get = (n: string): THREE.Object3D => { const o = part(n).clone(true); meshes(o).forEach((m) => { m.material = (m.material as THREE.Material).name.startsWith('livery') ? (n === 'body2' ? plain : paintM) : dark; m.castShadow = big || !low; m.receiveShadow = n !== 'body2'; }); return o; };
+      const root = new THREE.Object3D(), get = (n: string): THREE.Object3D => { const o = part(n).clone(true); meshes(o).forEach((m) => { m.material = (m.material as THREE.Material).name.startsWith('livery') ? (n === 'body2' ? plain : n === 'body1' ? glossy : paintM) : dark; m.castShadow = big || !low; m.receiveShadow = n !== 'body2'; }); return o; };
       const bodies = ['body0', 'body1', 'body2'].map(get), flap = get('flap0'), wheel = get('wheel'); bodies.forEach((b, i) => { b.visible = i === 1; root.add(b); }); root.add(flap, wheel);
       if (c.human) { const d = this.screen = paint(256, 128, () => undefined, { aniso: 4 }), q = new THREE.Mesh(new THREE.PlaneGeometry(0.115, 0.0575), new THREE.MeshBasicMaterial({ map: d })); q.rotation.set(0, Math.PI, 0); q.position.set(0, 0.012, -0.026); wheel.add(q); }
       const light = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.11, 0.03), new THREE.MeshBasicMaterial({ color: 0xff2030 })); light.position.set(0, 0.33, -2.56); light.visible = false; root.add(light);
@@ -103,12 +107,12 @@ export class CarViews {
 
   /** `zoom`: 1 for a 60° lens, smaller when the camera looks closer (the far models come in later). */
   update(dt: number, eye: THREE.Vector3, zoom: number, slope: (s: number) => number, wet: number, night: boolean): void {
-    const near0 = this.low ? 12 : 26, used = [0, 0, 0, 0];
+    const near0 = this.low ? 11 : 18, used = [0, 0, 0, 0];
     this.cars.forEach((c, i) => {
       const k = this.looks[i], far = Math.hypot(c.x - eye.x, c.z - eye.z), shown = far < 900;
       k.spin += (c.v / 0.35) * dt; k.roll += (clamp(-c.ay * 0.0011, -0.05, 0.05) - k.roll) * Math.min(1, dt * 8); k.pitch += (clamp(-c.ax * 0.0007, -0.03, 0.035) - k.pitch) * Math.min(1, dt * 8);
       const bump = c.ground > 0 && c.v > 6 ? Math.sin(c.s * 2.4 + i) * 0.012 * (c.ground === 2 ? 2.4 : 1) : Math.sin(c.s * 0.7) * 0.002, sl = Math.atan(slope(c.s)) * Math.cos(0); k.heave += (bump - k.heave) * Math.min(1, dt * 30);
-      const lod = c.human && far < 60 ? 0 : far * zoom < near0 ? 0 : far * zoom < (this.low ? 60 : 90) ? 1 : 2; k.root.visible = shown; if (!shown) { this.blobs.setMatrixAt(i, ZERO); return; }
+      const lod = c.human && far < 60 ? 0 : far * zoom < near0 ? 0 : far * zoom < (this.low ? 55 : 80) ? 1 : 2; k.root.visible = shown; if (!shown) { this.blobs.setMatrixAt(i, ZERO); return; }
       k.bodies.forEach((b, j) => { b.visible = j === lod; }); k.flap.visible = lod < 2; k.flap.rotation.x += ((c.wing ? -0.62 : 0) - k.flap.rotation.x) * Math.min(1, dt * 14); k.wheel.visible = lod === 0; k.wheel.rotation.order = 'YXZ'; k.wheel.rotation.z = -c.steer * 1.2;
       // the body leans and dips; the wheels stay on the road
       E.set(-sl + k.pitch, c.h, k.roll, 'YXZ'); k.root.quaternion.setFromEuler(E); k.root.position.set(c.x, c.y + 0.012 + k.heave, c.z);

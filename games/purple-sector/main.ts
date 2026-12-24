@@ -24,7 +24,7 @@ launch({
   // touch screens: arrows, a wheel or tilt (one choice for every driving game)
   menuOption: steeringOption,
   // analogue triggers and stick are read in the scene (padAxes); these are the buttons
-  gamepad: { a: 'Space', b: 'KeyB', x: 'KeyF', y: 'KeyC', lb: 'KeyQ', rb: 'KeyE', lt: null, rt: null, back: 'KeyR' },
+  gamepad: { a: 'Space', b: 'KeyB', y: 'KeyC', lb: 'KeyQ', rb: 'KeyE', lt: null, rt: null, back: 'KeyR' },
   // desktop: the keys along the bottom of the first race and of the pause (src/core/key-help.ts)
   keyHelp: [
     { keys: ['Up', 'W'], label: 'kh_gas' },
@@ -58,9 +58,9 @@ launch({
     for (let i = 0; i < 60 * 9; i++) s.update(1 / 60, NO_INPUT);
     s.autopilot(true, 0.9);
     for (let i = 0; i < 60 * 7; i++) s.update(1 / 60, NO_INPUT);
-    const world = newWorld(scene, 0.8), view = new RaceView(world, scene, s, { low: true });
+    const world = newWorld(scene), view = new RaceView(world, scene, s, { low: true, quality: 0.8 });
     view.aid = 0; view.cam = 'far'; view.show = 'drive'; view.cut(); view.update(1 / 60);
-    world.onFrame = (dt) => { const d = Math.min(dt, 0.05); s.update(d, NO_INPUT); s.drain(); view.update(d); };
+    world.onFrame = (dt) => { const d = Math.min(dt, 0.05); s.update(d, NO_INPUT); s.drain(); view.update(d); view.keepPace(); };
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { world.onFrame = null; });
   },
   menuTheme: TIMING_THEME,

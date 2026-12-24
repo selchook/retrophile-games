@@ -4,14 +4,14 @@ title: { en: Purple Sector, tr: Mor Sektör }
 engine: phaser-3d
 orientation: landscape
 structure: campaign
-modes: [solo]
-win: Season, the most points after round 8 (champion); quick race, first place; hot laps, a lap under the circuit's purple time.
-ends_when: A season ends after its eighth race, a quick race at the flag after 3, 5 or 8 laps, hot laps after three laps. Nothing else ends a run.
+modes: [solo, online-2p]
+win: Season, the most points after round 8 (champion); quick race, first place; hot laps, a lap under the circuit's purple time; online, ahead of the friend.
+ends_when: A season ends after its eighth race, a quick race at the flag after 3, 5 or 8 laps or when a wheel comes off (Adaptive), hot laps after three laps, an online race when both are home or one is out.
 won_flag: sometimes
 levels: 8 circuits; a season of 8 rounds
 session: 4–7 min for a quick race of 3 laps, 5 min for hot laps, 45–55 min for a whole season (saved after every round)
-score: Season points × 100; quick race place + places gained + clean race + lap pace; hot laps 10 000 × ideal lap / best lap. One leaderboard each.
-issues: 4
+score: Season points × 100 × rivals' worth; quick race place × worth + places gained + clean race + lap pace; hot laps 10 000 × ideal lap / best lap. One leaderboard each.
+issues: 5
 ---
 
 # Purple Sector — game design document
@@ -25,7 +25,8 @@ purple sector on the timing screen) in a form anyone can pick up in one lap.
 
 In a race: finish ahead of eleven rivals. In a season: the most points after eight rounds. In hot
 laps: a lap quicker than the circuit's purple time, then quicker than your own ghost. Over many runs:
-the purple mark on all eight circuits, a title, better scores on three leaderboards.
+the purple mark on all eight circuits, a title, better scores on three leaderboards. Online: finish ahead of
+the friend, among ten computer rivals.
 
 ## Core loop
 
@@ -44,6 +45,8 @@ the purple mark on all eight circuits, a title, better scores on three leaderboa
   `keyHelp` (`main.ts`) and shown beside the dash in the first race.
 - **Touch:** the shared car steering (arrows, wheel or tilt, picked on the menu) on the left; pedals
   `gas` and `brake`, round `boost`, `camera` and `pit` on the right. `pit` opens four tyre discs.
+- **Online:** no pause; the pause button's corner holds the quick chat (T on the keyboard). While its panel is
+  open the car is driven for the player at an easy pace.
 - **Gamepad:** right and left trigger are analogue throttle and brake, the stick steers, A boost,
   B look back, X pit, Y camera, LB / RB gears, Back recover, Start pause (`main.ts` `gamepad`). Not
   listed in `game.json` `controls`.
@@ -70,24 +73,43 @@ simulation runs in steps of 1/60 s and knows nothing of the screen.
   (0.85 dry but 0.84 soaked, where the others fall to about 0.6). Grip fades slowly with wear and
   sharply in the last quarter.
 - **Pit stop:** call it at any point of the lap; the car turns in by itself, the lane drives itself, the
-  stop takes 2.5 s and up to 2.2 s more for repairs. New tyres and a whole car. No stop on the last lap.
+  stop takes 2.5 s and longer for repairs: 1.4 to 3 s for a new front wing, up to 4.5 s for bent suspension
+  (`repair` in `damage.ts`). New tyres and a whole car. No stop on the last lap.
 - **Weather:** dry, wet, rain that comes, rain that stops. A drying road favours whoever changes first.
-- **Contacts:** cars push each other aside, walls slow the car and a hard hit damages it (up to 13% less
-  grip and 10% more drag). A car that is stuck or faces the wrong way for 2.6 s is put back on the road.
+- **Contacts, Adaptive and online** (`body.ts`, `clash` in `race.ts`): cars are boxes with mass and spin.
+  Speed, angle and the corner that touches decide the push, the spin and the damage; walls work the same.
+- **Damage, Adaptive and online** (`damage.ts`), always to the car, never to a person:
+  1. *Front wing*: half, then all of it breaks off. Less grip, most of all in fast bends.
+  2. *Tyre*: a hard touch on a wheel can puncture it; it goes flat in about seven seconds, the car slows down
+     and pulls to that side, and can limp to the pits.
+  3. *Suspension*: bends by degrees. The steering wheel sits crooked, the car pulls and shakes; a long repair.
+  4. *Wheel*: only a very hard hit on suspension that is already bent through (over 9 m/s at that corner). The
+     wheel rolls away, the car coasts to a stop and is out of the race. Alone on the road (qualifying, hot laps)
+     a wheel never comes off.
+  The rivals break in the same way and retire too (about one in four races). A diagram of the car beside the dash
+  shows what is broken, and the engineer says it.
+- **Contacts, Easy:** arcade. Cars bounce off each other and off the walls and drive on; nothing breaks.
+- A car that is stuck or faces the wrong way for 2.6 s is put back on the road.
 - **Track limits:** all four wheels beyond the white line at speed. In a race every third warning adds
   3 s to the final time; in qualifying and hot laps the lap is deleted.
 - **Rivals** (`ai` in `race.ts`): each uses a share of the car's grip between `tail` and `best` by skill,
   follows the racing line, uses tow, wing and battery, pulls out to pass by nerve, makes small mistakes,
-  and stops for worn or wrong tyres. There is no rubber band.
+  and stops for worn or wrong tyres or for damage. Their pace never changes during a race.
 - **Timing:** three sectors a lap. Purple is the best of all, green the player's own best, yellow slower.
-- **Difficulty** (`TUNING`): Normal, rivals at 75–89.5% of the grip and 0.22 mistakes a minute. Easy,
-  60–73% and 0.5, with 5% more grip and 3% more power for the player and a start that never spins.
+- **Difficulty** (`TUNING`, `adapt.ts`): two levels that are also two ways to race.
+  - *Adaptive* (the default, simulation, ranked): full contacts and damage. The rivals start at 75–89.5% of the
+    grip with 0.22 mistakes a minute; after each race their pace follows the player's place and best lap, between
+    53–70% and 86–97% (`learn`, `tuneFor`). Only the rivals change: the car, the damage and the lap times are the
+    same for everybody. The result shows the pace of the next race, 1 to 10.
+  - *Easy* (arcade, not ranked): rivals at 60–73% with 0.5 mistakes, 5% more grip and 3% more power for the
+    player, a start that never spins and no damage.
 
 ## How a round ends
 
-All endings go through one call, `over` at `games/purple-sector/PlayScene.ts:315`, which calls
+Solo endings go through one call, `over` at `games/purple-sector/PlayScene.ts:411`, which calls
 `endGame({ win, title, board })` when the player presses CONTINUE on the last results panel
-(`results`, `games/purple-sector/PlayScene.ts:295`).
+(`results`, `games/purple-sector/PlayScene.ts:385`). Online endings go through `overDuel` at
+`games/purple-sector/PlayScene.ts:208`, or through the core when the friend leaves.
 
 | Mode (board) | Condition | Title | `win` |
 |---|---|---|---|
@@ -96,39 +118,62 @@ All endings go through one call, `over` at `games/purple-sector/PlayScene.ts:315
 | Quick race (`race`) | first at the flag, penalties counted | RACE WON! / YARIŞI KAZANDIN! | true |
 | Quick race | second or third | PODIUM! / PODYUM! | false |
 | Quick race | fourth to twelfth | RACE FINISHED / YARIŞ BİTTİ | false |
+| Quick race | a wheel came off (Adaptive only) | OUT OF THE RACE / YARIŞ DIŞI KALDIN | false |
 | Hot laps (`trial`) | the best valid lap beats the purple time | PURPLE LAP! / MOR TUR! | true |
 | Hot laps | it does not, or no lap was valid (score 0) | LAPS DONE / TURLAR TAMAM | false |
+| Online (`race`) | ahead of the friend in the final table; a retired car is behind | YOU WIN! / KAZANDIN! | true |
+| Online | behind the friend | YOU LOSE / KAYBETTİN | false |
+| Online | the friend left the room (core) | Opponent left / Rakip ayrıldı | true |
 
 Rounds one to seven of a season are not endings: the result leads back to the calendar and the season is
-saved. Leaving through the pause menu ends nothing: a race left is not counted and a season waits where it was.
-There is no rewarded continue; no run has a fail state.
+saved. A round the player's car did not finish gives no points and the season goes on. Leaving through the
+pause menu ends nothing: a race left is not counted and a season waits where it was.
+There is no rewarded continue.
+
+An online race closes (`settled` in `online.ts`) 3 s after both are home, 5 s after one of the two is out (the
+other has won) or when the time of the second one runs out: 40 s and 8 s a lap after the first is home. The host
+sends the table, so both screens show the same one.
 
 ## Progression and difficulty
 
 - A season's rounds go from Pinewood Ring to Crown Park; its weather is drawn from the season's seed, wetter
   where it often rains (`skyOf` in `meta.ts`; never at Copper Canyon, one round in two at Harbor Nine).
 - Every circuit, team and mode is open from the start. The teams differ in looks only.
-- Saved in the browser (`purplesector:meta`): the season in hand (one for Normal, one for Easy), best hot lap
+- Saved in the browser (`purplesector:meta`): the season in hand (one for Adaptive, one for Easy), best hot lap
   and best place per circuit, the garage's choices; the best lap's ghost per circuit
   (`purplesector:ghost:<id>`). Easy keeps no records and no ghosts.
-- **Balance** (`check.ts`, Normal, three laps from eighth place): a pilot at 98% of the limit ends between
-  first and ninth, one at 90% eighth to twelfth; a steady keyboard player with brake help ends on the
-  podium. In Easy that keyboard player wins everywhere.
+- **Balance** (`check.ts`, the starting pace, three laps from eighth place): a pilot at 98% of the limit ends
+  between first and ninth, one at 90% eighth to twelfth. With Adaptive (`balance.ts`, twenty races each) pilots
+  from 79% to 99% all settle around the front half of the field within a few races. In Easy a steady keyboard
+  player with brake help wins everywhere.
 
 ## Scoring and records
 
 Higher is better on all three boards (`score.ts`, `meta.ts`).
 
 - **Season:** 30, 24, 20, 17, 14, 12, 10, 8, 6, 4, 2, 1 points by place, +1 for the fastest lap and +1 for the
-  front of the grid (for rivals too); × 100. At most 25 600 (`scoring.maxScore`).
-- **Quick race:** the place's points × 100 × 1 / 1.3 / 1.6 for 3 / 5 / 8 laps, 50 for every place gained
+  front of the grid (for rivals too); each round × 100 × what its rivals are worth (`worth`: 0.7 for the slowest,
+  1 at the start, 1.35 for the fastest). At most 34 560 (`scoring.maxScore`).
+- **Quick race:** the place's points × 100 × 1 / 1.3 / 1.6 for 3 / 5 / 8 laps × the rivals' worth, 50 for every place gained
   from the eighth, 300 for a clean race (no hard knock, no damage, no track limits warning), up to 1000 for the best lap's pace
-  (all at the ideal lap, none at 20% over). At most 6 650.
+  (all at the ideal lap, none at 20% over). At most 8 330. Out of the race: only the lap pace counts.
+- **Online race:** scored like a quick race on the same board, the rivals worth 0.95 (`DUEL_WORTH`).
 - **Hot laps:** 10 000 × ideal lap / best valid lap. The purple time is 4.5% over the ideal lap.
 
 ## Modes
 
-Solo, Easy or Normal. No online play.
+Solo, Easy or Adaptive, and online for two.
+
+**Online race** (`room.ts`, `online.ts`; ayvago.com's rooms, a friend joins with the invite link): the host picks
+circuit, laps and weather and starts; both pick their colours and tyres and see each other's choice at once. The two
+start seventh and eighth, in turns on a rematch, among ten computer rivals of one fixed pace (`TUNING.online`), with
+the simulation's contacts and damage.
+- Each player's car is computed on their own device, so the steering never lags. Twenty times a second the two games
+  tell each other where their car is; the host's game drives the rivals and sends them ten times a second.
+- A contact between the two players breaks at most the wing: with the delay of the line nobody loses a race to it.
+- The friend's car carries their name, is cyan in the tower and on the map, and is followed by the cameras once the
+  player is home. The grid waits until both circuits are loaded (at most 25 s).
+- No pause, no season, no records or ghosts. The rivals' pace learns nothing from it.
 
 ## Content
 
@@ -183,11 +228,14 @@ Hot laps are an out lap and three laps. A season is eight times a flying lap and
 
 ## Open questions and issues
 
-- The season has no rubber band, so a player who masters Normal wins most rounds; a harder third level is
-  worth a thought if the leaderboard bunches at the top (`games/purple-sector/defs.ts` `TUNING`).
+- The fastest Adaptive rivals drive at 97% of the grip. A pilot above that still wins most rounds; worth a look
+  if the leaderboard bunches at the top (`games/purple-sector/adapt.ts` `HIGH`).
 - RETRY from the pause in a season drives the same round again from the same grid
-  (`games/purple-sector/PlayScene.ts:66`), so a patient player can polish every round. Accepted: a season is
+  (`games/purple-sector/PlayScene.ts:80`), so a patient player can polish every round. Accepted: a season is
   long, and a crash in the seventh round should not spoil it.
 - Changing the difficulty on the menu changes which season is running; both are kept, but nothing on the
   calendar says which one is shown (`games/purple-sector/meta.ts` `seasonOf`).
-- Two players in one race over the platform's rooms (as in Apex Cup) would suit the quick race; not built.
+- When one of two online players is out on the first lap, the other's race ends with it, also over 8 laps
+  (`games/purple-sector/online.ts` `settled`). Accepted: nobody should watch for ten minutes.
+- The online contact is felt on both screens by itself, so the two may see a light touch slightly differently
+  (`games/purple-sector/race.ts` `clash`).

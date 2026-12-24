@@ -1,6 +1,7 @@
 // Purple Sector: what the cars throw up: water, tyre smoke, dust and sparks (one draw call), rubber
 // on the road, and the rain itself.
 import { THREE, type World3D } from '@core/three';
+import { sideOf, wingGone } from './damage';
 import type { Car } from './race';
 import { clamp } from './defs';
 
@@ -34,13 +35,20 @@ export class Fx {
   cars(cars: Car[], dt: number, eye: THREE.Vector3, wet: number, dust: [number, number, number]): void {
     const rnd = Math.random;
     for (const c of cars) {
-      if ((c.x - eye.x) ** 2 + (c.z - eye.z) ** 2 > 130 * 130) continue; const sn = Math.sin(c.h), cs = Math.cos(c.h), at = (l: number, w: number): [number, number] => [c.x + sn * l + cs * w, c.z + cs * l - sn * w], vx = Math.sin(c.dir) * c.v, vz = Math.cos(c.dir) * c.v;
+      if (c.gone || (c.x - eye.x) ** 2 + (c.z - eye.z) ** 2 > 130 * 130) continue; const sn = Math.sin(c.h), cs = Math.cos(c.h), at = (l: number, w: number): [number, number] => [c.x + sn * l + cs * w, c.z + cs * l - sn * w], vx = Math.sin(c.dir) * c.v, vz = Math.cos(c.dir) * c.v;
       let q = (this.acc[c.id] ?? 0) + dt * (this.low ? 26 : 46); const n = Math.floor(q); q -= n; this.acc[c.id] = q;
       for (let i = 0; i < n; i++) {
         const side = rnd() < 0.5 ? 1 : -1, [x, z] = at(-1.9, side * 0.75);
         if (wet > 0.15 && c.v > 14 && c.mode !== 'pit') { const k = clamp(c.v / 70, 0.2, 1) * wet; this.put(0, x, c.y + 0.35, z, vx * 0.5 + (rnd() - 0.5) * 3, 1.6 + rnd() * 2.6 * k, vz * 0.5 + (rnd() - 0.5) * 3, 0.80, 0.84, 0.88, 0.20 * k, 0.8 + rnd() * 0.5, 4.2 * k, 0.5 + rnd() * 0.6); }
         else if (c.ground === 2 && c.v > 6) this.put(0, x, c.y + 0.2, z, vx * 0.3 + (rnd() - 0.5) * 3, 1 + rnd() * 1.6, vz * 0.3 + (rnd() - 0.5) * 3, dust[0], dust[1], dust[2], 0.36, 0.7, 2.6, 0.7 + rnd() * 0.6);
         else if ((c.slip > 0.45 || (c.spin > 0.45 && c.v < 30)) && c.v > 2) this.put(0, x, c.y + 0.18, z, vx * 0.25 + (rnd() - 0.5) * 2, 0.7 + rnd(), vz * 0.25 + (rnd() - 0.5) * 2, 0.86, 0.86, 0.88, 0.22 * clamp(Math.max(c.slip, c.spin), 0, 1), 0.6, 2.4, 0.6 + rnd() * 0.7);
+      }
+      // what is broken: a bare corner and a hanging wing throw sparks, a tyre without air smokes, a stopped wreck steams
+      if (c.damage > 0) {
+        const p = c.parts; if (p.lost >= 0 && c.v > 2.5 && rnd() < dt * 40) { const [x, z] = at(p.lost < 2 ? 1.72 : -1.62, sideOf(p.lost) * 0.7); this.sparks(x, c.y, z, vx, vz, 6); }
+        if (wingGone(p) === 1 && c.v > 16 && rnd() < dt * 7) { const [x, z] = at(2.5, -p.side * 0.5); this.sparks(x, c.y, z, vx, vz, 4); }
+        for (let i = 0; i < 4; i++) if (p.air[i] > 0.4 && c.v > 9 && rnd() < dt * 16) { const [x, z] = at(i < 2 ? 1.6 : -1.75, sideOf(i) * 0.8); this.put(0, x, c.y + 0.2, z, vx * 0.35 + (rnd() - 0.5), 0.7 + rnd(), vz * 0.35 + (rnd() - 0.5), 0.55, 0.55, 0.58, 0.24, 0.45, 2, 0.6 + rnd() * 0.5); }
+        if (c.out && c.outT > 0 && c.outT < 9 && rnd() < dt * 9) { const [x, z] = at(-0.4 + rnd() * 0.4, rnd() < 0.5 ? 0.55 : -0.55); this.put(0, x, c.y + 0.65, z, (rnd() - 0.5) * 0.6, 0.9 + rnd() * 0.7, (rnd() - 0.5) * 0.6, 0.86, 0.88, 0.92, 0.2, 0.4, 2.2, 1.4 + rnd()); }
       }
       if (c.v > 68 && wet < 0.3 && rnd() < dt * (c.boosting ? 5 : 1.6)) { const [x, z] = at(-1.2, (rnd() - 0.5) * 0.6); this.sparks(x, c.y, z, vx, vz, 7); }
       // rubber on the road

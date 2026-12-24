@@ -4,6 +4,7 @@ import { isEasy, storage } from '@core';
 import { CIRCUITS, circuit, type CircuitId } from './circuits';
 import { FIELD, POINTS, TEAMS, TYRES, clamp, seeded, type TeamId, type TyreId } from './defs';
 import type { Weather } from './race';
+import { WORTH_MAX } from './score';
 import type { CamId } from './view';
 
 export type Mode = 'season' | 'race' | 'trial';
@@ -19,8 +20,10 @@ export interface Season {
   round: number;
   /** Points per car id (0 the player, 1..11 the rivals of `rivals(team)`). */
   points: number[];
-  /** The player's place in each round driven. */
+  /** The player's place in each round driven (0: out of the race). */
   places: number[];
+  /** The run's score so far: 100 a championship point, times what the rivals of that round were worth. */
+  score: number;
   /** Qualifying already driven (or skipped) for the round in hand: the grid. */
   grid: number[] | null;
 }
@@ -42,7 +45,7 @@ function cleanSeason(s: Partial<Season> | null | undefined): Season | null {
   const round = Math.floor(num(s.round, 0, CIRCUITS.length)), grid = Array.isArray(s.grid) && s.grid.length === FIELD && new Set(s.grid).size === FIELD && s.grid.every((i) => Number.isInteger(i) && i >= 0 && i < FIELD) ? s.grid.slice() : null;
   if (round >= CIRCUITS.length) return null;
   const top = (POINTS[0] + 2) * round;
-  return { team: pick(s.team, TEAMS.map((t) => t.id), 'quince'), seed: Math.floor(num(s.seed, 1, 1e9)) || 1, round, points: s.points.map((p) => Math.floor(num(p, 0, top))), places: Array.from({ length: round }, (_q, i) => Math.floor(num(s.places?.[i], 1, FIELD))), grid };
+  return { team: pick(s.team, TEAMS.map((t) => t.id), 'quince'), seed: Math.floor(num(s.seed, 1, 1e9)) || 1, round, points: s.points.map((p) => Math.floor(num(p, 0, top))), places: Array.from({ length: round }, (_q, i) => Math.floor(num(s.places?.[i], 0, FIELD))), score: Math.round(num(s.score ?? num(s.points[0], 0, top) * 100, 0, top * 100 * WORTH_MAX)), grid };
 }
 export function cleanMeta(m: Partial<Meta>): Meta {
   const lap: Meta['lap'] = {}, place: Meta['place'] = {};
@@ -60,21 +63,20 @@ export const saveMeta = (m: Meta): void => { storage.set(KEY, m); };
 /** The season of the difficulty now chosen on the menu. */
 export const seasonOf = (m: Meta): Season | null => (isEasy() ? m.seasonEasy : m.season);
 export function setSeason(m: Meta, s: Season | null): void { if (isEasy()) m.seasonEasy = s; else m.season = s; }
-export const newSeason = (team: TeamId): Season => ({ team, seed: 1 + Math.floor(Math.random() * 1e6), round: 0, points: Array<number>(FIELD).fill(0), places: [], grid: null });
-/** The season's score: 100 for every championship point. */
-export const seasonScore = (s: Season): number => s.points[0] * 100;
-export const SEASON_MAX = CIRCUITS.length * (POINTS[0] + 2) * 100;
+export const newSeason = (team: TeamId): Season => ({ team, seed: 1 + Math.floor(Math.random() * 1e6), round: 0, points: Array<number>(FIELD).fill(0), places: [], score: 0, grid: null });
+/** The most a season is worth: every round won from the front with the fastest lap against the fastest rivals. */
+export const SEASON_MAX = CIRCUITS.length * (POINTS[0] + 2) * 100 * WORTH_MAX;
 /** The weather of a round: fixed by the season's seed, wetter where it often rains. */
 export function skyOf(s: Season, round = s.round): Weather {
   const c = CIRCUITS[Math.min(round, CIRCUITS.length - 1)], r = seeded(s.seed + round * 7919), a = r(), b = r();
   return a >= c.rain ? 'dry' : b < 0.4 ? 'wet' : b < 0.78 ? 'rainLater' : 'dryLater';
 }
-/** Books a round: the points of every place, one more for the fastest lap and for the front of the grid. */
-export function bookRound(s: Season, order: number[], fastest: number): { place: number; points: number; fastest: boolean; pole: boolean } {
-  const place = order.indexOf(0) + 1, pole = s.grid?.[0] ?? -1, was = s.points[0];
-  order.forEach((id, i) => { s.points[id] += POINTS[i]; }); if (fastest >= 0) s.points[fastest]++; if (pole >= 0) s.points[pole]++;
-  s.places.push(place); s.round++; s.grid = null;
-  return { place, points: s.points[0] - was, fastest: fastest === 0, pole: pole === 0 };
+/** Books a round: the points of every place (none for a car that went out), one more for the fastest lap and for the front of the grid. `worth`: what these rivals count for in the score. */
+export function bookRound(s: Season, order: number[], fastest: number, out: number[], worth: number): { place: number; points: number; fastest: boolean; pole: boolean } {
+  const gone = out.includes(0), place = gone ? 0 : order.indexOf(0) + 1, pole = s.grid?.[0] ?? -1, was = s.points[0], fast = out.includes(fastest) ? -1 : fastest;
+  order.forEach((id, i) => { if (!out.includes(id)) s.points[id] += POINTS[i]; }); if (fast >= 0) s.points[fast]++; if (pole >= 0) s.points[pole]++;
+  const points = s.points[0] - was; s.places.push(place); s.score += Math.round(points * 10 * worth) * 10; s.round++; s.grid = null;
+  return { place, points, fastest: fast === 0, pole: pole === 0 };
 }
 /** The table, best first (the player ahead on equal points). */
 export const standings = (s: Season): { id: number; points: number }[] => s.points.map((points, id) => ({ id, points })).sort((a, b) => b.points - a.points || a.id - b.id);

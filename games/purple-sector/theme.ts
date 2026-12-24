@@ -5,10 +5,10 @@
 // HUD chips are small carbon plates with a purple hairline. Display face: Exo 2 ExtraBold Italic
 // (SIL OFL, covers Turkish). The menu itself is the core's: PLAY, the difficulty, the steering and the
 // how-to; mode, team, circuit and driving aids are picked after PLAY (one place per choice).
-import { STEERING_PIECES, type BorderStyle, type HudSkin, type MenuTheme, type SkinPainter } from '@core';
+import { STEERING_PIECES, net, prebakeQuickChat, type BorderStyle, type HudSkin, type MenuTheme, type SkinPainter } from '@core';
 import { EXO_2 } from '@core/fonts/exo-2';
 import { CARBON, CARBON_UP, GREEN, INK, LILAC, PURPLE, SLATE, css, cutRect, emblem, kerb, kerbCorner, lean, panel, plate, sectorStrip, shade, weave } from './paint';
-import { prebakePlay } from './hud';
+import { CHAT_SIZE, prebakePlay } from './hud';
 import { prebakeScreens, screenCards } from './screens';
 
 const painter: SkinPainter = (c, kind, w, h, o) => {
@@ -65,8 +65,8 @@ export const TIMING_THEME: MenuTheme = {
   skin: painter,
   pieces: [...STEERING_PIECES],
   frame: { border: BORDER, notes: paintCard, vignette: 0.42, dim: 0.1 },
-  overlays: { card: paintCard, ink: '#ece6fb', lose: '#e4d5ff', win: '#ffd95a', adColor: GREEN, titles: ['endChampion', 'endSeason', 'endWin', 'endPodium', 'endRace', 'endPurple', 'endTrial'] },
+  overlays: { card: paintCard, ink: '#ece6fb', lose: '#e4d5ff', win: '#ffd95a', adColor: GREEN, titles: ['endChampion', 'endSeason', 'endWin', 'endPodium', 'endRace', 'endOut', 'endPurple', 'endTrial'] },
   hud: HUD_SKIN,
   get cards() { return screenCards(); },
-  prebake: (scene) => { prebakePlay(scene); prebakeScreens(scene); },
+  prebake: (scene) => { prebakePlay(scene); prebakeScreens(scene); if (net.active) prebakeQuickChat(scene, CHAT_SIZE); },
 };

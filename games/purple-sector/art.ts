@@ -43,6 +43,6 @@ export function makeArt(s: Phaser.Scene): void {
   bake(s, 'ps-dot', 24, 24, (c) => { c.fillStyle = '#ffffff'; c.beginPath(); c.arc(12, 12, 11, 0, 7); c.fill(); });
   bake(s, 'ps-px', 8, 8, (c) => { c.fillStyle = '#ffffff'; c.fillRect(0, 0, 8, 8); });
   const row = (key: string, a: number, col: number, edge?: string): void => { bake(s, key, 64, 40, (c) => { const p = lean(1, 1, 62, 38, 7, 4); c.fillStyle = css(col, a); c.fill(p); if (edge) { c.lineWidth = 2; c.strokeStyle = edge; c.stroke(p); } }); };
-  row('ps-row', 0.5, 0x0a0710); row('ps-row-me', 0.85, 0x5a22b0, 'rgba(213,176,255,0.9)');
+  row('ps-row', 0.5, 0x0a0710); row('ps-row-me', 0.85, 0x5a22b0, 'rgba(213,176,255,0.9)'); row('ps-row-peer', 0.85, 0x0c5a6e, 'rgba(120,232,255,0.9)');
   bake(s, 'ps-slot', 64, 64, (c) => { c.fillStyle = 'rgba(8,5,16,0.6)'; c.fill(cutRect(0, 0, 64, 64, 9)); c.lineWidth = 1.5; c.strokeStyle = 'rgba(199,155,255,0.28)'; c.stroke(cutRect(1, 1, 62, 62, 9)); });
 }

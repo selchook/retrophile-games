@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { launch, loadAudio, steeringOption, type GameMeta } from '@core';
+import { launch, loadAudio, loadQuickChat, net, steeringOption, type GameMeta } from '@core';
 import meta from './game.json';
 import { PlayScene } from './PlayScene';
 import { STRINGS } from './strings';
@@ -20,7 +20,8 @@ launch({
   music: { menu: 'title', play: false },
   background: '#17121f',
   physics: 'none',
-  difficulty: true,
+  // Easy is an arcade race; Adaptive the simulation, its rivals set to the player (adapt.ts)
+  difficulty: 'adaptive',
   // touch screens: arrows, a wheel or tilt (one choice for every driving game)
   menuOption: steeringOption,
   // analogue triggers and stick are read in the scene (padAxes); these are the buttons
@@ -39,7 +40,7 @@ launch({
   ],
   preload(scene) {
     const l = scene.load;
-    loadKit(l);
+    loadKit(l); if (net.active) loadQuickChat(l);
     // the engine, the road and the weather are made in audio.ts; the short ones come from the packs
     const J = 'oga/junkala-sfx/', G = J + 'general-sounds/';
     loadAudio(l, 'up', G + 'positive-sounds/sfx-sounds-powerup4');
@@ -53,6 +54,8 @@ launch({
     l.once(Phaser.Loader.Events.COMPLETE, () => makeSounds(scene.game));
   },
   menuDecor(scene) {
+    // the core paints the game's own screens under the boot screen in a solo game only; online here, while the players wait
+    if (net.active) TIMING_THEME.prebake?.(scene);
     // behind the menu: a race at Saltwind Bay that never ends, the camera on the car in the middle of it
     const s = new Session({ track: trackOf(circuit('saltwind')), kind: 'race', laps: 999, team: loadMeta().team, tyre: 'medium', weather: 'dry', tune: TUNING.normal, seed: 21, brakeHelp: true, manual: false, playerName: '' });
     for (let i = 0; i < 60 * 9; i++) s.update(1 / 60, NO_INPUT);

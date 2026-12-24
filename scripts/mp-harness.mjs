@@ -28,6 +28,7 @@ import { readdirSync, readFileSync, existsSync, mkdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
+import { EMBED_NOISE } from './console-noise.mjs';
 
 const require = createRequire(import.meta.url);
 let playwright;
@@ -110,7 +111,7 @@ async function check(slug) {
   const land = JSON.parse(readFileSync(join(root, 'games', slug, 'game.json'), 'utf8')).orientation !== 'portrait';
   const page = await browser.newPage({ viewport: land ? { width: 1300, height: 380 } : { width: 830, height: 740 } });
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
-  page.on('console', (m) => { if (m.type() === 'error' && !/\[vite\]/.test(m.text())) errors.push('console: ' + m.text()); });
+  page.on('console', (m) => { if (m.type() === 'error' && !EMBED_NOISE.test(m.text())) errors.push('console: ' + m.text()); });
   let gameFrames = [];
   const frames = () => gameFrames;
   const active = (i, key) => frames()[i].evaluate((k) => !!window.__ayvago?.game.scene.isActive(k), key).catch(() => false);

@@ -44,6 +44,7 @@ import { runsOf } from './orient-runs.mjs';
 import { FIXTURE_SLUG, isUnity, servable, minDurationOf } from './game-list.mjs';
 import { useUnityFixture } from './unity-fixture.mjs';
 import { testPort } from './test-port.mjs';
+import { EMBED_NOISE } from './console-noise.mjs';
 
 const require = createRequire(import.meta.url);
 let playwright;
@@ -131,7 +132,7 @@ async function check(run) {
   const errors = [];
   const { page, vp, size } = await openPage(run);
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
-  page.on('console', (m) => { if (m.type() === 'error' && !/\[vite\]/.test(m.text())) errors.push('console: ' + m.text()); });
+  page.on('console', (m) => { if (m.type() === 'error' && !EMBED_NOISE.test(m.text())) errors.push('console: ' + m.text()); });
   const types = () => page.evaluate(() => window.log.map((m) => m.type));
   const step = {};
   try {
@@ -223,7 +224,7 @@ async function checkAds(run) {
   const errors = [];
   const { page, vp, size } = await openPage(run);
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
-  page.on('console', (m) => { if (m.type() === 'error' && !/\[vite\]/.test(m.text())) errors.push('console: ' + m.text()); });
+  page.on('console', (m) => { if (m.type() === 'error' && !EMBED_NOISE.test(m.text())) errors.push('console: ' + m.text()); });
   const log = (type) => page.evaluate((t) => window.log.filter((m) => m.type === t), type);
   const step = {};
   try {
@@ -337,7 +338,7 @@ async function checkUnity(run) {
   const errors = [];
   const { page, vp, size } = await openPage(run);
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
-  page.on('console', (m) => { if (m.type() === 'error' && !/\[vite\]/.test(m.text())) errors.push('console: ' + m.text()); });
+  page.on('console', (m) => { if (m.type() === 'error' && !EMBED_NOISE.test(m.text())) errors.push('console: ' + m.text()); });
   const types = () => page.evaluate(() => window.log.map((m) => m.type));
   const u = unityFrame(page);
   const step = {};
@@ -413,7 +414,7 @@ async function checkAdsUnity(run) {
   const errors = [];
   const { page, vp, size } = await openPage(run);
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
-  page.on('console', (m) => { if (m.type() === 'error' && !/\[vite\]/.test(m.text())) errors.push('console: ' + m.text()); });
+  page.on('console', (m) => { if (m.type() === 'error' && !EMBED_NOISE.test(m.text())) errors.push('console: ' + m.text()); });
   const log = (type) => page.evaluate((t) => window.log.filter((m) => m.type === t), type);
   const u = unityFrame(page);
   const step = {};

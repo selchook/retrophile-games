@@ -137,10 +137,15 @@ export class PlayHud {
     this.live = s.add.graphics(); this.gear = new GlyphText(s, 0, 17, 'N', S_GEAR, 0.5, NUM); this.speed = new GlyphText(s, -72, 6, '0', S_SPEED, 1, NUM); this.tyre = s.add.image(96, 14, 'ps-t-medium').setDisplaySize(50, 50); this.wing = labelAt(s, 163, 33, t('hWing'), S_WING);
     fitWidth(this.wing, 64); q.add([this.live, this.gear, this.speed, labelAt(s, -74, 37, t('hKmh'), S_UNIT, 1), this.tyre, s.add.image(140, 3, 'ps-bolt').setDisplaySize(20, 20), this.wing]);
     this.pit = s.add.container(0, -DASH_H / 2 - 28).setVisible(false); this.pitTyre = s.add.image(46, 0, 'ps-t-medium').setDisplaySize(36, 36); this.pit.add([s.add.image(0, 0, board(s, 150, 44)), labelAt(s, -20, 1, t('hPit'), S_PIT), this.pitTyre]); q.add(this.pit);
+    this.foot = (q.list as typeof this.foot).filter((o) => o !== this.pit);
     if (ss.phase === 'grid') { const l = this.lights = s.add.container(this.s.scale.width / 2, g.lights).setDepth(DEPTH); l.add(s.add.image(0, 2, 'ps-lights')); for (let i = 0; i < 5; i++) { const o = s.add.image((i - 2) * 74, 0, 'ps-lamp0'); this.lamps.push(o); l.add(o); } }
     for (const p of this.parts) p.setScrollFactor(0, 0, true); this.lights?.setScrollFactor(0, 0, true);
     this.clearSectors(); this.update(0);
   }
+
+  /** From the cockpit the steering wheel's own display says it all: only a pit call stays of the dash. */
+  cockpit(on: boolean): void { if (on !== this.bare) { this.bare = on; for (const o of this.foot) o.setVisible(!on); } }
+  private bare = false; private foot: (Phaser.GameObjects.GameObject & { setVisible(v: boolean): unknown })[] = [];
 
   setVisible(v: boolean): void { for (const p of this.parts) p.setVisible(v); this.lights?.setVisible(v); this.pop?.setVisible(v); }
   destroy(): void { for (const p of this.parts) p.destroy(); this.parts = []; this.lights?.destroy(); this.lights = null; this.pop?.destroy(); this.pop = null; }

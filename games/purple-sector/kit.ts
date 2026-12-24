@@ -13,7 +13,7 @@ const SKIES: (SkyId | 'storm')[] = ['fair', 'coast', 'dusk', 'night', 'alpine', 
 export function loadKit(l: Phaser.Loader.LoaderPlugin): void {
   for (const p of PICS) l.image('ps-' + p, asset(DIR + p + '.webp'));
   for (const s of SKIES) l.image(skyKey(s), asset(DIR + `sky-${s}.webp`));
-  l.image('ps-ayvago', asset('ayvago/menu-logo.png'));
+  l.image('ps-ayvago', asset('ayvago/menu-logo.png')); l.image('ps-suit', asset(DIR + 'suit.webp'));
   loadModel(l, 'ps-car', asset(DIR + 'car.glb'));
 }
 

@@ -1,5 +1,5 @@
 ayvago/purple-sector/asphalt.webp 69KB 512x512
-ayvago/purple-sector/car.glb 1520KB body0 body1 body2 (three levels of detail), flap0, wheel, front0 rear0 front1 rear1
+ayvago/purple-sector/car.glb 3517KB body0 body1 body2 (three levels of detail), flap0, head, chest, crew (a driver's arms), arms (the same, finer and jointed by driver.ts), wheel (the steering wheel), glass (mirrors), lamp, front0 rear0 front1 rear1
 ayvago/purple-sector/crowd.webp 58KB 1024x256
 ayvago/purple-sector/facade.webp 27KB 1024x512
 ayvago/purple-sector/grass.webp 68KB 512x512
@@ -13,5 +13,6 @@ ayvago/purple-sector/sky-grey.webp 60KB 2048x448
 ayvago/purple-sector/sky-night.webp 16KB 2048x448
 ayvago/purple-sector/sky-spring.webp 38KB 2048x448
 ayvago/purple-sector/sky-storm.webp 55KB 2048x448
+ayvago/purple-sector/suit.webp 99KB 1024x1024 (the suit's and the gloves' cloth: red the folds and seams, green the light, blue which cloth)
 ayvago/purple-sector/trees.webp 365KB 1536x768
 ayvago/purple-sector/windows.webp 15KB 1024x512

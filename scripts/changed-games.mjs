@@ -46,7 +46,7 @@ const gameSrc = new Map(slugsAll.map((s) => [s, source(join(root, 'games', s))])
 const coreSrc = source(join(root, 'src', 'core'));
 const unityAll = unitySlugs(root);
 /** Files whose change can break the Unity pipeline: test:unity runs (the fixture). */
-const UNITY_INFRA = /^(unity\/|tools\/unity-|scripts\/(check-unity|build-unity-adapter|unity-fixture|unity-meta|test-unity|game-list|smoke-test|platform-harness|orient-runs)\.mjs$|src\/core\/ayvago\/adapter\.ts$|vite\.config\.ts$)/;
+const UNITY_INFRA = /^(unity\/|tools\/unity-|scripts\/(check-unity|build-unity-adapter|unity-fixture|unity-meta|test-unity|game-list|smoke-test|platform-harness|console-noise|orient-runs)\.mjs$|src\/core\/ayvago\/adapter\.ts$|vite\.config\.ts$)/;
 const usesCharacters = (s) => /loadCharacter\(/.test(gameSrc.get(s));
 const uses3d = (s) => /from '@core\/three'/.test(gameSrc.get(s));
 const metaOf = (s) => JSON.parse(readFileSync(join(root, 'games', s, 'game.json'), 'utf8'));

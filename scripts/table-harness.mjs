@@ -28,6 +28,7 @@ import { existsSync, mkdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
+import { EMBED_NOISE } from './console-noise.mjs';
 
 const require = createRequire(import.meta.url);
 let playwright;
@@ -115,7 +116,7 @@ const browser = await playwright.chromium.launch({ args: ['--use-gl=angle', '--u
 const tab = await browser.newPage({ viewport: { width: 1940, height: 380 } });
 const errors = [];
 tab.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
-tab.on('console', (m) => { if (m.type() === 'error' && !/\[vite\]|Failed to load resource/.test(m.text())) errors.push('console: ' + m.text()); });
+tab.on('console', (m) => { if (m.type() === 'error' && !EMBED_NOISE.test(m.text()) && !/Failed to load resource/.test(m.text())) errors.push('console: ' + m.text()); });
 if (shots) mkdirSync(join(root, 'reports', 'table'), { recursive: true });
 const shot = async (name) => { if (shots) await tab.screenshot({ path: join(root, 'reports', 'table', `${slug}-${name}.png`) }); };
 

@@ -10,11 +10,13 @@
 // focus to the nearest button that way, Enter presses, Escape goes back.
 import Phaser from 'phaser';
 import {
-  t, isLandscape, labelTexture, skinTexture, SKIN_PAD, bakeButton, bakeFmt, bakePara, glyphAtlas, themeCard, labelAt, labelWidth, fitWidth, GlyphText, FmtLine, Para, KitButton, pushModal, type LabelStyle,
+  t, isEasy, playerSkill, isLandscape, labelTexture, skinTexture, SKIN_PAD, bakeButton, bakeFmt, bakePara, glyphAtlas, themeCard, labelAt, labelWidth, fitWidth, GlyphText, FmtLine, Para, KitButton, net, pushModal, type LabelStyle,
 } from '@core';
+import { paceMark, worth } from './adapt';
 import { makeArt } from './art';
 import { CIRCUITS, FACTS, SEASON_ROUNDS, circuit, purpleTime, type CircuitId } from './circuits';
 import { POINTS, TEAMS, TYRE, TYRES, gapText, lapText, rivals, type TeamId, type TyreId } from './defs';
+import type { Room } from './room';
 import { LAPS, SEASON_LAPS, WEATHERS, seasonOf, standings, type Meta, type Mode, type Season } from './meta';
 import { GREEN, INK, PURPLE, RED, SLATE, TONE } from './paint';
 import type { Tone, Weather } from './race';
@@ -26,7 +28,9 @@ const S_TITLE: LabelStyle = { size: 44, fill: ['#ffffff', '#ead9ff', '#b57bff'],
 const S_HEAD = flat(20, '#c79bff'), S_NAME = flat(34, '#ffffff'), S_MODE = flat(33, '#ffffff'), S_CARD = flat(17, '#ffffff'), S_NOTE = flat(20, '#d8cdf0', true), S_SMALL = flat(18, '#bfa8ea', true);
 const S_VAL = flat(22, '#ffffff'), S_BIG = flat(28, '#ffd95a'), S_BTN: LabelStyle = { size: 32 }, S_BTN2: LabelStyle = { size: 24 }, S_ROW = flat(21, '#ffffff'), S_DIM = flat(19, '#cbbde8'), S_PT = flat(21, '#ffd95a'), S_ADV = flat(19, '#4be685', true), S_TOTAL = flat(40, '#ffd95a'), S_REC: LabelStyle = { size: 24, fill: ['#ffffff', '#e2c4ff', '#a45cff'], stroke: INK, strokeWidth: 6 };
 const S_TONE: Record<Tone, LabelStyle> = { purple: flat(30, TONE.purple), green: flat(30, TONE.green), yellow: flat(30, TONE.yellow) };
-const GLYPHS = '0123456789:/.,+-−×% ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const S_WON: LabelStyle = { size: 40, fill: ['#fff7d0', '#ffd95a', '#ff9d2e'], stroke: INK, strokeWidth: 8 }, S_LOST: LabelStyle = { size: 38, fill: ['#ffffff', '#ded3f2', '#a99bd0'], stroke: INK, strokeWidth: 8 };
+const S_UP = flat(21, '#ff8d7a'), S_EASE = flat(21, '#4be685');
+const GLYPHS = '0123456789:/.,+-−×→% ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
 interface Box { x: number; y: number; w: number; h: number }
 interface Layout { hub: Box; team: Box; setup: Box; season: Box; grid: Box; result: Box; trial: Box; final: Box }
@@ -61,14 +65,15 @@ export function prebakeScreens(s: Phaser.Scene): void {
   const put = (st: LabelStyle, ...keys: string[]): void => { for (const k of keys) labelTexture(s, t(k), st); };
   put(S_TITLE, 'hub', 'mRace', 'mTrial', 'sTitle', 'gTitle', 'rTitle', 'rTrial', 'fTitle'); put(S_MODE, 'mSeason', 'mRace', 'mTrial'); put(S_NOTE, 'msSeason', 'msRace', 'msTrial', 'sSkip', 'cPurple', 'cBest', 'cPlace', 'rPlace', 'rGain', 'rClean', 'rPace', 'rFast', 'rPole', 'rPoints', 'rMid', 'rNoLap', 'fChamp', 'rBeat', 'gSky');
   put(S_HEAD, 'aLine', 'aBrake', 'aGears', 'team', 'oLaps', 'oWeather', 'oTyre', 'sTable', 'sNext', 'rTotal', 'rGap'); put(S_VAL, 'line0', 'line1', 'line2', 'help0', 'help1', 'gear0', 'gear1');
-  put(S_BTN, 'bStart', 'bTrial', 'bGo', 'bQuali', 'bGrid'); put(S_BTN2, 'bSkip', 'bNew', 'bSure', ...WEATHERS.map((w) => 'w_' + w)); put(S_ROW, 'you', 'rVoid'); put(S_REC, 'rRecord'); put(S_ADV, 'advice'); put(S_BIG, 'gPole');
+  if (net.active) { put(S_TITLE, 'duTitle'); put(S_HEAD, 'duDrivers'); put(S_SMALL, 'duRule'); put(S_NOTE, 'rGap2'); put(S_WON, 'youWin'); put(S_LOST, 'youLose'); for (const d of TEAMS) labelTexture(s, d.name, S_SMALL); bakeButton(s, 'plate', factW(), 58, SLATE, false, true); }
+  put(S_BTN, 'bStart', 'bTrial', 'bGo', 'bQuali', 'bGrid'); put(S_BTN2, 'bSkip', 'bNew', 'bSure', ...WEATHERS.map((w) => 'w_' + w)); put(S_ROW, 'you', 'rVoid'); put(S_REC, 'rRecord'); put(S_ADV, 'advice'); put(S_BIG, 'gPole'); put(S_SMALL, 'pEasy', 'pPace'); put(S_SMALL, 'rNext'); put(S_NOTE, 'rNone', 'rTempo'); put(S_DIM, 'rOut'); bakeFmt(s, 'pPoints', ['n', 'k'], S_SMALL, GLYPHS);
   for (const w of ['dry', 'wet', 'rainLater', 'dryLater']) labelTexture(s, t('w_' + w), S_VAL);
   for (const y of TYRES) { labelTexture(s, t('t_' + y), S_VAL); labelTexture(s, t('ts_' + y), S_SMALL); }
   for (const c of CIRCUITS) { labelTexture(s, t('c_' + c.id), S_CARD); labelTexture(s, t('c_' + c.id), S_NAME); bakePara(s, t('cs_' + c.id), S_NOTE, factW()); }
   for (const d of TEAMS) labelTexture(s, d.name, S_NAME);
   for (const d of rivals('quince').concat(rivals('violet'))) labelTexture(s, d.name, S_ROW);
   bakePara(s, t('tHow'), S_NOTE, factW()); bakeFmt(s, 'msRound', ['n'], S_NOTE, GLYPHS); bakeFmt(s, 'cInfo', ['km', 'n'], S_SMALL, GLYPHS); bakeFmt(s, 'sHow', ['n'], S_NOTE, GLYPHS); bakeFmt(s, 'gYou', ['n'], S_BIG, GLYPHS); bakeFmt(s, 'rLap', ['n'], S_ROW, GLYPHS); bakeFmt(s, 'rMiss', ['n'], S_NOTE, GLYPHS); bakeFmt(s, 'fNot', ['n'], S_NOTE, GLYPHS);
-  for (const st of [S_CARD, S_ROW, S_DIM, S_PT, S_VAL, S_TOTAL, S_SMALL, S_BTN2, S_TONE.purple, S_TONE.green, S_TONE.yellow]) glyphAtlas(s, st, GLYPHS);
+  for (const st of [S_CARD, S_ROW, S_DIM, S_PT, S_VAL, S_TOTAL, S_SMALL, S_BTN2, S_TONE.purple, S_TONE.green, S_TONE.yellow, S_UP, S_EASE]) glyphAtlas(s, st, GLYPHS);
 }
 const factW = (): number => (isLandscape() ? 420 : 310);
 
@@ -120,8 +125,13 @@ export class Panel {
   }
   private inside(o: Phaser.GameObjects.GameObject | null): boolean { for (let p = o; p; p = p.parentContainer) if (p === this.root) return true; return false; }
   /** A line of a table: the plate, then its cells; it slides in. */
-  protected row(x: number, y: number, w: number, me: boolean, i: number, fill: (c: Phaser.GameObjects.Container) => void, h = 38, to = this.body): void {
-    const c = this.s.add.container(x, y); c.add(this.s.add.nineslice(0, 0, me ? 'ps-row-me' : 'ps-row', undefined, w, h, 14, 14, 10, 10)); fill(c); to.add(c); c.setAlpha(0).x = x - 20; this.s.tweens.add({ targets: c, alpha: 1, x, delay: 40 + i * 30, duration: 170, ease: 'Cubic.easeOut' });
+  protected row(x: number, y: number, w: number, me: boolean | 'peer', i: number, fill: (c: Phaser.GameObjects.Container) => void, h = 38, to = this.body): void {
+    const c = this.s.add.container(x, y); c.add(this.s.add.nineslice(0, 0, me === 'peer' ? 'ps-row-peer' : me ? 'ps-row-me' : 'ps-row', undefined, w, h, 14, 14, 10, 10)); fill(c); to.add(c); c.setAlpha(0).x = x - 20; this.s.tweens.add({ targets: c, alpha: 1, x, delay: 40 + i * 30, duration: 170, ease: 'Cubic.easeOut' });
+  }
+  /** How fast the rivals are and what a place against them is worth (Adaptive), or that Easy is a calm arcade race; `ax` 0 from the left, 0.5 centred. */
+  protected paceLine(x: number, y: number, ax: 0 | 0.5, room: number, to = this.body): void {
+    if (isEasy()) { this.label(x, y, t('pEasy'), S_SMALL, ax, room, to); return; }
+    const k = playerSkill(), cap = labelWidth(t('pPace'), S_SMALL) + 12, f = new FmtLine(this.s, 0, 0, S_SMALL, 0, GLYPHS).set('pPoints', { n: paceMark(k), k: worth(k).toFixed(2) }), all = cap + f.textWidth; f.setPosition(x - all * ax + cap, y); to.add(f); this.label(x - all * ax, y, t('pPace'), S_SMALL, 0, 0, to);
   }
   protected bar(c: Phaser.GameObjects.Container, x: number, color: string, h = 26): void { c.add(this.s.add.image(x, 0, 'ps-px').setDisplaySize(6, h).setTint(Phaser.Display.Color.HexStringToColor(color).color)); }
 }
@@ -130,6 +140,8 @@ export class Panel {
 class Pick<T> {
   private b: KitButton[] = [];
   constructor(private all: readonly T[], private at: T, make: (v: T, i: number, tap: () => void) => KitButton, change: (v: T) => void) { all.forEach((v, i) => this.b.push(make(v, i, () => { this.at = v; this.paint(); change(v); }))); this.paint(); }
+  /** Lights another one without calling back (online: the host's choice on the guest's screen). */
+  show(v: T): void { if (v !== this.at) { this.at = v; this.paint(); } }
   private paint(): void { this.b.forEach((b, i) => { const on = this.all[i] === this.at; b.setLook(on ? PURPLE : SLATE, on); }); }
 }
 
@@ -197,11 +209,49 @@ export class SetupScreen extends Panel {
     const m = this.m, s = this.s, c = this.info, B = LAYOUT().setup, land = isLandscape(), id = m.circuit, f = FACTS[id], T = tileSize(); c.removeAll(true);
     this.tiles.forEach((b, i) => { const on = CIRCUITS[i].id === id; b.setLook(on ? PURPLE : SLATE, on); });
     const right = B.x + B.w / 2 - 28, cx = land ? right - factW() / 2 : B.x - 168, y0 = land ? B.y - B.h / 2 + 88 : B.y - B.h / 2 + 106 + T.h * 2 + 8 + 24, fx = land ? right - factW() : B.x + 14;
-    c.add(s.add.image(cx, y0 + (land ? 88 : 104), 'ps-slot').setDisplaySize(land ? factW() : 318, land ? 206 : 218)); c.add(s.add.image(cx, y0 + (land ? 88 : 104), 'ps-map-' + id).setScale(land ? 0.94 : 0.98));
-    let y = land ? y0 + 222 : y0 + 14; this.label(fx, y, t('c_' + id), S_NAME, 0, factW(), c); y += 32; const p = new Para(s, fx, y - 8, t('cs_' + id), S_NOTE, factW(), 0, 26); c.add(p); y += p.textHeight + 12;
+    c.add(s.add.image(cx, y0 + (land ? 74 : 104), 'ps-slot').setDisplaySize(land ? factW() : 318, land ? 178 : 218)); c.add(s.add.image(cx, y0 + (land ? 74 : 104), 'ps-map-' + id).setScale(land ? 0.84 : 0.98));
+    let y = land ? y0 + 190 : y0 + 14; this.label(fx, y, t('c_' + id), S_NAME, 0, factW(), c); y += 32; const p = new Para(s, fx, y - 8, t('cs_' + id), S_NOTE, factW(), 0, 26); c.add(p); y += p.textHeight + 12;
     c.add(new FmtLine(s, fx, y, S_SMALL, 0, GLYPHS).set('cInfo', { km: (f.len / 1000).toFixed(1), n: f.bends })); y += 34;
     const line = (cap: string, v: string, st = S_VAL): void => { this.label(fx, y, t(cap), S_NOTE, 0, 190, c); this.num(fx + factW() - 6, y, v, st, 1, c); y += 31; };
-    line('cPurple', lapText(purpleTime(id)), flat(22, TONE.purple)); line('cBest', lapText(m.lap[id] ?? 0)); if (!this.trial) { line('cPlace', m.place[id] ? String(m.place[id]) : '-'); if (land) { this.label(fx, y + 6, t('t_' + m.tyre), S_VAL, 0, 130, c); this.label(fx + factW() - 6, y + 6, t('ts_' + m.tyre), S_SMALL, 1, 270, c); } }
+    line('cPurple', lapText(purpleTime(id)), flat(22, TONE.purple)); line('cBest', lapText(m.lap[id] ?? 0)); if (!this.trial) { line('cPlace', m.place[id] ? String(m.place[id]) : '-'); this.paceLine(fx, y, 0, factW(), c); y += 31; if (land) { this.label(fx, y + 6, t('t_' + m.tyre), S_VAL, 0, 130, c); this.label(fx + factW() - 6, y + 6, t('ts_' + m.tyre), S_SMALL, 1, 270, c); } }
+  }
+}
+
+// ------------------------------------------------------------------ online: the room before the race
+
+/** The host picks circuit, laps and weather and starts; the guest sees every choice live. Both pick their colours and tyres. */
+export class RoomScreen extends Panel {
+  private tiles: KitButton[] = []; private info: Phaser.GameObjects.Container; private laps: Pick<number>; private sky: Pick<Weather>; private go: KitButton | null = null;
+  constructor(s: Phaser.Scene, host: ScreenHost, private room: Room, private peer: string, act: { start(): void; colours(): void }) {
+    super(s, host, 0.35);
+    const B = LAYOUT().setup, left = B.x - B.w / 2, top = B.y - B.h / 2, T = tileSize(), gap = 8, m = room.sheet, mine = room.host, gx = left + 28, gy = top + 106, oy = gy + T.h * 2 + gap + 48, cw = 104;
+    this.board(B); this.label(left + 30, top + 58, t('duTitle'), S_TITLE, 0); this.label(left + 30 + labelWidth(t('duTitle'), S_TITLE) + 26, top + 62, t('duRule'), S_SMALL, 0, B.w - 90 - labelWidth(t('duTitle'), S_TITLE));
+    // the guest's copy of the host's buttons only shows what is chosen
+    const make = (x: number, y: number, o: Parameters<RoomScreen['btn']>[2], tap: () => void, live: boolean): KitButton => { const b = this.btn(x, y, o, tap); if (!live) { b.disableInteractive(); this.spots.pop(); } return b; };
+    CIRCUITS.forEach((c, i) => {
+      const b = make(gx + T.w / 2 + (i % 4) * (T.w + gap), gy + T.h / 2 + Math.floor(i / 4) * (T.h + gap), { ...T, kind: 'plate', color: SLATE, sfx: null }, () => { m.circuit = c.id; host.sfx('move', 0.4); room.picked(); this.refresh(); }, mine);
+      b.addContent(s.add.image(0, -16, 'ps-mini-' + c.id), fitWidth(labelAt(s, 0, T.h / 2 - 25, t('c_' + c.id), S_CARD), T.w - 14)); this.tiles.push(b);
+    });
+    const line = <V,>(i: number, cap: string, all: readonly V[], at: V, live: boolean, face: (b: KitButton, v: V) => void, set: (v: V) => void): Pick<V> => { const y = oy + i * 72, w = optW(all.length); this.label(gx, y, t(cap), S_HEAD, 0, cw - 8); return new Pick<V>(all, at, (v, k, tap) => { const b = make(gx + cw + w / 2 + k * (w + 6), y, { w, h: OPT_H, color: SLATE, style: S_BTN2 }, tap, live); face(b, v); return b; }, (v) => { set(v); room.picked(); this.refresh(); }); };
+    this.laps = line<number>(0, 'oLaps', LAPS, m.laps, mine, (b, v) => b.addContent(new GlyphText(s, 0, -3, String(v), S_BTN2, 0.5, GLYPHS)), (v) => { m.laps = v as Meta['laps']; });
+    this.sky = line<Weather>(1, 'oWeather', WEATHERS, m.weather, mine, (b, v) => { const l = fitWidth(labelAt(s, 0, -3, t('w_' + v), S_BTN2, 0.5), optW(3) - 62); l.x = 18; b.addContent(s.add.image(-optW(3) / 2 + 30, -3, 'ps-w-' + v).setDisplaySize(34, 34), l); }, (v) => { m.weather = v; });
+    line<TyreId>(2, 'oTyre', TYRES, m.tyre, true, (b, v) => b.addContent(s.add.image(0, -3, 'ps-t-' + v).setDisplaySize(42, 42)), (v) => { m.tyre = v; });
+    const cx = B.x + B.w / 2 - 28 - factW() / 2, me = this.btn(cx, top + 402, { w: factW(), h: 58, kind: 'plate', color: SLATE, sfx: null }, () => { host.sfx('move', 0.4); room.cycle(); act.colours(); this.refresh(); });
+    this.info = this.put(s.add.container(0, 0)); if (mine) this.go = this.btn(cx, top + B.h - 62, { ...START, label: t('bStart'), sfx: 'start' }, act.start);
+    this.refresh(); this.focusOn(this.go ?? me);
+  }
+  /** Shows the room as it is now (a choice here or on the other screen). */
+  refresh(): void {
+    if (this.closed) return; const s = this.s, r = this.room, m = r.sheet, c = this.info, B = LAYOUT().setup, top = B.y - B.h / 2, W = factW(), right = B.x + B.w / 2 - 28, fx = right - W, cx = right - W / 2, id = m.circuit, f = FACTS[id]; c.removeAll(true);
+    this.tiles.forEach((b, i) => { const on = CIRCUITS[i].id === id; b.setLook(on ? PURPLE : SLATE, on); if (!r.host) b.setAlpha(on ? 1 : 0.55); }); this.laps.show(m.laps); this.sky.show(m.weather); this.go?.setEnabled(r.ready);
+    c.add(s.add.image(cx, top + 172, 'ps-slot').setDisplaySize(W, 164)); c.add(s.add.image(cx, top + 172, 'ps-map-' + id).setScale(0.78));
+    this.label(fx, top + 280, t('c_' + id), S_NAME, 0, W, c); c.add(new FmtLine(s, fx, top + 312, S_SMALL, 0, GLYPHS).set('cInfo', { km: (f.len / 1000).toFixed(1), n: f.bends })); this.num(right - 6, top + 312, lapText(purpleTime(id)), flat(22, TONE.purple), 1, c); this.label(fx, top + 352, t('duDrivers'), S_HEAD, 0, 0, c);
+    const row = (y: number, name: string, side: { team: TeamId; tyre: TyreId } | null, mine: boolean): void => {
+      const q = s.add.container(cx, y); c.add(q); if (!mine) q.add(s.add.nineslice(0, 0, 'ps-row-peer', undefined, W, 54, 14, 14, 10, 10).setAlpha(side ? 1 : 0.5)); if (!side) { this.label(-W / 2 + 24, 0, t('duWait', { name }), S_NOTE, 0, W - 48, q); return; }
+      const team = TEAMS.find((d) => d.id === side.team)!; this.bar(q, -W / 2 + 22, team.main, 34); this.label(-W / 2 + 36, -9, name, S_ROW, 0, 250, q); this.label(-W / 2 + 36, 14, team.name, S_SMALL, 0, 250, q); q.add(s.add.image(W / 2 - (mine ? 78 : 34), 0, 'ps-t-' + side.tyre).setDisplaySize(40, 40)); if (mine) q.add(s.add.image(W / 2 - 30, 0, 'ps-arrow').setDisplaySize(32, 32));
+    };
+    row(top + 399, t('you'), r.mine, true); row(top + 464, this.peer, r.theirs, false);
+    this.label(cx, top + (r.host ? 520 : 556), t(r.host ? (r.ready ? 'duReady' : 'duWait') : 'duHost', { name: this.peer }), S_SMALL, 0.5, W, c);
   }
 }
 
@@ -218,7 +268,7 @@ export class SeasonScreen extends Panel {
     CIRCUITS.forEach((c, i) => {
       const x = gx + T.w / 2 + (i % 4) * (T.w + gap), y = gy + T.h / 2 + Math.floor(i / 4) * (T.h + gap), done = i < se.round, here = i === se.round, q = this.put(s.add.container(x, y));
       q.add(s.add.image(0, SKIN_PAD / 2, skinTexture(s, 'plate', T.w, T.h, here ? 'on' : 'up', done ? GREEN : here ? PURPLE : SLATE))); q.add(s.add.image(8, -22, 'ps-mini-' + c.id).setScale(0.9).setAlpha(done ? 0.55 : 1)); this.num(-T.w / 2 + 20, -T.h / 2 + 20, String(i + 1), S_DIM, 0.5, q); this.label(4, 30, t('c_' + c.id), S_CARD, 0.5, T.w - 18, q);
-      if (done) { this.num(4, 53, `P${se.places[i]}  +${POINTS[se.places[i] - 1]}`, S_PT, 0.5, q); } else if (here) q.add(s.add.image(4, 53, 'ps-w-' + sky).setDisplaySize(30, 30));
+      if (done) { this.num(4, 53, se.places[i] ? `P${se.places[i]}  +${POINTS[se.places[i] - 1]}` : '-  +0', S_PT, 0.5, q); } else if (here) q.add(s.add.image(4, 53, 'ps-w-' + sky).setDisplaySize(30, 30));
     });
     // the standings
     const rows = standings(se), rw = land ? 420 : B.w - 60, rh = land ? 40 : 31, tx = land ? B.x + B.w / 2 - 28 - rw / 2 : B.x, ty = land ? top + 60 : gy + T.h * 2 + gap + 30; this.label(land ? tx - rw / 2 + 6 : tx, ty, t('sTable'), S_HEAD, land ? 0 : 0.5);
@@ -226,7 +276,7 @@ export class SeasonScreen extends Panel {
     // the round in hand
     const ix = land ? gx + gw / 2 : B.x, iy = land ? gy + T.h * 2 + gap + 34 : ty + 38 + 12 * (rh + 1.5) + 14, c = CIRCUITS[Math.min(se.round, SEASON_ROUNDS - 1)];
     const name = t('c_' + c.id), nw = labelWidth(name, S_NAME), box = this.put(s.add.container(ix, iy)); box.add(labelAt(s, -nw / 2 - 26, 0, name, S_NAME, 0)); box.add(s.add.image(nw / 2 + 4, 0, 'ps-w-' + sky).setDisplaySize(40, 40));
-    this.put(new FmtLine(s, ix, iy + 34, S_NOTE, 0.5, GLYPHS).set('sHow', { n: SEASON_LAPS }));
+    this.put(new FmtLine(s, ix, iy + 34, S_NOTE, 0.5, GLYPHS).set('sHow', { n: SEASON_LAPS })); this.paceLine(ix, iy + 64, 0.5, 520);
     const by = top + B.h - 62, dx = land ? 158 : 160, main = this.btn(ix - dx + (land ? 0 : 0), by, { ...START, label: t(se.grid ? 'bGrid' : 'bQuali'), sfx: 'start' }, se.grid ? act.grid : act.quali);
     if (!se.grid) this.btn(ix + dx - 8, by, { ...SECOND, color: SLATE, label: t('bSkip'), style: S_BTN2 }, act.skip);
     // a new season asks twice
@@ -259,20 +309,27 @@ export class GridScreen extends Panel {
 
 // ------------------------------------------------------------------ the results
 
-export interface FinishRow { id: number; name: string | null; team: TeamId; time: number; best: number; stops: number; penalty: number }
-export type Extra = { score: RaceScore } | { season: { place: number; points: number; fastest: boolean; pole: boolean; total: number } };
+export interface FinishRow { id: number; name: string | null; team: TeamId; time: number; best: number; /** Out of the race. */ out: boolean; /** Online: the friend's car. */ peer?: boolean }
+/** The rivals' pace 1..10 in this race and the next, and what it made the place worth. */
+export interface Pace { was: number; now: number; worth: number }
+/** Online: who was ahead, in one line, and by how much (s; 0 when one of the two did not finish). */
+export interface DuelLine { win: boolean; line: string; gap: number }
+export type Extra = ({ score: RaceScore; duel?: DuelLine } | { season: { place: number; points: number; fastest: boolean; pole: boolean; total: number } }) & { pace: Pace | null };
 
 export class ResultScreen extends Panel {
   constructor(s: Phaser.Scene, host: ScreenHost, rows: FinishRow[], x: Extra, onNext: () => void) {
     super(s, host, 0.35);
     const B = LAYOUT().result, top = B.y - B.h / 2, land = isLandscape(), w = land ? 610 : B.w - 44, tx = land ? B.x - B.w / 2 + 28 + w / 2 : B.x, rh = land ? 37 : 42, fast = Math.min(...rows.map((r) => r.best));
     this.body.add(themeCard(s, B.x, B.y, B.w, B.h)); this.label(B.x, top + 56, t('rTitle'), S_TITLE, 0.5, B.w - 80);
-    rows.forEach((r, i) => this.row(tx, top + 116 + i * (rh + 3), w, r.id === 0, i, (c) => { this.num(-w / 2 + 38, 1, String(i + 1), S_PT, 1, c); this.bar(c, -w / 2 + 52, TEAMS.find((q) => q.id === r.team)!.main, rh - 12); this.label(-w / 2 + 66, 0, r.name ?? t('you'), S_ROW, 0, 190, c); this.num(w / 2 - 148, 1, i ? gapText(r.time - rows[0].time) : lapText(r.time), S_DIM, 1, c); this.num(w / 2 - 14, 1, lapText(r.best), r.best === fast ? flat(19, TONE.purple) : S_DIM, 1, c); }, rh));
+    rows.forEach((r, i) => this.row(tx, top + 116 + i * (rh + 3), w, r.peer ? 'peer' : r.name === null, i, (c) => { this.num(-w / 2 + 38, 1, String(i + 1), S_PT, 1, c); this.bar(c, -w / 2 + 52, TEAMS.find((q) => q.id === r.team)!.main, rh - 12); this.label(-w / 2 + 66, 0, r.name ?? t('you'), S_ROW, 0, 190, c); if (r.out) this.label(w / 2 - 148, 0, t('rOut'), S_DIM, 1, 150, c); else this.num(w / 2 - 148, 1, i && isFinite(r.time) ? gapText(r.time - rows[0].time) : lapText(r.time), S_DIM, 1, c); this.num(w / 2 - 14, 1, lapText(r.best), r.best === fast ? flat(19, TONE.purple) : S_DIM, 1, c); }, rh));
     // the points, line by line
     const px = land ? B.x + B.w / 2 - 28 - 190 : B.x, pw = land ? 380 : B.w - 90; let y = land ? top + 128 : top + 116 + 12 * (rh + 3) + 26; const lines: [string, string][] = [];
-    if ('score' in x) { const q = x.score; lines.push(['rPlace', '+' + q.place], ['rGain', '+' + q.gain], ['rClean', '+' + q.clean], ['rPace', '+' + q.pace]); } else { const q = x.season; lines.push(['rPlace', '+' + (q.points - (q.fastest ? 1 : 0) - (q.pole ? 1 : 0))]); if (q.fastest) lines.push(['rFast', '+1']); if (q.pole) lines.push(['rPole', '+1']); }
+    if ('score' in x && x.duel) { const q = x.duel, head = this.label(px, y - 4, t(q.win ? 'youWin' : 'youLose'), q.win ? S_WON : S_LOST, 0.5, pw); s.tweens.add({ targets: head, scale: { from: head.scale * 1.5, to: head.scale }, duration: 260, ease: 'Back.easeOut' }); this.label(px, y + 34, q.line, S_NOTE, 0.5, pw); y += 74; if (q.gap > 0) lines.push(['rGap2', gapText(q.gap).replace(/^\+/, '')]); }
+    if ('score' in x) { const q = x.score; lines.push(['rPlace', '+' + q.place], ['rGain', '+' + q.gain], ['rClean', '+' + q.clean], ['rPace', '+' + q.pace]); } else { const q = x.season; if (q.place) lines.push(['rPlace', '+' + (q.points - (q.fastest ? 1 : 0) - (q.pole ? 1 : 0))]); else lines.push(['rNone', '']); if (q.fastest) lines.push(['rFast', '+1']); if (q.pole) lines.push(['rPole', '+1']); }
+    if (x.pace) lines.push(['rTempo', `×${x.pace.worth.toFixed(2)}`]);
     lines.forEach(([k, v], i) => { this.row(px, y, pw, false, i + 12, (c) => { this.label(-pw / 2 + 18, 0, t(k), S_NOTE, 0, pw - 130, c); this.num(pw / 2 - 16, 1, v, S_ROW, 1, c); }, land ? 44 : 38); y += land ? 50 : 42; });
     const total = 'score' in x ? x.score.total : x.season.total; y += land ? 26 : 14; this.label(px, y, t('score' in x ? 'rTotal' : 'rMid'), 'score' in x ? S_HEAD : S_NOTE); y += land ? 42 : 34; this.num(px, y, String(total), S_TOTAL);
+    if (x.pace && land) { const { was, now } = x.pace, c = this.put(s.add.container(px, y + 46)), a = labelAt(s, 0, 0, t('rNext'), S_SMALL, 0), aw = labelWidth(t('rNext'), S_SMALL), b = new GlyphText(s, 0, 1, now === was ? `${now}/10` : `${was} → ${now}`, now > was ? S_UP : now < was ? S_EASE : S_DIM, 0, GLYPHS), all = aw + 12 + b.textWidth; a.x = -all / 2; b.x = -all / 2 + aw + 12; c.add([a, b]); }
     this.focusOn(this.btn(land ? px : B.x, top + B.h - 54, { ...START, label: t('bGo') }, onNext));
   }
 }

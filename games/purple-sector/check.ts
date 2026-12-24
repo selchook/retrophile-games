@@ -26,12 +26,12 @@ function keyboard(): Hands {
 interface Run { s: Session; wall: number; off: number; limits: number; bumps: number; stops: number; passes: number; nan: number; ms: number }
 function drive(track: Track, tune: Tune, hands: Hands, o: Partial<SessionOpts>, each?: (s: Session, e: { t: string }) => void): Run {
   const s = new Session({ track, kind: 'race', laps: 3, tune, brakeHelp: false, ...base, ...o }), r: Run = { s, wall: 0, off: 0, limits: 0, bumps: 0, stops: 0, passes: 0, nan: 0, ms: 0 }, t0 = performance.now(); let last = '';
-  while (!s.me.done && s.time < 1200) {
+  while (!s.me.done && !(s.me.out && s.me.outT > 1) && s.time < 1200) {
     s.update(1 / 60, s.phase === 'run' ? hands(s) : NO_INPUT);
     for (const e of s.drain()) { if (e.t === 'wall') r.wall++; if (e.t === 'off') r.off++; if (e.t === 'limits' || e.t === 'void') r.limits++; if (e.t === 'bump') r.bumps++; if (e.t === 'pitStop') r.stops++; each?.(s, e); }
     const k = s.order.map((c) => c.id).join(); if (k !== last) { r.passes++; last = k; } for (const c of s.cars) if (!isFinite(c.x + c.v + c.d)) r.nan++;
   }
-  r.ms = (performance.now() - t0) / Math.max(1, s.time); if (r.nan) fail('a car left the numbers'); if (!s.me.done) fail('the race never ended'); return r;
+  r.ms = (performance.now() - t0) / Math.max(1, s.time); if (r.nan) fail('a car left the numbers'); if (!s.me.done && !s.me.out) fail('the race never ended'); return r;
 }
 const place = (r: Run): number => r.s.classify().findIndex((x) => x.car.human) + 1;
 const spread = (r: Run): string => { const c = r.s.classify(); return (c[c.length - 1].time - c[0].time).toFixed(0); };

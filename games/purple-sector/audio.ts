@@ -60,12 +60,18 @@ export function makeSounds(game: Phaser.Game): void {
     let k = 0; add('ps-knock', mono(ctx, 0.6, (t) => { k += 0.18 * (Math.random() * 2 - 1 - k); return (k * 2.4 * Math.exp(-t * 14) + (Math.sin(TAU * 71 * t) * 1.1 + Math.sin(TAU * 213 * t) * 0.3) * Math.exp(-t * 11) + Math.sin(TAU * 1130 * t) * 0.10 * Math.exp(-t * 8)) * 0.8; }));
     let s = 0; add('ps-scrape', mono(ctx, 0.7, (t) => { s += 0.5 * (Math.random() * 2 - 1 - s); return (s * 0.9 + Math.sin(TAU * 1870 * t + 3 * Math.sin(TAU * 43 * t)) * 0.12) * Math.min(1, t * 60) * Math.exp(-t * 4.6); }));
     let w = 0; add('ps-gun', mono(ctx, 1.7, (t) => { w += 0.45 * (Math.random() * 2 - 1 - w); const q = t < 0.42 ? t : t > 1.05 && t < 1.5 ? t - 1.05 : -1; if (q < 0) return 0; const f = 150 + q * 260; return (Math.sign(Math.sin(TAU * f * q)) * 0.22 + w * 0.6 * (0.5 + 0.5 * Math.sign(Math.sin(TAU * 34 * q)))) * Math.min(1, q * 60) * Math.min(1, (0.45 - q) * 30); }));
+    // what breaks: carbon that snaps, a tyre that bursts, a wheel torn off; a flat tyre's thump and a bent wheel's rattle
+    let c = 0; add('ps-crack', mono(ctx, 0.75, (t) => { c += 0.62 * (Math.random() * 2 - 1 - c); const snap = [0, 0.045, 0.11, 0.21].reduce((q, a, i) => q + (t < a ? 0 : Math.exp(-(t - a) * (70 - i * 9)) * (1 - i * 0.17)), 0); return (c * 1.5 * snap + Math.sin(TAU * 310 * t) * 0.35 * Math.exp(-t * 26) + c * 0.18 * Math.exp(-t * 5)) * 0.8; }));
+    let p = 0; add('ps-pop', mono(ctx, 1.1, (t) => { p += 0.3 * (Math.random() * 2 - 1 - p); return (Math.sin(TAU * 96 * t * Math.exp(-t * 3)) * 1.1 * Math.exp(-t * 13) + p * 2 * Math.exp(-t * 20) + p * 0.7 * Math.min(1, t * 20) * Math.exp(-t * 3.4)) * 0.8; }));
+    let b = 0; add('ps-bang', mono(ctx, 1.5, (t) => { b += 0.24 * (Math.random() * 2 - 1 - b); return (Math.sin(TAU * 54 * t) * 1.1 * Math.exp(-t * 7) + b * 2.6 * Math.exp(-t * 9) + (Math.sin(TAU * 620 * t) + 0.6 * Math.sin(TAU * 1410 * t) + 0.4 * Math.sin(TAU * 2230 * t)) * 0.14 * Math.exp(-t * 4) + b * 0.8 * Math.max(0, Math.sin(TAU * 5.5 * t)) ** 8 * Math.exp(-t * 2)) * 0.75; }));
+    let l = 0; add('ps-flap', mono(ctx, 1, (t) => { l += 0.14 * (Math.random() * 2 - 1 - l); const q = (t * 8) % 1; return (Math.sin(TAU * 62 * q * 0.125) * Math.exp(-q * 5) * 0.9 + l * 2.2 * Math.exp(-q * 7)) * 0.8; }));
+    let j = 0; add('ps-rattle', mono(ctx, 1, (t) => { j += 0.5 * (Math.random() * 2 - 1 - j); const q = (t * 17) % 1, z = (t * 23) % 1; return j * (Math.exp(-q * 9) + 0.6 * Math.exp(-z * 11)) * 0.7; }));
     add('swish', noise(ctx, 0.6, 0.22, 0.03, 2.2, (t) => Math.sin(Math.PI * Math.min(1, t / 0.6)) ** 2, false));
     let r = 0; add('ps-talk', mono(ctx, 0.26, (t) => { r += 0.6 * (Math.random() * 2 - 1 - r); return (t < 0.07 ? r * 0.35 : t < 0.15 ? Math.sin(TAU * 1180 * t) * 0.3 : t < 0.17 ? 0 : Math.sin(TAU * 1480 * t) * 0.26) * Math.min(1, (0.26 - t) * 50); }));
   } catch { /* no Web Audio: a silent race */ }
 }
 
-export type Loop = 'on' | 'off' | 'whine' | 'rivalOn' | 'wind' | 'kerb' | 'gravel' | 'squeal' | 'rain' | 'crowd';
+export type Loop = 'on' | 'off' | 'whine' | 'rivalOn' | 'wind' | 'kerb' | 'gravel' | 'squeal' | 'rain' | 'crowd' | 'flap' | 'rattle';
 const KEY = (k: Loop): string => (k === 'rivalOn' ? 'ps-on' : 'ps-' + k);
 
 /** The running sounds: set a loudness, pitch and side, they ease there. */

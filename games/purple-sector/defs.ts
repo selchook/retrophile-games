@@ -57,6 +57,11 @@ export function rivals(id: TeamId): DriverDef[] {
   const mates = DRIVERS.filter((d) => d.team === id), out = mates[mates.length - 1];
   return DRIVERS.filter((d) => d !== out);
 }
+/** The ten rivals of an online race: each player takes a seat (both seats when they pick the same team). */
+export function duelRivals([a, b]: [TeamId, TeamId]): DriverDef[] {
+  const left = rivals(a), mates = left.filter((d) => d.team === b), out = mates[mates.length - 1];
+  return left.filter((d) => d !== out);
+}
 
 /** Season points by finishing place. */
 export const POINTS = [30, 24, 20, 17, 14, 12, 10, 8, 6, 4, 2, 1];
@@ -118,10 +123,15 @@ export interface Tune {
   slips: number;
   /** The player's grip and engine, on top of the car's. */
   grip: number; power: number;
+  /** The simulation: hits are worked out corner by corner and break the car (body.ts, damage.ts). Without it: an arcade race, cars bounce and drive on. */
+  sim: boolean;
 }
-export const TUNING: { normal: Tune; easy: Tune } = {
-  normal: { best: 0.895, tail: 0.75, slips: 0.22, grip: 1.0, power: 1.0 },
-  easy: { best: 0.73, tail: 0.6, slips: 0.5, grip: 1.05, power: 1.03 },
+/** `normal` is Adaptive's middle; adapt.ts moves only the rivals' pace round it. */
+export const TUNING: { normal: Tune; easy: Tune; online: Tune } = {
+  normal: { best: 0.895, tail: 0.75, slips: 0.22, grip: 1.0, power: 1.0, sim: true },
+  easy: { best: 0.73, tail: 0.6, slips: 0.5, grip: 1.05, power: 1.03, sim: false },
+  // two players among ten rivals: a pace both a newcomer and a regular meet cars at
+  online: { best: 0.85, tail: 0.68, slips: 0.26, grip: 1.0, power: 1.0, sim: true },
 };
 /** Seconds added after the third track limits warning (and every third after it). */
 export const LIMIT_PENALTY = 3;

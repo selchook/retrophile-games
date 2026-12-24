@@ -1,7 +1,8 @@
 // Purple Sector: the play HUD, painted ahead in Boot, every readout on a carbon plate of the theme:
 //   the timing tower (place, driver, tyre, gap; the qualifying times; the hot laps), the timing box
 //   (place, lap, clock, best, the three sectors in their colours), the circuit's map with everybody on
-//   it, the dash (revs, gear, speed, pedals, tyre and its wear, battery, wing, a pit call), and, when they
+//   it, the dash (revs, gear, speed, pedals, tyre and its wear, battery, wing, a pit call), the car seen
+//   from above with what is broken (Adaptive and online), and, when they
 //   matter, the start lights, a sector's time, the engineer on the radio and the shouts.
 //   Landscape: tower left, box on top, map under the pause button, dash at the foot. Portrait: box on
 //   top, a tower of six and the map under it, the dash over the pedals.
@@ -10,10 +11,11 @@ import { t, isLandscape, isPhone, bake, bakePara, labelAt, fitWidth, labelTextur
 import { makeArt } from './art';
 import { GREEN, INK, LILAC, PURPLE, RED, TONE, YELLOW, css, lean, mapPath, plate, sectorStrip, weave } from './paint';
 import { FIELD, KMH, TEAMS, clamp, damp, gapText, lapText, type TyreId } from './defs';
+import { flat as airless, sideOf, wingGone } from './damage';
 import type { CircuitDef } from './circuits';
 import type { Car, Session, Tone } from './race';
 
-const ALNUM = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ+−-:./ ', NUM = '0123456789+−-:./NR ';
+const ALNUM = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZÇ+−-:./ ', NUM = '0123456789+−-:./NR ';
 const flat = (size: number, color: string): LabelStyle => ({ size, color, stroke: null, shadow: false });
 export const S_SHOUT: LabelStyle = { size: 60, fill: ['#ffffff', '#ead9ff', '#b57bff'], stroke: INK, strokeWidth: 11 };
 export const S_GO: LabelStyle = { size: 92, fill: ['#ffffff', '#d2ffe0', '#2fd36b'], stroke: INK, strokeWidth: 14 };
@@ -22,6 +24,10 @@ export const S_PURPLE: LabelStyle = { size: 46, fill: ['#ffffff', '#e2c4ff', '#a
 export const S_WORD: LabelStyle = { size: 25, color: '#ffffff', stroke: null, shadow: false, body: true };
 /** The circuit's name on the curtain between two worlds. */
 export const S_WIPE: LabelStyle = { size: 44, fill: ['#ffffff', '#ead9ff', '#b57bff'], stroke: INK, strokeWidth: 9 };
+/** Online: the friend's name over their car. */
+export const S_TAG: LabelStyle = { size: 22, color: '#bff4ff', stroke: INK, strokeWidth: 6 };
+/** The quick chat's button (online: in the pause button's corner). */
+export const CHAT_SIZE = 76;
 /** Pit calls on the keyboard: soft, medium, hard, rain. */
 export const PIT_KEYS = ['Digit1', 'Digit2', 'Digit3', 'Digit4'];
 const S_CAP = flat(17, '#bfa8ea'), S_TIME = flat(34, '#ffffff'), S_BEST = flat(26, '#d9c8ff'), S_PLACE = flat(38, '#ffd95a'), S_GEAR = flat(66, '#ffffff'), S_SPEED = flat(40, '#ffffff'), S_UNIT = flat(15, '#bfa8ea');
@@ -31,7 +37,7 @@ const big = (): boolean => !isLandscape() || isPhone();
 const S_ROW = (): LabelStyle => flat(big() ? 22 : 17, '#ffffff');
 const S_WING = flat(16, '#ffffff'), S_PIT = flat(22, '#ffffff');
 
-export const TALK = ['eLights', 'eGood', 'eBad', 'eFast', 'eLast', 'eDamage', 'eVoid', 'eTyres', 'eRain', 'eTyresKey', 'eRainKey', 'eDry', 'ePit', 'ePitOff', 'ePitIn', 'ePitOut', 'ePitLate', 'eRecover', 'eWing', 'eBoost', 'eWall', 'eWrong', 'eDone', 'ready'];
+export const TALK = ['eLights', 'eGood', 'eBad', 'eFast', 'eLast', 'eNose1', 'eNose2', 'eFlat', 'eBent', 'eFix', 'eFixKey', 'eWheel', 'eVoid', 'eTyres', 'eRain', 'eTyresKey', 'eRainKey', 'eDry', 'ePit', 'ePitOff', 'ePitIn', 'ePitOut', 'ePitLate', 'eRecover', 'eWing', 'eBoost', 'eWall', 'eWrong', 'eDone', 'ready'];
 const talkW = (): number => (isLandscape() ? 560 : 540);
 
 export function prebakePlay(s: Phaser.Scene): void {
@@ -39,21 +45,21 @@ export function prebakePlay(s: Phaser.Scene): void {
   labelTexture(s, t('go'), S_GO);
   for (const k of ['lastLap', 'flag']) labelTexture(s, t(k), S_SHOUT);
   for (const k of ['purple', 'purpleLap']) labelTexture(s, t(k), S_PURPLE);
-  labelTexture(s, t('voided'), S_BAD);
+  for (const k of ['voided', 'retired']) labelTexture(s, t(k), S_BAD);
   for (const k of ['hLap', 'hPos', 'hBest', 'hSector']) labelTexture(s, t(k), S_CAP);
   labelTexture(s, t('hKmh'), S_UNIT); labelTexture(s, t('hWing'), S_WING); labelTexture(s, t('hPit'), S_PIT);
   for (const k of TALK) bakePara(s, t(k), S_WORD, talkW());
   for (const q of [S_CAP, S_TIME, S_BEST, S_PLACE, S_GEAR, S_SPEED, S_TONE.purple, S_TONE.green, S_TONE.yellow]) glyphAtlas(s, q, NUM);
   glyphAtlas(s, S_ROW(), ALNUM);
-  const g = geo(); board(s, g.box.w, g.box.h); board(s, g.tower.w, towerH(g.tower.rows)); board(s, g.tower.w, towerH(TRIAL_ROWS)); board(s, g.map.w, g.map.h); board(s, DASH_W, DASH_H, 16); board(s, 300, 42);
+  const g = geo(); board(s, g.box.w, g.box.h); board(s, g.tower.w, towerH(g.tower.rows)); board(s, g.tower.w, towerH(TRIAL_ROWS)); board(s, g.map.w, g.map.h); board(s, DASH_W, DASH_H, 16); board(s, 300, 42); board(s, CAR_W, CAR_H, 14); carPlan(s);
 }
 
 // ------------------------------------------------------------------ geometry
 
-const DASH_W = 412, DASH_H = 112, HEAD = 34;
-interface Geo { box: { x: number; y: number; w: number; h: number }; tower: { x: number; y: number; w: number; rows: number }; map: { x: number; y: number; w: number; h: number }; dash: { x: number; y: number }; pop: { x: number; y: number }; talk: { x: number; y: number }; shout: number; lights: number }
-const LAND: Geo = { box: { x: 640, y: 50, w: 470, h: 72 }, tower: { x: 14, y: 14, w: 204, rows: FIELD }, map: { x: 1266, y: 104, w: 176, h: 132 }, dash: { x: 640, y: 650 }, pop: { x: 640, y: 112 }, talk: { x: 640, y: 166 }, shout: 236, lights: 206 };
-const PORT: Geo = { box: { x: 310, y: 58, w: 590, h: 84 }, tower: { x: 14, y: 112, w: 226, rows: 6 }, map: { x: 706, y: 122, w: 166, h: 136 }, dash: { x: 360, y: 962 }, pop: { x: 390, y: 136 }, talk: { x: 360, y: 372 }, shout: 460, lights: 460 };
+const DASH_W = 412, DASH_H = 112, HEAD = 34, CAR_W = 74, CAR_H = 112;
+interface Geo { box: { x: number; y: number; w: number; h: number }; tower: { x: number; y: number; w: number; rows: number }; map: { x: number; y: number; w: number; h: number }; dash: { x: number; y: number }; car: { x: number; y: number }; pop: { x: number; y: number }; talk: { x: number; y: number }; shout: number; lights: number }
+const LAND: Geo = { box: { x: 640, y: 50, w: 470, h: 72 }, tower: { x: 14, y: 14, w: 204, rows: FIELD }, map: { x: 1266, y: 104, w: 176, h: 132 }, dash: { x: 640, y: 650 }, car: { x: 893, y: 650 }, pop: { x: 640, y: 112 }, talk: { x: 640, y: 166 }, shout: 262, lights: 206 };
+const PORT: Geo = { box: { x: 310, y: 58, w: 590, h: 84 }, tower: { x: 14, y: 112, w: 226, rows: 6 }, map: { x: 706, y: 122, w: 166, h: 136 }, dash: { x: 360, y: 962 }, car: { x: 668, y: 440 }, pop: { x: 390, y: 136 }, talk: { x: 360, y: 372 }, shout: 460, lights: 460 };
 const PHONE: Geo = { ...LAND, tower: { ...LAND.tower, w: 226, rows: 7 } };
 const geo = (): Geo => (isLandscape() ? (isPhone() ? PHONE : LAND) : PORT);
 const rowH = (): number => (big() ? 30 : 23);
@@ -66,12 +72,12 @@ const DEPTH = 9000;
 
 // ------------------------------------------------------------------ the tower
 
-export interface TowerRow { id: number; code: string; color: string; value: string; tyre?: TyreId; me?: boolean }
+export interface TowerRow { id: number; code: string; color: string; value: string; tyre?: TyreId; me?: boolean; /** Online: the friend. */ peer?: boolean }
 
 class Tower {
   readonly root: Phaser.GameObjects.Container;
   private rows = new Map<number, { c: Phaser.GameObjects.Container; place: GlyphText; code: GlyphText; value: GlyphText; tyre: Phaser.GameObjects.Image; y: number }>();
-  private order: number[] = []; private from = 0; private sky: Phaser.GameObjects.Image; private head: GlyphText; private list: Phaser.GameObjects.Container; private mark: Phaser.GameObjects.Image;
+  private order: number[] = []; private from = 0; private sky: Phaser.GameObjects.Image; private head: GlyphText; private list: Phaser.GameObjects.Container; private mark: Phaser.GameObjects.Image; private mark2: Phaser.GameObjects.Image; private meId = 0; private peerId = -1;
   constructor(private s: Phaser.Scene, private w: number, private n: number, x: number, y: number, caption: string) {
     const h = towerH(n);
     this.root = s.add.container(x, y).setDepth(DEPTH);
@@ -79,9 +85,9 @@ class Tower {
     this.sky = s.add.image(w - 22, HEAD / 2 + 3, 'ps-w-dry').setDisplaySize(28, 28);
     const cap = labelAt(s, 14, HEAD / 2 + 4, caption, S_CAP, 0);
     this.head = new GlyphText(s, 14 + labelWidth(caption, S_CAP) + 9, HEAD / 2 + 4, '', S_CAP, 0, NUM);
-    this.mark = s.add.nineslice(w / 2, 0, 'ps-row-me', undefined, w - 8, rowH() + 2, 12, 12, 8, 8) as unknown as Phaser.GameObjects.Image;
+    const strip = (key: string): Phaser.GameObjects.Image => s.add.nineslice(w / 2, 0, key, undefined, w - 8, rowH() + 2, 12, 12, 8, 8) as unknown as Phaser.GameObjects.Image; this.mark = strip('ps-row-me'); this.mark2 = strip('ps-row-peer');
     this.list = s.add.container(0, HEAD);
-    this.root.add([this.sky, cap, this.head, this.list]); this.list.add(this.mark); this.mark.setVisible(false);
+    this.root.add([this.sky, cap, this.head, this.list]); this.list.add([this.mark, this.mark2]); this.mark.setVisible(false); this.mark2.setVisible(false);
   }
   weather(key: string): void { if (this.sky.texture.key !== key) this.sky.setTexture(key).setDisplaySize(28, 28); }
   title(v: string): void { this.head.setText(v); }
@@ -98,13 +104,13 @@ class Tower {
         c.add([place, bar, code, tyre, value]); this.list.add(c); this.rows.set(r.id, q = { c, place, code, value, tyre, y: (i - this.from + 0.5) * rowH() });
       }
       q.place.setText(String(i + 1)); q.code.setText(r.code); q.value.setText(r.value); q.tyre.setVisible(!!r.tyre); if (r.tyre) q.tyre.setTexture('ps-ts-' + r.tyre);
-      if (r.me) this.mark.setVisible(true);
+      if (r.me) { this.meId = r.id; this.mark.setVisible(true); } if (r.peer) this.peerId = r.id;
       if (first) { q.y = (i - this.from + 0.5) * rowH(); }
     });
     this.update(first ? 1 : 0);
   }
   update(dt: number): void {
-    this.order.forEach((id, i) => { const q = this.rows.get(id)!, want = (i - this.from + 0.5) * rowH(); q.y = damp(q.y, want, 12, dt); q.c.y = q.y; const k = clamp(Math.min(q.y / rowH(), this.n - q.y / rowH()) + 0.5, 0, 1); q.c.setAlpha(k).setVisible(k > 0.02); if (id === 0) this.mark.y = q.y; });
+    this.order.forEach((id, i) => { const q = this.rows.get(id)!, want = (i - this.from + 0.5) * rowH(); q.y = damp(q.y, want, 12, dt); q.c.y = q.y; const k = clamp(Math.min(q.y / rowH(), this.n - q.y / rowH()) + 0.5, 0, 1); q.c.setAlpha(k).setVisible(k > 0.02); if (id === this.meId) this.mark.y = q.y; if (id === this.peerId) this.mark2.setVisible(k > 0.5).y = q.y; });
   }
 }
 
@@ -115,6 +121,7 @@ export class PlayHud {
   private place: GlyphText; private lap: GlyphText; private clock: GlyphText; private best: GlyphText; private sec: Phaser.GameObjects.Image[] = [];
   private dots: Phaser.GameObjects.Graphics; private xf: { k: number; x: number; z: number };
   private live: Phaser.GameObjects.Graphics; private gear: GlyphText; private speed: GlyphText; private tyre: Phaser.GameObjects.Image; private wing: Phaser.GameObjects.Image; private pit: Phaser.GameObjects.Container; private pitTyre: Phaser.GameObjects.Image; private pitT = 0;
+  private hurt: Phaser.GameObjects.Graphics | null = null; private hurtBox: Phaser.GameObjects.Container | null = null; private was = 0; private hurtT = 0;
   private lights: Phaser.GameObjects.Container | null = null; private lamps: Phaser.GameObjects.Image[] = [];
   private pop: Phaser.GameObjects.Container | null = null; private popT = 0; private secT = 0;
   private towerT = 0; private lastPlace = 0;
@@ -141,6 +148,7 @@ export class PlayHud {
     fitWidth(this.wing, 64); q.add([this.live, this.gear, this.speed, labelAt(s, -74, 37, t('hKmh'), S_UNIT, 1), this.tyre, s.add.image(140, 3, 'ps-bolt').setDisplaySize(20, 20), this.wing]);
     this.pit = s.add.container(0, -DASH_H / 2 - 28).setVisible(false); this.pitTyre = s.add.image(46, 0, 'ps-t-medium').setDisplaySize(36, 36); this.pit.add([s.add.image(0, 0, board(s, 150, 44)), labelAt(s, -20, 1, t('hPit'), S_PIT), this.pitTyre]); q.add(this.pit);
     this.foot = (q.list as typeof this.foot).filter((o) => o !== this.pit);
+    if (ss.o.tune.sim) { const k = this.hurtBox = add(g.car.x, g.car.y); this.hurt = s.add.graphics(); k.add([s.add.image(0, 0, board(s, CAR_W, CAR_H, 14)), s.add.image(0, 2, carPlan(s)), this.hurt]); }
     if (ss.phase === 'grid') { const l = this.lights = s.add.container(this.s.scale.width / 2, g.lights).setDepth(DEPTH); l.add(s.add.image(0, 2, 'ps-lights')); for (let i = 0; i < 5; i++) { const o = s.add.image((i - 2) * 74, 0, 'ps-lamp0'); this.lamps.push(o); l.add(o); } }
     for (const p of this.parts) p.setScrollFactor(0, 0, true); this.lights?.setScrollFactor(0, 0, true);
     this.clearSectors(); this.update(0);
@@ -185,11 +193,26 @@ export class PlayHud {
     this.tower.update(dt);
     if ((this.towerT -= dt) <= 0) {
       this.towerT = 0.25; this.tower.weather(s.rain > 0.4 ? 'ps-w-wet' : s.o.weather === 'rainLater' ? 'ps-w-rainLater' : 'ps-w-dry'); if (race) this.tower.title(`${Math.min(s.o.laps, Math.max(1, (s.order[0]?.laps ?? 0) + 1))}/${s.o.laps}`);
-      this.tower.set(race ? s.order.map((o, i) => ({ id: o.id, code: o.human ? t('hYou') : o.who.code, color: TEAMS[o.team].main, tyre: o.tyre, me: o.human, value: o.mode === 'pit' ? 'PIT' : i === 0 || s.time < 3 ? '' : gapShort(s.gap(s.order[i - 1], o)) })) : this.extra?.() ?? []);
+      this.tower.set(race ? s.order.map((o, i) => ({ id: o.id, code: o.human ? t('hYou') : o.who.code, color: TEAMS[o.team].main, tyre: o.tyre, me: o.human, peer: o === s.peer, value: o.out ? t('hOut') : o.mode === 'pit' ? 'PIT' : i === 0 || s.time < 3 ? '' : gapShort(s.gap(s.order[i - 1], o)) })) : this.extra?.() ?? []);
     }
     // the map
-    const g = this.dots.clear(), M = this.xf; for (let i = s.cars.length - 1; i >= 0; i--) { const o = s.cars[i], x = o.x * M.k + M.x, y = o.z * M.k + M.z, r = o.human ? 5.6 : 4; g.fillStyle(0x07040e, 1).fillCircle(x, y, r + 1.6).fillStyle(o.human ? 0xffffff : TINT[o.team], 1).fillCircle(x, y, r); if (o.human) g.fillStyle(PURPLE, 1).fillCircle(x, y, r - 2.2); }
-    this.dash(c, dt);
+    const g = this.dots.clear(), M = this.xf; for (let i = s.cars.length - 1; i >= 0; i--) { const o = s.cars[i]; if (o.gone) continue; const x = o.x * M.k + M.x, y = o.z * M.k + M.z, peer = o === s.peer, r = o.human || peer ? 5.6 : 4; g.fillStyle(0x07040e, 1).fillCircle(x, y, r + 1.6).fillStyle(o.human ? 0xffffff : peer ? 0x7ae8ff : TINT[o.team], 1).fillCircle(x, y, r); if (o.human) g.fillStyle(PURPLE, 1).fillCircle(x, y, r - 2.2); }
+    this.dash(c, dt); this.plan(c, dt);
+  }
+
+  /** The car from above: what is whole is calm, what is damaged yellow, what is broken red. */
+  private plan(c: Car, dt: number): void {
+    const g = this.hurt, box = this.hurtBox; if (!g || !box) return; g.clear(); const p = c.parts, bad = c.damage;
+    if (bad > this.was + 0.04) { this.hurtT = 1.6; this.s.tweens.add({ targets: box, scale: { from: 1.25, to: 1 }, duration: 360, ease: 'Back.easeOut' }); } this.was = bad; this.hurtT = Math.max(0, this.hurtT - dt);
+    const blink = this.hurtT > 0 && Math.sin(this.hurtT * 22) > 0.2, tone = (q: number): number => (blink && q > 0.02 ? 0xffffff : q < 0.02 ? CALM : q < 0.4 ? YELLOW : RED), n = wingGone(p);
+    // the wing in two halves, then the wheels where they stand: bent ones turned, a missing one an empty outline
+    for (const sd of [1, -1]) { const x = sd > 0 ? -25 : 4, off = n === 2 || (n === 1 && p.side === sd); if (off) g.lineStyle(1.5, RED, 0.9).strokeRoundedRect(x, -43, 21, 6, 2); else g.fillStyle(tone(n ? 0.02 : p.wing * 0.9), 1).fillRoundedRect(x, -43, 21, 6, 2); }
+    for (let i = 0; i < 4; i++) {
+      const sd = sideOf(i), x = -sd * 21, y = i < 2 ? -23 : 29, w = i < 2 ? 9 : 11, h = 21, q = Math.max(p.air[i], p.bent[i]), a = p.bent[i] * 0.5 * -sd;
+      const at = [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]].map(([u, v]) => new Phaser.Math.Vector2(x + u * Math.cos(a) - v * Math.sin(a), y + u * Math.sin(a) + v * Math.cos(a)));
+      if (p.lost === i) g.lineStyle(1.5, RED, 0.9).strokePoints(at, true, true); else g.fillStyle(tone(p.air[i] > 0 ? 1 : q), 1).fillPoints(at, true, true);
+    }
+    if (airless(p) > 0) { const r = 0.5 + 0.5 * Math.sin(performance.now() * 0.008); g.lineStyle(2.5, RED, r).strokeRoundedRect(-CAR_W / 2 + 4, -CAR_H / 2 + 6, CAR_W - 8, CAR_H - 10, 8); }
   }
 
   private dash(c: Car, dt: number): void {
@@ -202,11 +225,20 @@ export class PlayHud {
     // battery and wing
     g.fillStyle(0x07040e, 0.9).fillRoundedRect(154, -5, 42, 16, 4); g.fillStyle(c.boosting ? 0xffffff : c.battery > 0.2 ? 0xb067ff : RED, 1).fillRect(156, -3, 38 * clamp(c.battery, 0, 1), 12);
     g.fillStyle(c.wing ? GREEN : 0x2a2338, 1).fillRoundedRect(130, 22, 66, 22, 5); this.wing.setAlpha(c.wing ? 1 : 0.55);
-    if (c.damage > 0.12) g.lineStyle(3, RED, 0.5 + 0.5 * Math.sin(performance.now() * 0.006)).strokeRoundedRect(-DASH_W / 2 + 4, -DASH_H / 2 + 4, DASH_W - 8, DASH_H - 8, 8);
     this.gear.setText(c.gear < 0 ? 'R' : c.mode === 'hold' ? 'N' : String(c.gear + 1)); this.speed.setText(String(Math.round(Math.abs(c.v) * KMH)));
     const k = 'ps-t-' + c.tyre; if (this.tyre.texture.key !== k) this.tyre.setTexture(k).setDisplaySize(50, 50);
     this.pit.setVisible(c.pitCall); if (c.pitCall) { this.pitT += dt; this.pit.setAlpha(0.72 + 0.28 * Math.sin(this.pitT * 7)); const p = 'ps-t-' + c.pitTyre; if (this.pitTyre.texture.key !== p) this.pitTyre.setTexture(p).setDisplaySize(36, 36); }
   }
+}
+const CALM = 0x9d8bc4;
+/** The body of the car from above, without its wheels and its front wing. */
+function carPlan(s: Phaser.Scene): string {
+  return bake(s, 'ps-carplan', CAR_W, CAR_H, (c) => {
+    c.translate(CAR_W / 2, CAR_H / 2 - 2); c.fillStyle = '#6b5a92'; c.strokeStyle = '#6b5a92'; c.lineWidth = 2;
+    for (const y of [-26, -20, 26, 32]) { c.beginPath(); c.moveTo(-20, y); c.lineTo(20, y); c.stroke(); }
+    c.beginPath(); c.moveTo(-2.5, -44); c.lineTo(2.5, -44); c.lineTo(5, -14); c.lineTo(12, -6); c.lineTo(13, 14); c.lineTo(6, 34); c.lineTo(-6, 34); c.lineTo(-13, 14); c.lineTo(-12, -6); c.lineTo(-5, -14); c.closePath(); c.fill();
+    c.fillRect(-15, 40, 30, 5); c.fillStyle = '#1a1326'; c.beginPath(); c.ellipse(0, -4, 4, 7, 0, 0, 7); c.fill();
+  });
 }
 const TINT = TEAMS.map((q) => Phaser.Display.Color.HexStringToColor(q.main).color);
 const gapShort = (v: number): string => (v > 99 ? '+99' : `+${v.toFixed(v >= 10 ? 1 : 2)}`);

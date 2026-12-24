@@ -249,6 +249,11 @@ Your PlayScene only implements the match, in `createGame()`:
     side wins with "Opponent timed out", the frozen side loses once the message reaches it). A
     browser freezes background tabs, so only the waiting side can end that stall. Reference
     `games/connect-four`; test with `node scripts/mp-harness.mjs --dev --stall <slug>`.
+  - **Real-time, everyone moves at once** (`games/purple-sector`): each player's own car is computed on
+    their own device and sent about 20 times per second; the host also runs the computer rivals. The
+    race clock follows real time (`performance.now()`), not the clamped `delta`, or a slow screen falls
+    behind. Contact between the players must not decide the race, because the two screens see it a moment
+    apart. Test the exchange without a browser with two sessions and a delayed line (`duel-check.ts`).
   - **Real-time** (pong, air hockey): the **host simulates**. The guest sends its input
     (paddle position) about 20 times per second. The host sends compact state snapshots
     (positions, velocities, score) about 20 times per second. The guest renders the snapshots
@@ -407,7 +412,7 @@ except with **Easy / Adaptive** (below).
 - **Test it.** Expose the tuning on the scene (`tune`, or `ai()` for AI games) so a Playwright check
   can compare Easy with Normal. `scripts/platform-harness.mjs` picks Easy on the menu toggle of
   every game that opts in and checks that `GHA_END` says `'easy'`.
-- **Adaptive (pilot: `games/gem-match`; other games only once the owner approves).** `difficulty: 'adaptive'` puts ADAPTIVE in NORMAL's
+- **Adaptive (`games/gem-match`, `games/purple-sector`; other games only once the owner approves).** `difficulty: 'adaptive'` puts ADAPTIVE in NORMAL's
   place: the game fits its levels to the player so that beginners stay in and good players are not
   bored. It is stored and reported as `'normal'`, so it is ranked.
   - The core (`src/core/adaptive.ts`) keeps one number per game, `playerSkill()` from -1 to 1 (0 =
@@ -421,6 +426,10 @@ except with **Easy / Adaptive** (below).
     bot must still score more.
   - Announce help on screen, cap it per run, and never make a level harder while it is played or
     time a loss.
+  - In a race against computer rivals only the rivals' pace adapts, between races: the car, its physics
+    and the lap times stay the same for everybody, and a place against faster rivals is worth more
+    points (`worth` in `games/purple-sector/adapt.ts`). There ADAPTIVE is also the simulation (damage)
+    and EASY the arcade race; the game says so with its own `diffEasyNote` / `diffAdaptiveNote`.
 
 ## 7d. Driving games (required for every car game)
 

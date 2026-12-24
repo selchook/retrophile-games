@@ -2,8 +2,8 @@
   "id": "purple-sector",
   "title": { "tr": "Mor Sektör", "en": "Purple Sector" },
   "description": {
-    "tr": "Açık tekerlekli yarış arabasıyla sekiz pistlik bir sezon: sıralama turunu at, on bir rakibi geç, lastiğini ve pit zamanını doğru seç. Yağmur, takviye bataryası ve her sektörde mor süre avı.",
-    "en": "An open-wheel season over eight circuits: set a qualifying lap, pass eleven rivals, pick your tyres and your moment to pit. Changing rain, a boost battery and a purple time to chase in every sector."
+    "tr": "Açık tekerlekli yarış arabasıyla sekiz pistlik bir sezon: sıralama turunu at, on bir rakibi geç, lastiğini ve pit zamanını doğru seç. Gerçek hasar, değişen yağmur, her sektörde mor süre avı ve arkadaşınla çevrimiçi yarış.",
+    "en": "An open-wheel season over eight circuits: set a qualifying lap, pass eleven rivals, pick your tyres and your moment to pit. Real damage, changing rain, a purple time to chase in every sector and online races with a friend."
   },
   "howTo": {
     "tr": "Öne geç, damalı bayrağı gör. Dokunmatik: solda yön, sağda gaz, fren ve takviye. Klavye: ↑ gaz, ↓ fren, ←→ yön, Boşluk takviye.",
@@ -12,7 +12,8 @@
   "genres": ["sports", "action", "arcade"],
   "orientation": "landscape",
   "controls": ["touch", "keyboard"],
-  "version": "1.2.0",
+  "multiplayer": true,
+  "version": "1.3.0",
   "credits": [
     "3D car, trees, skies and circuits: Ayvago Games",
     "Sound: made by the game; Juhani Junkala's 512 sound effects (CC0, OpenGameArt) and Kenney (CC0)",
@@ -20,7 +21,7 @@
   ],
   "platform": {
     "addedAt": "2026-12-24",
-    "scoring": { "maxScore": 25600, "minDurationMs": 60000 },
+    "scoring": { "maxScore": 34560, "minDurationMs": 30000 },
     "boards": [
       { "id": "season", "title": { "en": "Season", "tr": "Sezon" } },
       { "id": "race", "title": { "en": "Quick Race", "tr": "Hızlı Yarış" } },

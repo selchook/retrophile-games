@@ -4,6 +4,7 @@ import Phaser from 'phaser';
 import { THREE, World3D } from '@core/three';
 import { CarViews } from './cars';
 import { clamp, damp, lerp, smooth, wrapPi } from './defs';
+import { bentMost, flat } from './damage';
 import { Fx } from './fx';
 import { Ground } from './ground';
 import { Land } from './land';
@@ -29,7 +30,7 @@ export class RaceView {
   constructor(readonly world: World3D, scene: Phaser.Scene, readonly session: Session, o: { low?: boolean; focus?: Car; /** Render scale at the best step. */ quality?: number } = {}) {
     const t = session.track, land = landOf(t); this.wide = scene.scale.width > scene.scale.height; const low = o.low ?? !this.wide;
     this.ground = new Ground(this.world, scene.game, t, land, low); this.scenery = new Scenery(this.world, scene.game, t, land, this.ground.look, this.ground.fine, low);
-    this.cars = new CarViews(this.world, scene.game, session.cars, low); this.fx = new Fx(this.world, low, !!this.ground.look.night); this.focus = o.focus ?? session.me; this.quality = o.quality ?? 1; this.low = low; this.economy();
+    this.cars = new CarViews(this.world, scene.game, session.cars, low, t); this.fx = new Fx(this.world, low, !!this.ground.look.night); this.focus = o.focus ?? session.me; this.quality = o.quality ?? 1; this.low = low; this.economy();
   }
   private pace = new Pace(); private quality: number; private low: boolean;
   /** Once per drawn frame: a device that falls behind gets a lighter picture. */
@@ -72,6 +73,7 @@ export class RaceView {
     else { const a = this.t * 0.09 + 0.6, r = this.wide ? 9.5 : 14.5; P.set(c.x + Math.sin(a) * r, c.y + 2.6 + Math.sin(this.t * 0.17) * 0.9, c.z + Math.cos(a) * r); L.set(c.x, c.y + 0.6, c.z); fov = 42; }
     if (this.shakeT > 0) { this.shakeT -= dt; const q = this.shakeA * clamp(this.shakeT / 0.4, 0, 1); P.x += (Math.random() - 0.5) * q; P.y += (Math.random() - 0.5) * q; P.z += (Math.random() - 0.5) * q; if (this.shakeT <= 0) this.shakeA = 0; }
     if (this.show === 'drive' && c.v > 40) { const q = smooth(55, 88, c.v) * 0.012 + (c.ground === 1 ? 0.03 : c.ground === 2 ? 0.05 : 0); P.y += (Math.random() - 0.5) * q; P.x += (Math.random() - 0.5) * q * 0.6; }
+    if (this.show === 'drive' && c.damage > 0 && c.v > 3) { const q = (flat(c.parts) * 0.02 + bentMost(c.parts) * 0.012) * clamp(c.v / 25, 0.2, 1); P.y += Math.sin(this.t * 47) * q * 0.6 + (Math.random() - 0.5) * q; P.x += (Math.random() - 0.5) * q * 0.7; }
     cam.position.copy(P); cam.up.set(Math.sin(up), 1, 0); cam.lookAt(L); this.fov = this.snap ? fov : damp(this.fov, fov, 5, dt); if (Math.abs(cam.fov - this.fov) > 0.02) { cam.fov = this.fov; cam.updateProjectionMatrix(); } this.snap = false;
   }
 

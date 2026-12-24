@@ -79,6 +79,13 @@ def rim(D):
         a, b = np.array(pts[i - 1]), np.array(pts[(i + 1) % len(pts)]); d = b - a; d /= np.linalg.norm(d); o = np.array([d[1], -d[0], 0]); o = o if np.dot(o[:2], np.array(q[:2]) - (0.05, 0)) > 0 else -o; k = n3(D, 8, 6, 4); G.append([np.array(q) + o * 0.0050 * math.cos(2 * math.pi * j / k) + V3(0, 0, 1) * 0.0040 * math.sin(2 * math.pi * j / k) for j in range(k)])
     G.append(G[0]); grid(p, G, 'soft', RUBBER, True); return p
 
+def pads(D):
+    """The lacquered head-rest wings lying along both edges of the opening, from beside the helmet to the hands."""
+    p = Part(); loft(p, [(0.392, 0.193, 0.010, 0.660, 0.672, .5, 2.4, 2.4), (0.380, 0.196, 0.020, 0.652, 0.682, .5, 3, 3), (0.330, 0.207, 0.027, 0.650, 0.690, .55, 3.4, 3), (0.200, 0.226, 0.031, 0.652, 0.704, .55, 3.6, 3), (0.020, 0.238, 0.034, 0.660, 0.726, .55, 3.6, 3), (-0.180, 0.241, 0.037, 0.668, 0.752, .55, 3.6, 3), (-0.330, 0.236, 0.040, 0.676, 0.772, .55, 3.4, 3), (-0.430, 0.226, 0.034, 0.690, 0.768, .5, 3, 3), (-0.450, 0.224, 0.020, 0.705, 0.752, .5, 2.4, 2.4)], n3(D, 30, 12, 5), n3(D, 24, 12, 8))
+    # the black knee and elbow padding below them
+    if D < 2: tube(p, [(0.430, 0.166, 0.628, 0.35), (0.400, 0.176, 0.628, 0.9), (0.300, 0.194, 0.626, 1), (0.120, 0.211, 0.628, 1), (-0.100, 0.217, 0.634, 1), (-0.300, 0.205, 0.644, 1)], 0.030, n3(D, 14, 6, 4), 'soft', FOAM, flat=0.62, rows=n3(D, 24, 8, 3), up=(0, 1, 0))
+    return p.both()
+
 def surround(D):
     """The padded collar behind and beside the helmet."""
     def f(p):
@@ -90,12 +97,9 @@ def dash(D):
     """In front of the wheel: the hood, the bulkhead under it with its few switches, the column."""
     p = Part(); m = n3(D, 25, 11, 5); G = []
     for l, dh, k in ((0.560, -0.004, 1.0), (0.535, 0.006, 1.0), (0.505, 0.004, 0.98), (0.480, -0.010, 0.96), (0.478, -0.018, 0.955), (0.500, -0.016, 0.95), (0.515, -0.030, 0.95), (0.515, -0.200, 0.95)):
-        w = (0.196 - max(0, l - 0.50) * 0.75) * k; G.append([(l - 0.040 * abs(a) ** 2.4 * (l < 0.55), a * w, min(top_at(0.555, 0), 0.624) + 0.020 * (1 - abs(a) ** 2.2) * (l < 0.55) + dh - 0.010 * abs(a) ** 3) for a in np.linspace(-1, 1, m)])
+        w = (0.196 - max(0, l - 0.50) * 0.75) * k; G.append([(l - 0.040 * abs(a) ** 2.4 * (l < 0.55), a * w, top_at(0.560, 0) - 0.004 + 0.010 * (1 - abs(a) ** 2.2) * (l < 0.55) + dh - 0.010 * abs(a) ** 3) for a in np.linspace(-1, 1, m)])
     grid(p, G, 'carbon', (0.42, 0.42, 0.45), False, face_to=(-0.2, 0, 1.2))
     if D == 0:
         a, b = to_car(V3(0, 0, 0.058))[0], to_car(V3(0, 0, 0.175))[0]; tube(p, [(a[2], a[0], a[1]), (b[2], b[0], b[1])], 0.021, 14, 'soft', (0.09, 0.09, 0.10)); lathe(p, [(0.0, 0.040), (0.012, 0.040), (0.016, 0.034), (0.030, 0.026)], (a[2] + 0.015, a[0], a[1] - 0.005), (math.cos(TILT), 0, -math.sin(TILT)), 20, 'soft', (0.16, 0.16, 0.18))
         for i, (w, c) in enumerate(((0.128, RED), (0.150, ORANGE), (-0.128, BLUE), (-0.150, GREEN))): lathe(p, [(0, 0.0075), (-0.004, 0.0075), (-0.005, 0.0055), (-0.016, 0.0045), (-0.017, 0.0)], (0.505, w, 0.585), (1, 0, 0), 12, 'soft', colour=[ALLOY, ALLOY, c, c])
-        for sd in (1, -1):                                   # a switch box and padding on each side
-            tube(p, [(0.33, sd * 0.216, 0.600, 1), (0.22, sd * 0.221, 0.604, 1)], 0.016, 12, 'soft', (0.05, 0.05, 0.055), flat=1.5, up=(0, 0, 1))
-            for k in range(3): lathe(p, [(0, 0.006), (0.004, 0.006), (0.005, 0.003), (0.012, 0.0028), (0.013, 0)], (0.31 - k * 0.032, sd * 0.202, 0.606), (0, -sd, 0.25), 10, 'soft', colour=[ALLOY, ALLOY, (RED, WHITE, YELLOW)[k], (RED, WHITE, YELLOW)[k]])
     return p

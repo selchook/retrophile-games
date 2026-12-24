@@ -9,7 +9,7 @@ sdf (soft shapes), body, cabin, crew.
 
 Nodes: body0..2 (near, middle, far), flap0 (the wing's moving flap), head (helmet), chest, crew (a still pair of
 arms for the rivals), arms (the player's, for a skeleton: the colours are the weights of hand, forearm, upper
-arm), wheel (with its face and screen), glass, lamp, front0 rear0 front1 rear1.
+arm), wheel (with its face and screen), glass, lamp, front0 rear0 front1 rear1, guard0 guard1 (the fins over the front tyres, left and right).
 Materials: paint and helmet (no uv: the game paints them by their place on the car), carbon (uv in metres), soft, suit
 (suit.webp), face, screen, glass, lamp, tyre.
 """
@@ -29,7 +29,7 @@ ALL = ('paint', 'carbon', 'soft')
 
 def bodywork(D):
     tub = make('tub%d' % D, [B.chassis(D)], 40, ALL); B.cut_cockpit(tub, D)
-    parts = [B.cover(D), B.pods(D), B.mirror(D), B.floor(D), B.front_wing(D), B.rear_wing(D), B.suspension(D), B.small(D), C.dash(D), C.rim(D)]
+    parts = [B.cover(D), B.pods(D), B.mirror(D), B.floor(D), B.front_wing(D), B.rear_wing(D), B.suspension(D), B.small(D), C.dash(D), C.rim(D), C.pads(D)]
     obs = [tub, make('rest%d' % D, parts, 40, ALL), halo_of(D), C.surround(D)]
     return join('body%d' % D, obs)
 
@@ -52,6 +52,7 @@ b0, b1, b2 = bodywork(0), bodywork(1), bodywork(2); say('bodies', tris(b0), tris
 
 flap = make('flap0', [B.rear_flap(0)], 40, ('paint', 'carbon'), B.FLAP); flap.location = P(*B.FLAP)
 f0, r0 = B.build_wheel('front0', 0, B.RF, B.WF), B.build_wheel('rear0', 0, B.RR, B.WR); f1, r1 = B.build_wheel('front1', 1, B.RF, B.WF), B.build_wheel('rear1', 1, B.RR, B.WR)
+g0, g1 = (make('guard%d' % i, [B.guard(s)], 45, ('carbon',)) for i, s in enumerate((1, -1)))
 glass = make('glass', [B.glass()], 40, ('carbon',)); glass.data.materials[0] = material('glass'); lamp = make('lamp', [B.lamp()], 40, ('carbon',)); lamp.data.materials[0] = material('lamp')
 
 # ---------------------------------------------------------------- the steering wheel
@@ -113,7 +114,7 @@ if not QUICK or '--ao' in sys.argv:
     tmp = wheels_at(); occlude(b0, [flap, wheel, head] + tmp, 0.75, 0.80, 48); occlude(b1, tmp, 0.75, 0.80, 32); occlude(b2, tmp, 0.75, 0.80, 24); occlude(flap, [b0], 0.5, 0.7, 40, ground=False); occlude(wheel, [], 0.05, 0.6, 40, ground=False); occlude(head, [b0], 0.4, 0.7, 32, ground=False)
     for o in tmp: bpy.data.objects.remove(o)
     say('light')
-keep = [b0, b1, b2, flap, wheel, glass, lamp, f0, r0, f1, r1, head, chest, crew, arms]
+keep = [b0, b1, b2, flap, wheel, glass, lamp, f0, r0, f1, r1, g0, g1, head, chest, crew, arms]
 for o in list(bpy.data.objects):
     if o not in keep: bpy.data.objects.remove(o)
 bpy.ops.object.select_all(action='SELECT')

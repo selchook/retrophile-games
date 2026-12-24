@@ -180,7 +180,7 @@ see [LICENSES.md](LICENSES.md#owner-supplied-assets)):
 
 **Studio-made models and textures** (`public/assets/ayvago/purple-sector`, original work, list in
 [purple-sector.txt](purple-sector.txt), built by `tools/purple-sector/`): an open-wheel racing car in
-three levels of detail (`body0`–`body2`, near and far wheels, a rear wing flap that opens, a steering
+three levels of detail (`body0`–`body2`, near and far wheels, fins over the front tyres, a rear wing flap that opens, a steering
 wheel with a display, a driver in a helmet and a pair of arms in racing gloves that the game poses on
 the wheel; the livery is worked out by the game's shader), the suit's cloth, a sheet of trees, nine skies, ground textures, a
 crowd and building facades. Free to use in any Ayvago game.

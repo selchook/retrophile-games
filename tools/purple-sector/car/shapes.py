@@ -74,7 +74,7 @@ def grid(part, G, mat='paint', col=(1, 1, 1), loop=True, caps=(False, False), fa
             if colour: C.append(colour((r + .5) / (R - 1), (k + .5) / S))
     for end, on in ((0, caps[0]), (R - 1, caps[1])):
         if on and loop:
-            q = [end * S + k for k in range(S)]; F.append(q if end == 0 else q[::-1]); u = us[0] if end == 0 else us[-1]; UV.append([(u, 0.5)] * S)
+            q = [end * S + k for k in range(S)]; F.append(q[::-1] if end == 0 else q); u = us[0] if end == 0 else us[-1]; UV.append([(u, 0.5)] * S)
             if colour: C.append(colour(0.0 if end == 0 else 1.0, 0.5))
     V = X.reshape(-1, 3); flip = False
     if face_to is not None or away is not None:

@@ -29,7 +29,7 @@ const meshes = (o: THREE.Object3D): THREE.Mesh[] => { const r: THREE.Mesh[] = []
 
 export class CarViews {
   readonly looks: Look[] = [];
-  private wheels: THREE.InstancedMesh[] = []; private spins: THREE.InstancedBufferAttribute[] = []; private blobs: THREE.InstancedMesh; private col = new THREE.Color();
+  private wheels: THREE.InstancedMesh[] = []; /** The fins over the front tyres, left and right: they steer but do not roll. */ private guards: THREE.InstancedMesh[] = []; private spins: THREE.InstancedBufferAttribute[] = []; private blobs: THREE.InstancedMesh; private col = new THREE.Color();
   private screen: THREE.CanvasTexture | null = null; private shown = '';
   /** The player's car, seen from its cockpit: only what the driver sees. */
   cockpit = false;
@@ -97,13 +97,14 @@ export class CarViews {
     // wheels: front and rear, near and far, all cars in four draw calls
     const wm = rubber();
     for (const n of ['front0', 'rear0', 'front1', 'rear1']) { const g = meshes(part(n))[0].geometry.clone(), spin = new THREE.InstancedBufferAttribute(new Float32Array(cars.length * 4), 2); g.setAttribute('spin', spin); const i = new THREE.InstancedMesh(g, wm, cars.length * 2); i.castShadow = !low || n.endsWith('0'); i.receiveShadow = true; i.frustumCulled = false; for (let q = 0; q < cars.length * 2; q++) i.setColorAt(q, this.col.set(0xffffff)); this.wheels.push(i); this.spins.push(spin); sc.add(i); }
+    for (const n of ['guard0', 'guard1']) { const i = new THREE.InstancedMesh(meshes(part(n))[0].geometry, weave, cars.length); i.castShadow = !low; i.receiveShadow = true; i.frustumCulled = false; this.guards.push(i); sc.add(i); }
     const blob = paint(128, 256, (c) => { const g = c.createRadialGradient(64, 128, 10, 64, 128, 64); g.addColorStop(0, 'rgba(0,0,0,.95)'); g.addColorStop(0.62, 'rgba(0,0,0,.72)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.save(); c.translate(0, -128); c.scale(1, 2); c.fillStyle = g; c.fillRect(0, 0, 128, 256); c.restore(); });
     this.blobs = new THREE.InstancedMesh(new THREE.PlaneGeometry(2.7, 6.4).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: blob, transparent: true, depthWrite: false, opacity: 0.62, color: 0x000000, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), cars.length); this.blobs.frustumCulled = false; this.blobs.renderOrder = 8; sc.add(this.blobs);
   }
 
   /** `zoom`: 1 for a 60° lens, smaller when the camera looks closer (the far models come in later). */
   update(dt: number, eye: THREE.Vector3, zoom: number, slope: (s: number) => number, wet: number, night: boolean): void {
-    const near0 = this.low ? 5.5 : 15, used = [0, 0, 0, 0];
+    const near0 = this.low ? 5.5 : 15, used = [0, 0, 0, 0]; let fins = 0;
     this.cars.forEach((c, i) => {
       const k = this.looks[i], far = Math.hypot(c.x - eye.x, c.z - eye.z), shown = far < 900;
       k.spin += (c.v / 0.36) * dt; k.roll += (clamp(-c.ay * 0.0011, -0.05, 0.05) - k.roll) * Math.min(1, dt * 8); k.pitch += (clamp(-c.ax * 0.0007, -0.03, 0.035) - k.pitch) * Math.min(1, dt * 8);
@@ -122,9 +123,10 @@ export class CarViews {
         const g = a === 0 ? FRONT : REAR;
         E.set(k.spin * (0.36 / g.r) * (left ? 1 : -1), (a === 0 ? yaw : 0) + (left ? 0 : Math.PI), 0, 'YXZ'); Q.setFromEuler(E); M2.compose(P.set(left ? g.w : -g.w, g.r + (c.ground > 0 ? k.heave * 0.8 : 0), g.l), Q, ONE).premultiply(M);
         const n = a + near, q = used[n]++; this.wheels[n].setMatrixAt(q, M2); this.wheels[n].setColorAt(q, this.col); this.spins[n].setXY(q, blur, rain);
+        if (a === 0 && lod < 2) { E.set(0, yaw, 0); M2.compose(P, Q.setFromEuler(E), ONE).premultiply(M); this.guards[1 - left].setMatrixAt(left ? fins : fins++, M2); }
       }
       E.set(-sl, c.h, 0, 'YXZ'); Q.setFromEuler(E); M.compose(P.set(c.x, c.y + 0.035, c.z), Q, ONE); this.blobs.setMatrixAt(i, M);
     });
-    this.wheels.forEach((m, i) => { m.count = used[i]; m.visible = used[i] > 0; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; this.spins[i].needsUpdate = true; }); this.blobs.instanceMatrix.needsUpdate = true;
+    this.wheels.forEach((m, i) => { m.count = used[i]; m.visible = used[i] > 0; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; this.spins[i].needsUpdate = true; }); for (const m of this.guards) { m.count = fins; m.visible = fins > 0; m.instanceMatrix.needsUpdate = true; } this.blobs.instanceMatrix.needsUpdate = true;
   }
 }

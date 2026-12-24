@@ -1,5 +1,5 @@
 // Firefly Isle: the sounds the packs do not have, made at start-up: the sea, the wind, the river,
-// the camp fire (filtered noise), birds by day and crickets by night (short whistles), and the bell
+// the camp fire, falling rock (filtered noise), birds by day and crickets by night (short whistles), and the bell
 // a firefly rings (a note; the scene plays a tune with it). The loops follow the core's mute switch
 // and go quiet with the pause.
 import Phaser from 'phaser';
@@ -14,6 +14,12 @@ function noise(ctx: BaseAudioContext, sec: number, low: number, high: number, sw
     const d = buf.getChannelData(ch);
     for (let i = 0; i < n; i++) d[i] = i < fade ? raw[i] * (i / fade) + raw[n + i] * (1 - i / fade) : raw[i];
   }
+  return buf;
+}
+
+/** Takes the peaks off a sound, so that a loud knock in it does not crackle. */
+function round(buf: AudioBuffer): AudioBuffer {
+  for (let ch = 0; ch < buf.numberOfChannels; ch++) { const d = buf.getChannelData(ch); for (let i = 0; i < d.length; i++) d[i] = Math.tanh(d[i]); }
   return buf;
 }
 
@@ -43,6 +49,10 @@ export function makeSounds(game: Phaser.Game): void {
     add('fi-river', noise(ctx, 3, 0.4, 0.06, (t, ch) => 0.7 + 0.2 * Math.sin((t / 3) * 25.13 + ch) + 0.1 * Math.sin((t / 3) * 69.1), 1.3, true));
     add('fi-fire', noise(ctx, 3, 0.3, 0.05, () => (Math.random() < 0.0009 ? 14 : 0.32), 1.3, true));
     add('fi-splash', noise(ctx, 0.9, 0.42, 0.02, (t) => Math.min(1, t / 0.02) * Math.exp(-t * 5.5), 2.6, false));
+    // rockfalls: loose rock grinding (it swells, with knocks in it), a boulder on its way, a deep blow
+    add('fi-loose', round(noise(ctx, 1.9, 0.035, 0.004, (t) => Math.min(1, t / 0.7) * Math.min(1, (1.9 - t) / 0.5) * (0.6 + 0.4 * Math.sin(t * 39) * Math.sin(t * 23)) + (Math.random() < 0.0016 ? 7 : 0), 7, false)));
+    add('fi-roll', round(noise(ctx, 1.6, 0.045, 0.006, (t) => 0.55 + 0.45 * Math.abs(Math.sin((t / 1.6) * 12.566)) ** 3 + (Math.random() < 0.001 ? 3 : 0), 6.5, true)));
+    add('fi-boom', round(noise(ctx, 0.8, 0.05, 0.003, (t) => Math.min(1, t / 0.006) * Math.exp(-t * 7), 15, false)));
     { // an angry hive: two reedy notes that waver
       const r = ctx.sampleRate, b = ctx.createBuffer(1, Math.floor(r * 1.3), r), d = b.getChannelData(0);
       for (let i = 0, p = 0, q = 0; i < d.length; i++) { const t = i / r; p += (205 + 22 * Math.sin(t * 31)) / r; q += (311 + 26 * Math.sin(t * 23 + 1)) / r; d[i] = ((p % 1) - 0.5 + ((q % 1) - 0.5) * 0.7) * 0.4 * Math.min(1, t / 0.12) * Math.min(1, (1.3 - t) / 0.4); }
@@ -65,7 +75,7 @@ export function makeSounds(game: Phaser.Game): void {
 export const TUNE = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
 export const note = (n: number): number => 2 ** (TUNE[Math.min(TUNE.length - 1, n)] / 12);
 
-export type Loop = 'fi-sea' | 'fi-wind' | 'fi-river' | 'fi-fire' | 'fi-birds' | 'fi-crickets';
+export type Loop = 'fi-sea' | 'fi-wind' | 'fi-river' | 'fi-fire' | 'fi-birds' | 'fi-crickets' | 'fi-roll';
 
 /** The loops of the play scene: set a loudness and a pitch, they ease there. */
 export class Loops {

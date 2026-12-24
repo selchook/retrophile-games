@@ -40,6 +40,13 @@ export function makeArt(s: Phaser.Scene): void {
   at('fi-leaf', 64, (c) => { leaf(c, 8, 54, 66, -0.8, 0x5cc062); });
   at('fi-me', 64, (c) => { c.beginPath(); c.moveTo(32, 6); c.lineTo(52, 54); c.lineTo(32, 43); c.lineTo(12, 54); c.closePath(); blob(c, '#ffffff', 4); });
   at('fi-point', 64, (c) => { c.beginPath(); c.moveTo(32, 8); c.lineTo(54, 48); c.lineTo(32, 38); c.lineTo(10, 48); c.closePath(); blob(c, css(AMBER), 4); });
+  // a rock on its way down: a warning sign with the rock and its track
+  at('fi-rock', 72, (c) => {
+    c.beginPath(); c.moveTo(36, 5); c.quadraticCurveTo(41, 5, 44, 10); c.lineTo(68, 55); c.quadraticCurveTo(71, 65, 61, 66); c.lineTo(11, 66); c.quadraticCurveTo(1, 65, 4, 55); c.lineTo(28, 10); c.quadraticCurveTo(31, 5, 36, 5); c.closePath(); blob(c, css(BERRY), 4);
+    c.beginPath(); c.moveTo(24, 43); c.lineTo(34, 37); c.lineTo(44, 41); c.lineTo(47, 52); c.lineTo(38, 60); c.lineTo(26, 58); c.lineTo(19, 50); c.closePath(); c.fillStyle = '#fff6df'; c.fill();
+    c.beginPath(); c.moveTo(44, 41); c.lineTo(47, 52); c.lineTo(38, 60); c.lineTo(37, 50); c.closePath(); c.fillStyle = '#e3c9a0'; c.fill();
+    c.strokeStyle = '#fff6df'; c.lineWidth = 3.6; c.lineCap = 'round'; for (const [x, y, l] of [[37, 31, 9], [45, 34, 11], [51, 43, 7]]) { c.beginPath(); c.moveTo(x, y); c.lineTo(x + (x > 48 ? 3 : 1), y - l); c.stroke(); }
+  });
   at('fi-dot', 32, (c) => glowDot(c, 32, 32, 30));
   at('fi-check', 64, (c) => { c.lineCap = 'round'; c.lineJoin = 'round'; for (const [w, k] of [[16, INK], [9, '#5fd06a']] as const) { c.lineWidth = w; c.strokeStyle = k; c.beginPath(); c.moveTo(13, 34); c.lineTo(27, 48); c.lineTo(52, 17); c.stroke(); } });
   for (const [key, ch, col] of [['fi-ask', '!', css(AMBER)], ['fi-give', '?', '#5fd06a']] as const) bake(s, key, 72, 84, (c) => {

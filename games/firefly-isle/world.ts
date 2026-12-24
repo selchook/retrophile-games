@@ -6,8 +6,10 @@
 //     follows the distance to the shore. A ramp cell rises one half-level along its direction.
 //   - Paths are found over the terrain between the places (places.ts) and then graded: the level changes
 //     by one half-level at a time and always on a straight ramp, so every path can simply be walked.
-//   - The check (check.ts) walks, climbs, swims and glides over it to prove every place can be reached.
-import { C, HALF, HL, N, V, REGION_ID, ci, clamp, cx, lerp, rand, smooth, wrapPi, type Region } from './defs';
+//   - A wall one half-level high is hopped up; a higher one stops the walker. High ground no path leads to
+//     gets a flight of ledges, each one hop above the last (hewSteps), and a pit gets a way out.
+//   - The check (check.ts) walks, hops, swims and glides over it to prove every place can be reached.
+import { C, HALF, HL, MOVE, N, V, REGION_ID, ci, clamp, cx, lerp, rand, smooth, wrapPi, type Region } from './defs';
 
 const idx = (i: number, j: number): number => j * N + i;
 const inside = (i: number, j: number): boolean => i >= 0 && j >= 0 && i < N && j < N;
@@ -81,6 +83,8 @@ export class World {
   /** The river's run, in world metres, spring first. */
   readonly runs: [number, number][][] = [];
   readonly paths: [number, number][][] = [];
+  /** Flights of ledges up to high ground, from the foot to the top. */
+  readonly stairs: [number, number][][] = [];
   private buckets = new Map<number, number[]>();
 
   constructor(readonly seed = 7) {}
@@ -136,7 +140,7 @@ export class World {
   // ---------------------------------------------------------------- making it
 
   /** The terrain: shape, regions, levels; then pads, rivers, paths; then the carving. */
-  build(pads: Pad[], tors: Tor[], pools: Pool[], rivers: [number, number][][], routes: [number, number][][]): this {
+  build(pads: Pad[], tors: Tor[], pools: Pool[], rivers: [number, number][][], routes: [number, number][][], flights: [[number, number], [number, number]][] = []): this {
     const n1 = noise2(this.seed), n2 = noise2(this.seed + 11), n3 = noise2(this.seed + 23), n4 = noise2(this.seed + 37);
     wander = noise2(this.seed + 53);
     // the shore
@@ -192,6 +196,7 @@ export class World {
     for (const r of rivers) this.layRiver(r);
     for (const r of routes) this.layPath(r);
     for (const p of pads) if (!p.soft) this.pad(p, true);
+    this.hewSteps(pads, idx(...routes[0][0]), flights);
     this.carveAll(n2);
     return this;
   }
@@ -343,6 +348,97 @@ export class World {
     return out.reverse().filter((p, q, l) => !q || p[0] !== l[q - 1][0] || p[1] !== l[q - 1][1]);
   }
 
+  /** How much higher cell b's ground is than cell a's on the edge they share (b lies towards DIRS[dir]). */
+  rise(a: number, b: number, dir: number): number {
+    const ai = a % N, aj = (a / N) | 0, ex = cx(ai) + DIRS[dir][0] * C * 0.5, ez = cx(aj) + DIRS[dir][1] * C * 0.5;
+    return this.plane(b % N, (b / N) | 0, ex, ez) - this.plane(ai, aj, ex, ez);
+  }
+  /** Can a walker get from cell a to the next one: a step, a hop up one half-level, a jump down or a swim near the shore? */
+  passes(a: number, b: number, dir: number): boolean {
+    const r = this.rise(a, b, dir);
+    return r <= HOP && r > -12 && !(this.lv[b] === 0 && this.coast[vid((b % N) * C + 2, ((b / N) | 0) * C + 2)] < -34);
+  }
+  /** Every cell a walker gets to from `from`, or (`back`) from which it gets there. */
+  spread(from: number, back = false): Uint8Array {
+    const seen = new Uint8Array(N * N), q = [from];
+    seen[from] = 1;
+    while (q.length) {
+      const k = q.pop()!, i = k % N, j = (k / N) | 0;
+      DIRS.forEach(([dx, dz], d) => {
+        const ni = back ? i - dx : i + dx, nj = back ? j - dz : j + dz, n = idx(ni, nj);
+        if (ni < 1 || nj < 1 || ni >= N - 1 || nj >= N - 1 || seen[n]) return;
+        if (back ? this.passes(n, k, d) : this.passes(k, n, d)) { seen[n] = 1; q.push(n); }
+      });
+    }
+    return seen;
+  }
+
+  /** Nobody climbs a high wall: ledges, one hop apart, are hewn up to all high ground the paths do not reach. */
+  private hewSteps(pads: Pad[], from: number, flights: [[number, number], [number, number]][]): void {
+    const taken = new Uint8Array(N * N), trail = this.paths.flat().map(([x, z]) => [ci(x), ci(z)]);
+    for (const p of pads) for (let j = p.j - 5; j <= p.j + 5; j++) for (let i = p.i - 5; i <= p.i + 5; i++) if (Math.hypot(i - p.i, j - p.j) <= p.r + 0.6) taken[idx(i, j)] = 1;
+    const may = (k: number): boolean => !taken[k] && this.lv[k] > 0 && !this.onPath[k] && !this.riverCell[k] && !this.pool[k] && this.ramp[k] < 0;
+    const hew = (way: [number, number][]): void => {
+      way.forEach(([k, L]) => { if (L >= 0) { this.lv[k] = L; taken[k] = 1; } });
+      this.stairs.push(way.map(([k]) => [cx(k % N), cx((k / N) | 0)] as [number, number]).reverse());
+    };
+    for (const [[ti, tj], [fi, fj]] of flights) {
+      // from anywhere on the top's own terrace down to the ground near the foot
+      const part = [idx(ti, tj)], mine = new Uint8Array(N * N), ok = new Uint8Array(N * N); mine[part[0]] = 1;
+      for (let h = 0; h < part.length; h++) for (const [dx, dz] of DIRS) { const n = part[h] + dz * N + dx; if (!mine[n] && this.lv[n] === this.lv[part[0]]) { mine[n] = 1; part.push(n); } }
+      for (let j = fj - 1; j <= fj + 1; j++) for (let i = fi - 1; i <= fi + 1; i++) ok[idx(i, j)] = 1;
+      const way = this.flight(part, ok, may, trail);
+      if (way) hew(way);
+    }
+    for (let round = 0; round < 60; round++) {
+      const ok = this.spread(from);
+      // the lowest part still out of reach
+      let top = -1;
+      for (let k = 0; k < N * N; k++) if (this.lv[k] > 0 && !ok[k] && (top < 0 || this.lv[k] < this.lv[top])) top = k;
+      if (top < 0) break;
+      const part = [top], mine = new Uint8Array(N * N); mine[top] = 1;
+      for (let h = 0; h < part.length; h++) DIRS.forEach(([dx, dz], d) => { const n = part[h] + dz * N + dx; if (!mine[n] && !ok[n] && this.lv[n] > 0 && this.passes(part[h], n, d) && this.passes(n, part[h], (d + 2) & 3)) { mine[n] = 1; part.push(n); } });
+      const way = this.flight(part, ok, may, trail);
+      if (!way) { for (const k of part) { let low = 99; for (const [dx, dz] of DIRS) if (ok[k + dz * N + dx]) low = Math.min(low, this.level((k % N) + dx, ((k / N) | 0) + dz)); if (low < 99 && may(k)) this.lv[k] = low + 1; } continue; }
+      hew(way);
+    }
+    // and nobody is caught in a pit
+    for (let round = 0; round < 6; round++) {
+      const ok = this.spread(from), back = this.spread(from, true);
+      let any = false;
+      for (let k = 0; k < N * N; k++) if (ok[k] && !back[k] && this.lv[k] > 0 && may(k)) { this.lv[k] = Math.max(this.lv[k] + 1, 1); any = true; }
+      if (!any) break;
+    }
+  }
+
+  /** The cheapest flight of ledges from a part of the land down to ground that can be walked: [cell, level], the top first (its ends keep their level: -1). */
+  private flight(part: number[], ok: Uint8Array, may: (k: number) => boolean, trail: number[][]): [number, number][] | null {
+    interface Node { k: number; L: number; c: number; up: Node | null }
+    const open: Node[] = part.map((k) => ({ k, L: this.lv[k], c: 0, up: null })), best = new Map<number, number>();
+    while (open.length) {
+      let m = 0;
+      for (let q = 1; q < open.length; q++) if (open[q].c < open[m].c) m = q;
+      const o = open[m]; open[m] = open[open.length - 1]; open.pop();
+      if (o.L < 0) { const out: [number, number][] = []; for (let q: Node | null = o; q; q = q.up) out.push([q.k, q.up && q !== o ? q.L : -1]); return out.reverse(); }
+      const key = o.k * 64 + o.L;
+      if ((best.get(key) ?? 1e9) <= o.c && o.up) continue;
+      best.set(key, o.c);
+      for (const [dx, dz] of DIRS) {
+        const n = o.k + dz * N + dx, i = n % N, j = (n / N) | 0;
+        if (i < 2 || j < 2 || i > N - 3 || j > N - 3) continue;
+        let used = false;
+        for (let q: Node | null = o; q; q = q.up) if (q.k === n) used = true;
+        if (used) continue;
+        if (ok[n] && this.ramp[n] < 0 && !this.pool[n] && !this.riverCell[n] && this.lv[n] > 0 && this.lv[n] >= o.L - 1 && this.lv[n] <= o.L) {
+          let near = 99; for (const [a, b] of trail) near = Math.min(near, Math.hypot(a - i, b - j));
+          open.push({ k: n, L: -1, c: o.c + 0.5 + near * 0.18, up: o });
+        }
+        if (may(n) && o.L > 1) open.push({ k: n, L: o.L - 1, c: o.c + 1 + Math.abs(this.lv[n] - o.L + 1) * 0.25, up: o });
+      }
+    }
+    return null;
+  }
+
   /** Marks the distance to a smooth line through points, out to `reach` metres. */
   private stroke(f: Float32Array, pts: [number, number][], reach: number): void {
     const line = smoothLine(pts);
@@ -359,6 +455,7 @@ export class World {
 
   private carveAll(n2: (x: number, y: number) => number): void {
     for (const p of this.paths) this.stroke(this.path, p, 6);
+    for (const p of this.stairs) this.stroke(this.path, p, 6);
     for (const r of this.runs) this.stroke(this.river, r, 7);
     for (let b = 0; b < V; b++) for (let a = 0; a < V; a++) {
       const k = vid(a, b), x = a - HALF, z = b - HALF;
@@ -403,6 +500,8 @@ export class World {
 }
 
 const NONE: number[] = [];
+/** The highest wall that is hopped up: one half-level and what the ground is carved. */
+const HOP = MOVE.mantle;
 
 /** The beach and the sea bed over the distance to the shore. */
 export const shoreProfile = (d: number): number => (d >= 0 ? Math.min(1.95, d * 0.21) : Math.max(-5, d * 0.26));

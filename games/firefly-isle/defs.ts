@@ -43,11 +43,10 @@ export const MOVE = {
   gravity: 21, jump: 9.7, maxFall: 34,
   /** Seconds after leaving an edge in which a jump still counts, and a press kept before landing. */
   coyote: 0.12, buffer: 0.14,
-  /** Ground this much higher is walked up; walls up to one half-level are clambered over for free. */
-  step: 0.62, mantle: 2.35,
+  /** Ground this much higher is walked up; a ledge up to one half-level is hopped up; in the air a lip this far over the feet is still made. */
+  step: 0.62, mantle: 2.35, grab: 1.2,
   /** How far a cliff's top reaches out over the edge of its cell (it can be stood on that far). */
   wall: 0.7,
-  climb: 2.6, climbSide: 2, climbLeap: 1.7,
   swim: 3.9, wade: 1.05,
   glideSpeed: 9.6, glideSink: 2.1, glideTurn: 2.3, updraft: 7.5, updraftTop: 34,
   bounce: 17.5,
@@ -55,7 +54,7 @@ export const MOVE = {
   horse: 12.6, horseSprint: 15.5, horseTurn: 3.4, horseJump: 9.2,
 };
 
-export const STAMINA = { base: 100, acorn: 10, stone: 10, climb: 25, hang: 4, leap: 16, swim: 7.5, sprint: 9, regen: 42, wait: 0.5 };
+export const STAMINA = { base: 100, acorn: 10, stone: 10, swim: 7.5, sprint: 9, regen: 42, wait: 0.5 };
 /** A fall from higher than this hurts (unless into water, onto a giant mushroom or under the leaf). */
 export const FALL_HURT = 12.5;
 

@@ -1,5 +1,5 @@
 // Firefly Isle: the things of the game on screen, drawn from the simulation: fireflies, lantern stones,
-// the Great Tree, camps' fires, campers, animals, horses, canoes, bees, boulders, warm winds, the
+// the Great Tree, camps' fires, campers, animals, horses, canoes, bees, warm winds, the
 // gates of the courses, chests, acorns and what the campers have lost.
 import { THREE, type World3D, model, modelClips } from '@core/three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -67,7 +67,6 @@ export class Things {
   private boats: THREE.Group[] = []; private paddles: THREE.Object3D[] = [];
   private stones: Stone[] = [];
   private fires: THREE.Mesh[] = [];
-  private balls: THREE.Mesh[] = [];
   private chests: { root: THREE.Object3D; lid: THREE.AnimationMixer; act: THREE.AnimationAction | null; open: boolean }[] = [];
   private acorns: THREE.Mesh[] = [];
   private items: Record<'farm' | 'soup', THREE.Mesh[]> = { farm: [], soup: [] };
@@ -121,8 +120,6 @@ export class Things {
     }
     const hive = hiveShape();
     isle.hives.forEach((h, n) => { const m = new THREE.Mesh(hive, vc); m.position.set(h.x + 0.95, h.y + 2.75, h.z + 0.5); m.castShadow = true; s.add(m); for (let q = 0; q < 9; q++) this.bees.set(n * 9 + q, h.x, h.y + 3, h.z, q % 3 ? BEE : BEE2, 0.17, 0.55, 3 + q * 0.4, q * 2.3, 1); });
-    const rock = tone(new THREE.IcosahedronGeometry(1, 1), 0xffffff);
-    isle.boulders.forEach((b, n) => { const m = new THREE.Mesh(rock, new THREE.MeshLambertMaterial({ color: n ? 0xa9b4bf : 0xc9663f, flatShading: true })); m.scale.setScalar(b.r); m.castShadow = true; s.add(m); this.balls.push(m); });
 
     for (const c of isle.chests) {
       const root = model(CHEST); dress(root); root.scale.multiplyScalar(0.85); root.position.set(c.x, c.y, c.z); root.rotation.y = c.rot; s.add(root);
@@ -145,10 +142,10 @@ export class Things {
     const v = isle.vents.map((q) => new THREE.CylinderGeometry(q.r, q.r * 0.72, q.top - q.y, 14, 1, true).translate(q.x, (q.top + q.y) / 2, q.z));
     this.vents = new THREE.Mesh(mergeGeometries(v)!, new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: this.beamUni,
-      vertexShader: 'varying vec2 vU; void main() { vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-      fragmentShader: `varying vec2 vU; uniform float uTime, uDark;
+      vertexShader: 'varying vec2 vU; varying float vD; void main() { vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); vD = gl_Position.w; }',
+      fragmentShader: `varying vec2 vU; varying float vD; uniform float uTime, uDark;
         void main() { float a = 0.; for (int i = 0; i < 3; i++) { float f = float(i), x = fract(vU.x * 2. + vU.y * (1.4 + f * .5) + f * .37 + uTime * .1), y = fract(vU.y * 1.6 - uTime * (.42 + f * .12) + f * .31); a += (1. - smoothstep(.0, .05, abs(x - .5))) * smoothstep(0., .5, y) * (1. - smoothstep(.5, 1., y)); }
-          a *= smoothstep(0., .06, vU.y) * (1. - smoothstep(.55, 1., vU.y)); if (a < .02) discard; gl_FragColor = vec4(vec3(1., .98, .9), a * (.72 - .3 * uDark)); }`,
+          a *= smoothstep(0., .06, vU.y) * (1. - smoothstep(.55, 1., vU.y)) * smoothstep(3., 9., vD); if (a < .02) discard; gl_FragColor = vec4(vec3(1., .98, .9), a * (.72 - .3 * uDark)); }`,
     }));
     this.vents.renderOrder = 5; v.forEach((g) => g.dispose());
     s.add(this.vents);
@@ -238,7 +235,6 @@ export class Things {
     });
     sim.swarms.forEach((s, n) => { for (let q = 0; q < 9; q++) this.bees.move(n * 9 + q, s.x, s.y, s.z); });
     this.bees.update(dt, 0);
-    sim.balls.forEach((b, n) => { const m = this.balls[n]; m.visible = b.on; if (b.on) { m.position.set(b.x, b.y, b.z); m.rotation.set(b.roll, b.rot, 0, 'YXZ'); } });
     this.chests.forEach((c, n) => { const p = is.chests[n]; c.root.visible = !far(p.x, p.z, 90); if (sim.chests.has(n) && !c.open) { c.open = true; c.act?.play(); } if (c.open) c.lid.update(dt); });
     this.acorns.forEach((m, n) => { const p = is.acorns[n]; m.visible = !sim.acorns.has(n) && !far(p.x, p.z, 110); m.position.y = p.y + 0.95 + Math.sin(t * 2 + n) * 0.12; m.rotation.y = t * 1.5 + n; });
     for (const k of ['farm', 'soup'] as const) this.items[k].forEach((m, n) => { m.visible = sim.tasks[k] === 1 && !sim.items.has(k + n) && !far(is.items[k][n].x, is.items[k][n].z, 90); m.scale.setScalar(1 + 0.06 * Math.sin(t * 4 + n)); });

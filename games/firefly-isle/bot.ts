@@ -1,24 +1,21 @@
-// Firefly Isle: the autopilot. It finds its way over the cells (walking, hopping up steps, climbing,
-// dropping down, swimming) and drives the walker with the same input a player gives. The menu's
+// Firefly Isle: the autopilot. It finds its way over the cells (walking, hopping up steps, dropping
+// down, swimming) and drives the walker with the same input a player gives. The menu's
 // backdrop, the headless check (check.ts) and the store art use it.
 import { C, MOVE, N, STONE_COST, TREE_COST, ci, clamp, cx, wrapPi } from './defs';
 import { DIRS, type World } from './world';
 import { idle, type Input, type Sim } from './sim';
 
-/** The way between cells: seconds to walk, hop, climb, drop or swim from one to the next. */
+/** The way between cells: seconds to walk, hop, drop or swim from one to the next. */
 export class Nav {
-  /** How high a wall the walker can climb in one go. */
-  climb = 8.2;
   constructor(readonly w: World) {}
 
   cost(a: number, b: number, dir: number): number {
-    const w = this.w, ai = a % N, aj = (a / N) | 0, bi = b % N, bj = (b / N) | 0, [dx, dz] = DIRS[dir];
-    const ex = cx(ai) + dx * C * 0.5, ez = cx(aj) + dz * C * 0.5;
-    const pa = w.plane(ai, aj, ex, ez), pb = w.plane(bi, bj, ex, ez), rise = pb - pa;
+    const w = this.w, bi = b % N, bj = (b / N) | 0, rise = w.rise(a, b, dir);
+    if (!w.passes(a, b, dir)) return Infinity;
     let c = C / MOVE.run;
-    if (w.lv[b] === 0) { const d = w.coastDist(cx(bi), cx(bj)); if (d < -34) return Infinity; if (d < -4) c = C / 3; }
+    if (w.lv[b] === 0) { if (w.coastDist(cx(bi), cx(bj)) < -4) c = C / 3; }
     if (w.pool[b]) c = C / 2.4;
-    if (rise > MOVE.step) { if (rise <= MOVE.mantle) c += 0.45; else if (rise <= this.climb) c += rise / 2 + 1.5; else return Infinity; } else if (rise < -12) return Infinity; else if (rise < -2) c += 0.4 + Math.sqrt(-rise) * 0.25;
+    if (rise > MOVE.step) c += 0.45; else if (rise < -2) c += 0.4 + Math.sqrt(-rise) * 0.25;
     if (!w.onPath[b]) c += 0.12;
     return c;
   }
@@ -57,7 +54,7 @@ export const cellOf = (x: number, z: number): number => clamp(ci(z), 0, N - 1) *
 export class Bot {
   path: number[] = [];
   private goal: { x: number; y: number; z: number } | null = null;
-  private stuck = 0; private lastX = 0; private lastZ = 0; private lastY = 0; private side = 0; private sideT = 0; private wait = 0; private tries = 0;
+  private stuck = 0; private lastX = 0; private lastZ = 0; private lastY = 0; private side = 0; private sideT = 0; private tries = 0;
   constructor(readonly sim: Sim, readonly nav: Nav) {}
 
   go(x: number, y: number, z: number): void {
@@ -85,12 +82,9 @@ export class Bot {
     let dx = tx - s.x, dz = tz - s.z;
     const d = Math.hypot(dx, dz) || 1;
     dx /= d; dz /= d;
-    if (s.mode === 'climb') { out.x = -s.wall.nx; out.z = -s.wall.nz; this.stuck = 0; this.lastY = s.y; return out; }
-    // get the breath back at the foot of a climb
-    if (this.wait > 0) { this.wait -= dt; if (s.stamina >= s.maxStamina - 1) this.wait = 0; else return out; }
     const moved = Math.hypot(s.x - this.lastX, s.z - this.lastZ) + Math.abs(s.y - this.lastY);
     if (moved > 0.9) { this.lastX = s.x; this.lastZ = s.z; this.lastY = s.y; this.stuck = 0; } else this.stuck += dt;
-    if (this.stuck > 0.9 && this.sideT <= 0) { this.side = this.side > 0 ? -1 : 1; this.sideT = 0.35 + (this.tries % 4) * 0.25; this.tries++; this.stuck = 0.3; if (s.stamina < 70) this.wait = 2; if (this.tries % 5 === 4) this.path = this.nav.way(here, cellOf(g.x, g.z)); }
+    if (this.stuck > 0.9 && this.sideT <= 0) { this.side = this.side > 0 ? -1 : 1; this.sideT = 0.35 + (this.tries % 4) * 0.25; this.tries++; this.stuck = 0.3; if (this.tries % 5 === 4) this.path = this.nav.way(here, cellOf(g.x, g.z)); }
     if (this.sideT > 0) { this.sideT -= dt; const a = Math.atan2(dx, dz) + this.side * 1.35; out.x = Math.sin(a); out.z = Math.cos(a); if (this.tries % 3 === 2 && s.mode === 'ground') out.jump = out.jumpHeld = true; return out; }
     // round the trees
     const w = this.nav.w;

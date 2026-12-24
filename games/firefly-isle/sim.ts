@@ -5,11 +5,12 @@
 import {
   C, DAY_SECONDS, HALF, MOVE, SCORE, STAMINA, START_TIME, STONE_COST, TREE_COST, ci, clamp, cx, hourAt, lerp, smooth, wrapPi, type Tune,
 } from './defs';
-import { TASKS, type Boulder, type Isle, type Npc, type TaskId } from './places';
+import { TASKS, type Isle, type Npc, type TaskId } from './places';
+import { Rocks } from './rocks';
 import type { Pillar } from './world';
 
 export const STEP = 1 / 60;
-export type Mode = 'ground' | 'air' | 'climb' | 'swim' | 'glide' | 'canoe' | 'ride' | 'vault';
+export type Mode = 'ground' | 'air' | 'swim' | 'glide' | 'canoe' | 'ride' | 'vault';
 
 export interface Input {
   /** The way to go in the world, length 0..1. */
@@ -23,12 +24,13 @@ export type Prompt =
   | { kind: 'rest'; n: number } | { kind: 'ride'; n: number } | { kind: 'board'; n: number } | { kind: 'leave' };
 
 export type SimEvent =
-  | { e: 'jump' | 'land' | 'step' | 'splash' | 'leaf' | 'letgo' | 'tired' | 'bounce' | 'regrip' | 'mount' | 'dismount' | 'board' | 'ashore' }
+  | { e: 'jump' | 'hop' | 'land' | 'step' | 'splash' | 'leaf' | 'tired' | 'bounce' | 'high' | 'mount' | 'dismount' | 'board' | 'ashore' }
   | { e: 'fly'; n: number } | { e: 'acorn'; n: number } | { e: 'chest'; n: number; heart: boolean } | { e: 'stone'; n: number; first: boolean } | { e: 'tree' }
   | { e: 'friend'; n: number } | { e: 'scared'; n: number } | { e: 'region'; r: number } | { e: 'talk'; npc: number; line: string } | { e: 'task'; id: TaskId }
   | { e: 'item'; id: TaskId; left: number } | { e: 'dog' } | { e: 'gate'; id: TaskId; n: number; of: number } | { e: 'courseLost'; id: TaskId }
   | { e: 'hurt'; why: 'fall' | 'bees' | 'boulder' | 'drown' } | { e: 'prick' } | { e: 'bees'; n: number } | { e: 'rest'; n: number } | { e: 'dawn'; day: number } | { e: 'dusk' }
-  | { e: 'denied'; why: 'flies' | 'stones' } | { e: 'score'; n: number } | { e: 'lost'; why: 'hearts' | 'days' } | { e: 'edge' };
+  | { e: 'denied'; why: 'flies' | 'stones' } | { e: 'score'; n: number } | { e: 'lost'; why: 'hearts' | 'days' } | { e: 'edge' }
+  | { e: 'rock'; what: 'pebbles' | 'loose' | 'drop' | 'thud' | 'break' | 'splash'; n: number; k: number };
 
 export interface Save {
   v: 1; easy: boolean; time: number; hearts: number; maxHearts: number; flies: number[]; bonus: number; spent: number; stones: number[]; acorns: number[]; chests: number[];
@@ -49,10 +51,9 @@ export class Sim {
   /** Seconds since the last thing that hurt, for the blinking and the safe spell after it. */
   safeT = 0;
   hurtT = 9;
-  wall = { nx: 0, nz: 1, top: 0 };
+  /** Seconds in which a jump is not cut short by letting go of the button (a giant mushroom's throw). */
   leap = 0;
   vault = { t: 0, dur: 0.3, fx: 0, fy: 0, fz: 0, tx: 0, ty: 0, tz: 0, back: 'ground' as Mode };
-  climbMove = 0;
   onHorse = -1; inBoat = -1;
   // the run
   time = START_TIME;
@@ -68,13 +69,13 @@ export class Sim {
   // the others
   beasts: Beast[]; horses: Beast[]; dog: Beast; boats: Boat[];
   swarms: { x: number; y: number; z: number; angry: number; calm: number }[];
-  balls: { x: number; y: number; z: number; roll: number; on: boolean; rot: number }[];
+  readonly rocks: Rocks;
   prompt: Prompt | null = null;
   events: SimEvent[] = [];
   /** What the talk with each camper was last (a camper says a new thing each time). */
   said = new Set<string>();
   private coyote = 0; private buffer = 0; private peak = 0; private pushT = 0; private waitT = 0; private stepT = 0;
-  private safe = { x: 0, y: 0, z: 0 }; private safeAt = 0; private region = -1; private wasNight = false; private day0 = 0; private edgeT = 0; private regripT = 0;
+  private safe = { x: 0, y: 0, z: 0 }; private safeAt = 0; private region = -1; private wasNight = false; private day0 = 0; private edgeT = 0; private highT = 0;
 
   constructor(readonly isle: Isle, readonly tune: Tune, readonly easy = false, save: Save | null = null) {
     this.hearts = this.maxHearts = tune.hearts;
@@ -83,7 +84,7 @@ export class Sim {
     this.dog = beast(isle.dog.x, isle.dog.y, isle.dog.z);
     this.boats = isle.canoes.map((c) => ({ x: c.x, z: c.z, rot: c.rot, v: 0 }));
     this.swarms = isle.hives.map((h) => ({ x: h.x, y: h.y + 3, z: h.z, angry: 0, calm: 0 }));
-    this.balls = isle.boulders.map((b) => ({ ...b.pts[0], roll: 0, on: false, rot: 0 }));
+    this.rocks = new Rocks(isle.world, isle.slides, save ? Math.floor(save.time * 7) : 11);
     this.place(isle.start.x, isle.start.z, isle.start.rot);
     if (save) this.load(save);
     this.day0 = this.day;
@@ -225,7 +226,7 @@ export class Sim {
   step(i: Input, dt = STEP): void {
     if (this.over) return;
     this.time += dt;
-    this.hurtT += dt; this.safeT = Math.max(0, this.safeT - dt); this.edgeT -= dt; this.regripT -= dt;
+    this.hurtT += dt; this.safeT = Math.max(0, this.safeT - dt); this.edgeT -= dt;
     this.buffer = i.jump ? MOVE.buffer : this.buffer - dt;
     const len = Math.hypot(i.x, i.z), ix = len > 1 ? i.x / len : i.x, iz = len > 1 ? i.z / len : i.z, amt = Math.min(1, len);
     this.prompt = this.findPrompt();
@@ -233,13 +234,12 @@ export class Sim {
     if (this.over) return;
     switch (this.mode) {
       case 'vault': this.stepVault(dt); break;
-      case 'climb': this.stepClimb(ix, iz, amt, i, dt); break;
       case 'swim': this.stepSwim(ix, iz, amt, i, dt); break;
       case 'canoe': this.stepCanoe(ix, iz, amt, dt); break;
       default: this.stepWalk(ix, iz, amt, i, dt);
     }
     // the breath comes back on firm ground
-    const using = this.mode === 'climb' || this.mode === 'swim' || (this.sprinting && this.mode === 'ground');
+    const using = this.mode === 'swim' || (this.sprinting && this.mode === 'ground');
     if (using) this.waitT = STAMINA.wait; else if ((this.waitT -= dt) <= 0 && this.mode !== 'air' && this.mode !== 'glide') this.stamina = Math.min(this.maxStamina, this.stamina + STAMINA.regen * dt);
     if (this.tired && this.stamina > this.maxStamina * 0.3) this.tired = false;
     this.pickUp();
@@ -254,7 +254,7 @@ export class Sim {
     v.t += dt / v.dur;
     const k = Math.min(1, v.t), up = smooth(0, 0.62, k), on = smooth(0.3, 1, k);
     this.x = lerp(v.fx, v.tx, on); this.z = lerp(v.fz, v.tz, on);
-    this.y = lerp(v.fy, v.ty, up) + Math.sin(Math.PI * k) * 0.18;
+    this.y = lerp(v.fy, v.ty, up) + Math.sin(Math.PI * k) * 0.36;
     this.yaw += wrapPi(Math.atan2(v.tx - v.fx, v.tz - v.fz) - this.yaw) * Math.min(1, dt * 14);
     if (k < 1) return;
     this.mode = v.back; this.y = this.support(this.x, this.z, v.ty + 0.1); this.peak = this.y;
@@ -303,24 +303,24 @@ export class Sim {
       const h = this.support(this.x, this.z, this.y);
       if (h < this.y - 0.7) { this.coyote = MOVE.coyote; if (ride) this.y = Math.max(h, this.y); this.toAir(); this.vy = 0; } else { this.y = h; this.coyote = MOVE.coyote; this.peak = h; }
       this.footfall(dt);
-      if ((this.safeAt += dt) > 0.4 && h > (water > -90 ? water - 0.6 : -99) && this.balls.every((b) => !b.on || Math.hypot(b.x - this.x, b.z - this.z) > 9)) { this.safeAt = 0; this.safe = { x: this.x, y: this.y, z: this.z }; }
+      if ((this.safeAt += dt) > 0.4 && h > (water > -90 ? water - 0.6 : -99) && this.rocks.quiet(this.x, this.z, 9)) { this.safeAt = 0; this.safe = { x: this.x, y: this.y, z: this.z }; }
       const b = this.bouncer();
       if (b) { this.vy = MOVE.bounce; this.leap = 0.5; this.toAir(); this.mode = 'air'; this.coyote = 0; this.events.push({ e: 'bounce' }); return; }
-      // clambering and climbing: leaning on a wall for a moment is enough
-      if (hit.wall) this.lean(hit.wall, ride, ground, dt);
+      // hopping up a low ledge: leaning on it for a moment is enough; a high wall just stops the walker
+      if (hit.wall) this.lean(hit.wall, true, dt);
       else if (hit.pillar && hit.pillar.stand && hit.pillar.r > 0.75 && hit.pillar.y1 - this.y <= MOVE.mantle) {
-        if ((this.pushT += dt) > 0.09) { const p = hit.pillar, d = Math.hypot(this.x - p.x, this.z - p.z) || 1, k = Math.max(0, p.r - 0.6) / d; this.startVault(p.x + (this.x - p.x) * k, p.y1, p.z + (this.z - p.z) * k, 0.3); return; }
-      } else this.pushT = 0;
+        if ((this.pushT += dt) > 0.09) { this.events.push({ e: 'hop' }); const p = hit.pillar, d = Math.hypot(this.x - p.x, this.z - p.z) || 1, k = Math.max(0, p.r - 0.6) / d; this.startVault(p.x + (this.x - p.x) * k, p.y1, p.z + (this.z - p.z) * k, 0.3); return; }
+      } else this.pushT = this.highT = 0;
     } else {
       this.y += this.vy * dt;
       this.coyote -= dt;
       this.peak = Math.max(this.peak, this.y);
-      if (hit.wall && this.regripT <= 0 && !ride) this.lean(hit.wall, false, false, dt); else this.pushT = 0;
-      if ((this.mode as Mode) === 'vault' || (this.mode as Mode) === 'climb') return;
+      if (hit.wall && !ride) this.lean(hit.wall, false, dt); else this.pushT = 0;
+      if ((this.mode as Mode) === 'vault') return;
       const h = this.support(this.x, this.z, this.vy > 0 ? this.y - MOVE.step : this.y);
       if (this.y <= h && this.vy <= 0) this.land(h, ride);
     }
-    if ((this.mode as Mode) === 'vault' || (this.mode as Mode) === 'climb') return;
+    if ((this.mode as Mode) === 'vault') return;
 
     // jump, then the leaf
     if (this.buffer > 0) {
@@ -334,59 +334,19 @@ export class Sim {
     this.checkWater(ride);
   }
 
-  /** Leaning on a wall: a low one is clambered over, a high one is climbed. */
-  private lean(o: Wall, ride: boolean, ground: boolean, dt: number): void {
+  /** Leaning on a wall: a ledge one half-level high is hopped up (in the air: when its lip is near the feet), a higher wall is not. */
+  private lean(o: Wall, ground: boolean, dt: number): void {
     const rise = o.top - this.y;
-    if (rise <= MOVE.mantle || (!ground && rise < 1.9)) {
+    if (rise <= (ground ? MOVE.mantle : MOVE.grab)) {
       if ((this.pushT += dt) < (ground ? 0.07 : 0)) return;
-      this.startVault(o.px - o.nx * 0.55, o.top, o.pz - o.nz * 0.55, 0.2 + rise * 0.07);
-    } else if (!ride && !this.tired && this.stamina > 6) {
-      if ((this.pushT += dt) < (ground ? 0.14 : 0.02)) return;
-      this.mode = 'climb'; this.wall = { nx: o.nx, nz: o.nz, top: o.top }; this.vx = this.vy = this.vz = 0; this.pushT = 0; this.leap = 0;
-      this.y += ground ? 0.25 : 0;
-      this.events.push({ e: 'regrip' });
+      this.highT = 0;
+      if (ground) this.events.push({ e: 'hop' });
+      this.startVault(o.px - o.nx * 0.55, o.top, o.pz - o.nz * 0.55, 0.25 + rise * 0.07);
+    } else {
+      this.pushT = 0;
+      if (ground && (this.highT += dt) > 0.7) { this.highT = -20; this.events.push({ e: 'high' }); }
     }
   }
-
-  private stepClimb(ix: number, iz: number, amt: number, i: Input, dt: number): void {
-    const w0 = this.wall, up = -(ix * w0.nx + iz * w0.nz), tx = -w0.nz, tz = w0.nx, side = ix * tx + iz * tz;
-    this.leap = Math.max(0, this.leap - dt);
-    this.climbMove = amt > 0.15 || this.leap > 0 ? 1 : 0;
-    this.stamina -= (this.climbMove ? STAMINA.climb : STAMINA.hang) * dt;
-    const ox = this.x, oz = this.z, oy = this.y;
-    this.y += (Math.abs(up) > 0.2 ? up : 0) * MOVE.climb * dt + (this.leap > 0 ? (MOVE.climbLeap / 0.24) * dt : 0);
-    if (Math.abs(side) > 0.25) { this.x += tx * side * MOVE.climbSide * dt; this.z += tz * side * MOVE.climbSide * dt; }
-    // the wall is still there?
-    const near = this.walls(this.x, this.z, Math.min(this.y, oy), MOVE.wall + MOVE.radius + 0.4);
-    let best: Wall | null = null, bs = 0.3;
-    for (const o of near) { const s = o.nx * w0.nx + o.nz * w0.nz + (Math.abs(side) > 0.25 ? (o.top - this.y > 1 ? 0.1 : 0) : 0); if (s > bs) { bs = s; best = o; } }
-    if (!best) { this.x = ox; this.z = oz; if (this.y >= w0.top - 0.4) { this.startVault(this.x - w0.nx * 1.6, w0.top, this.z - w0.nz * 1.6, 0.3); } return; }
-    const k = Math.min(1, dt * 12);
-    let nx = lerp(w0.nx, best.nx, k), nz = lerp(w0.nz, best.nz, k);
-    const l = Math.hypot(nx, nz) || 1; nx /= l; nz /= l;
-    this.wall = { nx, nz, top: best.top };
-    const off = MOVE.wall + MOVE.radius - best.d;
-    this.x += best.nx * off; this.z += best.nz * off;
-    // never through another wall or a rock
-    const saveY = this.y;
-    this.collide(MOVE.radius, 0, 0);
-    if ((this.mode as Mode) !== 'climb') return;
-    this.y = saveY;
-    this.yaw += wrapPi(Math.atan2(-nx, -nz) - this.yaw) * Math.min(1, dt * 14);
-    this.vx = this.vz = 0; this.peak = this.y;
-    if (best.top - this.y < 1.25 && (up > 0.2 || this.leap > 0)) { this.startVault(best.px - best.nx * 0.55, best.top, best.pz - best.nz * 0.55, 0.34); return; }
-    const h = this.support(this.x, this.z, this.y);
-    if (this.y <= h) { this.y = h; if (up < -0.2) { this.mode = 'ground'; return; } }
-    if (this.stamina <= 0) { this.tireOut(); this.fallOff(1.5); return; }
-    if (i.jump) {
-      this.buffer = 0;
-      if (up < -0.35) { this.vx = nx * 6.5; this.vz = nz * 6.5; this.vy = 7; this.yaw = Math.atan2(nx, nz); this.toAir(); this.regripT = 0.35; this.events.push({ e: 'jump' }); } else if (this.leap <= 0) { this.leap = 0.24; this.stamina -= STAMINA.leap; this.events.push({ e: 'jump' }); }
-    }
-    this.checkWater(false);
-  }
-
-  /** Lets go of the wall. */
-  private fallOff(v: number): void { this.vx = this.wall.nx * v; this.vz = this.wall.nz * v; this.vy = 0; this.toAir(); this.regripT = 0.6; }
 
   private bouncer(): Pillar | null {
     const w = this.isle.world;
@@ -410,7 +370,7 @@ export class Sim {
   }
 
   private checkWater(ride: boolean): void {
-    if (this.mode === 'climb' || this.mode === 'vault') return;
+    if (this.mode === 'vault') return;
     const w = this.isle.world, h = w.waterAt(this.x, this.z);
     if (h < -90) return;
     const bed = w.ground(this.x, this.z);
@@ -438,7 +398,7 @@ export class Sim {
     if (hit.wall) {
       const rise = hit.wall.top - this.y;
       if (rise <= MOVE.mantle + 0.4) { if ((this.pushT += dt) > 0.1) this.startVault(hit.wall.px - hit.wall.nx * 0.55, hit.wall.top, hit.wall.pz - hit.wall.nz * 0.55, 0.4); return; }
-      if (!this.tired && this.stamina > 10 && (this.pushT += dt) > 0.12) { this.mode = 'climb'; this.wall = { nx: hit.wall.nx, nz: hit.wall.nz, top: hit.wall.top }; this.y += 0.7; this.pushT = 0; this.vx = this.vz = 0; this.events.push({ e: 'regrip' }); return; }
+      this.pushT = 0;
     } else this.pushT = 0;
     if (this.buffer > 0) { // a little leap out of the water (onto a jetty, a rock, a bank)
       this.buffer = 0; this.vy = 7.4; this.y += 0.1; this.toAir(); this.stamina -= 6; this.events.push({ e: 'jump' }); return;
@@ -500,7 +460,7 @@ export class Sim {
   private findPrompt(): Prompt | null {
     const m = this.mode, is = this.isle;
     if (m === 'canoe' || m === 'ride') return { kind: 'leave' };
-    if (m === 'climb' || m === 'glide' || m === 'vault') return null;
+    if (m === 'glide' || m === 'vault') return null;
     let best: Prompt | null = null, bd = 99;
     const look = (x: number, y: number, z: number, r: number, p: () => Prompt | null, bias = 0): void => { const d = Math.hypot(x - this.x, z - this.z); if (d < r && Math.abs(y - this.y) < 2.4 && d + bias < bd) { const q = p(); if (q) { bd = d + bias; best = q; } } };
     this.boats.forEach((b, n) => look(b.x, 0, b.z, 3.6, () => ({ kind: 'board', n })));
@@ -515,7 +475,6 @@ export class Sim {
   }
 
   private use(): void {
-    if (this.mode === 'climb') { this.fallOff(2); this.events.push({ e: 'letgo' }); return; }
     if (this.mode === 'glide') { this.mode = 'air'; this.peak = this.y; return; }
     const p = this.prompt;
     if (!p) return;
@@ -695,21 +654,23 @@ export class Sim {
         if (s.calm <= 0 && Math.abs(this.y - h.y) < 3 && ((d < 5 && loud) || d < 1.2)) { s.angry = 6.5; this.events.push({ e: 'bees', n }); }
       }
     });
-    this.isle.boulders.forEach((b, n) => this.rollBall(b, n, dt));
+    this.rocks.step(dt, this.x, this.z, this.events);
+    this.struck();
     if (this.course && (this.course.left -= dt) <= 0) { const id = this.course.id; this.course = null; this.events.push({ e: 'courseLost', id }); }
   }
 
-  private rollBall(b: Boulder, n: number, dt: number): void {
-    const o = this.balls[n], t = (this.time + b.phase) % b.every, s = t * b.speed;
-    o.on = s < b.len;
-    if (!o.on) return;
-    const k = (s / b.len) * (b.pts.length - 1), q = Math.min(b.pts.length - 2, Math.floor(k)), u = k - q, p0 = b.pts[q], p1 = b.pts[q + 1];
-    o.x = lerp(p0.x, p1.x, u); o.z = lerp(p0.z, p1.z, u); o.y = lerp(p0.y, p1.y, u) + b.r + Math.abs(Math.sin(s * 0.9)) * 0.35; o.rot = Math.atan2(p1.x - p0.x, p1.z - p0.z); o.roll = s / b.r;
-    if (Math.hypot(o.x - this.x, o.z - this.z) < b.r + 0.45 && Math.abs(o.y - (this.y + 0.8)) < b.r + 0.7 && this.safeT <= 0 && this.mode !== 'vault') {
+  /** A boulder on the move takes a heart and throws the walker aside; one that lies still is only in the way. */
+  private struck(): void {
+    for (const o of this.rocks.list) {
+      if (o.st !== 'roll' && o.st !== 'still') continue;
+      const dx = this.x - o.x, dz = this.z - o.z, d = Math.hypot(dx, dz), v = Math.hypot(o.vx, o.vz);
+      if (d > o.r + 0.45 || Math.abs(o.y - (this.y + 0.8)) > o.r + 0.7 || this.mode === 'vault') continue;
+      if (o.st === 'still' || (v < 1.6 && o.vy > -3)) { const l = d || 1, k = o.r + 0.45 - d; this.x += (dx / l) * k; this.z += (dz / l) * k; continue; }
+      if (this.safeT > 0) continue;
       this.hurt('boulder', 1);
-      const a = o.rot + (Math.sin(o.rot) * (this.z - o.z) - Math.cos(o.rot) * (this.x - o.x) > 0 ? -1.1 : 1.1);
+      const rot = Math.atan2(o.vx, o.vz), a = rot + (Math.sin(rot) * dz - Math.cos(rot) * dx > 0 ? -1.1 : 1.1);
       if (this.mode === 'ride') this.dismount();
-      this.vx = Math.sin(a) * 7; this.vz = Math.cos(a) * 7; this.vy = 5; this.toAir(); void dt;
+      this.vx = Math.sin(a) * 7; this.vz = Math.cos(a) * 7; this.vy = 5; this.toAir();
     }
   }
 

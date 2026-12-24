@@ -167,7 +167,7 @@ export class PlayScene extends ArcadeScene {
     this.play.update(dt, sim, quiet);
     this.setTouch(!quiet && !isModalOpen(this));
     this.play.setVisible(this.phase === 'play' || this.phase === 'talk' || this.phase === 'travel');
-    if (this.useBtn) this.useBtn.setAvailable(!!sim.prompt || sim.mode === 'climb' || sim.mode === 'glide');
+    if (this.useBtn) this.useBtn.setAvailable(!!sim.prompt || sim.mode === 'glide');
     this.around(dt);
   }
 
@@ -180,6 +180,9 @@ export class PlayScene extends ArcadeScene {
     L.set('fi-wind', on * clamp(0.03 + s.y * 0.0035 + (glide ? 0.3 : 0) + (s.mode === 'air' ? clamp(-s.vy / 40, 0, 0.3) : 0), 0, 0.5), glide ? 1.15 : 0.9);
     L.set('fi-river', on * 0.34 * clamp(1 - river / 16, 0, 1));
     L.set('fi-fire', on * 0.4 * clamp(1 - camp / 15, 0, 1));
+    let roll = 0, pace = 1;
+    for (const o of s.rocks.list) if (o.st === 'roll') { const v = Math.hypot(o.vx, o.vz), a = clamp(1.05 - Math.hypot(o.x - s.x, o.z - s.z) / 52, 0, 1) ** 1.5 * clamp(v / 6, 0, 1) * (o.air ? 0.35 : 1); if (a > roll) { roll = a; pace = 0.75 + v * 0.05; } }
+    L.set('fi-roll', on * 0.75 * roll, pace);
     L.set('fi-birds', on * 0.3 * (1 - dark) * clamp(coast / 26, 0.15, 1));
     L.set('fi-crickets', on * 0.34 * dark * clamp(coast / 26, 0.1, 1));
     L.update(dt);
@@ -210,8 +213,9 @@ export class PlayScene extends ArcadeScene {
       case 'land': this.sfx('land', { volume: 0.35 }); b.burst(s.x, s.y + 0.1, s.z, 0xe8dcc0, 9, 2.6, { up: 0.7, s: 0.2, life: 0.5 }); this.rumble(40, 0.2); break;
       case 'splash': this.sfx('fi-splash', { volume: 0.5 }); b.burst(s.x, 0.1, s.z, 0xd8f4ff, 20, 4, { up: 2.6, s: 0.2, life: 0.7 }); if (s.mode === 'swim') this.learn('m_swim'); break;
       case 'leaf': this.sfx('leaf', { volume: 0.5 }); b.burst(s.x, s.y + 2, s.z, 0x8fe06a, 8, 2, { s: 0.2, life: 0.6, g: 3 }); break;
-      case 'letgo': this.sfx('land', { volume: 0.2 }); break;
-      case 'regrip': this.sfx('grab', { volume: 0.4 }); this.learn('m_climb'); break;
+      case 'hop': this.sfx('jump', { volume: 0.14 }); b.burst(s.x, s.y + 0.1, s.z, 0xe8dcc0, 3, 1.4, { up: 0.6, s: 0.15, life: 0.35 }); break;
+      case 'high': this.learn('m_high'); break;
+      case 'rock': this.rock(e.what, e.n, e.k); break;
       case 'tired': this.sfx('tired', { volume: 0.4 }); h.say('m_tired', undefined, true); break;
       case 'bounce': this.sfx('bounce', { volume: 0.5 }); b.burst(s.x, s.y, s.z, 0xff8a7a, 14, 4, { up: 2, s: 0.26, life: 0.6 }); v.shake(0.06); this.rumble(80, 0.4); break;
       case 'mount': this.sfx('mount', { volume: 0.5 }); this.learn('m_horse'); break;
@@ -260,6 +264,22 @@ export class PlayScene extends ArcadeScene {
     this.sfx(key, { volume: ride ? 0.42 : s.sprinting ? 0.32 : 0.2 });
     if (wet) this.view.bits.burst(s.x, w.waterAt(s.x, s.z) + 0.05, s.z, 0xd8f4ff, 4, 1.8, { up: 1.2, s: 0.13, life: 0.35 });
     else if (s.speed > 8) this.view.bits.burst(s.x, s.y + 0.08, s.z, s.y < 1.4 ? 0xf0dcae : 0xd8d0b0, 3, 1.2, { up: 0.8, s: 0.17, life: 0.4 });
+  }
+
+  /** A rockfall: heard from afar, from the side it is on, and felt when it is near. */
+  private rock(what: 'pebbles' | 'loose' | 'drop' | 'thud' | 'break' | 'splash', n: number, k: number): void {
+    const s = this.sim, o = s.rocks.list[n], d = Math.hypot(o.x - s.x, o.z - s.z, (o.y - s.y) * 0.6), loud = clamp(1.05 - d / 62, 0, 1) ** 1.5, r = this.view.rubble;
+    const side = Math.sin(Math.atan2(o.x - s.x, o.z - s.z) - this.view.yaw), x = this.scale.width * (0.5 - side * 0.42 * clamp(d / 12, 0, 1)), low = 1.25 - o.r * 0.35;
+    const play = (key: string, volume: number, rate = 1): void => { if (volume * loud > 0.015) this.sfxAt(key, x, { volume: volume * loud, rate }); };
+    if (what === 'thud') r.thud(o, k); else if (what === 'break') r.burst(o, k);
+    switch (what) {
+      case 'pebbles': play('fi-loose', 0.4, 1.7); break;
+      case 'loose': play('fi-loose', 0.95, low); if (d < 44) this.learn('m_rocks'); break;
+      case 'drop': play('crack', 0.4, 0.8); break;
+      case 'thud': play('fi-boom', 0.35 + k * 0.6, low); if (k > 0.35) play('thud', 0.5 * k, 0.8); if (d < 24) { this.view.shake(0.13 * k * (1 - d / 24)); if (k > 0.5) this.rumble(90, 0.4 * (1 - d / 24)); } break;
+      case 'break': play('crack', 0.75, low * 0.8); play('fi-boom', 0.6, 1.2); if (d < 22) this.view.shake(0.1 * (1 - d / 22)); break;
+      case 'splash': play('fi-splash', 0.6); this.view.bits.burst(o.x, o.y, o.z, 0xd8f4ff, 24, 5, { up: 4, s: 0.24, life: 0.8 }); break;
+    }
   }
 
   private hurt(why: 'fall' | 'bees' | 'boulder' | 'drown'): void {

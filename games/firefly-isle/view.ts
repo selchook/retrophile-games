@@ -9,6 +9,7 @@ import { decor } from './decor';
 import { Sky } from './sky';
 import { Things } from './things';
 import { Bits } from './glow';
+import { Rubble } from './rubble';
 import { Person } from './figures';
 import { piece } from './kit';
 import type { Sim } from './sim';
@@ -30,6 +31,7 @@ export class IsleView {
   readonly lm = landMaterial();
   readonly things: Things;
   readonly bits: Bits;
+  readonly rubble: Rubble;
   readonly me: Person;
   private leaf: THREE.Mesh; private leafK = 0;
   private lamp: THREE.PointLight;
@@ -62,6 +64,7 @@ export class IsleView {
     }
     this.things = new Things(this.w3, this.isle);
     this.bits = new Bits(this.w3);
+    this.rubble = new Rubble(this.w3, this.isle, this.bits);
     this.me = new Person(playerCharacter3d());
     this.w3.scene.add(this.me.root);
     this.leaf = new THREE.Mesh(piece('lily_large', 0, [8.4, 4, 8.4], { leafsGreen: 0x7ddc5a, leafsDark: 0x4fae48 }), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
@@ -106,12 +109,11 @@ export class IsleView {
   follow(dt: number, sim: Sim): void {
     const v = this.w3.camera, h = this.hero, w = this.isle.world, ride = sim.mode === 'ride' || sim.mode === 'canoe', sp = sim.speed;
     this.touchT += dt;
-    if (this.touchT > (ride ? 0.7 : 1.5) && sp > 1.5 && sim.mode !== 'climb') {
+    if (this.touchT > (ride ? 0.7 : 1.5) && sp > 1.5) {
       const d = wrapPi(this.heroYaw - this.yaw), k = Math.abs(d) > 2.5 ? 0.15 : 1;
       this.yaw = wrapPi(this.yaw + d * Math.min(1, dt * (ride ? 1.7 : sim.mode === 'glide' ? 1.6 : 0.85) * k * Math.min(1, sp / 6)));
       this.pitch += ((sim.mode === 'glide' ? 0.5 : sim.vy < -9 ? 0.6 : 0.36) - this.pitch) * Math.min(1, dt * 0.7);
     }
-    if (sim.mode === 'climb' && this.touchT > 0.8) { const d = wrapPi(this.heroYaw - this.yaw); this.yaw = wrapPi(this.yaw + d * Math.min(1, dt * 1.4)); this.pitch += (0.12 - this.pitch) * Math.min(1, dt); }
     this.wantDist = this.dist * (sim.mode === 'canoe' ? 1.35 : sim.mode === 'ride' ? 1.18 : sim.mode === 'glide' ? 1.3 : 1);
     const ty = h.y + (sim.mode === 'ride' ? 2.1 : sim.mode === 'canoe' ? 1.2 : 1.45);
     this.look.x = lerp(this.look.x, h.x, Math.min(1, dt * 16)); this.look.z = lerp(this.look.z, h.z, Math.min(1, dt * 16)); this.look.y = lerp(this.look.y, ty, Math.min(1, dt * 9));
@@ -151,6 +153,7 @@ export class IsleView {
     this.things.heroYaw = this.heroYaw;
     this.drawMe(dt, sim);
     this.things.update(dt, sim, this.hero, this.sky.dark);
+    this.rubble.update(dt, sim.rocks);
     this.bits.update(dt, this.sky.dark);
     const h = this.hero, e = this.w3.camera.position;
     this.lm.uni.uTime.value += dt; this.lm.uni.uEye.value.copy(e); this.lm.uni.uHero.value.set(h.x, h.y + 1, h.z);
@@ -169,7 +172,7 @@ export class IsleView {
     r.position.set(h.x, y, h.z);
     if (m === 'canoe' || m === 'ride') { const back = m === 'canoe' ? -0.25 : 0.05; r.position.x += Math.sin(this.heroYaw) * back; r.position.z += Math.cos(this.heroYaw) * back; }
     r.rotation.set(0, this.heroYaw, lerp(r.rotation.z, bank, Math.min(1, dt * 7)), 'YXZ');
-    const k = m === 'climb' ? sim.climbMove : m === 'swim' ? clamp(sim.speed / 2, 0, 1) : m === 'canoe' ? clamp(sim.speed / 3, 0, 1) : 1;
+    const k = m === 'swim' ? clamp(sim.speed / 2, 0, 1) : m === 'canoe' ? clamp(sim.speed / 3, 0, 1) : 1;
     p.act(this.pose ?? m, sim.speed, sim.vy, k);
     p.update(dt);
     // hurt a moment ago: it blinks

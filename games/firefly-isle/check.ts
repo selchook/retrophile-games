@@ -1,5 +1,5 @@
 // Firefly Isle: the headless check. First the island itself: every camp, stone, firefly, acorn and
-// chest can be got to from the beach on foot, by climbing, by swimming or by canoe, and every path can
+// chest can be got to from the beach on foot (hopping up ledges, never up a high wall), by swimming or by canoe, and every path can
 // be walked. Then the autopilot plays a whole run on Normal through the real rules and prints when each
 // lantern was lit, so the days of a run can be set by it.
 //   npx tsx games/firefly-isle/check.ts [run]
@@ -20,7 +20,7 @@ const reach = (name: string, s: Spot, up = 3.4): void => {
   let best = Infinity, y = -99;
   const near = [s.x, s.x + 2, s.x - 2].flatMap((x) => [s.z, s.z + 2, s.z - 2].map((z) => [x, z]));
   for (const [x, z] of near) { const k = cellOf(x, z), c = Math.min(t[k], shore[k]); if (c < Infinity) { best = Math.min(best, c); y = Math.max(y, w.ground(x, z)); } }
-  // the leaf and a warm wind carry the walker up where nobody can climb; a giant mushroom throws 7 m high
+  // the leaf and a warm wind carry the walker up where no ledges lead; a giant mushroom throws 7 m high
   if (isle.vents.some((v) => Math.hypot(v.x - s.x, v.z - s.z) < 14 && v.top > s.y + 2)) return;
   if (w.pillars.some((p) => p.bounce && Math.hypot(p.x - s.x, p.z - s.z) < 2 && s.y - p.y1 < 6.8)) return;
   if (best === Infinity) bad.push(`${name} ${at(s)} cannot be reached`); else if (s.y - Math.max(y, w.waterAt(s.x, s.z) - 0.9) > up) bad.push(`${name} ${at(s)} hangs too high (${(s.y - y).toFixed(1)} m)`);

@@ -3,7 +3,7 @@ type Pair = [tr: string, en: string];
 
 const S: Record<string, Pair> = {
   // the keys
-  kh_move: ['Yürü, tırman, yüz', 'Walk, climb, swim'],
+  kh_move: ['Yürü, yüz', 'Walk, swim'],
   kh_jump: ['Zıpla / havada yaprak', 'Jump / leaf in the air'],
   kh_run: ['Koş', 'Run'],
   kh_use: ['Konuş, yak, bin', 'Talk, light, ride'],
@@ -33,7 +33,7 @@ const S: Record<string, Pair> = {
   keeper1: ['Hoş geldin! Dünkü fırtına ateşböceklerini adanın dört bir yanına savurdu. Onları topla, altı fener taşını yak. Sonra zirvedeki Büyük Fener Ağacı\'nı uyandır ki şenlik başlasın!', 'Welcome! Last night\'s storm blew the fireflies all over the island. Gather them and light the six lantern stones. Then wake the Great Lantern Tree on the peak, so the festival can begin!'],
   keeper1b: ['Her fener taşı 5 ateşböceği ister. En yakındaki, patikanın kuzeyinde: mavi ışık sütununa doğru yürü. Haritan da yolu gösterir.', 'Every lantern stone needs 5 fireflies. The nearest one is up the path to the north: walk towards the blue beam. Your map shows the way too.'],
   keeper2: ['Taşlar yanıyor, ne güzel! Yaprağınla yüksek yerlerden süzülmeyi unutma. Şenlik gecesinden önce hepsini yakmalısın.', 'The stones are glowing, how lovely! Remember to glide from high places with your leaf. Light them all before festival night.'],
-  keeper3: ['Altı taş da yanıyor! Yanına 12 ateşböceği al ve Fener Zirvesi\'ne çık. Büyük Ağaç seni bekliyor.', 'All six stones are shining! Take 12 fireflies with you and climb Lantern Peak. The Great Tree is waiting for you.'],
+  keeper3: ['Altı taş da yanıyor! Yanına 12 ateşböceği al ve Fener Zirvesi\'ne çık. Büyük Ağaç seni bekliyor.', 'All six stones are shining! Take 12 fireflies with you and go up Lantern Peak. The Great Tree is waiting for you.'],
   farm1: ['Fırtına balkabaklarımı da alıp götürdü! Beş tanesi buralara yuvarlandı. Bulursan sana üç ateşböceği veririm.', 'The storm carried off my pumpkins too! Five of them rolled away around here. Find them and I will give you three fireflies.'],
   farm2: ['Balkabaklarım çayırda, buradan çok uzakta değiller. Beşini de bul, olur mu?', 'My pumpkins are out in the meadow, not far from here. Find all five, will you?'],
   farm3: ['Beşi de sapasağlam! Şenlik tatlısı kurtuldu. Al, bu üç ateşböceği senin.', 'All five, safe and sound! The festival pie is saved. Here, these three fireflies are yours.'],
@@ -95,7 +95,8 @@ const S: Record<string, Pair> = {
   // short messages
   m_first: ['Ateşböceği! 5 tane olunca bir fener taşını yak.', 'A firefly! With 5 you can light a lantern stone.'],
   m_five: ['5 ateşböceğin var: mavi ışık sütununa git!', 'You have 5 fireflies: go to a blue beam!'],
-  m_climb: ['Tırmanıyorsun! Halka bitmeden tepeye ulaş.', 'You are climbing! Reach the top before the ring runs out.'],
+  m_high: ['Bu duvar çok yüksek! Basamak ya da patika ara.', 'That wall is too high! Look for ledges or a path.'],
+  m_rocks: ['Yukarıda kayalar oynuyor! Geçmesini bekle.', 'Loose rocks up there! Let them roll past.'],
   m_swim: ['Yüzmek de nefes ister. Kıyıdan çok uzaklaşma.', 'Swimming takes breath too. Stay near the shore.'],
   m_tired: ['Nefesin bitti!', 'Out of breath!'],
   m_animal: ['Hayvanlar koşandan ürker. Biraz ötede dur, sana gelir.', 'Animals shy away from runners. Stand still nearby and one will come.'],
@@ -105,7 +106,7 @@ const S: Record<string, Pair> = {
   m_boulder: ['Yuvarlanan kayalara dikkat!', 'Watch out for rolling boulders!'],
   m_fall: ['Çok yüksekten düştün! Yaprağını aç ya da suya atla.', 'That was too high! Open your leaf or land in water.'],
   m_drown: ['Dalgalar seni kıyıya taşıdı.', 'The waves carried you back to the shore.'],
-  m_acorn: ['Altın palamut! Daha uzun tırmanırsın.', 'A golden acorn! You can climb for longer.'],
+  m_acorn: ['Altın palamut! Daha uzun koşar ve yüzersin.', 'A golden acorn! You can run and swim for longer.'],
   m_chestHeart: ['Bir kalp daha kazandın!', 'One more heart for you!'],
   m_chestFlies: ['Sandıktan 2 ateşböceği çıktı!', '2 fireflies were in the chest!'],
   m_rest: ['Dinlendin: kalplerin doldu, yolculuk kaydedildi.', 'Rested: hearts full, journey saved.'],
@@ -124,7 +125,7 @@ const S: Record<string, Pair> = {
   m_needStones: ['Büyük Ağaç, altı taş yanınca uyanır.', 'The Great Tree wakes once all six stones are lit.'],
   m_noTravel: ['Şu an yolculuk yapamazsın.', 'You cannot travel right now.'],
   m_travelLocked: ['Önce bu taşı yakmalısın.', 'Light this stone first.'],
-  m_horse: ['At çok hızlı koşar ama tırmanamaz.', 'A horse is fast, but it cannot climb.'],
+  m_horse: ['At çok hızlı koşar ama derin suya girmez.', 'A horse is fast, but it will not swim.'],
   m_vent: ['Ilık rüzgâr seni yukarı taşıyor!', 'A warm wind carries you up!'],
 
   // banners

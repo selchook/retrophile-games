@@ -381,7 +381,7 @@ holds.
     (play the level again), a house for HOME (end the day), a stall under an awning for SHOP, a clipboard for TASKS, and for
     tile and card games (okey, rummy) three rising tiles for SORT RUNS, two alike tiles for SORT PAIRS,
     a tile flying off for DISCARD (throw) a crown for FINISH (go out), a play triangle for
-    GO (set things moving) and a balloon sail over a hull for SAIL (a spinnaker). The symbol sits on a solid disc (or a
+    GO (set things moving), a balloon sail over a hull for SAIL (a spinnaker) and a wheel with a wrench for PIT (a pit stop). The symbol sits on a solid disc (or a
     rounded pedal) in the colour that says what the button does: green drives, red stops, orange
     boosts, amber lights, blue shows the way and moves, violet picks up and drops, teal resets,
     slate for the camera and the horn, crimson hits, cyan dodges, indigo dashes, gold for a

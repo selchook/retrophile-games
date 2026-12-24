@@ -1,5 +1,5 @@
 {
-  "count": 127,
+  "count": 128,
   "games": [
     {
       "id": "air-hockey",
@@ -2934,6 +2934,69 @@
       },
       "engine": "phaser",
       "thumb": "thumbs/plinko-drop.png"
+    },
+    {
+      "id": "purple-sector",
+      "title": {
+        "tr": "Mor Sektör",
+        "en": "Purple Sector"
+      },
+      "description": {
+        "tr": "Açık tekerlekli yarış arabasıyla sekiz pistlik bir sezon: sıralama turunu at, on bir rakibi geç, lastiğini ve pit zamanını doğru seç. Yağmur, takviye bataryası ve her sektörde mor süre avı.",
+        "en": "An open-wheel season over eight circuits: set a qualifying lap, pass eleven rivals, pick your tyres and your moment to pit. Changing rain, a boost battery and a purple time to chase in every sector."
+      },
+      "howTo": {
+        "tr": "Öne geç, damalı bayrağı gör. Dokunmatik: solda yön, sağda gaz, fren ve takviye. Klavye: ↑ gaz, ↓ fren, ←→ yön, Boşluk takviye.",
+        "en": "Race to the front and take the flag. Touch: steer on the left; gas, brake and boost on the right. Keys: ↑ gas, ↓ brake, ←→ steer, Space boost."
+      },
+      "genres": [
+        "sports",
+        "action",
+        "arcade"
+      ],
+      "orientation": "adaptive",
+      "controls": [
+        "touch",
+        "keyboard"
+      ],
+      "version": "1.0.0",
+      "credits": [
+        "3D car, trees, skies and circuits: Ayvago Games",
+        "Sound: made by the game; Juhani Junkala's 512 sound effects (CC0, OpenGameArt) and Kenney (CC0)",
+        "Font: Exo 2 by The Exo 2 Project Authors (SIL OFL)"
+      ],
+      "platform": {
+        "addedAt": "2026-12-24",
+        "scoring": {
+          "maxScore": 25600,
+          "minDurationMs": 60000
+        },
+        "boards": [
+          {
+            "id": "season",
+            "title": {
+              "en": "Season",
+              "tr": "Sezon"
+            }
+          },
+          {
+            "id": "race",
+            "title": {
+              "en": "Quick Race",
+              "tr": "Hızlı Yarış"
+            }
+          },
+          {
+            "id": "trial",
+            "title": {
+              "en": "Hot Lap",
+              "tr": "Hızlı Tur"
+            }
+          }
+        ]
+      },
+      "engine": "phaser",
+      "thumb": null
     },
     {
       "id": "putt-park",

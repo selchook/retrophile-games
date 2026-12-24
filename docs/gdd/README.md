@@ -10,8 +10,8 @@ game's rules updates its GDD in the same change. Regenerate this index with `nod
 
 ## Summary
 
-- **126 games.** 54 endless, 16 levels, 27 campaign, 19 match, 6 puzzle-set, 3 timed, 1 sandbox.
-- **67 can be won** (the result screen says so at least sometimes); 59 only end in a loss or a score.
+- **127 games.** 54 endless, 16 levels, 28 campaign, 19 match, 6 puzzle-set, 3 timed, 1 sandbox.
+- **68 can be won** (the result screen says so at least sometimes); 59 only end in a loss or a score.
 - **28 open questions and issues** across 16 games, listed in each GDD's last section.
 
 ## Games
@@ -54,6 +54,7 @@ game's rules updates its GDD in the same change. Regenerate this index with `nod
 | [Delivery Dash](../../games/delivery-dash/GDD.md) | campaign | solo | Earn at least the one-star target before a shift's clock runs out (Endless Rush has no win). | The shift clock (150–200 s) runs out; in Endless Rush the clock (90 s plus time per delivery) runs out. | 3–4 min per shift (150–200 s clock plus a 3 s stars card); Endless Rush about 3–6 min | 0 |
 | [Dots and Boxes](../../games/dots-and-boxes/GDD.md) | campaign | vs-ai, online-2p | Solo, beating the last rival of the ladder (Master; Apprentice on Easy); online, taking more of the 25 boxes. | Solo, the last rival beaten or the third lost round; online, the one round of 25 boxes ends, or the opponent leaves or times out. | 6–12 min solo (2 min a round, three lives); about 2 min online | 0 |
 | [Dungeon Rescue](../../games/dungeon-rescue/GDD.md) | campaign | solo | Clear all 20 levels in one run, the last being level 20 (The Jailer Chief). Clearing level 20 without the rest of the campaign in that run banks the run's score with win = false. | The hearts run out in a level, or level 20 is cleared. | 10–20 min a sitting (a level takes 1–3 min against a par of 50–150 s; the full campaign is about an hour) | 0 |
+| [Firefly Isle](../../games/firefly-isle/GDD.md) | campaign | solo | Light all six lantern stones (5 fireflies each), then the Great Lantern Tree on the peak (12 more). | The Great Tree is lit (a win), the last heart is lost, or the last festival day passes. | 20–40 min for a whole journey, saved as it goes and played in any number of sittings | 0 |
 | [Fish Frenzy](../../games/fish-frenzy/GDD.md) | endless | solo | none | The player is bitten by a bigger fish, a puffed pufferfish or a shark for the third time. | 3–6 min (about 14 meals per level, roughly 40 s a level, three lives for the whole run) | 0 |
 | [Foosball](../../games/foosball/GDD.md) | match | vs-ai, online-2p | Score 5 goals before the opponent does. | Either side reaches 5 goals (online also when the opponent leaves). | 3–5 min (5 to 9 goals, each a 15–35 s rally plus about 3.5 s of goal show and serve) | 1 |
 | [Fruit Slash](../../games/fruit-slash/GDD.md) | endless | solo | none | The blade touches a bomb, or three ordinary fruits fall uncut. | 1–2 min (waves every 2.5–3 s; most runs end between waves 10 and 30) | 0 |

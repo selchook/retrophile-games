@@ -1,0 +1,29 @@
+{
+  "id": "firefly-isle",
+  "title": { "tr": "Ateşböceği Adası", "en": "Firefly Isle" },
+  "description": {
+    "tr": "Fırtınanın dağıttığı ateşböceklerini koca bir adada ara: yürü, tırman, yüz, süzül, ata ve kanoya bin. Altı fener taşını yak, dostlar edin ve şenlik gecesi geçmeden Büyük Fener Ağacı'nı uyandır.",
+    "en": "A storm has scattered the fireflies over a whole island. Walk, climb, swim, glide, ride and paddle to find them, light the six lantern stones, make friends and wake the Great Lantern Tree before festival night has passed."
+  },
+  "howTo": {
+    "tr": "Hedef: 5 ateşböceğiyle bir fener taşı yak; altısı da yanınca 12 ateşböceğini zirvedeki ağaca götür. Sol başparmak / WASD ile yürü, zıpla, kayaya doğru yürüyüp tırman, kullan düğmesi / F ile konuş ve yak. Harita: M ya da küçük harita.",
+    "en": "Goal: light a lantern stone with 5 fireflies; when all six burn, take 12 to the tree on the peak. Walk with your left thumb / WASD, jump, walk into a cliff to climb it, talk and light things with the use button / F. Map: M or the little map."
+  },
+  "genres": ["action", "casual", "arcade"],
+  "orientation": "adaptive",
+  "controls": ["touch", "keyboard"],
+  "version": "1.0.0",
+  "credits": [
+    "3D art: Kenney Nature Kit, Pirate Kit and Mini Characters (CC0) — kenney.nl; animals by Quaternius (CC0)",
+    "Sound: Kenney (CC0) and Juhani Junkala's 512 sound effects (CC0, OpenGameArt)",
+    "Font: Ribeye by Astigmatic (SIL OFL)"
+  ],
+  "platform": {
+    "addedAt": "2026-12-24",
+    "scoring": {
+      "maxScore": 25000,
+      "minDurationMs": 5000,
+      "maxPerSecond": 3000
+    }
+  }
+}

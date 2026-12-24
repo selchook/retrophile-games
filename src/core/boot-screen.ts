@@ -13,6 +13,7 @@
 
 import { currentGame, gameOrientation, gameSize } from './registry';
 import { getLang, loc } from './i18n';
+import { asset } from './assets';
 
 /** The lockup's width in game units while it stands in the middle (landscape, portrait). */
 export const BOOT_LOCKUP_W = { landscape: 440, portrait: 500 };
@@ -120,7 +121,7 @@ export function showBootScreen(): void {
 
   const logo = document.createElement('img');
   logo.alt = 'Ayvago Games';
-  logo.src = new URL('../../assets/ayvago/menu-logo.png', document.baseURI).href;
+  logo.src = asset('ayvago/menu-logo.png');
   Object.assign(logo.style, {
     position: 'absolute', left: `${W / 2 - lw / 2}px`, top: `${ly - (lw * 124) / 480 / 2}px`, width: `${lw}px`,
     opacity: '0', transform: 'scale(0.9)', transition: 'opacity 0.45s ease-out, transform 0.6s cubic-bezier(0.2, 1.4, 0.4, 1)',

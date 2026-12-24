@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { ASSET_ROOT } from './assets';
+import { ASSET_ROOT, asset } from './assets';
 import { currentGame } from './registry';
 
 // Background music: CC0 chiptunes by Juhani Junkala (public/assets/oga/junkala-music, see
@@ -128,7 +128,7 @@ export function playMusic(scene: Phaser.Scene, track: MusicChoice | false, volum
   if (typeof track === 'string') {
     const base = ASSET_ROOT + 'oga/junkala-music/' + TRACKS[track];
     scene.load.audio(key, [base + '.ogg', base + '.mp3']);
-  } else scene.load.audio(key, ASSET_ROOT + track.file);
+  } else scene.load.audio(key, asset(track.file));
   scene.load.once(`filecomplete-audio-${key}`, start);
   if (!scene.load.isLoading()) scene.load.start();
 }

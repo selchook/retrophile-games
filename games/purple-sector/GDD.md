@@ -2,7 +2,7 @@
 slug: purple-sector
 title: { en: Purple Sector, tr: Mor Sektör }
 engine: phaser-3d
-orientation: adaptive
+orientation: landscape
 structure: campaign
 modes: [solo]
 win: Season, the most points after round 8 (champion); quick race, first place; hot laps, a lap under the circuit's purple time.
@@ -158,6 +158,9 @@ Hot laps are an out lap and three laps. A season is eight times a flying lap and
 - 3D (three.js) with the studio's own car (three levels of detail), trees, skies, ground and buildings
   (`docs/assets/purple-sector.txt`, `tools/purple-sector/`); terrain, kerbs, stands, pit buildings and the sights
   of each circuit are built in code (`land.ts`, `ground.ts`, `scenery.ts`, `sights.ts`).
+- Landscape on every device since 1.1.1 (owner request): ayvago.com asks a phone held upright to be turned
+  and pauses the race meanwhile. On a phone the race tower shows seven rows round the player in larger
+  letters (`hud.ts` `PHONE`).
 - Four cameras (near, far, roll hoop, cockpit) and a trackside view after the flag. Phones draw fewer
   trees, simpler rivals and only the player's shadow.
 - From the cockpit the driver's gloved hands hold the steering wheel and the arms follow it

@@ -21,7 +21,7 @@
     "retro"
   ],
   "entry": "https://ayvago-games-nine.vercel.app/games/purple-sector/",
-  "orientation": "any",
+  "orientation": "landscape",
   "input": [
     "touch",
     "keyboard",
@@ -84,18 +84,10 @@
       "en": "/games/purple-sector/ayvago/card-1280x720.webp",
       "tr": "/games/purple-sector/ayvago/card-tr-1280x720.webp"
     },
-    "cardPortrait": {
-      "en": "/games/purple-sector/ayvago/card-portrait-360x640.webp",
-      "tr": "/games/purple-sector/ayvago/card-portrait-tr-360x640.webp"
-    },
-    "cardPortrait2x": {
-      "en": "/games/purple-sector/ayvago/card-portrait-720x1280.webp",
-      "tr": "/games/purple-sector/ayvago/card-portrait-tr-720x1280.webp"
-    },
     "logo": {
       "en": "/games/purple-sector/ayvago/logo-en.png",
       "tr": "/games/purple-sector/ayvago/logo-tr.png"
     }
   },
-  "version": "1.1.0"
+  "version": "1.1.1"
 }

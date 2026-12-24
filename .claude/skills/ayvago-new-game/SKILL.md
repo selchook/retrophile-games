@@ -128,7 +128,7 @@ Other helpers from `@core`:
 
 ## 5. Assets
 
-- **Location.** Everything is in `public/assets/kenney/<pack>/…`, all CC0. Pack list: `docs/assets/INDEX.md`. Exact files with pixel sizes: `docs/assets/<pack>.txt`, so grep there before you guess a filename. Paths are lowercase and use `_` instead of spaces.
+- **Location.** Everything is in `public/assets/kenney/<pack>/…`, all CC0. Pack list: `docs/assets/INDEX.md`. Exact files with pixel sizes: `docs/assets/<pack>.txt`, so grep there before you guess a filename. Paths are lowercase and use `_` instead of spaces. Load through `asset()` / `kenney()` / `loadAudio()`: `asset()` tags our own files with their content, so a changed file never meets new code as last week's cached copy.
 - **Player character.** A game with a hero (runner, platformer, shooter on foot, sports player) uses
   the player's chosen character instead of a fixed sprite, when the Kenney vector style fits the
   game. There are five human figures: `adventurer` (default), `explorer`, `rookie`, `soldier`,

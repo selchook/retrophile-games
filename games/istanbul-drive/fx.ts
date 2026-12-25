@@ -41,7 +41,7 @@ export class Fx {
   /** A post that gave way: lamps fall over at the foot, the rest flies. */
   topple(name: string, q: Post, yaw: number, vx: number, vz: number, y: number, hinged: boolean): void {
     const m = new THREE.Mesh(kitGeo('ist-propkit', name), this.city.props); m.castShadow = true; m.position.set(q.x, y, q.z); m.rotation.y = yaw; m.geometry.computeBoundingBox(); m.receiveShadow = true; this.world.scene.add(m); const B = m.geometry.boundingBox!, sp = Math.hypot(vx, vz) || 1, h = Math.min(B.max.x - B.min.x, B.max.z - B.min.z) / 2;
-    this.loose.push({ m, v: new THREE.Vector3(vx * (0.75 + R() * 0.3), 1.2 + sp * 0.16, vz * (0.75 + R() * 0.3)), w: new THREE.Vector3((vz / sp) * (3 + sp * 0.4), (R() - 0.5) * 4, (-vx / sp) * (3 + sp * 0.4)), h, t: 0, still: 0, hinge: hinged ? new THREE.Vector3(vz / sp, 0, -vx / sp) : null, a: 0.02, va: 0.5 + sp * 0.06, q0: m.quaternion.clone() }); if (this.loose.length > 14) this.lose(0);
+    this.loose.push({ m, v: new THREE.Vector3(vx * (0.75 + R() * 0.3), 1.2 + sp * 0.16, vz * (0.75 + R() * 0.3)), w: new THREE.Vector3((vz / sp) * (3 + sp * 0.4), (R() - 0.5) * 4, (-vx / sp) * (3 + sp * 0.4)), h, t: 0, still: 0, hinge: hinged ? new THREE.Vector3(vz / sp, 0, -vx / sp) : null, a: 0.03, va: 0.9 + sp * 0.11, q0: m.quaternion.clone() }); if (this.loose.length > 14) this.lose(0);
   }
   private lose(i: number): void { const [o] = this.loose.splice(i, 1); this.world.scene.remove(o.m); }
   private roll(dt: number, x: number, z: number): void {

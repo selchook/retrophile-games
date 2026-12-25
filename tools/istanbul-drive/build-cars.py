@@ -82,5 +82,5 @@ for name in args[1:] or list(designs.ALL):
     for zz in (s.base / 2, -s.base / 2):
         for e in (1, -1): b.turn([(-.12, d['r']), (.12, d['r']), (.121, d['r'] * .64), (.10, d['r'] * .6), (.10, 0)], (zz, e * d['track'] / 2, d['r']), (0, e, 0), BLACK, 12, 0, .6, [(.02, .02, .021)] * 2 + [(.2, .2, .21)] * 2)
     b.box((0, 0, .32), (s.base * .7, 1.2, .2), BLACK, 0, .9); far['trim'].bit(b); right(far['trim']); shade(far, ['paint', 'trim'], .3, .5, 16)
-    nodes = {'body': (m, (0, 0, 0), None), 'cabin': (cab, (0, 0, 0), None), 'steer': (steer, (wx, h, l), tilt(a)), 'wheel': (wheel, (0, 0, 0), None), 'dial': (quad((dl, dw, dh), dW, dH, True, dt), (0, 0, 0), None), 'plate0': (quad((rl, 0, rh), .50, .11, True), (0, 0, 0), None), 'plate1': (quad((fl, 0, fh), .50, .11, False), (0, 0, 0), None), 'far': (far, (0, 0, 0), None)}
+    nodes = {'body': (m, (0, 0, 0), None), 'cabin': (cab, (0, 0, 0), None), 'steer': (steer, (wx, h, l), tilt(a)), 'wheel': (wheel, (0, 0, 0), None), 'dial': (quad((dl, dw, dh), dW, dH, True, dt), (0, 0, 0), None), 'plate0': (quad((rl, d.get('platew', 0), rh), .50, .11, True), (0, 0, 0), None), 'plate1': (quad((fl, 0, fh), .50, .11, False), (0, 0, 0), None), 'far': (far, (0, 0, 0), None)}
     path = os.path.join(OUT, f'car-{name}.glb'); print(name, write(path, nodes), os.path.getsize(path) // 1024, 'KB', round(time.time() - t0, 1), 's')

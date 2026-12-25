@@ -36,6 +36,23 @@ def inset(P, r):
     for i in range(len(P)):
         a, b, c = P[i - 1], P[i], P[(i + 1) % len(P)]; u = (b - a) / np.linalg.norm(b - a); v = (c - b) / np.linalg.norm(c - b); n = np.array([-u[1], u[0]]) * s; m = np.array([-v[1], v[0]]) * s; k = 1 + n @ m; out.append(b + (n + m) / max(k, 0.3) * r)
     return np.array(out)
+def roundline(pts, r=0.0, step=.35):
+    """The outline that poly(pts, r) draws, as a closed line (the first point is not repeated)."""
+    P = np.asarray(pts, float)
+    if not r: return P
+    Q = inset(P, r); a = 0.5 * sum(P[i - 1][0] * P[i][1] - P[i][0] * P[i - 1][1] for i in range(len(P))); s = 1 if a > 0 else -1; out = []
+    for i in range(len(P)):
+        u, v = P[i] - P[i - 1], P[(i + 1) % len(P)] - P[i]; t0 = math.atan2(-u[0] * s, u[1] * s); t1 = math.atan2(-v[0] * s, v[1] * s); d = (t1 - t0 + math.pi) % (2 * math.pi) - math.pi
+        if d * s <= 0: out.append(P[i]); continue
+        n = max(1, int(math.ceil(abs(d) / step))); out += [Q[i] + r * np.array([math.cos(t0 + d * k / n), math.sin(t0 + d * k / n)]) for k in range(n + 1)]
+    return np.array(out)
+def reach(H, V):
+    """Distance of points to an open line in space, exact close by (far points: at least .1)."""
+    d = np.full(len(V), .1); lo, hi = H.min(0) - .1, H.max(0) + .1; I = np.nonzero(((V > lo) & (V < hi)).all(1))[0]
+    if not len(I): return d
+    q = V[I]; m = np.full(len(I), .1)
+    for u, v in zip(H[:-1], H[1:]): e = v - u; w = q - u; t = np.clip((w @ e) / max(e @ e, 1e-12), 0, 1); m = np.minimum(m, np.linalg.norm(w - t[:, None] * e, axis=1))
+    d[I] = m; return d
 def path(pts):
     """Distance to an open line in the plane."""
     P = np.asarray(pts, float)

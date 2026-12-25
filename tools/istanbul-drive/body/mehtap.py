@@ -1,0 +1,47 @@
+"""Mehtap V12, 2025: a long limousine. Named after moonlight; the bars of its grille are the ripples it draws on water."""
+import math
+import numpy as np
+from .fields import poly, bend, path
+from .shell import Shape, Shell, Mesh, side, front, rear, top, mir, BLACK, RUBBER, DARK, CHROME, STEEL
+from .bits import Bit, seat, wheel_rim, dash, mirror_fine, tyre_fine, rim_fine, disc_fine, spokes_fine, eye
+from .designs import arch, wells, base_cut, sill
+from .dress import RED, ICE, window, bowl, net, lips, wiper, handle, letters, emblem, place, recess, fin, tailpipe, strip
+
+GLOSS = (.012, .012, .013)
+def ripples(sh, m, kind, pts, r, ys, sag, prof, col, rough):
+    """Bars bent like waves, from edge to edge of an opening."""
+    f = poly(pts, r); X = np.linspace(-1, 1, 401)
+    for y in ys:
+        q = np.stack([X, y + sag * (1 - (X / .45) ** 2)], 1); q = q[f(q[:, 0], q[:, 1]) < .004]
+        if len(q) > 8: sh.sweep(kind, q[np.linspace(0, len(q) - 1, 19).astype(int)], prof, m['trim'], col, 0, rough, both=False, step=.05)
+
+def mehtap():
+    s = Shape(base=3.32, r=.385, arch=.416, plan=[(-2.94, .77), (-2.7, .880), (-2.2, .940), (-1.5, .962), (0, .948), (1.0, .950), (1.66, .962), (2.05, .945), (2.38, .902), (2.58, .835)], side=[(.15, .10), (.24, .045), (.36, .016), (.52, .006), (.70, 0), (.84, .003), (.95, .018), (1.03, .050), (1.13, .11)],
+        deck=[(-2.94, .985), (-2.75, 1.035), (-2.3, 1.085), (-1.6, 1.108), (-.5, 1.108), (.8, 1.10), (1.3, 1.095), (1.9, 1.072), (2.35, 1.030), (2.58, .985)], belly=[(-2.94, .30), (-2.4, .20), (-1.5, .165), (1.6, .165), (2.3, .19), (2.58, .22)], nose=[(.18, 2.49), (.28, 2.555), (.45, 2.575), (.75, 2.582), (.93, 2.572), (1.0, 2.540)], tail=[(.28, -2.82), (.42, -2.905), (.60, -2.925), (.80, -2.94), (.96, -2.915), (1.04, -2.86)], bow=(.115, 2.8), tbow=(.12, 2.6), crown=.045, edge=.065, knose=.040, ktail=.05,
+        cabw=[(-2.35, .60), (-1.9, .70), (-1.2, .775), (-.3, .806), (.6, .80), (1.2, .755)], belt=1.09, lean=.285, leanc=.16, roof=[(-2.1, 1.36), (-1.7, 1.49), (-1.1, 1.575), (-.4, 1.605), (.2, 1.60), (.6, 1.555), (.95, 1.47)], rcrown=.045, ws=[(1.06, 1.42), (1.18, 1.21), (1.33, .96), (1.48, .70), (1.60, .40)], rw=[(1.06, -2.34), (1.18, -2.18), (1.32, -1.95), (1.46, -1.66), (1.60, -1.2)], wsbow=.14, rwbow=.12, kroof=.12, kws=.06, krw=.07, join=.030, wsn=.6, rwn=.62, flare=.008, flarew=.06,
+        haunch=[(-1.75, .78, .012, .70, .20), (1.66, .74, .008, .45, .18)], line=[([(-2.94, .930), (-1.5, .945), (1.5, .935), (2.58, .905)], .012, .014, .090)], hollow=[([(-1.3, .46), (1.3, .40)], [(-1.35, 0), (-.95, 1), (.95, 1), (1.3, 0)], .012, .030, .12)], fold=[([(2.46, .455), (2.0, .50), (1.3, .60)], .012, .038)], scoop=[(.03, .872, .085, .028, .012), (-1.05, .872, .085, .028, .012)], bulge=(.30, .012, 1.3, 2.6))
+    sh = Shell(s, (0, .12, -3.02), (1.06, 1.7, 2.66)); m = Mesh.set(); T = m['trim']; crm = dict(seal=CHROME, w=.017, h=.006, rough=.08)
+    window(sh, m, 'front', mir([(0, 1.140), (.45, 1.130), (.695, 1.105), (.645, 1.32), (.570, 1.495), (0, 1.538)]), .03, .2); window(sh, m, 'rear', mir([(0, 1.155), (.45, 1.150), (.580, 1.170), (.532, 1.42), (.465, 1.470), (0, 1.495)]), .06, -1.1)
+    window(sh, m, 'side', [(.930, 1.128), (.70, 1.265), (.42, 1.420), (.26, 1.478), (-.205, 1.512), (-.205, 1.128)], .022, .32, .014, **crm); window(sh, m, 'side', [(-.280, 1.128), (-.280, 1.514), (-.75, 1.503), (-1.02, 1.470), (-1.02, 1.128)], .022, .32, .014, **crm); window(sh, m, 'side', [(-1.10, 1.128), (-1.10, 1.455), (-1.32, 1.375), (-1.44, 1.24), (-1.40, 1.132)], .03, .32, .014, **crm)
+    arch(s, sh, .22); base_cut(sh, .250); lips(s, sh, m, .22); G = lambda pts, **k: sh.gap(side(path(bend(pts, 6)), .5), **k); G([(1.07, .264), (1.08, .7), (1.04, 1.0), (.975, 1.098)]); G([(-.243, .264), (-.243, 1.108)]); G([(-1.17, .42), (-1.27, .60), (-1.36, .78), (-1.38, .98), (-1.37, 1.098)]); sh.gap(side(path([(-1.17, .42), (-1.14, .270), (1.07, .270)]), .5)); G([(2.02, .60), (2.18, .655), (2.30, .705)]); G([(-2.13, .56), (-2.40, .640), (-2.66, .665)])
+    sh.gap(top(path(bend([(0, 1.58), (.5, 1.55), (.74, 1.40), (.775, 1.8), (.745, 2.2), (.60, 2.44), (.30, 2.525), (0, 2.535)], 6)), .8)); sh.gap(rear(path(bend([(0, .625), (.48, .625), (.585, .68), (.620, .85), (.615, 1.06)], 5)), -2.4)); sh.gap(top(path(bend([(.615, -2.86), (.62, -2.5), (.60, -2.40), (0, -2.435)], 5)), .95))
+    # the face: a tall shield of rippled bars, lamps with a crescent of light in each
+    shield = mir([(0, .440), (.39, .440), (.478, .515), (.458, .820), (.400, .898), (0, .925)]); bowl(sh, m, 'front', shield, .030, 2.2, .085, cover=False, both=False, bezel=None); ripples(sh, m, 'front', shield, .030, np.arange(.420, .92, .0435), .040, [(-.004, -.060), (-.0065, -.020), (-.003, -.010), (.003, -.010), (.0065, -.020), (.004, -.060)], CHROME, .09); sh.sweep('front', [(0, .445), (0, .918)], [(-.010, -.05), (-.009, -.012), (0, -.004), (.009, -.012), (.010, -.05)], T, CHROME, 0, .08, both=False)
+    from .fields import roundline
+    sh.sweep('front', roundline(shield, .030), [(-.017, -.03), (-.016, .008), (-.008, .016), (.006, .016), (.016, .006), (.018, -.006)], T, CHROME, 0, .07, closed=True, both=False, step=.02); emblem(sh, m, 'front', 0, .955, .026, (.03, .03, .05))
+    lamp = [(.560, .728), (.79, .738), (.862, .785), (.852, .868), (.80, .885), (.560, .880)]; bowl(sh, m, 'front', lamp, .018, 1.95, .070, bezel=CHROME, w=.010); e = Bit(); [eye(e, place(sh, 'front', a, .808, .036), .032, ICE) for a in (.632, .750)]; T.bit(e, True); sh.stripe('front', [(.750 + math.cos(a) * .056, .808 + math.sin(a) * .056) for a in np.linspace(-1.75, 1.75, 15)], [.002, .009, .012, .009, .002], T, ICE, 8, .2, -.020, .003); sh.stripe('front', [(.575, .868), (.80, .872)], .007, T, ICE, 8, .2, -.012, .002); sh.stripe('front', [(.585, .744), (.78, .752)], .008, T, (.40, .16, .03), 10, .2, -.018, .003)
+    low = mir([(0, .262), (.66, .262), (.755, .318), (.715, .378), (0, .378)]); bowl(sh, m, 'front', low, .016, 2.0, .06, cover=False, both=False, bezel=CHROME, w=.010); net(sh, m, 'front', low, .016, .030, .006, -.024, (.06, .06, .065), .25, .75)
+    # the tail: upright lamps in bright frames, letters on a bright bar
+    lt = [(.665, .690), (.79, .698), (.862, .760), (.862, .925), (.80, .948), (.665, .945)]; bowl(sh, m, 'rear', lt, .020, -2.25, .045, tint=3, bezel=CHROME, w=.010)
+    for w0 in (.700, .815): sh.stripe('rear', [(w0, .745), (w0, .912)], .013, T, RED, 9, .2, -.014, .004)
+    for k in range(6): sh.stripe('rear', [(.735, .762 + k * .027), (.785, .762 + k * .027)], .014, T, (.34, .011, .011), 9, .18, -.020, .005)
+    sh.stripe('rear', [(.690, .716), (.785, .722)], .015, T, (.45, .16, .02), 10, .2, -.010, .003); sh.sweep('rear', [(-.645, .872), (.645, .872)], strip(.020, .008), T, CHROME, 0, .08, both=False, ends=True); letters(sh, m, 'rear', 'MEHTAP', (0, .800), .052, CHROME, space=1.7); letters(sh, m, 'rear', 'V12', (-.52, .800), .040, CHROME, space=1.1); emblem(sh, m, 'rear', 0, .955, .024, (.03, .03, .05)); recess(sh, 'rear', mir([(0, .468), (.285, .468), (.310, .612), (0, .612)]), .018, -2.7, .014); sh.sweep('rear', [(-.80, .425), (.80, .425)], strip(.014, .006), T, CHROME, 0, .1, both=False); sh.stripe('rear', [(.64, .360), (.83, .366)], .020, T, (.36, .012, .012), 0, .1, .0005, .003)
+    bowl(sh, m, 'rear', mir([(0, .215), (.70, .215), (.78, .270), (.74, .318), (0, .318)]), .015, -2.4, .05, cover=False, both=False, bezel=GLOSS, w=.012); sill(s, m, .250, 1.22); wells(s, m, 1.66, .38)
+    b, c, d, p = Bit(), Bit(), Bit(), Bit(); mirror_fine(d, (.86, .815, 1.108), (.120, .215, .145), .060, base=(.05, .05, .054)); ok = lambda i: d.col[i] == (1, 1, 1); m['paint'].bit(d.keep(ok), True); T.bit(d.keep(lambda i: not ok(i)), True); [handle(p, c, z, .872, sh, .23, h=.026, chrome=True) for z in (.03, -1.05)]
+    sh.sweep('side', bend([(1.16, .322), (0, .318), (-1.16, .322)], 5), strip(.022, .008), T, CHROME, 0, .1, ends=True)
+    for w in (-.56, .56): z = place(sh, 'rear', w, .268)[0]; b.box((z + .010, w, .268), (.06, .25, .066), CHROME, 0, .1, 0, .018); b.box((z - .018, w, .268), (.012, .216, .038), (.004, .004, .004), 0, .9)
+    wiper(sh, m, (-.02, 1.112), (-.46, 1.155), .66, .02); wiper(sh, m, (.58, 1.102), (.14, 1.160), .66, .04); f = Bit(); fin(f, sh, -1.35); m['paint'].bit(f); m['paint'].bit(p, True)
+    T.bit(b); T.bit(c, True); i = Bit(); V, V2 = (.50, .40, .29), (.16, .07, .03); [seat(i, -.02, w, .56, V, V2, 1, .56, .62, .40) for w in (.41, -.41)]; [seat(i, -1.22, w, .58, V, V2, 1, .58, .62, .50) for w in (.40, -.40)]; i.box((-1.25, 0, .55), (.60, .22, .22), (.16, .07, .03), 0, .25, 0, .04); dash(i, 'lux', .66, 1.58, 1.075, .28, (.06, .035, .022), (.17, .065, .022), .41, (.17, .075, .03)); w = wheel_rim(.19, (.10, .05, .028), (.25, .20, .15), 'lux', .45)
+    return dict(shape=s, shell=sh, meshes=m, cabin=i, steer=(w, (.44, .41, .895), .36), wheel=wheel, track=1.66, r=.385, wid=.265, tuck=.020, plate=(None, None), ph=(.540, .322), pin=(.010, .010), dial=(.702, .41, 1.116, .34, .10, -.12), head=(2.55, .64, .82), floor=.23, inside=((.20, .13, .08), (.52, .46, .38)), blocks=(1.15, -2.0), eye=(-.13, .41, 1.29))
+def wheel():
+    b = Bit(); tyre_fine(b, .385, .265, .285); rim_fine(b, .265, .285, (.62, .63, .65), .12); disc_fine(b, .20, (.10, .10, .11), .265); spokes_fine(b, 12, .276, .110, .112, .040, .040, (.64, .65, .67), (.30, .305, .315), .10, 0, .006, .030, .078, .55, bolts=0); return b

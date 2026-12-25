@@ -4,8 +4,8 @@
 import type { Reach } from './city';
 import { REACH } from './city';
 
-export const STEPS: readonly { scale: number; shadows: boolean; reach: Reach; crowd: number }[] = [
-  { scale: 1, shadows: true, reach: REACH.high, crowd: 1 }, { scale: 0.82, shadows: true, reach: REACH.mid, crowd: 0.9 }, { scale: 0.68, shadows: true, reach: REACH.low, crowd: 0.75 }, { scale: 0.55, shadows: false, reach: REACH.low, crowd: 0.6 }, { scale: 0.45, shadows: false, reach: REACH.low, crowd: 0.45 },
+export const STEPS: readonly { scale: number; shadows: boolean; reach: Reach; crowd: number; /** Sides of the cars' mirror drawn a frame. */ mirror: number }[] = [
+  { scale: 1, shadows: true, reach: REACH.high, crowd: 1, mirror: 2 }, { scale: 0.82, shadows: true, reach: REACH.mid, crowd: 0.9, mirror: 1 }, { scale: 0.68, shadows: true, reach: REACH.low, crowd: 0.75, mirror: 0.5 }, { scale: 0.55, shadows: false, reach: REACH.low, crowd: 0.6, mirror: 0 }, { scale: 0.45, shadows: false, reach: REACH.low, crowd: 0.45, mirror: 0 },
 ];
 /** Slower than this (ms a frame) is too slow; phones that hold every game at 30 a second stay above it. */
 const SLOW = 38, QUICK = 18.2;

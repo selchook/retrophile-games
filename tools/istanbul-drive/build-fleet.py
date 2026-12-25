@@ -43,7 +43,7 @@ def mini(d, name):
     return b
 nodes = {}; at0 = ((0, 0, 0), None)
 for name in args[1:] or fleet.ALL:
-    t0 = time.time(); make, near, far = fleet.ALL[name]; fleet.K[0] = 1.25; d = make(); sh, m = d['shell'], d['meshes']; finish(sh, m, near * .6); late = m.pop('late'); m = one(m); shade(m, ['trim'], .3, .5, 22); a = late.arrays(); m['trim'].add(*a); nodes[name] = (m, *at0)
+    t0 = time.time(); make, near, far = fleet.ALL[name]; fleet.K[0] = .62; d = make(); sh, m = d['shell'], d['meshes']; finish(sh, m, near, edges=12); late = m.pop('late'); m = one(m); shade(m, ['trim'], .3, .5, 22); a = late.arrays(); m['trim'].add(*a); nodes[name] = (m, *at0)
     # from afar: the shell and its windows alone, wheels in one piece with it
     fleet.K[0] = 2.6; d = make(); sh = d['shell']; sh.out = [q for q in sh.out if len(q.T) > 14]; g = Set()
     for q in sh.out: q.skirt = 0; q.dens = min(q.dens, .7)
@@ -52,6 +52,6 @@ for name in args[1:] or fleet.ALL:
         for e in (1, -1): r, x = d['r'], d['track'] / 2; b.turn([(-d['wid'] / 2, r), (d['wid'] / 2, r), (d['wid'] / 2 + .001, r * .66), (d['wid'] * .35, 0)], (z, e * x, r), (0, e, 0), BLACK, 10, 0, .7, [(.022, .022, .024), (.022, .022, .024), (.2, .2, .21)])
     b.box((0, 0, s.yw + .05), (s.base * .75, float(s.plan(np.array([0.]))[0]) * 1.7, .3), BLACK, 0, .9); z1, z0 = (sh.cast(k, .5, .75 if name != 'cross' else .84)[0][2] for k in ('front', 'rear')); h = .66 if name in ('sedan', 'hatch') else .84; hr = {'sedan': .85, 'hatch': .92, 'cross': .97}.get(name, 1.1); x = .72 if name != 'bus' else 1.0
     for e in (1, -1): f = sh.cast('front', x * .88, h)[0]; k = sh.cast('rear', x * .98, hr)[0]; b.box((f[2] + .01, e * x * .88, h), (.03, .22, .07), (.86, .90, .96), 8, .2); b.box((k[2] - .01, e * x * .98, hr), (.03, .16, .10), (.42, .012, .012), 9, .2)
-    g['trim'].bit(b); g = one(g); shade(g, ['trim'], .3, .5, 14); nodes[name + '-far'] = (g, *at0); q = Set(); q['trim'].bit(mini(d, name)); shade(q, ['trim'], .3, .5, 6); nodes[name + '-mini'] = (q, *at0); w = Set(); w['trim'].bit(fleet.wheel(d['r'], d['wid'])); shade(w, ['trim'], .5, .1, 10); nodes[name + '-wheel'] = (w, *at0); print(name, round(time.time() - t0, 1))
+    g['trim'].bit(b); g = one(g); shade(g, ['trim'], .3, .5, 14); nodes[name + '-far'] = (g, *at0); q = Set(); q['trim'].bit(mini(d, name)); shade(q, ['trim'], .3, .5, 6); nodes[name + '-mini'] = (q, *at0); w = Set(); w['trim'].bit(fleet.wheel(d['r'], d['wid'], name)); shade(w, ['trim'], .5, .1, 10); nodes[name + '-wheel'] = (w, *at0); print(name, round(time.time() - t0, 1))
 t = Set(); b = Bit(); b.box((0, 0, 1.515), (.15, .44, .13), (.80, .56, .04), 2, .35, 0, .03); b.box((0, 0, 1.45), (.12, .30, .03), BLACK, 0, .6); t['trim'].bit(b); nodes['taxi'] = (t, *at0)
 path = os.path.join(OUT, 'fleet.glb'); tot = write(path, nodes); print({k.replace('.trim', ''): v for k, v in tot.items()}, os.path.getsize(path) // 1024, 'KB')

@@ -51,6 +51,69 @@ def spokes(b, n, r, wd, col, rough, w0=.05, w1=.035, twin=0.0, dish=.02, hub=.06
     b.turn([(-back, hub), (h - .012, hub), (h - .002, hub * .86), (h + .002, hub * .5), (h + .002, 0)], (0, 0, 0), (0, 1, 0), col, 20, 0, rough)
     for k in range(5): a = 2 * math.pi * (k + .5) / 5; b.turn([(0, .009), (.012, .009), (.014, 0)], (math.cos(a) * hub * .72, h - .006, math.sin(a) * hub * .72), (0, 1, 0), CHROME, 6, 0, .2)
 
+# the player's cars, seen from a metre away
+def tyre_fine(b, r, wd, rim, n=56, wall=None, chunky=False):
+    """A tyre with a rounded wall, a rib that guards the rim, grooves round it and cuts across its shoulders."""
+    h = wd / 2; H = r - rim; dp = .012 if chunky else .007; gw = .0075 if chunky else .0045; T, S, C = (.030, .030, .031), (.024, .024, .025), (.008, .008, .009)
+    out = [(.70 * h, rim - .006, S), (.86 * h, rim - .002, S), (.955 * h, rim + .006, S), (.965 * h, rim + .013, S), (.95 * h, rim + .018, S), (1.0 * h, rim + H * .38, S), (1.025 * h, rim + H * .55, S), (1.01 * h, rim + H * .74, S), (.965 * h, r - .016, T), (.90 * h, r - .0065, T), (.80 * h, r - .0025, T)]; mid = []
+    for c in ((.46, .0) if chunky else (.52, .17)): mid += [(c * h + gw, r - (.0008 if c > .3 else 0), T), (c * h + gw * .8, r - dp, C), (c * h - gw * .8, r - dp, C), (c * h - gw, r, T)] if c else [(gw, r, T), (gw * .8, r - dp, C)]
+    half = out + mid; P = [(-w, q, c) for w, q, c in half] + [(w, q, c) for w, q, c in reversed(half)]; cut = .74 if chunky else .84; a = np.concatenate([[k, k + cut] for k in range(n)]) * 2 * math.pi / n; L = len(P); lo, hi = len(out) - 4, L - len(out) + 3; rows = []
+    for i, (w, q, _) in enumerate(P): k = (.94 if chunky else 1) ; rows.append([(math.cos(t) * q, w, math.sin(t) * q) for t in a])
+    def colour(u, v):
+        i = min(int(u * (L - 1) + 1e-6), L - 2); j = int(v * len(a) + 1e-6); deep = P[i][2] == C or P[i + 1][2] == C and P[i][2] == C; between = j % 2 == 1 and lo <= i < hi
+        return C if between or deep else S if i < len(out) - 3 or i >= L - len(out) + 2 else T
+    grid(b, np.array(rows), 'soft', S, True, colour=colour, away=None); b.set(0, .82)
+    if wall: lathe(b, [(h * 1.024 + .0012, wall[0]), (h * 1.026 + .0012, (wall[0] + wall[1]) / 2), (h * 1.018 + .0012, wall[1])], (0, 0, 0), (0, 1, 0), 56, 'soft', (.72, .71, .67)); b.set(0, .55)
+
+def rim_fine(b, wd, rim, col, rough, inner=(.05, .05, .054), n=56, lip=None):
+    """The barrel, dark inside, and the bright edge that holds the tyre."""
+    h = wd / 2; lathe(b, [(-h * .84, rim + .004), (-h * .86, rim - .008), (-h * .6, rim - .022), (h * .30, rim - .034), (h * .62, rim - .026)], (0, 0, 0), (0, 1, 0), n, 'soft', inner); b.set(0, .45); lathe(b, [(h * .62, rim - .026), (h * .78, rim - .020), (h * .84, rim - .014), (h * .875, rim - .004), (h * .885, rim + .003), (h * .85, rim + .007), (h * .76, rim + .004)], (0, 0, 0), (0, 1, 0), n, 'soft', lip or col); b.set(0, rough)
+
+def disc_fine(b, r, cal, wd, hat=.075, tint=(.30, .305, .31)):
+    """A brake disc with its bell, a ring of holes and the caliper ahead of it."""
+    lathe(b, [(-.026, hat), (-.026, r), (-.016, r), (-.016, r - .002), (-.008, r - .002), (-.008, r), (.002, r), (.002, hat + .004), (.016, hat), (.018, .04)], (0, 0, 0), (0, 1, 0), 40, 'soft', tint, [tint, tint, (.03,) * 3, (.03,) * 3, (.03,) * 3, tint, tint, (.12, .12, .125), (.12, .12, .125)]); b.set(0, .36)
+    for k in range(20):
+        for q in (.62, .84): a = 2 * math.pi * (k + (.5 if q > .7 else 0)) / 20; b.turn([(0, .0045), (.0004, 0)], (math.cos(a) * r * q, .0022, math.sin(a) * r * q), (0, 1, 0), BLACK, 6, 0, .9)
+    a = np.linspace(-.46, .46, 9); G = [[(math.cos(t) * q * -1, w, math.sin(t) * q) for w, q in ((.020, r * .60), (.040, r * .66), (.042, r * .98), (.030, r * 1.07), (-.05, r * 1.09), (-.055, r * .62))] for t in a]; b.sheet(np.array(G), cal, 0, .3, True, (True, True))
+
+def spokes_fine(b, n, r, out0, out1, w0, w1, face, side, rough=.16, twin=0.0, dish=.012, thick=.032, hub=.062, flare=.6, twist=0.0, phase=0.0, bolts=5, cap=True, bevel=.22):
+    """Spokes from the hub (at out0) to the rim (at out1): a bright cut face, dark flanks, wider where they meet the rim."""
+    m = 10
+    for k in range(n):
+        for e in ((-1, 1) if twin else (0,)):
+            G = []
+            for i in range(m + 1):
+                t = i / m; q = hub * .75 + (r - hub * .75) * t; a = phase + 2 * math.pi * k / n + e * twin * (.30 + .70 * t) + twist * t; w = (w0 + (w1 - w0) * t) * (1 + flare * max(0, (t - .80) / .20) ** 2 + .35 * max(0, (.18 - t) / .18) ** 2); o = out0 + (out1 - out0) * t ** 1.5 - dish * math.sin(math.pi * t); th = thick * (1 - .25 * t); c, s = math.cos(a), math.sin(a)
+                G.append([(q * c - x * s, y, q * s + x * c) for x, y in ((-w / 2, o - bevel * w * .5), (-w * (.5 - bevel), o), (w * (.5 - bevel), o), (w / 2, o - bevel * w * .5), (w * .40, o - th), (-w * .40, o - th))])
+            b.sheet(np.array(G), side, 0, .4, True); k0 = len(b.f) - m * 6
+            for i in range(m * 6):
+                if i % 6 == 1: b.col[k0 + i] = face; b.g[k0 + i] = (0, rough)
+                elif i % 6 in (0, 2): b.col[k0 + i] = tuple(np.array(face) * .7 + np.array(side) * .3); b.g[k0 + i] = (0, rough + .06)
+    b.turn([(out0 - .07, hub * .95), (out0 - .012, hub), (out0 - .003, hub * .93), (out0 - .001, hub * .55), (out0 - .008, hub * .50), (out0 - .008, 0)], (0, 0, 0), (0, 1, 0), side, 32, 0, .35)
+    if cap: b.turn([(out0 - .010, hub * .46), (out0 + .002, hub * .44), (out0 + .005, hub * .36), (out0 + .006, 0)], (0, 0, 0), (0, 1, 0), DARK, 28, 0, .2); b.turn([(out0 + .0055, hub * .30), (out0 + .0075, hub * .27), (out0 + .0075, hub * .20), (out0 + .0060, hub * .18)], (0, 0, 0), (0, 1, 0), CHROME, 24, 0, .12)
+    for k in range(bolts): a = phase + 2 * math.pi * (k + .5) / bolts; p = (math.cos(a) * hub * .74, 0, math.sin(a) * hub * .74); b.turn([(out0 - .016, .0105), (out0 - .0035, .0105)], p, (0, 1, 0), BLACK, 12, 0, .8); b.turn([(out0 - .016, .0072), (out0 - .002, .0068), (out0 - .0005, .004), (out0 - .0005, 0)], p, (0, 1, 0), STEEL, 6, 0, .25)
+
+def eye(b, at, r, ice, ring=CHROME, deep=.03, glow=8, axis=(1, 0, 0)):
+    """A projector of a headlamp: a bright ring, a dark throat, a ball of glass."""
+    b.turn([(-deep, r * 1.02), (.004, r * 1.14), (.007, r * 1.10), (.007, r * 1.04), (.0, r * .98), (-deep * .5, r * .93), (-deep * .5, 0)], at, axis, DARK, 28, 0, .3, [DARK, ring, ring, ring, (.04, .04, .045), (.02, .02, .022)]); b.turn([(-deep * .5, r * .90), (-deep * .18, r * .80), (-.001, r * .52), (.003, r * .25), (.0035, 0)], at, axis, ice, 28, glow, .04)
+
+def mirror_fine(b, foot, size=(.105, .215, .135), stalk=.075, cap=(1, 1, 1), base=DARK, light=True, rake=.10):
+    """An outside mirror on the left: a foot on the door, a cap in the car's colour over a black half, the glass behind, an indicator in its edge. foot = (l, w, h)."""
+    l, w, h = foot; D, W, H = size; c = (l - .015, w + stalk + W / 2, h + H * .62); G = []; n = 22; m = 11
+    for i in range(m + 1): # sections from the car outwards
+        t = i / m * 2 - 1; k = (1 - abs(t) ** 3.4) ** (1 / 2.6) if abs(t) < 1 else 0.0; k = max(k, .02); ring = []; sw = -rake * (t + 1) * .5 * D * 2.2; hh = H * (.94 - .16 * max(0, t))
+        for j in range(n):
+            a = 2 * math.pi * j / n; x, y = math.cos(a), math.sin(a); f = D * .62 * abs(x) ** .85 if x > 0 else -D * .38 * min(1, abs(x) ** .35); ring.append((c[0] + sw + f * (.25 + .75 * k), c[1] + t * W / 2, c[2] + np.sign(y) * abs(y) ** .8 * hh / 2 * k))
+        G.append(ring)
+    G = np.array(G); b.sheet(G, cap, 0, .3, True, (True, True)); k0 = len(b.f)
+    for i in range(m): # the lower third is plain black
+        for j in range(n):
+            q = k0 - 2 - m * n + i * n + j if len(b.f) - k0 == 0 else 0
+            if G[i:i + 2, [j, (j + 1) % n], 2].mean() < c[2] - H * .17: b.col[q] = base
+    g = [[(c[0] - D * .385 - rake * D * 1.1 - (.0) + (y * 0), c[1] + W / 2 * k * np.sign(math.cos(a)) * abs(math.cos(a)) ** .55 * .97, c[2] + H * .43 * k * np.sign(math.sin(a)) * abs(math.sin(a)) ** .6) for a in np.linspace(0, 2 * math.pi, 25)[:-1] for y in (0,)] for k in (.90, .86, .02)]; b.sheet(np.array(g), (.70, .74, .78), 0, .03, True, to=(l - 3, w, h))
+    b.bar([(l + .01, w - .02, h - .004), (l, w + stalk * .55, h + H * .10), (c[0] + .004, c[1] - W * .22, c[2] - H * .36)], .020, base, 10, 0, .35, .55, 7)
+    if light: b.bar([(c[0] + D * .40, c[1] + W * .02, c[2] - H * .06), (c[0] + D * .28, c[1] + W * .30, c[2] - H * .05), (c[0] + D * .06, c[1] + W * .485, c[2] - H * .04)], .0045, (.72, .30, .05), 6, 10, .2, 1, 9)
+
 # ---------------------------------------------------------------- inside
 
 def seat(b, l, w, h, col, seam, lux=0, wide=.50, back=.62, tilt=.38, head=True):

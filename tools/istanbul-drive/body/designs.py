@@ -9,8 +9,8 @@ RED, AMBER, WARM, ICE = (.42, .012, .012), (.72, .22, .02), (.80, .78, .70), (.8
 # glow kinds of the lamps: 8 dipped beam and daytime line, 9 tail and brake, 10 left and 11 right indicator, 12 reverse, 13 brake only
 RUB = dict(mat='trim', col=RUBBER, rough=.55, lift=-.002, skirt=.012, dens=1.6)
 def glass(lift=-.007, col=(1, 1, 1)): return dict(mat='glass', col=col, rough=.05, lift=lift, skirt=0, dens=.7)
-def arch(s, sh, y0=None):
-    for e in (1, -1): z0 = e * s.base / 2; sh.drop(lambda V, z0=z0: np.maximum(np.hypot(V[:, 2] - z0, V[:, 1] - s.yw) - s.ra, .42 - V[:, 0]))
+def arch(s, sh, lean=0.0): # lean: how far the opening widens below the axle
+    for e in (1, -1): z0 = e * s.base / 2; sh.drop(lambda V, z0=z0: np.maximum(np.where((V[:, 1] > s.yw) | (lean == 0), np.hypot(V[:, 2] - z0, V[:, 1] - s.yw), np.abs(V[:, 2] - z0) - lean * (s.yw - V[:, 1])) - s.ra, .42 - V[:, 0]))
 def wells(s, m, track, wid=.32):
     for e in (1, -1):
         b = Bit(); a = np.linspace(-.12, math.pi + .12, 19); x1 = float(s.plan(np.array([e * s.base / 2]))[0]) - .012; G = [[(e * s.base / 2 + math.cos(t) * (s.ra + d), w, s.yw + math.sin(t) * (s.ra + d)) for w, d in ((x1 - .035, .004), (x1 - .10, .012), (x1 - wid - .10, .012), (x1 - wid - .1, -.30))] for t in a]; b.sheet(np.array(G), BLACK, 0, .9, False, to=(e * s.base / 2, x1 - .3, s.yw)); m['trim'].bit(b, True)

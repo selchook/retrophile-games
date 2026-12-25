@@ -15,6 +15,7 @@ export function loadStuff(load: Phaser.Loader.LoaderPlugin): void { for (const k
 export const U = {
   uTime: { value: 0 }, uNight: { value: 0 }, uWet: { value: 0 }, uHaze: { value: 0.0003 }, uZen: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uGlow: { value: new THREE.Color() }, uSun: { value: new THREE.Vector3(0, 1, 0) },
   /** The dipped beams of the player's car: where the lamps are and how strong, which way they point. */ uBeam: { value: new THREE.Vector4() }, uBeamD: { value: new THREE.Vector3(0, 0, 1) },
+  /** The street round the player's car and whether it can be used, with what undoes the exposure. */ uAround: { value: null as THREE.CubeTexture | null }, uSee: { value: new THREE.Vector2(0, 1) },
   uLamps: { value: null as THREE.Texture | null }, uLampAt: { value: new THREE.Vector4(0, 0, 1, 0) }, uLampY: { value: 0 }, // x0, z0, 1 / size, strength; the street's height
 };
 export function setLight(l: Light): void { U.uNight.value = l.night; U.uWet.value = l.wet; U.uHaze.value = l.haze; U.uZen.value.setRGB(...l.zenith); U.uHor.value.setRGB(...l.horizon); U.uGlow.value.setRGB(...l.glow); U.uSun.value.set(...l.dir); U.uLampAt.value.w = l.night; }
@@ -50,14 +51,12 @@ if (!C.lights_fragment_begin.includes('NEAR_FAR')) {
 		#endif` + src.slice(end);
 }
 
-/** What a car's skin mirrors besides the sky: the houses of a street that slide past, their lit windows, the road below. */
-const STREET = /* glsl */ `
-vec3 street(vec3 r, vec3 sky, float rough){
-  float f = max(length(r.xz), .02), up = r.y / f; vec2 o = vWp.xz + r.xz / f * 14.; float y = vWp.y - uLampY + .5 + up * 14., e = .5 + rough * 14.; vec2 c = floor(o / 9.); float tall = 5. + 12. * hash2(c), L = dot(uHor, vec3(.3, .5, .2));
-  vec3 day = vec3(L) * vec3(1.06, 1., .90) * (.44 + .22 * hash2(c + 5.) + .30 * step(.5, hash2(c + 9.)) * smoothstep(0., .25, uSun.y) * (1. - uWet)); float win = smoothstep(.35, .5, fract((o.x + o.y) * .42)) * smoothstep(.35, .5, fract(y * .34)) * (1. - smoothstep(.05, .3, rough)); day *= 1. - .45 * win; day += vec3(.55, .34, .15) * uNight * (win * step(.55, hash2(floor(vec2((o.x + o.y) * .42, y * .34)) + c)) + smoothstep(3.6, 2.6, y) * .5);
-  vec3 col = mix(sky, day, (1. - smoothstep(tall - e, tall + e, y)) * .92); vec3 road = vec3(L) * (.36 - .12 * uWet); return mix(road * smoothstep(-.02, .5, -1. / min(up, -.05) * .06 + .10), col, smoothstep(-.07 - rough * .4, .02 + rough * .4, up)); }
-`, IBL = (when: string): string => { const c = (THREE.ShaderChunk as Record<string, string>).envmap_physical_pars_fragment, o = c.replace(/(vec3 getIBLRadiance[\s\S]*?return )envMapColor\.rgb/, (_m, a: string) => a.replace(/return $/, '') + `vec3 seen = envMapColor.rgb; if (${when}) seen = street( reflectVec, seen, roughness ); return seen`); if (o === c) throw new Error('reflection shader changed'); return STREET + o; };
-/** `when`: a condition in the shader for mirroring the street and not only the sky. */
+/** What shiny things mirror: the street as it was drawn into the cube round the player's car (mirror.ts), its tone curve undone; without the cube the plain sky over a street. */
+const AROUND = /* glsl */ `
+uniform samplerCube uAround; uniform vec2 uSee;
+vec3 around(vec3 r, vec3 sky, float rough){ if (uSee.x < .01) return sky; vec3 y = min(pow(textureLod(uAround, r, clamp(rough * 9., 0., 5.5)).rgb, vec3(2.2)), vec3(.965)), a = 1. - .983729 * y, b = .0245786 - .432951 * y; vec3 v = (sqrt(b * b + 4. * a * (.000090537 + .238081 * y)) - b) / (2. * a) * uSee.y; return mix(v, sky, smoothstep(.45, .8, rough)); }
+`, IBL = (when: string): string => { const c = (THREE.ShaderChunk as Record<string, string>).envmap_physical_pars_fragment, o = c.replace(/(vec3 getIBLRadiance[\s\S]*?return )envMapColor\.rgb/, (_m, a: string) => a.replace(/return $/, '') + `vec3 seen = envMapColor.rgb; if (${when}) seen = around( reflectVec, seen, roughness ); return seen`); if (o === c) throw new Error('reflection shader changed'); return AROUND + o; };
+/** `when`: a condition in the shader for mirroring what stands around and not only the sky. */
 export const mirrors = (s: string, when = 'true'): string => s.replace('#include <envmap_physical_pars_fragment>', () => IBL(when));
 
 type Patch = { vertex?: (s: string) => string; fragment?: (s: string) => string; uniforms?: Record<string, { value: unknown }>; key: string; /** 0: the lamps' light does not reach it. */ lamps?: number };

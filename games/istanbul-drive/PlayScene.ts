@@ -24,6 +24,7 @@ import { G } from './map';
 import { Marks, type Mark3 } from './marks';
 import { HOURS, loadMeta, paintOf, saveMeta, type Meta } from './meta';
 import { STEPS, Pace, hold as holdPace, start as startPace, step } from './pace';
+import { grain } from './sparse';
 import { KIND_COLOR, PETROL, RED, SLATE } from './paint';
 import { Pilot } from './pilot';
 import { Places, spotAt, type Spot } from './places';
@@ -57,7 +58,7 @@ export class PlayScene extends ArcadeScene {
     this.town.hour = HOME.hour; this.town.rain = 0; this.town.take(this.meta.car, paintOf(this.meta)); this.goHome(); this.openGarage(); (window as unknown as { __play: PlayScene }).__play = this;
   }
   private newDay(free: boolean): Day { const d = new Day(this.town.net, this.places, { seed: 1 + Math.floor(Math.random() * 1e6), rank: this.meta.rank, car: this.meta.car, free }); if (free) { d.hour = HOURS[this.meta.hour]; const r = this.meta.rain ? 0.8 : 0; d.rainAt = () => r; } return d; }
-  private applyPace(): void { const st = STEPS[step()], touch = this.controls.touchUi, c = this.town.city; this.world.setQuality(st.scale); c.care(st); this.town.fleet.reach = st.cars; U.uDeep.value = step() ? 0 : 1; this.town.traffic.want = Math.round((touch ? 26 : 38) * st.crowd); this.town.folk.want = Math.round((touch ? 26 : 40) * st.crowd); }
+  private applyPace(): void { const st = STEPS[step()], touch = this.controls.touchUi, c = this.town.city; this.world.setQuality(st.scale); c.care(st); this.town.fleet.reach = st.cars; this.town.people.near = [st.cars[0] * 0.58, st.cars[1] * 0.61]; grain.value = st.grain; U.uDeep.value = step() ? 0 : 1; this.town.traffic.want = Math.round((touch ? 26 : 38) * st.crowd); this.town.folk.want = Math.round((touch ? 26 : 40) * st.crowd); }
   private keep(): void { const c = this.town.ride.car; this.meta.km += Math.max(0, c.odo - this.odo0) / 1000; this.odo0 = c.odo; this.meta.cam = this.ride.cam; saveMeta(this.meta); }
 
   // ---------------------------------------------------------------- the garage

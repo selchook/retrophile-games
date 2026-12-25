@@ -4,9 +4,10 @@ import { CityMap, G, LIFT, segDist } from './map';
 
 const CELL = 0.5;
 export class Surface {
-  private sheets = new Map<number, Uint8Array>(); private n: number;
+  private sheets = new Map<number, Uint8Array>(); private n: number; private lastC = -1; private lastA: Uint8Array | null = null;
   constructor(readonly map: CityMap) { this.n = Math.round(map.chunk / CELL); }
-  private sheet(c: number): Uint8Array {
+  private sheet(c: number): Uint8Array { if (c === this.lastC) return this.lastA!; this.lastA = this.draw(c); this.lastC = c; return this.lastA; }
+  private draw(c: number): Uint8Array {
     const old = this.sheets.get(c); if (old) { this.sheets.delete(c); this.sheets.set(c, old); return old; } // the last used stay
     const n = this.n, a = new Uint8Array(n * n).fill(G.none), [ox, oz] = this.map.corner(c), xs: number[] = [];
     for (const p of this.map.pieces[c] ?? []) {

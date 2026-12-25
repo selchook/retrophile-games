@@ -9,6 +9,7 @@ import { addCrt, burst, popup } from './fx';
 import { txt } from './theme';
 import { currentGame } from './registry';
 import { isModalOpen } from './modal';
+import { nextMenuScene } from './menu-scene';
 
 export interface EndOptions {
   win?: boolean;
@@ -76,6 +77,7 @@ export abstract class ArcadeScene extends Phaser.Scene {
   protected useCrt = true;
 
   create(): void {
+    nextMenuScene();
     this.score = 0;
     this.isOver = false;
     this.elapsed = 0;

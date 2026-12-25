@@ -9,6 +9,9 @@ import { TREES, type Look, type TreeId } from './looks';
 import { owns, paint, tex } from './kit';
 import { Mason, type Spot } from './mason';
 import { rgb, sunDir, strip, type Fine } from './ground';
+import { Crowd, EYES, Umbrellas, type Fan } from './crowd';
+import { DESIGNS, Flags } from './flags';
+import { BANK, People, bank, crews, seatPicture, stand, type Site } from './stands';
 import { sights } from './sights';
 import { PIT_IN, PIT_OUT, type Track } from './track';
 
@@ -26,23 +29,27 @@ export interface StartLights { set(on: number): void }
 
 export class Scenery {
   readonly lights: THREE.Mesh[] = [];
-  private spin: { o: THREE.Object3D; axis: 'x' | 'y' | 'z'; v: number }[] = []; private drift: ((t: number) => void)[] = []; private time = 0; private crowdM!: THREE.MeshLambertMaterial;
+  private spin: { o: THREE.Object3D; axis: 'x' | 'y' | 'z'; v: number }[] = []; private drift: ((t: number) => void)[] = []; private time = 0;
   readonly clear: { x: number; z: number; r: number }[] = [];
+  /** Who stands round the circuit, and the flags; the marshal with the chequered one waits for the first car home. */
+  readonly people: People; readonly crowd: Crowd; readonly flags: Flags; private finish: { on: THREE.Object3D[]; off: THREE.Object3D[] } = { on: [], off: [] }; private site: Site;
 
   constructor(private w: World3D, private game: Phaser.Game, readonly track: Track, readonly land: Land, readonly look: Look, private fine: Fine, private low: boolean) {
-    const m = new Mason(), rnd = seeded(track.def.seed * 13 + 5);
-    this.pits(m); this.stands(m, rnd); this.gantry(m); this.boards(m, rnd); this.marks(m); if (look.night) this.floods(m);
+    const m = new Mason(), rnd = seeded(track.def.seed * 13 + 5); this.people = new People(seeded(track.def.seed * 31 + 9), low);
+    this.site = { m, t: track, look, people: this.people, spot: (s, d) => this.spot(s, d), wall: (s, side) => this.wall(s, side), keep: (x, z, r) => this.keep(x, z, r), ad: (i) => adUv(((i % BOARDS.length) + BOARDS.length) % BOARDS.length) };
+    this.pits(m); this.stands(rnd); this.gantry(m); this.boards(m, rnd); this.marks(m); if (look.night) this.floods(m);
     sights({ m, track, land, look, rnd, world: w, game, keep: (x, z, r) => this.keep(x, z, r), spin: (o, axis, v) => { this.spin.push({ o, axis, v }); }, drift: (f) => { this.drift.push(f); }, spot: (s, d, turn) => this.spot(s, d, turn) });
-    const crowd = tex(game, 'ps-crowd', { repeat: true, aniso: 4 }), facade = tex(game, 'ps-facade', { repeat: true, aniso: 4 });
-    this.crowdM = new THREE.MeshLambertMaterial({ map: crowd, vertexColors: true, emissive: new THREE.Color(0x3a3a3a), emissiveMap: crowd });
+    const facade = tex(game, 'ps-facade', { repeat: true, aniso: 4 });
     const ads = paint(1024, 1024, (c) => BOARDS.forEach(([name, bg, ink], i) => { const x = (i % COLS) * 512, y = Math.floor(i / COLS) * 128; c.fillStyle = bg; c.fillRect(x, y, 512, 128); c.save(); c.beginPath(); c.rect(x, y, 512, 128); c.clip(); c.fillStyle = ink; c.globalAlpha = 0.16; c.beginPath(); c.moveTo(x + 400, y); c.lineTo(x + 470, y); c.lineTo(x + 420, y + 128); c.lineTo(x + 350, y + 128); c.fill(); c.globalAlpha = 1; c.font = 'italic 900 84px "Exo 2", "Nunito", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; const w0 = c.measureText(name).width; c.translate(x + 256, y + 68); c.scale(Math.min(1.15, 460 / w0), 1); c.fillText(name, 0, 0); c.restore(); }), { aniso: 4 });
     const night = look.night, glow = night ? { emissive: new THREE.Color(0xffffff), emissiveIntensity: 0.55 } : {};
     const flat = new THREE.MeshLambertMaterial({ vertexColors: true });
     m.build(w.scene, {
-      flat, thin: flat, crowd: this.crowdM, ads: new THREE.MeshLambertMaterial({ map: ads, vertexColors: true, ...glow, ...(night ? { emissiveMap: ads } : {}) }),
+      flat, thin: flat, seats: new THREE.MeshLambertMaterial({ map: paint(64, 64, seatPicture, { repeat: true }), vertexColors: true, alphaTest: 0.5 }), ads: new THREE.MeshLambertMaterial({ map: ads, vertexColors: true, ...glow, ...(night ? { emissiveMap: ads } : {}) }),
       house: new THREE.MeshLambertMaterial({ map: facade, vertexColors: true, ...(night ? { emissive: new THREE.Color(0xffffff), emissiveMap: tex(game, 'ps-windows', { repeat: true, aniso: 4 }), emissiveIntensity: 1.5 } : {}) }),
       glass: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.12, metalness: 0.3 }), glow: new THREE.MeshBasicMaterial({ vertexColors: true }),
-    }, (l) => l !== 'glow' && l !== 'ads' && l !== 'thin' && !(night && l === 'house'));
+    }, (l) => l !== 'glow' && l !== 'ads' && l !== 'thin' && l !== 'seats' && !(night && l === 'house'));
+    this.crowd = new Crowd(w.scene, tex(game, 'ps-crowd', { linear: true, aniso: 2 }), tex(game, 'ps-crowd-kind', { linear: true }), look); for (const g of this.people.groups) this.crowd.add(g);
+    this.flags = new Flags(w.scene, look, this.people.flags); this.chequered(); this.umbrellas = new Umbrellas(w.scene, this.people.dry);
     this.trees(rnd); if (night) this.glows();
   }
 
@@ -80,53 +87,58 @@ export class Scenery {
     const a = -148, b = 58, face = Math.abs(t.pitD) + 10, deep = 15, wall0 = 0xe9ebef, dark = 0x23262d;
     const L = (l0: number, l1: number, w0: number, w1: number, y0: number, y1: number, col: number | string, o2: { lay?: string; top?: number | string } = {}): void => { const s = this.spot((l0 + l1) / 2, side * ((w0 + w1) / 2)); m.box(s, 0, 0, y0, l1 - l0, Math.abs(w1 - w0), y1 - y0, col, o2); };
     const step = 24, base = (l: number): number => l;
-    L(a, b, face + 1.6, face + deep, -2.5, 4.2, dark); L(a, b, face, face + 1.8, 3.3, 4.6, wall0);
-    for (let i = 0; i <= 8; i++) { const l = base(a + 0.5 + i * ((b - a - 1) / 8)); L(l - 0.6, l + 0.6, face, face + 1.8, -1, 3.4, wall0); }
-    TEAMS.forEach((team, i) => { const c = -112 + i * step; L(c - 9.4, c + 9.4, face - 0.06, face + 0.2, 3.42, 4.48, team.main); L(c - 9.4, c - 8.9, face + 0.4, face + 1.7, 0, 3.3, team.second); L(c + 8.9, c + 9.4, face + 0.4, face + 1.7, 0, 3.3, team.second); for (const q of [-5, 4]) L(c + q - 1.2, c + q + 1.2, face + 0.7, face + 1.5, 0, 1.0, team.main); });
+    // the building is level while the lane may slope: what hangs on it follows the building, what stands on the lane reaches up to it
+    const level = this.spot((a + b) / 2, side * face).y, up = (l: number): number => level - this.spot(l, side * face).y, low = Math.max(up(a), up(b), 0) + 2.5;
+    L(a, b, face + 1.6, face + deep, -low, 4.2, dark); L(a, b, face, face + 1.8, 3.3, 4.6, wall0);
+    for (let i = 0; i <= 8; i++) { const l = base(a + 0.5 + i * ((b - a - 1) / 8)); L(l - 0.6, l + 0.6, face, face + 1.8, -1, up(l) + 3.4, wall0); }
+    TEAMS.forEach((team, i) => { const c = -112 + i * step; L(c - 9.4, c + 9.4, face - 0.06, face + 0.2, up(c) + 3.42, up(c) + 4.48, team.main); for (const q of [-9.15, 9.15]) L(c + q - 0.25, c + q + 0.25, face + 0.4, face + 1.7, -0.3, up(c + q) + 3.3, team.second); for (const q of [-5, 4]) L(c + q - 1.2, c + q + 1.2, face + 0.7, face + 1.5, 0, 1.0, team.main); });
     L(a + 2, b - 2, face + 2.4, face + deep - 1, 4.6, 7.6, 0x6f93ad, { lay: 'glass' }); L(a - 1, b + 1, face - 1.8, face + deep, 7.6, 8.1, 0xf4f5f7);
-    for (let l = a + 6; l < b; l += 12) L(l - 0.12, l + 0.12, face - 1.5, face - 1.2, 4.5, 7.6, 0xc7ccd3); L(a + 1, b - 1, face - 1.5, face - 1.35, 5.3, 5.42, 0xc7ccd3);
+    for (let l = a + 6; l < b; l += 12) L(l - 0.12, l + 0.12, face - 1.5, face - 1.2, up(l) + 4.5, up(l) + 7.6, 0xc7ccd3); L(a + 1, b - 1, face - 1.5, face - 1.35, 5.3, 5.42, 0xc7ccd3);
     { const l0 = b + 4, l1 = b + 16; L(l0, l1, face + 1, face + 13, -2.5, 12, wall0); L(l0 - 1, l1 + 1, face, face + 14, 12, 15.4, 0x5b7f9a, { lay: 'glass' }); L(l0 - 1.6, l1 + 1.6, face - 0.6, face + 14.6, 15.4, 16, 0x8a3ff0); const s = this.spot((l0 + l1) / 2, side * (face + 7)); m.tube(s, 0, 0, 16, 0.12, 0.05, 9, 0xd0d4da, 6); }
     // the pit wall with its little roofs
     { const w0 = this.wall(-40, side) + 0.5; TEAMS.forEach((team, i) => { const c = -112 + i * step; L(c - 2.6, c + 2.6, w0 + 0.3, w0 + 1.7, 1.0, 1.1, 0x9aa1ab); L(c - 2.9, c + 2.9, w0 - 0.2, w0 + 2.0, 2.7, 2.85, team.main); for (const q of [-2.5, 2.5]) L(c + q - 0.05, c + q + 0.05, w0 + 1.5, w0 + 1.6, 0, 2.7, 0x7a818c); L(c - 2.2, c + 2.2, w0 + 0.3, w0 + 0.4, 1.4, 2.2, 0x1c2230); }); }
     for (let ds = -PIT_IN; ds < PIT_OUT; ds += 40) { const p = this.spot(ds, side * (face + 6)); this.keep(p.x, p.z, 34); }
+    crews(this.site, face, this.wall(-40, side) + 0.5);
     // flags on the roof
-    for (let i = 0; i < 7; i++) { const s = this.spot(a + 16 + i * 30, side * (face + 1)); m.tube(s, 0, 0, 8, 0.05, 0.05, 4.6, 0xdfe3e8, 5); const tm = TEAMS[i % 6]; m.sheet('flat', s, [[0, 0, 11], [2.4, 0.3, 10.9], [2.4, 0.3, 12.3], [0, 0, 12.5]], tm.main); }
+    for (let i = 0; i < 14; i++) { const p = t.point(a + 8 + i * 15, side * (face - 1.4)); this.people.pole(p.x, level + 8, p.z, 4.6, 1.5, i % 7 === 3 ? DESIGNS.purple : i % 7 === 6 ? DESIGNS.ayvago : (i - Math.floor(i / 7)) % 6); }
   }
 
   // ---------------------------------------------------------------- stands
 
-  /** A stand from s0 to s1 on one side: steps full of people, a back, a roof. */
-  private stand(m: Mason, s0: number, s1: number, side: number, tiers: number, roof: boolean, color: number | string): void {
-    const t = this.track, seg = 8, n = Math.max(1, Math.round((s1 - s0) / seg)); let off = 0; for (let s = s0; s <= s1; s += 4) off = Math.max(off, this.wall(s, side)); off += 4.6;
-    const deep = tiers * 6.4, wm = (s: number, d: number): [number, number, number] => { const p = t.point(s, side * d); return [p.x, p.y, p.z]; }, mid = this.spot((s0 + s1) / 2, 0), top = 2 + tiers * 4.1;
-    const quad = (lay: string, a: number, b: number, d0: number, y0: number, d1: number, y1: number, col: number | string, uv?: number[], low = 1): void => {
-      // corners in the world, turned into the local frame of the middle
-      const L = (s: number, d: number, y: number): number[] => { const [x, yy, z] = wm(s, d), dx = x - mid.x, dz = z - mid.z; return [dx * Math.sin(mid.h) + dz * Math.cos(mid.h), dx * Math.cos(mid.h) - dz * Math.sin(mid.h), yy + y - mid.y]; };
-      const p = side < 0 ? [L(b, d0, y0), L(a, d0, y0), L(a, d1, y1), L(b, d1, y1)] : [L(a, d0, y0), L(b, d0, y0), L(b, d1, y1), L(a, d1, y1)]; m.face(lay, mid, p, col, uv, low);
-    };
-    for (let i = 0; i < n; i++) {
-      const a = s0 + (i * (s1 - s0)) / n, b = s0 + ((i + 1) * (s1 - s0)) / n, u0 = (a / 46) + side * 0.37, u1 = (b / 46) + side * 0.37;
-      quad('ads', a, b, off - 0.1, -0.4, off - 0.1, 1.7, 0xffffff, adUv((i + Math.round(s0)) % BOARDS.length));
-      for (let k = 0; k < tiers; k++) { const d0 = off + k * 6.4, y0 = 1.9 + k * 4.1, sh = roof ? 0.92 - k * 0.12 : 1; quad('crowd', a, b, d0 + 0.7, y0, d0 + 6.4, y0 + 3.6, new THREE.Color(sh, sh, sh).getHex(), [u0 + k * 0.31, 0, u1 + k * 0.31, 1]); quad('flat', a, b, d0, y0 - 0.2, d0 + 0.7, y0, 0xb9bec6); if (k) quad('flat', a, b, d0, y0 - 0.55, d0, y0 - 0.2, color); }
-      quad('flat', b, a, off + deep, -4, off + deep, top + (roof ? 4 : 0.8), 0xaeb4bd, undefined, 0.7);
-      if (roof) { quad('flat', a, b, off - 1.5, top + 4.3, off + deep + 0.5, top + 3.6, 0xf1f3f6); quad('glow', b, a, off - 1.5, top + 4.0, off + deep + 0.5, top + 3.3, this.look.night ? 0x4a4c60 : 0x8d929a); quad('flat', a, b, off - 1.5, top + 3.7, off - 1.5, top + 4.5, color); }
-    }
-    for (const e of [s0, s1]) { const s = this.spot(e, side * (off + deep / 2), 0); m.sheet('flat', s, [[0, side * deep / 2, -4], [0, -side * deep / 2, -4], [0, -side * deep / 2, 1.9], [0, side * deep / 2, top + (roof ? 3.6 : 0.8)]], 0x9aa1ab); if (roof) m.beam(s, [0, -side * (deep / 2 - 1.2), 1.5], [0, -side * (deep / 2 - 1.2), top + 4], 0.35, 0xd6dae0); }
-    if (roof) for (let s = s0 + 16; s < s1 - 6; s += 20) { const q = this.spot(s, side * (off + deep - 0.6)); m.beam(q, [0, 0, 0], [0, 0, top + 4.2], 0.4, 0xd6dae0); m.beam(q, [0, 0, top + 7], [0, -side * deep * 0.8, top + 4], 0.22, 0xd6dae0); m.beam(q, [0, 0, top + 3], [0, 0, top + 7], 0.3, 0xd6dae0); }
-    for (let s = s0 - 10; s <= s1 + 10; s += 14) { const p = this.spot(s, side * (off + deep / 2)); this.keep(p.x, p.z, deep / 2 + 9); }
-  }
   /** Can a stand of this depth stand here? */
   private free(s0: number, s1: number, side: number, deep: number): boolean { for (let s = s0 - 8; s <= s1 + 8; s += 6) if (this.wall(s, side) + deep + 6 > this.room(s, side) || (this.land.sea !== null && this.land.height(this.spot(s, side * (this.wall(s, side) + deep)).x, this.spot(s, side * (this.wall(s, side) + deep)).z) < this.land.sea + 1)) return false; return true; }
 
-  private stands(m: Mason, rnd: () => number): void {
+  private stand(s0: number, s1: number, side: number, tiers: number, roof: boolean, color: number | string): void { stand(this.site, s0, s1, side, tiers, roof, color, (roof ? 0.97 : 0.86) * (this.low ? 0.86 : 1)); this.taken.push({ s0: s0 - 14, s1: s1 + 14, side }); }
+  private taken: { s0: number; s1: number; side: number; bank?: boolean }[] = [];
+  private stands(rnd: () => number): void {
     const t = this.track, side = -t.def.pit, c = this.look.kerb[0], c2 = 0x8a3ff0;
     // opposite the pits: the big ones; by the sea a low one
     const deep = this.free(-150, 90, side, 20) ? 3 : this.free(-150, 90, side, 14) ? 2 : 1;
-    if (this.free(-160, 100, side, deep * 6.4)) { this.stand(m, -160, -52, side, deep, true, c); this.stand(m, -40, 60, side, deep, true, c2); if (this.free(72, 140, side, 8)) this.stand(m, 72, 140, side, 1, false, c); } else if (this.free(-90, 40, side, 7)) this.stand(m, -90, 40, side, 1, false, c2);
+    if (this.free(-160, 100, side, deep * 6.4)) { this.stand(-160, -52, side, deep, true, c); this.stand(-40, 60, side, deep, true, c2); if (this.free(72, 140, side, 8)) this.stand(72, 140, side, 1, false, c); } else if (this.free(-90, 40, side, 7)) this.stand(-90, 40, side, 1, false, c2);
     // outside of the slow corners
     const spots = [...t.bends].sort((a, b) => a.speed - b.speed).slice(0, 7); let left = t.def.id === 'lantern' ? 5 : 4;
-    for (const b of spots) { if (left <= 0) break; const out = -b.side, len = 34 + Math.floor(rnd() * 3) * 10, two = rnd() < 0.5 ? 2 : 1, s = b.from - 14; for (const [k, l] of [[two, len], [1, len], [1, 26]] as const) if (!t.inPitZone(s) && this.free(s - l / 2, s + l / 2, out, k * 6.4)) { this.stand(m, s - l / 2, s + l / 2, out, k, k === 2, left % 2 ? c : c2); left--; break; } }
+    for (const b of spots) { if (left <= 0) break; const out = -b.side, len = 34 + Math.floor(rnd() * 3) * 10, two = rnd() < 0.5 ? 2 : 1, s = b.from - 14; for (const [k, l] of [[two, len], [1, len], [1, 26]] as const) if (!t.inPitZone(s) && this.free(s - l / 2, s + l / 2, out, k * 6.4)) { this.stand(s - l / 2, s + l / 2, out, k, k === 2, left % 2 ? c : c2); left--; break; } }
+    this.banks();
   }
+
+  /** Grass banks full of people outside the other bends and here and there along the straights. */
+  private banks(): void {
+    const t = this.track, id = t.def.id, r = seeded(t.def.seed * 7 + 3); if (id === 'lantern') return; const grass = tex(this.game, id === 'copper' ? 'ps-gravel' : 'ps-grass', { repeat: true, aniso: 4 }), mat: { m: THREE.Material | null } = { m: null }; let left = this.low ? 7 : 10;
+    const want: { s: number; side: number; l: number }[] = [...t.bends].sort((a, b) => a.speed - b.speed).map((b) => ({ s: (b.from + b.apex) / 2, side: -b.side, l: 40 + r() * 34 })); for (let s = 260; s < t.len - 330; s += 190 + r() * 160) want.push({ s, side: r() < 0.5 ? 1 : -1, l: 36 + r() * 30 });
+    for (const q of want) { if (left <= 0) break; for (const l of [q.l, 34]) { const a = q.s - l / 2, b = q.s + l / 2; if (t.inPitZone(a) || t.inPitZone(b) || !this.free(a, b, q.side, BANK) || this.taken.some((o) => o.side === q.side && Math.abs(t.diff((o.s0 + o.s1) / 2, q.s)) < (o.s1 - o.s0) / 2 + l / 2)) continue; bank(this.site, a, b, q.side, grass, this.w.scene, mat, this.low ? 0.62 : 0.85); this.taken.push({ s0: a - 8, s1: b + 8, side: q.side, bank: true }); left--; break; } }
+    if (!mat.m) grass.dispose();
+  }
+
+  /** At the line: a marshal on a step; when the first car is home the chequered flag comes out. */
+  private chequered(): void {
+    const t = this.track, side = t.def.pit, d = side * (this.wall(1, side) + 0.9), p = t.point(1, d), h = t.heading(1) - side * (Math.PI / 2) * 1.25, before = this.w.scene.children.length, at = { x: p.x, y: p.y + 0.9, z: p.z, h, s: 1 }, C = (k: string): THREE.Color => new THREE.Color(k).multiplyScalar(0.8), who = { ...at, fig: 1, seed: 0.31, sun: 1, top: C('#f2722b'), legs: C('#c95a1e'), hair: C('#f1f1ee'), skin: 1 };
+    this.crowd.add([{ ...who, role: 'crew' }]); this.finish.off = this.w.scene.children.slice(before); const mid = this.w.scene.children.length; this.crowd.add([{ ...who, role: 'flag' }]); this.home = new Flags(this.w.scene, this.look, [{ ...at, hand: true, design: DESIGNS.chequer, size: 0.95, seed: 0.31, tall: 2.0, sun: 1 }]); this.finish.on = this.w.scene.children.slice(mid); for (const o of this.finish.on) o.visible = false;
+  }
+  /** Stretches of the lap with people beside them. */
+  get stretches(): readonly { s0: number; s1: number; side: number; bank?: boolean }[] { return this.taken; }
+  private home!: Flags; private umbrellas: Umbrellas;
+  /** How close the people are to a place on the lap, 0..1 (their noise). */
+  loud(s: number): number { let k = 0; for (const q of this.taken) k = Math.max(k, 1 - Math.max(0, Math.abs(this.track.diff((q.s0 + q.s1) / 2, s)) - (q.s1 - q.s0) / 2) / 90); return k; }
 
   // ---------------------------------------------------------------- over and beside the road
 
@@ -157,7 +169,7 @@ export class Scenery {
     const t = this.track; for (const b of t.bends) {
       let s = b.from; const v = t.read(t.v, b.apex); if (v > 52) continue; for (let q = 0; q < 220; q += 4) if (t.read(t.v, b.apex - q) > t.read(t.v, b.apex - q - 8) + 0.2) { s = b.apex - q; } void s;
       const from = t.wrap(b.apex - 30), top = t.read(t.v, b.from - 160); if (top - v < 14) continue; const side = b.side; for (const [i, d] of [[0, 150], [1, 100], [2, 50]] as const) { const at = this.spot(from - d, side * (t.hw + 3.1 > this.wall(from - d, side) - 0.4 ? this.wall(from - d, side) + 0.7 : t.hw + 3.1)); const high = t.hw + 3.1 > this.wall(from - d, side) - 0.4 ? 1.1 : 0.25; m.box(at, 0, 0, high, 0.08, 1.1, 1.5, 0xf4f4f0); for (let j = 0; j <= 2 - i; j++) m.face('flat', at, [[-0.06, 0.45, high + 0.2 + j * 0.42], [-0.06, -0.45, high + 0.32 + j * 0.42], [-0.06, -0.45, high + 0.52 + j * 0.42], [-0.06, 0.45, high + 0.4 + j * 0.42]], 0xe23a2e); m.tube(at, 0, 0.4, 0, 0.05, 0.05, high, 0x555a63, 5, false); m.tube(at, 0, -0.4, 0, 0.05, 0.05, high, 0x555a63, 5, false); }
-      const post = this.spot(b.apex, -b.side * (this.wall(b.apex, -b.side) + 2.6)); if (this.room(b.apex, -b.side) > this.wall(b.apex, -b.side) + 6 && !t.inPitZone(b.apex)) { m.box(post, 0, 0, -1, 2.2, 1.8, 2.2, 0xf08a1e); m.box(post, 0, 0, 2.7, 2.6, 2.2, 0.15, 0xf4f4f0); m.box(post, -1, 0.8, 1.2, 0.1, 0.1, 1.5, 0x555a63); m.box(post, 1, 0.8, 1.2, 0.1, 0.1, 1.5, 0x555a63); m.box(post, 0.2, 0, 1.2, 0.4, 0.45, 0.9, 0xf2722b); m.tube(post, 0.2, 0, 2.1, 0.16, 0.16, 0.28, 0xf6e5d2, 7); }
+      const post = this.spot(b.apex, -b.side * (this.wall(b.apex, -b.side) + 2.6)); if (this.room(b.apex, -b.side) > this.wall(b.apex, -b.side) + 6 && !t.inPitZone(b.apex)) { m.box(post, 0, 0, -1, 2.2, 1.8, 2.2, 0xf08a1e); m.box(post, 0, 0, 2.7, 2.6, 2.2, 0.15, 0xf4f4f0); m.box(post, -1, 0.8, 1.2, 0.1, 0.1, 1.5, 0x555a63); m.box(post, 1, 0.8, 1.2, 0.1, 0.1, 1.5, 0x555a63); const l = -b.side, g: Fan[] = []; this.people.crew(g, { x: post.x, y: post.y + 1.2, z: post.z, h: post.h - l * (Math.PI / 2), s: b.apex }, '#f2722b', '#c95a1e', '#f1f1ee', 0.3); const q = t.point(b.apex + 2.2, l * (this.wall(b.apex, l) + 2.4)); this.people.crew(g, { x: q.x, y: q.y, z: q.z, h: post.h - l * (Math.PI / 2), s: b.apex }, '#f2722b', '#c95a1e', '#f1f1ee', 1); this.people.groups.push(g); }
     }
   }
 
@@ -213,8 +225,14 @@ export class Scenery {
 
   /** Red lights of the gantry: how many columns are on (0..5). */
   setLights(n: number): void { this.lights.forEach((q, i) => (q.material as THREE.MeshBasicMaterial).color.set(Math.floor(i / 2) < n ? 0xff2424 : 0x3a1012)); }
+  /** What the people see: the cars nearest to the camera, how excited they are (0..1), the wave's place on the lap (or none), whether a car is home. */
+  watch(cars: { x: number; y: number; z: number; v: number; gone: boolean }[], eye: THREE.Vector3, hype: number, wave: number, home: boolean): void {
+    const u = this.crowd.u, v = u.uEyes.value as THREE.Vector4[], near = cars.filter((c) => !c.gone).map((c) => ({ c, d: (c.x - eye.x) ** 2 + (c.z - eye.z) ** 2 })).sort((a, b) => a.d - b.d); for (let i = 0; i < EYES; i++) { const c = near[i]?.c; if (c) v[i].set(c.x, c.y, c.z, smooth(6, 30, c.v)); else v[i].set(1e6, 0, 1e6, 0); }
+    u.uHype.value = hype; u.uWave.value = wave; for (const o of this.finish.on) o.visible = home; for (const o of this.finish.off) o.visible = !home;
+  }
   update(dt: number, rain: number): void {
-    this.time += dt; if (this.treeU) { this.treeU.uTime.value = this.time; this.treeU.uDry.value = 1 - rain * 0.72; } if (this.shade) (this.shade.material as THREE.MeshBasicMaterial).opacity = (this.look.night ? 0.35 : 0.5) * (1 - rain * 0.85);
+    this.time += dt; this.umbrellas.update(rain); const dry = 1 - rain * (this.look.night ? 0.2 : 0.72); for (const u of [this.crowd.u, this.flags.u, this.home.u]) { u.uTime.value = this.time; u.uDry.value = dry; }
+    if (this.treeU) { this.treeU.uTime.value = this.time; this.treeU.uDry.value = 1 - rain * 0.72; } if (this.shade) (this.shade.material as THREE.MeshBasicMaterial).opacity = (this.look.night ? 0.35 : 0.5) * (1 - rain * 0.85);
     for (const s of this.spin) s.o.rotation[s.axis] += s.v * dt; for (const f of this.drift) f(this.time);
   }
 }

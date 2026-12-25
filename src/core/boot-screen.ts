@@ -14,6 +14,7 @@
 import { currentGame, gameOrientation, gameSize } from './registry';
 import { getLang, loc } from './i18n';
 import { asset } from './assets';
+import { menuScene, menuStill } from './menu-scene';
 
 /** The lockup's width in game units while it stands in the middle (landscape, portrait). */
 export const BOOT_LOCKUP_W = { landscape: 440, portrait: 500 };
@@ -107,7 +108,7 @@ export function showBootScreen(): void {
   still.decoding = 'async';
   Object.assign(still.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', opacity: '0', transition: 'opacity 0.3s ease-out' } as CSSStyleDeclaration);
   still.onload = () => (still.style.opacity = '1');
-  still.src = `./menu-backdrop-${orient}.webp`;
+  still.src = `./${menuStill(orient, menuScene())}`;
   stage.appendChild(still);
 
   // a soft dark pool behind the lockup, so the white art holds on any scene

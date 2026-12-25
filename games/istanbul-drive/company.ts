@@ -6,9 +6,9 @@ import type { Soul } from './folk';
 import { rnd } from './map';
 import { toMap, toVenue, type Kind, type Plan, type Venue } from './venues';
 
-export type Mood = 'rest' | 'sip' | 'eat' | 'chat' | 'text' | 'clasp' | 'work' | 'tray' | 'serve' | 'look' | 'none';
+export type Mood = 'rest' | 'sip' | 'eat' | 'chat' | 'text' | 'clasp' | 'work' | 'tray' | 'serve' | 'look' | 'bag' | 'bags' | 'box' | 'greet' | 'none';
 /** What the picture has to know of somebody indoors: the floor, the chair, the height of the table (0 none), what the hands do, since when and how long. */
-export interface Inn { venue: Venue; floor: number; chair: Chair | null; top: number; mood: Mood; t: number; len: number; /** Top and legs of a uniform. */ wear: [number, number] | null; /** Under the roof. */ room: boolean; staff: boolean }
+export interface Inn { venue: Venue | null; floor: number; /** Where the floor is not the same everywhere: how high it is at a point. */ ground?: (x: number, z: number) => number; chair: Chair | null; top: number; mood: Mood; t: number; len: number; /** Top and legs of a uniform. */ wear: [number, number] | null; /** Under the roof. */ room: boolean; staff: boolean }
 type Guest = Soul & { inn: Inn };
 interface Table { x: number; z: number; r: number; out: boolean; seats: number[] }
 /** One who walks about: where next, and what for. */

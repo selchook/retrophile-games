@@ -35,10 +35,10 @@ export class Cargo {
     this.root.rotation.order = 'YXZ';
   }
   /** Tells the hands where to be: before the body is worked out for the moment. k: how far it is taken hold of; reach: the hand goes out to a place (in the figure's frame) instead. */
-  hold(w: Walker, k: number, v: number, reach: readonly number[] | null = null, e = 0): void {
-    const [L, R] = w.grips, h = w.b.hip, bob = Math.sin(w.ph * Math.PI * 2); this.grip = k;
-    if (this.kind === 'box') { const y = h + 0.13, z = 0.33, c = reach ?? [0, 0, 0], at = [mix(0, c[0], e), mix(y, c[1] - 0.01, e) + 0.006 * bob * Math.min(1, v), mix(z, c[2], e)]; [L, R].forEach((g, i) => { const s = i ? -1 : 1; g.k = k; g.at = [at[0] + s * 0.105, at[1], at[2] - 0.02]; g.thumb = [s, 0.15, 0.25]; g.fingers = [-s * 0.15, -0.05, 1]; g.elbow = [s * 0.35, -1, -0.35]; g.close = 0.12; }); return; }
-    const x = -0.285 * w.b.k, at = [x, h - 0.135 + 0.008 * bob * Math.min(1, v), 0.035 + 0.05 * bob * Math.min(1, v)]; R.k = k; for (let q = 0; q < 3; q++) R.at[q] = reach ? mix(at[q], reach[q], e) : at[q]; R.thumb = [mix(0.1, 0.25, e), mix(0, 0.1, e), 1]; R.fingers = [mix(0.12, -0.2, e), -1, mix(0.05, 0.3, e)]; R.elbow = [-0.35, mix(-0.4, -1, e), mix(-1, -0.3, e)]; R.close = 0.95;
+  hold(w: Walker, k: number, v: number, reach: readonly number[] | null = null, e = 0, left = false): void {
+    const R = w.grips[left ? 0 : 1], m = left ? -1 : 1, h = w.b.hip, bob = Math.sin(w.ph * Math.PI * 2); this.grip = k;
+    if (this.kind === 'box') { const y = h + 0.13, z = 0.33, c = reach ?? [0, 0, 0], at = [mix(0, c[0], e), mix(y, c[1] - 0.01, e) + 0.006 * bob * Math.min(1, v), mix(z, c[2], e)]; w.grips.forEach((g, i) => { const s = i ? -1 : 1; g.k = k; g.at = [at[0] + s * 0.105, at[1], at[2] - 0.02]; g.thumb = [s, 0.15, 0.25]; g.fingers = [-s * 0.15, -0.05, 1]; g.elbow = [s * 0.35, -1, -0.35]; g.close = 0.12; }); return; }
+    const x = -0.285 * w.b.k * m, at = [x, h - 0.135 + 0.008 * bob * Math.min(1, v), 0.035 + 0.05 * bob * m * Math.min(1, v)]; R.k = k; for (let q = 0; q < 3; q++) R.at[q] = reach ? mix(at[q], reach[q], e) : at[q]; R.thumb = [mix(0.1, 0.25, e) * m, mix(0, 0.1, e), 1]; R.fingers = [mix(0.12, -0.2, e) * m, -1, mix(0.05, 0.3, e)]; R.elbow = [-0.35 * m, mix(-0.4, -1, e), mix(-1, -0.3, e)]; R.close = 0.95;
   }
   /** Hangs from a place in the world, turned that way. */
   hang(dt: number, x: number, y: number, z: number, yaw: number): void {

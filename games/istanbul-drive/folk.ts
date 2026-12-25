@@ -66,7 +66,7 @@ export class Folk {
   private soul(o: Partial<Soul>): Soul { return { id: 0, x: 0, z: 0, yaw: 0, v: 0, pace: 1.3, kind: 0, seed: 0.5, fate: 0.5, mode: 'walk', t: 0, e: 0, side: 1, s: 0, dir: 1, lat: 0.5, look: 0, tx: 0, tz: 0, next: null, lx: 0, lz: 0, zebra: -1, skip: -1, mate: -1, veer: 0, think: 0, ...o }; }
   private count(e: number, s: number): number { return this.souls.filter((q) => q.mode === 'stand' && q.e === e && Math.abs(q.s - s) < 1).length; }
   /** Somebody at the kerb beside a place where the car will stop. */
-  guest(sp: Spot, seed: number): Soul { const p = this.at(sp.e, sp.dir, sp.s, 0.12), k = (seed * 0.000977 + 0.13) % 1, q = this.soul({ id: this.ids++, x: p.x, z: p.z, yaw: Math.atan2(sp.x - p.x, sp.z - p.z), kind: Math.floor(k * RUNNERS), seed: k, fate: k, mode: 'stare', e: sp.e.id, side: sp.dir, s: sp.s, dir: sp.dir, tx: p.x, tz: p.z }); this.guests.push(q); return q; }
+  guest(sp: Spot, seed: number, kinds: readonly number[] | null = null): Soul { const p = this.at(sp.e, sp.dir, sp.s, 0.12), k = (seed * 0.000977 + 0.13) % 1, q = this.soul({ id: this.ids++, x: p.x, z: p.z, yaw: Math.atan2(sp.x - p.x, sp.z - p.z), kind: kinds ? kinds[Math.floor(k * kinds.length)] : Math.floor(k * RUNNERS), seed: k, fate: k, mode: 'stare', e: sp.e.id, side: sp.dir, s: sp.s, dir: sp.dir, tx: p.x, tz: p.z }); this.guests.push(q); return q; }
   /** Somebody at a place of the scene's own choosing. */
   stand(x: number, z: number, yaw: number, seed: number, kind = Math.floor(seed * RUNNERS)): Soul { return this.soul({ id: this.ids++, x, z, yaw, kind, seed, fate: seed, mode: 'stand' }); }
   /** A guest goes: into the car (out of sight), or off along the pavement. */

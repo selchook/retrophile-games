@@ -53,6 +53,9 @@ namespace Ayvago
         Finish,
         Go,
         Sail,
+        Pit,
+        Walk,
+        Drive,
     }
 
     /// <summary>
@@ -139,6 +142,9 @@ namespace Ayvago
                 case AyvagoTouchIcon.Finish: return AyvagoUI.Hex("#d99a1e");
                 case AyvagoTouchIcon.Go: return AyvagoUI.Hex("#2fae5a");
                 case AyvagoTouchIcon.Sail: return AyvagoUI.Hex("#1f9e78");
+                case AyvagoTouchIcon.Pit: return AyvagoUI.Hex("#2b56c4");
+                case AyvagoTouchIcon.Walk: return AyvagoUI.Hex("#1f8f8a");
+                case AyvagoTouchIcon.Drive: return AyvagoUI.Hex("#2fae5a");
                 default: return AyvagoUI.Hex("#4a5a78");
             }
         }

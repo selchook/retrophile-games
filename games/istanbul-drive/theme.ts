@@ -24,7 +24,7 @@ const painter: SkinPainter = (c, kind, w, h, o) => {
 };
 
 export const BORDER: BorderStyle = { thick: 11, inset: 5, edge: bumper, corner: { size: 58, draw: bumperCorner, inset: 0 } };
-export const paintCard = (c: CanvasRenderingContext2D, w: number, h: number): void => panel(c, 3, 2, w - 6, h - 9, { seed: 29 });
+export const paintCard = (c: CanvasRenderingContext2D, w: number, h: number): void => panel(c, 3, 2, w - 6, h - (h < 200 ? 3 : 9), { seed: 29, ...(h < 200 ? { frame: 9, seam: 5, r: 18 } : {}) });
 export const HUD_SKIN: HudSkin = { pad: 9, font: SANSITA_SWASHED, text: PAPER, caption: '#e9b872', chip: (c, w, h, pad) => plaque(c, pad, pad, w, h, Math.min(14, h * 0.28)) };
 
 export const DASH_THEME: MenuTheme = {

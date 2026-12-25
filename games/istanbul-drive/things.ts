@@ -13,12 +13,12 @@ export function benchYaw(map: CityMap, x: number, z: number): number { const n =
 
 export class Things {
   private made = new Map<number, Item[]>(); readonly of = new Map<Post, Item>(); private ids = 0;
-  constructor(readonly map: CityMap, readonly surf: Surface, readonly solids: Solids) {}
+  constructor(readonly map: CityMap, readonly surf: Surface, readonly solids: Solids, /** Room kept free: before a venue. */ private kept: ((x: number, z: number) => boolean) | null = null) {}
   /** Everything small that stands in a chunk. */
   chunk(c: number): Item[] {
     let L = this.made.get(c); if (L) return L; L = []; this.made.set(c, L); const map = this.map, [ox, oz] = map.corner(c), C = map.chunk, near: Post[] = [], mine = (x: number, z: number): boolean => x >= ox && x < ox + C && z >= oz && z < oz + C;
     const put = (kind: string, x: number, z: number, yaw: number, o: { hold?: number; r?: number; post?: number; room?: number; ground?: readonly number[]; s?: number } = {}): boolean => {
-      if (!mine(x, z)) return false; if (o.ground && !o.ground.includes(this.surf.at(x, z))) return false; const room = o.room ?? 0.5; if (room > 0 && (!this.solids.clear(x, z, room) || this.solids.postsNear(x, z, room, near).length)) return false;
+      if (!mine(x, z) || this.kept?.(x, z)) return false; if (o.ground && !o.ground.includes(this.surf.at(x, z))) return false; const room = o.room ?? 0.5; if (room > 0 && (!this.solids.clear(x, z, room) || this.solids.postsNear(x, z, room, near).length)) return false;
       const post = o.hold ? this.solids.post({ x, z, r: o.r ?? 0.12, hold: o.hold, kind: o.post ?? POST.sign, id: this.ids++, down: false }) : null, it: Item = { kind, x, z, yaw, y: 0, afloat: false, s: o.s ?? 1, post }; L!.push(it); if (post) this.of.set(post, it); return true;
     };
     const PAVED = [G.walk, G.plaza, G.path, G.yard] as const, cx = ox + C / 2, cz = oz + C / 2; map.benches.forEach((b) => { if (mine(b.x, b.z)) L!.push({ kind: 'bench', x: b.x, z: b.z, yaw: benchYaw(map, b.x, b.z), y: 0, afloat: false, s: 1, post: null }); });

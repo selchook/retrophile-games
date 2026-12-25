@@ -8,6 +8,8 @@ import { CityMap, G, rnd } from './map';
 import { Fences } from './fences';
 import { POST, Solids, Surface, type Post } from './surface';
 import { Things, benchYaw } from './things';
+import { openKit, toVenue, venueSolids, venuesOf, type Venue } from './venues';
+import { Venues } from './venueview';
 import { COMMON_F, SKY_GLSL, U, plain, setLight, sheets, stuff, tame, type Sheets, type Stuff } from './stuff';
 
 const TREES = ['plane', 'pine', 'cypress', 'palm', 'lime', 'shrub'] as const, TALL = [15, 14, 13, 9.5, 11, 2.5], M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P3 = new THREE.Vector3(), S3 = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), COL = new THREE.Color();
@@ -30,20 +32,21 @@ interface Chunk { c: number; level: 0 | 1 | 2; group: THREE.Group | null; things
 export function kitGeo(key: string, node: string): THREE.BufferGeometry { const m = model(key, { shadows: false }).getObjectByName(node) as THREE.Mesh | undefined; if (!m) throw new Error(`no ${node} in ${key}`); const g = m.isMesh ? m.geometry : (m.children[0] as THREE.Mesh).geometry; return g; }
 
 export class City {
-  readonly surf: Surface; readonly solids: Solids; readonly things: Things; readonly fences: Fences; readonly sheets: Sheets; readonly stuff: Stuff; light: Light; hour = 9; rain = 0;
+  readonly surf: Surface; readonly solids: Solids; readonly things: Things; readonly fences: Fences; readonly sheets: Sheets; readonly stuff: Stuff; readonly venues: Venues; light: Light; hour = 9; rain = 0;
   readonly sun: THREE.DirectionalLight; readonly wide: THREE.DirectionalLight; private builder: Builder; private chunks = new Map<number, Chunk>(); private job: { c: Chunk; level: 1 | 2; gen: Generator<void, Built> } | null = null;
   private trees: [Pool, Pool][] = []; readonly pools = new Map<string, Pool>(); private at = new THREE.Vector3(1e9, 0, 0); private yaw = 0; private loaded: THREE.DataTexture; private lampTex: THREE.DataTexture; private envAt = -99; private envRain = -1; private farJob: Generator<void> | null; private lampSpot = new THREE.Vector2(1e9, 0); private lampPix = new Uint8Array(256 * 256 * 4); private wideAt = new THREE.Vector3(1e9, 0, 0); readonly props: THREE.Material; readonly leaves: THREE.Material; private sky: THREE.Mesh; private sea: THREE.Mesh; /** Textures seen at a flat angle and the most care each may get. */ private keen: [THREE.Texture, number][];
   /** Signals' colours: 0 red, 1 amber, 2 green for a head; set by the traffic. */ onFill: (() => void) | null = null;
 
   constructor(readonly world: World3D, readonly game: Phaser.Game, readonly map: CityMap, public reach: Reach) {
     const sc = world.scene, r = world.renderer; r.toneMapping = THREE.ACESFilmicToneMapping; r.shadowMap.type = THREE.PCFSoftShadowMap; r.setOpaqueSort((a, b) => a.renderOrder - b.renderOrder || a.z - b.z || a.id - b.id); // near things first: what they hide is not painted
-    this.surf = new Surface(map); this.solids = new Solids(map); this.things = new Things(map, this.surf, this.solids); this.fences = new Fences(map, this.surf, this.solids); this.builder = new Builder(map, this.surf, this.fences); this.sheets = sheets(game, Math.min(8, r.capabilities.getMaxAnisotropy())); this.stuff = stuff(this.sheets);
+    const kit = openKit(game.cache.binary.get('ist-venues')), V = venuesOf(map, kit, (h) => style(h).shops), near = new Map<number, Venue[]>(); for (const v of V.venues) for (const dx of [-12, 12]) for (const dz of [-12, 12]) { const c = map.chunkAt(v.x + dx, v.z + dz), l = near.get(c); if (l) { if (!l.includes(v)) l.push(v); } else near.set(c, [v]); }
+    this.surf = new Surface(map); this.solids = new Solids(map); venueSolids(V.venues, this.solids); this.things = new Things(map, this.surf, this.solids, (x, z) => near.get(map.chunkAt(x, z))?.some((v) => { const [a, b] = toVenue(v, x, z); return Math.abs(a) < v.plan.w / 2 + 0.7 && b > -1 && b < Math.max(v.plan.t, 1.6) + 1; }) ?? false); this.fences = new Fences(map, this.surf, this.solids); this.builder = new Builder(map, this.surf, this.fences, V.of); this.sheets = sheets(game, Math.min(8, r.capabilities.getMaxAnisotropy())); this.stuff = stuff(this.sheets); this.venues = new Venues(this, kit, V.venues);
     const lamp = (e: number, size: number, far: number): THREE.DirectionalLight => { const l = new THREE.DirectionalLight(0xffffff, 1); l.castShadow = true; Object.assign(l.shadow.camera, { left: -e, right: e, top: e, bottom: -e, near: 1, far }); l.shadow.mapSize.set(size, size); sc.add(l, l.target); return l; };
     this.sun = lamp(46, reach.shadow, 420); this.sun.shadow.bias = -0.0004; this.sun.shadow.normalBias = 0.035; this.wide = lamp(300, reach.shadow, 1400); this.wide.shadow.bias = -0.0009; this.wide.shadow.normalBias = 0.35; this.wide.shadow.autoUpdate = false;
     const tl = new THREE.Texture(game.textures.get('ist-trees').getSourceImage() as HTMLImageElement); tl.flipY = false; tl.colorSpace = THREE.SRGBColorSpace; tl.anisotropy = 4; tl.needsUpdate = true; this.keen = [...(Object.values(this.sheets) as THREE.Texture[]), tl].filter((t) => t.anisotropy > 1).map((t) => [t, t.anisotropy]);
     this.leaves = tame(new THREE.MeshStandardMaterial({ map: tl, vertexColors: true, roughness: 0.82, side: THREE.DoubleSide, alphaTest: 0.42, alphaToCoverage: true }), {
       key: 'leaves', vertex: (s) => s.replace('#include <begin_vertex>', `#include <begin_vertex>\n#ifdef USE_INSTANCING\n{ float ph = instanceMatrix[3].x * .37 + instanceMatrix[3].z * .23, sway = max(position.y - .25, 0.) * (.0045 + .004 * uWet); transformed.x += sin(uTime * 1.3 + ph + position.y * 3.) * sway; transformed.z += cos(uTime * 1.1 + ph * 1.7 + position.x * 9.) * sway; }\n#endif`).replace('#include <common>', '#include <common>\nuniform float uTime, uWet;'),
-      fragment: (s) => s.replace('#include <map_fragment>', '#include <map_fragment>\n{ vec2 tw = fwidth(vMapUv) * vec2(1024., 512.); diffuseColor.a *= 1. + clamp(log2(max(tw.x, tw.y)), 0., 4.) * .28; }').replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;')
+      fragment: (s) => s.replace('#include <map_fragment>', '#include <map_fragment>\n{ vec2 tw = fwidth(vMapUv) * vec2(1024., 512.); diffuseColor.a *= (1. + clamp(log2(max(tw.x, tw.y)), 0., 4.) * .28) * smoothstep(.6, 2.6, length(vViewPosition)); }').replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;')
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{ vec3 sv = normalize((viewMatrix * vec4(uSun, 0.)).xyz); float thru = pow(max(dot(normalize(vViewPosition), -sv), 0.), 3.); totalEmissiveRadiance += diffuseColor.rgb * vec3(.85, 1.05, .35) * thru * .30 * (1. - uNight) * (1. - uWet); }').replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularColor *= .5; material.specularF90 = .10;'), // leaves have no glare along their edge
     });
     this.props = tame(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 }), {
@@ -99,7 +102,7 @@ export class City {
       const p: number[] = [], n: number[] = [], c: number[] = [], uv: number[] = [], ce: number[] = [], ix: number[] = [], gp: number[] = [], gc: number[] = [], gn: number[] = [], ge: number[] = [], gx: number[] = [];
       for (let j = J; j < Math.min(J + T, map.ny); j++) for (let i = I; i < Math.min(I + T, map.nx); i++) {
         const k = j * map.nx + i, cu = (i + 0.5) / map.nx, cv = (j + 0.5) / map.ny;
-        for (const q of map.pieces[k] ?? []) { const L = q.rings.map((r) => { const a: THREE.Vector2[] = []; for (let s = 0; s < r.length; s += 2) a.push(new THREE.Vector2(r[s], r[s + 1])); return a; }), f = THREE.ShapeUtils.triangulateShape(L[0], L.slice(1)), o = gp.length / 3, t = TONE[q.cls]; for (const a of L) for (const s of a) { gp.push(s.x, map.top(q.cls, s.x, s.y) - 0.05, s.y); gn.push(0, 1, 0); gc.push(t[0], t[1], t[2]); ge.push(cu, cv); } for (const s of f) gx.push(o + s[0], o + s[2], o + s[1], o + s[0], o + s[1], o + s[2]); }
+        for (const q of map.pieces[k] ?? []) { const L = q.rings.map((r) => { const a: THREE.Vector2[] = []; for (let s = 0; s < r.length; s += 2) a.push(new THREE.Vector2(r[s], r[s + 1])); return a; }), f = THREE.ShapeUtils.triangulateShape(L[0], L.slice(1)), o = gp.length / 3, t = TONE[q.cls]; for (const a of L) for (const s of a) { gp.push(s.x, map.top(q.cls, s.x, s.y) - 0.05 + (q.up ?? 0) * 3, s.y); gn.push(0, 1, 0); gc.push(t[0], t[1], t[2]); ge.push(cu, cv); } for (const s of f) gx.push(o + s[0], o + s[2], o + s[1], o + s[0], o + s[1], o + s[2]); }
         for (const h of map.houseOf[k]) {
           let best = 0, tx = 1, tz = 0; for (let s = 0, e = h.x.length - 1; s < h.x.length; e = s++) { const l = Math.hypot(h.x[s] - h.x[e], h.z[s] - h.z[e]); if (l > best) { best = l; tx = (h.x[s] - h.x[e]) / l; tz = (h.z[s] - h.z[e]) / l; } } let a0 = 1e9, a1 = -1e9, w0 = 1e9, w1 = -1e9; h.x.forEach((x, s) => { const a = x * tx + h.z[s] * tz, w = -x * tz + h.z[s] * tx; a0 = Math.min(a0, a); a1 = Math.max(a1, a); w0 = Math.min(w0, w); w1 = Math.max(w1, w); });
           const y0 = map.height(h.cx, h.cz) - 1.5, y1 = y0 + 1.7 + h.floors * 3 + (h.roof ? 1.2 : 0.8), st = style(h).tint, tone = 0.62, C: [number, number][] = [[a0, w0], [a1, w0], [a1, w1], [a0, w1]], K = C.map(([a, w]) => [a * tx - w * tz, a * tz + w * tx]);
@@ -127,6 +130,8 @@ export class City {
     this.drop(k); k.group = g; k.level = level; k.things = b.things; this.world.scene.add(g); (this.loaded.image.data as Uint8Array)[k.c] = 255; this.loaded.needsUpdate = true; this.wide.shadow.needsUpdate = true; this.at.x += level === 2 ? 1e6 : 0;
   }
   private drop(k: Chunk): void { if (!k.group) return; k.group.traverse((o) => (o as THREE.Mesh).geometry?.dispose()); this.world.scene.remove(k.group); k.group = null; }
+  /** The chunk a place lies in stands with all its detail. */
+  close(x: number, z: number): boolean { return this.chunks.get(this.map.chunkAt(x, z))?.level === 2; }
   private want(d: number): 0 | 1 | 2 { return d < this.reach.near ? 2 : d < this.reach.far ? 1 : 0; }
 
   /** Builds and drops chunks for a few milliseconds; `all` waits until everything within `all` metres stands. */
@@ -161,7 +166,7 @@ export class City {
   }
   private lampMap(x: number, z: number): void {
     const A = this.lampPix, W = 512, x0 = Math.round(x / 32) * 32 - W / 2, z0 = Math.round(z / 32) * 32 - W / 2, px = 2, spot = (sx: number, sz: number, r: number, cr: number, cg: number, cb: number): void => { const u = (sx - x0) / px, v = (sz - z0) / px, q = r / px; for (let j = Math.max(0, Math.floor(v - q)); j <= Math.min(255, v + q); j++) for (let i = Math.max(0, Math.floor(u - q)); i <= Math.min(255, u + q); i++) { const d = Math.hypot(i + 0.5 - u, j + 0.5 - v) / q; if (d >= 1) continue; const k = (1 - d * d) ** 2, o = (j * 256 + i) * 4; A[o] = Math.min(255, A[o] + cr * k); A[o + 1] = Math.min(255, A[o + 1] + cg * k); A[o + 2] = Math.min(255, A[o + 2] + cb * k); } };
-    A.fill(0); const L = this.map.lamps; for (const k of this.chunks.values()) { if (Math.abs(k.x - x) > W / 2 + 80 || Math.abs(k.z - z) > W / 2 + 80) continue; for (let i = L.at[k.c]; i < L.at[k.c + 1]; i++) { if (this.solids.lamps[i].down) continue; if (L.kind[i] === 2) { for (const s of [-1, 1]) spot(L.x[i] + Math.cos(L.a[i]) * 3.4 * s, L.z[i] - Math.sin(L.a[i]) * 3.4 * s, 24, 104, 88, 62); } else spot(L.x[i] + Math.cos(L.a[i]) * 2, L.z[i] - Math.sin(L.a[i]) * 2, 20, 124, 101, 68); } for (const h of this.map.houseOf[k.c]) if (h.shops.length) for (let i = 0, j = h.x.length - 1; i < h.x.length; j = i++) { const mx = (h.x[i] + h.x[j]) / 2, mz = (h.z[i] + h.z[j]) / 2; spot(mx, mz, 9, 46, 42, 36); } }
+    A.fill(0); for (const v of this.venues.list) if (Math.abs(v.x - x) < W / 2 && Math.abs(v.z - z) < W / 2) { const f = v.terrace ? 3 : 1.2; for (const u of [-0.28, 0.28]) spot(v.x + v.nx * f + v.nz * u * v.plan.w, v.z + v.nz * f - v.nx * u * v.plan.w, v.terrace ? 7.5 : 6, 96, 74, 46); } const L = this.map.lamps; for (const k of this.chunks.values()) { if (Math.abs(k.x - x) > W / 2 + 80 || Math.abs(k.z - z) > W / 2 + 80) continue; for (let i = L.at[k.c]; i < L.at[k.c + 1]; i++) { if (this.solids.lamps[i].down) continue; if (L.kind[i] === 2) { for (const s of [-1, 1]) spot(L.x[i] + Math.cos(L.a[i]) * 3.4 * s, L.z[i] - Math.sin(L.a[i]) * 3.4 * s, 24, 104, 88, 62); } else spot(L.x[i] + Math.cos(L.a[i]) * 2, L.z[i] - Math.sin(L.a[i]) * 2, 20, 124, 101, 68); } for (const h of this.map.houseOf[k.c]) if (h.shops.length) for (let i = 0, j = h.x.length - 1; i < h.x.length; j = i++) { const mx = (h.x[i] + h.x[j]) / 2, mz = (h.z[i] + h.z[j]) / 2; spot(mx, mz, 9, 46, 42, 36); } }
     U.uLampAt.value.set(x0, z0, 1 / W, this.light.night); (U.uLamps.value as THREE.DataTexture).needsUpdate = true; this.lampSpot.set(x, z);
   }
 
@@ -202,6 +207,6 @@ export class City {
     this.envAt = -99; this.setTime(this.hour, this.rain); const r = this.world.renderer, gl = r.getContext() as WebGL2RenderingContext, ext = gl.getExtension('EXT_texture_filter_anisotropic');
     for (const [t, most] of this.keen) { const at = (r.properties.get(t) as { __webglTexture?: WebGLTexture }).__webglTexture, kind = (t as THREE.DataArrayTexture).isDataArrayTexture ? gl.TEXTURE_2D_ARRAY : gl.TEXTURE_2D; t.anisotropy = Math.min(most, o.sharp); if (at && ext) { r.state.bindTexture(kind, at); gl.texParameterf(kind, ext.TEXTURE_MAX_ANISOTROPY_EXT, t.anisotropy); } }
   }
-  free(): void { this.stuff.free(); this.lampTex.dispose(); this.loaded.dispose(); }
+  free(): void { this.stuff.free(); this.venues.free(); this.lampTex.dispose(); this.loaded.dispose(); }
 }
 export { COL, G };

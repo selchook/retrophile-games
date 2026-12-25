@@ -6,6 +6,7 @@ import { isMajor, laneAt, laneW, lanesOf, lit, mouth, parkW, stopLine, zebras } 
 import type { Fences, Fence } from './fences';
 import type { Surface } from './surface';
 import { D, F, S, SPAN } from './sheets';
+import { STOREY, type Venue } from './venues';
 
 /** Growing arrays of a mesh; positions count from the chunk's corner. */
 export class Mesh {
@@ -23,6 +24,8 @@ const WHITE = [1, 1, 1] as const;
 const SHEET = [S.earth, S.asphalt, S.slabs, S.grass, S.sand, S.cycle, S.cobble, S.tartan, S.concrete, S.granite, S.grass, S.rocks, S.asphalt];
 const TINT: readonly (readonly number[])[] = [[1, 1, 1], [1, 1, 1], [1, 1, 1], [1, 1, 1], [1, 1, 1], [1, 1, 1], [1, 1, 1], [1, 1, 1], [1, 1, 1], [1, 1, 1], [0.95, 1, 0.9], [1, 1, 1], [0.86, 0.86, 0.88]];
 
+/** The granite before the shops, a little warmer than the squares'. */ const COURT = [0.84, 0.80, 0.74];
+
 const V2: Vector2[][] = [];
 /** Triangles of a polygon with holes; points are x, z pairs. */
 function cut(rings: Float32Array[]): { pts: number[]; tri: number[] } {
@@ -37,8 +40,24 @@ function clip(P: number[], a: number, b: number, c: number): number[] { // keeps
 export interface Thing { kind: string; x: number; y: number; z: number; a: number; s?: number }
 export interface Built { ground: Mesh; paint: Mesh; /** What years of traffic left on the road. */ wear: Mesh; walls: Mesh; rails: Mesh; signs: Mesh; trim: Mesh; things: Thing[] }
 
+/** The sides of a house: which way each looks and whether it faces a street; seen from outside a is on the right, b on the left. */
+function sidesOf(h: House, surf: Surface): Side[] {
+  const n = h.x.length, out: Side[] = []; let a = 0; for (let i = 0, j = n - 1; i < n; j = i++) a += h.x[j] * h.z[i] - h.x[i] * h.z[j]; const s = a > 0 ? 1 : -1;
+  for (let k = 0; k < n; k++) { const i = s > 0 ? k : (n - k) % n, j = s > 0 ? (k + 1) % n : (n - k - 1 + n) % n, ax = h.x[i], az = h.z[i], bx = h.x[j], bz = h.z[j], l = Math.hypot(bx - ax, bz - az); if (l < 0.05) continue; const nx = (bz - az) / l, nz = -(bx - ax) / l, f = (d: number): boolean => { const q = surf.at((ax + bx) / 2 + nx * d, (az + bz) / 2 + nz * d); return q === G.walk || q === G.plaza || q === G.road || q === G.cycle; }; out.push({ ax, az, bx, bz, nx, nz, l, street: h.inner && (f(1.5) || f(4) || f(7)) }); }
+  return out;
+}
+/** How high the ground floor of a house is. */
+const floorOf = (map: CityMap, h: House): [number, number] => { const l = Array.from(h.x, (x, i) => map.height(x, h.z[i])), base = Math.min(...l); return [base, Math.min(Math.max(...l), base + 0.9) + 0.13]; };
+/** The door of a block of flats: its middle at the wall, which way it looks, the top of its step. */
+export interface Entry { x: number; z: number; y: number; nx: number; nz: number }
+/** The way in from the street, if the house has one there (house() paints the same door); null where shops take the front. */
+export function wayIn(map: CityMap, surf: Surface, h: House): Entry | null {
+  if (!h.inner || h.roof === 2 || h.roof === 3) return null; const st = style(h); if (st.low[0] === F.arch) return null;
+  for (const q of sidesOf(h, surf)) { if (!q.street || (st.shops && q.l > 2.6) || q.l <= 4) continue; const n = Math.max(1, Math.round(q.l / 3.2)), u = (Math.floor(n / 2) + 0.5) / n; return { x: q.bx + (q.ax - q.bx) * u, z: q.bz + (q.az - q.bz) * u, y: floorOf(map, h)[1], nx: q.nx, nz: q.nz }; } return null;
+}
+
 export class Builder {
-  constructor(private map: CityMap, private surf: Surface, private fences: Fences | null = null) {}
+  constructor(private map: CityMap, private surf: Surface, private fences: Fences | null = null, private venues: Map<number, Venue[]> | null = null) {}
   private up(x: number, z: number, cls: number, out: number[]): void { const e = 2, f = (a: number, b: number): number => (cls === G.sand || cls === G.rock ? this.map.top(cls, a, b) : this.map.height(a, b)); const gx = (f(x + e, z) - f(x - e, z)) / (2 * e), gz = (f(x, z + e) - f(x, z - e)) / (2 * e), l = Math.hypot(gx, 1, gz); out[0] = -gx / l; out[1] = 1 / l; out[2] = -gz / l; }
 
   /** Lays a flat polygon over the land: cut along the land's own triangles, so nothing floats or sinks. */
@@ -56,7 +75,7 @@ export class Builder {
     const map = this.map, [ox, oz] = map.corner(c), O = (): Mesh => new Mesh(ox, oz), b: Built = { ground: O(), paint: O(), wear: O(), walls: O(), rails: O(), signs: O(), trim: O(), things: [] }, C = map.chunk;
     let work = 0;
     for (const p of map.pieces[c] ?? []) {
-      const { pts, tri } = cut(p.rings), sheet = SHEET[p.cls]; for (let i = 0; i < tri.length; i += 3) this.lay(b.ground, [pts[tri[i] * 2], pts[tri[i] * 2 + 1], pts[tri[i + 1] * 2], pts[tri[i + 1] * 2 + 1], pts[tri[i + 2] * 2], pts[tri[i + 2] * 2 + 1]], p.cls, sheet, TINT[p.cls]);
+      const { pts, tri } = cut(p.rings), sheet = SHEET[p.cls]; for (let i = 0; i < tri.length; i += 3) this.lay(b.ground, [pts[tri[i] * 2], pts[tri[i] * 2 + 1], pts[tri[i + 1] * 2], pts[tri[i + 1] * 2 + 1], pts[tri[i + 2] * 2], pts[tri[i + 2] * 2 + 1]], p.cls, sheet, p.up ? COURT : TINT[p.cls], p.up ?? 0);
       const road = p.cls === G.road, high = p.cls === G.grass || p.cls === G.median || p.cls === G.pier || p.cls === G.pitch || p.cls === G.path || p.cls === G.yard; if (!road && !high) { if ((work += tri.length) > 300) { work = 0; yield; } continue; }
       p.rings.forEach((r, hole) => {
         let a = 0; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) a += r[j] * r[i + 1] - r[i] * r[j + 1]; const out = a > 0 === (hole === 0) ? 1 : -1; let run = 0;
@@ -138,13 +157,6 @@ export class Builder {
 
   // ---------------------------------------------------------------- houses
 
-  /** Which way a side of a house looks and whether it faces a street. */
-  private sides(h: House): Side[] {
-    const n = h.x.length, out = []; let a = 0; for (let i = 0, j = n - 1; i < n; j = i++) a += h.x[j] * h.z[i] - h.x[i] * h.z[j]; const s = a > 0 ? 1 : -1;
-    for (let k = 0; k < n; k++) { const i = s > 0 ? k : (n - k) % n, j = s > 0 ? (k + 1) % n : (n - k - 1 + n) % n, ax = h.x[i], az = h.z[i], bx = h.x[j], bz = h.z[j], l = Math.hypot(bx - ax, bz - az); if (l < 0.05) continue; const nx = (bz - az) / l, nz = -(bx - ax) / l, f = (d: number): boolean => { const q = this.surf.at((ax + bx) / 2 + nx * d, (az + bz) / 2 + nz * d); return q === G.walk || q === G.plaza || q === G.road || q === G.cycle; }; out.push({ ax, az, bx, bz, nx, nz, l, street: h.inner && (f(1.5) || f(4) || f(7)) }); }
-    return out; // seen from outside, a is on the right, b on the left
-  }
-
   /** A flat four-sided face with its front towards n, on a sheet of the ground's material. */
   private flat(t: Mesh, P: readonly (readonly [number, number, number])[], n: readonly [number, number, number], sheet: number, c: readonly number[], span = 4): void {
     const [A, B, , D] = P, ux = B[0] - A[0], uy = B[1] - A[1], uz = B[2] - A[2], vx = D[0] - A[0], vy = D[1] - A[1], vz = D[2] - A[2], out = (uy * vz - uz * vy) * n[0] + (uz * vx - ux * vz) * n[1] + (ux * vy - uy * vx) * n[2], k = t.size;
@@ -165,9 +177,9 @@ export class Builder {
   }
 
   private house(b: Built, h: House, near: boolean): void {
-    const map = this.map, m = b.walls, R = (k: number): number => rnd(h.id, k), base = Math.min(...Array.from(h.x, (x, i) => map.height(x, h.z[i]))), high = Math.max(...Array.from(h.x, (x, i) => map.height(x, h.z[i]))), y0 = Math.min(high, base + 0.9) + 0.13, st = style(h);
+    const map = this.map, m = b.walls, R = (k: number): number => rnd(h.id, k), [base, y0] = floorOf(map, h), st = style(h), guests = this.venues?.get(h.id);
     if (h.roof === 3) { this.canopy(b, h, base); return; }
-    const sides = this.sides(h), gf = st.ground, top = y0 + gf + (h.floors - 1) * 3, para = h.roof === 1 || h.roof === 2 ? 0 : h.floors > 1 ? 0.9 : 0.35, seed = Math.floor(h.seed * 250), lit = Math.floor((0.30 + R(9) * 0.4) * 255);
+    const sides = sidesOf(h, this.surf), gf = guests ? STOREY : st.ground, top = y0 + gf + (h.floors - 1) * 3, para = h.roof === 1 || h.roof === 2 ? 0 : h.floors > 1 ? 0.9 : 0.35, seed = Math.floor(h.seed * 250), lit = Math.floor((0.30 + R(9) * 0.4) * 255);
     /** A piece of a side between two of its bays, o metres before it. */
     const wall = (q: Side, ya: number, yb: number, va: number, vb: number, bays: number, u0: number, u1: number, o: number, set: readonly number[], more: readonly number[], tint: readonly number[]): void => { const X = (u: number): number => q.bx + ((q.ax - q.bx) * u) / bays + q.nx * o, Z = (u: number): number => q.bz + ((q.az - q.bz) * u) / bays + q.nz * o, i = m.w(X(u0), ya, Z(u0), q.nx, 0, q.nz, u0, va, set, more, tint); m.w(X(u1), ya, Z(u1), q.nx, 0, q.nz, u1, va, set, more, tint); m.w(X(u1), yb, Z(u1), q.nx, 0, q.nz, u1, vb, set, more, tint); m.w(X(u0), yb, Z(u0), q.nx, 0, q.nz, u0, vb, set, more, tint); m.quad(i, i + 1, i + 2, i + 3); };
     const dull = R(24) < 0.3 ? Math.floor(R(29) * sides.length) : -1; // the side with no windows, where the next house was to stand
@@ -177,8 +189,11 @@ export class Builder {
       if (base < y0 - 0.05) wall(q, base - 0.6, y0, 0.0, 0.1, Bn, 0, Bn, 0, FOUR(st.foot), [bays, seed, 0, 0], st.tint);
       // the street's level
       const shops = q.street && st.shops && q.l > 2.6, door = q.street && !shops && !entrance && q.l > 4 && !blank && st.low[0] !== F.arch, set = blank ? FOUR(st.foot) : shops ? st.front : st.low, kinds = h.shops.length ? h.shops : DEFAULT, kind = kinds[shopNo % kinds.length], room = shops ? 1 + ROOM[kind] : 0, low = (u0: number, u1: number, S: readonly number[]): void => wall(q, y0, y0 + gf, 0, 1, Bn, u0, u1, 0, S, [bays, seed, room, lit], shops ? WHITE : st.tint);
-      if (door) { entrance = true; const e = Math.floor(bays / 2); if (e > 0) low(0, e, set); low(e, e + 1, FOUR(F.entrance)); if (e + 1 < bays) low(e + 1, bays, set); if (near) this.porch(b, q, bays, e, y0, trim, R(15)); } else low(0, Bn, set);
-      if (shops && near) { for (let i = 0; i < bays; i += 2) { const last = i + 3 > bays ? bays : i + 2; this.sign(b, q, i / bays, last / bays, y0 + gf * 0.815, y0 + gf * 0.99, kinds[shopNo++ % kinds.length], Math.floor(R(40 + i + shopNo) * 2), R(60 + i + shopNo)); if (last === bays) break; } } else if (shops) shopNo += Math.ceil(bays / 2);
+      const V = guests && near ? guests.filter((v) => Math.abs(v.ax - q.ax) + Math.abs(v.az - q.az) + Math.abs(v.bx - q.bx) + Math.abs(v.bz - q.bz) < 0.01).sort((a, c) => a.from - c.from) : null;
+      if (V?.length) { // a venue brings a front of its own (venueview.ts); what is left beside it is a shop, or plain wall
+        let s0 = 0; for (const s1 of [...V.map((v) => v.from), q.l]) { const l = s1 - s0; if (l > 0.05) { const P = (s: number): [number, number] => [q.bx + ((q.ax - q.bx) * s) / q.l, q.bz + ((q.az - q.bz) * s) / q.l], [bx, bz] = P(s0), [ax, az] = P(s1), n = Math.max(1, Math.round(l / 3.2)), part: Side = { ...q, ax, az, bx, bz, l }; if (l < 2.4) wall(part, y0, y0 + gf, 0, gf / 3, l / 3.2, 0, l / 3.2, 0, FOUR(st.plain), [1, seed, 0, 0], st.tint); else { wall(part, y0, y0 + 3.7, 0, 1, n, 0, n, 0, set, [n, seed, room, lit], WHITE); wall(part, y0 + 3.7, y0 + gf, 0, (gf - 3.7) / 3, n, 0, n, 0, FOUR(st.plain), [1, seed, 0, 0], st.tint); this.sign(b, part, 0, 1, y0 + 3.02, y0 + 3.66, kind, Math.floor(R(40) * 2), R(60)); } } s0 = V.find((v) => v.from === s1)?.to ?? s1; }
+      } else if (door) { entrance = true; const e = Math.floor(bays / 2); if (e > 0) low(0, e, set); low(e, e + 1, FOUR(F.entrance)); if (e + 1 < bays) low(e + 1, bays, set); if (near) this.porch(b, q, bays, e, y0, trim, R(15)); } else low(0, Bn, set);
+      if (V?.length) shopNo += 1; else if (shops && near) { for (let i = 0; i < bays; i += 2) { const last = i + 3 > bays ? bays : i + 2; this.sign(b, q, i / bays, last / bays, y0 + gf * 0.815, y0 + gf * 0.99, kinds[shopNo++ % kinds.length], Math.floor(R(40 + i + shopNo) * 2), R(60 + i + shopNo)); if (last === bays) break; } } else if (shops) shopNo += Math.ceil(bays / 2);
       const jut = near && h.floors > 2 && !blank && main && q.l > 3 ? (q.street ? st.jut : st.jut * 0.6) : 0;
       if (h.floors > 1) {
         const face = blank ? FOUR(st.plain) : main ? st.face : st.side, more = [bays, seed, 0, lit], y = y0 + gf; if (!jut) wall(q, y, top, 0, h.floors - 1, Bn, 0, Bn, 0, face, more, st.tint); else {

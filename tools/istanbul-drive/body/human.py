@@ -39,8 +39,10 @@ class Base:
             i, *q = l.split(); d[int(i)] = [float(k) for k in q]
         return d
 
-def body(base, sex, old=0., weight=0., muscle=0., tall=1.75, race=(('caucasian', 1.),), extra=(), arms=9, legs=1.6):
-    """weight and muscle from -1 to 1; extra: more targets with their share."""
+REST = dict(index=(17, 26, 16), middl=(23, 30, 18), ring_=(28, 32, 20), pinky=(31, 32, 20), thumb=(4, 8, 8), close=20) # how far the fingers bend, degrees a joint
+FIST = dict(index=(40, 62, 40), middl=(46, 64, 40), ring_=(50, 64, 40), pinky=(52, 62, 40), thumb=(14, 34, 40), close=44) # round something three centimetres thick
+def body(base, sex, old=0., weight=0., muscle=0., tall=1.75, race=(('caucasian', 1.),), extra=(), arms=9, legs=1.6, fist=False):
+    """weight and muscle from -1 to 1; extra: more targets with their share; fist: also how the hands close."""
     v = base.v.copy()
     for age, ka in (('young', 1 - old), ('old', old)):
         if ka <= 0: continue
@@ -57,27 +59,31 @@ def body(base, sex, old=0., weight=0., muscle=0., tall=1.75, race=(('caucasian',
     while todo:
         for b in list(todo):
             if base.up[b] in order or base.up[b] == 'Root': order.append(b); todo.remove(b)
-    A, P = {}, {}; turn = {}
+    turn = {}
     for e, q in ((1, 'l'), (-1, 'r')):
         d = head[f'lowerarm_{q}'] - head[f'upperarm_{q}']; a = math.atan2(d[0] * e, -d[1]) - math.radians(arms); turn[f'clavicle_{q}'] = rot((0, 0, 1), -e * math.radians(3)); turn[f'upperarm_{q}'] = rot((0, 0, 1), -e * (a - math.radians(3))) ; f = rot((0, 0, 1), -e * a) @ (head[f'hand_{q}'] - head[f'lowerarm_{q}']); f /= np.linalg.norm(f)
         want = np.array([e * math.sin(math.radians(arms * .35)), -1, .20]); want /= np.linalg.norm(want); ax = np.cross(f, want); turn[f'lowerarm_{q}'] = rot(ax, math.asin(min(1, np.linalg.norm(ax)))) if np.linalg.norm(ax) > 1e-6 else np.eye(3)
         d = head[f'foot_{q}'] - head[f'thigh_{q}']; turn[f'thigh_{q}'] = rot((0, 0, 1), -e * (math.atan2(d[0] * e, -d[1]) - math.radians(legs))) ; turn[f'foot_{q}'] = turn[f'thigh_{q}'].T @ rot((0, 1, 0), e * math.radians(-1))
-    for b in order:
-        up = base.up[b]; RA, PA = (A[up], P[up] + A[up] @ (head[b] - head[up])) if up in A else (np.eye(3), head[b]); R = turn.get(b, np.eye(3))
-        if b[:5] in ('index', 'middl', 'ring_', 'pinky') or b.startswith('thumb'): # curl about the line across the palm
-            q = b[-1]; ac = head[f'index_01_{q}'] - head[f'pinky_01_{q}']; k3 = int(b.split('_')[1]); R = rot(ac, (-1 if q == 'l' else 1) * math.radians({'index': (17, 26, 16), 'middl': (23, 30, 18), 'ring_': (28, 32, 20), 'pinky': (31, 32, 20)}.get(b[:5], (4, 8, 8))[k3 - 1]))
-            if b == 'thumb_01_' + q: t, i = head['thumb_03_' + q] - head[b], head['index_02_' + q] - head['index_01_' + q]; R = rot(np.cross(t, i), math.radians(20)) @ R # the thumb lies closer to the hand
-            A[b] = RA @ R
-        elif b in turn: A[b] = (R if b.startswith('clav') else R @ np.eye(3)) @ (RA if not b.startswith('foot') else RA)
-        else: A[b] = RA
-        P[b] = PA
-    qr = np.array([quat(A[b]) for b in base.full]); T = np.array([P[b] - A[b] @ head[b] for b in base.full]); qd = .5 * qmul(np.concatenate([np.zeros((len(T), 1)), T], 1), qr) # dual quaternions keep the shoulders full
-    piv = base.w.argmax(1); sg = np.sign((qr[piv] @ qr.T)); sg[sg == 0] = 1; W = base.w * sg; r, d = W @ qr, W @ qd; n = np.maximum(np.linalg.norm(r, axis=1, keepdims=True), 1e-9); r, d = r / n, d / n
-    c = r * np.array([1, -1, -1, -1]); p = qmul(qmul(r, np.concatenate([np.zeros((len(v), 1)), v], 1)), c)[:, 1:] + 2 * qmul(d, c)[:, 1:]; free = base.w.sum(1) < .5; p[free] = v[free]
+    def pose(bend):
+        A, P = {}, {}
+        for b in order:
+            up = base.up[b]; RA, PA = (A[up], P[up] + A[up] @ (head[b] - head[up])) if up in A else (np.eye(3), head[b]); R = turn.get(b, np.eye(3))
+            if b[:5] in ('index', 'middl', 'ring_', 'pinky') or b.startswith('thumb'): # curl about the line across the palm
+                q = b[-1]; ac = head[f'index_01_{q}'] - head[f'pinky_01_{q}']; k3 = int(b.split('_')[1]); R = rot(ac, (-1 if q == 'l' else 1) * math.radians(bend[b[:5]][k3 - 1]))
+                if b == 'thumb_01_' + q: t, i = head['thumb_03_' + q] - head[b], head['index_02_' + q] - head['index_01_' + q]; R = rot(np.cross(t, i), math.radians(bend['close'])) @ R # the thumb lies closer to the hand
+                A[b] = RA @ R
+            elif b in turn: A[b] = (R if b.startswith('clav') else R @ np.eye(3)) @ (RA if not b.startswith('foot') else RA)
+            else: A[b] = RA
+            P[b] = PA
+        qr = np.array([quat(A[b]) for b in base.full]); T = np.array([P[b] - A[b] @ head[b] for b in base.full]); qd = .5 * qmul(np.concatenate([np.zeros((len(T), 1)), T], 1), qr) # dual quaternions keep the shoulders full
+        piv = base.w.argmax(1); sg = np.sign((qr[piv] @ qr.T)); sg[sg == 0] = 1; W = base.w * sg; r, d = W @ qr, W @ qd; n = np.maximum(np.linalg.norm(r, axis=1, keepdims=True), 1e-9); r, d = r / n, d / n
+        c = r * np.array([1, -1, -1, -1]); p = qmul(qmul(r, np.concatenate([np.zeros((len(v), 1)), v], 1)), c)[:, 1:] + 2 * qmul(d, c)[:, 1:]; free = base.w.sum(1) < .5; p[free] = v[free]
+        return p, P
+    p, P = pose(REST)
     J2 = lambda b: P[b]; j = np.zeros((len(BONES), 3)); names = {'pelvis': 'pelvis', 'waist': 'spine_02', 'chest': 'spine_03', 'neck': 'neck_01', 'head': 'head'}
     for b in BONES:
         if b in names: j[B[b]] = J2(names[b])
         elif b[-1] in 'LR' and b[:3] != 'skt': j[B[b]] = J2({'cla': 'clavicle', 'uar': 'upperarm', 'far': 'lowerarm', 'han': 'hand', 'thi': 'thigh', 'cal': 'calf', 'foo': 'foot', 'bal': 'ball'}[b[:3]] + '_' + b[-1].lower())
     j[B['sktF']] = j[B['sktB']] = (j[B['thiL']] + j[B['thiR']]) / 2; W = np.zeros((len(v), len(BONES)))
     for i, b in enumerate(base.full): k2 = b.rsplit('_', 1); q = FROM.get(b) or (FROM[k2[0]] + k2[1].upper() if k2[0] in FROM else 'han' + b[-1].upper()); W[:, B[q]] += base.w[:, i]
-    y0 = p[:nb, 1].min(); p[:, 1] -= y0; j[:, 1] -= y0; return dict(v=p, j=j, w=W, base=base, sex=sex, tall=tall)
+    y0 = p[:nb, 1].min(); p[:, 1] -= y0; j[:, 1] -= y0; return dict(v=p, j=j, w=W, base=base, sex=sex, tall=tall, **({} if not fist else dict(fist=pose(FIST)[0] - (0, y0, 0) - p, knuckles={b: P[b] - (0, y0, 0) for b in P if b[:5] in REST})))

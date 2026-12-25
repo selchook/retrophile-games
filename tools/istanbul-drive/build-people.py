@@ -8,6 +8,11 @@ painted into a tile of two pictures. Writes
   people.webp     colour as a multiplier of the tint, times the shade in the folds: the root of a half of it
   people-n.webp   normal x and y, how rough
   games/istanbul-drive/figures.ts   where the joints are, for gait.ts
+
+    ... -- --heroes <clone> <out>
+
+the player's two figures (heroes.py) instead: finer, each in files of its own (hero-NAME.glb, .webp, -n.webp), with _FIST: how far a
+corner of a hand moves when it closes; games/istanbul-drive/heroes.ts gets their joints and where the closed hand holds a thing.
 """
 import json, math, os, subprocess, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path.join(HERE, '..', 'purple-sector')]; sys.dont_write_bytecode = True
@@ -16,6 +21,7 @@ import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 from body.crowd import ALL
+from body.heroes import HEROES
 from body.human import Base, BONES
 from body.wear import normals, smooth
 
@@ -83,7 +89,7 @@ def apart(p, J):
     for e, k in (('L', 1), ('R', -1)): w = np.clip(p.w[:, [BONES.index(b + e) for b in ('uar', 'far', 'han')]].sum(1), 0, 1); a = w * k * .75; c = J[BONES.index('uar' + e)]; x, y = v[:, 0] - c[0], v[:, 1] - c[1]; v[:, 0], v[:, 1] = c[0] + x * np.cos(a) - y * np.sin(a), c[1] + x * np.sin(a) + y * np.cos(a)
     return v
 def figure(name, base, tmp):
-    d = ALL[name](base); parts = []; kinds = []
+    d = (ALL.get(name) or HEROES[name])(base); parts = []; kinds = []
     for p in d.parts: p.v = p.v + [0, d.lift, 0]
     J = d.j + [0, d.lift, 0]; Vs = [apart(p, J) for p in d.parts]; Ts = [tris(p.f) for p in d.parts]; at = np.cumsum([0] + [len(v) for v in Vs]); whole = tree(np.concatenate(Vs), np.concatenate([t + a for t, a in zip(Ts, at)]))
     for p, t, q in zip(d.parts, Ts, Vs): # what nobody can see goes, with some to spare
@@ -127,25 +133,45 @@ def figure(name, base, tmp):
             if tgt[i] < 5: continue
             u, q = np.unique(T[P == i], return_inverse=True); a, b, uv, x = thin(V[u], q.reshape(-1, 3), tgt[i], w[u], U[P == i]); A.append(a); H.append(x); C.append(b + at); E.append(uv); G += [i] * len(b); at += len(a)
         A, C, E, G = np.concatenate(A), np.concatenate(C), np.concatenate(E), np.array(G); steps.append((A, C, E, G, dress(A, C, G), np.concatenate(H)))
-    np.savez(os.path.join(tmp, name + '.npz'), pic=pic, J=J, tall=d.h['tall'], kind=[q['kind'] for q in parts], **{f'{x}{i}': a for i, s in enumerate(steps) for x, a in zip('VTUPnw', s)}); print('FIGURE', name, [len(s[1]) for s in steps], round(m.mean(), 2), {q['name']: int((P == i).sum()) for i, q in enumerate(parts)}, flush=True)
+    fists = []
+    if 'fist' in d.h: # how the corners of the hands move when they close
+        q = next(q for q in parts if q['name'] == 'hands'); F = d.h['fist']; H = np.nonzero(np.linalg.norm(F, axis=1) > 1e-6)[0]; D = np.linalg.norm(q['v'][:, None].astype(np.float32) - (d.v[H] + [0, d.lift, 0]).astype(np.float32)[None], axis=2); k = np.argsort(D, axis=1)[:, :3]; x = 1 / (np.take_along_axis(D, k, 1) + 1e-5); x /= x.sum(1, keepdims=True); g = (F[H][k] * x[..., None]).sum(1) * (q['w'][:, [BONES.index('hanL'), BONES.index('hanR')]].sum(1) > .3)[:, None]; i = parts.index(q)
+        for V, T, _, P, n, _ in steps:
+            G = np.zeros_like(V); m = np.unique(T[P == i])
+            if len(m): G[m], = carry(src[i][0], V[m], n[m], src[i][1], g)
+            fists.append(G)
+    np.savez(os.path.join(tmp, name + '.npz'), **{f'g{i}': g for i, g in enumerate(fists)}, pic=pic, J=J, tall=d.h['tall'], kind=[q['kind'] for q in parts], **{f'{x}{i}': a for i, s in enumerate(steps) for x, a in zip('VTUPnw', s)}); print('FIGURE', name, [len(s[1]) for s in steps], round(m.mean(), 2), {q['name']: int((P == i).sum()) for i, q in enumerate(parts)}, flush=True)
 
+def corners(z, k, cell=(0, 0, 1, 1)):
+    x, y, cols, rows = cell; V, T, U, P, N, W = (z[f'{q}{k}'] for q in 'VTUPnw'); c = T.reshape(-1); uv = (U.reshape(-1, 2) + (x, y)) / (cols, rows); w = W[c]; o = np.argsort(-w, axis=1)[:, :4]; w4 = np.take_along_axis(w, o, 1); w4 = w4 / np.maximum(w4.sum(1, keepdims=True), 1e-9); q = np.round(w4 * 255).astype(int); q[:, 0] += 255 - q.sum(1)
+    return dict(POSITION=V[c], NORMAL=N[c], TEXCOORD_0=uv, JOINTS_0=np.where(q > 0, o, 0), WEIGHTS_0=q, COLOR_0=np.repeat(z['kind'][P], 3) * 32, **({'_FIST': z[f'g{k}'][c]} if f'g{k}' in z else {}))
+def pictures(S, out, name):
+    from PIL import Image
+    a = lambda x: Image.fromarray(np.round(np.clip(x, 0, 1) * 255).astype(np.uint8)); a(S[..., :3]).save(os.path.join(out, name + '.webp'), quality=84, method=6); a(S[..., 3:]).save(os.path.join(out, name + '-n.webp'), quality=82, method=6); return sum(os.path.getsize(os.path.join(out, name + f)) for f in ('.webp', '-n.webp')) // 1024
+def alone(tmp, out):
+    from body.shell import glb
+    HOLD = dict(deniz=(-.0256, -.085, .018), ada=(-.0227, -.078, .013)); L = []
+    for n in HEROES: z = np.load(os.path.join(tmp, n + '.npz')); size = glb(os.path.join(out, f'hero-{n}.glb'), {n + sfx: corners(z, k) for k, (sfx, _) in enumerate(STEPS)}); print(n, size // 1024, 'KB', pictures(z['pic'], out, 'hero-' + n), 'KB', flush=True); L.append(f"  {n}: {{ tall: {float(z['tall']):.3f}, hold: {json.dumps(HOLD[n])}, joints: {json.dumps([round(float(a), 4) for a in z['J'].reshape(-1)])} }},\n")
+    open(os.path.join(HERE, '..', '..', 'games', 'istanbul-drive', 'heroes.ts'), 'w').write('// Written by tools/istanbul-drive/build-people.py --heroes: the joints of the two figures one can be (as in figures.ts); hold: from the left\n// wrist to the middle of what the closed hand holds (its length runs ahead; the right hand is its mirror image).\nexport const HEROES = {\n' + ''.join(L).replace('(', '[').replace(')', ']') + '};\nexport type HeroId = keyof typeof HEROES;\n')
 def join(tmp, out):
     from body.shell import glb
-    from PIL import Image
     names = list(ALL); rows = -(-len(names) // COLS); S = np.zeros((rows * TILE, COLS * TILE, 6)); S[:] = (.5, .5, .5, .5, .5, .8); nodes, fig = {}, {}
     for i, n in enumerate(names):
         z = np.load(os.path.join(tmp, n + '.npz')); x, y = i % COLS, i // COLS; S[y * TILE:(y + 1) * TILE, x * TILE:(x + 1) * TILE] = z['pic']; fig[n] = dict(tall=round(float(z['tall']), 3), joints=[round(float(a), 4) for a in z['J'].reshape(-1)])
         for k, (sfx, _) in enumerate(STEPS):
-            V, T, U, P, N, W = (z[f'{q}{k}'] for q in 'VTUPnw'); c = T.reshape(-1); uv = (U.reshape(-1, 2) + (x, y)) / (COLS, rows); w = W[c]; o = np.argsort(-w, axis=1)[:, :4]; w4 = np.take_along_axis(w, o, 1); w4 = w4 / np.maximum(w4.sum(1, keepdims=True), 1e-9); q = np.round(w4 * 255).astype(int); q[:, 0] += 255 - q.sum(1); nodes[n + sfx] = dict(POSITION=V[c], NORMAL=N[c], TEXCOORD_0=uv, JOINTS_0=np.where(q > 0, o, 0), WEIGHTS_0=q, COLOR_0=np.repeat(z['kind'][P], 3) * 32)
-    size = glb(os.path.join(out, 'people.glb'), nodes); a = lambda x: Image.fromarray(np.round(np.clip(x, 0, 1) * 255).astype(np.uint8)); a(S[..., :3]).save(os.path.join(out, 'people.webp'), quality=84, method=6); a(S[..., 3:]).save(os.path.join(out, 'people-n.webp'), quality=82, method=6)
+            nodes[n + sfx] = corners(z, k, (x, y, COLS, rows))
+    size = glb(os.path.join(out, 'people.glb'), nodes); pictures(S, out, 'people')
     open(os.path.join(HERE, '..', '..', 'games', 'istanbul-drive', 'figures.ts'), 'w').write('// Written by tools/istanbul-drive/build-people.py: the bones and where each figure of people.glb has its joints (metres, facing +z, feet on y = 0).\nexport const BONES = ' + json.dumps(list(BONES)).replace('"', "'") + ' as const;\nexport const FIGURES: Record<string, { tall: number; joints: number[] }> = {\n' + ''.join(f"  {n}: {{ tall: {f['tall']}, joints: {json.dumps(f['joints'])} }},\n" for n, f in fig.items()) + '};\n')
     print('people.glb', size // 1024, 'KB', *(os.path.getsize(os.path.join(out, f)) // 1024 for f in ('people.webp', 'people-n.webp')), 'KB', flush=True)
 
+if ARGS[0] == '--fine': TILE, STEPS = 1024, (('', 15000), ('-mid', 4200), ('-far', 1000)); FINE.update(hands=(5, 2300), face=(5, 1500), hair=(2, 700), shoeL=(1.6, 420), eyeL=(3, 60), eyeR=(3, 60), zipL=(1, 160), zipR=(1, 160)); ARGS = ARGS[1:]
 if ARGS[0] == '--part':
     bpy.ops.wm.read_factory_settings(use_empty=True); b = Base(ARGS[1])
     for n in ARGS[3:]: figure(n, b, ARGS[2])
 elif ARGS[0] == '--join': join(ARGS[1], ARGS[2])
+elif ARGS[0] == '--alone': alone(ARGS[1], ARGS[2])
 else:
+    fine = ARGS[0] == '--heroes'; ARGS = ARGS[fine:]; names, how = list(HEROES if fine else ALL), ['--fine'] * fine
     with tempfile.TemporaryDirectory() as tmp:
-        run = lambda *a: subprocess.Popen([bpy.app.binary_path, '-b', '-noaudio', '--python-exit-code', '1', '--python', os.path.abspath(__file__), '--', *a]); names = list(ALL); jobs = [run('--part', os.path.abspath(ARGS[0]), tmp, *names[i::4]) for i in range(4)]
-        if any([j.wait() for j in jobs]) or run('--join', tmp, os.path.abspath(ARGS[1])).wait(): sys.exit(1)
+        run = lambda *a: subprocess.Popen([bpy.app.binary_path, '-b', '-noaudio', '--python-exit-code', '1', '--python', os.path.abspath(__file__), '--', *how, *a]); jobs = [run('--part', os.path.abspath(ARGS[0]), tmp, *names[i::4]) for i in range(4) if names[i::4]]
+        if any([j.wait() for j in jobs]) or run('--alone' if fine else '--join', tmp, os.path.abspath(ARGS[1])).wait(): sys.exit(1)

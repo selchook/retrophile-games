@@ -21,7 +21,7 @@ export interface Edge {
   /** The centre line and the way along it. */ x: Float32Array; z: Float32Array; s: Float32Array; len: number;
 }
 export interface House { id: number; x: Float32Array; z: Float32Array; floors: number; use: number; /** 0 flat, 1 hipped with tiles, 2 dome, 3 canopy. */ roof: number; inner: boolean; ave: boolean; seed: number; shops: number[]; cx: number; cz: number; r: number }
-export interface Piece { cls: number; rings: Float32Array[] }
+export interface Piece { cls: number; rings: Float32Array[]; /** Laid over another by so much. */ up?: number }
 export interface Node { x: number; z: number; signal: boolean; edges: number[]; /** Radius of the junction. */ r: number }
 
 export class CityMap {

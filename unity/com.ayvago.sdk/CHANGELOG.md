@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.5 (2026-12-25)
+
+- **Two new touch icons:** `walk` (somebody walking: out of the vehicle, on foot) and `drive` (a steering wheel: back at
+  the wheel). `AyvagoTouchIcon` also gains `Pit`, whose drawing was already in the package.
+
 ## 0.4.4 (2026-12-25)
 
 - **Two touch icons redrawn.** `camera` is a film camera seen from the side and `horn` an old car's klaxon (it was a

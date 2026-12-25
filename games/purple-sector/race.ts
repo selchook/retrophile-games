@@ -186,7 +186,7 @@ export class Session {
       const lit = clamp(Math.ceil(LAUNCH - Math.max(0, this.toGo - 1.2)), 0, 5), n = this.toGo > LAUNCH + 1.2 ? 0 : lit;
       if (n > this.lights) { this.lights = n; this.ev({ t: 'light', n }); }
       if (inp.gas > 0.4) { if (this.gasT < 0) this.gasT = this.toGo; } else this.gasT = -1;
-      this.me.gas = inp.gas; this.me.rpm = damp(this.me.rpm, 0.25 + inp.gas * 0.62, 8, dt);
+      this.me.gas = inp.gas; this.me.steer = damp(this.me.steer, -inp.steer, 14, dt); this.me.rpm = damp(this.me.rpm, 0.25 + inp.gas * 0.62, 8, dt);
       for (const c of this.cars) if (!c.human) c.rpm = damp(c.rpm, 0.75 + 0.1 * Math.sin(this.toGo * 5 + c.id), 5, dt);
       if (this.toGo <= 0) {
         this.phase = 'run'; this.lights = 0; this.ev({ t: 'go' });

@@ -368,6 +368,11 @@ through `@core/three` (`src/core/three/index.ts`). The pilot is `games/sky-road`
   - `world.onFrame` is for things that move even while the game logic is idle, such as menu decor.
 - **Menu decor** can be 3D as well: create a `World3D` in `menuDecor(scene)` with
   `background: null`, so the menu colour shows through.
+  - A game with several places can show another one on every visit: list their names in `game.json`
+    `menuScenes` and build the one `menuScene()` (`@core`) returns. `menu-backdrops.mjs` captures a still
+    for each, and the boot screen shows the one that goes with the scene. Under `?menubackdrop` keep the
+    scene at its first moment, so the live one goes on from the still. Reference
+    `games/purple-sector/menu.ts` (one car on a slow lap, cameras that keep it clear of the panels).
 - **Budget.** Three.js renders into its own canvas, and Phaser shows that canvas as an image at
   depth `WORLD_DEPTH` (-100).
   - Keep scenes small: a few hundred meshes, one shadow-casting sun, fog to hide the far end.

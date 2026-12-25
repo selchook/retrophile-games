@@ -416,7 +416,7 @@ export class PlayScene extends ArcadeScene {
   private sounds(dt: number): void {
     const L = this.loops, s = this.ss, c = s.me, v = this.view, cam = v.world.camera.position; L.quiet();
     const seen = v.show === 'drive' || v.show === 'back', far = seen ? 0 : Math.hypot(cam.x - c.x, cam.z - c.z), near = seen ? 1 : 1 / (1 + (far / 26) ** 1.5), hush = this.panel ? 0.3 : 1;
-    L.set('crowd', (this.parked ? 0.04 : 0.02 + 0.2 * clamp(1 - Math.abs(s.track.diff(0, c.s)) / 300, 0, 1)) * hush); if (s.rain > 0.05) L.set('rain', 0.16 * s.rain * hush);
+    L.set('crowd', (this.parked ? 0.04 : 0.02 + 0.2 * clamp(1 - Math.abs(s.track.diff(0, c.s)) / 300, 0, 1) + this.view.scenery.loud(c.s) * (0.05 + 0.22 * this.view.hype)) * hush); if (s.rain > 0.05) L.set('rain', 0.16 * s.rain * hush);
     if (this.parked || this.phase === 'end') { this.engines.hear(null, null, dt); return; }
     const e = v.world.camera.matrixWorld.elements; this.engines.hear(s, { x: cam.x, z: cam.z, rx: e[0], rz: e[2], aboard: seen, helmet: v.show === 'drive' && v.cam === 'cockpit', loud: ENGINE * hush }, dt);
     if (c.boosting) L.set('whine', 0.05 * near * hush, 0.7 + c.v / 90); else if (seen && v.cam === 'cockpit' && v.show === 'drive') L.set('whine', 0.012 * hush * clamp(c.v / 40, 0, 1), 0.35 + c.v / 110);

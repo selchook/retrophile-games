@@ -120,11 +120,15 @@ for (const slug of readdirSync(dir).sort()) {
     const gameJson = join(root, 'games', slug, 'game.json');
     const unity = existsSync(gameJson) && JSON.parse(readFileSync(gameJson, 'utf8')).engine === 'unity';
     if (!unity) {
+      const scenes = (existsSync(gameJson) ? (JSON.parse(readFileSync(gameJson, 'utf8')).menuScenes as string[] | undefined) : undefined) ?? [];
       for (const [o, size] of (adaptive ? [['landscape', '960x540'], ['portrait', '540x960']] : m.orientation === 'portrait' ? [['portrait', '540x960']] : [['landscape', '960x540']])) {
-        const file = join(dir, slug, `menu-backdrop-${o}.webp`);
-        if (!existsSync(file)) problems.push(`menu-backdrop-${o}.webp missing (node scripts/menu-backdrops.mjs ${slug})`);
-        else if (webpSize(file).join('x') !== size) problems.push(`menu-backdrop-${o}.webp is ${webpSize(file).join('x')}, not ${size}`);
-        else if (readFileSync(file).length > BACKDROP_BYTES) problems.push(`menu-backdrop-${o}.webp is ${Math.round(readFileSync(file).length / 1024)} KB, over ${BACKDROP_BYTES / 1024} KB`);
+        // one per scene behind the menu (game.json `menuScenes`), the first under the plain name
+        for (const name of [`menu-backdrop-${o}`, ...scenes.slice(1).map((s) => `menu-backdrop-${o}-${s}`)]) {
+          const file = join(dir, slug, `${name}.webp`);
+          if (!existsSync(file)) problems.push(`${name}.webp missing (node scripts/menu-backdrops.mjs ${slug})`);
+          else if (webpSize(file).join('x') !== size) problems.push(`${name}.webp is ${webpSize(file).join('x')}, not ${size}`);
+          else if (readFileSync(file).length > BACKDROP_BYTES) problems.push(`${name}.webp is ${Math.round(readFileSync(file).length / 1024)} KB, over ${BACKDROP_BYTES / 1024} KB`);
+        }
       }
     }
   }

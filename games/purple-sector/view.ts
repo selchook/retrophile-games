@@ -51,16 +51,29 @@ export class RaceView {
     this.vel.copy(cam.position).sub(this.old).divideScalar(Math.max(dt, 1e-3)); this.old.copy(cam.position); if (this.vel.lengthSq() > 120 * 120) this.vel.set(0, 0, 0);
     this.cars.update(dt, cam.position, Math.tan((cam.fov * Math.PI) / 360) / 0.577, (q) => t.slope(q), s.wet, !!g.look.night);
     const d = g.look.dirt; this.fx.cars(s.cars, dt, cam.position, s.wet, t.def.trap === 'gravel' ? [0.62, 0.55, 0.44] : t.def.trap === 'grass' ? [0.45, 0.44, 0.30] : [d[0] * 0.8, d[1] * 0.8, d[2] * 0.8]); this.fx.update(dt, cam.position, this.vel, s.rain);
-    this.scenery.setLights(s.phase === 'grid' ? s.lights : 0); this.scenery.update(dt, s.rain);
+    this.excite(dt); this.scenery.setLights(s.phase === 'grid' ? s.lights : 0); this.scenery.update(dt, s.rain);
     // the shadow box moves in steps of its own pixels so that edges do not crawl
     const sun = g.sun, off = sun.position.clone().sub(sun.target.position), fwd = new THREE.Vector3(); cam.getWorldDirection(fwd); const p = drive ? new THREE.Vector3(c.x, c.y, c.z).addScaledVector(fwd.setY(0).normalize(), 14) : new THREE.Vector3(c.x, c.y, c.z); const px = 68 / sun.shadow.mapSize.x * 8; p.set(Math.round(p.x / px) * px, Math.round(p.y), Math.round(p.z / px) * px); sun.target.position.copy(p); sun.position.copy(p).add(off);
     this.behind(c, t);
   }
 
+  /** How loud and wild the people are, 0..1: up at the lights, at a place won, when someone breaks down and at the flag; it dies away by itself. */
+  hype = 0; private was = { phase: '', place: 0, done: false, out: false };
+  private excite(dt: number): void {
+    const s = this.session, w = this.was, me = s.me, done = me.done > 0; let k = 0;
+    if (w.phase === 'grid' && s.phase === 'run') k = 1; if (w.phase && s.place < w.place && s.phase === 'run') k = 0.55; if (done && !w.done) k = 1; if (me.out && !w.out) k = 0.6; if (s.phase === 'grid') k = 0.05 * s.lights;
+    this.was = { phase: s.phase, place: s.place, done, out: me.out }; this.hype = Math.max(k, this.hype * Math.exp(-dt / (done ? 14 : 6)));
+    // while nothing goes on a wave runs along the stands
+    const len = s.track.len, wave = this.hype < 0.12 ? ((this.t % 46) * 24) % len : -1e5; this.scenery.watch(s.cars, this.world.camera.position, this.hype, wave > len / 2 ? wave - len : wave - 190, s.cars.some((c) => c.done > 0));
+  }
+
   /** What is behind the car, in the cockpit's mirrors (at full quality only). */
   private behind(c: Car, t: Track): void { const m = this.cars.live(this.cars.cockpit && !this.low && step() === 0); m?.draw(this.world, c, Math.atan(t.slope(c.s))); }
 
+  /** Someone else holds the camera (the menu's slow lap). */
+  director: ((dt: number, cam: THREE.PerspectiveCamera) => void) | null = null;
   private camera(dt: number, c: Car, t: Track, cam: THREE.PerspectiveCamera): void {
+    if (this.director) { this.director(dt, cam); return; }
     const k = this.snap ? 1 : 0, sn = Math.sin(c.h), cs = Math.cos(c.h), fast = clamp(c.v / 88, 0, 1), P = this.pos, L = this.look; let fov = 60, up = 0; const tall = this.wide ? 0 : 1;
     const at = (l: number, w: number, h: number, out: THREE.Vector3): THREE.Vector3 => out.set(c.x + sn * l + cs * w, c.y + h - l * 0, c.z + cs * l - sn * w), pitch = Math.atan(t.slope(c.s));
     if (this.show === 'drive' && this.cam === 'cockpit') { at(-0.055, 0, 0.785, P); P.y += Math.sin(c.s * 0.9) * 0.002 * fast; at(10, c.steer * 0.7, 0.785 - 10 * Math.tan(0.125 - pitch), L); fov = lerp(66, 71, fast) + tall * 17; }

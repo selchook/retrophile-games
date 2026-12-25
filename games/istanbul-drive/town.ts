@@ -19,8 +19,8 @@ import { Traffic, type Eye } from './traffic';
 const V = new THREE.Vector3(), P = new THREE.Vector3();
 export class Town {
   readonly world: World3D; readonly city: City; readonly net: Net; readonly traffic: Traffic; readonly fleet: Fleet; readonly folk: Folk; readonly people: FolkView; readonly mirror: Mirror; ride!: Ride; hour = 9; rain = 0; private blocks: Block[] = []; private clock = 1e9; private tick = 0;
-  constructor(scene: Phaser.Scene, reach: Reach, o: { cars: number; folk: number; quality?: number; seed?: number }) {
-    this.world = new World3D(scene, { fov: 52, near: 0.12, far: 20000, background: null, shadows: true, quality: o.quality ?? 1 }); const seed = o.seed ?? 5;
+  constructor(scene: Phaser.Scene, reach: Reach, o: { cars: number; folk: number; seed?: number }) {
+    this.world = new World3D(scene, { fov: 52, near: 0.12, far: 20000, background: null, shadows: true }); const seed = o.seed ?? 5;
     this.city = new City(this.world, scene.game, setCity(scene.cache.binary.get('ist-map')), reach); this.mirror = new Mirror(this.world); this.net = new Net(this.city.map); this.traffic = new Traffic(this.net, this.city.solids, seed); this.traffic.want = o.cars; this.fleet = new Fleet(this.city, this.traffic); this.folk = new Folk(this.net, this.city.solids, this.traffic, seed + 2); this.folk.want = o.folk; this.people = new FolkView(this.city, this.folk);
   }
   free(): void { this.city.free(); this.mirror.free(); }

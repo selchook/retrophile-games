@@ -79,7 +79,8 @@ checks in `tools/istanbul-drive/check-*.ts` play it without one.
 - **People** (`folk.ts`): stroll, wait at the kerb, cross, sit on benches. Nobody is ever hit: they jump aside
   in time and a hard rule keeps everybody outside the car's outline.
 - **Street furniture** (`surface.ts`): cones, signs, benches, bollards and lamp posts give way when hit hard
-  enough and stay down; trees and walls do not.
+  enough and stay down; trees and walls do not. The garden walls and fences in front of the houses
+  (`fences.ts`) hold a car as they look; hedges only slow it down.
 - **Hours and weather** (`look.ts`): light from morning to night, street lamps, 45% chance of one spell of
   rain in a day, wet roads with less grip and reflections.
 - **Offers** (`day.ts` `stays`): up to four at a time. One goes to someone else after five hours of the day or
@@ -100,8 +101,8 @@ checks in `tools/istanbul-drive/check-*.ts` play it without one.
 ## How a round ends
 
 A working day ends in one place: the clock in `games/istanbul-drive/day.ts:101` (midnight with no job
-running, or 01:00 at the latest) → `finish` at `games/istanbul-drive/PlayScene.ts:183` → the day's account
-→ `endGame({ win, title })` at `games/istanbul-drive/PlayScene.ts:185` when the player presses OK.
+running, or 01:00 at the latest) → `finish` at `games/istanbul-drive/PlayScene.ts:184` → the day's account
+→ `endGame({ win, title })` at `games/istanbul-drive/PlayScene.ts:186` when the player presses OK.
 
 | Condition at the end of the day | Title | `win` |
 |---|---|---|
@@ -150,8 +151,10 @@ still running.
 
 3D (three.js), modern style, dressed as a classic dashboard: walnut, chrome, stitched leather and cream dials
 (`theme.ts`, Sansita Swashed). Cars, traffic, people, trees, street furniture, facades and ground are the
-studio's own work, modelled with Blender and painted by script. Three cameras: behind, bonnet, driver's
-seat. Engines, tyres, wind, rain and the city are synthesised in `audio.ts`; short effects come from Juhani
+studio's own work, modelled with Blender and painted by script. The cars have cut panel gaps, lamps with
+depth behind their glass, leather, cloth, wood and carbon in the cabin and clocks and screens that work; paint and
+glass mirror the street around them. Near houses get balconies, frames, porches and roofs of their own, near
+roads cracks, patches, drains and tyre marks. Three cameras: behind, bonnet, driver's seat. Engines, tyres, wind, rain and the city are synthesised in `audio.ts`; short effects come from Juhani
 Junkala's pack. Landscape on every device: a road needs width, and three mirrors, dials and pedals do not fit
 an upright phone. The picture gives up pixels, then shadows, then traffic on a slow device (`pace.ts`).
 It does not use the player's platform character.
@@ -160,7 +163,7 @@ It does not use the player's platform character.
 
 1. The balance was measured with a test driver without traffic, not with players: the goals of the two upper
    ranks may need a second look (`games/istanbul-drive/day.ts:19`).
-2. The money of a day left through the pause menu stays in the wallet (`games/istanbul-drive/PlayScene.ts:164`):
+2. The money of a day left through the pause menu stays in the wallet (`games/istanbul-drive/PlayScene.ts:165`):
    friendly to short visits, but a day can be left just before a loss.
 3. Building heights are from the map where it has them and estimated elsewhere; a facade is a type, not a
    portrait of the real house.

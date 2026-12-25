@@ -14,7 +14,7 @@ interface Shown { v: Venue; group: THREE.Group; mat: THREE.Material; pane: THREE
 
 export class Venues {
   /** Who else may open a door: places of people on foot, set by the town. */ walkers: { x: number; z: number }[] = []; private shapes = new Map<string, THREE.BufferGeometry>(); private shown = new Map<number, Shown>(); private tex: THREE.DataArrayTexture; private nor: THREE.DataArrayTexture; private from = new Map<string, number>(); private first: number[]; private firstI: number[]; private glyph: number[]; private glyphI: number[];
-  constructor(private city: City, private kit: Kit, readonly list: readonly Venue[]) {
+  constructor(private city: City, readonly kit: Kit, readonly list: readonly Venue[]) {
     if (!raw) { const c = pixels(city.game, 'ist-venue'), n = pixels(city.game, 'ist-venue-n'), a = new Uint8Array(c.w * c.h * 4), b = new Uint8Array(n.w * n.h * 4), put = (t: Uint8Array) => (_i: number, o: number, x: number, y: number, z: number): void => { t[o] = x; t[o + 1] = y; t[o + 2] = z; t[o + 3] = 255; }; strip(c, put(a), ROWS); strip(n, put(b), ROWS); raw = { a: a.subarray(0, (c.w / ROWS) ** 2 * 4 * N), b: b.subarray(0, (n.w / ROWS) ** 2 * 4 * N) }; for (const k of ['venue', 'venue-n']) city.game.textures.remove('ist-' + k); }
     this.tex = array(raw.a, 512, N, true, 4); this.nor = array(raw.b, 256, N, false, 1);
     const sums = (l: number[]): number[] => { const o = [0]; for (const v of l) o.push(o[o.length - 1] + v); return o; }; this.first = sums(kit.nv); this.firstI = sums(kit.ni); this.glyph = sums(kit.letters.nv); this.glyphI = sums(kit.letters.ni);

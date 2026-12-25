@@ -70,7 +70,12 @@ export class FolkView {
   seat(car: THREE.Matrix4, x: number, y: number, z: number, chair: Chair, id: string, seed: number, drive: boolean, lamp: number, kind = RIDERS[Math.floor(seed * 61) % RIDERS.length]): void {
     if (this.sat >= RIDE) return; const look = drive ? 0 : Math.floor(seed * 211) % 3, key = `${id}${drive ? 'd' : look}:${kind}`; let p = this.poses.get(key);
     if (!p) { const w = new Walker(this.kinds[kind].b, 0.3); w.chair = chair; for (let i = 0; i < 30; i++) w.update(0.12, 0, 0, 0, 0, drive ? 'drive' : 'sit', (look === 1 ? 34 : look === 2 ? -30 : 0) * (Math.PI / 180), 1, () => 0); const j = w.joint('thiL'); this.poses.set(key, (p = { bones: w.bones.slice(), hip: j[1], z: j[2] })); }
-    let r = this.riders[this.sat]; if (!r) this.riders.push((r = { m: new THREE.Matrix4(), seed: 0, kind: 0, pose: p, lamp: 0 })); this.sat++; r.seed = seed; r.kind = kind; r.pose = p; r.lamp = lamp; r.m.copy(car).multiply(N.makeTranslation(x, y - p.hip, z - p.z)); }
+    this.place(car, x, y, z, p, seed, lamp, kind); }
+  /** The same with a pose of their own. */
+  place(car: THREE.Matrix4, x: number, y: number, z: number, p: { bones: Float32Array; hip: number; z: number }, seed: number, lamp: number, kind: number): void {
+    if (this.sat >= RIDE) return; let r = this.riders[this.sat]; if (!r) this.riders.push((r = { m: new THREE.Matrix4(), seed: 0, kind: 0, pose: p, lamp: 0 })); this.sat++; r.seed = seed; r.kind = kind; r.pose = p; r.lamp = lamp; r.m.copy(car).multiply(N.makeTranslation(x, y - p.hip, z - p.z)); }
+  /** The measures of a figure of the cast. */
+  figure(kind: number): Build { return this.kinds[kind].b; }
   update(dt: number, cam: THREE.Camera, rain: number, reach = 90): void {
     const e = cam.matrixWorld.elements, cx = e[12], cz = e[14], fx = -e[8], fz = -e[10], fl = Math.hypot(fx, fz) || 1, city = this.city, ground = (x: number, z: number): number => city.surf.height(x, z); this.frame++; this.now += dt; for (const k of this.kinds) for (const s of k.steps) s.n = 0; let row = 0, wet = 0, calls = 0;
     for (const l of [this.extra, this.folk.guests, this.folk.souls, this.company]) for (const q of l) { const inn = q.inn;

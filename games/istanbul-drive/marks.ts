@@ -6,11 +6,12 @@ import { pin } from './atlas';
 import type { City } from './city';
 import type { Guide } from './guide';
 import { css, type Icon } from './paint';
-import type { Spot } from './places';
+import type { Edge } from './map';
 
-export interface Mark3 { at: Spot; icon: Icon; color: number; kind: 'column' | 'gate'; /** 0 … 1. */ fill: number; big: boolean }
+/** A column for a car, a gate over the road, a small ring for somebody on foot (seen through walls). */
+export interface Mark3 { at: { x: number; z: number; e?: Edge; s?: number }; /** The floor there, if it is not the street. */ y?: number; icon: Icon; color: number; kind: 'column' | 'gate' | 'spot'; /** 0 … 1. */ fill: number; big: boolean }
 const CAP = 8, V = new THREE.Vector3(), LIFT = 0.05;
-interface Post { root: THREE.Group; col: THREE.Mesh; ring: THREE.Mesh; tag: THREE.Sprite; gate: THREE.Mesh; u: { uC: { value: THREE.Color }; uK: { value: number }; uF: { value: number }; uT: { value: number } }; y: number; at: Spot | null; key: string; wide: number }
+interface Post { root: THREE.Group; col: THREE.Mesh; ring: THREE.Mesh; tag: THREE.Sprite; gate: THREE.Mesh; u: { uC: { value: THREE.Color }; uK: { value: number }; uF: { value: number }; uT: { value: number } }; y: number; at: Mark3['at'] | null; key: string; wide: number }
 
 export class Marks {
   private posts: Post[] = []; private tags = new Map<string, THREE.Texture>(); private line: THREE.Mesh; private pos: Float32Array; private seen = -1; private t = 0; private wait = 0; private lineU = { uT: { value: 0 }, uC: { value: new THREE.Color(0xe23a2c).convertLinearToSRGB() }, uK: { value: 0 } };
@@ -32,9 +33,9 @@ export class Marks {
     this.t += dt; const cam = this.city.world.camera, eye = V.setFromMatrixPosition(cam.matrixWorld), near = list.map((m) => ({ m, d: Math.hypot(m.at.x - eye.x, m.at.z - eye.z) })).filter((q) => q.d < 420).sort((a, b) => a.d - b.d).slice(0, CAP);
     for (const p of this.posts) { const hit = near.find((q) => q.m.at === p.at); if (hit) continue; p.u.uK.value = Math.max(0, p.u.uK.value - dt * 4); if (p.u.uK.value <= 0) { p.root.visible = false; p.at = null; } else (p.tag.material as THREE.SpriteMaterial).opacity = p.u.uK.value; }
     for (const { m, d } of near) {
-      let p = this.posts.find((q) => q.at === m.at); if (!p) { p = this.posts.find((q) => !q.at); if (!p) continue; p.at = m.at; p.u.uK.value = 0; p.y = this.city.surf.height(m.at.x, m.at.z); p.root.position.set(m.at.x, p.y, m.at.z); p.root.visible = true; p.key = ''; }
-      const key = m.icon + m.color + m.kind; if (key !== p.key) { p.key = key; p.u.uC.value.set(m.color).convertLinearToSRGB(); const gate = m.kind === 'gate', e = m.at.e, a = this.city.map.along(e, m.at.s); p.gate.visible = gate; p.col.visible = !gate; p.ring.visible = !gate; p.wide = e.w; if (gate) { p.root.position.set(a.x, this.city.surf.height(a.x, a.z), a.z); p.gate.scale.set(e.w + 1.6, 5.4, 1); p.root.rotation.y = Math.atan2(a.tx, a.tz); } else { p.root.rotation.y = 0; const r = m.big ? 2.7 : 2.2; p.col.scale.set(r, m.big ? 26 : 15, r); p.ring.scale.setScalar(r * 1.12); p.ring.position.y = LIFT; } (p.tag.material as THREE.SpriteMaterial).map = this.tag(m.icon, m.color); (p.tag.material as THREE.SpriteMaterial).needsUpdate = true; }
-      p.u.uT.value = this.t; p.u.uF.value += (m.fill - p.u.uF.value) * Math.min(1, dt * 14); const want = Math.min(1, Math.max(0.12, (d - 2) / 12)); p.u.uK.value += (want - p.u.uK.value) * Math.min(1, dt * 5); const s = Math.max(1.15, d * (m.big ? 0.052 : 0.042)); p.tag.scale.set(s, s, 1); p.tag.position.y = (m.kind === 'gate' ? 6.2 : 3.6) + s * 0.5 + Math.sin(this.t * 2 + m.at.x) * 0.12; (p.tag.material as THREE.SpriteMaterial).opacity = p.u.uK.value;
+      let p = this.posts.find((q) => q.at === m.at); if (!p) { p = this.posts.find((q) => !q.at); if (!p) continue; p.at = m.at; p.u.uK.value = 0; p.y = m.y ?? this.city.surf.height(m.at.x, m.at.z); p.root.position.set(m.at.x, p.y, m.at.z); p.root.visible = true; p.key = ''; }
+      const key = m.icon + m.color + m.kind; if (key !== p.key) { p.key = key; p.u.uC.value.set(m.color).convertLinearToSRGB(); const gate = m.kind === 'gate' && !!m.at.e, foot = m.kind === 'spot', e = m.at.e!, a = gate ? this.city.map.along(e, m.at.s ?? 0) : null; p.gate.visible = gate; p.col.visible = !gate; p.ring.visible = !gate; (p.tag.material as THREE.SpriteMaterial).depthTest = !foot; p.wide = gate ? e.w : 6; if (gate && a) { p.root.position.set(a.x, this.city.surf.height(a.x, a.z), a.z); p.gate.scale.set(e.w + 1.6, 5.4, 1); p.root.rotation.y = Math.atan2(a.tx, a.tz); } else { p.root.rotation.y = 0; const r = foot ? 0.46 : m.big ? 2.7 : 2.2; p.col.scale.set(r, foot ? 1.5 : m.big ? 26 : 15, r); p.ring.scale.setScalar(r * 1.12); p.ring.position.y = LIFT; } (p.tag.material as THREE.SpriteMaterial).map = this.tag(m.icon, m.color); (p.tag.material as THREE.SpriteMaterial).needsUpdate = true; }
+      p.u.uT.value = this.t; p.u.uF.value += (m.fill - p.u.uF.value) * Math.min(1, dt * 14); const foot = m.kind === 'spot', want = foot ? 0.9 : Math.min(1, Math.max(0.12, (d - 2) / 12)); p.u.uK.value += (want - p.u.uK.value) * Math.min(1, dt * 5); const s = foot ? Math.max(0.34, d * 0.05) : Math.max(1.15, d * (m.big ? 0.052 : 0.042)); p.tag.scale.set(s, s, 1); p.tag.position.y = (foot ? 2.05 : m.kind === 'gate' ? 6.2 : 3.6) + s * 0.5 + Math.sin(this.t * 2 + m.at.x) * (foot ? 0.04 : 0.12); (p.tag.material as THREE.SpriteMaterial).opacity = p.u.uK.value;
     }
     this.way(dt, guide);
   }

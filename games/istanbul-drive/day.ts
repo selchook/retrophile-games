@@ -99,7 +99,7 @@ export class Day {
   private at(s: Spot, me: Me): boolean { const d = Math.hypot(s.x - me.x, s.z - me.z); if (d < 7.5) return true; if (d > 16) return false; const p = this.net.map.along(s.e, s.s), dx = me.x - p.x, dz = me.z - p.z; return Math.abs(dx * p.tx + dz * p.tz) < 7.5 && Math.abs(-dx * p.tz + dz * p.tx) < s.e.w / 2 + 2.5; }
 
   run(dt: number, me: Me, laws: Breach[]): Ev[] {
-    const out: Ev[] = []; if (this.over) return out; const was = this.hour, j = this.job, free = !!this.o.free; if (!free) this.hour += dt / HOUR; if (Math.floor(this.hour) !== Math.floor(was)) out.push({ k: 'hour', h: Math.floor(this.hour) % 24 }); this.quiet -= dt; this.hitCalm -= dt; this.word -= dt; const goal = this.earned >= this.goal;
+    const out: Ev[] = []; if (this.over) return out; const was = this.hour, j = this.job, free = !!this.o.free; if (!free) this.hour += dt / HOUR; if (Math.floor(this.hour) !== Math.floor(was)) out.push({ k: 'hour', h: Math.floor(this.hour) % 24 }); if (Math.abs(me.kmh) > 12) this.quiet -= dt; this.hitCalm -= dt; this.word -= dt; const goal = this.earned >= this.goal;
     for (const b of laws) this.fine(b.k, b.k === 'fast' ? FINE.fast + 20 * Math.floor((b.kmh - b.limit) / 15) : FINE[b.k], out, b.k === 'fast' ? { kmh: b.kmh, limit: b.limit } : {});
     if (me.felled) this.fine('street', FINE.street * me.felled, out); if (me.scared) this.fine('people', FINE.people, out); if (me.knock > 2.6 && this.hitCalm <= 0) { this.hitCalm = 2.5; this.fine('crash', FINE.crash, out); }
     this.guide.update(dt, me.x, me.z, me.yaw);

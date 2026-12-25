@@ -6,6 +6,7 @@ import { Cargo, type Goods } from './cargo';
 import type { Block } from './drive';
 import { Floors } from './floors';
 import type { Soul } from './folk';
+import { G } from './map';
 import { OnFoot, Shoulder, type Want } from './onfoot';
 import type { Cam } from './ride';
 import type { Town } from './town';
@@ -60,8 +61,8 @@ export class Outing {
 
   /** Something to fetch stands ready there. */
   lay(kind: Goods, name: string, cloth: string, metal: string, at: readonly [number, number, number], yaw: number): void { this.ready?.free(); const c = (this.ready = new Cargo(kind, name, cloth, metal)); this.town.world.scene.add(c.root); c.stand(at[0], at[1], at[2], yaw); }
-  /** All of it goes: the job is over, or given up. */
-  drop(): void { for (const c of [...this.hand, ...this.car, ...this.given.map((g) => g.c)]) c.free(); this.ready?.free(); this.ready = null; this.hand.length = this.car.length = this.given.length = 0; this.pass = null; if (this.foot) for (const g of this.foot.w.grips) g.k = 0; }
+  /** All of it goes: the job is over, or given up; keep: what was handed over stays where it is. */
+  drop(keep = false): void { for (const c of [...this.hand, ...this.car, ...(keep ? [] : this.given.map((g) => g.c))]) c.free(); this.ready?.free(); this.ready = null; this.hand.length = this.car.length = 0; if (!keep) this.given.length = 0; this.pass = null; if (this.foot) for (const g of this.foot.w.grips) g.k = 0; }
   /** Takes what stands ready. */
   fetch(then: () => void): void { const c = this.ready; if (!c || this.pass) return; this.pass = { t: 0, mine: true, to: null, at: c.top(), things: [c], then }; }
   /** Hands over what is in hand. */
@@ -73,7 +74,8 @@ export class Outing {
   step(dt: number, want: Want | null): void {
     this.t += dt; const T = this.town, f = this.foot; if (this.stage === 'seat') { T.traffic.walker = null; T.folk.hero = null; return; } const P = T.ride.car.pedals; P.gas = 0; P.brake = 0; P.hand = 1; const q = (this.body ??= T.folk.stand(0, 0, 0, 0.5)); const g = T.ride.boarding;
     if (f) { if (this.pass) { const p = this.pass, dx = p.at[0] - f.x, dz = p.at[2] - f.z; if (Math.hypot(dx, dz) > 0.2) f.yaw += wrap(Math.atan2(dx, dz) + (p.things[0]?.kind === 'box' || p.things.length > 1 ? 0 : 0.35) - f.yaw) * Math.min(1, dt * 5); }
-      f.step(dt, this.pass || !want ? STILL : want, this.all(f.x, f.z)); this.jostle(f, dt); if (f.tread) this.heard.push('step'); q.x = f.x; q.z = f.z; q.yaw = f.yaw; q.v = f.v; }
+      const x0 = f.x, z0 = f.z; f.step(dt, this.pass || !want ? STILL : want, this.all(f.x, f.z)); this.jostle(f, dt); if (T.city.surf.at(f.x, f.z) === G.none && T.city.surf.at(x0, z0) !== G.none) { f.x = x0; f.z = z0; f.v = 0; } // not into the sea
+      if (f.tread) this.heard.push('step'); q.x = f.x; q.z = f.z; q.yaw = f.yaw; q.v = f.v; }
     else if (g) { q.x = g.at[0]; q.z = g.at[2]; q.yaw = g.yaw; q.v = 0; }
     T.folk.hero = q; T.traffic.walker = { x: q.x, z: q.z, yaw: q.yaw, vx: Math.sin(q.yaw) * q.v, vz: Math.cos(q.yaw) * q.v, hl: 0.3, hw: 0.3 };
   }

@@ -5,7 +5,7 @@ import { THREE } from '@core/three';
 import type { Inn } from './company';
 import { DOORS } from './doors';
 import type { Soul } from './folk';
-import type { Chair } from './gait';
+import { Walker, type Chair } from './gait';
 import type { Town } from './town';
 
 export type Friend = Soul & { inn: Inn };
@@ -31,6 +31,9 @@ export class Escort {
   /** Gets out where the car stands, then goes their own way. */
   leave(then: () => void): void { this.after = then; if (this.leg === 'ride') { this.leg = 'out'; this.s = END; } else { this.leg = 'off'; then(); } }
 
+  /** At once: in the seat, or beside the car. */
+  settle(): void { if (this.leg === 'come' || this.leg === 'in' || this.leg === 'follow') { this.leg = 'ride'; this.s = END; } else if (this.leg === 'out') { this.leg = 'off'; this.q.inn.chair = null; this.after?.(); } this.door = 0; }
+
   private get hip(): readonly [number, number, number] { return this.town.ride.driver?.c.hip ?? [0.38, 0.6, -0.2]; }
   /** A place beside the car (left, ahead) in the world. */
   private at(a: number, b: number): { x: number; z: number } { const F = this.town.ride.frame; return { x: F.o[0] + F.l[0] * a + F.f[0] * b, z: F.o[2] + F.l[2] * a + F.f[2] * b }; }
@@ -41,13 +44,13 @@ export class Escort {
     if (this.leg === 'wait') { const hx = O.x - q.x, hz = O.z - q.z, d = Math.hypot(hx, hz), off = wrap(Math.atan2(hx, hz) - q.yaw); q.v = 0; q.look = O.foot && d < 7 ? clamp(off, -1.1, 1.1) : 0; if (O.foot && d < 3.4) q.yaw = wrap(q.yaw + clamp(off, -dt * 2.4, dt * 2.4)); if (d < 6 && O.foot && q.inn.mood === 'none' && q.inn.t > 2) { q.inn.mood = 'greet'; q.inn.t = 0; } else if (q.inn.mood === 'greet' && q.inn.t > 1.8) q.inn.mood = 'clasp'; return; }
     if (this.leg === 'follow') {
       const last = this.trail[this.trail.length - 1] ?? q; if (Math.hypot(O.x - last.x, O.z - last.z) > 0.34) this.trail.push({ x: O.x, z: O.z }); let far = 0, px = q.x, pz = q.z; for (const p of this.trail) { far += Math.hypot(p.x - px, p.z - pz); px = p.x; pz = p.z; } far += Math.hypot(O.x - px, O.z - pz);
-      if (O.foot && O.off < 4.6 && T.ride.car.kmh < 3) { this.come(); return; } if (far > 22) { while (this.trail.length > 24) this.trail.shift(); q.x = this.trail[0].x; q.z = this.trail[0].z; }
+      if ((O.foot && O.off < 4.6 && T.ride.car.kmh < 3) || O.stage === 'seat') { this.come(); return; } if (far > 22) { while (this.trail.length > 24) this.trail.shift(); q.x = this.trail[0].x; q.z = this.trail[0].z; }
       const near = Math.hypot(O.x - q.x, O.z - q.z), want = near < 1.25 ? 0 : clamp((far - 1.35) * 1.5, 0, 4.4); while (this.trail.length > 1 && Math.hypot(this.trail[0].x - q.x, this.trail[0].z - q.z) < 0.4) this.trail.shift(); const g = this.trail[0]; this.walk(dt, want > 0.15 && g ? g : null, want); if (want <= 0.15) { const off = wrap(Math.atan2(O.x - q.x, O.z - q.z) - q.yaw); q.look = clamp(off, -1.1, 1.1); if (Math.abs(off) > 1.2) q.yaw = wrap(q.yaw + clamp(off, -dt * 2, dt * 2)); } else q.look = 0; return;
     }
     if (this.leg === 'come') {
       const r = T.ride.racer, W = r.hw + 0.5, L = r.hl + 0.5, D = DOORS[T.ride.id], fx = Math.sin(r.yaw), fz = Math.cos(r.yaw), dx = q.x - r.x, dz = q.z - r.z, a = dx * fx + dz * fz, b = dx * fz - dz * fx, way = (u: number, w: number): { x: number; z: number } => ({ x: r.x + fx * u + fz * w, z: r.z + fz * u - fx * w }), goal = this.at(-(D.hinge[0] + 0.62), D.hole[1] - 0.30);
       if (b > -r.hw) { const ta = (goal.x - r.x) * fx + (goal.z - r.z) * fz, head = Math.abs(L - a) + Math.abs(L - ta) < Math.abs(-L - a) + Math.abs(-L - ta) ? 1 : -1; this.via = b > r.hw && Math.abs(a) < L - 0.12 ? [way(head * L, Math.max(b, W))] : [way(head * L, -W)]; } else this.via = [goal];
-      const g = this.via[0], d = Math.hypot(g.x - q.x, g.z - q.z), end = this.via[0] === goal, seat = T.outing.stage === 'seat'; this.walk(dt, d > 0.1 ? g : null, end ? clamp(d * 1.7, 0.4, seat ? 2.4 : 1.7) : seat ? 2.6 : 1.7); q.look = 0; this.stuck = q.v < 0.25 && d > 0.3 ? this.stuck + dt : 0; if ((end && d < 0.24) || this.t > 14 || this.stuck > 1.6) { this.leg = 'in'; this.s = 0; this.sound = 2; q.v = 0; this.from = [q.x, q.z, q.yaw]; }
+      const g = this.via[0], d = Math.hypot(g.x - q.x, g.z - q.z), end = this.via[0] === goal, seat = T.outing.stage === 'seat'; this.walk(dt, d > 0.1 ? g : null, end ? clamp(d * 1.7, 0.4, seat ? 2.4 : 1.7) : seat ? 2.6 : 1.7); q.look = 0; this.stuck = q.v < 0.25 && d > 0.3 ? this.stuck + dt : 0; if ((end && d < 0.24) || this.t > 14 || this.stuck > 1.6) { if (Math.hypot(goal.x - q.x, goal.z - q.z) > 1.6) { q.x = goal.x; q.z = goal.z; q.yaw = this.way - Math.PI / 2; } this.leg = 'in'; this.s = 0; this.sound = 2; q.v = 0; this.from = [q.x, q.z, q.yaw]; }
       else if (!seat && this.t > 1 && (T.outing.off > 9 || !T.outing.foot)) { if (T.outing.stage === 'foot') this.follow(); } return;
     }
     if (this.leg === 'in' || this.leg === 'out') {
@@ -67,10 +70,12 @@ export class Escort {
   private walk(dt: number, g: { x: number; z: number } | null, want: number): void {
     const q = this.q, F = this.town.outing.floors; let v = 0; if (g) { const dx = g.x - q.x, dz = g.z - q.z, off = wrap(Math.atan2(dx, dz) - q.yaw); q.yaw = wrap(q.yaw + clamp(off, -dt * 5.2, dt * 5.2)); v = want * Math.max(0, Math.cos(Math.min(1.5, Math.abs(off)))); } q.v += clamp(v - q.v, -dt * 5, dt * 3); q.x += Math.sin(q.yaw) * q.v * dt; q.z += Math.cos(q.yaw) * q.v * dt; F.push(q, 0.2); q.inn.floor = F.height(q.x, q.z); q.inn.ground = F.ground; q.inn.room = !!F.inside(q.x, q.z);
   }
-  /** On the seat beside the driver: once a frame while they ride. */
-  seat(): void {
-    if (this.leg !== 'ride') return; const h = this.hip, r = this.town.ride, c = r.driver?.c; r.view.body.updateWorldMatrix(true, false); N.makeTranslation(-h[0], h[1], h[2]); M.copy(r.view.body.matrixWorld).multiply(N).multiply(N.makeRotationFromEuler(E.set(this.lean[1], 0, this.lean[0]))); N.makeTranslation(h[0], -h[1], -h[2]); M.multiply(N);
-    this.town.people.seat(M, -h[0], h[1], h[2], (this.chair ??= { h: h[1] - (c?.floor ?? 0.25), ahead: 0.60, lean: Math.min(20, c?.lean ?? 18) }), 'by' + r.id, this.q.seed, false, 0.1, this.q.kind);
+  /** On the seat beside the driver: once a frame while they ride. They look about, talk a little, sway with the car. */
+  seat(dt: number): void {
+    if (this.leg !== 'ride') return; const T = this.town, h = this.hip, r = T.ride, c = r.driver?.c, f = c?.floor ?? 0.25; r.view.body.updateWorldMatrix(true, false); N.makeTranslation(-h[0], h[1], h[2]); M.copy(r.view.body.matrixWorld).multiply(N).multiply(N.makeRotationFromEuler(E.set(this.lean[1], 0, this.lean[0]))); N.makeTranslation(h[0], -h[1], -h[2]); M.multiply(N);
+    let w = this.w; if (!w) { w = this.w = new Walker(T.people.figure(this.q.kind), this.q.seed); w.chair = { h: h[1] - f, ahead: 0.60, lean: Math.min(20, c?.lean ?? 18) }; for (let i = 0; i < 24; i++) w.update(0.12, 0, 0, 0, 0, 'sit', 0, 1, () => 0); }
+    this.glance -= dt; if (this.glance <= 0) { const u = Math.random(); this.talk = u < 0.32; this.to = this.talk ? 0.75 + Math.random() * 0.3 : u < 0.6 ? -0.5 - Math.random() * 0.45 : (Math.random() - 0.5) * 0.3; this.glance = this.talk ? 2 + Math.random() * 3 : 1.5 + Math.random() * 4; } w.update(dt, 0, 0, 0, 0, this.talk ? 'chat' : 'sit', this.to, 1, () => 0); const j = w.joint('thiL'); this.pose2.bones = w.bones; this.pose2.hip = j[1]; this.pose2.z = j[2];
+    T.people.place(M, -h[0], h[1], h[2], this.pose2, this.q.seed, 0.1, this.q.kind);
   }
-  private chair: Chair | null = null;
+  private w: Walker | null = null; private glance = 0; private to = 0; private talk = false; private pose2 = { bones: new Float32Array(0), hip: 0, z: 0 };
 }

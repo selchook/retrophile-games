@@ -1,5 +1,6 @@
 // Drives the five cars over the real map with a plain driver at the wheel: do they stay on the road, does the ground
 // carry them, do walls and trees hold, how long does a second of it take? npx tsx tools/istanbul-drive/check-city.ts
+import { fenced } from './fenced';
 import { readFileSync } from 'node:fs';
 import { AVENUE, setCity } from '../../games/istanbul-drive/map';
 import { Solids, Surface } from '../../games/istanbul-drive/surface';
@@ -9,7 +10,7 @@ import { Net } from '../../games/istanbul-drive/route';
 import { Pilot } from '../../games/istanbul-drive/pilot';
 
 const raw = readFileSync('public/assets/ayvago/istanbul-drive/map.bin'); let t = performance.now(); const lap = (): number => { const n = performance.now(), d = n - t; t = n; return Math.round(d); };
-const map = setCity(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength) as ArrayBuffer); console.log('map', lap(), 'ms'); const surf = new Surface(map), solids = new Solids(map); console.log('solids', lap(), 'ms'); const net = new Net(map); const good = net.good.reduce((a, b) => a + b, 0), all = map.edges.reduce((a, e) => a + (e.net ? Number(e.lf > 0) + Number(e.lb > 0) : 0), 0); console.log('net', lap(), 'ms;', good, 'of', all, 'legs hang together');
+const map = setCity(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength) as ArrayBuffer); console.log('map', lap(), 'ms'); const surf = new Surface(map), solids = new Solids(map); console.log('solids', lap(), 'ms'); console.log(fenced(map, surf, solids), 'fences', lap(), 'ms'); const net = new Net(map); const good = net.good.reduce((a, b) => a + b, 0), all = map.edges.reduce((a, e) => a + (e.net ? Number(e.lf > 0) + Number(e.lb > 0) : 0), 0); console.log('net', lap(), 'ms;', good, 'of', all, 'legs hang together');
 let bad = 0; const at = (x: number, z: number): { e: (typeof map.edges)[number]; s: number } => { const n = map.nearest(x, z, 80, (e) => net.good[e.id * 2] === 1)!; return { e: n.e, s: n.s }; };
 // along the avenue from the east to the west, back on the coast road
 const east = at(2394, 1367), west = at(-1579, -1057), mid = at(1286, 506); const TRIPS: [string, ReturnType<typeof at>, ReturnType<typeof at>][] = [['avenue', east, west], ['coast', west, east], ['back streets', mid, at(560, -20)]];

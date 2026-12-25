@@ -32,7 +32,7 @@ def lamps(sh, m, fr, br, eyes, tail, amber): # outlines of the lamps, the lit li
     for k in eyes: sh.stripe('front', k[0], k[1], m['trim'], ICE, 8, .1, .001, .003, step=.08)
     for k in tail: sh.stripe('rear', k[0], k[1], m['trim'], RED, 9, .15, .001, .003, step=.08, both=k[0][0][0] > 0)
     for kind, pts, w in amber: sh.stripe(kind, pts, w, m['trim'], AMB, 10, .15, .001, .002, step=.08)
-SEGS = dict(zip('0123456789QWXK', ('abcdef', 'bc', 'abged', 'abgcd', 'fgbc', 'afgcd', 'afgedc', 'abc', 'abcdefg', 'abcdfg', 'abcdefx', 'fedcbm', 'xy', 'fexy')))
+SEGS = dict(zip('0123456789QWXK', ('abcdef', 'bc', 'abged', 'abgcd', 'fgbc', 'afgcd', 'afgedc', 'abc', 'abcdefg', 'abcdfg', 'abcdefx', 'fedcbm', 'xy', 'feuv')))
 def plates(sh, m, r, f, text='34 QW 17'):
     """White plates with a blue end and letters no real plate has (Q, W and X are not used on them); joined after the shading."""
     for k, h in (('rear', r), ('front', f)):
@@ -43,7 +43,7 @@ def plates(sh, m, r, f, text='34 QW 17'):
             for g in SEGS[ch]:
                 if g in 'agd': y = {'a': H, 'g': 0, 'd': -H}[g]; q(w, w + W, y - t, y + t, (.02, .02, .025))
                 elif g in 'bcefm': x = {'b': W, 'c': W, 'e': 0, 'f': 0, 'm': W / 2}[g]; q(w + x - t, w + x + t, -H if g in 'cem' else 0, H if g in 'bf' else 0, (.02, .02, .025))
-                else: c = [(w, H), (w + W, -H)] if g == 'x' else [(w + W, H), (w, -H)]; b.sheet(np.array([[(l, e * (x - t * 1.2), h + y), (l, e * (x + t * 1.2), h + y)] for x, y in c]), (.02, .02, .025), 0, .4, to=(l + e, 0, h))
+                else: c = {'x': [(w, H), (w + W, -H)], 'y': [(w + W, H), (w, -H)], 'u': [(w + W, H), (w, 0)], 'v': [(w, 0), (w + W, -H)]}[g]; b.sheet(np.array([[(l, e * (x - t * 1.2), h + y), (l, e * (x + t * 1.2), h + y)] for x, y in c]), (.02, .02, .025), 0, .4, to=(l + e, 0, h))
             w += W + .0185
         m['late'].bit(b)
 def handles(m, zs, x, y, col=BLACK): b = Bit(); [b.box((z, x, y), (.18, .02, .028), col, 20 if col == (1, 1, 1) else 0, .3) for z in zs]; m['trim'].bit(b, True)

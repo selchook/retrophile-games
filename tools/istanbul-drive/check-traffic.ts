@@ -1,13 +1,14 @@
 // Lets the traffic run round six places and looks for what must not happen: cars inside each other, a red light run (more than 0.8 s after it came on),
 // jams that never clear. npx tsx tools/istanbul-drive/check-traffic.ts [place] [seed] (LOG=1 names every case)
+import { fenced } from './fenced';
 import { readFileSync } from 'node:fs';
 import { setCity } from '../../games/istanbul-drive/map';
-import { Solids } from '../../games/istanbul-drive/surface';
+import { Solids, Surface } from '../../games/istanbul-drive/surface';
 import { Net } from '../../games/istanbul-drive/route';
 import { overlap } from '../../games/istanbul-drive/drive';
 import { Traffic } from '../../games/istanbul-drive/traffic';
 
-const raw = readFileSync('public/assets/ayvago/istanbul-drive/map.bin'), map = setCity(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength) as ArrayBuffer), net = new Net(map), solids = new Solids(map); let bad = 0;
+const raw = readFileSync('public/assets/ayvago/istanbul-drive/map.bin'), map = setCity(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength) as ArrayBuffer), net = new Net(map), solids = new Solids(map); let bad = 0; fenced(map, new Surface(map), solids);
 const PLACES: [string, number, number][] = [['avenue', 1286, 506], ['shops', 620, 14], ['west', -562, -811], ['coast', 1113, 938], ['kalamis', -1579, -1057], ['east', 2394, 1367]];
 for (const [n, x, z] of PLACES.filter((p) => !process.argv[2] || p[0] === process.argv[2])) {
   const T = new Traffic(net, solids, Number(process.argv[3] ?? 7)); T.want = 40; const eye = { x, z, yaw: 0.6 }; T.fill(eye); let v = 0, k = 0, hits = 0, red = 0, worst = 0, ms = 0; const was = new Map<number, [number, number]>(), open = new Map<number, number>(), pairs = new Set<string>(); let example = '';

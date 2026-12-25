@@ -8,3 +8,5 @@ export const D = { track: 0, dust: 1, sealA: 2, sealB: 3, crackA: 4, crackB: 5, 
 /** Order of the facade tiles (build-facades.py), in rows of `ROW` on the sheet. */
 export const F = { plain: 0, two: 1, three: 2, door: 3, small: 4, mosaic: 5, mosaicW: 6, stone: 7, stoneW: 8, wood: 9, curtain: 10, ribbon: 11, twoAc: 12, glazed: 13, bath: 14, travert: 15, travertW: 16, travertD: 17, brick: 18, brickW: 19, boards: 20, boardsW: 21, ashlar: 22, arch: 23, base: 24, baseW: 25, entrance: 26, shutter: 27, shopDark: 28, shopWhite: 29, shopWood: 30, shopSteel: 31, shopGreen: 32, shopOpen: 33, railBars: 34, railGlass: 35, railWall: 36, railWhite: 37 } as const;
 export const ROW = 4;
+/** Ground sheets side by side (build-ground.py). */
+export const GROUND_ROW = 6;

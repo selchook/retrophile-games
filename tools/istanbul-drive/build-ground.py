@@ -78,5 +78,6 @@ def bake(f):
     h, c, r = f(); h = ndimage.gaussian_filter(h, 0.7, mode='wrap'); nx = -ndimage.sobel(h, 1, mode='wrap') / 8; ny = ndimage.sobel(h, 0, mode='wrap') / 8; q = np.sqrt(nx * nx + ny * ny + 1); occ = np.clip(ndimage.gaussian_filter(h, 5, mode='wrap') - h, 0, 8) * 0.045; c = np.clip(c * (1 - np.clip(occ, 0, 0.45))[..., None], 0, 1)
     c = np.where(c <= 0.0031308, c * 12.92, 1.055 * np.clip(c, 1e-6, 1) ** (1 / 2.4) - 0.055); u8 = lambda a: (np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8); return u8(c), u8(np.stack([nx / q * 0.5 + 0.5, ny / q * 0.5 + 0.5, r], -1))
 with ThreadPoolExecutor(4) as ex: L = list(ex.map(bake, SHEETS))
-for i, f in enumerate(('ground', 'ground-n')): Image.fromarray(np.concatenate([q[i] for q in L])).save(f'{OUT}/{f}.webp', quality=(80, 82)[i], method=6)
+ROW = 6 # sheets side by side: one long strip is more than a phone's largest texture
+for i, f in enumerate(('ground', 'ground-n')): Image.fromarray(np.concatenate([np.concatenate([q[i] for q in L[k:k + ROW]], 1) for k in range(0, len(L), ROW)])).save(f'{OUT}/{f}.webp', quality=(80, 82)[i], method=6)
 print(len(L), 'sheets')

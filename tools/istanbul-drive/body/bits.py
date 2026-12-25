@@ -97,7 +97,7 @@ def eye(b, at, r, ice, ring=CHROME, deep=.03, glow=8, axis=(1, 0, 0)):
     """A projector of a headlamp: a bright ring, a dark throat, a ball of glass."""
     b.turn([(-deep, r * 1.02), (.004, r * 1.14), (.007, r * 1.10), (.007, r * 1.04), (.0, r * .98), (-deep * .5, r * .93), (-deep * .5, 0)], at, axis, DARK, 28, 0, .3, [DARK, ring, ring, ring, (.04, .04, .045), (.02, .02, .022)]); b.turn([(-deep * .5, r * .90), (-deep * .18, r * .80), (-.001, r * .52), (.003, r * .25), (.0035, 0)], at, axis, ice, 28, glow, .04)
 
-def mirror_fine(b, foot, size=(.105, .215, .135), stalk=.075, cap=(1, 1, 1), base=DARK, light=True, rake=.10):
+def mirror_fine(b, foot, size=(.105, .215, .135), stalk=.075, cap=(1, 1, 1), base=DARK, light=True, rake=.17):
     """An outside mirror on the left: a foot on the door, a cap in the car's colour over a black half, the glass behind, an indicator in its edge. foot = (l, w, h)."""
     l, w, h = foot; D, W, H = size; c = (l - .015, w + stalk + W / 2, h + H * .62); G = []; n = 22; m = 11
     for i in range(m + 1): # sections from the car outwards
@@ -110,7 +110,11 @@ def mirror_fine(b, foot, size=(.105, .215, .135), stalk=.075, cap=(1, 1, 1), bas
         for j in range(n):
             q = k0 - 2 - m * n + i * n + j if len(b.f) - k0 == 0 else 0
             if G[i:i + 2, [j, (j + 1) % n], 2].mean() < c[2] - H * .17: b.col[q] = base
-    g = [[(c[0] - D * .385 - rake * D * 1.1 - (.0) + (y * 0), c[1] + W / 2 * k * np.sign(math.cos(a)) * abs(math.cos(a)) ** .55 * .97, c[2] + H * .43 * k * np.sign(math.sin(a)) * abs(math.sin(a)) ** .6) for a in np.linspace(0, 2 * math.pi, 25)[:-1] for y in (0,)] for k in (.90, .86, .02)]; b.sheet(np.array(g), (.70, .74, .78), 0, .03, True, to=(l - 3, w, h))
+    def face(k, back): # the glass follows the back of the housing, a little domed so that it shows more of the road
+        o = []
+        for a in np.linspace(0, 2 * math.pi, 37)[:-1]: y = k * np.sign(math.cos(a)) * abs(math.cos(a)) ** .55 * .97; o.append((c[0] - rake * (y + 1) * 1.1 * D - D * .38 - back, c[1] + W / 2 * y, c[2] + H * .455 * k * np.sign(math.sin(a)) * abs(math.sin(a)) ** .6))
+        return o
+    b.sheet(np.array([face(.985, -.004), face(.985, .003), face(.95, .0045), face(.93, .001)]), base, 0, .4, True, to=(l - 3, w, h)); b.sheet(np.array([face(k, .001 + .009 * (1 - k * k)) for k in (.935, .8, .6, .4, .2, .02)]), (.80, .82, .84), 0, .03, True, to=(l - 3, w, h))
     b.bar([(l + .01, w - .02, h - .004), (l, w + stalk * .55, h + H * .10), (c[0] + .004, c[1] - W * .22, c[2] - H * .36)], .020, base, 10, 0, .35, .55, 7)
     if light: b.bar([(c[0] + D * .40, c[1] + W * .02, c[2] - H * .06), (c[0] + D * .28, c[1] + W * .30, c[2] - H * .05), (c[0] + D * .06, c[1] + W * .485, c[2] - H * .04)], .0045, (.72, .30, .05), 6, 10, .2, 1, 9)
 

@@ -53,6 +53,13 @@ def reach(H, V):
     q = V[I]; m = np.full(len(I), .1)
     for u, v in zip(H[:-1], H[1:]): e = v - u; w = q - u; t = np.clip((w @ e) / max(e @ e, 1e-12), 0, 1); m = np.minimum(m, np.linalg.norm(w - t[:, None] * e, axis=1))
     d[I] = m; return d
+def sided(H, V, u):
+    """reach with a sign: which side of the line a point lies on in the view with the axes u."""
+    d = np.full(len(V), .1); lo, hi = H.min(0) - .1, H.max(0) + .1; I = np.nonzero(((V > lo) & (V < hi)).all(1))[0]
+    if not len(I): return d
+    q = V[I]; m = np.full(len(I), .1); s = np.ones(len(I)); a, b = u
+    for p, v in zip(H[:-1], H[1:]): e = v - p; w = q - p; t = np.clip((w @ e) / max(e @ e, 1e-12), 0, 1); r = np.linalg.norm(w - t[:, None] * e, axis=1); n = r < m; m = np.where(n, r, m); s = np.where(n, np.where(e[a] * w[:, b] - e[b] * w[:, a] < 0, -1, 1), s)
+    d[I] = m * s; return d
 def path(pts):
     """Distance to an open line in the plane."""
     P = np.asarray(pts, float)

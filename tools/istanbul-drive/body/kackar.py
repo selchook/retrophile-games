@@ -4,7 +4,8 @@ import math
 import numpy as np
 from .fields import poly, bend, path, roundline
 from .shell import Shape, Shell, Mesh, side, front, rear, top, mir, BLACK, RUBBER, DARK, CHROME, STEEL
-from .bits import Bit, seat, wheel_rim, dash, mirror_fine, tyre_fine, rim_fine, disc_fine, eye
+from .bits import Bit, seat, mirror_fine, tyre_fine, rim_fine, disc_fine, eye
+from .cabin import helm
 from .designs import arch, wells, base_cut, sill
 from .dress import RED, AMBER, WARM, window, bowl, net, lips, wiper, letters, place, strip, recess
 
@@ -54,8 +55,8 @@ def kackar():
     b.turn([(-.36, .115), (-.35, .125), (.35, .125), (.36, .115), (.36, 0)], (-1.36, .28, H + .135), (1, 0, 0), (.33, .20, .08), 22, 0, .85); [b.turn([(-.016, .129), (.016, .129)], (-1.36 + k, .28, H + .135), (1, 0, 0), DARK, 22, 0, .7) for k in (-.20, .20)]; b.box((-.42, .30, H + .115), (.62, .42, .20), (.16, .165, .17), 0, .45, 0, .025); b.box((-.42, .30, H + .222), (.64, .44, .022), (.12, .125, .13), 0, .45, 0, .010); [b.box((-.42 + k, .30, H + .120), (.030, .432, .215), (.035, .035, .038), 0, .6, 0, .004) for k in (-.20, .20)]
     [b.bar([(-2.150, w, 1.18), (-2.185, w, 1.24), (-2.155, w, 1.80), (-2.10, w, 1.965), (-1.98, w, 2.02)], .012, BL, 8, 0, .5, 1, 20) for w in (.44, .66)]; [b.bar([(-2.182 + (y - 1.24) * .055, .44, y), (-2.182 + (y - 1.24) * .055, .66, y)], .010, BL, 7, 0, .5) for y in (1.28, 1.46, 1.64, 1.82)]
     d = Bit(); mirror_fine(d, (.70, .775, 1.205), (.085, .165, .205), .075, BL, BL, False, .02); T.bit(d, True); wiper(sh, m, (-.05, 1.186), (-.46, 1.235), .56, .02); wiper(sh, m, (.52, 1.184), (.10, 1.240), .56, .02); b.bar([(.88, .70, 1.15), (.80, .72, 1.45), (.70, .74, 2.0), (.62, .75, 2.35)], .0028, BL, 5, 0, .5)
-    pc = c.keep(lambda i: c.col[i] == (1, 1, 1)); m['paint'].bit(pc, True); T.bit(b); T.bit(c.keep(lambda i: c.col[i] != (1, 1, 1)), True); i = Bit(); V, V2 = (.10, .105, .085), (.05, .05, .05); [seat(i, -.12, w, .86, V, V2, 0, .50, .58, .26) for w in (.36, -.36)]; seat(i, -1.02, 0, .88, V, V2, 0, 1.24, .54, .28); dash(i, 'truck', .46, 1.50, 1.19, .56, (.045, .045, .048), DARK, .36); w = wheel_rim(.205, (.02, .02, .021), (.035, .035, .037), 'truck', .6)
-    return dict(shape=s, shell=sh, meshes=m, cabin=i, steer=(w, (.30, .36, 1.10), .48), wheel=wheel, track=1.56, r=.402, wid=.265, plate=((-2.278, .600), (2.142, .600)), platew=.42, pin=(0, 0), dial=(.430, .36, 1.120, .34, .094, .0), head=(1.96, .60, .86), floor=.50, inside=((.07, .07, .072), (.45, .43, .39)), blocks=(.85, -2.05), eye=(-.20, .36, 1.56), spare=(-2.27, -.12, 1.06))
+    pc = c.keep(lambda i: c.col[i] == (1, 1, 1)); m['paint'].bit(pc, True); T.bit(b); T.bit(c.keep(lambda i: c.col[i] != (1, 1, 1)), True); i = Bit(); V, V2 = (.10, .105, .085), (.05, .05, .05); [seat(i, -.12, w, .86, V, V2, 0, .50, .58, .26) for w in (.36, -.36)]; seat(i, -1.02, 0, .88, V, V2, 0, 1.24, .54, .28); w = helm(.205, 'truck', (.022, .022, .023), (.045, .046, .048))
+    return dict(shape=s, shell=sh, meshes=m, cabin=i, steer=(w, (.30, .36, 1.10), .48), wheel=wheel, track=1.56, r=.402, wid=.265, plate=((-2.278, .600), (2.142, .600)), platew=.42, pin=(0, 0), dial=(.430, .36, 1.112, .34, .094, .14), room=dict(style='truck', l=.46, top=1.19, low=.56, top_col=(.030, .031, .033), mid_col=(.062, .064, .066), door=(((.040, .041, .043), 0, .75), ((.10, .105, .085), 17, .85), ((.028, .028, .030), 0, .8))), head=(1.96, .60, .86), floor=.50, inside=((.07, .07, .072), (.45, .43, .39)), blocks=(.85, -2.05), eye=(-.20, .36, 1.56), spare=(-2.27, -.12, 1.06))
 def wheel():
     b = Bit(); tyre_fine(b, .402, .265, .205, 30, None, True); C = (.040, .040, .043); rim_fine(b, .265, .205, C, .4, lip=(.050, .050, .054))
     b.turn([(-.05, .195), (.030, .190), (.045, .172), (.050, .150), (.040, .118), (.046, .098), (.062, .088), (.066, .060)], (0, 0, 0), (0, 1, 0), C, 40, 0, .4); b.turn([(.060, .062), (.100, .058), (.108, .050), (.110, 0)], (0, 0, 0), (0, 1, 0), (.10, .10, .105), 24, 0, .35); b.turn([(.108, .030), (.120, .028), (.122, 0)], (0, 0, 0), (0, 1, 0), (.42, .03, .02), 16, 0, .4)

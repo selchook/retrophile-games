@@ -4,7 +4,7 @@ import Phaser from 'phaser';
 import { THREE, loadModel } from '@core/three';
 import { asset } from '@core';
 import type { Light } from './look';
-import { F, ROW } from './sheets';
+import { F, GROUND_ROW, ROW } from './sheets';
 
 const DIR = 'ayvago/istanbul-drive/';
 const SHEETS = ['facade', 'facade-n', 'facade-m', 'rooms', 'ground', 'ground-n', 'signs', 'trees', 'decals'] as const;
@@ -89,7 +89,8 @@ export function sheets(game: Phaser.Game, aniso: number): Sheets {
     const f = pixels(game, 'ist-facade'), fn = pixels(game, 'ist-facade-n'), fm = pixels(game, 'ist-facade-m'), rm = pixels(game, 'ist-rooms'), g = pixels(game, 'ist-ground'), gn = pixels(game, 'ist-ground-n'); const a = new Uint8Array(f.w * f.h * 4), b = new Uint8Array(a.length), H = new Uint8Array(a.length / 4), r = new Uint8Array(rm.w * rm.h * 4), G = new Uint8Array(g.w * g.h * 4), N = new Uint8Array(G.length);
     const nf = strip(f, (_, o, x, y, z) => { a[o] = x; a[o + 1] = y; a[o + 2] = z; }, ROW); strip(fn, (_, o, x, y, z) => { b[o] = x; b[o + 1] = y; b[o + 2] = z; }, ROW); strip(fm, (i, o, t, gl, al) => { a[o + 3] = i >= F.railBars ? al : t; b[o + 3] = gl; H[o / 4] = al; }, ROW);
     const de = pixels(game, 'ist-decals'), Q = new Uint8Array(de.w * de.h * 4); strip(de, (_, o, x, y, z, al) => { Q[o] = x; Q[o + 1] = y; Q[o + 2] = z; Q[o + 3] = al; }, ROW);
-    const nr = strip(rm, (_, o, x, y, z) => { r[o] = x; r[o + 1] = y; r[o + 2] = z; r[o + 3] = 255; }), ng = strip(g, (_, o, x, y, z) => { G[o] = x; G[o + 1] = y; G[o + 2] = z; G[o + 3] = 255; }); strip(gn, (_, o, x, y, z) => { N[o] = x; N[o + 1] = y; N[o + 2] = z; N[o + 3] = 255; }); raw = { a, b, h: H, r, g: G, n: N, d: Q, nf, nr, ng };
+    const nr = strip(rm, (_, o, x, y, z) => { r[o] = x; r[o + 1] = y; r[o + 2] = z; r[o + 3] = 255; }), ng = strip(g, (_, o, x, y, z) => { G[o] = x; G[o + 1] = y; G[o + 2] = z; G[o + 3] = 255; }, GROUND_ROW); strip(gn, (_, o, x, y, z) => { N[o] = x; N[o + 1] = y; N[o + 2] = z; N[o + 3] = 255; }, GROUND_ROW); raw = { a, b, h: H, r, g: G, n: N, d: Q, nf, nr, ng };
+    for (const k of ['facade', 'facade-n', 'facade-m', 'rooms', 'ground', 'ground-n', 'decals']) game.textures.remove('ist-' + k); // Phaser's own copies are not drawn from
   }
   const signs = new THREE.Texture(game.textures.get('ist-signs').getSourceImage() as HTMLImageElement); signs.colorSpace = THREE.SRGBColorSpace; signs.anisotropy = aniso; signs.needsUpdate = true;
   const deep = array(raw.h, 256, raw.nf, false, 1); deep.format = THREE.RedFormat;

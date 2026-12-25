@@ -3,7 +3,7 @@ import json, math, struct
 import numpy as np
 from mathutils.bvhtree import BVHTree
 from mathutils import Vector
-from .fields import Line, smin, smax, ramp, poly, path, bend, grad, pull, skin, cut, clean, rim, thin, roundline, reach
+from .fields import Line, smin, smax, ramp, poly, path, bend, grad, pull, skin, cut, clean, rim, thin, roundline, reach, sided
 
 BLACK, RUBBER, DARK, CHROME, STEEL = (.012, .012, .013), (.022, .022, .024), (.035, .036, .04), (.78, .79, .80), (.46, .47, .49)
 
@@ -166,7 +166,8 @@ def finish(sh, meshes, budget, gapdark=.12, gaps=True, grooves=False, edges=3):
         for kind, pts, w in sh.lines: cuts += [(kind, H, N, w) for H, N in sh.trace(kind, pts, .012, tree)]
         for q in P:
             if q.mat == 'paint' or q.gaps:
-                for _, H, _, w in cuts: q.V, q.T = clean(*cut(q.V, q.T, reach(H, q.V) - w / 2 - .0055)[1])
+                for kind, H, _, w in cuts: # first along the middle of the gap: a gap is narrower than a triangle, which would bridge it
+                    (W, A), (_, B) = cut(q.V, q.T, sided(H, q.V, {'side': (2, 1), 'top': (0, 2)}.get(kind, (0, 1)))); q.V, q.T = clean(W, np.concatenate([A, B])); q.V, q.T = clean(*cut(q.V, q.T, reach(H, q.V) - w / 2 - .0055)[1])
     for q in P:
         if not len(q.T): continue
         V, T = thin(q.V, q.T, max(40, int(budget * area(q.V, q.T) * q.dens / tot) + len(rim(q.T)) // edges)); V, T = clean(V, T); E = rim(T); edge = np.zeros(len(V), bool); edge[E.reshape(-1)] = True; seam = np.abs(V[:, 0]) < 6e-4; W = pull(f, V, 2, .01); W[seam, 0] = 0; V = np.where(edge[:, None], V, W); N = grad(f, V, 4e-3); N[seam, 0] = 0; N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)

@@ -1,5 +1,6 @@
 // Checks what happens when the player's car runs into things on the real map: walls hold, posts give way or stop the car,
 // traffic is pushed, nothing sticks, sinks or flies. Run: npx tsx tools/istanbul-drive/check-crash.ts
+import { fenced } from './fenced';
 import { readFileSync } from 'node:fs';
 import { CARS, CAR_IDS } from '../../games/istanbul-drive/cars';
 import { Car, type Block } from '../../games/istanbul-drive/drive';
@@ -10,7 +11,7 @@ import { Solids, Surface } from '../../games/istanbul-drive/surface';
 import { Things } from '../../games/istanbul-drive/things';
 import { Traffic } from '../../games/istanbul-drive/traffic';
 
-const raw = readFileSync(new URL('../../public/assets/ayvago/istanbul-drive/map.bin', import.meta.url)), map = setCity(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength) as ArrayBuffer), surf = new Surface(map), solids = new Solids(map), things = new Things(map, surf, solids), net = new Net(map);
+const raw = readFileSync(new URL('../../public/assets/ayvago/istanbul-drive/map.bin', import.meta.url)), map = setCity(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength) as ArrayBuffer), surf = new Surface(map), solids = new Solids(map), things = new Things(map, surf, solids), net = new Net(map); fenced(map, surf, solids);
 let bad = 0; const say = (n: string, ok: boolean, t: string): void => { if (!ok) bad++; console.log(ok ? 'ok  ' : 'BAD ', n, t); };
 /** In a house: a line to the far side crosses an odd number of walls. */
 const inside = (x: number, z: number): boolean => map.houses.some((h) => { if (Math.hypot(h.cx - x, h.cz - z) > h.r || h.roof === 3) return false; let c = false; for (let i = 0, j = h.x.length - 1; i < h.x.length; j = i++) if (h.z[i] > z !== h.z[j] > z && x < ((h.x[j] - h.x[i]) * (z - h.z[i])) / (h.z[j] - h.z[i]) + h.x[i]) c = !c; return c; });

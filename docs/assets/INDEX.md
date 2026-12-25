@@ -183,7 +183,9 @@ see [LICENSES.md](LICENSES.md#owner-supplied-assets)):
 three levels of detail (`body0`–`body2`, near and far wheels, fins over the front tyres, a rear wing flap that opens, a steering
 wheel with a display, a driver in a helmet and a pair of arms in racing gloves that the game poses on
 the wheel; the livery is worked out by the game's shader), the suit's cloth, a sheet of trees, nine skies, ground textures, a
-crowd and building facades. Free to use in any Ayvago game.
+crowd and building facades. `engine` (ogg + mp3) is the sound of a racing V8 cut from a CC0 recording: five loops that
+play in step (idle, low, middle and high revs, throttle shut), four gear changes and six cracks; play it through
+`games/purple-sector/engine.ts`. Free to use in any Ayvago game.
 
 **Studio-made models and textures** (`public/assets/ayvago/istanbul-drive`, original work, list in
 [istanbul-drive.txt](istanbul-drive.txt), built by `tools/istanbul-drive/` with Blender and Python): five cars

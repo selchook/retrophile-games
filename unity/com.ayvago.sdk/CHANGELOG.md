@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.4 (2026-12-25)
+
+- **Two touch icons redrawn.** `camera` is a film camera seen from the side and `horn` an old car's klaxon (it was a
+  speaker). Same names and colours; a game picks them up with its next build.
+
 ## 0.4.3 (2026-12-15)
 
 - **New repository names.** The studio is now `selchook/retrophile-games` and the platform

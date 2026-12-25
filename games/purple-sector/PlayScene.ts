@@ -15,6 +15,7 @@ import {
 import { THREE, type World3D } from '@core/three';
 import { DUEL_WORTH, learn, paceMark, tuneFor, worth } from './adapt';
 import { Loops } from './audio';
+import { ENGINE, Engines } from './engine';
 import { botInput } from './bot';
 import { CIRCUITS, FACTS, circuit, purpleTime, type CircuitId } from './circuits';
 import { needsPit, wingGone } from './damage';
@@ -50,7 +51,7 @@ export class PlayScene extends ArcadeScene {
   ss!: Session; view!: RaceView; plan!: Plan;
   panel: Panel | null = null;
   bar: PlayHud | null = null;
-  private host!: ScreenHost; private controls!: Controls; private pads = new Map<string, CarSteering>(); private pad: CarSteering | null = null; private radio!: Radio; private loops!: Loops; private keyHint: KeyHelpHint | null = null;
+  private host!: ScreenHost; private controls!: Controls; private pads = new Map<string, CarSteering>(); private pad: CarSteering | null = null; private radio!: Radio; private loops!: Loops; private engines!: Engines; private keyHint: KeyHelpHint | null = null;
   /** The clock on the steering wheel's display wears the last sector's colour. */
   private tone = '#ffffff';
   private phaseT = 0; private parked = false; private mode: Mode = 'race';
@@ -70,7 +71,7 @@ export class PlayScene extends ArcadeScene {
     this.once = { ...NO_INPUT }; this.bot = null; this.said = new Set();
     this.controls = new Controls(this, {});
     this.host = { sfx: (k, v) => this.sfx(k, { volume: v ?? 0.5 }), touch: this.controls.touchUi, pause: () => this.pauseGame() };
-    this.world = newWorld(this); this.radio = new Radio(this); this.loops = new Loops(this);
+    this.world = newWorld(this); this.radio = new Radio(this); this.loops = new Loops(this); this.engines = new Engines(this);
     const { width: W, height: H } = this.scale; this.curtain = this.add.container(W * 3, H / 2).setDepth(9350).setScrollFactor(0).setVisible(false);
     const kb = this.input.keyboard!; kb.on('keydown', (e: KeyboardEvent) => this.keyDown(e)); this.back = kb.addKey('B', false);
     this.input.on('pointerup', () => this.skip());
@@ -263,7 +264,7 @@ export class PlayScene extends ArcadeScene {
 
   updateGame(_t: number, delta: number): void {
     // online the race clock keeps real time, however slow the pictures come: both screens run the same race
-    const at = performance.now(), dt = this.room?.link ? Math.min(0.25, (at - this.clockAt) / 1000) : delta / 1000; this.clockAt = at; this.pad?.update(dt); this.radio.update(dt); this.step(dt); if (this.isOver) return; this.view.update(dt); this.view.keepPace(); if (this.room) this.duel(dt); this.sounds(); this.loops.update(dt);
+    const at = performance.now(), dt = this.room?.link ? Math.min(0.25, (at - this.clockAt) / 1000) : delta / 1000; this.clockAt = at; this.pad?.update(dt); this.radio.update(dt); this.step(dt); if (this.isOver) return; this.view.update(dt); this.view.keepPace(); if (this.room) this.duel(dt); this.sounds(dt); this.loops.update(dt);
   }
 
   private step(dt: number): void {
@@ -334,7 +335,7 @@ export class PlayScene extends ArcadeScene {
       case 'rain': R.say(e.on ? (this.host.touch ? 'eRain' : 'eRainKey') : 'eDry', undefined, 3, 4.5); if (e.on) this.sfx('ps-talk', { volume: 0.4 }); break;
       case 'tyresGone': if (s.me.laps < this.plan.laps - 1) R.say(this.host.touch ? 'eTyres' : 'eTyresKey', undefined, 3, 4.5); break;
       case 'recover': R.say('eRecover', undefined, 2, 2); v.cut(); break;
-      case 'shift': this.sfx('ps-shift', { volume: 0.3 }); break;
+      case 'shift': break; // heard from the engine (engine.ts)
       default:
     }
   }
@@ -408,27 +409,22 @@ export class PlayScene extends ArcadeScene {
   /** The eighth round is booked: the season leaves the save, a title is kept. */
   private closeSeason(): void { const se = seasonOf(this.meta)!; if (standings(se)[0].id === 0 && !isEasy()) this.meta.titles++; setSeason(this.meta, null); this.save(); }
 
-  private over(score: number, win: boolean, title: string, board: Mode): void { if (this.isOver || this.phase === 'end') return; this.closePanel(); this.phase = 'end'; again = true; stopMusic(); this.setScore(score); this.endGame({ win, title: t(title), board, delay: 220 }); }
+  private over(score: number, win: boolean, title: string, board: Mode): void { if (this.isOver || this.phase === 'end') return; this.closePanel(); this.phase = 'end'; again = true; this.engines.hear(null, null, 0); stopMusic(); this.setScore(score); this.endGame({ win, title: t(title), board, delay: 220 }); }
 
   // ---------------------------------------------------------------- sound
 
-  private sounds(): void {
+  private sounds(dt: number): void {
     const L = this.loops, s = this.ss, c = s.me, v = this.view, cam = v.world.camera.position; L.quiet();
     const seen = v.show === 'drive' || v.show === 'back', far = seen ? 0 : Math.hypot(cam.x - c.x, cam.z - c.z), near = seen ? 1 : 1 / (1 + (far / 26) ** 1.5), hush = this.panel ? 0.3 : 1;
     L.set('crowd', (this.parked ? 0.04 : 0.02 + 0.2 * clamp(1 - Math.abs(s.track.diff(0, c.s)) / 300, 0, 1)) * hush); if (s.rain > 0.05) L.set('rain', 0.16 * s.rain * hush);
-    if (this.parked || this.phase === 'end') return;
-    // a car coming towards a trackside camera sounds higher than one going away
-    const dir = far > 1 ? ((c.x - cam.x) * Math.sin(c.dir) + (c.z - cam.z) * Math.cos(c.dir)) / far : 0, shift = 1 - clamp((dir * c.v) / 420, -0.2, 0.2), cut = v.show === 'drive' && v.cam === 'cockpit' ? 1.12 : 1;
-    const on = clamp(c.gas * 1.1, 0, 1), rate = (0.34 + c.rpm * 1.75) * shift, vol = 0.2 * near * hush * cut; L.set('on', vol * (0.2 + 0.8 * on), rate); L.set('off', vol * 1.25 * (1 - 0.75 * on), rate);
-    if (c.boosting) L.set('whine', 0.035 * near * hush, 0.7 + c.v / 90);
+    if (this.parked || this.phase === 'end') { this.engines.hear(null, null, dt); return; }
+    const e = v.world.camera.matrixWorld.elements; this.engines.hear(s, { x: cam.x, z: cam.z, rx: e[0], rz: e[2], aboard: seen, helmet: v.show === 'drive' && v.cam === 'cockpit', loud: ENGINE * hush }, dt);
+    if (c.boosting) L.set('whine', 0.05 * near * hush, 0.7 + c.v / 90); else if (seen && v.cam === 'cockpit' && v.show === 'drive') L.set('whine', 0.012 * hush * clamp(c.v / 40, 0, 1), 0.35 + c.v / 110);
     if (seen) {
       const q = clamp(c.v / 88, 0, 1); L.set('wind', 0.26 * q * q * hush, 0.7 + q * 0.6); if (c.ground === 1 && c.v > 8) L.set('kerb', 0.3 * hush, clamp(c.v / 34, 0.5, 2.6)); if (c.ground === 2 && c.v > 4) L.set('gravel', clamp(c.v / 30, 0.1, 0.42) * hush, 0.7 + q * 0.6);
       const p = c.parts, air = Math.max(...p.air), bent = Math.max(...p.bent, p.lost >= 0 ? 1 : 0); if (air > 0.2 && c.v > 3) L.set('flap', 0.34 * air * hush, clamp(c.v / 26, 0.35, 1.7)); if (bent > 0.2 && c.v > 6) L.set('rattle', 0.16 * bent * hush, clamp(c.v / 45, 0.5, 1.5));
       if (c.slip > 0.22 && c.v > 8 && c.ground < 2) L.set('squeal', clamp((c.slip - 0.22) * 0.32, 0, 0.17) * (1 - 0.7 * s.wet) * hush, 0.85 + c.slip * 0.3);
     }
-    // the nearest rival
-    let o: (typeof s.cars)[number] | null = null, d = 60; for (const r of s.cars) { if (r === c || r.mode === 'hold') continue; const q = Math.hypot(r.x - cam.x, r.z - cam.z); if (q < d) { d = q; o = r; } }
-    if (o) { const e = v.world.camera.matrixWorld.elements, pan = clamp(((o.x - cam.x) * e[0] + (o.z - cam.z) * e[2]) / Math.max(4, d), -0.85, 0.85); L.set('rivalOn', (0.17 * hush) / (1 + (d / 14) ** 1.6), (0.34 + o.rpm * 1.75) * 0.97 * (1 + clamp((o.v - (seen ? c.v : 0)) / 700, -0.1, 0.1)), pan); }
   }
 
   // ---------------------------------------------------------------- keys, taps and test hooks

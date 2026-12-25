@@ -1,7 +1,6 @@
-// Purple Sector: the sounds made at start-up (no pack has a racing engine): the engine on and off the
-// throttle, the boost, wind, kerbs, gravel, tyres, rain, the crowd, and the short ones (light beeps,
-// sector chimes, gear shifts, knocks, the wheel gun, the radio). All follow the core's mute switch and
-// go quiet with the pause.
+// Purple Sector: the sounds made at start-up: the boost, wind, kerbs, gravel, tyres, rain, the crowd, and the
+// short ones (light beeps, sector chimes, knocks, the wheel gun, the radio). All follow the core's mute switch and
+// go quiet with the pause. The engines are recordings: engine.ts.
 import Phaser from 'phaser';
 import { clamp, damp, seeded } from './defs';
 
@@ -19,29 +18,15 @@ function noise(ctx: BaseAudioContext, sec: number, low: number, high: number, ga
   for (let i = 0; i < raw.length; i++) { a += low * (Math.random() * 2 - 1 - a); b += low * (a - b); h += high * (b - h); raw[i] = (b - h) * gain; }
   return mono(ctx, sec, (t, i) => (i < fade ? raw[i] * (i / fade) + raw[n + i] * (1 - i / fade) : raw[i]) * shape(t));
 }
-/** One second of engine: half orders of a six-cylinder, the firing order strongest. `bright` opens the top. */
-function engine(ctx: BaseAudioContext, base: number, bright: number, seed: number): AudioBuffer {
-  const rnd = seeded(seed), rate = ctx.sampleRate, n = rate, out = new Float32Array(n), top = Math.min(48, Math.floor(9000 / base));
-  // a table of one second of sine: every partial is a whole number of cycles, so the loop is seamless
-  const sine = new Float32Array(n); for (let i = 0; i < n; i++) sine[i] = Math.sin((TAU * i) / n);
-  for (let k = 1; k <= top; k++) {
-    const fire = k % 6 === 0 ? 1 : k % 3 === 0 ? 0.42 : 0.10 + rnd() * 0.09, amp = (fire / (1 + (k / (5 + bright * 13)) ** 1.7)) * (k < 3 ? 0.5 : 1), f = base * k, ph = Math.floor(rnd() * n); let j = ph;
-    for (let i = 0; i < n; i++) { out[i] += sine[j] * amp; j += f; if (j >= n) j -= n; }
-  }
-  // a little unevenness from stroke to stroke, the same at both ends of the loop
-  const step = Math.floor(rate / base), jit = Array.from({ length: base + 1 }, () => 0.86 + rnd() * 0.28); jit[base] = jit[0];
-  return mono(ctx, 1, (_t, i) => { const q = i / step, c = Math.min(base - 1, Math.floor(q)), g = jit[c] + (jit[c + 1] - jit[c]) * (q - c); return Math.tanh(out[i] * g * (0.75 + bright * 0.5)) * 0.62; });
-}
 const bell = (f: number, at: number, len: number) => (t: number): number => { const q = t - at; return q < 0 ? 0 : (Math.sin(TAU * f * q) + 0.35 * Math.sin(TAU * f * 2.01 * q) + 0.14 * Math.sin(TAU * f * 3.98 * q)) * Math.exp((-q * 5) / len) * Math.min(1, q * 300); };
 const sum = (...f: ((t: number) => number)[]) => (g: number) => (t: number): number => f.reduce((s, q) => s + q(t), 0) * g;
 
 export function makeSounds(game: Phaser.Game): void {
   const ctx = (game.sound as Phaser.Sound.WebAudioSoundManager).context;
-  if (!ctx || game.cache.audio.exists('ps-on')) return;
+  if (!ctx || game.cache.audio.exists('ps-whine')) return;
   const add = (k: string, b: AudioBuffer): void => { game.cache.audio.add(k, b); };
   try {
-    add('ps-on', engine(ctx, 44, 1, 5)); add('ps-off', engine(ctx, 44, 0.12, 9));
-    add('ps-whine', mono(ctx, 1, (t) => (Math.sin(TAU * 1480 * t) + 0.5 * Math.sin(TAU * 2220 * t) + 0.25 * Math.sin(TAU * 2960 * t)) * 0.3));
+    add('ps-whine', mono(ctx, 1, (t) => (Math.sin(TAU * 1480 * t + 0.7 * Math.sin(TAU * 37 * t)) + 0.42 * Math.sin(TAU * 2183 * t + 0.9 * Math.sin(TAU * 74 * t)) + 0.3 * Math.sin(TAU * 2960 * t + 1.4 * Math.sin(TAU * 37 * t)) + 0.12 * Math.sin(TAU * 4440 * t)) * (0.86 + 0.14 * Math.sin(TAU * 111 * t)) * 0.3));
     add('ps-wind', noise(ctx, 3, 0.12, 0.01, 3.4, () => 1, true));
     add('ps-kerb', noise(ctx, 1, 0.1, 0.01, 6, (t) => { const q = (t * 24) % 1; return Math.exp(-q * 5); }, false));
     const grit = seeded(3); let g = 0; add('ps-gravel', noise(ctx, 2, 0.4, 0.05, 1.5, () => { if (grit() < 0.004) g = 0.7 + grit() * 0.9; g *= 0.9985; return 0.35 + g; }, true));
@@ -56,7 +41,6 @@ export function makeSounds(game: Phaser.Game): void {
     add('ps-yellow', mono(ctx, 0.5, sum(bell(587, 0, 0.8), bell(494, 0.1, 0.9))(0.26)));
     add('ps-green', mono(ctx, 0.7, sum(bell(659, 0, 0.8), bell(880, 0.1, 1.2))(0.28)));
     add('ps-purple', mono(ctx, 1.1, sum(bell(784, 0, 0.8), bell(988, 0.09, 0.9), bell(1318, 0.18, 1.8), bell(1568, 0.27, 2))(0.25)));
-    let e = 0; add('ps-shift', mono(ctx, 0.12, (t) => { e += 0.35 * (Math.random() * 2 - 1 - e); return (e * 1.6 + Math.sin(TAU * 92 * t) * 0.8) * Math.exp(-t * 38) * Math.min(1, t * 900); }));
     let k = 0; add('ps-knock', mono(ctx, 0.6, (t) => { k += 0.18 * (Math.random() * 2 - 1 - k); return (k * 2.4 * Math.exp(-t * 14) + (Math.sin(TAU * 71 * t) * 1.1 + Math.sin(TAU * 213 * t) * 0.3) * Math.exp(-t * 11) + Math.sin(TAU * 1130 * t) * 0.10 * Math.exp(-t * 8)) * 0.8; }));
     let s = 0; add('ps-scrape', mono(ctx, 0.7, (t) => { s += 0.5 * (Math.random() * 2 - 1 - s); return (s * 0.9 + Math.sin(TAU * 1870 * t + 3 * Math.sin(TAU * 43 * t)) * 0.12) * Math.min(1, t * 60) * Math.exp(-t * 4.6); }));
     let w = 0; add('ps-gun', mono(ctx, 1.7, (t) => { w += 0.45 * (Math.random() * 2 - 1 - w); const q = t < 0.42 ? t : t > 1.05 && t < 1.5 ? t - 1.05 : -1; if (q < 0) return 0; const f = 150 + q * 260; return (Math.sign(Math.sin(TAU * f * q)) * 0.22 + w * 0.6 * (0.5 + 0.5 * Math.sign(Math.sin(TAU * 34 * q)))) * Math.min(1, q * 60) * Math.min(1, (0.45 - q) * 30); }));
@@ -71,8 +55,7 @@ export function makeSounds(game: Phaser.Game): void {
   } catch { /* no Web Audio: a silent race */ }
 }
 
-export type Loop = 'on' | 'off' | 'whine' | 'rivalOn' | 'wind' | 'kerb' | 'gravel' | 'squeal' | 'rain' | 'crowd' | 'flap' | 'rattle';
-const KEY = (k: Loop): string => (k === 'rivalOn' ? 'ps-on' : 'ps-' + k);
+export type Loop = 'whine' | 'wind' | 'kerb' | 'gravel' | 'squeal' | 'rain' | 'crowd' | 'flap' | 'rattle';
 
 /** The running sounds: set a loudness, pitch and side, they ease there. */
 export class Loops {
@@ -86,9 +69,9 @@ export class Loops {
   quiet(): void { this.want.forEach((v) => { v[0] = 0; }); }
   update(dt: number): void {
     this.want.forEach(([v, r, p], k) => {
-      const q = this.now.get(k) ?? [0, r, p]; q[0] = damp(q[0], v, k === 'on' || k === 'off' ? 14 : 7, dt); q[1] = damp(q[1], r, 22, dt); q[2] = damp(q[2], p, 8, dt); this.now.set(k, q);
+      const q = this.now.get(k) ?? [0, r, p]; q[0] = damp(q[0], v, 7, dt); q[1] = damp(q[1], r, 22, dt); q[2] = damp(q[2], p, 8, dt); this.now.set(k, q);
       let s = this.snd.get(k); if (q[0] < 0.003 && !s) return;
-      if (!s) { if (!this.s.cache.audio.exists(KEY(k))) return; s = this.s.sound.add(KEY(k), { loop: true, volume: 0 }) as Phaser.Sound.WebAudioSound; try { s.play(); } catch { /* audio locked */ } this.snd.set(k, s); }
+      if (!s) { if (!this.s.cache.audio.exists('ps-' + k)) return; s = this.s.sound.add('ps-' + k, { loop: true, volume: 0 }) as Phaser.Sound.WebAudioSound; try { s.play(); } catch { /* audio locked */ } this.snd.set(k, s); }
       s.setVolume(clamp(q[0], 0, 1)); s.setRate(clamp(q[1], 0.2, 3)); if (Math.abs(s.pan - q[2]) > 0.02) s.setPan(clamp(q[2], -1, 1));
     });
   }

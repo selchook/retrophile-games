@@ -11,6 +11,8 @@ import { tame } from './stuff';
 const DIR = 'ayvago/istanbul-drive/', WIDE = BONE_COUNT * 3 + 7;
 export const HERO_IDS: HeroId[] = ['deniz', 'ada'];
 export const heroKey = (id: HeroId): string => 'ist-hero-' + id;
+/** Everything of a hero is there to be shown. */
+export const hasHero = (game: Phaser.Game, id: HeroId): boolean => hasModel(heroKey(id)) && game.textures.exists(heroKey(id) + '-c') && game.textures.exists(heroKey(id) + '-n');
 export function loadHero(load: Phaser.Loader.LoaderPlugin, id: HeroId): void { if (hasModel(heroKey(id))) return; loadModel(load, heroKey(id), asset(`${DIR}hero-${id}.glb`)); load.image(heroKey(id) + '-c', asset(`${DIR}hero-${id}.webp`)); load.image(heroKey(id) + '-n', asset(`${DIR}hero-${id}-n.webp`)); }
 /** Skin, hair, top, legs, as it is, shoes, bag. */
 const WEAR: Record<HeroId, number[]> = { deniz: [0xdfb190, 0x17100b, 0x2c4438, 0x2b3a54, 0xffffff, 0xe4e2dc, 0x3a2516], ada: [0xe6ba9a, 0x2c1a10, 0xb08d5c, 0x1f2430, 0xffffff, 0x35200f, 0x5a2320] };

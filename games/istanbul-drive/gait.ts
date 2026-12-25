@@ -6,7 +6,7 @@ import { HEROES } from './heroes';
 
 /** What the upper body does while the legs stand or walk. */
 /** chat, text: talking and reading a telephone on a chair. */
-export type Act = 'none' | 'phone' | 'call' | 'talk' | 'wave' | 'guard' | 'sit' | 'chat' | 'text' | 'brolly' | 'drive';
+export type Act = 'none' | 'phone' | 'call' | 'talk' | 'wave' | 'hello' | 'guard' | 'sit' | 'chat' | 'text' | 'brolly' | 'drive';
 const seated = (a: Act): boolean => a === 'sit' || a === 'drive' || a === 'chat' || a === 'text', speaks = (a: Act): boolean => a === 'talk' || a === 'chat', reads = (a: Act): boolean => a === 'phone' || a === 'text';
 export const BONE_COUNT = BONES.length;
 const at = (n: (typeof BONES)[number]): number => BONES.indexOf(n);
@@ -49,7 +49,7 @@ interface Foot { x: number; z: number; h: number; yaw: number; /** Where it was 
 interface Arm { up: number; out: number; twist: number; bend: number; sway: number }
 /** What the arms do in each act: forward, outward, turned in, elbow (degrees); how much of the walk's swing is left. Left arm, right arm. */
 const ARMS: Record<Act, [number, number, number, number, number][]> = {
-  none: [[0, 0, 0, 0, 1], [0, 0, 0, 0, 1]], phone: [[0, 0, 0, 0, 0.9], [16, -4, 34, 86, 0.08]], call: [[0, 0, 0, 0, 0.8], [34, 34, 26, 138, 0.05]], talk: [[16, 2, 18, 58, 0.3], [22, 4, 22, 74, 0.3]], wave: [[2, 0, 0, 12, 0.4], [150, 28, -10, 34, 0]], guard: [[44, 12, 14, 84, 0], [40, 12, 14, 92, 0]], sit: [[21, 1, 16, 47, 0], [24, 1, 18, 44, 0]], brolly: [[0, 0, 0, 0, 0.8], [34, 0, 16, 104, 0.1]], drive: [[52, 0, 6, 40, 0], [47, -2, 8, 50, 0]], chat: [[34, 2, 20, 62, 0], [40, 4, 18, 80, 0]], text: [[21, 1, 16, 47, 0], [22, -4, 34, 92, 0]],
+  none: [[0, 0, 0, 0, 1], [0, 0, 0, 0, 1]], phone: [[0, 0, 0, 0, 0.9], [16, -4, 34, 86, 0.08]], call: [[0, 0, 0, 0, 0.8], [34, 34, 26, 138, 0.05]], talk: [[16, 2, 18, 58, 0.3], [22, 4, 22, 74, 0.3]], wave: [[2, 0, 0, 12, 0.4], [150, 28, -10, 34, 0]], hello: [[2, 0, 0, 12, 0.4], [58, 34, -30, 112, 0]], guard: [[44, 12, 14, 84, 0], [40, 12, 14, 92, 0]], sit: [[21, 1, 16, 47, 0], [24, 1, 18, 44, 0]], brolly: [[0, 0, 0, 0, 0.8], [34, 0, 16, 104, 0.1]], drive: [[52, 0, 6, 40, 0], [47, -2, 8, 50, 0]], chat: [[34, 2, 20, 62, 0], [40, 4, 18, 80, 0]], text: [[21, 1, 16, 47, 0], [22, -4, 34, 92, 0]],
 };
 
 /** Stride (two steps) and the share of it a foot spends on the ground, by speed, for legs of ordinary length. */
@@ -130,7 +130,7 @@ export class Walker {
     // arms: against the legs, or doing something
     for (let i = 0; i < 2; i++) {
       const e = i ? -1 : 1, w = ARMS[act][i], q = this.arms[i], r = Math.min(1, dt * (act === 'guard' ? 12 : 5.5)); q.up += (w[0] - q.up) * r; q.out += (w[1] - q.out) * r; q.twist += (w[2] - q.twist) * r; q.bend += (w[3] - q.bend) * r; q.sway += (w[4] - q.sway) * r; const back = -e * swing, A = (7 + 15 * Math.min(1.2, v / 1.35)) * (1 - run) + 34 * run, sw = back * A * q.sway * (i === (seed * 3 > 1.5 ? 1 : 0) ? 1 : 0.86), rel = q.sway;
-      let up = q.up + rel * (3 * go + 6 * run) + sw + calm * 1.2 * Math.sin(t * 0.8 + i), out = q.out + rel * (1.5 + 4 * run) + (this.bag === e ? 9 : 0), tw = q.twist + rel * (6 + 14 * run), bend = q.bend + rel * (9 + 3 * go + 70 * run + Math.max(0, back) * 14 * go + Math.max(0, -back) * 2); if (speaks(act)) { up += 9 * Math.sin(t * 2.3 + i * 2 + seed * 8); bend += 16 * Math.sin(t * 3.1 + i * 1.3 + seed * 4); tw += 10 * Math.sin(t * 1.9 + i); } if (act === 'wave' && i) out += 13 * Math.sin(t * 8.5);
+      let up = q.up + rel * (3 * go + 6 * run) + sw + calm * 1.2 * Math.sin(t * 0.8 + i), out = q.out + rel * (1.5 + 4 * run) + (this.bag === e ? 9 : 0), tw = q.twist + rel * (6 + 14 * run), bend = q.bend + rel * (9 + 3 * go + 70 * run + Math.max(0, back) * 14 * go + Math.max(0, -back) * 2); if (speaks(act)) { up += 9 * Math.sin(t * 2.3 + i * 2 + seed * 8); bend += 16 * Math.sin(t * 3.1 + i * 1.3 + seed * 4); tw += 10 * Math.sin(t * 1.9 + i); } if (act === 'wave' && i) out += 13 * Math.sin(t * 8.5); if (act === 'hello' && i) tw += 20 * Math.sin(t * 8.5);
       euler(R[CLA[i]], this.lean, -twist * 1.15 - e * sw * 0.10 * DEG, -roll * 0.6 + e * Math.max(0, up - 60) * 0.18 * DEG); this.hang(UAR[i]);
       const G = this.grips[i], rim = act === 'drive' && G.k <= 0 ? this.chair.wheel : undefined; if (rim) { onRim(G, i, e * -92 * DEG, [0, (P[THI[0] * 3 + 1] + P[THI[1] * 3 + 1]) / 2 + rim[0], P[THI[i] * 3 + 2] + rim[1]], rim[2], 0.38); G.k = 1; }
       euler(A4, -up * DEG, -e * tw * DEG, 0); euler(C3, 0, 0, e * out * DEG); times(A4, C3, A4); times(R[UAR[i]], R[CLA[i]], A4); this.hang(FAR[i]); euler(C3, -bend * DEG, -e * tw * 0.5 * DEG, 0); times(R[FAR[i]], R[UAR[i]], C3); this.hang(HAN[i]); euler(C3, -(5 + (reads(act) && i ? 14 : 0)) * DEG, 0, 0); times(R[HAN[i]], R[FAR[i]], C3); this.fists[i] += ((G.k > 0.02 ? G.k * G.close : 0) - this.fists[i]) * Math.min(1, dt * 16); if (G.k > 0.004) this.hold(i, G); else this.fing[i][0] = this.fing[i][1] = this.fing[i][2] = 0; if (rim) G.k = 0; if (i) this.phone(act, dt);

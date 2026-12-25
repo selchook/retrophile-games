@@ -41,6 +41,10 @@ export class Outing {
     const r = this.town.ride, c = r.car; if (this.stage !== 'seat') return null; if (Math.abs(c.kmh) > 4 || c.U[1] < 0.8 || !r.driver) return 'fast'; if (!this.free()) return 'room';
     if (this.bring) this.hand.push(...this.car.splice(0)); this.was = r.cam; r.cam = 'chase'; if (this.was !== 'chase') r.jump(); r.board(1); this.stage = 'out'; this.k = 0; this.cam.start(c.yaw); return null;
   }
+  /** Stands before the driver's door from the start, turned to the street: the garage. then: the camera of the drive that follows. */
+  wait(): void { const r = this.town.ride; if (this.stage !== 'seat' || !r.hero || !r.driver) return; r.draw(0, this.town.hour); const m = r.racer, s = Boarding.beside(r.id, r.frame), fx = Math.sin(m.yaw), fz = Math.cos(m.yaw); this.was = r.cam; r.cam = 'chase'; const f = (this.foot = new OnFoot(r.stand(), this.floors)); f.put(s.x + fx * 0.42 + fz * 0.05, s.z + fz * 0.42 - fx * 0.05, m.yaw + 0.62); this.stage = 'foot'; this.k = 0; this.cam.start(m.yaw); }
+  /** The day begins: in at once, or through the door if there is room; cam: what the driver looks through then. */
+  start(cam: Cam): void { if (this.stage !== 'foot') { this.town.ride.cam = cam; return; } this.was = cam; if (this.back() || !this.foot?.goal) { this.sit(); this.town.ride.cam = cam; } }
   /** Room for the door and for whoever stands beside it. */
   private free(): boolean {
     const r = this.town.ride, F = r.frame, s = Boarding.beside(r.id, F), fx = Math.sin(r.car.yaw), fz = Math.cos(r.car.yaw), near = this.all(s.x, s.z, false); for (const k of [0, 0.75]) { const p = { x: s.x + fx * k, z: s.z + fz * k }, q = { ...p }; this.floors.push(p, 0.2); if (Math.hypot(p.x - q.x, p.z - q.z) > 0.16 || Math.abs(this.floors.height(q.x, q.z) - (F.o[1])) > 0.6) return false; for (const o of near) { const dx = q.x - o.x, dz = q.z - o.z, a = Math.sin(o.yaw), b = Math.cos(o.yaw); if (Math.abs(dx * a + dz * b) < o.hl + 0.2 && Math.abs(dx * b - dz * a) < o.hw + 0.2) return false; } } return true;

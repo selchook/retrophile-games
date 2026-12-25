@@ -27,6 +27,8 @@ export class Ride {
   constructor(readonly city: City, readonly id: CarId, paint: Paint, fx?: Fx) { this.car = new Car(CARS[id], city.surf, city.solids); this.clocks = new Clocks(id); this.view = new CarView(id, paint, plate(PLATE[id]), this.clocks.map); this.view.draw(COCKPITS[id].pull, COCKPITS[id].tilt); city.world.scene.add(this.view.root); this.fx = fx ?? new Fx(city); }
   /** Somebody takes the wheel, or leaves it (null). */
   man(h: HeroView | null): void { this.hero = h; if (!h) { this.driver = null; return; } if (this.driver?.who !== h.id) this.driver = new Driver(h.id, this.id); this.view.body.add(h.root); h.root.rotation.set(0, 0, 0); h.root.position.fromArray(this.driver.at); this.view.draw(this.driver.pull, this.driver.c.tilt); }
+  /** The driver stands beside the car already. */
+  stand(): Walker { const h = this.hero!, d = this.driver!; this.legs = new Walker(build(h.id), 0.37); this.boarding = null; this.city.world.scene.add(h.root); this.view.draw(d.pull, d.c.tilt); this.view.swing(0); return this.legs; }
   /** The driver gets out (1) or in (-1). */
   board(way: 1 | -1): Boarding { const h = this.hero!, d = this.driver!, w = (this.legs ??= new Walker(build(h.id), 0.37)); this.boarding = new Boarding(d, w, this.id); this.boarding.start(way); this.city.world.scene.add(h.root); this.view.draw(d.pull, d.c.tilt); return this.boarding; }
   /** Where the body of the car is, for whoever gets out of it. */

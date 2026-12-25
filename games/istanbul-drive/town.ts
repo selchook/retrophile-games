@@ -31,11 +31,11 @@ export class Town {
   }
   free(): void { this.outing.drop(); this.city.free(); this.mirror.free(); this.people.free(); this.hero.free(); }
   /** Somebody else gets in. */
-  cast(scene: Phaser.Scene, who: HeroId): void { if (this.hero.id === who) return; const o = this.hero; this.hero = new HeroView(who, scene.game); this.ride.man(this.hero); o.free(); }
+  cast(scene: Phaser.Scene, who: HeroId): void { if (this.hero.id === who) return; this.outing.sit(); const o = this.hero; this.hero = new HeroView(who, scene.game); this.ride.man(this.hero); o.free(); }
   /** The next picture has the hour's light at once. */
   relight(): void { this.clock = 1e9; }
   /** The player gets another car, standing where the old one stood. */
-  take(id: CarId, paint: Paint): Ride { const o = this.ride as Ride | undefined, r = (this.ride = new Ride(this.city, id, paint, o?.fx)); if (o) { r.cam = o.cam; r.place(o.car.p[0], o.car.p[2], o.car.yaw); o.free(); } r.man(this.hero); return r; }
+  take(id: CarId, paint: Paint): Ride { this.outing.sit(); const o = this.ride as Ride | undefined, r = (this.ride = new Ride(this.city, id, paint, o?.fx)); if (o) { r.cam = o.cam; r.place(o.car.p[0], o.car.p[2], o.car.yaw); o.free(); } r.man(this.hero); return r; }
   /** Puts the car somewhere and lets the streets round it fill up. */
   enter(x: number, z: number, yaw: number, warm = 6): void {
     this.outing.sit(); this.company.clear(); this.ride.place(x, z, yaw); this.city.setTime(this.hour, this.rain); this.city.settle(P.set(x, this.ride.car.p[1], z), yaw, 150); const eye: Eye = { x, z, yaw }; this.traffic.cars.length = 0; this.traffic.fill(eye); this.folk.fill(eye); const me = this.ride.racer; for (let i = 0; i < warm * 20; i++) { this.traffic.run(1 / 20, eye, me); this.folk.run(1 / 20, eye, me); } this.traffic.honks.length = 0; this.folk.scared = 0; this.ride.fx.clear(); this.mirror.stale();

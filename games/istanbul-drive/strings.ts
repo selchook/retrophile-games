@@ -11,7 +11,7 @@ export const STRINGS: Strings = {
     kh_gas: 'Gaz', kh_brake: 'Fren / geri', kh_steer: 'Direksiyon', kh_hand: 'El freni', kh_cam: 'Kamera', kh_look: 'Arkaya bak', kh_map: 'Harita', kh_horn: 'Korna', kh_fix: 'Yola dön', kh_foot: 'İn / bin', kh_run: 'Koş',
     outFast: 'Önce dur', outRoom: 'Kapıyı açacak yer yok', inFar: 'Araba {n} m uzakta', getIn: 'Arabaya bin', getOut: 'Arabadan in',
     // garage
-    gTitle: 'Garaj', gStart: 'Güne Başla', gFree: 'Serbest Sürüş', gBuy: 'Satın Al', gNeed: '{n} ₺ daha gerek', gOwned: 'Senin', gGoal: 'Bugünkü hedef: {n} ₺', gHow: 'Yolcu ve paket taşı, tempo turu at, güzel manzarada poz ver. Gece yarısına kadar hedefe ulaş.',
+    gTitle: 'Garaj', gWho: 'Sürücü', gStart: 'Güne Başla', gFree: 'Serbest Sürüş', gBuy: 'Satın Al', gNeed: '{n} ₺ daha gerek', gOwned: 'Senin', gGoal: 'Bugünkü hedef: {n} ₺', gHow: 'Yolcu ve paket taşı, kafe ve butiklerden sipariş al, misafirleri kapısına bırak. Gece yarısına kadar hedefe ulaş.',
     rank0: 'Acemi', rank1: 'Kalfa', rank2: 'Usta', rank3: 'Efsane', wallet: 'Cüzdan',
     st_speed: 'Hız', st_pull: 'Kalkış', st_grip: 'Yol tutuş', st_soft: 'Konfor', st_land: 'Arazi', paint: 'Renk',
     c_leylak: 'Yaylı, hafif, dört vitesli bir yetmişler klasiği. Tempo turlarını sever.', c_poyraz: 'Turbo motor, arkadan itiş, sekiz vites. Her işte iyi, trafikte çevik.', c_mehtap: 'On iki silindirli uzun bir limuzin. Yolcular ona çok daha fazla öder.', c_lodos: 'Dizel, dört çeker, büyük bagaj. Paket işlerinin en iyisi.', c_kackar: 'Şasili, dört çeker bir arazi aracı. Kumda ve çimde rahat, fotoğrafta gözde.',
@@ -45,7 +45,7 @@ export const STRINGS: Strings = {
     newBest: 'NEW  BEST!',
     kh_gas: 'Gas', kh_brake: 'Brake / reverse', kh_steer: 'Steer', kh_hand: 'Handbrake', kh_cam: 'Camera', kh_look: 'Look back', kh_map: 'Map', kh_horn: 'Horn', kh_fix: 'Back on the road', kh_foot: 'Get out / in', kh_run: 'Run',
     outFast: 'Stop first', outRoom: 'No room to open the door', inFar: 'The car is {n} m away', getIn: 'Get in the car', getOut: 'Get out of the car',
-    gTitle: 'Garage', gStart: 'Start the Day', gFree: 'Free Drive', gBuy: 'Buy', gNeed: '₺{n} more needed', gOwned: 'Yours', gGoal: 'Today’s goal: ₺{n}', gHow: 'Drive passengers and parcels, keep the pace on a regularity run, pose where the view is good. Reach the goal by midnight.',
+    gTitle: 'Garage', gWho: 'Driver', gStart: 'Start the Day', gFree: 'Free Drive', gBuy: 'Buy', gNeed: '₺{n} more needed', gOwned: 'Yours', gGoal: 'Today’s goal: ₺{n}', gHow: 'Drive passengers and parcels, fetch orders from cafés and boutiques, bring guests to their table. Reach the goal by midnight.',
     rank0: 'Rookie', rank1: 'Regular', rank2: 'Expert', rank3: 'Legend', wallet: 'Wallet',
     st_speed: 'Speed', st_pull: 'Pull', st_grip: 'Grip', st_soft: 'Comfort', st_land: 'Off-road', paint: 'Colour',
     c_leylak: 'A light, springy four-speed classic of the seventies. Loves regularity runs.', c_poyraz: 'Turbo engine, rear-wheel drive, eight gears. Good at every job, quick in traffic.', c_mehtap: 'A long limousine with twelve cylinders. Passengers pay far more for it.', c_lodos: 'Diesel, four-wheel drive, a big boot. The best there is for parcels.', c_kackar: 'A four-wheel-drive off-roader on a frame. At home on sand and grass, a favourite in photos.',

@@ -6,9 +6,9 @@ import { makeEngine, makeSounds } from './audio';
 import { CARS, CAR_IDS } from './cars';
 import { loadCar } from './carview';
 import { MENU_SPOT, menuStreet } from './menu';
-import { loadHero } from './hero';
+import { HERO_IDS, loadHero } from './hero';
 import { loadMeta } from './meta';
-import { shotKey } from './screens';
+import { faceKey, shotKey } from './screens';
 import { STRINGS } from './strings';
 import { loadStuff } from './stuff';
 import { DASH_THEME } from './theme';
@@ -41,7 +41,7 @@ launch({
   ads: { double: { grant: (scene) => (scene as PlayScene).again(), show: (run) => run.score > 0 } },
   preload(scene) {
     const l = scene.load, m = loadMeta(); loadStuff(l); loadCar(l, 'leylak'); loadCar(l, m.car); loadHero(l, m.who); // the garage loads the others when they are looked at
-    for (const id of CAR_IDS) l.image(shotKey(id), asset(`ayvago/istanbul-drive/shot-${id}.webp`));
+    for (const id of CAR_IDS) l.image(shotKey(id), asset(`ayvago/istanbul-drive/shot-${id}.webp`)); for (const id of HERO_IDS) l.image(faceKey(id), asset(`ayvago/istanbul-drive/face-${id}.webp`));
     // the engines, the road and the city are made in audio.ts; the short ones come from the packs
     const G = 'oga/junkala-sfx/general-sounds/';
     loadAudio(l, 'up', G + 'positive-sounds/sfx-sounds-powerup4'); loadAudio(l, 'record', G + 'positive-sounds/sfx-sounds-powerup10'); loadAudio(l, 'buy', G + 'fanfares/sfx-sounds-fanfare3'); loadAudio(l, 'fanfare', G + 'fanfares/sfx-sounds-fanfare1');

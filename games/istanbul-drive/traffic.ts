@@ -105,7 +105,9 @@ export class Traffic {
     for (const l of this.on.values()) l.sort((a, b) => a.s - b.s); for (const m of this.cars) if (m.loose) this.slide(m, dt); else this.drive(m, dt, me);
   }
   /** Fills the streets at the start. */
-  fill(eye: Eye): void { this.cars.length = 0; this.on.clear(); this.busy.clear(); this.parked.clear(); for (let k = 0; k < 900 && this.cars.length < this.want; k++) this.spawn(eye, true); this.kerbs(eye); const none = { ...eye }; for (let i = 0; i < 90; i++) this.run(1 / 15, none, null); }
+  fill(eye: Eye): void { this.cars.length = 0; this.on.clear(); this.busy.clear(); this.parked.clear(); for (let k = 0; k < 900 && this.cars.length < this.want; k++) this.spawn(eye, true); this.kerbs(eye); const none = { ...eye }; for (let i = 0; i < 90; i++) this.run(1 / 15, none, null); this.room(eye.x, eye.z); }
+  /** Nobody stands where the player's car is about to be put, or comes too fast to stop for it. */
+  room(x: number, z: number): void { for (let i = this.cars.length - 1; i >= 0; i--) { const m = this.cars[i], dx = x - m.x, dz = z - m.z; if (Math.hypot(dx, dz) < m.hl + 8 + (dx * m.vx + dz * m.vz > 0 ? (m.v * m.v) / 7 : 0)) { this.leave(m); this.cars.splice(i, 1); } } }
 
   private drive(m: Motor, dt: number, me: Racer | null): void {
     const K = KINDS[m.kind], net = this.net, half = K.len / 2, v = m.v, top = (net.edge(m.turn ? m.turn.to : m.leg).speed / 3.6) * m.mood, stop = (v * v) / 6.4, far = 14 + v * 1.4 + (v * v) / 4.4; let gap = 1e9, lv = 0, brakeAt = 1e9, vmax = top; m.ind = 0; m.hold = 0; const lead = (g: number, u: number): void => { if (g < gap) { gap = g; lv = u; } }, slowAt = (d: number, u: number): void => { vmax = Math.min(vmax, Math.sqrt(u * u + 3.6 * Math.max(0, d))); };

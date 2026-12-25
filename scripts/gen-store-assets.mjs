@@ -2422,6 +2422,37 @@ const CARD = {
       await sleep(1500);
     }`,
   },
+  // the old red saloon on the coast road before sunset, seen from its left shoulder with the sea on the
+  // right: a drive of a few seconds by the test driver, then time all but stops.
+  'istanbul-drive': {
+    stage: `async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      for (let i = 0; i < 600 && !(window.__play && window.__play.panel); i++) await sleep(100);
+      const p = window.__play;
+      await p.need('leylak');
+      p.hold(0);
+      const frame = p.updateGame.bind(p);
+      let slow = 0.0005;
+      p.updateGame = (t, d) => frame(t, d * slow);
+      p.go('leylak', 0xb22222, 0, 1608, 1120, 18.3, 0);
+      p.keyHint?.close();
+      p.auto(2200, 1390);
+      const T = p.town, r = p.ride, c = r.car;
+      for (let i = 0; i < 90; i++) { p.pilot.drive(c, 1 / 30); T.step(1 / 30); r.follow(1 / 30); if (i % 15 === 0) { T.render(T.world.camera.position, c.yaw, 1 / 30, 8); await sleep(0); } }
+      p.pilot = null;
+      r.follow = () => {
+        const cam = T.world.camera, a = c.yaw + 2.5;
+        cam.up.set(0, 1, 0);
+        cam.position.set(c.p[0] + Math.sin(a) * 6.4, c.p[1] + 1.15, c.p[2] + Math.cos(a) * 6.4);
+        cam.lookAt(c.p[0] + Math.sin(c.yaw) * 1.4, c.p[1] + 0.3, c.p[2] + Math.cos(c.yaw) * 1.4);
+        cam.fov = 46;
+        cam.updateProjectionMatrix();
+        cam.updateMatrixWorld();
+      };
+      p.keyHint?.close();
+      await sleep(6000);
+    }`,
+  },
   // Purple Sector's cards: the autopilot races to the bend before Saltwind Bay's grandstand, where a
   // rival is beaten on the outside; there time all but stops and the camera swings a little to the
   // side of the player's car.

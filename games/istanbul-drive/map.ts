@@ -47,7 +47,8 @@ export class CityMap {
     const nx = get('nodeX'), ny = get('nodeY'), ns = get('nodeS'); for (let i = 0; i < nx.length; i++) this.nodes.push({ x: nx[i] / 100, z: -ny[i] / 100, signal: !!ns[i], edges: [], r: 0 });
     const er = run('edge', 100), A = get('edgeA'), B = get('edgeB'), W = get('edgeW'), S = get('edgeS'), NM = get('edgeName'), Cc = get('edgeC'), L = get('edgeL'), F = get('edgeF'), K = get('edgeK');
     for (let i = 0; i < A.length; i++) {
-      const x = er.x.slice(er.at[i], er.at[i + 1]), z = er.z.slice(er.at[i], er.at[i + 1]), s = new Float32Array(x.length); for (let j = 1; j < x.length; j++) s[j] = s[j - 1] + Math.hypot(x[j] - x[j - 1], z[j] - z[j - 1]);
+      const X = er.x.slice(er.at[i], er.at[i + 1]), Z = er.z.slice(er.at[i], er.at[i + 1]), far = (j: number, k: number): boolean => Math.hypot(X[j] - X[k], Z[j] - Z[k]) > 0.06, keep: number[] = [0]; for (let j = 1; j < X.length; j++) if (far(j, keep[keep.length - 1])) keep.push(j); if (keep.length < 2) keep.push(X.length - 1); // the data repeats a point here and there
+      const x = Float32Array.from(keep, (j) => X[j]), z = Float32Array.from(keep, (j) => Z[j]), s = new Float32Array(x.length); for (let j = 1; j < x.length; j++) s[j] = s[j - 1] + Math.hypot(x[j] - x[j - 1], z[j] - z[j - 1]);
       this.edges.push({ id: i, a: A[i], b: B[i], w: W[i] / 20, walk: K[i] / 20, speed: S[i], name: m.streets[NM[i]], cls: Cc[i], lf: L[i] & 7, lb: (L[i] >> 3) & 7, park: !!(L[i] >> 6), one: !!(F[i] & 1), net: !!(F[i] & 2), link: !!(F[i] & 4), x, z, s, len: s[s.length - 1] });
       this.nodes[A[i]].edges.push(i); if (B[i] !== A[i]) this.nodes[B[i]].edges.push(i);
     }

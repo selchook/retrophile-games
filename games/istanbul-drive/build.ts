@@ -2,7 +2,7 @@
 // the balconies, shop signs and awnings. Only arrays of numbers here; city.ts turns them into meshes.
 import { ShapeUtils, Vector2 } from 'three';
 import { AVENUE, CityMap, COAST, G, LIFT, MOSQUE, STATION, rnd, type Edge, type House } from './map';
-import { laneAt, laneW, lanesOf, mouth, parkW } from './lanes';
+import { isMajor, laneAt, laneW, lanesOf, lit, mouth, parkW, stopLine, zebras } from './lanes';
 import type { Surface } from './surface';
 import { F, S, SPAN } from './sheets';
 
@@ -89,18 +89,17 @@ export class Builder {
   private marks(m: Mesh, c: number): void {
     const map = this.map, C = map.chunk, [ox, oz] = map.corner(c), own = (x: number, z: number): boolean => x >= ox && x < ox + C && z >= oz && z < oz + C, p = { x: 0, z: 0, tx: 0, tz: 1 };
     for (const id of map.around(ox + C / 2, oz + C / 2, C / 2 + 20)) {
-      const e = map.edges[id]; if (e.cls === 7) continue; const a = mouth(map, e, 0), b = e.len - mouth(map, e, 1), n = e.lf + e.lb, w = laneW(e), right = e.w / 2 - parkW(e); if (b - a < 3) continue; const major = e.cls <= 3 || e.name === AVENUE || COAST.includes(e.name);
+      const e = map.edges[id]; if (e.cls === 7) continue; const a = mouth(map, e, 0), b = e.len - mouth(map, e, 1), n = e.lf + e.lb, w = laneW(e), right = e.w / 2 - parkW(e); if (b - a < 3) continue; const major = isMajor(e);
       if (major && w > 2.2) {
         for (let i = 1; i < e.lf; i++) this.line(m, e, a, b, right - w * i, 0.12, 3, 4.5, own); for (let i = 1; i < e.lb; i++) this.line(m, e, a, b, -(e.w / 2 - w * i), 0.12, 3, 4.5, own);
         if (e.lb) { const mid = right - w * e.lf; if (n > 2) { this.line(m, e, a, b, mid - 0.13, 0.12, 6, 0, own); this.line(m, e, a, b, mid + 0.13, 0.12, 6, 0, own); } else this.line(m, e, a, b, mid, 0.12, 3, 3, own); }
       }
       if (parkW(e) && major) { this.line(m, e, a + 2, b - 4, right, 0.10, 0.6, 0.6, own); }
       // zebra crossings: the real ones, and before every light
-      const Z: number[] = map.crossings.filter((q) => q.e === id).map((q) => Math.max(a + 2.2, Math.min(b - 2.2, q.s))); const sa = map.nodes[e.a].signal && map.nodes[e.a].edges.length > 2, sb = map.nodes[e.b].signal && map.nodes[e.b].edges.length > 2;
-      if (major || sa || sb) { if (sa && !Z.some((s) => s < a + 12)) Z.push(a + 2.2); if (sb && !Z.some((s) => s > b - 12)) Z.push(b - 2.2); }
+      const Z = zebras(map, e, a, b), sa = lit(map, e, 0), sb = lit(map, e, 1);
       for (const s of Z) { map.along(e, s, p); if (!own(p.x, p.z)) continue; for (let o = -e.w / 2 + 0.45; o < e.w / 2 - 0.5; o += 1.0) this.quadOn(m, p.x, p.z, p.tx, p.tz, -1.6, 1.6, o, o + 0.5); }
       for (const dir of [1, -1]) {
-        const lanes = lanesOf(e, dir), sig = dir > 0 ? sb : sa; if (!lanes || (!sig && !major)) continue; const end = dir > 0 ? b : a, z = Z.filter((s) => Math.abs(s - end) < 12), at = (z.length ? (dir > 0 ? Math.min(...z) : Math.max(...z)) : end) - dir * (z.length ? 2.7 : 0.6); map.along(e, at, p); if (!own(p.x, p.z) || !(sig || (e.cls > 2 && !z.length && map.nodes[dir > 0 ? e.b : e.a].edges.length > 2))) continue;
+        const lanes = lanesOf(e, dir), sig = dir > 0 ? sb : sa; if (!lanes || (!sig && !major)) continue; const end = dir > 0 ? b : a, z = Z.filter((s) => Math.abs(s - end) < 12), at = stopLine(map, e, dir, a, b); map.along(e, at, p); if (!own(p.x, p.z) || !(sig || (e.cls > 2 && !z.length && map.nodes[dir > 0 ? e.b : e.a].edges.length > 2))) continue;
         const o0 = laneAt(e, dir, 0) + (dir * w) / 2, o1 = laneAt(e, dir, lanes - 1) - (dir * w) / 2; if (w > 2.2) this.quadOn(m, p.x, p.z, p.tx, p.tz, -0.2, 0.2, Math.min(o0, o1) + 0.15, Math.max(o0, o1) - 0.15);
         if (sig && lanes > 1 && b - a > 45) for (let i = 0; i < lanes; i++) { map.along(e, at - dir * 9, p); const o = laneAt(e, dir, i), q = (l0: number, l1: number, w0: number, w1: number): void => this.quadOn(m, p.x, p.z, p.tx * dir, p.tz * dir, l0, l1, o * dir + w0, o * dir + w1); q(-2.2, 1.0, -0.08, 0.08); for (let k = 0; k < 5; k++) q(1.0 + k * 0.28, 1.0 + (k + 1) * 0.28, -0.34 + k * 0.07, 0.34 - k * 0.07); if (i === 0) { q(-1.0, -0.8, 0, 0.75); for (let k = 0; k < 4; k++) q(-1.25 + k * 0.08, -0.55 - k * 0.08, 0.6 + k * 0.14, 0.75 + k * 0.14); } }
       }

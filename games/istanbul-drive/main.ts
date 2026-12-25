@@ -2,12 +2,14 @@ import { launch, loadSfx, type GameMeta } from '@core';
 import meta from './game.json';
 import { PlayScene } from './PlayScene';
 import { loadStuff } from './stuff';
+import { loadCar } from './carview';
+import { CAR_IDS } from './cars';
 
 launch({
   meta: meta as GameMeta,
   background: '#0e0d12',
   preload(scene) {
-    loadStuff(scene.load);
+    loadStuff(scene.load); for (const id of CAR_IDS) loadCar(scene.load, id);
     loadSfx(scene.load, 'blip', 'sfx-digital/audio/pepsound1');
   },
   // Keyboard controls as key caps on desktop (required in 3D games, src/core/key-help.ts): the

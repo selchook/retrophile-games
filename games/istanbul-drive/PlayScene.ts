@@ -2,6 +2,9 @@ import { ArcadeScene } from '@core';
 import { THREE, World3D } from '@core/three';
 import { City, REACH } from './city';
 import { setCity } from './map';
+import { CARS, type CarId } from './cars';
+import { CarView } from './carview';
+import { Car } from './drive';
 
 export class PlayScene extends ArcadeScene {
   world!: World3D; city!: City;
@@ -12,6 +15,11 @@ export class PlayScene extends ArcadeScene {
   }
   look(x: number, z: number, yaw: number, up: number, pitch: number, hour: number, rain: number, reach = 170): void {
     const p = new THREE.Vector3(x, this.city.map.height(x, z), z); this.city.setTime(hour, rain); this.city.settle(p, yaw, reach); const c = this.world.camera; c.position.set(x, p.y + up, z); c.lookAt(x + Math.sin(yaw) * 10, p.y + up + Math.tan(pitch) * 10, z + Math.cos(yaw) * 10); this.city.update(p, yaw, 0.01, 1);
+  }
+  /** A car on the road at a place, seen from an angle: distance, height. */
+  show(id: CarId, color: number, flake: number, x: number, z: number, yaw: number, from: number, dist: number, up: number, hour: number, rain: number, dents = 0): void {
+    const map = this.city.map, hit = map.nearest(x, z), c = new Car(CARS[id], this.city.surf, this.city.solids); if (hit) { const a = map.along(hit.e, hit.s); x = a.x; z = a.z; yaw = Math.atan2(a.tx, a.tz); } c.place(x, z, yaw); for (let i = 0; i < 60; i++) c.run(1 / 60); const v = new CarView(id, { color, flake }, null, null); this.world.scene.add(v.root); if (dents) v.dent(0.6, 0, 2, 0.3, 0.9); c.pedals.steer = 0.5; c.steer = -0.35; for (const w of c.wheels) if (w.front) w.angle = -0.35; v.pose(c, 1); v.light({ beam: hour > 18 ? 1 : 0.2, brake: 0, left: 0, right: 0, back: 0 });
+    this.look(x, z, yaw, 2, 0, hour, rain, 100); const cam = this.world.camera, a = yaw + from; cam.position.set(x + Math.sin(a) * dist, c.p[1] + up, z + Math.cos(a) * dist); cam.fov = 40; cam.updateProjectionMatrix(); cam.lookAt(x, c.p[1] + 0.1, z); this.city.update(new THREE.Vector3(x, c.p[1], z), a + Math.PI, 0.01, 1); (this as unknown as { v: CarView }).v = v;
   }
   updateGame(): void { /* a still */ }
 }

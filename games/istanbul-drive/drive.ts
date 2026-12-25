@@ -32,6 +32,7 @@ export class Car {
   get ahead(): number { return this.spec.base * (1 - this.spec.front) + this.spec.nose; }
   get speed(): number { return this.v[0] * this.F[0] + this.v[1] * this.F[1] + this.v[2] * this.F[2]; }
   get yaw(): number { return Math.atan2(this.F[0], this.F[2]); }
+  /** Compression of a wheel's spring when the car stands. */ sag(i: number): number { return this.c0[i < 2 ? 0 : 1]; }
   get kmh(): number { return Math.abs(this.speed) * 3.6; }
   get health(): number { const h = this.harm; return Math.max(0, 1 - Math.max(h[0], h[1], h[2], h[3]) * 0.7 - (h[0] + h[1] + h[2] + h[3]) * 0.12); }
   /** Puts the car down at a place, standing still on its springs. */

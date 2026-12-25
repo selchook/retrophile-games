@@ -74,6 +74,7 @@ class Dash:
             pr = smooth(pts, m); L = l + pr[None, :, 0] - wrap * np.abs(u[:, None]) ** 4 + bow * (1 - u[:, None] ** 2) * 0; H = np.broadcast_to(top + pr[None, :, 1], L.shape); W = u[:, None] * np.maximum(R.side(L, np.minimum(H, top - .01)) - .024, .3)
             if pr[0, 0] > .2: far = R.front(W, H) - .004; L = np.minimum(L, far)
             G = np.stack([L, W, H], -1); into.sheet(G, col, glow, rough, False, to=eye); s.G.append(G)
+        E = np.concatenate([G[-1] for G in s.G]); c = np.broadcast_to(E.mean(0), E.shape); b.sheet(np.stack([E, c]), (.03, .03, .032), 0, .8, to=(l, 4, top)) # its side, seen when the door is open
         s.eye = np.array(eye)
     def spot(s, band, w, v):
         """The place at w across and v (0 top .. 1 bottom) down a band."""
@@ -175,6 +176,17 @@ def above(b, x, R, eye, col, seatw, style='modern'):
         w = e * seatw; lf = float(np.ravel(R.front(w, h0 - .050))[0]) - .040; f, r = (np.array([q, w, R.roof(q, w) - .004]) for q in (lf, lf - .150)); s = [np.array([lf - .07, w + o, R.roof(lf - .07, w + o)]) for o in (-.13, .13)]; y = f - r; u = s[1] - s[0]; z = np.cross(y, u); z = z if z[2] < 0 else -z; V = Spot((f + r) / 2, y, z, u); slab(b, V, .335, .150, 0, .016, tuple(c * .95 for c in col), CLOTH, .85, .030, .007, k=6); x.bar([tuple(V.at(o, .068, .004)) for o in (-.19, -.12, .12, .19)], .0045, tuple(c * .8 for c in col), 8, 0, .5)
     lr = .0; hr = R.roof(lr, 0.0) - .002; C = Spot((lr, 0, hr), (1, 0, 0), (0, 0, -1), (0, 1, 0)); slab(x, C, .105, .125, -.01, .012, tuple(c * .9 for c in col), 0, .6, .022, .006, k=5); [slab(x, C.on(o, .012, .012), .034, .052, 0, .0025, (.75, .74, .70), 0, .35, .008, .001) for o in (-.023, .023)]; keys(x, C.on(0, -.038, .011), 3, .018, .014, .008)
 
+# where the balls of the driver's feet are: height, how far ahead (games/istanbul-drive/driver.ts), and the knob of the gear lever: across, up, ahead
+PEDALS = {'leylak': (.388, .736), 'poyraz': (.328, .676), 'mehtap': (.368, .711), 'lodos': (.438, .645), 'kackar': (.637, .604)}
+LEVERS = {'leylak': (.02, .63, .13), 'kackar': (.02, .98, .10)}
+def feet(b, w, h, l, floor, lever):
+    """Pedals on their arms, and the gear lever of the old ones."""
+    n, y = (-.6, 0, .8), (.8, 0, .6); old = lever is not None
+    for o, up, wd, hg in ((-.150, 0, .052, .150), (-.045, .012, .095, .052), (.135, .012, .062, .052) if old else (.150, -.01, .070, .190)):
+        S = Spot((l + .034 + up * .4, w + o, h - .040 + up), y, n); slab(b, S, wd, hg, -.010, 0, STEEL, 0, .3, .008, .003); slab(b, S, wd - .008, hg - .008, 0, .005, (.012, .012, .013), 0, .85, .006, .002); [b.bar([tuple(S.at(-wd * .36, v, .005)), tuple(S.at(wd * .36, v, .005))], .0018, (.02, .02, .021), 5, 0, .8) for v in np.arange(-hg / 2 + .014, hg / 2 - .008, .013)]
+        if hg < .1 or old: b.bar([tuple(S.at(0, .01, -.008)), tuple(S.at(0, .06, -.05)), (l + .10, w + o, h + .20), (l + .08, w + o, h + .34)], .0065, (.03, .03, .032), 7, 0, .4)
+    if old: x, k, z = lever; b.turn([(0, .075), (.012, .072), (.030, .050), (.042, .052), (.060, .032), (.072, .033), (.095, .014), (.10, 0)], (z + .06, x, floor), (0, 0, 1), (.012, .012, .013), 20, 0, .85); b.bar([(z + .06, x, floor + .08), (z + .045, x, floor + .20), (z + .012, x, k - .06), (z, x, k - .01)], .0062, CHROME, 9, 0, .12); b.turn([(-.030, .009), (-.024, .017), (-.004, .0235), (.012, .0205), (.022, .011), (.025, 0)], (z, x, k), (0, 0, 1), (.012, .012, .013), 22, 0, .18)
+
 def furnish(d, cab):
     """Everything above for one car; d['room'] says how. cab: trim, paint, and fine for what only the driver can make out."""
     k = d['room']; st = k['style']; R = Room(d['shape']); b = Bit(); x = Bit(); paint = Bit(); l, top, low = k['l'], k['top'], k['low']; eye = d['eye']; seat = eye[1]; C, D, seam, trim = k['top_col'], k['mid_col'], k.get('seam'), k.get('trim', CHROME); belt = d['shape'].k['belt']; dial = d['dial']; dk = (.022, .022, .024)
@@ -212,5 +224,6 @@ def furnish(d, cab):
         g = [q.spot(1, w, .52) for w in np.linspace(-.30, -e + .10, 9)]; b.bar([tuple(g[0].at(0, 0, .002)), tuple(g[0].at(-.006, 0, .030))] + [tuple(o.at(0, 0, .040)) for o in g[1:-1]] + [tuple(g[-1].at(.006, 0, .030)), tuple(g[-1].at(0, 0, .002))], .0115, (.020, .020, .021), 12, 0, .7); [disc(x, o.on(0, 0, .001), [(0, .021), (.004, .020), (.006, .013)], (.10, .10, .105), .4, 20) for o in (g[0], g[-1])]
         [disc(x, q.spot(1, w, vv).on(0, 0, .0005), [(0, .0045), (.0018, .0040), (.0020, 0)], STEEL, .25, 8) for w in np.linspace(-e + .04, e - .04, 12) for vv in (.10, .93) if abs(w - dial[1]) > dial[3] / 2 + .03]; [jet(x, q.spot(1, o, .50).on(0, 0, .008), .028, (.12, .12, .125), .35) for o in (e - .055, -e + .055)]
     if k.get('door'): dr, fi = Bit(), Bit(); door(dr, fi, R, d['floor'], belt + k.get('sill', 0), l + .03, k.get('door_end', -.62), k['door'], k.get('door_trim'), seam, st); b.join(dr); b.join(dr.mirrored()); x.join(fi); x.join(fi.mirrored())
+    feet(b, d['steer'][1][1], *PEDALS[d['name']], d['floor'], LEVERS.get(d['name']))
     above(b, x, R, eye, d['inside'][1], seat, st); w, (cl, cw, ch), a = d['steer']; column(x, (cl, cw, ch), a, st); cab['trim'].bit(b); cab['fine'].bit(x)
     if paint.f: cab['paint'].bit(paint)

@@ -8,13 +8,13 @@ import type { HeroId } from './heroes';
 const DEG = Math.PI / 180, clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v)), ease = (t: number): number => { const x = clamp(t, 0, 1); return x * x * (3 - 2 * x); }, mix = (a: number, b: number, t: number): number => a + (b - a) * t;
 
 /** Where things are for the driver, in the car's own frame: x to the left, y from the ground, z ahead of the middle of the axles. */
-export interface Cockpit { /** The hip joints. */ hip: [number, number, number]; floor: number; /** How far the back leans (degrees). */ lean: number; /** The steering wheel: its hub, radius, how far its top leans ahead, how much nearer it is drawn than the car's plan has it. */ hub: [number, number, number]; radius: number; tilt: number; pull: number; /** Where the hands rest, by the clock. */ clock: number; /** The knob of the gear lever. */ lever: [number, number, number] | null; /** Turns of the wheel to a turn of the front wheels. */ ratio: number; /** The top of the seat beside it. */ rest: [number, number, number] }
+export interface Cockpit { /** The hip joints. */ hip: [number, number, number]; floor: number; /** How far the back leans (degrees). */ lean: number; /** The steering wheel: its hub, radius, how far its top leans ahead, how much nearer it is drawn than the car's plan has it. */ hub: [number, number, number]; radius: number; tilt: number; pull: number; /** Where the hands rest, by the clock. */ clock: number; /** The knob of the gear lever. */ lever: [number, number, number] | null; /** Turns of the wheel to a turn of the front wheels. */ ratio: number; /** The top of the seat beside it. */ rest: [number, number, number]; /** How far ahead the pedals are (the balls of the feet). */ pedals: number }
 export const COCKPITS: Record<CarId, Cockpit> = {
-  leylak: { hip: [0.33, 0.595, -0.19], floor: 0.25, lean: 17, hub: [0.33, 0.795, 0.235], radius: 0.195, tilt: 0.40, pull: 0, clock: 66, lever: [0.0, 0.60, 0.10], ratio: 11, rest: [-0.20, 1.06, -0.46] },
-  poyraz: { hip: [0.37, 0.525, -0.215], floor: 0.19, lean: 20, hub: [0.37, 0.755, 0.33], radius: 0.182, tilt: 0.38, pull: 0.045, clock: 88, lever: null, ratio: 9, rest: [-0.22, 1.02, -0.46] },
-  mehtap: { hip: [0.41, 0.635, -0.13], floor: 0.23, lean: 19, hub: [0.41, 0.895, 0.44], radius: 0.19, tilt: 0.36, pull: 0.05, clock: 84, lever: null, ratio: 9.5, rest: [-0.26, 1.13, -0.38] },
-  lodos: { hip: [0.40, 0.765, -0.17], floor: 0.30, lean: 18, hub: [0.40, 0.965, 0.40], radius: 0.188, tilt: 0.40, pull: 0.05, clock: 86, lever: null, ratio: 9.5, rest: [-0.25, 1.26, -0.42] },
-  kackar: { hip: [0.36, 0.935, -0.22], floor: 0.50, lean: 15, hub: [0.36, 1.10, 0.30], radius: 0.205, tilt: 0.48, pull: 0.02, clock: 70, lever: [0.02, 0.98, 0.10], ratio: 11, rest: [-0.21, 1.38, -0.48] },
+  leylak: { hip: [0.33, 0.505, -0.17], floor: 0.25, lean: 25, hub: [0.33, 0.795, 0.235], radius: 0.195, tilt: 0.40, pull: 0, clock: 66, lever: [0.02, 0.63, 0.13], ratio: 11, rest: [-0.16, 0.99, -0.40], pedals: 0.72 },
+  poyraz: { hip: [0.37, 0.498, -0.215], floor: 0.19, lean: 23, hub: [0.37, 0.755, 0.33], radius: 0.182, tilt: 0.38, pull: 0.045, clock: 88, lever: null, ratio: 9, rest: [-0.22, 1.02, -0.46], pedals: 0.66 },
+  mehtap: { hip: [0.41, 0.635, -0.13], floor: 0.23, lean: 19, hub: [0.41, 0.895, 0.44], radius: 0.19, tilt: 0.36, pull: 0.05, clock: 84, lever: null, ratio: 9.5, rest: [-0.26, 1.13, -0.38], pedals: 0.695 },
+  lodos: { hip: [0.40, 0.765, -0.17], floor: 0.30, lean: 18, hub: [0.40, 0.965, 0.40], radius: 0.188, tilt: 0.40, pull: 0.05, clock: 86, lever: null, ratio: 9.5, rest: [-0.25, 1.26, -0.42], pedals: 0.629 },
+  kackar: { hip: [0.36, 0.935, -0.22], floor: 0.50, lean: 15, hub: [0.36, 1.10, 0.30], radius: 0.205, tilt: 0.48, pull: 0.02, clock: 70, lever: [0.02, 0.98, 0.10], ratio: 11, rest: [-0.17, 1.30, -0.42], pedals: 0.588 },
 };
 
 /** What the driver has to know of the car. */
@@ -48,7 +48,8 @@ export class Driver {
     const c = (this.c = { ...COCKPITS[car] }), b = build(who); c.hip = [...c.hip]; this.pull = c.pull; this.w = new Walker(b, 0.37); this.hands = new Hands(c.clock * DEG); this.placed = { hip: c.hip[1] - c.floor, sit: 1, lean: -c.lean * DEG, feet: [{ x: 0, y: 0, z: 0, yaw: 0, pitch: 0 }, { x: 0, y: 0, z: 0, yaw: 0, pitch: 0 }] };
     // everybody sets the wheel and the seat by the length of their arms
     const J = b.J, d3 = (p: number, q: number): number => Math.hypot(J[p * 3] - J[q * 3], J[p * 3 + 1] - J[q * 3 + 1], J[p * 3 + 2] - J[q * 3 + 2]), arm = d3(7, 9) + d3(9, 11), rest: Drive = { steer: 0, kmh: 30, ax: 0, az: 0, gas: 0.2, brake: 0, hand: 0, gear: 1, ind: 0, horn: false, back: false, ay: 0 };
-    for (let n = 0; n < 24; n++) { this.settle(); for (let i = 0; i < 3; i++) this.update(1 / 30, rest); const s = this.w.joint('uarL'), h = this.w.joint('hanL'); if (Math.hypot(s[0] - h[0], s[1] - h[1], s[2] - h[2]) < arm * 0.945) break; if (this.pull < c.pull + 0.045) this.pull += 0.012; else { c.hip[2] += 0.01; c.lean -= 0.5; } }
+    for (let i = 0; i < 4; i++) this.settle(); c.hip[2] += clamp(c.pedals - this.w.joint('balR')[2] - this.at[2], -0.05, 0.065);
+    for (let n = 0; n < 24; n++) { this.settle(); for (let i = 0; i < 3; i++) this.update(1 / 30, rest); const s = this.w.joint('uarL'), h = this.w.joint('hanL'); if (Math.hypot(s[0] - h[0], s[1] - h[1], s[2] - h[2]) < arm * 0.945) break; if (this.pull < c.pull + 0.045) this.pull += 0.012; else c.lean -= 0.6; }
     for (let i = 0; i < 30; i++) this.update(1 / 30, rest);
   }
   /** Where the hips of the figure come to lie. */

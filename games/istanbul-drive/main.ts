@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { asset, launch, loadAudio, steeringOption, type GameMeta } from '@core';
+import { asset, launch, loadAudio, loadSfx, steeringOption, type GameMeta } from '@core';
 import meta from './game.json';
 import { PlayScene } from './PlayScene';
 import { makeEngine, makeSounds } from './audio';
@@ -23,7 +23,7 @@ launch({
   // touch screens: arrows, a wheel or tilt (one choice for every driving game)
   menuOption: steeringOption,
   // analogue triggers and stick are read in the scene (padAxes); these are the buttons
-  gamepad: { a: 'Space', b: 'KeyB', y: 'KeyC', lb: 'KeyQ', rb: 'KeyE', lt: null, rt: null, back: 'KeyM', rs: 'KeyR' },
+  gamepad: { a: 'Space', b: 'KeyB', x: 'KeyF', y: 'KeyC', ls: 'KeyH', lb: 'KeyQ', rb: 'KeyE', lt: null, rt: null, back: 'KeyM', rs: 'KeyR' },
   keyHelp: [
     { keys: ['Up', 'W'], label: 'kh_gas' },
     { keys: ['Down', 'S'], label: 'kh_brake' },
@@ -32,8 +32,9 @@ launch({
     { keys: ['C'], label: 'kh_cam' },
     { keys: ['M'], label: 'kh_map' },
     { keys: ['H'], label: 'kh_horn' },
+    { keys: ['F'], label: 'kh_foot' },
+    { keys: ['Shift'], label: 'kh_run' },
     { keys: ['R'], label: 'kh_fix' },
-    { keys: ['Q E'], label: 'kh_gear' },
     { keys: ['Esc'], label: 'kh_pause' },
   ],
   // the day's earnings once more, never the score
@@ -45,6 +46,7 @@ launch({
     const G = 'oga/junkala-sfx/general-sounds/';
     loadAudio(l, 'up', G + 'positive-sounds/sfx-sounds-powerup4'); loadAudio(l, 'record', G + 'positive-sounds/sfx-sounds-powerup10'); loadAudio(l, 'buy', G + 'fanfares/sfx-sounds-fanfare3'); loadAudio(l, 'fanfare', G + 'fanfares/sfx-sounds-fanfare1');
     loadAudio(l, 'move', G + 'menu-sounds/sfx-menu-move1'); loadAudio(l, 'start', G + 'menu-sounds/sfx-menu-select2'); loadAudio(l, 'deny', G + 'negative-sounds/sfx-sounds-error2'); loadAudio(l, 'no', G + 'negative-sounds/sfx-sounds-error1');
+    for (let i = 0; i < 4; i++) { loadSfx(l, 'ist-step' + i, `sfx-impact/audio/footstep_concrete_00${i}`); loadSfx(l, 'ist-floor' + i, `sfx-impact/audio/footstep_wood_00${i}`); }
     l.once(Phaser.Loader.Events.COMPLETE, () => { makeSounds(scene.game); makeEngine(scene.game, CARS[m.car].tone); });
   },
   menuDecor: (scene) => { menuStreet(scene, MENU_SPOT); },

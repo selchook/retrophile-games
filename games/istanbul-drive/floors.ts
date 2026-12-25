@@ -22,6 +22,7 @@ export class Floors {
     }
     return this.surf.height(x, z);
   }
+  readonly ground = (x: number, z: number): number => this.height(x, z);
   /** Pushes a round body out of whatever stands there; true when something did. shut: doors that do not let anybody through (none). */
   push(p: { x: number; z: number }, r: number): boolean {
     let hit = false; const out = (x: number, z: number): void => { p.x += x; p.z += z; hit = true; };

@@ -8,7 +8,8 @@ export const WHO = ['Defne', 'Kerem', 'Nilgün', 'Orhan', 'Zeynep', 'Can', 'Melt
 export const STRINGS: Strings = {
   tr: {
     best: 'EN  İYİ', newBest: 'YENİ  REKOR!',
-    kh_gas: 'Gaz', kh_brake: 'Fren / geri', kh_steer: 'Direksiyon', kh_hand: 'El freni', kh_cam: 'Kamera', kh_look: 'Arkaya bak', kh_map: 'Harita', kh_horn: 'Korna', kh_fix: 'Yola dön', kh_gear: 'Vites', kh_auto: 'Otomatik',
+    kh_gas: 'Gaz', kh_brake: 'Fren / geri', kh_steer: 'Direksiyon', kh_hand: 'El freni', kh_cam: 'Kamera', kh_look: 'Arkaya bak', kh_map: 'Harita', kh_horn: 'Korna', kh_fix: 'Yola dön', kh_foot: 'İn / bin', kh_run: 'Koş',
+    outFast: 'Önce dur', outRoom: 'Kapıyı açacak yer yok', inFar: 'Araba {n} m uzakta', getIn: 'Arabaya bin', getOut: 'Arabadan in',
     // garage
     gTitle: 'Garaj', gStart: 'Güne Başla', gFree: 'Serbest Sürüş', gBuy: 'Satın Al', gNeed: '{n} ₺ daha gerek', gOwned: 'Senin', gGoal: 'Bugünkü hedef: {n} ₺', gHow: 'Yolcu ve paket taşı, tempo turu at, güzel manzarada poz ver. Gece yarısına kadar hedefe ulaş.',
     rank0: 'Acemi', rank1: 'Kalfa', rank2: 'Usta', rank3: 'Efsane', wallet: 'Cüzdan',
@@ -37,7 +38,8 @@ export const STRINGS: Strings = {
   },
   en: {
     newBest: 'NEW  BEST!',
-    kh_gas: 'Gas', kh_brake: 'Brake / reverse', kh_steer: 'Steer', kh_hand: 'Handbrake', kh_cam: 'Camera', kh_look: 'Look back', kh_map: 'Map', kh_horn: 'Horn', kh_fix: 'Back on the road', kh_gear: 'Gears', kh_auto: 'Automatic',
+    kh_gas: 'Gas', kh_brake: 'Brake / reverse', kh_steer: 'Steer', kh_hand: 'Handbrake', kh_cam: 'Camera', kh_look: 'Look back', kh_map: 'Map', kh_horn: 'Horn', kh_fix: 'Back on the road', kh_foot: 'Get out / in', kh_run: 'Run',
+    outFast: 'Stop first', outRoom: 'No room to open the door', inFar: 'The car is {n} m away', getIn: 'Get in the car', getOut: 'Get out of the car',
     gTitle: 'Garage', gStart: 'Start the Day', gFree: 'Free Drive', gBuy: 'Buy', gNeed: '₺{n} more needed', gOwned: 'Yours', gGoal: 'Today’s goal: ₺{n}', gHow: 'Drive passengers and parcels, keep the pace on a regularity run, pose where the view is good. Reach the goal by midnight.',
     rank0: 'Rookie', rank1: 'Regular', rank2: 'Expert', rank3: 'Legend', wallet: 'Wallet',
     st_speed: 'Speed', st_pull: 'Pull', st_grip: 'Grip', st_soft: 'Comfort', st_land: 'Off-road', paint: 'Colour',

@@ -16,7 +16,7 @@ export const CAST = ['hoodie', 'shirt', 'suit', 'elder', 'jeans', 'dress', 'coat
 export interface Soul { id: number; x: number; z: number; yaw: number; /** Metres a second, the way it faces. */ v: number; pace: number; /** Its figure in CAST. */ kind: number; seed: number; /** Decides at crossings and corners: a pair shares it. */ fate: number; mode: Mode; t: number; e: number; side: number; s: number; dir: number; lat: number; /** Where it looks, against the way it faces. */ look: number; tx: number; tz: number; next: { e: number; side: number; s: number; dir: number } | null; lx: number; lz: number; zebra: number; skip: number; /** Who it is with. */ mate: number; veer: number; think: number }
 
 export class Folk {
-  readonly souls: Soul[] = []; /** Those who wait for the player at the kerb: placed and moved by the scene. */ readonly guests: Soul[] = []; want = 40; /** People who had to jump, since the last look. */ scared = 0; private ids = 1; private fresh = 0; private rng: () => number; private m = new Map<number, [number, number]>(); private z = new Map<number, number[]>(); private paves = new Map<number, [number, number][]>(); private seats = new Map<number, number>(); private posts: Post[] = [];
+  readonly souls: Soul[] = []; /** Those who wait for the player at the kerb: placed and moved by the scene. */ readonly guests: Soul[] = []; want = 40; /** The player on foot: people walk round them, cars let them cross. */ hero: Soul | null = null; /** People who had to jump, since the last look. */ scared = 0; private ids = 1; private fresh = 0; private rng: () => number; private m = new Map<number, [number, number]>(); private z = new Map<number, number[]>(); private paves = new Map<number, [number, number][]>(); private seats = new Map<number, number>(); private posts: Post[] = [];
   constructor(readonly net: Net, readonly solids: Solids, readonly traffic: Traffic, readonly ground: Surface, seed = 3) { let a = seed >>> 0; this.rng = () => { a = (a + 0x6d2b79f5) >>> 0; let t = Math.imul(a ^ (a >>> 15), a | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   private get map(): CityMap { return this.net.map; }
   private ends(e: Edge): [number, number] { let v = this.m.get(e.id); if (!v) this.m.set(e.id, (v = [mouth(this.map, e, 0) + 0.6, e.len - mouth(this.map, e, 1) - 0.6])); return v; }
@@ -66,6 +66,8 @@ export class Folk {
   private count(e: number, s: number): number { return this.souls.filter((q) => q.mode === 'stand' && q.e === e && Math.abs(q.s - s) < 1).length; }
   /** Somebody at the kerb beside a place where the car will stop. */
   guest(sp: Spot, seed: number): Soul { const p = this.at(sp.e, sp.dir, sp.s, 0.12), k = (seed * 0.000977 + 0.13) % 1, q = this.soul({ id: this.ids++, x: p.x, z: p.z, yaw: Math.atan2(sp.x - p.x, sp.z - p.z), kind: Math.floor(k * RUNNERS), seed: k, fate: k, mode: 'stare', e: sp.e.id, side: sp.dir, s: sp.s, dir: sp.dir, tx: p.x, tz: p.z }); this.guests.push(q); return q; }
+  /** Somebody at a place of the scene's own choosing. */
+  stand(x: number, z: number, yaw: number, seed: number, kind = Math.floor(seed * RUNNERS)): Soul { return this.soul({ id: this.ids++, x, z, yaw, kind, seed, fate: seed, mode: 'stand' }); }
   /** A guest goes: into the car (out of sight), or off along the pavement. */
   part(q: Soul, walk: boolean): void { const i = this.guests.indexOf(q); if (i >= 0) this.guests.splice(i, 1); if (walk) { this.home(q); this.souls.push(q); } }
   fill(eye: Eye): void { this.souls.length = 0; this.seats.clear(); for (let i = 0; i < this.want * 2 && this.souls.length < this.want; i++) this.born(eye, true); }
@@ -75,7 +77,7 @@ export class Folk {
   run(dt: number, eye: Eye, me: Racer | null): void {
     const map = this.map, feet = this.traffic.feet; feet.clear(); this.fresh -= dt; if (this.fresh <= 0 && this.souls.length < this.want) { this.fresh = 0.12; this.born(eye, false); }
     for (let i = this.souls.length - 1; i >= 0; i--) { const q = this.souls[i], d = Math.hypot(q.x - eye.x, q.z - eye.z); if (d > 105 || (this.souls.length > this.want && d > 45)) { this.souls.splice(i, 1); for (const [k, v] of this.seats) if (v === q.id) this.seats.delete(k); } }
-    const sp = me ? Math.hypot(me.vx, me.vz) : 0;
+    const sp = me ? Math.hypot(me.vx, me.vz) : 0, H = this.hero; if (H) for (const i of map.around(H.x, H.z, 14)) { const e = map.edges[i]; if (!e.net) continue; for (const z of this.stripes(e)) { const p = map.along(e, z), dx = H.x - p.x, dz = H.z - p.z; if (Math.abs(dx * p.tx + dz * p.tz) < 2.4 && Math.abs(dz * p.tx - dx * p.tz) < e.w / 2 + 1.1) this.step(feet, e.id, z); } }
     for (const q of this.souls) {
       q.t += dt; const e = map.edges[q.e]; let want = 0, gx = q.x, gz = q.z, see = 0; if (me) this.beware(q, me, sp);
       switch (q.mode) {
@@ -109,7 +111,7 @@ export class Folk {
   private beside(q: Soul): number { if (q.mate < 0) return 1; const m = this.who(q.mate); if (!m || m.mode !== q.mode) { if (!m) q.mate = -1; return 1; } const f = (m.x - q.x) * Math.sin(q.yaw) + (m.z - q.z) * Math.cos(q.yaw); return Math.abs(f) > 6 ? 1 : Math.max(0.6, Math.min(1.25, 1 + f * 0.35)); }
   /** The smallest turn that leaves the next steps free of posts, walls and people, theirs reckoned on. */
   private wayRound(q: Soul, to: number, far: number): number {
-    const near: Soul[] = []; for (const o of this.souls) if (o !== q && Math.abs(o.x - q.x) < 3.2 && Math.abs(o.z - q.z) < 3.2) near.push(o); const posts = this.solids.postsNear(q.x, q.z, far + 0.4, this.posts); if (!near.length && !posts.length) return 0; let best = 0, least = 1e9; const v = Math.max(0.6, q.v);
+    const near: Soul[] = []; for (const o of this.souls) if (o !== q && Math.abs(o.x - q.x) < 3.2 && Math.abs(o.z - q.z) < 3.2) near.push(o); const H = this.hero; if (H && Math.abs(H.x - q.x) < 3.2 && Math.abs(H.z - q.z) < 3.2) near.push(H); const posts = this.solids.postsNear(q.x, q.z, far + 0.4, this.posts); if (!near.length && !posts.length) return 0; let best = 0, least = 1e9; const v = Math.max(0.6, q.v);
     for (const a of [0, 0.3, -0.3, 0.6, -0.6, 0.95, -0.95]) {
       const s = Math.sin(to + a), c = Math.cos(to + a); let cost = Math.abs(a) * 1.1 + Math.abs(a - q.veer) * 0.35 + (a < 0 ? 0 : 0.04); if (a && !this.solids.clear(q.x + s * 0.9, q.z + c * 0.9, 0.38)) cost += 4;
       for (const o of posts) { const dx = o.x - q.x, dz = o.z - q.z, f = Math.max(0, Math.min(far, dx * s + dz * c)), l = Math.hypot(dx - s * f, dz - c * f) - o.r; if (l < 0.42) cost += (0.42 - l) * 9; }

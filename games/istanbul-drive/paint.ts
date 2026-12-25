@@ -49,8 +49,8 @@ export function bezel(c: C, x: number, y: number, r: number, w: number): void {
   c.lineWidth = 1.2; c.strokeStyle = 'rgba(255,255,255,.7)'; c.beginPath(); c.arc(x, y, r - w * 0.28, 0, T); c.stroke(); c.strokeStyle = 'rgba(20,14,10,.75)'; c.lineWidth = 1.6; c.beginPath(); c.arc(x, y, r - w, 0, T); c.stroke();
 }
 
-export type Icon = 'ride' | 'parcel' | 'rally' | 'photo' | 'shop' | 'cam' | 'pin' | 'left' | 'right' | 'round' | 'ahead' | 'arrive' | 'sun' | 'moon' | 'dusk' | 'dawn' | 'rain' | 'cloud' | 'star' | 'lock' | 'heart' | 'clock' | 'coin' | 'arrow' | 'tick' | 'me' | 'key' | 'person' | 'gauge';
-export const KIND_COLOR = { ride: AMBER, parcel: PETROL, rally: RED, photo: VIOLET } as const;
+export type Icon = 'ride' | 'parcel' | 'rally' | 'photo' | 'shop' | 'cam' | 'pin' | 'left' | 'right' | 'round' | 'ahead' | 'arrive' | 'sun' | 'moon' | 'dusk' | 'dawn' | 'rain' | 'cloud' | 'star' | 'lock' | 'heart' | 'clock' | 'coin' | 'arrow' | 'tick' | 'me' | 'key' | 'person' | 'gauge' | 'car' | 'order' | 'errand' | 'guest';
+export const KIND_COLOR = { ride: AMBER, parcel: PETROL, rally: RED, photo: VIOLET, order: 0x3f8a4a, errand: 0xb8406f, guest: 0x2c4fa0 } as const;
 /** A sign, `s` px across, centred on x, y. */
 export function icon(c: C, k: Icon, x: number, y: number, s: number, col = PAPER, back = INK): void {
   const u = s / 100; c.save(); c.translate(x, y); c.scale(u, u); c.fillStyle = col; c.strokeStyle = col; c.lineWidth = 12; c.lineCap = 'round'; c.lineJoin = 'round'; const P = (f: () => void, fill = true): void => { c.beginPath(); f(); if (fill) c.fill(); else c.stroke(); };
@@ -58,6 +58,10 @@ export function icon(c: C, k: Icon, x: number, y: number, s: number, col = PAPER
   switch (k) {
     case 'ride': case 'person': P(() => c.arc(k === 'ride' ? -8 : 0, -28, 15, 0, T)); P(() => { const o = k === 'ride' ? -8 : 0; c.roundRect(o - 20, -8, 40, 52, [18, 18, 8, 8]); }); if (k === 'ride') { c.lineWidth = 13; P(() => { c.moveTo(8, 4); c.lineTo(27, -14); c.lineTo(30, -42); }, false); } break;
     case 'parcel': P(() => poly([[-38, -18], [0, -36], [38, -18], [0, 0]])); P(() => poly([[-38, -8], [-5, 8], [-5, 44], [-38, 28]])); P(() => poly([[38, -8], [5, 8], [5, 44], [38, 28]])); break;
+    case 'car': P(() => poly([[-26, -8], [-18, -32], [18, -32], [26, -8]])); P(() => c.roundRect(-40, -10, 80, 36, 10)); P(() => c.roundRect(-36, 18, 16, 22, 5)); P(() => c.roundRect(20, 18, 16, 22, 5)); c.fillStyle = back; P(() => poly([[-17, -11], [-12, -25], [12, -25], [17, -11]])); P(() => c.arc(-27, 7, 6, 0, T)); P(() => c.arc(27, 7, 6, 0, T)); break;
+    case 'order': P(() => { c.arc(0, 14, 36, Math.PI, 0); c.closePath(); }); P(() => c.roundRect(-44, 19, 88, 12, 6)); P(() => c.arc(0, -28, 8, 0, T)); c.strokeStyle = back; c.lineWidth = 6; P(() => c.arc(0, 14, 24, Math.PI * 1.14, Math.PI * 1.42), false); break;
+    case 'errand': P(() => poly([[-32, -12], [32, -12], [37, 42], [-37, 42]])); c.lineWidth = 8; P(() => { c.moveTo(-15, -4); c.lineTo(-15, -20); c.arc(0, -22, 15, Math.PI, 0); c.lineTo(15, -4); }, false); break;
+    case 'guest': P(() => c.arc(0, -24, 17, 0, T)); P(() => { c.moveTo(-34, 44); c.quadraticCurveTo(-34, 0, 0, 0); c.quadraticCurveTo(34, 0, 34, 44); c.closePath(); }); c.fillStyle = back; P(() => poly([[0, 16], [-17, 7], [-17, 25]])); P(() => poly([[0, 16], [17, 7], [17, 25]])); break;
     case 'rally': c.lineWidth = 9; P(() => { c.moveTo(-34, 44); c.lineTo(-34, -42); }, false); for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) { if ((i + j) % 2) continue; c.fillRect(-28 + i * 17, -40 + j * 17, 17, 17); } c.lineWidth = 4; c.strokeRect(-28, -40, 68, 51); break;
     case 'photo': P(() => c.roundRect(-42, -22, 84, 58, 10)); P(() => poly([[-20, -20], [-12, -36], [12, -36], [20, -20]])); c.fillStyle = back; P(() => c.arc(0, 7, 19, 0, T)); c.fillStyle = col; P(() => c.arc(0, 7, 11, 0, T)); break;
     case 'shop': c.save(); c.rotate(-0.78); P(() => c.roundRect(-9, -20, 18, 66, 8)); c.lineWidth = 15; P(() => c.arc(0, -30, 16, Math.PI * 0.86, Math.PI * 2.14, true), false); c.restore(); break;

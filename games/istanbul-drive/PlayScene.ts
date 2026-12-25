@@ -14,6 +14,7 @@ import { CARS, type CarId } from './cars';
 import { carKey, loadCar } from './carview';
 import { Day, RANKS, fixPrice, type Ev, type Me } from './day';
 import type { Soul } from './folk';
+import { FootPad } from './footpad';
 import { PIN_OF, PlayHud, clock, named, wordsOf } from './hud';
 import { Law, type Breach } from './law';
 import { G } from './map';
@@ -39,13 +40,13 @@ let plan: Atlas | null = null;
 export class PlayScene extends ArcadeScene {
   protected useHud = false;
   phase: Phase = 'garage'; world!: World3D; town!: Town; meta!: Meta; day!: Day; places!: Places; law!: Law; panel: Panel | null = null; bar: PlayHud | null = null; /** Tests and store art: drives by itself. */ pilot: Pilot | null = null;
-  private controls!: Controls; private pad: CarSteering | null = null; private host!: ScreenHost; private loops!: Loops; private marks!: Marks; private pace!: Pace; private keys!: { hand: Phaser.Input.Keyboard.Key; look: Phaser.Input.Keyboard.Key }; private keyHint: KeyHelpHint | null = null; private veil!: Phaser.GameObjects.Rectangle;
+  private controls!: Controls; private pad: CarSteering | null = null; private feet: FootPad | null = null; private host!: ScreenHost; private loops!: Loops; private marks!: Marks; private pace!: Pace; private keys!: { hand: Phaser.Input.Keyboard.Key; look: Phaser.Input.Keyboard.Key }; private keyHint: KeyHelpHint | null = null; private veil!: Phaser.GameObjects.Rectangle;
   private t = 0; private wantCar: CarId | null = null; private free = false; private flyT = 0; private laws: Breach[] = []; private marks2: Mark[] = []; private marks3: Mark3[] = []; private guests = new Map<Spot, Soul>(); private moving = false; private out = 0; private wet = 0; private seenIn = true; private hintT = 0; private braked = 0; private shotT = 0; private snap: Phaser.GameObjects.Container | null = null; private odo0 = 0; private gullT = 4; private gear = 1; private tick = false;  private blow = 0; private hornT = 0; private shopNear: { cost: number } | null = null;
 
   get ride(): Ride { return this.town.ride; }
 
   createGame(): void {
-    this.phase = 'garage'; this.panel = null; this.bar = null; this.pilot = null; this.pad = null; this.keyHint = null; this.t = 0; this.wantCar = null; this.free = false; this.flyT = 0; this.laws = []; this.guests.clear(); this.moving = false; this.out = this.wet = 0; this.seenIn = true; this.hintT = 0; this.braked = 0; this.shotT = 0; this.snap = null; this.gullT = 4; this.gear = 1; this.shopNear = null;
+    this.phase = 'garage'; this.panel = null; this.bar = null; this.pilot = null; this.pad = null; this.feet = null; this.keyHint = null; this.t = 0; this.wantCar = null; this.free = false; this.flyT = 0; this.laws = []; this.guests.clear(); this.moving = false; this.out = this.wet = 0; this.seenIn = true; this.hintT = 0; this.braked = 0; this.shotT = 0; this.snap = null; this.gullT = 4; this.gear = 1; this.shopNear = null;
     this.meta = loadMeta(); if (!hasModel(carKey(this.meta.car))) this.meta.car = 'leylak'; this.controls = new Controls(this, {}); const touch = this.controls.touchUi; startPace(touch); const st = STEPS[step()];
     this.town = new Town(this, st.reach, { cars: Math.round((touch ? 26 : 38) * st.crowd), folk: Math.round((touch ? 26 : 40) * st.crowd), who: this.meta.who }); this.world = this.town.world; this.places = new Places(this.town.net); this.law = new Law(this.town.net, this.town.traffic, this.places); this.day = this.newDay(false); this.marks = new Marks(this.town.city); plan ??= new Atlas(this.town.city.map); this.pace = new Pace(); this.loops = new Loops(this); this.applyPace();
     this.host = { sfx: (k, v) => this.sfx(k, { volume: v ?? 0.5 }), touch }; const { width: W, height: H } = this.scale; this.veil = this.add.rectangle(0, 0, W, H, 0x0a0503, 1).setOrigin(0).setDepth(9350).setScrollFactor(0).setAlpha(0);
@@ -83,15 +84,19 @@ export class PlayScene extends ArcadeScene {
       { id: 'gas', shape: 'pedal', x: 1192, y: 582, w: 136, h: 206, color: TOUCH_COLORS.gas, icon: 'gas', hit: { l: 14, r: Infinity, t: 26, b: Infinity } },
       { id: 'brake', shape: 'pedal', x: 1030, y: 614, w: 144, h: 142, color: TOUCH_COLORS.brake, icon: 'brake', hit: { l: 22, r: 12, t: 26, b: Infinity } },
       { id: 'cam', shape: 'round', x: 1226, y: 164, r: 41, color: TOUCH_COLORS.camera, icon: 'camera' }, { id: 'horn', shape: 'round', x: 1226, y: 264, r: 41, color: TOUCH_COLORS.horn, icon: 'horn' }, { id: 'fix', shape: 'round', x: 1226, y: 364, r: 41, color: TOUCH_COLORS.recover, icon: 'recover' },
-    ] as CarPadButton[] : []; this.pad = new CarSteering(this, { touch: this.host.touch, buttons: B, ramp: 0.28, keyRamp: 0.24, tiltLock: 32 }); this.pad.pad?.setVisible(false);
+    ] as CarPadButton[] : []; this.pad = new CarSteering(this, { touch: this.host.touch, buttons: B, ramp: 0.28, keyRamp: 0.24, tiltLock: 32 }); this.pad.pad?.setVisible(false); this.feet = new FootPad(this, this.host.touch);
   }
 
   // ---------------------------------------------------------------- keys
 
+  /** Out of the car, or back in. */
+  private doorway(): void {
+    const O = this.town.outing, bar = this.bar!; if (this.moving || this.shotT > 0) return; if (O.stage === 'seat') { const no = O.leave(); if (no) { bar.toast('info', t(no === 'fast' ? 'outFast' : 'outRoom')); this.sfx('deny', { volume: 0.35 }); } else { this.ride.ind = 0; this.keyHint?.close(); } } else if (O.stage === 'foot') { const no = O.back(); if (no) { bar.toast('info', no === 'far' ? t('inFar', { n: Math.round(O.off) }) : t('outRoom')); this.sfx('deny', { volume: 0.35 }); } }
+  }
   private keyDown(e: KeyboardEvent): void {
-    const p = this.panel; if (p && !p.closed) { if (p.key(e.code)) e.preventDefault(); return; } if (this.phase !== 'drive' || e.repeat || isModalOpen(this)) return; const c = this.ride.car, m = this.meta;
+    const p = this.panel; if (p && !p.closed) { if (p.key(e.code)) e.preventDefault(); return; } if (this.phase !== 'drive' || e.repeat || isModalOpen(this)) return; const c = this.ride.car, m = this.meta; if (this.town.outing.stage !== 'seat' && !['KeyM', 'KeyF', 'KeyK', 'KeyR'].includes(e.code)) return;
     switch (e.code) {
-      case 'KeyC': this.swapCam(); break; case 'KeyM': this.openMap(); break; case 'KeyR': this.recover(); break; case 'KeyH': case 'KeyJ': this.horn(); break;
+      case 'KeyC': this.swapCam(); break; case 'KeyM': this.openMap(); break; case 'KeyF': case 'KeyK': this.doorway(); break; case 'KeyR': this.recover(); break; case 'KeyH': case 'KeyJ': this.horn(); break;
       case 'KeyQ': case 'KeyE': c.manual = true; m.manual = true; c.shift(e.code === 'KeyE' ? 1 : -1); break; case 'KeyG': c.manual = false; m.manual = false; break;
     }
   }
@@ -109,7 +114,7 @@ export class PlayScene extends ArcadeScene {
   private carry(f: () => void): void { if (this.moving) return; this.moving = true; this.tweens.add({ targets: this.veil, alpha: 1, duration: 220, onComplete: () => { f(); this.ride.jump(); this.pace.rest(); this.time.delayedCall(90, () => this.tweens.add({ targets: this.veil, alpha: 0, duration: 320, onComplete: () => { this.moving = false; } })); } }); }
   private setDown(sp: Spot): void { const t0 = this.town, near = Math.hypot(sp.x - this.ride.car.p[0], sp.z - this.ride.car.p[2]) < 60; if (near) { this.ride.place(sp.x, sp.z, sp.yaw); t0.traffic.room(sp.x, sp.z); } else t0.enter(sp.x, sp.z, sp.yaw, 4); if (this.day.guide.to) this.day.guide.set(this.day.guide.to, sp.x, sp.z, sp.yaw); }
   /** Back on the nearest street, on its wheels. */
-  recover(): void { if (this.moving || this.phase !== 'drive') return; this.carry(() => { const c = this.ride.car, sp = this.nearSpot(c.p[0], c.p[2]); if (sp) this.setDown(sp); if (!this.free) this.day.hour = Math.min(23.99, this.day.hour + 0.12); this.out = this.wet = 0; this.bar?.toast('info', t('turned')); }); }
+  recover(): void { if (this.moving || this.phase !== 'drive') return; const O = this.town.outing; if (O.stage === 'foot') { this.carry(() => O.rescue()); return; } if (O.stage !== 'seat') return; this.carry(() => { const c = this.ride.car, sp = this.nearSpot(c.p[0], c.p[2]); if (sp) this.setDown(sp); if (!this.free) this.day.hour = Math.min(23.99, this.day.hour + 0.12); this.out = this.wet = 0; this.bar?.toast('info', t('turned')); }); }
   private nearSpot(x: number, z: number): Spot | null { const map = this.town.city.map; if (map.inside(x, z)) { const s = spotAt(this.town.net, x, z, undefined, 300); if (s && map.inside(s.x, s.z)) return s; } for (let k = 0.06; k < 1; k += 0.06) { const qx = x + (HOME.x - x) * k, qz = z + (HOME.z - z) * k; if (!map.inside(qx, qz)) continue; const s = spotAt(this.town.net, qx, qz, undefined, 160); if (s && map.inside(s.x, s.z)) return s; } return spotAt(this.town.net, HOME.x, HOME.z, undefined, 300); }
 
   // ---------------------------------------------------------------- every frame
@@ -146,13 +151,19 @@ export class PlayScene extends ArcadeScene {
   }
 
   private drive(dt: number): void {
-    const T = this.town, r = this.ride, c = r.car, d = this.day, map = T.city.map, bar = this.bar!; this.steerCar(dt); T.hour = d.hour; T.rain = d.rainAt(d.hour); T.step(dt);
+    const T = this.town, r = this.ride, c = r.car, d = this.day, map = T.city.map, bar = this.bar!, O = T.outing, foot = O.stage !== 'seat'; if (this.feet!.take()) this.doorway(); if (!foot) this.steerCar(dt); T.hour = d.hour; T.rain = d.rainAt(d.hour); T.step(dt, O.stage === 'foot' && !this.moving ? this.feet!.read(dt, O.cam.yaw, this.controls, (x, y) => O.cam.turn(x, y)) : null); this.onFoot(foot);
     // what the driver has done, and what it costs
     const me = this.me(), fx = c.p[0] + c.F[0] * c.ahead, fz = c.p[2] + c.F[2] * c.ahead; this.laws.length = 0; this.law.run(dt, fx, fz, c.yaw, Math.abs(c.kmh), this.laws); for (const e of d.run(dt, me, this.free ? [] : this.laws)) this.event(e); if (this.phase !== 'drive') return; this.setScore(Math.round(d.earned)); r.ind = d.guide.signal(Math.abs(c.speed)); if (r.car.gear < 0) r.ind = 0;
     this.border(dt, map.inside(c.p[0], c.p[2])); this.signs(dt); this.knocks(); T.draw(dt, 3, this.shotT > 0 ? (q) => this.pose(q) : undefined); this.marks.update(dt, this.shotT > 0 ? [] : this.marks3, this.shotT > 0 ? null : d.guide); this.photo(dt);
     const blink = (this.time.now % 667) < 333, near = d.job ? null : d.near(c.p[0], c.p[2]), show = near && near.d < 45 ? near.o : null; bar.offer(show, d.hold, !show && this.shopNear ? this.shopNear : undefined);
-    bar.update(dt, { x: c.p[0], z: c.p[2], yaw: c.yaw, kmh: Math.abs(c.kmh), rpm: c.rpm, gear: c.gear < 0 ? 'R' : Math.abs(c.kmh) < 1 && c.pedals.gas < 0.05 ? 'N' : c.manual ? String(c.gear) : 'D' + c.gear, harm: c.harm, ind: r.ind, on: blink, helped: c.escOn, street: this.law.name, limit: this.law.limit, wrong: this.law.wrong, marks: this.marks2 }, c.health); bar.seat(r.cam === 'seat', !!r.view.screen); if (r.cam === 'seat' && r.view.screen) bar.onScreen(r.view.screen, clock(d.hour), this.town.city.light.night); this.sounds(dt); this.hints(dt);
+    bar.tell(foot && O.stage === 'foot' && !O.foot?.goal && O.off < 4 ? 'F' : '', t('getIn')); bar.update(dt, { foot, x: O.x, z: O.z, yaw: O.yaw, kmh: Math.abs(c.kmh), rpm: c.rpm, gear: c.gear < 0 ? 'R' : Math.abs(c.kmh) < 1 && c.pedals.gas < 0.05 ? 'N' : c.manual ? String(c.gear) : 'D' + c.gear, harm: c.harm, ind: r.ind, on: blink, helped: c.escOn, street: this.law.name, limit: this.law.limit, wrong: this.law.wrong, marks: this.marks2 }, c.health); bar.seat(r.cam === 'seat', !!r.view.screen); if (r.cam === 'seat' && r.view.screen) bar.onScreen(r.view.screen, clock(d.hour), this.town.city.light.night); this.sounds(dt); this.hints(dt);
   }
+  /** At the wheel or on foot: which controls and clocks are there, what one hears. */
+  private onFoot(foot: boolean): void {
+    const O = this.town.outing, bar = this.bar!; if (foot !== this.walking) { this.walking = foot; this.pad?.pad?.setVisible(!foot); this.feet!.walk(foot); bar.walk(foot); if (foot) this.loops.quiet(); }
+    this.feet!.offer(O.stage === 'seat' ? (Math.abs(this.ride.car.kmh) < 3 && this.shotT <= 0 && !this.moving ? 'out' : null) : O.stage === 'foot' && !O.foot?.goal && O.off < 6 ? 'in' : null); for (const s of O.heard.splice(0)) if (s === 'step') this.sfx((O.floors.inside(O.x, O.z, true) ? 'ist-floor' : 'ist-step') + Math.floor(Math.random() * 4), { volume: 0.16 + 0.05 * Math.min(4, O.foot?.v ?? 0) }); else this.sfx('ist-door', { volume: s === 'door' ? 0.75 : 0.4, rate: s === 'door' ? 1 : 1.35 });
+  }
+  private walking = false;
   private me(): Me { const r = this.ride, c = r.car; let knock = 0, felled = 0; for (const k of r.bumps) { if (k.what !== 'ground') knock = Math.max(knock, k.dv); if (k.post?.down && k.post.kind !== POST.cone) felled++; } const scared = this.town.folk.scared; this.town.folk.scared = 0; const leg = this.law.leg; return { x: c.p[0], z: c.p[2], yaw: c.yaw, kmh: c.kmh, ax: c.ax, az: c.az, health: c.health, knock, felled, scared, onRoof: c.U[1] < 0.2 && Math.hypot(c.v[0], c.v[2]) < 1.5, red: leg >= 0 && this.town.traffic.light(leg) === 0 && Math.abs(c.kmh) < 4 }; }
   /** The edge of the map, and the sea: a word first, then back to the street. */
   private border(dt: number, inside: boolean): void {
@@ -195,6 +206,7 @@ export class PlayScene extends ArcadeScene {
     if (j && tg) { M3.push({ at: tg, icon: j.kind === 'rally' ? 'rally' : 'pin', color: j.kind === 'rally' ? RED : KIND_COLOR[j.kind], kind: j.kind === 'rally' ? 'gate' : 'column', fill: d.hold, big: true }); M2.push({ x: tg.x, z: tg.z, kind: 'pin', color: RED, far: true, big: true }); }
     else { for (const o of d.offers) { M3.push({ at: o.at, icon: PIN_OF[o.kind], color: KIND_COLOR[o.kind], kind: 'column', fill: Math.hypot(o.at.x - x, o.at.z - z) < 16 ? d.hold : 0, big: false }); M2.push({ x: o.at.x, z: o.at.z, kind: PIN_OF[o.kind], color: KIND_COLOR[o.kind], far: true, big: false }); } const g = d.guide.to; if (g && !d.offers.some((o) => o.at === g)) { M3.push({ at: g, icon: 'pin', color: RED, kind: 'column', fill: 0, big: true }); M2.push({ x: g.x, z: g.z, kind: 'pin', color: RED, far: true, big: true }); if (Math.hypot(g.x - x, g.z - z) < 11 && Math.abs(c.kmh) < 12) { d.guide.set(null); this.sfx('up', { volume: 0.45 }); } } }
     this.shopNear = null; const hurt = c.health < 0.6; let best: Spot | null = null, bd = 1e9; for (const s of this.places.shops) { const q = Math.hypot(s.x - x, s.z - z); if (q < bd) { bd = q; best = s; } } for (const s of this.places.shops) { if (j) break; const far = hurt && s === best; M3.push({ at: s, icon: 'shop', color: PETROL, kind: 'column', fill: Math.hypot(s.x - x, s.z - z) < 16 ? d.hold : 0, big: false }); M2.push({ x: s.x, z: s.z, kind: 'shop', color: PETROL, far, big: false }); } if (best && bd < 24 && !j) this.shopNear = { cost: this.free ? 0 : fixPrice(c.health) };
+    if (this.town.outing.foot) M2.push({ x: c.p[0], z: c.p[2], kind: 'car', color: SLATE, far: true, big: false });
     for (const q of this.places.cams) if (Math.hypot(q.x - x, q.z - z) < 260) M2.push({ x: q.x, z: q.z, kind: 'cam', color: SLATE, far: false, big: false });
     // whoever called stands there; while the car waits they come to the door
     const want = new Map<Spot, number>(); for (const o of d.offers) if ((o.kind === 'ride' || o.kind === 'parcel') && Math.hypot(o.at.x - x, o.at.z - z) < 110) want.set(o.at, o.who); if (j?.kind === 'parcel' && tg && Math.hypot(tg.x - x, tg.z - z) < 110) want.set(tg, j.who + j.i * 71 + 9);

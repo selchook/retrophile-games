@@ -12,7 +12,8 @@ export type TouchIcon =
   | 'attack' | 'dodge' | 'dash' | 'slide' | 'special' | 'bomb' | 'swap' | 'use'
   | 'ally' | 'left' | 'right' | 'breathe' | 'stroke' | 'manual' | 'stun' | 'drop'
   | 'launch' | 'nudge' | 'kick' | 'undo' | 'hint' | 'giveup' | 'auto' | 'restart'
-  | 'home' | 'shop' | 'tasks' | 'runs' | 'pairs' | 'discard' | 'finish' | 'go' | 'sail' | 'pit';
+  | 'home' | 'shop' | 'tasks' | 'runs' | 'pairs' | 'discard' | 'finish' | 'go' | 'sail' | 'pit'
+  | 'walk' | 'drive';
 
 export const TOUCH_ICONS: readonly TouchIcon[] = [
   'gas', 'brake', 'boost', 'lights', 'map', 'collect', 'recover', 'camera', 'jump', 'fire', 'horn',
@@ -20,6 +21,7 @@ export const TOUCH_ICONS: readonly TouchIcon[] = [
   'ally', 'left', 'right', 'breathe', 'stroke', 'manual', 'stun', 'drop',
   'launch', 'nudge', 'kick', 'undo', 'hint', 'giveup', 'auto', 'restart',
   'home', 'shop', 'tasks', 'runs', 'pairs', 'discard', 'finish', 'go', 'sail', 'pit',
+  'walk', 'drive',
 ];
 
 /** A touch button's opacity at rest; it is solid (1) while held. */
@@ -36,7 +38,8 @@ export const TOUCH_REST_ALPHA = 0.7;
  * and card games (rummy, okey) blue sorts the hand into runs or pairs, red throws a tile away and
  * gold finishes the hand (goes out, declares the win); a green play triangle starts what was
  * planned (GO: the walkers set off, the machine runs); a green balloon sail opens or closes a
- * boat's spinnaker; a deep blue wheel under a wrench calls a pit stop.
+ * boat's spinnaker; a deep blue wheel under a wrench calls a pit stop; a teal walker gets out of
+ * the car and a green steering wheel gets back in.
  */
 export const TOUCH_COLORS: Record<TouchIcon, number> = {
   gas: 0x2fae5a,
@@ -84,6 +87,8 @@ export const TOUCH_COLORS: Record<TouchIcon, number> = {
   go: 0x2fae5a,
   sail: 0x1f9e78,
   pit: 0x2b56c4,
+  walk: 0x1f8f8a,
+  drive: 0x2fae5a,
 };
 
 export function isTouchIcon(v: unknown): v is TouchIcon {
@@ -124,6 +129,23 @@ function line(g: CanvasRenderingContext2D, u: number, w: number, pts: number[][]
 
 // Every glyph is drawn white in a 100 x 100 box (u = size / 100), inside 8..92.
 const GLYPHS: Record<TouchIcon, Glyph> = {
+  // out of the car, on foot: somebody walking, seen from the side
+  walk: (g, u) => {
+    g.beginPath(); g.arc(55 * u, 17 * u, 9.5 * u, 0, Math.PI * 2); g.fill();
+    line(g, u, 14, [[52, 37], [48, 57]]);
+    line(g, u, 10, [[49, 58], [62, 71], [66, 88]]);
+    line(g, u, 10, [[47, 58], [42, 74], [28, 87]]);
+    line(g, u, 7.5, [[53, 35], [66, 48], [78, 52]]);
+    line(g, u, 7.5, [[50, 35], [35, 43], [31, 58]]);
+  },
+  // back at the wheel: a steering wheel with three spokes
+  drive: (g, u) => {
+    g.lineWidth = 11 * u;
+    g.beginPath(); g.arc(50 * u, 50 * u, 35 * u, 0, Math.PI * 2); g.stroke();
+    g.beginPath(); g.arc(50 * u, 53 * u, 12 * u, 0, Math.PI * 2); g.fill();
+    line(g, u, 9, [[18, 47], [50, 50], [82, 47]]);
+    line(g, u, 10, [[50, 54], [50, 82]]);
+  },
   // the accelerator: a tall pedal with grooves, on its floor plate
   gas: (g, u) => {
     g.save();

@@ -6,8 +6,8 @@ import type { Breach } from './law';
 import { spotOn, type Places, type Spot } from './places';
 import type { Net, Way } from './route';
 
-export type Kind = 'ride' | 'parcel' | 'rally' | 'photo';
-export const KINDS: Kind[] = ['ride', 'parcel', 'rally', 'photo'];
+export type Kind = 'ride' | 'parcel' | 'rally' | 'photo' | 'order' | 'errand' | 'guest';
+export const KINDS: Kind[] = ['ride', 'parcel', 'rally', 'photo', 'order', 'errand', 'guest'];
 export interface Offer { id: number; kind: Kind; at: Spot; stops: Spot[]; /** Metres and seconds at the limit, start to end. */ len: number; time: number; pay: number; /** Who asks: a number for a name and a voice. */ who: number; /** Rally: metres and seconds from the start to each gate. */ gates: { d: number; t: number }[]; born: number }
 export interface Job extends Offer { /** Which stop comes next. */ i: number; t: number; /** 1 … 0: how calm the passenger is, how whole the parcel. */ care: number; /** Seconds the parcel may take. */ limit: number; /** Rally: seconds off at each gate passed. */ off: number[] }
 export interface Me { x: number; z: number; yaw: number; kmh: number; ax: number; az: number; health: number; /** The hardest knock of this moment, m/s. */ knock: number; /** Street furniture felled, people who had to jump. */ felled: number; scared: number; onRoof: boolean; /** Standing at a red light. */ red: boolean }
@@ -20,7 +20,7 @@ export const RANKS = [{ goal: 500 }, { goal: 850 }, { goal: 1250 }, { goal: 1750
 /** Real seconds of an hour in the game: a day from eight to midnight takes fourteen minutes. */
 export const HOUR = 52.5; export const DAWN = 8; export const DUSK = 24;
 /** What each car is good for: a share of the pay. */
-export const FIT: Record<CarId, Record<Kind, number>> = { leylak: { ride: 1, parcel: 1, rally: 1.5, photo: 1.3 }, poyraz: { ride: 1.2, parcel: 1.15, rally: 1.1, photo: 1.2 }, mehtap: { ride: 1.9, parcel: 1.1, rally: 1.25, photo: 1.7 }, lodos: { ride: 1.35, parcel: 1.45, rally: 1.1, photo: 1.2 }, kackar: { ride: 1.05, parcel: 1.3, rally: 1.2, photo: 1.6 } };
+export const FIT: Record<CarId, Record<Kind, number>> = { leylak: { ride: 1, parcel: 1, rally: 1.5, photo: 1.3, order: 1, errand: 1.05, guest: 1.1 }, poyraz: { ride: 1.2, parcel: 1.15, rally: 1.1, photo: 1.2, order: 1.3, errand: 1.15, guest: 1.3 }, mehtap: { ride: 1.9, parcel: 1.1, rally: 1.25, photo: 1.7, order: 1.15, errand: 1.4, guest: 2 }, lodos: { ride: 1.35, parcel: 1.45, rally: 1.1, photo: 1.2, order: 1.2, errand: 1.4, guest: 1.4 }, kackar: { ride: 1.05, parcel: 1.3, rally: 1.2, photo: 1.6, order: 1.05, errand: 1.1, guest: 1 } };
 export const FINE = { red: 60, wrong: 50, fast: 60, street: 25, people: 40, crash: 40, tow: 250 } as const;
 export const fixPrice = (health: number): number => (health > 0.985 ? 0 : 10 * Math.max(2, Math.round((1 - health) * 26)));
 const round5 = (v: number): number => Math.round(v / 5) * 5, clamp = (v: number, a = 0, b = 1): number => Math.max(a, Math.min(b, v)), smooth = (a: number, b: number, v: number): number => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };

@@ -127,7 +127,7 @@ export class PlayScene extends ArcadeScene {
     else if (this.phase === 'fly') this.fly(dt);
     else if (this.panel) { this.panel.update(dt); this.town.world.camera.updateMatrixWorld(); }
     else if (this.phase === 'drive') this.drive(dt);
-    else { this.ride.car.pedals.brake = 1; this.ride.car.pedals.gas = 0; this.town.step(dt); this.town.draw(dt); }
+    else { const c = this.ride.car, P = c.pedals, go = Math.abs(c.speed) > 0.4; P.gas = 0; P.brake = go ? 1 : 0; P.hand = go ? 0 : 1; this.town.step(dt); this.town.draw(dt); }
     this.loops.update(dt);
   }
 
@@ -146,8 +146,8 @@ export class PlayScene extends ArcadeScene {
   }
 
   private steerCar(dt: number): void {
-    const c = this.ride.car, P = c.pedals, k = this.controls, pad = padAxes(), s = this.pad!; s.update(dt); if (this.errands.holds) { P.steer = 0; P.gas = 0; P.brake = 1; P.hand = 1; this.held = true; return; } if (this.held) { this.held = false; P.hand = 0; } if (this.pilot && !this.pilot.done) { this.pilot.drive(c, dt); return; }
-    if (this.moving || this.shotT > 0) { P.steer = 0; P.gas = 0; P.brake = 1; P.hand = 0; return; } P.steer = s.steer(dt, k.axisX); const down = k.down || s.isDown('brake'), up = k.up || s.isDown('gas'); this.braked = down ? this.braked + dt : 0;
+    const c = this.ride.car, P = c.pedals, k = this.controls, pad = padAxes(), s = this.pad!; s.update(dt); if (this.errands.holds) { P.steer = 0; P.gas = 0; P.brake = Math.abs(c.speed) > 0.4 ? 1 : 0; P.hand = 1; this.held = true; return; } if (this.held) { this.held = false; P.hand = 0; } if (this.pilot && !this.pilot.done) { this.pilot.drive(c, dt); return; }
+    if (this.moving || this.shotT > 0) { P.steer = 0; P.gas = 0; const go = Math.abs(c.speed) > 0.4; P.brake = go ? 1 : 0; P.hand = go ? 0 : 1; this.held = true; return; } P.steer = s.steer(dt, k.axisX); const down = k.down || s.isDown('brake'), up = k.up || s.isDown('gas'); this.braked = down ? this.braked + dt : 0;
     // a key is a foot that presses first gently, then hard
     P.gas = Math.max(up ? Math.min(1, P.gas + dt * 3.6) : 0, pad.rt); P.brake = Math.max(down ? Math.min(1, 0.4 + this.braked * 0.95) : 0, pad.lt); P.hand = this.keys.hand.isDown ? 1 : 0; this.ride.back = this.keys.look.isDown; if (s.take('cam')) this.swapCam(); if (s.take('horn')) this.horn(); if (s.take('fix')) this.recover();
   }

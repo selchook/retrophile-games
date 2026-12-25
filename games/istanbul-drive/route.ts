@@ -19,6 +19,15 @@ export class Net {
     let easy = new Uint8Array(N); most = 0; for (let k = 0; k < 8 && most < N * 0.2; k++) { const pick = E.filter((e) => best[legOf(e, 1)] && e.len > 40)[k * 61]; if (!pick) break; const a = seen(legOf(pick, 1), this.out, false), b = seen(legOf(pick, 1), back, false), c = a.map((v, i) => v & b[i]), n = c.reduce((x, y) => x + y, 0); if (n > most) { most = n; easy = c as Uint8Array<ArrayBuffer>; } } this.easy = easy;
     this.good = best; for (let i = 0; i < N; i++) if (best[i]) this.out[i] = this.out[i].filter((v) => best[v]); for (const e of E) if ((easy[legOf(e, 1)] || easy[legOf(e, -1)]) && e.len > 30) this.spots.push(e.id);
   }
+  /** The street a car is on and which way it goes there. Of two carriageways side by side it is the one that runs the car's way, if the car stands on it. */
+  under(x: number, z: number, yaw: number, reach: number, ok: (e: Edge) => boolean = (e) => e.net): { e: Edge; s: number; off: number; d: number; dir: 1 | -1; dot: number } | null {
+    const not = new Set<number>(); let first: { e: Edge; s: number; off: number; d: number; dir: 1 | -1; dot: number } | null = null;
+    for (let k = 0; k < 4; k++) {
+      const h = this.map.nearest(x, z, k ? Math.min(reach, 16) : reach, (e) => ok(e) && !not.has(e.id)); if (!h) break; const p = this.map.along(h.e, h.s), dot = Math.sin(yaw) * p.tx + Math.cos(yaw) * p.tz, dir = dot >= 0 ? 1 : -1, r = { ...h, dir: dir as 1 | -1, dot };
+      if (lanesOf(h.e, dir) && (!first || (h.d < h.e.w / 2 + 1 && Math.abs(dot) > 0.6))) return r; first ??= r; not.add(h.e.id);
+    }
+    return first;
+  }
   next(leg: number): readonly number[] { return this.out[leg]; }
   edge(leg: number): Edge { return this.map.edges[leg >> 1]; }
   dir(leg: number): 1 | -1 { return leg & 1 ? -1 : 1; }

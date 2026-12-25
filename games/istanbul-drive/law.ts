@@ -12,8 +12,8 @@ export class Law {
   constructor(readonly net: Net, readonly traffic: Traffic, readonly places: Places) {}
   /** x, z: the front of the car. */
   run(dt: number, x: number, z: number, yaw: number, kmh: number, out: Breach[]): void {
-    this.t += dt; this.calm -= dt; const map = this.net.map, h = map.nearest(x, z, 14, (e) => e.cls < 7 && Math.abs(yaw) >= 0); if (!h || Math.abs(h.off) > h.e.w / 2 + 1.5) { this.leg = -1; this.wrong = false; this.on = 0; return; }
-    const e = h.e, p = map.along(e, h.s), dot = Math.sin(yaw) * p.tx + Math.cos(yaw) * p.tz, d = dot >= 0 ? 1 : -1, leg = legOf(e, d), s = d > 0 ? h.s : e.len - h.s; this.limit = e.speed; if (e.name) this.name = e.name;
+    this.t += dt; this.calm -= dt; const h = this.net.under(x, z, yaw, 14, (e) => e.cls < 7); if (!h || Math.abs(h.off) > h.e.w / 2 + 1.5) { this.leg = -1; this.wrong = false; this.on = 0; return; }
+    const e = h.e, d = h.dir, dot = h.dot, leg = legOf(e, d), s = d > 0 ? h.s : e.len - h.s; this.limit = e.speed; if (e.name) this.name = e.name;
     if (leg === this.leg && kmh > 6) {
       const stop = this.traffic.stopS(leg) + 0.7; if (this.last <= stop && s > stop && this.traffic.light(leg) === 0) out.push({ k: 'red' });
       this.places.cams.forEach((c, i) => { if (c.spot.e !== e || d !== 1 || !(this.last <= c.spot.s && s > c.spot.s) || kmh < c.limit + 9 || (this.seen.get(i) ?? -99) > this.t - 20) return; this.seen.set(i, this.t); out.push({ k: 'fast', kmh: Math.round(kmh), limit: c.limit, cam: i }); });

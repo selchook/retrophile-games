@@ -7,7 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import quote
 import pyarrow as pa, pyarrow.compute as pc, pyarrow.parquet as pq, requests
 RAW = sys.argv[1]; B = 'https://overturemaps-us-west-2.s3.amazonaws.com/'; REL = 'release/2026-12-16.0/'; BOX = (29.020, 40.940, 29.115, 40.990)
-TYPES = [('buildings', 'building'), ('transportation', 'segment'), ('transportation', 'connector'), ('base', 'infrastructure'), ('base', 'land'), ('base', 'land_use'), ('base', 'water'), ('places', 'place')]
+TYPES = [('buildings', 'building'), ('transportation', 'segment'), ('transportation', 'connector'), ('base', 'infrastructure'), ('base', 'land'), ('base', 'land_use'), ('base', 'water')]
 ses = requests.Session(); ses.mount('https://', requests.adapters.HTTPAdapter(pool_maxsize=32, max_retries=4))
 
 def keys(p):

@@ -11,7 +11,8 @@ DRIVE = ('trunk', 'primary', 'secondary', 'tertiary', 'residential', 'living_str
 AVENUE, COAST = 'Bağdat Caddesi', ('Çetin Emeç Bulvarı', 'Operatör Cemil Topuzlu Caddesi')
 
 T = lambda g: shapely.transform(g, lambda a: (a - [LON, LAT]) * [KX, KY])
-rows = lambda n: pq.read_table(f'{RAW}/{n}.parquet').to_pylist()
+# only what OpenStreetMap itself holds: Overture fills gaps from other sources, and the game's licence exception does not cover those
+rows = lambda n: [q for q in pq.read_table(f'{RAW}/{n}.parquet').to_pylist() if all(s['dataset'] == 'OpenStreetMap' for s in q['sources'] or [])]
 geo = lambda q: T(shapely.from_wkb(q['geometry']))
 name = lambda q: (q.get('names') or {}).get('primary')
 def polys(g):

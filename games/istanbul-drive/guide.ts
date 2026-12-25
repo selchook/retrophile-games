@@ -13,7 +13,7 @@ export class Guide {
   constructor(readonly net: Net) {}
   set(to: Spot | null, x = 0, z = 0, yaw = 0): void { this.to = to; this.way = null; this.turn = null; this.pts = []; this.left = this.time = 0; this.fresh++; if (to) this.find(x, z, yaw); }
   private find(x: number, z: number, yaw: number): void {
-    this.lost = 0; const to = this.to!, h = this.net.map.nearest(x, z, 120, (e) => e.net); if (!h) return; const p = this.net.map.along(h.e, h.s), d = Math.sin(yaw) * p.tx + Math.cos(yaw) * p.tz >= 0 ? 1 : -1; this.way = this.net.way(h.e, h.s, lanesOf(h.e, d) ? d : 0, to.e, to.s); this.i = 0; this.at = h.s; this.pts = this.way ? this.net.line(this.way, 5) : []; this.fresh++; this.sum();
+    this.lost = 0; const to = this.to!, h = this.net.under(x, z, yaw, 120); if (!h) return; this.way = this.net.way(h.e, h.s, lanesOf(h.e, h.dir) ? h.dir : 0, to.e, to.s); this.i = 0; this.at = h.s; this.pts = this.way ? this.net.line(this.way, 5) : []; this.fresh++; this.sum();
   }
   private sum(): void {
     const w = this.way; if (!w) { this.left = 0; this.turn = null; return; } const net = this.net, L = w.legs, last = L.length - 1; let left = 0, turn: Turn | null = null;

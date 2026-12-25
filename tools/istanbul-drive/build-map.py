@@ -150,8 +150,17 @@ def isles():
 # ------------------------------------------------------------------ houses
 
 USE = dict(apartments=1, residential=1, house=2, detached=2, school=3, kindergarten=3, university=3, college=3, hospital=4, commercial=5, office=5, retail=6, supermarket=6, industrial=7, mosque=8, train_station=9, transportation=9, hotel=5, roof=10, kiosk=11, garage=7, garages=7, parking=7, church=12, religious=12)
-# the kinds of shop a real place is counted as (its name is never used: the signs in the game are made up)
-SHOP = [('cafe', 'coffee', 'tea', 'dessert', 'ice', 'patisserie'), ('restaurant', 'eatery', 'bar', 'pub', 'fast', 'pizzeria'), ('bakery', 'bagel'), ('fashion', 'clothing', 'boutique', 'apparel'), ('shoe', 'leather', 'luggage'), ('jewelry', 'watch'), ('bank', 'atm', 'financial', 'insurance'), ('pharmacy',), ('grocery', 'supermarket', 'convenience', 'butcher', 'food'), ('beauty', 'hair', 'barber', 'nail', 'spa'), ('electronics', 'mobile', 'computer'), ('books', 'stationery', 'toy', 'gifts', 'crafts', 'art'), ('eyewear', 'optometrist', 'optician'), ('real', 'travel', 'attorney'), ('furniture', 'hardware', 'carpet', 'lighting'), ('florist', 'flowers', 'pet'), ('gym', 'fitness', 'sporting', 'pilates', 'yoga'), ('dental', 'dentist', 'outpatient', 'diagnostics', 'veterinarian')]
+# how often each kind of shop comes, in the order the game knows them (cafe, restaurant, bakery, clothes, shoes, jeweller, bank,
+# pharmacy, grocer, hairdresser, electronics, books, optician, estate agent, furniture, flowers, gym, dentist): made up, like the signs
+SHOPS = np.array([14, 11, 5, 15, 7, 4, 5, 5, 8, 9, 3, 4, 4, 4, 4, 2, 1, 2], float).cumsum()
+def shops_of(g, use, seed, avenue, busy, town):
+    """The shops at the foot of a house: all along the avenue, often on a busy street, now and then elsewhere."""
+    if use not in (0, 1, 2, 5, 6): return []
+    p = 1 if use == 6 or g.distance(avenue) < 26 else .85 if use == 5 else 0
+    if not p: p = .85 if busy.distance(g) < 16 else .65 if town.distance(g) < 13 else .13
+    if use == 2 and p < 1: p *= .25
+    if rnd(seed, 71) >= p: return []
+    return list(dict.fromkeys(int(np.searchsorted(SHOPS, rnd(seed, 80 + k) * SHOPS[-1], 'right')) for k in range(max(1, min(5, round(math.sqrt(g.area) / 7))))))
 
 def houses_raw(play):
     out, zone = [], play.buffer(560)
@@ -164,14 +173,9 @@ def houses_raw(play):
                 if p.area >= 14: out.append((q, shapely.geometry.polygon.orient(p)))
     return out
 
-def houses(raw, play, asphalt, avenue):
+def houses(raw, play, asphalt, avenue, E):
     G = [g for _, g in raw]; known = [(g.centroid.x, g.centroid.y, math.log(g.area), q['num_floors']) for q, g in raw if q['num_floors'] and q['num_floors'] < 30 and g.area > 50]
-    K = np.array(known); tree = STRtree(G); cats = C.defaultdict(C.Counter)
-    for p in rows('place'):
-        c = set(((p.get('taxonomy') or {}).get('primary') or '').split('_')); b = set((p.get('basic_category') or '').split('_')); k = next((i for v in (c, b) for i, w in enumerate(SHOP) if v & set(w)), None)
-        if k is None or (p.get('confidence') or 0) < 0.55: continue
-        pt = geo(p); i = tree.nearest(pt)
-        if G[i].distance(pt) < 6: cats[i][k] += 1
+    K = np.array(known); near = lambda *c: unary_union([e['g'] for e in E if e['cls'] in c and play.intersects(e['g'])]); busy, town = near('primary', 'secondary'), near('tertiary'); shapely.prepare(busy); shapely.prepare(town)
     out = []
     for i, (q, g) in enumerate(raw):
         c = g.centroid; use = USE.get(q['class'] or '', 1 if q['class'] is None else 5); r = rnd(c.x * 10, c.y * 10, 7)
@@ -189,7 +193,7 @@ def houses(raw, play, asphalt, avenue):
         if use == 8: roof = 2
         elif use == 10: roof = 3
         elif use in (1, 2, 5) and full > 0.86 and len(g.exterior.coords) < 11 and fl <= 7 and g.area < 520 and r < 0.42: roof = 1
-        shops = [k for k, _ in cats[i].most_common(6)] if inner else []
+        shops = shops_of(g, use, int(r * 65535) + i * 7, avenue, busy, town) if inner else []
         out.append(dict(g=g if inner else rect if full > 0.72 else g.simplify(1.5), fl=fl, use=use, roof=roof, shops=shops, name=name(q) or '', inner=inner, seed=int(r * 65535), ave=inner and g.distance(avenue) < 26))
     return out
 
@@ -235,7 +239,7 @@ def main():
     raw = houses_raw(play); H0 = [g for q, g in raw if play.buffer(40).intersects(g)]
     edges = load_roads(play, H0); nodes, E = graph(edges, play); print('edges', len(edges), '->', len(E), 'nodes', len(nodes), 'in the net', sum(e['net'] for e in E), 'km', round(sum(e['g'].length for e in E if e['net']) / 1000, 1))
     asphalt = unary_union([e['g'].buffer(e['w'] / 2, cap_style=2) for e in E if e['cls'] != 'service' and play.intersects(e['g'])])
-    B = houses(raw, play, asphalt, ave); print('houses', len(B), 'inner', sum(b['inner'] for b in B), 'with shops', sum(bool(b['shops']) for b in B), 'floors', C.Counter(b['fl'] for b in B if b['inner']).most_common(12))
+    B = houses(raw, play, asphalt, ave, E); print('houses', len(B), 'inner', sum(b['inner'] for b in B), 'with shops', sum(bool(b['shops']) for b in B), 'floors', C.Counter(b['fl'] for b in B if b['inner']).most_common(12))
     lu, la, inf = rows('land_use'), rows('land'), rows('infrastructure')
     P = lambda l, ok: [p for q in l if ok(q) for p in polys(geo(q)) if zone.intersects(p)]
     green = P(lu, lambda q: q['subtype'] in ('park', 'managed', 'horticulture', 'recreation', 'cemetery') and q['class'] not in ('pitch', 'track', 'marina', 'recreation_ground', 'playground')) + P(la, lambda q: q['subtype'] in ('forest', 'grass', 'shrub'))

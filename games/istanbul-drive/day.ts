@@ -43,7 +43,7 @@ export class Day {
 
   private next(me: Me): void {
     const R = this.rng, have = (k: Kind): number => this.offers.filter((o) => o.kind === k).length; let kind: Kind = !have('ride') ? 'ride' : !have('parcel') ? 'parcel' : R() < 0.4 ? 'rally' : R() < 0.45 ? 'photo' : R() < 0.5 ? 'ride' : 'parcel'; if (kind === 'rally' && have('rally')) kind = 'ride';
-    const start = this.net.map.nearest(me.x, me.z, 80, (e) => e.net); if (!start) return; const p = this.net.map.along(start.e, start.s), dir = Math.sin(me.yaw) * p.tx + Math.cos(me.yaw) * p.tz >= 0 ? 1 : -1;
+    const start = this.net.under(me.x, me.z, me.yaw, 80); if (!start) return; const dir = start.dir;
     let at: Spot | null = null; if (kind === 'photo') { const l = this.places.views.filter((v) => !this.shot.has(v.name.tr) && !this.offers.some((o) => o.at === v) && Math.hypot(v.x - me.x, v.z - me.z) > 60).sort((a, b) => Math.hypot(a.x - me.x, a.z - me.z) - Math.hypot(b.x - me.x, b.z - me.z)); at = l[0] ?? null; if (!at || Math.hypot(at.x - me.x, at.z - me.z) > 900) return; }
     else { const a = R() * 6.283, r = 80 + R() * (230 + this.dry * 40), hit = this.net.map.nearest(me.x + Math.sin(a) * r, me.z + Math.cos(a) * r, 90, (e) => e.net && e.len > 40 && e.cls < 7 && (!!this.net.easy[e.id * 2] || !!this.net.easy[e.id * 2 + 1])); if (!hit) return; const q = this.net.easy[hit.e.id * 2 + (R() < 0.5 ? 1 : 0)] && this.net.easy[hit.e.id * 2 + 1] && R() < 0.5 ? -1 : this.net.easy[hit.e.id * 2] ? 1 : -1; at = spotOn(this.net, hit.e, hit.s, q); if (!this.net.map.inside(at.x, at.z)) return; }
     if (this.offers.some((o) => Math.hypot(o.at.x - at!.x, o.at.z - at!.z) < 90) || (this.target && Math.hypot(this.target.x - at.x, this.target.z - at.z) < 60)) return;
@@ -83,7 +83,7 @@ export class Day {
     if (me.felled) this.fine('street', FINE.street * me.felled, out); if (me.scared) this.fine('people', FINE.people, out); if (me.knock > 2.6 && this.hitCalm <= 0) { this.hitCalm = 2.5; this.fine('crash', FINE.crash, out); }
     this.guide.update(dt, me.x, me.z, me.yaw);
     // offers come and go
-    if (!j && !free) { this.wait -= dt; if (this.wait <= 0) { this.wait = 0.25; this.offers = this.offers.filter((o) => Math.hypot(o.at.x - me.x, o.at.z - me.z) < (o.kind === 'photo' ? 1500 : 800) && this.hour - o.born < 5); if (this.offers.length < 4) { const n = this.offers.length; this.next(me); this.dry = this.offers.length > n ? 0 : Math.min(20, this.dry + 0.25); } } }
+    if (!j && !free) { this.wait -= dt; if (this.wait <= 0) { this.wait = 0.25; this.offers = this.offers.filter((o) => Math.hypot(o.at.x - me.x, o.at.z - me.z) < (o.kind === 'photo' ? 1500 : 800) && this.hour - o.born < 5); if (this.offers.length < 4) { const n = this.offers.length; this.next(me); this.dry = this.offers.length > n ? 0 : Math.min(20, this.dry + 0.5); } } }
     const spot = j ? j.stops[j.i] ?? null : null, still = Math.abs(me.kmh) < 3.5;
     if (!j) {
       const n = this.near(me.x, me.z), here = n && this.at(n.o.at, me) ? n.o : null; if (here) { this.hold = still ? Math.min(1, this.hold + dt / 0.8) : Math.max(0, this.hold - dt * 2); if (this.hold >= 1) { this.hold = 0; const job = this.take(here, me); out.push({ k: 'take', job }); if (here.kind === 'photo') this.finish(me, out); } }

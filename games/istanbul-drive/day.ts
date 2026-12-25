@@ -41,6 +41,8 @@ export class Day {
 
   // ---------------------------------------------------------------- offers
 
+  /** An old or distant offer goes to someone else, but never one the player is heading for: it is the one on the map's way, or close by. */
+  private stays(o: Offer, me: Me): boolean { const d = Math.hypot(o.at.x - me.x, o.at.z - me.z); return this.guide.to === o.at || d < 450 || (d < (o.kind === 'photo' ? 1500 : 800) && this.hour - o.born < 5); }
   private next(me: Me): void {
     const R = this.rng, have = (k: Kind): number => this.offers.filter((o) => o.kind === k).length; let kind: Kind = !have('ride') ? 'ride' : !have('parcel') ? 'parcel' : R() < 0.4 ? 'rally' : R() < 0.45 ? 'photo' : R() < 0.5 ? 'ride' : 'parcel'; if (kind === 'rally' && have('rally')) kind = 'ride';
     const start = this.net.under(me.x, me.z, me.yaw, 80); if (!start) return; const dir = start.dir;
@@ -83,7 +85,7 @@ export class Day {
     if (me.felled) this.fine('street', FINE.street * me.felled, out); if (me.scared) this.fine('people', FINE.people, out); if (me.knock > 2.6 && this.hitCalm <= 0) { this.hitCalm = 2.5; this.fine('crash', FINE.crash, out); }
     this.guide.update(dt, me.x, me.z, me.yaw);
     // offers come and go
-    if (!j && !free) { this.wait -= dt; if (this.wait <= 0) { this.wait = 0.25; this.offers = this.offers.filter((o) => Math.hypot(o.at.x - me.x, o.at.z - me.z) < (o.kind === 'photo' ? 1500 : 800) && this.hour - o.born < 5); if (this.offers.length < 4) { const n = this.offers.length; this.next(me); this.dry = this.offers.length > n ? 0 : Math.min(20, this.dry + 0.5); } } }
+    if (!j && !free) { this.wait -= dt; if (this.wait <= 0) { this.wait = 0.25; this.offers = this.offers.filter((o) => this.stays(o, me)); if (this.offers.length < 4) { const n = this.offers.length; this.next(me); this.dry = this.offers.length > n ? 0 : Math.min(20, this.dry + 0.5); } } }
     const spot = j ? j.stops[j.i] ?? null : null, still = Math.abs(me.kmh) < 3.5;
     if (!j) {
       const n = this.near(me.x, me.z), here = n && this.at(n.o.at, me) ? n.o : null; if (here) { this.hold = still ? Math.min(1, this.hold + dt / 0.8) : Math.max(0, this.hold - dt * 2); if (this.hold >= 1) { this.hold = 0; const job = this.take(here, me); out.push({ k: 'take', job }); if (here.kind === 'photo') this.finish(me, out); } }

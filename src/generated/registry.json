@@ -1734,7 +1734,7 @@
         }
       },
       "engine": "phaser",
-      "thumb": null
+      "thumb": "thumbs/istanbul-drive.png"
     },
     {
       "id": "jetpack-rush",

@@ -82,6 +82,8 @@ checks in `tools/istanbul-drive/check-*.ts` play it without one.
   enough and stay down; trees and walls do not.
 - **Hours and weather** (`look.ts`): light from morning to night, street lamps, 45% chance of one spell of
   rain in a day, wet roads with less grip and reflections.
+- **Offers** (`day.ts` `stays`): up to four at a time. One goes to someone else after five hours of the day or
+  when it is far behind, but never while it is the way's target or within 450 m of the car.
 - **Jobs** (`day.ts`), pay before the car's factor:
   - *Passenger:* ₺70 + 0.14 a metre. Mood falls with hard braking, cornering or gas (over about
     0.45 g) and with every knock.
@@ -97,7 +99,7 @@ checks in `tools/istanbul-drive/check-*.ts` play it without one.
 
 ## How a round ends
 
-A working day ends in one place: the clock in `games/istanbul-drive/day.ts:99` (midnight with no job
+A working day ends in one place: the clock in `games/istanbul-drive/day.ts:101` (midnight with no job
 running, or 01:00 at the latest) → `finish` at `games/istanbul-drive/PlayScene.ts:183` → the day's account
 → `endGame({ win, title })` at `games/istanbul-drive/PlayScene.ts:185` when the player presses OK.
 
@@ -118,8 +120,8 @@ Free drive never ends. There is no rewarded continue.
 - No Easy / Normal switch: the choice of car, automatic or manual gears and the helpers of the new cars do that.
 - Saved in the browser (`istanbuldrive:meta`, `meta.ts`): car, cars owned, colours, wallet, rank, days, best
   day, camera, gears, free drive's hour and sky, the hints already shown.
-- **Balance** (`check-day.ts`, a test driver at the speed limit without traffic, eight days per car): ₺655 to
-  1,775 a day and 3 to 7 jobs.
+- **Balance** (`check-day.ts`, a test driver at the speed limit without traffic, twelve days per car): ₺765 to
+  2,075 a day and 3 to 7 jobs.
 
 ## Scoring and records
 
@@ -162,4 +164,5 @@ It does not use the player's platform character.
    friendly to short visits, but a day can be left just before a loss.
 3. Building heights are from the map where it has them and estimated elsewhere; a facade is a type, not a
    portrait of the real house.
-4. `gamepad` is not listed in `game.json` until it has been tried on a real pad.
+4. The pad passes `scripts/gamepad-test.mjs`, but `gamepad` is not listed in `game.json` until it has been
+   tried on a real pad.

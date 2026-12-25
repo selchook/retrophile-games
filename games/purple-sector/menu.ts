@@ -48,7 +48,7 @@ export function menuLap(scene: Phaser.Scene): void {
   const s = new Session({ track, kind: 'trial', laps: 99, team: loadMeta().team, tyre: 'medium', weather: 'dry', tune: TUNING.normal, seed: track.def.seed, brakeHelp: true, manual: false, playerName: '' });
   const world = newWorld(scene), view = new RaceView(world, scene, s, { low: true, quality: 0.8 }), people = view.scenery.stretches, W = scene.scale.width, H = scene.scale.height;
   // the lap begins short of a bank or a stand away from the pits, the same place on every visit, so that the still matches
-  const first = people.filter((q) => !track.inPitZone((q.s0 + q.s1) / 2))[0] ?? people[0], c = s.me, car = new Stroll(track, c, track.wrap(first ? (first.s0 + first.s1) / 2 - 44 : 300));
+  const first = people.filter((q) => !track.inPitZone((q.s0 + q.s1) / 2))[0] ?? people[0], c = s.me, car = new Stroll(track, c, track.wrap(first ? (first.s0 + first.s1) / 2 - 24 : 300));
   let k = 0, shot = SHOTS[0], t = 0, side = 1, corner = -1, post = 0;
   /** Which side of the car the camera takes: across from the people it passes next, else outside. */
   const across = (): number => { const at = c.s + 60, q = people.find((p) => Math.abs(track.diff((p.s0 + p.s1) / 2, at)) < (p.s1 - p.s0) / 2 + 40); return q ? -q.side : rnd() < 0.5 ? 1 : -1; };

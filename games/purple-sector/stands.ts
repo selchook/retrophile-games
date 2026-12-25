@@ -42,10 +42,12 @@ export interface Site { m: Mason; t: Track; look: Look; people: People; spot: (s
 export function seatPicture(c: CanvasRenderingContext2D, w: number, h: number): void { c.clearRect(0, 0, w, h); const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#ffffff'); g.addColorStop(0.5, '#cfd1d6'); g.addColorStop(0.54, '#8d9099'); g.addColorStop(1, '#f2f3f5'); c.fillStyle = g; c.beginPath(); c.roundRect(w * 0.08, h * 0.02, w * 0.84, h * 0.98, [w * 0.2, w * 0.2, 0, 0]); c.fill(); c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(w * 0.36, h * 0.12, w * 0.28, h * 0.05); }
 
 const ROWS = 8, DEEP = 0.7125, RISE = 0.45, PITCH = 0.56;
+/** The stand's front wall is raised this much, so that its boards stand clear of the barrier before them. */
+const LIFT = 0.8;
 /** A stand from s0 to s1 on one side: `tiers` of eight rows, its people, a back, a roof. */
 export function stand(k0: Site, s0: number, s1: number, side: number, tiers: number, roof: boolean, color: number | string, full: number): void {
   const { m, t, people, look } = k0, rnd = people.rnd; let off = 0; for (let s = s0; s <= s1; s += 4) off = Math.max(off, k0.wall(s, side)); off += 4.6;
-  const deep = tiers * 6.4, mid = k0.spot((s0 + s1) / 2, 0), top = 2 + tiers * 4.1, sn = Math.sin(mid.h), cs = Math.cos(mid.h), night = look.night;
+  const deep = tiers * 6.4, mid = k0.spot((s0 + s1) / 2, 0), top = 2 + LIFT + tiers * 4.1, sn = Math.sin(mid.h), cs = Math.cos(mid.h), night = look.night;
   const L = (s: number, d: number, y: number): number[] => { const p = t.point(s, side * d), dx = p.x - mid.x, dz = p.z - mid.z; return [dx * sn + dz * cs, dx * cs - dz * sn, p.y + y - mid.y]; };
   const quad = (lay: string, a: number, b: number, d0: number, y0: number, d1: number, y1: number, col: number | string, uv?: number[], low = 1): void => { m.face(lay, mid, side < 0 ? [L(b, d0, y0), L(a, d0, y0), L(a, d1, y1), L(b, d1, y1)] : [L(a, d0, y0), L(b, d0, y0), L(b, d1, y1), L(a, d1, y1)], col, uv, low); };
   const rail = (a: number, b: number, d: number, y: number): void => { for (const h of [0.45, 0.72, 0.98]) quad('thin', a, b, d, y + h - 0.02, d, y + h + 0.025, 0xd9dde2); for (let s = a; s < b; s += 2.2) quad('thin', s, s + 0.06, d, y, d, y + 1, 0xc3c8cf); };
@@ -54,10 +56,10 @@ export function stand(k0: Site, s0: number, s1: number, side: number, tiers: num
   const nb = Math.max(1, Math.round((s1 - s0) / 9)), bl = (s1 - s0) / nb, dark = 0x7d838c, tread = 0x9aa0a8, group: Fan[] = [], army = Math.floor(rnd() * 6);
   for (let i = 0; i < nb; i++) {
     const a = s0 + i * bl, b = a + bl;
-    quad('ads', a, b, off - 0.1, -0.4, off - 0.1, 1.7, 0xffffff, k0.ad(i + Math.round(s0)));
+    quad('flat', a, b, off - 0.1, -0.6, off - 0.1, LIFT - 0.4, 0x8b919a); quad('ads', a, b, off - 0.1, LIFT - 0.4, off - 0.1, LIFT + 1.7, 0xffffff, k0.ad(i + Math.round(s0)));
     for (let k = 0; k < tiers; k++) {
-      const d0 = off + k * 6.4, y0 = 1.9 + k * 4.1, fans = rnd() < 0.62 ? army : Math.floor(rnd() * 9) - 3;
-      if (k) { quad('flat', a, b, d0, y0 - 0.95, d0, y0 - 0.5, dark); quad('flat', a, b, d0, y0 - 0.5, d0, y0, color); } else quad('flat', a, b, off - 0.1, 1.7, off, y0, 0xc3c8cf);
+      const d0 = off + k * 6.4, y0 = 1.9 + LIFT + k * 4.1, fans = rnd() < 0.62 ? army : Math.floor(rnd() * 9) - 3;
+      if (k) { quad('flat', a, b, d0, y0 - 0.95, d0, y0 - 0.5, dark); quad('flat', a, b, d0, y0 - 0.5, d0, y0, color); } else quad('flat', a, b, off - 0.1, LIFT + 1.7, off, y0, 0xc3c8cf);
       quad('flat', a, b, d0, y0, d0 + 0.7, y0, tread); rail(a, b, d0 + 0.05, y0);
       const seats = i % 2 ? color : 0xe9ebee;
       for (let r = 0; r < ROWS; r++) {

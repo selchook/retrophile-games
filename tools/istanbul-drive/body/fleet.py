@@ -17,7 +17,7 @@ def lamps(sh, m, fr, br, eyes, tail, amber): # outlines of the lamps, the lit li
     for kind, pts, w in amber: sh.stripe(kind, pts, w, m['trim'], AMB, 10, .15, .001, .002, step=.08)
 def plates(sh, m, r, f):
     for k, h in (('rear', r), ('front', f)): z = sh.cast(k, 0, h)[0][2]; b = Bit(); b.box((z + (-.012 if k == 'rear' else .012), 0, h), (.01, .50, .11), (.72, .72, .70), 0, .4); m['trim'].bit(b)
-def handles(m, zs, x, y, col=BLACK): b = Bit(); [b.box((z, x, y), (.18, .02, .028), col, 0, .3) for z in zs]; m['trim'].bit(b, True)
+def handles(m, zs, x, y, col=BLACK): b = Bit(); [b.box((z, x, y), (.18, .02, .028), col, 20 if col == (1, 1, 1) else 0, .3) for z in zs]; m['trim'].bit(b, True)
 def mirror(m, at, size=(.09, .17, .12), stalk=.05, col=(1, 1, 1)): d = Bit(); mirror_out(d, at, col, size, stalk); m['paint'].bit(d.keep(lambda i: d.col[i] == (1, 1, 1)), True); m['trim'].bit(d.keep(lambda i: d.col[i] != (1, 1, 1)), True)
 
 def sedan():

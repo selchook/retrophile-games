@@ -137,6 +137,8 @@ export class Builder {
     if (h.roof === 2) this.mosque(b, h, sides, top); else if (h.roof === 1) this.hip(b, h, sides, top); else {
       const { pts, tri } = cut([ring]), g = b.ground, k = g.size; for (let i = 0; i < pts.length; i += 2) g.v(pts[i], top + 0.02, pts[i + 1], 0, 1, 0, (pts[i] - g.ox) / 5, -(pts[i + 1] - g.oz) / 5, S.bitumen); for (let i = 0; i < tri.length; i += 3) { const A = tri[i], B = tri[i + 1], D = tri[i + 2], o = (pts[B * 2] - pts[A * 2]) * (pts[D * 2 + 1] - pts[A * 2 + 1]) - (pts[D * 2] - pts[A * 2]) * (pts[B * 2 + 1] - pts[A * 2 + 1]); if (o > 0) g.tri(k + A, k + D, k + B); else g.tri(k + A, k + B, k + D); }
       if (h.floors > 3 && h.r > 8 && h.inner) this.box(m, h.cx, top, h.cz, 1.7, 2.6, 2.1, R(5) * 3, st);
+      // solar water heaters look south, dishes to the satellite, coolers stand where there is room
+      if (near && h.inner && h.floors > 2 && h.r > 6) { const n = 1 + Math.floor(R(70) * 4); for (let i = 0; i < n; i++) { const a = R(71 + i) * 6.283, d = Math.min(h.r * 0.45, 3.2 + R(76 + i) * 3), x = h.cx + Math.cos(a) * d, z = h.cz + Math.sin(a) * d, k = R(81 + i); if (!inRing(h, x, z) || Math.min(...h.x.map((hx, j) => Math.hypot(hx - x, h.z[j] - z))) < 1.4) continue; b.things.push({ kind: k < 0.5 ? 'tank' : k < 0.8 ? 'dish' : 'cooler', x, y: top + 0.02, z, a: k < 0.8 ? 0.15 - R(86) * 0.3 : a }); } }
     }
   }
   private box(m: Mesh, x: number, y: number, z: number, hx: number, hy: number, hz: number, a: number, st: Style): void {
@@ -186,6 +188,8 @@ export class Builder {
     for (let i = 0, n = h.x.length; i < n; i++) { const j = (i + 1) % n, k = g.size; for (const [x, z, yy] of [[h.x[i], h.z[i], H], [h.x[j], h.z[j], H], [h.x[j], h.z[j], H + 0.35], [h.x[i], h.z[i], H + 0.35]]) g.v(x, yy, z, x - h.cx, 0, z - h.cz, 0, 0, S.concrete, [1.2, 1.2, 1.2]); g.quad(k, k + 1, k + 2, k + 3); g.quad(k, k + 3, k + 2, k + 1); }
   }
 }
+
+const inRing = (h: House, x: number, z: number): boolean => { let c = false; for (let i = 0, j = h.x.length - 1; i < h.x.length; j = i++) if (h.z[i] > z !== h.z[j] > z && x < ((h.x[j] - h.x[i]) * (z - h.z[i])) / (h.z[j] - h.z[i]) + h.x[i]) c = !c; return c; };
 
 // ------------------------------------------------------------------ how a house is dressed
 

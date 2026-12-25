@@ -25,6 +25,33 @@ Mesh.set = staticmethod(Set); Mesh.bit = lambda m, b, both=False: part_mesh(b, m
 def keep(b, ok):
     q = Bit(); q.v = b.v; I = [i for i in range(len(b.f)) if ok(i)]; q.f = [b.f[i] for i in I]; q.uv = [b.uv[i] for i in I]; q.mat = [b.mat[i] for i in I]; q.col = [b.col[i] for i in I]; q.g = [b.g[i] for i in I]; return q
 Bit.keep = keep
+def chains(E):
+    """Open edges, in order: lists of corners, and whether each closes."""
+    nxt = {int(a): int(b) for a, b in E}; heads = set(nxt) - set(nxt.values()); out = []
+    while nxt:
+        a = heads.pop() if heads else next(iter(nxt)); c = [a]
+        while c[-1] in nxt: c.append(nxt.pop(c[-1]))
+        out.append((c[:-1], True) if c[0] == c[-1] and len(c) > 3 else (c, False))
+    return out
+def seals(s, glasses, m, col):
+    """Rubber round every window on the inside: it covers where the lining and the sheet metal end."""
+    for q in glasses:
+        E = rim(q.T); flat = (np.abs(q.V[E[:, 0], 0]) < 6e-4) & (np.abs(q.V[E[:, 1], 0]) < 6e-4)
+        for c, closed in chains(E[~flat]):
+            P = q.V[c].copy()
+            if len(P) < 6: continue
+            for _ in range(10): W = P.copy(); W[1:-1] = (P[:-2] + 2 * P[1:-1] + P[2:]) / 4; W[0] = (P[-1] + 2 * P[0] + P[1]) / 4 if closed else P[0]; W[-1] = (P[-2] + 2 * P[-1] + P[0]) / 4 if closed else P[-1]; P = W
+            L = np.concatenate([P, P[:1]]) if closed else P; d = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(L, axis=0), axis=1))]); n = max(8, int(d[-1] / .028)); u = np.linspace(0, d[-1], n + 1); P = np.stack([np.interp(u, d, L[:, k]) for k in range(3)], 1); N = grad(s, P, 5e-3); N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
+            t = np.gradient(P, axis=0)
+            if closed: t[0] = t[-1] = P[1] - P[-2]
+            o = np.cross(t, N); o /= np.maximum(np.linalg.norm(o, axis=1, keepdims=True), 1e-9)
+            if not closed: # the halves meet on the middle line
+                for k in (0, -1):
+                    if abs(P[k, 0]) < .02: o[k, 0] = 0; N[k, 0] = 0; P[k, 0] = 0
+            prof = ((-.016, .004), (-.013, .030), (-.004, .044), (.013, .046), (.030, .038)); G = np.stack([P + o * a - N * e for a, e in prof], 1); H = np.stack([o * a - N * b for a, b in ((-1, .1), (-.9, .5), (-.4, .9), (.2, 1), (.6, .8))], 1); H /= np.linalg.norm(H, axis=2, keepdims=True); k = len(prof); T = []
+            for i in range(n):
+                for j in range(k - 1): a = i * k + j; T += [(a, a + 1, a + k), (a + 1, a + k + 1, a + k)]
+            T = np.array(T); V, H = G.reshape(-1, 3), H.reshape(-1, 3); f = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); T = T if (f * H[T[:, 0]]).sum() > 0 else T[:, ::-1]; m.add(V, H, col, (0, .6), T, True)
 def tilt(a): return (math.sin(a / 2), 0, 0, math.cos(a / 2))
 def right(m): # the right-hand lamps are the mirrored left ones: their indicators get their own number
     for k in range(len(m.p)): u = np.array(m.u[k], float); hit = (np.abs(u[:, 0] - 10) < .1) & (m.p[k][:, 0] < 0); u[hit, 0] = 11; m.u[k] = u
@@ -38,7 +65,7 @@ for name in args[1:] or list(designs.ALL):
     for q in gl: gv.append(q.V); gf.append(q.T + k); k += len(q.V)
     tree = BVHTree.FromPolygons(np.concatenate(gv).tolist(), np.concatenate(gf).tolist()); near = np.array([tree.find_nearest(Vector(p))[3] for p in V]); a, _ = cut(V, T, .004 - near); shellV, shellT = clean(*a); cutaway = np.minimum(np.maximum(hole(shellV), .42 - shellV[:, 0]), shellV[:, 1] - sh.low - .012); _, keepit = cut(shellV, shellT, cutaway); uv, ut = clean(*keepit); uv, ut = thin(uv, ut, 900); N = grad(s, uv, 4e-3); N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9); m['trim'].add(uv - N * .028, N, BLACK, (0, .95), ut, True)
     cab = Set(); kv, kt = clean(*keepit); _, up = cut(kv, kt, kv[:, 1] - d['floor'] - .02); cv, ct = clean(*up); a, _ = cut(cv, ct, cv[:, 2] - z1); cv, ct = clean(*a); _, a = cut(cv, ct, cv[:, 2] - z0); cv, ct = clean(*a); cv, ct = thin(cv, ct, 1500); N = grad(s, cv, 4e-3); N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9); lo, hi = map(np.array, d['inside']); belt = s.k['belt']; mix = np.clip((cv[:, 1] - belt + .02) / .04, 0, 1)[:, None]; cab['trim'].add(cv - N * .036, -N, lo * (1 - mix) + hi * mix, (0, .85), ct[:, ::-1], True)
-    b = Bit(); f = d['floor']; wd = float(s.plan(np.array([0.]))[0]) - .06; b.sheet(np.array([[(z1, -wd, f), (z1, wd, f)], [(z0, -wd, f), (z0, wd, f)]]), (.02, .02, .022), 0, .95, to=(0, 0, 5)); b.sheet(np.array([[(z1 - .05, -wd, f), (z1 - .05, wd, f)], [(z1 - .02, -wd, belt - .05), (z1 - .02, wd, belt - .05)]]), (.02, .02, .022), 0, .95, to=(-5, 0, f + .3)); b.sheet(np.array([[(z0 + .04, -wd, f), (z0 + .04, wd, f)], [(z0 + .02, -wd, belt - .03), (z0 + .02, wd, belt - .03)]]), (.02, .02, .022), 0, .95, to=(5, 0, f + .3)); cab['trim'].bit(b); cab['trim'].bit(d['cabin']); right(m['trim'])
+    b = Bit(); f = d['floor']; wd = float(s.plan(np.array([0.]))[0]) - .06; b.sheet(np.array([[(z1, -wd, f), (z1, wd, f)], [(z0, -wd, f), (z0, wd, f)]]), (.02, .02, .022), 0, .95, to=(0, 0, 5)); b.sheet(np.array([[(z1 - .05, -wd, f), (z1 - .05, wd, f)], [(z1 - .02, -wd, belt - .05), (z1 - .02, wd, belt - .05)]]), (.02, .02, .022), 0, .95, to=(-5, 0, f + .3)); b.sheet(np.array([[(z0 + .04, -wd, f), (z0 + .04, wd, f)], [(z0 + .02, -wd, belt - .03), (z0 + .02, wd, belt - .03)]]), (.02, .02, .022), 0, .95, to=(5, 0, f + .3)); cab['trim'].bit(b); cab['trim'].bit(d['cabin']); right(m['trim']); seals(s, gl, cab['trim'], (.05, .046, .042) if name == 'leylak' else (.02, .02, .022))
     if 'spare' in d: # the spare wheel on the back door
         l, w, h = d['spare']; W = d['wheel'](); Q = Bit(); Q.f, Q.uv, Q.mat, Q.col, Q.g = W.f, W.uv, W.mat, W.col, W.g; Q.v = [(w + (-v[1]) * -1 * 1.0, -(l - v[0] * 1.0), h + v[2]) for v in W.v]; part_mesh(Q, m['trim'])
     steer = Set(); w, (l, wx, h), a = d['steer']; steer['trim'].bit(w); wheel = Set(); wheel['trim'].bit(d['wheel']()); print(name, 'meshed', round(time.time() - t0, 1))

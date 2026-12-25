@@ -24,9 +24,9 @@ step = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a)
 yy, xx = np.mgrid[0:N, 0:N] / N
 
 def asphalt():                              # 5 m
-    a, b, i = cells(15000, 5); g = np.random.default_rng(6).random(15000)[i]; stone = step(2.6, 1.0, a) * (g > 0.42); wear = noise(3, 7); h = stone * 0.7 + noise(64, 8, 3) * 0.6
-    c = mix((0.155, 0.155, 0.160), (0.37, 0.365, 0.355), stone * (0.25 + 0.6 * g) ) * (0.86 + 0.28 * wear)[..., None]
-    crack = np.abs(noise(4, 21, 6, 0.6) - 0.5) < 0.0035; c[crack] *= 0.62; h[crack] -= 0.8; return h * 1.1, c, 0.90 - 0.10 * stone + 0.06 * wear
+    a, b, i = cells(60000, 5); g = np.random.default_rng(6).random(60000)[i]; stone = step(1.5, 0.5, a) * (g > 0.35); wear = noise(2, 7); patch = noise(5, 9, 4); h = stone * 0.5 + noise(128, 8, 2) * 0.5
+    c = mix((0.200, 0.200, 0.203), (0.315, 0.312, 0.306), stone * (0.2 + 0.6 * g)) * (0.90 + 0.12 * wear + 0.08 * patch)[..., None]
+    crack = np.abs(noise(4, 21, 6, 0.6) - 0.5) < 0.0022; c[crack] *= 0.74; h[crack] -= 0.6; return h * 1.0, c, 0.90 - 0.08 * stone + 0.05 * wear
 def slabs(n, m, col, col2, seed, gap=0.012, bevel=0.03, run=0.0, rough=0.7):   # paving: n by m slabs, every row shifted by run
     g = np.random.default_rng(seed); r = np.floor(yy * m).astype(int); x = (xx * n + r * run) % n; i = np.floor(x).astype(int) % n; fx, fy = x % 1, (yy * m) % 1; d = np.minimum(np.minimum(fx, 1 - fx) / n, np.minimum(fy, 1 - fy) / m) * min(n, m); t = g.random((m, n))[r, i]; joint = step(gap, gap + bevel, d)
     c = mix(col, col2, t * 0.75 + 0.25 * noise(6, seed + 1)) * (0.80 + 0.24 * noise(3, seed + 2) + 0.10 * (noise(96, seed + 3, 2) - 0.5))[..., None]; c = mix(np.array(col) * 0.42, c, joint); return joint * 3.0 + (t - 0.5) * 1.2 + noise(96, seed + 4, 2) * 0.7, c, rough + 0.2 * (1 - joint) + 0.08 * (noise(5, seed) - 0.5)
@@ -37,7 +37,7 @@ def sand():
 def concrete():                             # 4 m: yards and forecourts
     a, b = noise(3, 51, 6), noise(120, 52, 2); j = np.minimum(np.minimum(xx % 0.5, 0.5 - xx % 0.5), np.minimum(yy % 0.5, 0.5 - yy % 0.5)); k = step(0.002, 0.006, j); c = mix((0.40, 0.39, 0.37), (0.60, 0.585, 0.555), a) * (0.94 + 0.12 * b)[..., None]; return k * 2 + a * 1.5 + b * 0.5, c * (0.55 + 0.45 * k)[..., None], 0.84 + 0.1 * (a - 0.5)
 def earth():                                # 4 m: gardens between the houses
-    a, b, i = cells(2600, 61); g = np.random.default_rng(62).random(2600)[i]; n = noise(5, 63); leaf = step(7, 3, a) * (g > 0.45); c = mix((0.17, 0.125, 0.085), (0.30, 0.235, 0.16), noise(40, 64, 4)); c = mix(c, (0.15, 0.22, 0.07), step(0.42, 0.62, n) * 0.85); c = mix(c, (0.24, 0.31, 0.10), leaf * step(0.38, 0.6, n)); return leaf * 2 + noise(40, 65, 4) * 4, c, np.full((N, N), 0.95)
+    a, b, i = cells(2600, 61); g = np.random.default_rng(62).random(2600)[i]; n = noise(5, 63); leaf = step(7, 3, a) * (g > 0.45); c = mix((0.17, 0.125, 0.085), (0.30, 0.235, 0.16), noise(40, 64, 4)); m = 0.6 * n + 0.4 * noise(22, 66, 4); c = mix(c, (0.19, 0.235, 0.095), step(0.30, 0.66, m) * 0.72); c = mix(c, (0.25, 0.30, 0.12), leaf * step(0.38, 0.6, n) * 0.7); return leaf * 2 + noise(40, 65, 4) * 4, c, np.full((N, N), 0.95)
 def rocks():                                # 6.4 m: the breakwater's boulders
     a, b, i = cells(46, 71); g = np.random.default_rng(72).random(46)[i]; e = b - a; h = np.minimum(e, 34) / 34; h = 1 - (1 - h) ** 2; n = noise(12, 73); c = mix((0.30, 0.29, 0.27), (0.60, 0.57, 0.52), g * 0.6 + n * 0.4) * (0.22 + 0.78 * step(0, 15, e))[..., None]; return h * 22 + n * 5, c, 0.88 - 0.1 * g
 def tiles():                                # 3.2 m: a tiled roof, rows run along x

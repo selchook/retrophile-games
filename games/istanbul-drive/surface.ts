@@ -41,7 +41,7 @@ export const POST = { tree: 0, lamp: 1, signal: 2, bench: 3, stop: 4, bin: 5, si
 
 export class Solids {
   private walls = new Map<number, Wall[]>(); private posts = new Map<number, Post[]>(); private S = 24; private key = (x: number, z: number): number => (Math.floor(x / this.S) + 500) * 4096 + Math.floor(z / this.S) + 500;
-  readonly lamps: Post[] = [];
+  readonly lamps: Post[] = []; /** Places of what has been knocked over. */ readonly fallen = new Set<string>();
   constructor(map: CityMap) {
     for (const h of map.houses) { if (!h.inner || h.roof === 3) continue; const n = h.x.length; let area = 0; for (let i = 0, j = n - 1; i < n; j = i++) area += h.x[j] * h.z[i] - h.x[i] * h.z[j]; const s = area > 0 ? 1 : -1; for (let i = 0; i < n; i++) { const j = (i + 1) % n; this.wall(h.x[i], h.z[i], h.x[j], h.z[j], s, 60, 0); } }
     for (const w of map.walls) for (let i = 0; i + 1 < w.x.length; i++) { this.wall(w.x[i], w.z[i], w.x[i + 1], w.z[i + 1], 1, 1.6, w.kind === 2 ? 1 : 0); this.wall(w.x[i], w.z[i], w.x[i + 1], w.z[i + 1], -1, 1.6, w.kind === 2 ? 1 : 0); }
@@ -58,4 +58,8 @@ export class Solids {
   postsNear(x: number, z: number, r: number, out: Post[]): Post[] { out.length = 0; const S = this.S; for (let a = Math.floor((x - r) / S); a <= Math.floor((x + r) / S); a++) for (let b = Math.floor((z - r) / S); b <= Math.floor((z + r) / S); b++) for (const p of this.posts.get(this.key(a * S + 1, b * S + 1)) ?? []) if (!p.down && Math.hypot(p.x - x, p.z - z) < r + p.r) out.push(p); return out; }
   /** The nearest wall to a point within reach, for people and parked cars. */
   clear(x: number, z: number, r: number): boolean { for (const w of this.wallsAt(x, z)) if (segDist(x, z, w.ax, w.az, w.bx, w.bz) < r) return false; return true; }
+  /** How far one sees from a to b before a house stands in the way: 0 … 1. */
+  sight(ax: number, az: number, bx: number, bz: number): number {
+    const dx = bx - ax, dz = bz - az, n = Math.ceil(Math.hypot(dx, dz) / 2.5); let best = 1; const seen = new Set<Wall>(); for (let i = 0; i <= n; i++) for (const w of this.wallsAt(ax + (dx * i) / n, az + (dz * i) / n)) { if (w.h < 5 || seen.has(w)) continue; seen.add(w); const ex = w.bx - w.ax, ez = w.bz - w.az, d = dx * ez - dz * ex; if (Math.abs(d) < 1e-6) continue; const t = ((w.ax - ax) * ez - (w.az - az) * ex) / d, u = ((w.ax - ax) * dz - (w.az - az) * dx) / d; if (t > 0 && t < best && u >= 0 && u <= 1) best = t; } return best;
+  }
 }

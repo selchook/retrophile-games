@@ -1,32 +1,23 @@
-import { ArcadeScene } from '@core';
-import { THREE, World3D } from '@core/three';
-import { City, REACH } from './city';
-import { setCity } from './map';
-import { CARS, type CarId } from './cars';
-import { CarView } from './carview';
-import { Car } from './drive';
-import { Fleet } from './fleet';
-import { Folk } from './folk';
-import { FolkView } from './folkview';
-import { Net } from './route';
-import { Traffic } from './traffic';
+import { ArcadeScene, Controls, CarSteering, padAxes } from '@core';
+import { REACH } from './city';
+import type { CarId } from './cars';
+import { Pilot } from './pilot';
+import type { Ride } from './ride';
+import { Town } from './town';
 
 export class PlayScene extends ArcadeScene {
-  world!: World3D; city!: City; traffic!: Traffic; fleet!: Fleet; folk!: Folk; people!: FolkView;
+  protected useHud = false; town!: Town; ride!: Ride; pilot: Pilot | null = null; private controls!: Controls; private steering!: CarSteering;
   createGame(): void {
-    this.world = new World3D(this, { fov: 60, near: 0.12, far: 20000, background: null, shadows: true });
-    this.city = new City(this.world, this.game, setCity(this.cache.binary.get('ist-map')), REACH.mid); this.traffic = new Traffic(new Net(this.city.map), this.city.solids, 5); this.traffic.want = 40; this.fleet = new Fleet(this.city, this.traffic); this.folk = new Folk(this.traffic.net, this.city.solids, this.traffic, 3); this.people = new FolkView(this.city, this.folk);
-    (window as unknown as { __play: PlayScene }).__play = this;
+    this.town = new Town(this, REACH.mid, { cars: 40, folk: 40 }); this.controls = new Controls(this, {}); this.steering = new CarSteering(this, { touch: this.controls.touchUi, buttons: [], ramp: 0.25 }); this.steering.begin();
+    (window as unknown as { __play: PlayScene }).__play = this; this.go('leylak', 0xcfc6ae, 0, 1286, 506, 9, 0);
   }
-  /** Lets the streets round a place live for some seconds. */
-  live(x: number, z: number, yaw: number, sec: number): void { const eye = { x, z, yaw }; this.traffic.cars.length = 0; this.traffic.fill(eye); this.folk.fill(eye); for (let i = 0; i < sec * 30; i++) { this.traffic.run(1 / 30, eye, null); this.folk.run(1 / 30, eye, null); } }
-  look(x: number, z: number, yaw: number, up: number, pitch: number, hour: number, rain: number, reach = 170): void {
-    const p = new THREE.Vector3(x, this.city.map.height(x, z), z); this.city.setTime(hour, rain); this.city.settle(p, yaw, reach); const c = this.world.camera; c.position.set(x, p.y + up, z); c.lookAt(x + Math.sin(yaw) * 10, p.y + up + Math.tan(pitch) * 10, z + Math.cos(yaw) * 10); this.city.update(p, yaw, 0.01, 1); c.updateMatrixWorld(); this.fleet.update(0.02, c); this.people.update(c);
+  go(id: CarId, color: number, flake: number, x: number, z: number, hour: number, rain: number, warm = 6): void {
+    const t = this.town, m = t.city.map, hit = m.nearest(x, z, 60, (e) => e.net)!, d = hit.e.lf ? 1 : -1, a = m.along(hit.e, hit.s), o = (hit.e.w / 2 - 1.9) * d; t.hour = hour; t.rain = rain; this.ride = t.take(id, { color, flake }); t.enter(a.x - a.tz * o, a.z + a.tx * o, Math.atan2(a.tx * d, a.tz * d), warm);
   }
-  /** A car on the road at a place, seen from an angle: distance, height. */
-  show(id: CarId, color: number, flake: number, x: number, z: number, yaw: number, from: number, dist: number, up: number, hour: number, rain: number, dents = 0): void {
-    const map = this.city.map, hit = map.nearest(x, z), c = new Car(CARS[id], this.city.surf, this.city.solids); if (hit) { const a = map.along(hit.e, hit.s); x = a.x; z = a.z; yaw = Math.atan2(a.tx, a.tz); } c.place(x, z, yaw); for (let i = 0; i < 60; i++) c.run(1 / 60); const v = new CarView(id, { color, flake }, null, null); this.world.scene.add(v.root); if (dents) v.dent(0.6, 0, 2, 0.3, 0.9); c.pedals.steer = 0.5; c.steer = -0.35; for (const w of c.wheels) if (w.front) w.angle = -0.35; v.pose(c, 1); v.light({ beam: hour > 18 ? 1 : 0.2, brake: 0, left: 0, right: 0, back: 0 });
-    this.look(x, z, yaw, 2, 0, hour, rain, 100); const cam = this.world.camera, a = yaw + from; cam.position.set(x + Math.sin(a) * dist, c.p[1] + up, z + Math.cos(a) * dist); cam.fov = 40; cam.updateProjectionMatrix(); cam.lookAt(x, c.p[1] + 0.1, z); this.city.update(new THREE.Vector3(x, c.p[1], z), a + Math.PI, 0.01, 1); (this as unknown as { v: CarView }).v = v;
+  /** The test driver takes over for a drive to a place. */
+  auto(x: number, z: number): boolean { const t = this.town, m = t.city.map, c = this.ride.car, h = m.nearest(c.p[0], c.p[2], 60, (e) => e.net)!, g = m.nearest(x, z, 120, (e) => e.net)!, d = h.e.lf ? 1 : -1, w = t.net.way(h.e, h.s, d, g.e, g.s); this.pilot = w ? new Pilot(t.net, w, 0) : null; return !!w; }
+  updateGame(_t: number, ms: number): void {
+    const dt = Math.min(0.05, ms / 1000), k = this.controls, c = this.ride.car, pad = padAxes(); this.steering.update(dt); if (this.pilot && !this.pilot.done) this.pilot.drive(c, dt); else { c.pedals.steer = this.steering.steer(dt, k.axisX); c.pedals.gas = Math.max(k.up ? 1 : 0, pad.rt); c.pedals.brake = Math.max(k.down ? 1 : 0, pad.lt); c.pedals.hand = k.a ? 1 : 0; }
+    this.town.step(dt); this.town.draw(dt);
   }
-  updateGame(): void { /* a still */ }
 }

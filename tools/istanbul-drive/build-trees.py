@@ -108,7 +108,7 @@ for k, (x, y, w) in enumerate([(0, 0, 1), (1, 0, 1), (2, 0, 1), (3, 0, 1), (0, 1
 R = np.random.default_rng(4)
 def noise(s, o=1):
     f = np.fft.fft2(R.standard_normal((256, 256))); k = np.hypot(*np.meshgrid(np.fft.fftfreq(256) * 256, np.fft.fftfreq(256) * 256 * o)); n = np.fft.ifft2(f * np.exp(-(k / s) ** 2)).real; return (n - n.mean()) / n.std()
-a, b, f = noise(7, .6), noise(11, .5), noise(40, .4); c = np.full((256, 256, 3), (.60, .56, .44), np.float32); c[a > .35] = (.46, .47, .34); c[b > .75] = (.72, .68, .55); c[(a < -.9)] = (.40, .34, .26); c = ndimage.gaussian_filter(c, (.8, .8, 0), mode="wrap") * (1 + .07 * f[..., None]); A[256:, 768:] = np.concatenate([c, np.ones((256, 256, 1))], -1)
+a, b, f = noise(11, .6), noise(17, .5), noise(46, .3); c = np.full((256, 256, 3), (.535, .505, .425), np.float32); c[a > .5] = (.475, .465, .385); c[b > .95] = (.60, .575, .50); c[(a < -1.15)] = (.445, .405, .335); c = ndimage.gaussian_filter(c, (1.4, 1.4, 0), mode="wrap") * (1 + .06 * f[..., None]); A[256:, 768:] = np.concatenate([c, np.ones((256, 256, 1))], -1)
 Image.fromarray((np.clip(A, 0, 1) * 255).astype(np.uint8), "RGBA").save(OUT + "/trees.webp", quality=84, alpha_quality=80, method=6, exact=True)
 '''
     py = os.environ.get('PY', 'python3'); subprocess.run([py, '-c', code, WORK, OUT], check=True)

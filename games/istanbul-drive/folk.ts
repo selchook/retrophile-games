@@ -3,7 +3,8 @@
 // aside, and a hard rule keeps every person outside its outline. Pure simulation, no view.
 import { lanesOf, mouth, zebras } from './lanes';
 import { AVENUE, COAST, type CityMap, type Edge } from './map';
-import type { Solids } from './surface';
+import type { Post, Solids } from './surface';
+import { benchYaw } from './things';
 import { legOf, type Net } from './route';
 import type { Eye, Racer, Traffic } from './traffic';
 
@@ -11,7 +12,7 @@ export type Mode = 'walk' | 'corner' | 'kerb' | 'cross' | 'leap' | 'stare' | 'ba
 export interface Soul { id: number; x: number; z: number; yaw: number; v: number; pace: number; kind: number; seed: number; mode: Mode; t: number; e: number; side: number; s: number; dir: number; lat: number; phase: number; /** 0 standing … 1 a brisk walk. */ amp: number; tx: number; tz: number; next: { e: number; side: number; s: number; dir: number } | null; lx: number; lz: number; zebra: number; skip: number; gone: boolean }
 
 export class Folk {
-  readonly souls: Soul[] = []; want = 40; /** People who had to jump, since the last look. */ scared = 0; private ids = 1; private fresh = 0; private rng: () => number; private m = new Map<number, [number, number]>(); private z = new Map<number, number[]>(); private seats = new Map<number, number>();
+  readonly souls: Soul[] = []; want = 40; /** People who had to jump, since the last look. */ scared = 0; private ids = 1; private fresh = 0; private rng: () => number; private m = new Map<number, [number, number]>(); private z = new Map<number, number[]>(); private seats = new Map<number, number>(); private posts: Post[] = [];
   constructor(readonly net: Net, readonly solids: Solids, readonly traffic: Traffic, seed = 3) { let a = seed >>> 0; this.rng = () => { a = (a + 0x6d2b79f5) >>> 0; let t = Math.imul(a ^ (a >>> 15), a | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   private get map(): CityMap { return this.net.map; }
   private ends(e: Edge): [number, number] { let v = this.m.get(e.id); if (!v) this.m.set(e.id, (v = [mouth(this.map, e, 0) + 0.6, e.len - mouth(this.map, e, 1) - 0.6])); return v; }
@@ -29,12 +30,10 @@ export class Folk {
       const id = this.ids++, seed = R(), dir = R() < 0.5 ? 1 : -1, q: Soul = { id, x: p.x, z: p.z, yaw: Math.atan2(p.tx * dir, p.tz * dir), v: 0, pace: 1.05 + 0.5 * R(), kind: Math.floor(R() * 4), seed, mode: 'walk', t: 0, e: e.id, side, s, dir, lat, phase: R() * 6, amp: 0, tx: 0, tz: 0, next: null, lx: 0, lz: 0, zebra: -1, skip: -1, gone: false };
       // some wait for the bus, some sit on a bench, some only stand and talk
       const luck = R(); if (luck < 0.12) { const st = map.stops.find((o) => { const f = map.edges[o.e], w = this.at(f, o.side, o.s, 0.5); return Math.hypot(w.x - eye.x, w.z - eye.z) < 85 && this.count(o.e, o.s) < 4; }); if (st) { const f = map.edges[st.e], w = this.at(f, st.side, st.s + (R() - 0.5) * 5, 0.25 + 0.3 * R()); q.x = w.x; q.z = w.z; q.yaw = Math.atan2(w.tz * st.side, -w.tx * st.side) + (R() - 0.5); q.mode = 'stand'; q.e = st.e; q.s = st.s; q.side = st.side; } }
-      else if (luck < 0.26) { const i = map.benches.findIndex((o, j) => Math.hypot(o.x - eye.x, o.z - eye.z) < 85 && !this.seats.has(j)); if (i >= 0) { const o = map.benches[i], n = map.nearest(o.x, o.z, 60); this.seats.set(i, id); q.x = o.x; q.z = o.z; q.yaw = this.sitYaw(o.x, o.z, n ? n.e : null, n ? n.s : 0); q.mode = 'sit'; q.next = null; } } else if (luck < 0.33) q.mode = 'stand';
+      else if (luck < 0.26) { const i = map.benches.findIndex((o, j) => Math.hypot(o.x - eye.x, o.z - eye.z) < 85 && !this.seats.has(j)); if (i >= 0) { const o = map.benches[i], turned = benchYaw(map, o.x, o.z); this.seats.set(i, id); q.x = o.x; q.z = o.z; q.yaw = turned; q.mode = 'sit'; q.next = null; } } else if (luck < 0.33) q.mode = 'stand';
       this.souls.push(q); return;
     }
   }
-  /** Which way a bench looks: to the street it stands at. */
-  sitYaw(x: number, z: number, e: Edge | null, s: number): number { if (!e) return 0; const p = this.map.along(e, s); return Math.atan2(p.x - x, p.z - z); }
   private count(e: number, s: number): number { return this.souls.filter((q) => q.mode === 'stand' && q.e === e && Math.abs(q.s - s) < 1).length; }
   fill(eye: Eye): void { this.souls.length = 0; this.seats.clear(); for (let i = 0; i < this.want * 2 && this.souls.length < this.want; i++) this.born(eye, true); }
 
@@ -62,6 +61,7 @@ export class Folk {
       }
       // the step itself: towards the goal, round the posts in the way
       q.v += (want - q.v) * Math.min(1, dt * 5); q.amp += ((q.mode === 'leap' ? 0 : Math.min(1.25, q.v / 1.3)) - q.amp) * Math.min(1, dt * 7); if (want > 0) { const dx = gx - q.x, dz = gz - q.z, d = Math.hypot(dx, dz), v = Math.min(q.v * (d > 1 ? 1.35 : 1), d / dt); if (d > 0.02) { q.x += (dx / d) * v * dt; q.z += (dz / d) * v * dt; q.yaw = turn(q.yaw, q.mode === 'walk' && d < 0.6 ? this.along(e, q) : Math.atan2(dx, dz), dt * 7); } } q.phase += (q.v * dt * Math.PI) / 0.72;
+      if (want > 0) for (const o of this.solids.postsNear(q.x, q.z, 0.45, this.posts)) { const dx = q.x - o.x, dz = q.z - o.z, d = Math.hypot(dx, dz) || 0.01, out = 0.45 + o.r - d, fx = Math.sin(q.yaw), fz = Math.cos(q.yaw), k = dx * fz - dz * fx >= 0 ? 1 : -1; q.x += (dx / d) * out * 0.5 + fz * k * out * 0.4; q.z += (dz / d) * out * 0.5 - fx * k * out * 0.4; }
       if (me) this.keepOut(q, me);
     }
   }

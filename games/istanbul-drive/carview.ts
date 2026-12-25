@@ -5,7 +5,7 @@ import { asset } from '@core';
 import { THREE, hasModel, loadModel, model } from '@core/three';
 import { CARS, type CarId } from './cars';
 import type { Car } from './drive';
-import { U, tame } from './stuff';
+import { tame } from './stuff';
 
 const DIR = 'ayvago/istanbul-drive/';
 export const carKey = (id: CarId): string => 'ist-car-' + id;
@@ -66,6 +66,7 @@ export class CarView {
     const p = g.attributes.position, n = g.attributes.normal as THREE.BufferAttribute, ix = g.index!, sum = new Map<number, [number, number, number]>(), A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(); for (let i = 0; i < ix.count; i += 3) { const a = ix.getX(i), b = ix.getX(i + 1), c = ix.getX(i + 2); if (Math.hypot(p.getX(a) - x, p.getY(a) - y, p.getZ(a) - z) > wide * 1.2) continue; A.fromBufferAttribute(p, a); B.fromBufferAttribute(p, b).sub(A); C.fromBufferAttribute(p, c).sub(A); B.cross(C); for (const v of [a, b, c]) { const s = sum.get(v); if (s) { s[0] += B.x; s[1] += B.y; s[2] += B.z; } else sum.set(v, [B.x, B.y, B.z]); } }
     for (const [v, s] of sum) { A.set(s[0], s[1], s[2]).normalize(); if (A.lengthSq() > 0.5) n.setXYZ(v, A.x, A.y, A.z); } n.needsUpdate = true;
   }
+  /** Takes the car out of the world. */
+  free(): void { this.root.removeFromParent(); for (const r of this.rest) r.g.dispose(); const done = new Set<THREE.Material>(); this.root.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.Material | undefined; if (m && !done.has(m)) { done.add(m); m.dispose(); } }); this.plate?.dispose(); }
   mend(): void { for (const r of this.rest) { (r.g.attributes.position.array as Float32Array).set(r.p); r.g.attributes.position.needsUpdate = true; if (r.hurt) { (r.hurt.array as Float32Array).fill(0); r.hurt.needsUpdate = true; } } }
 }
-void U;

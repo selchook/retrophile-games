@@ -4,8 +4,10 @@ ayvago/istanbul-drive/car-leylak.glb 3558KB the same parts (seventies saloon)
 ayvago/istanbul-drive/car-lodos.glb 4495KB the same parts (SUV)
 ayvago/istanbul-drive/car-mehtap.glb 4200KB the same parts (limousine)
 ayvago/istanbul-drive/car-poyraz.glb 4255KB the same parts (modern saloon)
-ayvago/istanbul-drive/fleet.glb 3472KB sedan hatch cross van minibus bus, each with -far -mini -wheel; taxi (the roof sign)
-ayvago/istanbul-drive/people.glb 151KB man woman coat elder (posed by the game's shader)
+ayvago/istanbul-drive/fleet.glb 6230KB sedan hatch cross van minibus bus, each with -glass -far -mini -wheel; taxi (the roof sign)
+ayvago/istanbul-drive/people.glb 2544KB hoodie shirt suit elder jeans dress coat granny runner jogger, each with -mid -far (bones in games/istanbul-drive/figures.ts, moved by gait.ts)
+ayvago/istanbul-drive/people.webp 211KB 2560x1024 (ten sheets of 512x512, one a figure: cloth, faces, hair)
+ayvago/istanbul-drive/people-n.webp 307KB 2560x1024 (the same sheets: relief and roughness)
 ayvago/istanbul-drive/props.glb 331KB lamp0-2 signal0 signal1 walker sign_50 sign_70 sign_30 sign_noentry sign_stop sign_cross sign_way post bench bin bollard cone shelter table parasol planter tank dish cooler yacht cruiser fisher ferry
 ayvago/istanbul-drive/trees.glb 133KB plane pine cypress palm lime shrub, two of each
 ayvago/istanbul-drive/trees.webp 100KB leaves and bark

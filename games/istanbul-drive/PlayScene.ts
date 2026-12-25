@@ -199,7 +199,7 @@ export class PlayScene extends ArcadeScene {
     // whoever called stands there; while the car waits they come to the door
     const want = new Map<Spot, number>(); for (const o of d.offers) if ((o.kind === 'ride' || o.kind === 'parcel') && Math.hypot(o.at.x - x, o.at.z - z) < 110) want.set(o.at, o.who); if (j?.kind === 'parcel' && tg && Math.hypot(tg.x - x, tg.z - z) < 110) want.set(tg, j.who + j.i * 71 + 9);
     for (const [s, q] of [...this.guests]) if (!want.has(s)) { this.guests.delete(s); folk.part(q, true); } for (const [s, w] of want) if (!this.guests.has(s)) this.guests.set(s, folk.guest(s, w));
-    for (const [s, q] of this.guests) { const here = Math.hypot(s.x - x, s.z - z) < 14, k = here ? ease(d.hold) * 0.72 : 0, gx = q.tx + (x - q.tx) * k, gz = q.tz + (z - q.tz) * k, mv = Math.hypot(gx - q.x, gz - q.z); q.x = gx; q.z = gz; q.amp = Math.min(1, mv / dt / 1.4); q.phase += mv * 4.4; q.mode = here ? 'corner' : 'stare'; q.yaw = Math.atan2(x - q.x, z - q.z); }
+    for (const [s, q] of this.guests) { const here = Math.hypot(s.x - x, s.z - z) < 14, k = here ? ease(d.hold) * 0.72 : 0, gx = q.tx + (x - q.tx) * k, gz = q.tz + (z - q.tz) * k, mv = Math.hypot(gx - q.x, gz - q.z); q.x = gx; q.z = gz; q.v = mv / dt; q.mode = here ? 'corner' : 'stare'; q.yaw = Math.atan2(x - q.x, z - q.z); }
   }
   
   // ---------------------------------------------------------------- the photograph

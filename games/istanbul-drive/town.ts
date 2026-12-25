@@ -21,9 +21,9 @@ export class Town {
   readonly world: World3D; readonly city: City; readonly net: Net; readonly traffic: Traffic; readonly fleet: Fleet; readonly folk: Folk; readonly people: FolkView; readonly mirror: Mirror; ride!: Ride; hour = 9; rain = 0; private blocks: Block[] = []; private clock = 1e9; private tick = 0;
   constructor(scene: Phaser.Scene, reach: Reach, o: { cars: number; folk: number; seed?: number }) {
     this.world = new World3D(scene, { fov: 52, near: 0.12, far: 20000, background: null, shadows: true }); const seed = o.seed ?? 5;
-    this.city = new City(this.world, scene.game, setCity(scene.cache.binary.get('ist-map')), reach); this.mirror = new Mirror(this.world); this.net = new Net(this.city.map); this.traffic = new Traffic(this.net, this.city.solids, seed); this.traffic.want = o.cars; this.fleet = new Fleet(this.city, this.traffic); this.folk = new Folk(this.net, this.city.solids, this.traffic, seed + 2); this.folk.want = o.folk; this.people = new FolkView(this.city, this.folk);
+    this.city = new City(this.world, scene.game, setCity(scene.cache.binary.get('ist-map')), reach); this.mirror = new Mirror(this.world); this.net = new Net(this.city.map); this.traffic = new Traffic(this.net, this.city.solids, seed); this.traffic.want = o.cars; this.fleet = new Fleet(this.city, this.traffic); this.folk = new Folk(this.net, this.city.solids, this.traffic, this.city.surf, seed + 2); this.folk.want = o.folk; this.people = new FolkView(this.city, this.folk, scene.game); this.fleet.people = this.people;
   }
-  free(): void { this.city.free(); this.mirror.free(); }
+  free(): void { this.city.free(); this.mirror.free(); this.people.free(); }
   /** The next picture has the hour's light at once. */
   relight(): void { this.clock = 1e9; }
   /** The player gets another car, standing where the old one stood. */
@@ -40,7 +40,7 @@ export class Town {
     this.clock += dt; if (this.clock > 0.25) { this.clock = 0; this.city.setTime(this.hour, this.rain); } const r = this.ride, c = r.car, cam = this.world.camera; r.draw(dt, this.hour); r.follow(dt); cam3?.(cam); r.fx.update(dt, cam.position, V.set(c.v[0], 0, c.v[2]), this.rain, r.cam === 'seat'); cam.updateMatrixWorld(); this.render(P.set(c.p[0], c.p[1], c.p[2]), r.facing, dt, ms);
   }
   /** Everything but the player's car, seen from the camera as it stands. */
-  render(p: THREE.Vector3, yaw: number, dt: number, ms: number): void { const cam = this.world.camera; cam.updateMatrixWorld(); this.city.update(p, yaw, dt, ms); const r = this.ride, c = r.car, s = c.spec, off = s.base * (0.5 - s.front) + s.base / 2 + s.nose - s.len / 2; this.fleet.mine(r.view.root.matrixWorld, off, s.cg, s.wide, s.len, Math.min(1, Math.max(0, 1.6 - (c.p[1] - this.city.map.height(c.p[0], c.p[2])) / s.cg * 0.6))); this.fleet.update(dt, cam); this.people.update(cam); this.reflect(); }
+  render(p: THREE.Vector3, yaw: number, dt: number, ms: number): void { const cam = this.world.camera; cam.updateMatrixWorld(); this.city.update(p, yaw, dt, ms); const r = this.ride, c = r.car, s = c.spec, off = s.base * (0.5 - s.front) + s.base / 2 + s.nose - s.len / 2; this.fleet.mine(r.view.root.matrixWorld, off, s.cg, s.wide, s.len, Math.min(1, Math.max(0, 1.6 - (c.p[1] - this.city.map.height(c.p[0], c.p[2])) / s.cg * 0.6))); this.fleet.update(dt, cam); this.people.update(dt, cam, this.rain); this.reflect(); }
   /** The next side or two of what the paint mirrors. */
   reflect(all = false): void { const r = this.ride, c = r.car, n = STEPS[step()].mirror; this.tick++; if (!all && n < 1 && n > 0 && this.tick % Math.round(1 / n)) return; this.mirror.step(P.set(c.p[0], c.p[1] + 0.35, c.p[2]), [r.view.root, ...r.fx.airy], Math.ceil(n), all); }
 }

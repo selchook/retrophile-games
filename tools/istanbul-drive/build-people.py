@@ -1,49 +1,151 @@
-"""Istanbul Drive's people on the pavements: four plain figures of our own, made to be drawn many times over.
+"""Istanbul Drive's people: ten figures of our own, dressed over the CC0 body of MakeHuman (body/human.py, wear.py, crowd.py).
 
-    blender -b -noaudio --python tools/istanbul-drive/build-people.py -- public/assets/ayvago/istanbul-drive
+    blender -b -noaudio --python tools/istanbul-drive/build-people.py -- <clone of makehumancommunity/mpfb2> <out: public/assets/ayvago/istanbul-drive>
 
-Writes people.glb: nodes man, woman, coat, elder. One material: corner colours (shade) as gamma 2.2; uv.x = the part of the
-body (0 trunk, 1 head, 2 3 upper arms left right, 4 5 forearms, 6 7 thighs, 8 9 shins, 10 skirt) times 10 plus what it wears
-(0 skin, 1 hair, 2 top, 3 legs, 4 shoes, 5 bag); uv.y how rough, 0 ... 250. The game bends them at the joints (folk.ts).
+Each figure is dressed at some 40 000 faces, then thinned to three steps (NAME, NAME-mid, NAME-far); what the thin mesh loses is
+painted into a tile of two pictures. Writes
+  people.glb      POSITION, NORMAL, TEXCOORD_0 (tile), JOINTS_0 / WEIGHTS_0 (the bones of human.py), COLOR_0.r = what tints a part (wear.py) * 32
+  people.webp     colour as a multiplier of the tint, times the shade in the folds: the root of a half of it
+  people-n.webp   normal x and y, how rough
+  games/istanbul-drive/figures.ts   where the joints are, for gait.ts
 """
-import math, os, sys
-HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path.join(HERE, '..', 'purple-sector')]
+import json, math, os, subprocess, sys, tempfile
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path.join(HERE, '..', 'purple-sector')]; sys.dont_write_bytecode = True
 import bpy
 import numpy as np
-from body.shell import Mesh, shade, write, part_mesh
-from body.bits import Bit
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+from body.crowd import ALL
+from body.human import Base, BONES
+from body.wear import normals, smooth
 
-OUT = sys.argv[sys.argv.index('--') + 1:][0]; bpy.ops.wm.read_factory_settings(use_empty=True)
-SKIN, HAIR, TOP, LEGS, SHOE, BAG = range(6); W = (1, 1, 1)
-def ring(l, w, h, a, b, n, sq=0.0):         # an oval at a height: half depth, half width; sq: how square
-    t = 2 * np.pi * (np.arange(n) + .5) / n; c, s = np.cos(t), np.sin(t); k = 1 + sq * (np.abs(c * s) * 2) ** 2; return np.stack([l + a * c * k, w + b * s * k, np.full(n, h)], 1)
-def tube(b, rows, part, wear, n=8, rough=.85, sq=0.0, caps=(True, True), tone=1.0): b.sheet(np.array([ring(*r, n, sq) for r in rows]), (tone,) * 3, part * 10 + wear, rough, loop=True, caps=caps); return b
+ARGS = sys.argv[sys.argv.index('--') + 1:]; TILE, COLS = 512, 5; STEPS = (('', 5000), ('-mid', 1300), ('-far', 340))
+# how much of the triangles a part gets for its size, and at least how many
+FINE = dict(face=(5, 420), core=(.3, 60), eyeL=(3, 26), eyeR=(3, 26), hands=(4.5, 380), hair=(1.9, 200), shoeL=(1.6, 150), soleL=(.7, 60), collar=(5, 250), jcollar=(4, 210), lapelL=(1.4, 30), lapelR=(1.4, 30), tash=(2, 24), button=(1, 6), scarf=(1.3, 110), knot=(2, 16), bag=(.9, 60), pack=(.5, 70), pocket=(.5, 40), belt=(1, 48))
 
-def figure(kind):
-    b = Bit(); fem, coat, old = kind == 'woman', kind == 'coat', kind == 'elder'; sh, hip, bel = (.165, .150, .105) if fem else (.195, .135, .15 if old else .125)
-    # the trunk, from the hips to the neck
-    rows = [(0, 0, .86, .085, hip * .94), (.0, 0, .93, .105, hip * 1.02), (.005, 0, 1.03, bel * .95, hip * .92), (.012, 0, 1.14, .10 if not old else .135, hip * .92 if fem else .15), (.012, 0, 1.27, .118 if fem else .115, sh * .93), (0, 0, 1.38, .098, sh * 1.03), (-.008, 0, 1.445, .07, sh * .72), (-.008, 0, 1.475, .048, .062)]
-    tube(b, rows, 0, TOP, 12, .88, .10); tube(b, [(-.004, 0, 1.45, .05, .05), (.008, 0, 1.55, .047, .047)], 0, SKIN, 8, .6, caps=(False, False))
-    if not fem: tube(b, [(0, 0, .80, .088, hip * .92), (0, 0, .90, .104, hip * 1.0), (0, 0, .955, .106, hip * 1.0)], 0, LEGS, 12, .9, .1, (True, False), .92)
-    # the head: skull, face, nose, ears, hair
-    tube(b, [(.016, 0, 1.515, .035, .035), (.030, 0, 1.54, .062, .052), (.020, 0, 1.58, .083, .066), (.012, 0, 1.63, .092, .074), (.006, 0, 1.68, .094, .077), (0, 0, 1.725, .080, .066), (-.002, 0, 1.752, .045, .038)], 1, SKIN, 12, .55); b.orb((.108, 0, 1.612), .014, W, (1, .8, 1.5), 6, 4, 10 + SKIN, .55)
-    for e in (1, -1): b.orb((.005, e * .077, 1.625), .018, W, (.8, .5, 1.4), 6, 4, 10 + SKIN, .6); b.box((.092, e * .030, 1.648), (.012, .024, .009), (.05, .04, .04), 10 + HAIR, .2)
-    back = 1.50 if fem else 1.60; hair = [(-.052, 0, back, .035 if fem else .03, .062 if fem else .05), (-.040, 0, (back + 1.66) / 2, .062, .078), (-.018, 0, 1.665, .084, .084), (-.006, 0, 1.715, .092, .080), (-.004, 0, 1.76, .070, .060), (-.004, 0, 1.778, .025, .022)]; tube(b, hair, 1, HAIR, 12, .7)
-    if old: tube(b, [(.004, 0, 1.70, .104, .088), (.004, 0, 1.73, .104, .088), (-.002, 0, 1.775, .080, .068), (-.002, 0, 1.785, .02, .02)], 1, LEGS, 12, .9); b.box((.105, 0, 1.706), (.09, .13, .012), W, 10 + LEGS, .9)
-    # the arms hang from the shoulders, the hands slightly ahead
-    for e, up, lo in ((1, 2, 4), (-1, 3, 5)):
-        x = e * (sh + .022); k = .86 if fem else 1; tube(b, [(-.004, x - e * .02, 1.425, .040 * k, .036 * k), (-.004, x, 1.39, .055 * k, .050 * k), (-.004, x + e * .010, 1.27, .047 * k, .044 * k), (0, x + e * .014, 1.13, .041 * k, .039 * k)], up, TOP, 8, .88)
-        sleeve = TOP if kind != 'man' else SKIN; tube(b, [(0, x + e * .014, 1.15, .040 * k, .038 * k), (.012, x + e * .014, 1.03, .037 * k, .034 * k), (.026, x + e * .010, .905, .027 * k, .025 * k)], lo, sleeve, 8, .85 if sleeve == TOP else .6); tube(b, [(.027, x + e * .010, .915, .024, .018), (.034, x + e * .006, .87, .038, .017), (.044, x, .81, .034, .015), (.046, x, .785, .014, .010)], lo, SKIN, 7, .6)
-    # legs, shoes; a skirt or the skirts of a coat
-    for e, up, lo in ((1, 6, 8), (-1, 7, 9)):
-        x = e * hip * .56; bare = fem; tube(b, [(0, x, .93, .072, .066), (.004, x, .84, .080, .072), (.006, x, .68, .064, .058), (.008, x, .50, .050, .047)], up, LEGS, 8, .9, .1); tube(b, [(.008, x, .52, .050, .047), (-.004, x, .38, .052, .047), (-.006, x, .22, .040, .038), (-.004, x, .085, .040 if not bare else .030, .038 if not bare else .028)], lo, SKIN if bare else LEGS, 8, .6 if bare else .9, .1)
-        b.sheet(np.array([ring(l, x, h, a, w, 8, .2) for l, h, a, w in ((.045, .0, .135, .044), (.045, .035, .138, .046), (.028, .070, .110, .043), (-.012, .105, .052, .042))]), W, lo * 10 + SHOE, .5, loop=True, caps=(True, True))
-    if fem: tube(b, [(0, 0, 1.0, .100, hip * .93), (0, 0, .90, .118, hip * 1.06), (0, 0, .72, .140, hip * 1.12), (0, 0, .56, .155, hip * 1.16)], 10, LEGS, 14, .9, 0, (False, False))
-    if coat: tube(b, [(0, 0, 1.0, .120, .150), (0, 0, .88, .135, .165), (0, 0, .70, .150, .175), (0, 0, .60, .155, .180)], 10, TOP, 14, .9, .05, (False, False), .96)
-    if fem: b.box((-.01, -(sh + .075), .98), (.24, .07, .19), W, 50 + BAG, .5, 0, .02)   # a bag in the right hand's reach
-    if kind == 'man': b.box((-.165, 0, 1.26), (.13, .26, .36), W, BAG, .8, 0, .04)
-    return b
-nodes = {}
-for k in ('man', 'woman', 'coat', 'elder'):
-    m = {'trim': Mesh()}; part_mesh(figure(k), m['trim'], sharp=50); shade(m, ['trim'], .45, .30, 26); nodes[k] = (m, (0, 0, 0), None)
-print(write(os.path.join(OUT, 'people.glb'), nodes), os.path.getsize(os.path.join(OUT, 'people.glb')) // 1024, 'KB')
+def tris(f): return np.array([t for q in f for t in ([q] if len(q) == 3 else [[q[0], q[1], q[2]], [q[0], q[2], q[3]]])], int)
+def tree(v, t): return BVHTree.FromPolygons(v.tolist(), t.tolist())
+def dirs(n): i = np.arange(n) + .5; p, t = np.arccos(1 - i / n * .97), np.pi * (1 + 5 ** .5) * i; return np.stack([np.sin(p) * np.cos(t), np.sin(p) * np.sin(t), np.cos(p)], 1) # over a half ball
+def basis(n): a = np.where(np.abs(n[:, 1:2]) < .9, [[0, 1., 0]], [[1., 0, 0]]); x = np.cross(a, n); x /= np.maximum(np.linalg.norm(x, axis=1, keepdims=True), 1e-9); return x, np.cross(n, x)
+def seen(bvh, p, n, rays, reach):
+    """How much of the sky a point sees within reach: 0 ... 1."""
+    x, y = basis(n); D = dirs(rays); out = np.zeros(len(p))
+    for i in range(len(p)):
+        o = Vector(p[i] + n[i] * .0015); W = D[:, :1] * x[i] + D[:, 1:2] * y[i] + D[:, 2:] * n[i]; out[i] = sum(bvh.ray_cast(o, Vector(w), reach)[0] is None for w in W) / rays
+    return out
+def mesh(v, t, uv=None):
+    m = bpy.data.meshes.new('m'); m.from_pydata(v.tolist(), [], t.tolist())
+    if uv is not None: m.uv_layers.new(name='uv').data.foreach_set('uv', uv.reshape(-1))
+    m.update(); return m
+def thin(v, t, want, w, uv=None, edge=None):
+    """Quadric collapse down to so many triangles; the bones' weights slide along the edges with it."""
+    m = mesh(v, t, uv); o = bpy.data.objects.new('o', m); bpy.context.scene.collection.objects.link(o); used = np.nonzero(w.max(0) > .003)[0]
+    for k in used:
+        g = o.vertex_groups.new(name=str(k)); i = np.nonzero(w[:, k] > .003)[0]; q = np.round(w[i, k] * 100).astype(int)
+        for x in np.unique(q): g.add(i[q == x].tolist(), x / 100, 'REPLACE')
+    if len(t) > want: d = o.modifiers.new('d', 'DECIMATE'); d.ratio = want / len(t); d.use_collapse_triangulate = True
+    if len(t) > want and edge is not None and edge.any(): g = o.vertex_groups.new(name='free'); g.add(np.nonzero(~edge)[0].tolist(), 1., 'REPLACE'); g.add(np.nonzero(edge)[0].tolist(), .5, 'REPLACE'); d.vertex_group = 'free'; d.vertex_group_factor = .01 # hems stay even
+    e = o.evaluated_get(bpy.context.evaluated_depsgraph_get()); m = e.to_mesh(); V = np.zeros(len(m.vertices) * 3); m.vertices.foreach_get('co', V); m.calc_loop_triangles(); T = np.zeros(len(m.loop_triangles) * 3, int); m.loop_triangles.foreach_get('vertices', T); L = np.zeros(len(m.loop_triangles) * 3, int); m.loop_triangles.foreach_get('loops', L); U = None; W = np.zeros((len(m.vertices), w.shape[1]))
+    for x in m.vertices:
+        for g in x.groups:
+            if g.group < len(used): W[x.index, used[g.group]] = g.weight
+    if uv is not None: U = np.zeros(len(m.loops) * 2); m.uv_layers[0].data.foreach_get('uv', U); U = U.reshape(-1, 2)[L].reshape(-1, 3, 2)
+    e.to_mesh_clear(); bpy.data.objects.remove(o); return V.reshape(-1, 3), T.reshape(-1, 3), U, W / np.maximum(W.sum(1, keepdims=True), 1e-9)
+def carry(src, v, n, t, *what):
+    """Values of a dense mesh at the nearest places of another that face the same way: a cuff that hangs at the hip is not the hip."""
+    out = [np.zeros((len(v), w.shape[1])) for w in what]
+    for i, p in enumerate(v):
+        p, q = Vector(p), Vector(n[i]); c, m, k, _ = src.find_nearest(p)
+        if m.dot(q) < .35:
+            near = [h for h in src.find_nearest_range(p, .014) if h[1].dot(q) > .35]
+            if near: c, m, k, _ = min(near, key=lambda h: h[3])
+        a, b, d = t[1][t[0][k]]; c = np.array(c); e0, e1, e2 = b - a, d - a, c - a; d00, d01, d11, d20, d21 = e0 @ e0, e0 @ e1, e1 @ e1, e2 @ e0, e2 @ e1; q = d00 * d11 - d01 * d01
+        if q < 1e-16: B = np.array([1, 0, 0])
+        else: y, z = (d11 * d20 - d01 * d21) / q, (d00 * d21 - d01 * d20) / q; B = np.clip([1 - y - z, y, z], 0, 1); B = B / B.sum()
+        for o, w in zip(out, what): o[i] = B @ w[t[0][k]]
+    return out
+def unwrap(v, t, part, share):
+    """Charts for the whole figure, each part as large as its share says, packed into one tile."""
+    m = mesh(v, t); o = bpy.data.objects.new('u', m); bpy.context.scene.collection.objects.link(o); bpy.context.view_layer.objects.active = o; o.select_set(True); m.uv_layers.new(name='uv'); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=math.radians(72), island_margin=0, area_weight=.4, correct_aspect=True, scale_to_bounds=False); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.average_islands_scale(); bpy.ops.object.mode_set(mode='OBJECT')
+    U = np.zeros(len(m.loops) * 2); m.uv_layers[0].data.foreach_get('uv', U); U = (U.reshape(-1, 3, 2) * np.sqrt(share[part])[:, None, None]).reshape(-1); m.uv_layers[0].data.foreach_set('uv', U); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.pack_islands(rotate=True, margin_method='FRACTION', margin=.0055); bpy.ops.object.mode_set(mode='OBJECT'); U = np.zeros(len(m.loops) * 2); m.uv_layers[0].data.foreach_get('uv', U); bpy.data.objects.remove(o); return np.clip(U.reshape(-1, 3, 2), .002, .998)
+def raster(U, size):
+    """Which triangle covers a dot of the tile, and where in it."""
+    who, bar = np.full((size, size), -1), np.zeros((size, size, 3)); P = U * size - .5
+    for k, (a, b, c) in enumerate(P):
+        x0, y0 = np.maximum(np.floor(np.min((a, b, c), 0)).astype(int), 0); x1, y1 = np.minimum(np.ceil(np.max((a, b, c), 0)).astype(int) + 1, size); q = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])
+        if abs(q) < 1e-9 or x1 <= x0 or y1 <= y0: continue
+        X, Y = np.meshgrid(np.arange(x0, x1), np.arange(y0, y1)); v = ((X - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (Y - a[1])) / q; w = ((b[0] - a[0]) * (Y - a[1]) - (X - a[0]) * (b[1] - a[1])) / q; B = np.stack([1 - v - w, v, w], -1); m = (B > -.03).all(-1); who[Y[m], X[m]] = k; bar[Y[m], X[m]] = np.clip(B[m], 0, 1)
+    return who, bar / np.maximum(bar.sum(-1, keepdims=True), 1e-9)
+
+def apart(p, J):
+    """The arms held away from the body: an arm that swings must not leave its shade behind."""
+    v = p.v.copy()
+    for e, k in (('L', 1), ('R', -1)): w = np.clip(p.w[:, [BONES.index(b + e) for b in ('uar', 'far', 'han')]].sum(1), 0, 1); a = w * k * .75; c = J[BONES.index('uar' + e)]; x, y = v[:, 0] - c[0], v[:, 1] - c[1]; v[:, 0], v[:, 1] = c[0] + x * np.cos(a) - y * np.sin(a), c[1] + x * np.sin(a) + y * np.cos(a)
+    return v
+def figure(name, base, tmp):
+    d = ALL[name](base); parts = []; kinds = []
+    for p in d.parts: p.v = p.v + [0, d.lift, 0]
+    J = d.j + [0, d.lift, 0]; Vs = [apart(p, J) for p in d.parts]; Ts = [tris(p.f) for p in d.parts]; at = np.cumsum([0] + [len(v) for v in Vs]); whole = tree(np.concatenate(Vs), np.concatenate([t + a for t, a in zip(Ts, at)]))
+    for p, t, q in zip(d.parts, Ts, Vs): # what nobody can see goes, with some to spare
+        n, far = normals(p.v, p.f), normals(q, p.f); N = np.cross(q[t[:, 1]] - q[t[:, 0]], q[t[:, 2]] - q[t[:, 0]]); N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-12); ok = np.zeros(len(t), bool); some = np.arange(len(t)); ok[some] = seen(whole, q[t].mean(1), N, 14, .35) > .07; lip = np.zeros(len(p.f), bool); [lip.__setitem__(slice(a, b), True) for a, b in p.lips]; lip = np.repeat(lip, [len(q) - 2 for q in p.f]); edge = np.zeros(len(p.v), bool); edge[t[lip]] = True
+        if p.name == 'core': ok[:] = True
+        if p.under: ok &= (np.abs(p.v[t].mean(1)[:, 0]) < .080) & (p.v[t].mean(1)[:, 2] > 0) | (p.v[t].mean(1)[:, 1] > J[BONES.index('neck'), 1] - .07) # what a jacket hides
+        for _ in range(1 if p.under else 2): hit = np.zeros(len(p.v), bool); hit[t[ok]] = True; ok = hit[t].any(1) | lip
+        if ok.sum() < 8: continue
+        u, k = np.unique(t[ok], return_inverse=True); t2 = k.reshape(-1, 3); v = p.v[u]; sky = seen(whole, q[u], far[u], 40, .32); sky = np.where(edge[u], np.maximum(sky, .55), sky); known = sky > .06
+        for _ in range(12): # what lies inside another fold takes its light from beside it: the thinner mesh may let it show
+            got, cnt = np.zeros(len(v)), np.zeros(len(v)); [(np.add.at(got, t2[:, a], sky[t2[:, b]] * known[t2[:, b]]), np.add.at(cnt, t2[:, a], known[t2[:, b]])) for a in range(3) for b in range(3) if a != b]; new = ~known & (cnt > 0)
+            if not new.any(): break
+            sky[new] = np.maximum((got / np.maximum(cnt, 1))[new], .30); known |= new
+        nb = np.zeros(len(v)); cnt = np.zeros(len(v))
+        for a, b in ((0, 1), (1, 2), (2, 0)): np.add.at(nb, t2[:, a], sky[t2[:, b]]); np.add.at(cnt, t2[:, a], 1); np.add.at(nb, t2[:, b], sky[t2[:, a]]); np.add.at(cnt, t2[:, b], 1)
+        sky = sky * .5 + nb / np.maximum(cnt, 1) * .5; c = np.clip(p.c[u], 0, 2) * (.30 + .70 * smooth(0, .85, sky))[:, None]; area = np.linalg.norm(np.cross(v[t2[:, 1]] - v[t2[:, 0]], v[t2[:, 2]] - v[t2[:, 0]]), axis=1).sum() / 2; parts.append(dict(name=p.name, v=v, t=t2, n=n[u], c=c, r=p.r[u][:, None], w=p.w[u], kind=p.kind, share=p.share, area=area, edge=edge[u]))
+    fine = np.array([q['area'] * FINE.get(q['name'], (1, 0))[0] for q in parts]); least = np.array([FINE.get(q['name'], (1, 24))[1] for q in parts]); want = np.maximum(fine / fine.sum() * STEPS[0][1], np.minimum(least, STEPS[0][1] * .13)); want *= STEPS[0][1] / want.sum(); V, T, P, Wt, at = [], [], [], [], 0
+    for i, q in enumerate(parts): a, b, _, w = thin(q['v'], q['t'], max(8, want[i]), q['w'], edge=q['edge']); V.append(a); Wt.append(w); T.append(b + at); P += [i] * len(b); at += len(a)
+    V, T, P = np.concatenate(V), np.concatenate(T), np.array(P); U = unwrap(V, T, P, np.array([q['share'] for q in parts])); src = [(tree(q['v'], q['t']), (q['t'], q['v'])) for q in parts]
+    def dress(V, T, P): # which way the corners face: as the dense mesh does there
+        g = np.zeros_like(V); k = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); [np.add.at(g, T[:, i], k) for i in range(3)]; g /= np.maximum(np.linalg.norm(g, axis=1, keepdims=True), 1e-12); n = np.zeros_like(V)
+        for i, q in enumerate(parts):
+            m = np.unique(T[P == i])
+            if len(m): n[m], = carry(src[i][0], V[m], g[m], src[i][1], q['n'])
+        n = np.where((n * g).sum(1, keepdims=True) < .2, g, n * .5 + g * .5); n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9); return n
+    w = np.concatenate(Wt); n = dress(V, T, P); steps = [(V, T, U, P, n, w)]
+    who, bar = raster(U, TILE); m = who >= 0; k, B = who[m], bar[m]; pos = (V[T[k]] * B[..., None]).sum(1); nn = (n[T[k]] * B[..., None]).sum(1); nn /= np.maximum(np.linalg.norm(nn, axis=1, keepdims=True), 1e-9); col, rough, nd = np.zeros((len(k), 3)), np.zeros((len(k), 1)), np.zeros((len(k), 3))
+    for i, q in enumerate(parts):
+        s = P[k] == i
+        if s.any(): col[s], rough[s], nd[s] = carry(src[i][0], pos[s], nn[s], src[i][1], q['c'], q['r'], q['n'])
+    e1, e2 = V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]; d1, d2 = U[:, 1] - U[:, 0], U[:, 2] - U[:, 0]; det = d1[:, 0] * d2[:, 1] - d2[:, 0] * d1[:, 1]; det = np.where(np.abs(det) < 1e-12, 1e-12, det)[:, None]; tu = ((e1 * d2[:, 1:] - e2 * d1[:, 1:]) / det)[k]; tv = ((e2 * d1[:, :1] - e1 * d2[:, :1]) / det)[k]; nd /= np.maximum(np.linalg.norm(nd, axis=1, keepdims=True), 1e-9); nd = np.where((nd * nn).sum(1, keepdims=True) < .1, nn, nd)
+    tu -= nn * (tu * nn).sum(1, keepdims=True); tu /= np.maximum(np.linalg.norm(tu, axis=1, keepdims=True), 1e-9); tv -= nn * (tv * nn).sum(1, keepdims=True); tv /= np.maximum(np.linalg.norm(tv, axis=1, keepdims=True), 1e-9); pic = np.zeros((TILE, TILE, 6)); pic[m] = np.concatenate([np.sqrt(np.clip(col / 2, 0, 1)), np.stack([(nd * tu).sum(1) * .5 + .5, (nd * tv).sum(1) * .5 + .5], 1), rough], 1)
+    full = m.copy(); pic[~m] = (.5, .5, .5, .5, .5, .8)
+    for _ in range(8): # beyond the edges of the charts, for the mip maps
+        acc, cnt = np.zeros_like(pic), np.zeros((TILE, TILE, 1))
+        for dy, dx in ((0, 1), (1, 0), (0, -1), (-1, 0), (1, 1), (-1, -1), (1, -1), (-1, 1)): f = np.roll(full, (dy, dx), (0, 1)); acc += np.roll(pic, (dy, dx), (0, 1)) * f[..., None]; cnt += f[..., None]
+        new = ~full & (cnt[..., 0] > 0); pic[new] = (acc / np.maximum(cnt, 1))[new]; full |= new
+    for _, size in STEPS[1:]: # the thinner ones out of the fine one, each part for itself
+        A, C, E, G, H, at = [], [], [], [], [], 0; cnt = np.array([(P == i).sum() for i in range(len(parts))]); area = np.array([q['area'] for q in parts]); big = np.where((area > (.010 if size < 600 else .0022)) & (np.array([q['name'] for q in parts]) != 'core'), 1, 0); tgt = np.where(cnt > 0, np.maximum((np.sqrt(cnt * area / area.sum() * cnt.sum()) * big) / max(1, (np.sqrt(cnt * area / area.sum() * cnt.sum()) * big).sum()) * size, 0), 0)
+        for i in range(len(parts)):
+            if tgt[i] < 5: continue
+            u, q = np.unique(T[P == i], return_inverse=True); a, b, uv, x = thin(V[u], q.reshape(-1, 3), tgt[i], w[u], U[P == i]); A.append(a); H.append(x); C.append(b + at); E.append(uv); G += [i] * len(b); at += len(a)
+        A, C, E, G = np.concatenate(A), np.concatenate(C), np.concatenate(E), np.array(G); steps.append((A, C, E, G, dress(A, C, G), np.concatenate(H)))
+    np.savez(os.path.join(tmp, name + '.npz'), pic=pic, J=J, tall=d.h['tall'], kind=[q['kind'] for q in parts], **{f'{x}{i}': a for i, s in enumerate(steps) for x, a in zip('VTUPnw', s)}); print('FIGURE', name, [len(s[1]) for s in steps], round(m.mean(), 2), {q['name']: int((P == i).sum()) for i, q in enumerate(parts)}, flush=True)
+
+def join(tmp, out):
+    from body.shell import glb
+    from PIL import Image
+    names = list(ALL); rows = -(-len(names) // COLS); S = np.zeros((rows * TILE, COLS * TILE, 6)); S[:] = (.5, .5, .5, .5, .5, .8); nodes, fig = {}, {}
+    for i, n in enumerate(names):
+        z = np.load(os.path.join(tmp, n + '.npz')); x, y = i % COLS, i // COLS; S[y * TILE:(y + 1) * TILE, x * TILE:(x + 1) * TILE] = z['pic']; fig[n] = dict(tall=round(float(z['tall']), 3), joints=[round(float(a), 4) for a in z['J'].reshape(-1)])
+        for k, (sfx, _) in enumerate(STEPS):
+            V, T, U, P, N, W = (z[f'{q}{k}'] for q in 'VTUPnw'); c = T.reshape(-1); uv = (U.reshape(-1, 2) + (x, y)) / (COLS, rows); w = W[c]; o = np.argsort(-w, axis=1)[:, :4]; w4 = np.take_along_axis(w, o, 1); w4 = w4 / np.maximum(w4.sum(1, keepdims=True), 1e-9); q = np.round(w4 * 255).astype(int); q[:, 0] += 255 - q.sum(1); nodes[n + sfx] = dict(POSITION=V[c], NORMAL=N[c], TEXCOORD_0=uv, JOINTS_0=np.where(q > 0, o, 0), WEIGHTS_0=q, COLOR_0=np.repeat(z['kind'][P], 3) * 32)
+    size = glb(os.path.join(out, 'people.glb'), nodes); a = lambda x: Image.fromarray(np.round(np.clip(x, 0, 1) * 255).astype(np.uint8)); a(S[..., :3]).save(os.path.join(out, 'people.webp'), quality=84, method=6); a(S[..., 3:]).save(os.path.join(out, 'people-n.webp'), quality=82, method=6)
+    open(os.path.join(HERE, '..', '..', 'games', 'istanbul-drive', 'figures.ts'), 'w').write('// Written by tools/istanbul-drive/build-people.py: the bones and where each figure of people.glb has its joints (metres, facing +z, feet on y = 0).\nexport const BONES = ' + json.dumps(list(BONES)).replace('"', "'") + ' as const;\nexport const FIGURES: Record<string, { tall: number; joints: number[] }> = {\n' + ''.join(f"  {n}: {{ tall: {f['tall']}, joints: {json.dumps(f['joints'])} }},\n" for n, f in fig.items()) + '};\n')
+    print('people.glb', size // 1024, 'KB', *(os.path.getsize(os.path.join(out, f)) // 1024 for f in ('people.webp', 'people-n.webp')), 'KB', flush=True)
+
+if ARGS[0] == '--part':
+    bpy.ops.wm.read_factory_settings(use_empty=True); b = Base(ARGS[1])
+    for n in ARGS[3:]: figure(n, b, ARGS[2])
+elif ARGS[0] == '--join': join(ARGS[1], ARGS[2])
+else:
+    with tempfile.TemporaryDirectory() as tmp:
+        run = lambda *a: subprocess.Popen([bpy.app.binary_path, '-b', '-noaudio', '--python-exit-code', '1', '--python', os.path.abspath(__file__), '--', *a]); names = list(ALL); jobs = [run('--part', os.path.abspath(ARGS[0]), tmp, *names[i::4]) for i in range(4)]
+        if any([j.wait() for j in jobs]) or run('--join', tmp, os.path.abspath(ARGS[1])).wait(): sys.exit(1)

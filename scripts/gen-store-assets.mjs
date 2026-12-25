@@ -2453,9 +2453,9 @@ const CARD = {
       await sleep(6000);
     }`,
   },
-  // Purple Sector's cards: the autopilot races to the bend before Saltwind Bay's grandstand, where a
-  // rival is beaten on the outside; there time all but stops and the camera swings a little to the
-  // side of the player's car.
+  // Purple Sector's cards: three seconds after the lights at Pinewood, the field ahead and the main
+  // grandstand on its feet; there time all but stops and the camera swings a little to the side of
+  // the player's car.
   'purple-sector': {
     stage: `async () => {
       const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -2466,7 +2466,7 @@ const CARD = {
       let slow = 1;
       p.updateGame = (t, d) => frame(t, d * slow);
       window.__ps.full();
-      window.__ps.go({ id: 'saltwind', laps: 3, tyre: 'soft', seed: 11 }, 31.5, 0.99);
+      window.__ps.go({ id: 'pinewood', laps: 3, tyre: 'soft', seed: 11 }, 13.6, 0.99);
       slow = 0.002;
       p.keyHint?.close();
       // the first frame of the new road sets the camera straight behind the car
@@ -2474,7 +2474,7 @@ const CARD = {
       p.radio.clear();
       p.bar.lights?.setVisible(false);
       for (let i = 0; i < 30; i++) p.bar.update(0.05);
-      p.view.yaw = p.ss.me.h - 0.32;
+      p.view.yaw = p.ss.me.h - 0.3;
       // no shake left over from the last touch: with time standing still it would never settle
       p.view.shakeT = 0;
       p.world.camera.position.y = p.ss.me.y + 1.95;

@@ -6,7 +6,9 @@ import { CARS, type CarId } from './cars';
 import { CarView, type Paint } from './carview';
 import type { City } from './city';
 import { Car, type Knock } from './drive';
+import { COCKPITS, Driver } from './driver';
 import { Fx } from './fx';
+import type { HeroView } from './hero';
 import type { Racer } from './traffic';
 import { POST } from './surface';
 import { U } from './stuff';
@@ -19,9 +21,11 @@ export const PLATE: Record<CarId, string> = { leylak: '34 LEYLAK', poyraz: '34 P
 const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a)), A = new THREE.Vector3(), B = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
 
 export class Ride {
-  readonly car: Car; readonly view: CarView; readonly clocks: Clocks; readonly fx: Fx; cam: Cam = 'chase'; back = false; /** Indicators: −1 left, 1 right. */ ind = 0; /** Knocks of the last frame, for sounds and the rules. */ bumps: Knock[] = []; fuel = 0.8; private blink = 0; private hd = 0; private py = 0; private pull = 0; private jolt = 0; private look = 0; private cut = true; beams = 0;
-  constructor(readonly city: City, readonly id: CarId, paint: Paint, fx?: Fx) { this.car = new Car(CARS[id], city.surf, city.solids); this.clocks = new Clocks(id); this.view = new CarView(id, paint, plate(PLATE[id]), this.clocks.map); city.world.scene.add(this.view.root); this.fx = fx ?? new Fx(city); }
-  free(): void { this.view.free(); this.clocks.map.dispose(); }
+  readonly car: Car; readonly view: CarView; readonly clocks: Clocks; readonly fx: Fx; cam: Cam = 'chase'; back = false; /** Indicators: −1 left, 1 right. */ ind = 0; /** Knocks of the last frame, for sounds and the rules. */ bumps: Knock[] = []; fuel = 0.8; private blink = 0; private hd = 0; private py = 0; private pull = 0; private jolt = 0; private look = 0; private cut = true; beams = 0; /** Who drives, and their picture; null while nobody sits in it. */ driver: Driver | null = null; hero: HeroView | null = null; horn = false; private eye = [0, 0, 0];
+  constructor(readonly city: City, readonly id: CarId, paint: Paint, fx?: Fx) { this.car = new Car(CARS[id], city.surf, city.solids); this.clocks = new Clocks(id); this.view = new CarView(id, paint, plate(PLATE[id]), this.clocks.map); this.view.draw(COCKPITS[id].pull, COCKPITS[id].tilt); city.world.scene.add(this.view.root); this.fx = fx ?? new Fx(city); }
+  /** Somebody takes the wheel, or leaves it (null). */
+  man(h: HeroView | null): void { this.hero = h; if (!h) { this.driver = null; return; } if (this.driver?.who !== h.id) this.driver = new Driver(h.id, this.id); this.view.body.add(h.root); h.root.rotation.set(0, 0, 0); h.root.position.fromArray(this.driver.at); this.view.draw(this.driver.pull, this.driver.c.tilt); }
+  free(): void { if (this.hero) this.hero.root.removeFromParent(); this.view.free(); this.clocks.map.dispose(); }
   place(x: number, z: number, yaw: number): void { this.car.place(x, z, yaw); for (let i = 0; i < 30; i++) this.car.run(1 / 60); this.car.knocks.length = 0; this.hd = yaw; this.cut = true; }
   /** The car as the traffic and the people see it. */
   get racer(): Racer { const c = this.car, s = c.spec, m = c.ahead - s.len / 2; return { x: c.p[0] + c.F[0] * m, z: c.p[2] + c.F[2] * m, yaw: c.yaw, vx: c.v[0], vz: c.v[2], hl: s.len / 2, hw: s.wide / 2 } as Racer; }
@@ -39,7 +43,7 @@ export class Ride {
   }
   /** Puts the picture where the car is. */
   draw(dt: number, hour: number): void {
-    const c = this.car, v = this.view, s = c.spec, night = this.city.light.night; this.blink = (this.blink + dt * 1.5) % 1; const on = this.blink < 0.5, back = c.gear < 0; v.pose(c, dt); this.beams += ((this.lit ? 1 : s.year > '2000' ? 0.1 : 0) - this.beams) * Math.min(1, dt * 6); const stop = back ? c.pedals.gas : c.pedals.brake; v.light({ beam: this.beams, brake: Math.max(stop > 0.05 ? 1 : 0, c.pedals.hand * 0.0), left: this.ind < 0 && on ? 1 : 0, right: this.ind > 0 && on ? 1 : 0, back: back ? 1 : 0 });
+    const c = this.car, v = this.view, s = c.spec, night = this.city.light.night; this.blink = (this.blink + dt * 1.5) % 1; const on = this.blink < 0.5, back = c.gear < 0; const m = this.driver; if (m) m.update(dt, { steer: c.steer, kmh: c.kmh, ax: c.ax, az: c.az, ay: c.ay, gas: c.pedals.gas, brake: c.pedals.brake, hand: c.pedals.hand, gear: c.gear, ind: this.ind, horn: this.horn, back: this.back }); v.pose(c, dt, m?.hands.turn); if (m && this.hero) this.hero.show(m.w, this.cam === 'seat' ? 0 : this.city.world.camera.position.distanceTo(v.root.position), this.cam !== 'seat', 0.8); this.beams += ((this.lit ? 1 : s.year > '2000' ? 0.1 : 0) - this.beams) * Math.min(1, dt * 6); const stop = back ? c.pedals.gas : c.pedals.brake; v.light({ beam: this.beams, brake: Math.max(stop > 0.05 ? 1 : 0, c.pedals.hand * 0.0), left: this.ind < 0 && on ? 1 : 0, right: this.ind > 0 && on ? 1 : 0, back: back ? 1 : 0 });
     const f = c.ahead - 0.25; U.uBeam.value.set(c.p[0] + c.F[0] * f + c.U[0] * 0.1, c.p[1] + c.F[1] * f + (0.68 - s.cg), c.p[2] + c.F[2] * f, this.lit ? this.beams * (0.25 + 0.75 * night) * (1 - Math.min(0.7, c.harm[0] * 0.6)) : 0); U.uBeamD.value.set(c.F[0], c.F[1] - 0.012, c.F[2]).normalize();
     v.inside(this.cam === 'seat'); if (this.cam === 'seat') { this.clocks.draw({ kmh: c.kmh, rpm: c.rpm, gear: back ? 'R' : c.manual ? String(c.gear) : c.kmh < 1 && c.pedals.gas < 0.05 ? 'N' : 'D' + c.gear, fuel: this.fuel, hour, left: this.ind < 0 && on, right: this.ind > 0 && on, beam: this.lit, esc: c.escOn || c.absOn, warn: c.health < 0.45, night }, dt); (v.dial.material as THREE.MeshBasicMaterial).color.setScalar(s.tone === 'old' || s.tone === 'truck' ? 0.35 + 0.5 * (1 - night) : 0.62 + 0.38 * (1 - night)); }
   }

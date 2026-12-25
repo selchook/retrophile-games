@@ -8,6 +8,8 @@ import { City, type Reach } from './city';
 import type { Block } from './drive';
 import { Fleet } from './fleet';
 import { Folk } from './folk';
+import { HeroView } from './hero';
+import type { HeroId } from './heroes';
 import { FolkView } from './folkview';
 import { setCity } from './map';
 import { Ride } from './ride';
@@ -18,16 +20,18 @@ import { Traffic, type Eye } from './traffic';
 
 const V = new THREE.Vector3(), P = new THREE.Vector3();
 export class Town {
-  readonly world: World3D; readonly city: City; readonly net: Net; readonly traffic: Traffic; readonly fleet: Fleet; readonly folk: Folk; readonly people: FolkView; readonly mirror: Mirror; ride!: Ride; hour = 9; rain = 0; private blocks: Block[] = []; private clock = 1e9; private tick = 0;
-  constructor(scene: Phaser.Scene, reach: Reach, o: { cars: number; folk: number; seed?: number }) {
+  readonly world: World3D; readonly city: City; readonly net: Net; readonly traffic: Traffic; readonly fleet: Fleet; readonly folk: Folk; readonly people: FolkView; readonly mirror: Mirror; ride!: Ride; /** Who the player is. */ hero: HeroView; hour = 9; rain = 0; private blocks: Block[] = []; private clock = 1e9; private tick = 0;
+  constructor(scene: Phaser.Scene, reach: Reach, o: { cars: number; folk: number; seed?: number; who: HeroId }) {
     this.world = new World3D(scene, { fov: 52, near: 0.12, far: 20000, background: null, shadows: true }); const seed = o.seed ?? 5;
-    this.city = new City(this.world, scene.game, setCity(scene.cache.binary.get('ist-map')), reach); this.mirror = new Mirror(this.world); this.net = new Net(this.city.map); this.traffic = new Traffic(this.net, this.city.solids, seed); this.traffic.want = o.cars; this.fleet = new Fleet(this.city, this.traffic); this.folk = new Folk(this.net, this.city.solids, this.traffic, this.city.surf, seed + 2); this.folk.want = o.folk; this.people = new FolkView(this.city, this.folk, scene.game); this.fleet.people = this.people;
+    this.city = new City(this.world, scene.game, setCity(scene.cache.binary.get('ist-map')), reach); this.mirror = new Mirror(this.world); this.net = new Net(this.city.map); this.traffic = new Traffic(this.net, this.city.solids, seed); this.traffic.want = o.cars; this.fleet = new Fleet(this.city, this.traffic); this.folk = new Folk(this.net, this.city.solids, this.traffic, this.city.surf, seed + 2); this.folk.want = o.folk; this.people = new FolkView(this.city, this.folk, scene.game); this.fleet.people = this.people; this.hero = new HeroView(o.who, scene.game);
   }
-  free(): void { this.city.free(); this.mirror.free(); this.people.free(); }
+  free(): void { this.city.free(); this.mirror.free(); this.people.free(); this.hero.free(); }
+  /** Somebody else gets in. */
+  cast(scene: Phaser.Scene, who: HeroId): void { if (this.hero.id === who) return; const o = this.hero; this.hero = new HeroView(who, scene.game); this.ride.man(this.hero); o.free(); }
   /** The next picture has the hour's light at once. */
   relight(): void { this.clock = 1e9; }
   /** The player gets another car, standing where the old one stood. */
-  take(id: CarId, paint: Paint): Ride { const o = this.ride as Ride | undefined, r = (this.ride = new Ride(this.city, id, paint, o?.fx)); if (o) { r.cam = o.cam; r.place(o.car.p[0], o.car.p[2], o.car.yaw); o.free(); } return r; }
+  take(id: CarId, paint: Paint): Ride { const o = this.ride as Ride | undefined, r = (this.ride = new Ride(this.city, id, paint, o?.fx)); if (o) { r.cam = o.cam; r.place(o.car.p[0], o.car.p[2], o.car.yaw); o.free(); } r.man(this.hero); return r; }
   /** Puts the car somewhere and lets the streets round it fill up. */
   enter(x: number, z: number, yaw: number, warm = 6): void {
     this.ride.place(x, z, yaw); this.city.setTime(this.hour, this.rain); this.city.settle(P.set(x, this.ride.car.p[1], z), yaw, 150); const eye: Eye = { x, z, yaw }; this.traffic.cars.length = 0; this.traffic.fill(eye); this.folk.fill(eye); const me = this.ride.racer; for (let i = 0; i < warm * 20; i++) { this.traffic.run(1 / 20, eye, me); this.folk.run(1 / 20, eye, me); } this.traffic.honks.length = 0; this.folk.scared = 0; this.ride.fx.clear(); this.mirror.stale();

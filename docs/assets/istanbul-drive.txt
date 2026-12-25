@@ -1,0 +1,20 @@
+ayvago/istanbul-drive/map.bin 965KB the real quarter (streets, buildings, parks, shore, stations, piers) from OpenStreetMap, ODbL 1.0: this game only, see LICENSES.md; layout in games/istanbul-drive/map.ts
+ayvago/istanbul-drive/car-kackar.glb 3740KB body cabin fine steer wheel dial plate0 plate1 far (off-roader; uv.x the material, uv.y/250 the roughness)
+ayvago/istanbul-drive/car-leylak.glb 3558KB the same parts (seventies saloon)
+ayvago/istanbul-drive/car-lodos.glb 4495KB the same parts (SUV)
+ayvago/istanbul-drive/car-mehtap.glb 4200KB the same parts (limousine)
+ayvago/istanbul-drive/car-poyraz.glb 4255KB the same parts (modern saloon)
+ayvago/istanbul-drive/fleet.glb 3472KB sedan hatch cross van minibus bus, each with -far -mini -wheel; taxi (the roof sign)
+ayvago/istanbul-drive/people.glb 151KB man woman coat elder (posed by the game's shader)
+ayvago/istanbul-drive/props.glb 331KB lamp0-2 signal0 signal1 walker sign_50 sign_70 sign_30 sign_noentry sign_stop sign_cross sign_way post bench bin bollard cone shelter table parasol planter tank dish cooler yacht cruiser fisher ferry
+ayvago/istanbul-drive/trees.glb 133KB plane pine cypress palm lime shrub, two of each
+ayvago/istanbul-drive/trees.webp 100KB leaves and bark
+ayvago/istanbul-drive/ground.webp 323KB 3072x1536 (18 sheets of 512x512, six to a row: asphalt, paving, grass, sand, render, hedge, tactile paving ...)
+ayvago/istanbul-drive/ground-n.webp 751KB 3072x1536 (the same sheets: relief and roughness)
+ayvago/istanbul-drive/decals.webp 174KB 1024x1024 (16 marks of 256x256 for the roads: tyre tracks, sealed and open cracks, patches, covers, drains, oil, leaves)
+ayvago/istanbul-drive/facade.webp 130KB 1024x2560 (38 sheets of 256x256, four to a row: walls, windows, doors, balcony rails, shop fronts)
+ayvago/istanbul-drive/facade-n.webp 53KB 1024x2560 (relief and depth)
+ayvago/istanbul-drive/facade-m.webp 42KB 1024x2560 (glass, light, paint)
+ayvago/istanbul-drive/rooms.webp 29KB 256x3072 (12 layers: rooms and shops behind the glass)
+ayvago/istanbul-drive/signs.webp 129KB 1024x1280 (invented shop signs)
+ayvago/istanbul-drive/shot-<car>.webp 5-9KB each (the garage's pictures of the five cars)

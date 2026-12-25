@@ -185,6 +185,12 @@ wheel with a display, a driver in a helmet and a pair of arms in racing gloves t
 the wheel; the livery is worked out by the game's shader), the suit's cloth, a sheet of trees, nine skies, ground textures, a
 crowd and building facades. Free to use in any Ayvago game.
 
+**Studio-made models and textures** (`public/assets/ayvago/istanbul-drive`, original work, list in
+[istanbul-drive.txt](istanbul-drive.txt), built by `tools/istanbul-drive/` with Blender and Python): five cars
+of our own design with cabins, dials and plates, six kinds of traffic, people, street furniture, traffic lights and signs,
+boats, trees, ground, road marks, facades, rooms and invented shop signs. Free to use in any Ayvago game, **except `map.bin`**: the map of
+the quarter is OpenStreetMap data under the ODbL, for this game only ([LICENSES.md](LICENSES.md)).
+
 **Rig points.** `src/core/character-rig.json` (`characterRig(id)`) holds, per character:
 - the shoulder points and the arm size;
 - `kickFoot`: the foot tip in `kick`;

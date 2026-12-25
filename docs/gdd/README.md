@@ -10,9 +10,9 @@ game's rules updates its GDD in the same change. Regenerate this index with `nod
 
 ## Summary
 
-- **128 games.** 54 endless, 16 levels, 29 campaign, 19 match, 6 puzzle-set, 3 timed, 1 sandbox.
-- **69 can be won** (the result screen says so at least sometimes); 59 only end in a loss or a score.
-- **33 open questions and issues** across 17 games, listed in each GDD's last section.
+- **129 games.** 54 endless, 16 levels, 29 campaign, 19 match, 6 puzzle-set, 4 timed, 1 sandbox.
+- **70 can be won** (the result screen says so at least sometimes); 59 only end in a loss or a score.
+- **37 open questions and issues** across 18 games, listed in each GDD's last section.
 
 ## Games
 
@@ -65,6 +65,7 @@ game's rules updates its GDD in the same change. Regenerate this index with `nod
 | [Hex Merge](../../games/hex-merge/GDD.md) | endless | solo | none | Every hex is filled and no bomb is in hand or waiting in NEXT with the swap unused. | 5–12 min (about 60–150 pieces at 3–5 s each before the 37-hex board fills) | 0 |
 | [Hex Realm](../../games/hex-realm/GDD.md) | campaign | solo | Beat a chapter boss (Grukk the troll, Morvane the mage, Lord Varek); Lord Varek ends the campaign. END THE DAY at the inn banks the journey (not a win). | A session (journey) ends when the hero falls (loss), a boss is beaten (win), or the player chooses END THE DAY at the inn (banked, won = false). | 6–12 min per journey (one boss chapter); the whole campaign about 20–35 min on Normal | 0 |
 | [Hoop Shot](../../games/hoop-shot/GDD.md) | endless | solo | none | A round ends below its target (the last ball plays out or the shot clock reaches zero first). | 3–6 min (a round is 46–62 s plus banners; most players reach rounds 4–6, a good shooter keeps going) | 0 |
+| [Istanbul Drive](../../games/istanbul-drive/GDD.md) | timed | solo | The day's net earnings are at or over the goal of the driver's rank (₺500, 850, 1250 or 1750) at midnight. | A working day ends at midnight (14 minutes of play), or when the job still running then is done, at most one game hour later. Free drive has no end; it is left through the pause menu. | 14–15 min for a working day; free drive as long as one likes | 4 |
 | [Jetpack Rush](../../games/jetpack-rush/GDD.md) | endless | solo | none | The hero touches a zapper or a missile without a shield. | 1–3 min (the corridor reaches its top speed of 1050 px/s at about 2400 m) | 0 |
 | [Kickflip Park](../../games/kickflip-park/GDD.md) | timed | solo | Complete a park goal for the first time, or beat the park's best session score. | The 2:00 session clock (2:30 on Easy) runs out and the trick in progress lands or bails. | about 2.5 min (120 s clock, up to 9 s for the last trick, a 3–4.6 s summary) | 0 |
 | [Last Convoy](../../games/last-convoy/GDD.md) | campaign | solo | Win all 12 missions in one campaign run, the last being mission 12 (Water Tower Hill, the Titan and the last escape drive). Winning mission 12 without the rest of the campaign in that run banks the run's score with win = false. | A mission is lost (survivor down, a freed survivor or the truck lost, convoy wrecked on the drive), Last Stand falls, or mission 12 is won (a win after the full campaign in that run, otherwise banked). | 8–20 min per run (a mission is 4–7 min on foot plus a 30–60 s drive; most runs end in a loss after 1–3 missions) | 0 |

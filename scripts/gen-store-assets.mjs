@@ -2687,7 +2687,7 @@ async function renderCard(browser, lab, html, scale, maxBytes, text, size = unde
     c.width = img.width; c.height = img.height;
     c.getContext('2d').drawImage(img, 0, 0);
     let url;
-    for (const q of [0.92, 0.88, 0.84, 0.8, 0.75, 0.7, 0.65, 0.6]) {
+    for (const q of [0.92, 0.88, 0.84, 0.8, 0.75, 0.7, 0.65, 0.6, 0.56, 0.52]) {
       url = c.toDataURL('image/webp', q);
       if ((url.length - 23) * 0.75 <= maxBytes) break;
     }

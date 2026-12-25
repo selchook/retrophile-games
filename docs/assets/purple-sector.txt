@@ -1,6 +1,8 @@
 ayvago/purple-sector/asphalt.webp 69KB 512x512
 ayvago/purple-sector/car.glb 3693KB body0 body1 body2 (three levels of detail), flap0, head, chest, crew (a driver's arms), arms (the same, finer and jointed by driver.ts), wheel (the steering wheel), glass (mirrors), lamp, front0 rear0 front1 rear1, guard0 guard1 (the fins over the front tyres, left and right)
 ayvago/purple-sector/crowd.webp 58KB 1024x256
+ayvago/purple-sector/engine.mp3 204KB 14.9 s mono: idle, low, mid, high, off (loops of 2.351 s in step, 490 beats a second), shift0-3, pop0-5 (places in games/purple-sector/engine.ts)
+ayvago/purple-sector/engine.ogg 137KB the same
 ayvago/purple-sector/facade.webp 27KB 1024x512
 ayvago/purple-sector/grass.webp 68KB 512x512
 ayvago/purple-sector/gravel.webp 50KB 512x512

@@ -222,7 +222,14 @@ Hot laps are an out lap and three laps. A season is eight times a flying lap and
   (`pace.ts`): a softer picture first, then no sun shadows (the patches under the cars stay).
 - A timing-screen theme in carbon and purple, Exo 2 for the display face; the race tower, sector strip,
   circuit map, dash and engineer's radio are the HUD (`hud.ts`).
-- Engine, wind, kerbs, tyres and rain are synthesised in `audio.ts`; no music on the road, the title and
+- The engines are real since 1.4 (owner request): loops cut from a CC0 recording of racing V8s at 18,000 revs a
+  minute (`tools/purple-sector/build-engine.py`), idling, at low, middle and high revs and with the throttle shut,
+  played in step as one sound (`engine.ts`). A gear change cuts the ignition for 30 ms and lands with the recorded
+  blow; on the way down each gear blips and the overrun cracks; the pit lane has its limiter. The player's own car and
+  the three nearest others are heard, each from its place, with Doppler, duller from the front and from far, and
+  darker inside the helmet. `node tools/purple-sector/listen.mjs <folder>` writes a race as sound files.
+- The automatic box changes down later than it changed up (`defs.ts` `gearOf`), so it never hunts between two gears.
+- Wind, kerbs, tyres, rain and the electric boost are synthesised in `audio.ts`; no music on the road, the title and
   selection tracks on the screens.
 - The driver wears a helmet, so the platform character is not used.
 

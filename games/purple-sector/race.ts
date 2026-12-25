@@ -289,8 +289,8 @@ export class Session {
     c.x += Math.sin(c.dir) * c.v * dt; c.z += Math.cos(c.dir) * c.v * dt;
     this.place3(c);
     if (tune.sim) this.hitWall(c); else this.walls(c);
-    if (!this.o.manual || c.v < 2) c.gear = c.v < -0.3 ? -1 : gearOf(Math.max(0, c.v)); else c.gear = clamp(c.gear, 0, 7);
-    c.rpm = damp(c.rpm, clamp(Math.abs(c.v) / GEARS[Math.max(0, c.gear)], 0.22, 1.03) + (c.spin > 0.3 ? 0.12 : 0), 16, dt);
+    if (!this.o.manual || c.v < 2) c.gear = c.v < -0.3 ? -1 : gearOf(Math.max(0, c.v), c.gear); else c.gear = clamp(c.gear, 0, 7);
+    c.rpm = damp(c.rpm, clamp(Math.abs(c.v) / GEARS[Math.max(0, c.gear)], 0.22, 1.03) + (c.spin > 0.3 ? 0.12 : 0), 40, dt);
   }
   /** Manual gears: the engine pulls less far from its best revs. */
   private gearPull(c: Car): number { if (!this.o.manual || c.gear < 0) return 1; const r = c.v / GEARS[c.gear]; return r > 1 ? 0 : r > 0.7 ? 1 : lerp(0.35, 1, clamp(r / 0.7, 0, 1)); }
@@ -332,7 +332,7 @@ export class Session {
     for (let i = 0; i < 2; i++) {
       const over = Math.abs(c.d) - tr.hw; c.ground = over > -0.1 ? 2 : 0;
       const back = slide(c, dt / 2, brake, tyreGrip(c.tyre, c.wear, this.wet) * (over > 0 ? 0.75 : 1), over > 0 ? (trap === 'tarmac' ? 0.8 : trap === 'grass' ? 2.5 : 7) : 0); this.place3(c); this.hitWall(c);
-      if (back) { if (c.mode === 'ai') { const th = tr.heading(c.s), rel = wrapPi(c.dir - th); c.yaw = wrapPi(c.h - th); c.dv = c.v * Math.sin(rel); c.v = Math.max(0, c.v * Math.cos(rel)); c.pass = null; c.slipT = 0; c.think = 0.4; } c.gear = gearOf(Math.max(0, c.v)); break; }
+      if (back) { if (c.mode === 'ai') { const th = tr.heading(c.s), rel = wrapPi(c.dir - th); c.yaw = wrapPi(c.h - th); c.dv = c.v * Math.sin(rel); c.v = Math.max(0, c.v * Math.cos(rel)); c.pass = null; c.slipT = 0; c.think = 0.4; } c.gear = gearOf(Math.max(0, c.v), c.gear); break; }
     }
     // a wreck on the road is lifted away; one beside it stays
     if (c.out) { if (c.v < 0.6) { c.v = 0; c.spinV = 0; c.outT += dt; } if (!c.human && c.outT > 3.5 && Math.abs(c.d) < tr.hw + 0.9) c.gone = true; }
@@ -417,7 +417,7 @@ export class Session {
     const p = tr.point(c.s, c.d); c.x = p.x; c.y = p.y; c.z = p.z;
     c.dir = wrapPi(tr.heading(c.s) + Math.atan2(c.dv, Math.max(8, c.v))); c.h = c.dir + 0.05 * (ang / 40) + (c.slipT > 0 ? c.slipSide * 0.08 * c.slipT : 0) + c.yaw;
     c.gas = gas; c.brake = brake; c.ax = damp(c.ax, ax, 10, dt); c.ay = damp(c.ay, ang, 10, dt); c.steer = damp(c.steer, clamp((k * c.v * c.v) / 32 + c.dv * 0.04, -1, 1), 8, dt);
-    c.gear = gearOf(c.v); c.rpm = damp(c.rpm, clamp(c.v / GEARS[c.gear], 0.3, 1), 16, dt); if (c.slipT <= 0) c.slip = damp(c.slip, brake > 0.95 ? 0.15 : 0, 8, dt);
+    c.gear = gearOf(c.v, c.gear); c.rpm = damp(c.rpm, clamp(c.v / GEARS[c.gear], 0.3, 1), 40, dt); if (c.slipT <= 0) c.slip = damp(c.slip, brake > 0.95 ? 0.15 : 0, 8, dt);
     const over = Math.abs(c.d) - tr.hw; c.ground = over > -0.5 ? 1 : 0;
     // tyres that are worn out or wrong for the road: into the pits
     if (!c.human && !c.pitCall && this.o.kind === 'race') {
@@ -455,7 +455,7 @@ export class Session {
     c.dist += c.v * dt; c.s = tr.wrap(c.s + c.v * dt);
     const ds = tr.diff(0, c.s), boxIn = smooth(16, 2, Math.abs(ds - box)) * 3.1 * Math.sign(tr.pitD), d = tr.pitOffset(ds, c.pitFrom) + boxIn; c.dv = damp(c.dv, (d - c.d) / dt, 20, dt); c.d = d;
     const p = tr.point(c.s, c.d); c.x = p.x; c.y = p.y; c.z = p.z; c.dir = wrapPi(tr.heading(c.s) + clamp(Math.atan2(c.dv, Math.max(6, c.v)), -0.35, 0.35)); c.h = c.dir; c.gas = 0.4; c.brake = 0; c.slip = 0; c.wing = false; c.boosting = false; c.ground = 0;
-    c.gear = gearOf(c.v); c.rpm = damp(c.rpm, 0.35 + c.v / 60, 8, dt); c.battery = Math.min(1, c.battery + dt * 0.03); c.steer = clamp(c.dv * 0.1, -1, 1);
+    c.gear = gearOf(c.v, c.gear); c.rpm = damp(c.rpm, 0.35 + c.v / 60, 8, dt); c.battery = Math.min(1, c.battery + dt * 0.03); c.steer = clamp(c.dv * 0.1, -1, 1);
     if (ds > PIT_OUT && ds < PIT_OUT + 90) { c.mode = c.human && !c.done ? 'drive' : 'ai'; c.dv = 0; c.pitT = 0; c.think = 0.5; }
   }
 
@@ -528,7 +528,7 @@ export class Session {
   private follow(c: Car, dt: number): void {
     const n = c.net!, tr = this.track, k = Math.exp(-7 * dt); if (n.t < 0) return; n.es *= k; n.ed *= k; n.ey *= k;
     const g = this.guess(n), th = tr.heading((c.s = tr.wrap(c.dist = g.dist + n.es))), p = tr.point(c.s, (c.d = g.d + n.ed)); c.x = p.x; c.y = p.y; c.z = p.z; c.v = g.v; c.dv = n.dv; c.ax = damp(c.ax, n.ax, 10, dt); c.ay = damp(c.ay, tr.read(tr.k, c.s) * c.v * c.v, 10, dt);
-    c.h = wrapPi(th + n.yaw + n.ey); c.dir = wrapPi(th + Math.atan2(n.dv, Math.max(8, c.v))); if (c.mode !== 'pit') { const over = Math.abs(c.d) - tr.hw; c.ground = over > 0.4 ? 2 : over > -0.5 ? 1 : 0; } c.gear = gearOf(c.v); c.rpm = damp(c.rpm, clamp(c.v / GEARS[c.gear], 0.3, 1), 16, dt);
+    c.h = wrapPi(th + n.yaw + n.ey); c.dir = wrapPi(th + Math.atan2(n.dv, Math.max(8, c.v))); if (c.mode !== 'pit') { const over = Math.abs(c.d) - tr.hw; c.ground = over > 0.4 ? 2 : over > -0.5 ? 1 : 0; } c.gear = gearOf(c.v, c.gear); c.rpm = damp(c.rpm, clamp(c.v / GEARS[c.gear], 0.3, 1), 40, dt);
   }
   /** Seconds to the lights on the guest's screen, from the host's. */
   syncStart(toGo: number): void { this.toGo = toGo; }

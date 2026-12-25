@@ -6,6 +6,7 @@ import { STRINGS } from './strings';
 import { TIMING_THEME } from './theme';
 import { loadKit } from './kit';
 import { makeSounds } from './audio';
+import { loadEngine } from './engine';
 import { loadMeta } from './meta';
 import { NO_INPUT, Session } from './race';
 import { circuit } from './circuits';
@@ -41,7 +42,8 @@ launch({
   preload(scene) {
     const l = scene.load;
     loadKit(l); if (net.active) loadQuickChat(l);
-    // the engine, the road and the weather are made in audio.ts; the short ones come from the packs
+    // the engines are recordings (engine.ts), the road and the weather are made in audio.ts; the short ones come from the packs
+    loadEngine(l);
     const J = 'oga/junkala-sfx/', G = J + 'general-sounds/';
     loadAudio(l, 'up', G + 'positive-sounds/sfx-sounds-powerup4');
     loadAudio(l, 'lap', G + 'positive-sounds/sfx-sounds-powerup3');

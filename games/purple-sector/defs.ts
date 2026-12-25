@@ -112,7 +112,8 @@ export function cornerSpeed(k: number, grip: number): number {
 }
 
 export const GEARS = [24, 35, 46, 57, 67, 76, 85, 96]; // top speed of each gear, m/s
-export const gearOf = (v: number): number => { let g = 0; while (g < 7 && v > GEARS[g] * 0.955) g++; return g; };
+/** The gear for a speed, coming from another: up just before the limiter, down well below where it went up, so it never hunts between two. */
+export const gearOf = (v: number, now = 0): number => { let g = clamp(now, 0, 7); while (g < 7 && v > GEARS[g] * 0.955) g++; while (g > 0 && v < GEARS[g - 1] * 0.84) g--; return g; };
 
 // ------------------------------------------------------------------ tuning
 

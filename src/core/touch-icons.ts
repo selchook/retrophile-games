@@ -189,12 +189,16 @@ const GLYPHS: Record<TouchIcon, Glyph> = {
     const nx = -dy, ny = dx;
     poly(g, u, [[px + dx * 16, py + dy * 16], [px - dx * 4 + nx * 15, py - dy * 4 + ny * 15], [px - dx * 4 - nx * 15, py - dy * 4 - ny * 15]]);
   },
-  // the camera view: a camera body with its lens
+  // the camera view: a film camera seen from the side, two reels on top and the lens in front
   camera: (g, u) => {
-    rr(g, 34 * u, 20 * u, 32 * u, 16 * u, 5 * u);
-    rr(g, 10 * u, 30 * u, 80 * u, 52 * u, 11 * u);
-    cut(g, () => { g.beginPath(); g.arc(50 * u, 56 * u, 17 * u, 0, Math.PI * 2); g.fill(); });
-    g.beginPath(); g.arc(50 * u, 56 * u, 9 * u, 0, Math.PI * 2); g.fill();
+    const disc = (x: number, y: number, r: number): void => { g.beginPath(); g.arc(x * u, y * u, r * u, 0, Math.PI * 2); g.fill(); };
+    disc(26, 29, 15.5); disc(56, 26, 18.5);
+    cut(g, () => { disc(26, 29, 5.5); disc(56, 26, 7); rr(g, 2 * u, 43 * u, 72 * u, 50 * u, 12 * u); });
+    rr(g, 7 * u, 47 * u, 62 * u, 41 * u, 9 * u);
+    g.strokeStyle = '#ffffff';
+    g.lineWidth = 6 * u;
+    g.lineJoin = 'round';
+    g.beginPath(); g.moveTo(78 * u, 63 * u); g.lineTo(91 * u, 54 * u); g.lineTo(91 * u, 82 * u); g.lineTo(78 * u, 73 * u); g.closePath(); g.fill(); g.stroke();
   },
   // jump: an up arrow
   jump: (g, u) => {
@@ -211,13 +215,29 @@ const GLYPHS: Record<TouchIcon, Glyph> = {
     }
     g.beginPath(); g.arc(50 * u, 50 * u, 7 * u, 0, Math.PI * 2); g.fill();
   },
-  // the horn: a speaker with sound waves
+  // the horn: an old car's klaxon, a rubber bulb, a coiled tube and a wide bell
   horn: (g, u) => {
-    poly(g, u, [[10, 38], [28, 38], [52, 18], [52, 82], [28, 62], [10, 62]]);
+    g.save();
+    g.translate(49 * u, 50 * u);
+    g.rotate(-0.3);
+    g.translate(-50 * u, -55 * u);
+    g.beginPath(); g.ellipse(18.5 * u, 53 * u, 13.5 * u, 13 * u, 0, 0, Math.PI * 2); g.fill();
+    rr(g, 31 * u, 44 * u, 7.5 * u, 18 * u, 2.5 * u);
+    g.beginPath();
+    g.moveTo(37 * u, 49.5 * u);
+    g.lineTo(58 * u, 49.5 * u);
+    g.bezierCurveTo(69 * u, 49 * u, 76 * u, 42 * u, 80 * u, 27 * u);
+    g.quadraticCurveTo(82.5 * u, 22 * u, 87 * u, 25 * u);
+    g.lineTo(87 * u, 81 * u);
+    g.quadraticCurveTo(82.5 * u, 84 * u, 80 * u, 79 * u);
+    g.bezierCurveTo(76 * u, 64 * u, 69 * u, 57 * u, 58 * u, 56.5 * u);
+    g.lineTo(37 * u, 56.5 * u);
+    g.closePath();
+    g.fill();
     g.strokeStyle = '#ffffff';
-    g.lineWidth = 7 * u;
-    g.lineCap = 'round';
-    for (const r of [18, 32]) { g.beginPath(); g.arc(52 * u, 50 * u, r * u, -0.3 * Math.PI, 0.3 * Math.PI); g.stroke(); }
+    g.lineWidth = 6.5 * u;
+    g.beginPath(); g.arc(53 * u, 64.5 * u, 12 * u, 0, Math.PI * 2); g.stroke();
+    g.restore();
   },
   // attack, melee: a sword pointing up to the right
   attack: (g, u) => {

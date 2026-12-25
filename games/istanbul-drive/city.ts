@@ -31,7 +31,7 @@ export function kitGeo(key: string, node: string): THREE.BufferGeometry { const 
 export class City {
   readonly surf: Surface; readonly solids: Solids; readonly things: Things; readonly sheets: Sheets; readonly stuff: Stuff; light: Light; hour = 9; rain = 0;
   readonly sun: THREE.DirectionalLight; readonly wide: THREE.DirectionalLight; private builder: Builder; private chunks = new Map<number, Chunk>(); private job: { c: Chunk; level: 1 | 2; gen: Generator<void, Built> } | null = null;
-  private trees: [Pool, Pool][] = []; readonly pools = new Map<string, Pool>(); private at = new THREE.Vector3(1e9, 0, 0); private yaw = 0; private loaded: THREE.DataTexture; private envAt = -99; private envRain = -1; private farJob: Generator<void> | null; private lampSpot = new THREE.Vector2(1e9, 0); private lampPix = new Uint8Array(256 * 256 * 4); private wideAt = new THREE.Vector3(1e9, 0, 0); readonly props: THREE.Material; readonly leaves: THREE.Material; private sky: THREE.Mesh; private sea: THREE.Mesh;
+  private trees: [Pool, Pool][] = []; readonly pools = new Map<string, Pool>(); private at = new THREE.Vector3(1e9, 0, 0); private yaw = 0; private loaded: THREE.DataTexture; private lampTex: THREE.DataTexture; private envAt = -99; private envRain = -1; private farJob: Generator<void> | null; private lampSpot = new THREE.Vector2(1e9, 0); private lampPix = new Uint8Array(256 * 256 * 4); private wideAt = new THREE.Vector3(1e9, 0, 0); readonly props: THREE.Material; readonly leaves: THREE.Material; private sky: THREE.Mesh; private sea: THREE.Mesh;
   /** Signals' colours: 0 red, 1 amber, 2 green for a head; set by the traffic. */ onFill: (() => void) | null = null;
 
   constructor(readonly world: World3D, readonly game: Phaser.Game, readonly map: CityMap, public reach: Reach) {
@@ -51,7 +51,7 @@ export class City {
     });
     for (const [i, k] of TREES.entries()) { const near = new Pool(kitGeo('ist-treekit', k + '0'), this.leaves, 420, true, true), far = new Pool(kitGeo('ist-treekit', k + '1'), this.leaves, i === 4 ? 2600 : 1200, true, true); this.trees.push([near, far]); sc.add(near.mesh, far.mesh); }
     this.loaded = new THREE.DataTexture(new Uint8Array(map.nx * map.ny), map.nx, map.ny, THREE.RedFormat); this.loaded.minFilter = this.loaded.magFilter = THREE.NearestFilter; this.loaded.unpackAlignment = 1; this.loaded.needsUpdate = true;
-    const lt = new THREE.DataTexture(this.lampPix, 256, 256, THREE.RGBAFormat); lt.minFilter = lt.magFilter = THREE.LinearFilter; lt.needsUpdate = true; U.uLamps.value = lt;
+    const lt = (this.lampTex = new THREE.DataTexture(this.lampPix, 256, 256, THREE.RGBAFormat)); lt.minFilter = lt.magFilter = THREE.LinearFilter; lt.needsUpdate = true; U.uLamps.value = lt;
     this.sky = this.makeSky(); this.sea = this.makeSea(); sc.add(this.sky, this.sea, this.makeIsles()); this.farJob = this.far(); this.light = lightAt(this.hour, 0); this.setTime(this.hour, 0);
   }
 
@@ -193,6 +193,6 @@ export class City {
   /** What a post looks like, to let it tumble. */
   nameOf(q: Post): { name: string; yaw: number; hinged: boolean } | null { if (q.kind === POST.lamp) return { name: 'lamp' + this.map.lamps.kind[q.id], yaw: this.map.lamps.a[q.id] + Math.PI / 2, hinged: true }; if (q.kind === POST.bench) { const b = this.map.benches[q.id]; return { name: 'bench', yaw: benchYaw(this.map, b.x, b.z), hinged: false }; } const i = this.things.of.get(q); return i ? { name: i.kind, yaw: i.yaw, hinged: i.kind.startsWith('sign') || i.kind === 'shelter' || i.kind === 'bollard' } : null; }
   setReach(r: Reach): void { this.reach = r; }
-  free(): void { this.stuff.free(); (U.uLamps.value as THREE.Texture | null)?.dispose(); this.loaded.dispose(); }
+  free(): void { this.stuff.free(); this.lampTex.dispose(); this.loaded.dispose(); }
 }
 export { COL, G };

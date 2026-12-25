@@ -22,7 +22,7 @@ launch({
   // touch screens: arrows, a wheel or tilt (one choice for every driving game)
   menuOption: steeringOption,
   // analogue triggers and stick are read in the scene (padAxes); these are the buttons
-  gamepad: { a: 'Space', b: 'KeyB', x: 'KeyH', y: 'KeyC', lb: 'KeyQ', rb: 'KeyE', lt: null, rt: null, back: 'KeyM', rs: 'KeyR' },
+  gamepad: { a: 'Space', b: 'KeyB', y: 'KeyC', lb: 'KeyQ', rb: 'KeyE', lt: null, rt: null, back: 'KeyM', rs: 'KeyR' },
   keyHelp: [
     { keys: ['Up', 'W'], label: 'kh_gas' },
     { keys: ['Down', 'S'], label: 'kh_brake' },

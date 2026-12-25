@@ -17,15 +17,15 @@ export function start(touch: boolean): void { if (touch && level === 0 && !fixed
 export function hold(l: number): void { level = l; fixed = true; }
 
 export class Pace {
-  private last = 0; private skip = 4; private gaps: number[] = []; private sum = 0;
+  private last = 0; private skip = 3; private gaps: number[] = []; private sum = 0;
   /** Loading a new place is no reason to give anything up. */
-  rest(): void { this.skip = 4; this.gaps = []; this.sum = 0; }
+  rest(): void { this.skip = 3; this.gaps = []; this.sum = 0; }
   /** Once per drawn frame; true when the step has changed. */
   frame(now = performance.now()): boolean {
     const gap = now - this.last; this.last = now; if (fixed || document.hidden) return false; if (this.skip > 0) { this.skip--; return false; }
-    this.gaps.push(gap); this.sum += gap; const n = this.gaps.length; if (n < 4 || (n < 40 && this.sum < 2400)) return false;
+    this.gaps.push(gap); this.sum += gap; const n = this.gaps.length, crawl = n === 2 && Math.min(this.gaps[0], gap) > 400; if (!crawl && (n < 4 || (n < 40 && this.sum < 2400))) return false;
     const mid = this.gaps.sort((a, b) => a - b)[n >> 1]; this.gaps = []; this.sum = 0; const old = level;
-    if (mid > SLOW) level = Math.min(STEPS.length - 1, level + (mid > 150 ? 3 : mid > 75 ? 2 : 1)); else if (mid < QUICK && level > 0 && ups < 2) { ups++; level--; }
-    if (level !== old) this.skip = 4; return level !== old;
+    if (mid > SLOW) level = Math.min(STEPS.length - 1, level + (crawl ? 4 : mid > 150 ? 3 : mid > 75 ? 2 : 1)); else if (mid < QUICK && level > 0 && ups < 2) { ups++; level--; }
+    if (level !== old) this.skip = 3; return level !== old;
   }
 }

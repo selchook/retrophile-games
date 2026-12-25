@@ -94,6 +94,8 @@ export class Garage extends Panel {
     CAR_IDS.forEach((id, i) => { const x = 722 + i * 119, b = this.btn(x, 640, { ...TAB, kind: 'plate', color: SLATE }, () => this.pick(id)), c = s.add.image(0, -8, shotKey(id)); c.setScale(94 / c.width); const tag = s.add.container(0, 28); b.addContent(c); b.addContent(tag); this.tabs.set(id, { b, tag }); });
     this.fixed = this.spots.length; this.show(); this.focusOn(this.start);
   }
+  /** Up from the cars leads to what is done with the one in view: buy it, or start the day. */
+  protected override move(dx: number, dy: number): void { const f = this.spots[this.fi]; if (dy < 0 && f && [...this.tabs.values()].some((q) => q.b === f.btn)) { this.focusOn(this.buy ?? this.start); this.host.sfx('move', 0.3); return; } super.move(dx, dy); }
   private pick(id: CarId): void { if (id === this.at) return; this.at = id; this.act.car(id); this.show(); this.focusOn(this.tabs.get(id)!.b); }
   /** The page of the car in view. */
   private show(): void {

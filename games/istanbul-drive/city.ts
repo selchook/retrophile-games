@@ -8,17 +8,17 @@ import { CityMap, G, rnd } from './map';
 import { Fences } from './fences';
 import { POST, Solids, Surface, type Post } from './surface';
 import { Things, benchYaw } from './things';
-import { COMMON_F, SKY_GLSL, U, setLight, sheets, stuff, tame, type Sheets, type Stuff } from './stuff';
+import { COMMON_F, SKY_GLSL, U, plain, setLight, sheets, stuff, tame, type Sheets, type Stuff } from './stuff';
 
 const TREES = ['plane', 'pine', 'cypress', 'palm', 'lime', 'shrub'] as const, TALL = [15, 14, 13, 9.5, 11, 2.5], M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P3 = new THREE.Vector3(), S3 = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), COL = new THREE.Color();
 /** How much of the city is drawn: metres to the near and the far chunks, trees, small things, size of the shadow maps. */
 export interface Reach { near: number; far: number; leaf: number; tree: number; small: number; shadow: number }
-export const REACH: Record<'low' | 'mid' | 'high', Reach> = { low: { near: 130, far: 460, leaf: 45, tree: 320, small: 110, shadow: 1024 }, mid: { near: 200, far: 640, leaf: 80, tree: 520, small: 170, shadow: 2048 }, high: { near: 260, far: 860, leaf: 120, tree: 800, small: 240, shadow: 2048 } };
+export const REACH: Record<'least' | 'low' | 'mid' | 'high', Reach> = { least: { near: 100, far: 300, leaf: 30, tree: 230, small: 80, shadow: 1024 }, low: { near: 130, far: 460, leaf: 45, tree: 320, small: 110, shadow: 1024 }, mid: { near: 200, far: 640, leaf: 80, tree: 520, small: 170, shadow: 2048 }, high: { near: 260, far: 860, leaf: 120, tree: 800, small: 240, shadow: 2048 } };
 
 /** A crowd of the same thing, filled afresh whenever the car has moved on. */
 export class Pool {
   readonly mesh: THREE.InstancedMesh; n = 0;
-  constructor(geo: THREE.BufferGeometry, mat: THREE.Material, readonly cap: number, cast = true, tint = false) { this.mesh = new THREE.InstancedMesh(geo, mat, cap); this.mesh.frustumCulled = false; this.mesh.castShadow = cast; this.mesh.receiveShadow = true; this.mesh.count = 0; if (tint) { this.mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3).fill(1), 3); } }
+  constructor(geo: THREE.BufferGeometry, mat: THREE.Material, readonly cap: number, cast = true, tint = false) { this.mesh = new THREE.InstancedMesh(geo, mat, cap); this.mesh.frustumCulled = false; this.mesh.renderOrder = 1; this.mesh.castShadow = cast; this.mesh.receiveShadow = true; this.mesh.count = 0; if (tint) { this.mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3).fill(1), 3); } }
   start(): void { this.n = 0; }
   put(x: number, y: number, z: number, yaw: number, s = 1, wide = s, r = -1, g = 1, b = 1): void { if (this.n >= this.cap) return; Q.setFromAxisAngle(UP, yaw); M.compose(P3.set(x, y, z), Q, S3.set(wide, s, wide)); M.toArray(this.mesh.instanceMatrix.array, this.n * 16); if (r >= 0) this.mesh.instanceColor!.setXYZ(this.n, r, g, b); this.n++; }
   end(): void { this.mesh.count = this.n; this.mesh.visible = this.n > 0; this.mesh.instanceMatrix.needsUpdate = true; if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true; }
@@ -32,14 +32,15 @@ export function kitGeo(key: string, node: string): THREE.BufferGeometry { const 
 export class City {
   readonly surf: Surface; readonly solids: Solids; readonly things: Things; readonly fences: Fences; readonly sheets: Sheets; readonly stuff: Stuff; light: Light; hour = 9; rain = 0;
   readonly sun: THREE.DirectionalLight; readonly wide: THREE.DirectionalLight; private builder: Builder; private chunks = new Map<number, Chunk>(); private job: { c: Chunk; level: 1 | 2; gen: Generator<void, Built> } | null = null;
-  private trees: [Pool, Pool][] = []; readonly pools = new Map<string, Pool>(); private at = new THREE.Vector3(1e9, 0, 0); private yaw = 0; private loaded: THREE.DataTexture; private lampTex: THREE.DataTexture; private envAt = -99; private envRain = -1; private farJob: Generator<void> | null; private lampSpot = new THREE.Vector2(1e9, 0); private lampPix = new Uint8Array(256 * 256 * 4); private wideAt = new THREE.Vector3(1e9, 0, 0); readonly props: THREE.Material; readonly leaves: THREE.Material; private sky: THREE.Mesh; private sea: THREE.Mesh;
+  private trees: [Pool, Pool][] = []; readonly pools = new Map<string, Pool>(); private at = new THREE.Vector3(1e9, 0, 0); private yaw = 0; private loaded: THREE.DataTexture; private lampTex: THREE.DataTexture; private envAt = -99; private envRain = -1; private farJob: Generator<void> | null; private lampSpot = new THREE.Vector2(1e9, 0); private lampPix = new Uint8Array(256 * 256 * 4); private wideAt = new THREE.Vector3(1e9, 0, 0); readonly props: THREE.Material; readonly leaves: THREE.Material; private sky: THREE.Mesh; private sea: THREE.Mesh; /** Textures seen at a flat angle and the most care each may get. */ private keen: [THREE.Texture, number][];
   /** Signals' colours: 0 red, 1 amber, 2 green for a head; set by the traffic. */ onFill: (() => void) | null = null;
 
   constructor(readonly world: World3D, readonly game: Phaser.Game, readonly map: CityMap, public reach: Reach) {
-    const sc = world.scene, r = world.renderer; r.toneMapping = THREE.ACESFilmicToneMapping; r.shadowMap.type = THREE.PCFSoftShadowMap; this.surf = new Surface(map); this.solids = new Solids(map); this.things = new Things(map, this.surf, this.solids); this.fences = new Fences(map, this.surf, this.solids); this.builder = new Builder(map, this.surf, this.fences); this.sheets = sheets(game, Math.min(8, r.capabilities.getMaxAnisotropy())); this.stuff = stuff(this.sheets);
+    const sc = world.scene, r = world.renderer; r.toneMapping = THREE.ACESFilmicToneMapping; r.shadowMap.type = THREE.PCFSoftShadowMap; r.setOpaqueSort((a, b) => a.renderOrder - b.renderOrder || a.z - b.z || a.id - b.id); // near things first: what they hide is not painted
+    this.surf = new Surface(map); this.solids = new Solids(map); this.things = new Things(map, this.surf, this.solids); this.fences = new Fences(map, this.surf, this.solids); this.builder = new Builder(map, this.surf, this.fences); this.sheets = sheets(game, Math.min(8, r.capabilities.getMaxAnisotropy())); this.stuff = stuff(this.sheets);
     const lamp = (e: number, size: number, far: number): THREE.DirectionalLight => { const l = new THREE.DirectionalLight(0xffffff, 1); l.castShadow = true; Object.assign(l.shadow.camera, { left: -e, right: e, top: e, bottom: -e, near: 1, far }); l.shadow.mapSize.set(size, size); sc.add(l, l.target); return l; };
     this.sun = lamp(46, reach.shadow, 420); this.sun.shadow.bias = -0.0004; this.sun.shadow.normalBias = 0.035; this.wide = lamp(300, reach.shadow, 1400); this.wide.shadow.bias = -0.0009; this.wide.shadow.normalBias = 0.35; this.wide.shadow.autoUpdate = false;
-    const tl = new THREE.Texture(game.textures.get('ist-trees').getSourceImage() as HTMLImageElement); tl.flipY = false; tl.colorSpace = THREE.SRGBColorSpace; tl.anisotropy = 4; tl.needsUpdate = true;
+    const tl = new THREE.Texture(game.textures.get('ist-trees').getSourceImage() as HTMLImageElement); tl.flipY = false; tl.colorSpace = THREE.SRGBColorSpace; tl.anisotropy = 4; tl.needsUpdate = true; this.keen = [...(Object.values(this.sheets) as THREE.Texture[]), tl].filter((t) => t.anisotropy > 1).map((t) => [t, t.anisotropy]);
     this.leaves = tame(new THREE.MeshStandardMaterial({ map: tl, vertexColors: true, roughness: 0.82, side: THREE.DoubleSide, alphaTest: 0.42, alphaToCoverage: true }), {
       key: 'leaves', vertex: (s) => s.replace('#include <begin_vertex>', `#include <begin_vertex>\n#ifdef USE_INSTANCING\n{ float ph = instanceMatrix[3].x * .37 + instanceMatrix[3].z * .23, sway = max(position.y - .25, 0.) * (.0045 + .004 * uWet); transformed.x += sin(uTime * 1.3 + ph + position.y * 3.) * sway; transformed.z += cos(uTime * 1.1 + ph * 1.7 + position.x * 9.) * sway; }\n#endif`).replace('#include <common>', '#include <common>\nuniform float uTime, uWet;'),
       fragment: (s) => s.replace('#include <map_fragment>', '#include <map_fragment>\n{ vec2 tw = fwidth(vMapUv) * vec2(1024., 512.); diffuseColor.a *= 1. + clamp(log2(max(tw.x, tw.y)), 0., 4.) * .28; }').replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;')
@@ -85,7 +86,7 @@ export class City {
     const I = this.map.isle, g = new THREE.BufferGeometry(), p: number[] = [], ix: number[] = [], at = new Int32Array(I.nx * I.ny).fill(-1), v = (i: number, j: number): number => { const k = j * I.nx + i; if (at[k] < 0) { at[k] = p.length / 3; p.push(I.x0 + i * I.dx, I.h[k] > 0.5 ? I.h[k] * 1.05 : -6, I.z0 + j * I.dz); } return at[k]; };
     for (let j = 0; j + 1 < I.ny; j++) for (let i = 0; i + 1 < I.nx; i++) { const k = j * I.nx + i; if (Math.max(I.h[k], I.h[k + 1], I.h[k + I.nx], I.h[k + I.nx + 1]) < 1) continue; const a = v(i, j), b = v(i + 1, j), c = v(i + 1, j + 1), d = v(i, j + 1); ix.push(a, b, c, a, c, d); }
     g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.computeVertexNormals();
-    const m = tame(new THREE.MeshStandardMaterial({ color: 0x5d6b45, roughness: 1, side: THREE.DoubleSide }), { key: 'isle', lamps: 0, fragment: (s) => s.replace('#include <map_fragment>', 'diffuseColor.rgb *= mix(vec3(.75, .85, .7), vec3(1.25, 1.1, 1.), smoothstep(.45, .7, blob(vWp.xz * .012))); if (vWp.y < 45. && blob(vWp.xz * .05) > .55) diffuseColor.rgb = vec3(.5, .42, .36);') }); const o = new THREE.Mesh(g, m); o.frustumCulled = false; return o;
+    const m = tame(new THREE.MeshStandardMaterial({ color: 0x5d6b45, roughness: 1, side: THREE.DoubleSide }), { key: 'isle', lamps: 0, fragment: (s) => s.replace('#include <map_fragment>', 'diffuseColor.rgb *= mix(vec3(.75, .85, .7), vec3(1.25, 1.1, 1.), smoothstep(.45, .7, blob(vWp.xz * .012))); if (vWp.y < 45. && blob(vWp.xz * .05) > .55) diffuseColor.rgb = vec3(.5, .42, .36);') }); const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.renderOrder = 30; return o;
   }
 
   // ---------------------------------------------------------------- the rest of the district, as blocks
@@ -106,7 +107,7 @@ export class City {
           const o = p.length / 3, rc = h.roof === 1 ? [0.42, 0.17, 0.10] : h.roof === 2 ? [0.32, 0.38, 0.44] : [0.36, 0.35, 0.34]; for (const A of K) { p.push(A[0], y1, A[1]); n.push(0, 1, 0); c.push(rc[0], rc[1], rc[2]); ce.push(cu, cv); uv.push(0, 0); } ix.push(o, o + 2, o + 1, o, o + 3, o + 2);
         }
       }
-      const put = (P: number[], N: number[], Cc: number[], E: number[], X: number[], m: THREE.Material, u?: number[]): void => { if (!P.length) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(Int8Array.from(N, (v) => v * 127), 3, true)); g.setAttribute('color', new THREE.Float32BufferAttribute(Cc, 3)); g.setAttribute('cell', new THREE.Float32BufferAttribute(E, 2)); if (u) g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setIndex(X); const o = new THREE.Mesh(g, m); o.matrixAutoUpdate = false; this.world.scene.add(o); };
+      const put = (P: number[], N: number[], Cc: number[], E: number[], X: number[], m: THREE.Material, u?: number[]): void => { if (!P.length) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(Int8Array.from(N, (v) => v * 127), 3, true)); g.setAttribute('color', new THREE.Float32BufferAttribute(Cc, 3)); g.setAttribute('cell', new THREE.Float32BufferAttribute(E, 2)); if (u) g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setIndex(X); const o = new THREE.Mesh(g, m); o.matrixAutoUpdate = false; o.renderOrder = 3; this.world.scene.add(o); };
       put(p, n, c, ce, ix, hm, uv); put(gp, gn, gc, ge, gx, gm); yield;
     }
   }
@@ -168,12 +169,13 @@ export class City {
 
   setTime(hour: number, rain: number): void {
     this.hour = hour; this.rain = rain; const l = (this.light = lightAt(hour, rain)); setLight(l); const w = this.world; w.renderer.toneMappingExposure = l.exposure;
-    for (const s of [this.sun, this.wide]) { s.color.setRGB(...l.sun); s.intensity = l.power; }
+    for (const s of [this.sun, this.wide]) { s.color.setRGB(...l.sun); s.intensity = l.power * (this.sun.castShadow ? 1 : 0.62); }
     const u = (this.sky.material as THREE.ShaderMaterial).uniforms; u.uCloud.value = l.cloud; u.uCl.value.setRGB(...l.cloudColor); u.uCd.value.setRGB(...l.cloudDark); u.uStars.value = l.stars; (this.sea.material as THREE.ShaderMaterial).uniforms.uSunC.value.setRGB(...l.sun).multiplyScalar(l.power * 1.4);
     if (Math.abs(hour - this.envAt) > (l.elevation < 12 && l.elevation > -10 ? 0.08 : 0.4) || Math.abs(rain - this.envRain) > 0.12) { this.envAt = hour; this.envRain = rain; this.wide.shadow.needsUpdate = true; this.mirror(l); }
   }
   /** What shiny things mirror and what lights the shade: the sky over a street. */
   private mirror(l: Light): void {
+    if (plain.on) { this.world.scene.environment = null; return; } // the plain picture sums it up (stuff.ts)
     const room = new THREE.Scene(), m = new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { ...U, uGr: { value: new THREE.Color(...l.ground) }, uA: { value: l.ambient }, uSunK: { value: new THREE.Color(...l.sun).multiplyScalar(l.power * Math.max(0.05, l.dir[1]) * 0.26) } }, vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: `varying vec3 vD; uniform vec3 uGr, uSunK; uniform float uA, uNight; ${SKY_GLSL}\nvoid main(){ vec3 d = normalize(vD); vec3 s = skyAt(vec3(d.x, max(d.y, 0.), d.z)) * uA; s = mix(s, vec3(dot(s, vec3(.3, .5, .2))) * vec3(1.05, 1., .94), .74) * 1.28; float roof = .16 + .10 * sin(atan(d.x, d.z) * 9.) * sin(atan(d.x, d.z) * 4. + 1.); vec3 town = uGr * (uHor * 1.25 + uSunK + .02) * 1.6 + vec3(.05, .034, .018) * uNight; vec3 c = mix(town, s, smoothstep(roof - .03, roof + .05, d.y)); c = mix(uGr * (uHor * .7 + uSunK * 1.2) + vec3(.02, .014, .008) * uNight, c, smoothstep(-.03, .02, d.y)); gl_FragColor = vec4(c, 1.); }` });
     room.add(new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), m)); const old = this.world.renderer.toneMapping; this.world.renderer.toneMapping = THREE.NoToneMapping; this.world.setEnvironment(room, 0); this.world.renderer.toneMapping = old; this.world.scene.environmentIntensity = 1;
   }
@@ -193,7 +195,13 @@ export class City {
   private gone(x: number, z: number): boolean { return this.solids.fallen.has(Math.round(x * 10) + ',' + Math.round(z * 10)); }
   /** What a post looks like, to let it tumble. */
   nameOf(q: Post): { name: string; yaw: number; hinged: boolean } | null { if (q.kind === POST.lamp) return { name: 'lamp' + this.map.lamps.kind[q.id], yaw: this.map.lamps.a[q.id] + Math.PI / 2, hinged: true }; if (q.kind === POST.bench) { const b = this.map.benches[q.id]; return { name: 'bench', yaw: benchYaw(this.map, b.x, b.z), hinged: false }; } const i = this.things.of.get(q); return i ? { name: i.kind, yaw: i.yaw, hinged: i.kind.startsWith('sign') || i.kind === 'shelter' || i.kind === 'bollard' } : null; }
-  setReach(r: Reach): void { this.reach = r; }
+  /** How much care goes into the picture: how far one sees, shadows or none (then one softer sun and not two lamps for two maps), plain surfaces, how sharp the ground stays far ahead. */
+  care(o: { reach: Reach; shadows: boolean; plain: boolean; sharp: number }): void {
+    this.reach = o.reach; this.sun.castShadow = this.wide.castShadow = this.wide.visible = o.shadows; if (o.shadows) this.wide.shadow.needsUpdate = true;
+    if (plain.on !== o.plain) { plain.on = o.plain; this.world.scene.traverse((q) => { const m = (q as THREE.Mesh).material; if (m) for (const x of Array.isArray(m) ? m : [m]) x.needsUpdate = true; }); }
+    this.envAt = -99; this.setTime(this.hour, this.rain); const r = this.world.renderer, gl = r.getContext() as WebGL2RenderingContext, ext = gl.getExtension('EXT_texture_filter_anisotropic');
+    for (const [t, most] of this.keen) { const at = (r.properties.get(t) as { __webglTexture?: WebGLTexture }).__webglTexture, kind = (t as THREE.DataArrayTexture).isDataArrayTexture ? gl.TEXTURE_2D_ARRAY : gl.TEXTURE_2D; t.anisotropy = Math.min(most, o.sharp); if (at && ext) { r.state.bindTexture(kind, at); gl.texParameterf(kind, ext.TEXTURE_MAX_ANISOTROPY_EXT, t.anisotropy); } }
+  }
   free(): void { this.stuff.free(); this.lampTex.dispose(); this.loaded.dispose(); }
 }
 export { COL, G };

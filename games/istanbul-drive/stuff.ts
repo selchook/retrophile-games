@@ -17,9 +17,24 @@ export const U = {
   /** The dipped beams of the player's car: where the lamps are and how strong, which way they point. */ uBeam: { value: new THREE.Vector4() }, uBeamD: { value: new THREE.Vector3(0, 0, 1) },
   /** The street round the player's car and whether it can be used, with what undoes the exposure. */ uAround: { value: null as THREE.CubeTexture | null }, uSee: { value: new THREE.Vector2(0, 1) },
   /** 1 where the walls' relief is looked into, not only shaded. */ uDeep: { value: 1 },
+  /** The plain picture's light from all round (setLight): its mean, how it changes with the direction, the sky's strength, what stands and lies under the sky. */ uAll: { value: new THREE.Vector3() }, uAllX: { value: new THREE.Vector3() }, uAllY: { value: new THREE.Vector3() }, uAllZ: { value: new THREE.Vector3() }, uSkyK: { value: 1 }, uTown: { value: new THREE.Vector3() }, uFloor: { value: new THREE.Vector3() },
   uLamps: { value: null as THREE.Texture | null }, uLampAt: { value: new THREE.Vector4(0, 0, 1, 0) }, uLampY: { value: 0 }, // x0, z0, 1 / size, strength; the street's height
 };
-export function setLight(l: Light): void { U.uNight.value = l.night; U.uWet.value = l.wet; U.uHaze.value = l.haze; U.uZen.value.setRGB(...l.zenith); U.uHor.value.setRGB(...l.horizon); U.uGlow.value.setRGB(...l.glow); U.uSun.value.set(...l.dir); U.uLampAt.value.w = l.night; }
+export function setLight(l: Light): void { U.uNight.value = l.night; U.uWet.value = l.wet; U.uHaze.value = l.haze; U.uZen.value.setRGB(...l.zenith); U.uHor.value.setRGB(...l.horizon); U.uGlow.value.setRGB(...l.glow); U.uSun.value.set(...l.dir); U.uLampAt.value.w = l.night; allRound(l); }
+
+/** Slow machines get a plain picture: the light from all round is a sum of four colours and not a picture looked up, fewer
+ *  layers of detail. Set before a material is first drawn; City.care() changes it later. */
+export const plain = { on: false };
+const DIRS = Array.from({ length: 96 }, (_, i) => { const y = 1 - (2 * i + 1) / 96, r = Math.sqrt(1 - y * y), a = i * 2.39996; return [Math.cos(a) * r, y, Math.sin(a) * r]; });
+/** What City.mirror() paints round the shiny things, summed up for the plain picture. */
+function allRound(l: Light): void {
+  const step = (a: number, b: number, v: number): number => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); }, D = l.dir, k3 = l.power * Math.max(0.05, D[1]) * 0.26, W = [1.05, 1, 0.94], N1 = [0.05, 0.034, 0.018], N2 = [0.02, 0.014, 0.008], m = [0, 0, 0], X = [0, 0, 0], Y = [0, 0, 0], Z = [0, 0, 0], T = [0, 1, 2].map((c) => l.ground[c] * (l.horizon[c] * 1.25 + l.sun[c] * k3 + 0.02) * 1.6 + N1[c] * l.night), F = [0, 1, 2].map((c) => l.ground[c] * (l.horizon[c] * 0.7 + l.sun[c] * k3 * 1.2) + N2[c] * l.night);
+  for (const [x, y, z] of DIRS) {
+    const h = Math.max(y, 0), s = Math.max(x * D[0] + h * D[1] + z * D[2], 0), up = 1 - Math.exp(-h * 3.4), g = Math.min(1, (s ** 5 * 0.42 + s ** 48 * 0.4) * Math.exp(-h * 2.6) + s ** 420 * 0.5), sky = [0, 1, 2].map((c) => { const v = l.horizon[c] + (l.zenith[c] - l.horizon[c]) * up; return (v + (l.glow[c] - v) * g) * l.ambient; }), grey = sky[0] * 0.3 + sky[1] * 0.5 + sky[2] * 0.2, a = step(0.13, 0.21, y), b = step(-0.03, 0.02, y);
+    for (let c = 0; c < 3; c++) { const o = (sky[c] + (grey * W[c] - sky[c]) * 0.74) * 1.28, v = F[c] + (T[c] + (o - T[c]) * a - F[c]) * b; m[c] += v; X[c] += v * x; Y[c] += v * y; Z[c] += v * z; }
+  }
+  const n = DIRS.length, q = 2 / n; U.uAll.value.set(m[0] / n, m[1] / n, m[2] / n); U.uAllX.value.set(X[0] * q, X[1] * q, X[2] * q); U.uAllY.value.set(Y[0] * q, Y[1] * q, Y[2] * q); U.uAllZ.value.set(Z[0] * q, Z[1] * q, Z[2] * q); U.uSkyK.value = l.ambient * 1.28; U.uTown.value.set(T[0], T[1], T[2]); U.uFloor.value.set(F[0], F[1], F[2]);
+}
 
 export const SKY_GLSL = /* glsl */ `
 uniform vec3 uZen, uHor, uGlow, uSun;
@@ -57,6 +72,20 @@ const AROUND = /* glsl */ `
 uniform samplerCube uAround; uniform vec2 uSee;
 vec3 around(vec3 r, vec3 sky, float rough){ if (uSee.x < .01) return sky; vec3 y = min(pow(textureLod(uAround, r, clamp(rough * 9., 0., 5.5)).rgb, vec3(2.2)), vec3(.965)), a = 1. - .983729 * y, b = .0245786 - .432951 * y; vec3 v = (sqrt(b * b + 4. * a * (.000090537 + .238081 * y)) - b) / (2. * a) * uSee.y; return mix(v, sky, smoothstep(.45, .8, rough)); }
 `, IBL = (when: string): string => { const c = (THREE.ShaderChunk as Record<string, string>).envmap_physical_pars_fragment, o = c.replace(/(vec3 getIBLRadiance[\s\S]*?return )envMapColor\.rgb/, (_m, a: string) => a.replace(/return $/, '') + `vec3 seen = envMapColor.rgb; if (${when}) seen = around( reflectVec, seen, roughness ); return seen`); if (o === c) throw new Error('reflection shader changed'); return AROUND + o; };
+/** The plain picture's way: no picture of the sky is looked up, and haze is left out where it cannot be seen yet. */
+const PLAIN_F = /* glsl */ `
+uniform vec3 uAll, uAllX, uAllY, uAllZ, uTown, uFloor; uniform float uSkyK;
+vec3 allRound(vec3 d){ return max(uAll + uAllX * d.x + uAllY * d.y + uAllZ * d.z, uFloor); }
+vec3 shine(vec3 v, vec3 n, float rough){ vec3 r = inverseTransformDirection(reflect(-v, n), viewMatrix), a = allRound(r); if (rough > .55) return a; vec3 s = skyAt(vec3(r.x, max(r.y, 0.), r.z)) * uSkyK; s = mix(s, dot(s, vec3(.3, .5, .2)) * vec3(1.05, 1., .94), .74); return mix(mix(uFloor, mix(uTown, s, smoothstep(.13, .21, r.y)), smoothstep(-.03, .02, r.y)), a, rough * 1.6); }`, PLAIN_L = /* glsl */ `
+iblIrradiance += PI * allRound(inverseTransformDirection(geometryNormal, viewMatrix));
+#ifdef RE_IndirectSpecular
+radiance += shine(geometryViewDir, geometryNormal, material.roughness);
+#ifdef USE_CLEARCOAT
+clearcoatRadiance += shine(geometryViewDir, geometryClearcoatNormal, material.clearcoatRoughness);
+#endif
+#endif`;
+/** Swaps the costly lines of a shader for cheap ones when the picture is plain; every line must be there. */
+const thin = (s: string, ...swaps: [string, string][]): string => { if (plain.on) for (const [a, b] of swaps) { if (!s.includes(a)) throw new Error('nothing to thin: ' + a.slice(0, 40)); s = s.replace(a, () => b); } return s; };
 /** `when`: a condition in the shader for mirroring what stands around and not only the sky. */
 export const mirrors = (s: string, when = 'true'): string => s.replace('#include <envmap_physical_pars_fragment>', () => IBL(when));
 
@@ -68,9 +97,10 @@ export function tame<M extends THREE.Material>(m: M, p: Patch): M {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;').replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 w_ = vec4(transformed, 1.);\n#ifdef USE_INSTANCING\nw_ = instanceMatrix * w_;\n#endif\nvWp = (modelMatrix * w_).xyz; }');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${COMMON_F}`).replace('#include <tonemapping_fragment>', 'gl_FragColor.rgb = hazed(gl_FragColor.rgb);\n#include <tonemapping_fragment>');
     if (p.lamps !== 0) s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\nreflectedLight.indirectDiffuse += lampLight(vWp) * diffuseColor.rgb * exp(-max(vWp.y - uLampY, 0.) * .16) * ${(p.lamps ?? 1).toFixed(2)} + beamLight(vWp, normalize((vec4(normal, 0.) * viewMatrix).xyz)) * diffuseColor.rgb;\n#ifdef STANDARD\nreflectedLight.indirectDiffuse *= 1. - .8 * metalnessFactor;\n#endif`);
+    if (plain.on) s.fragmentShader = s.fragmentShader.replace('vec3 hazed(vec3 c){ vec3 v = vWp - cameraPosition; float d = length(v);', '$& if (d * uHaze < .012) return c;').replace('#include <lights_physical_pars_fragment>', `$&\n${PLAIN_F}`).replace('#include <lights_fragment_maps>', PLAIN_L);
     if (p.vertex) s.vertexShader = p.vertex(s.vertexShader); if (p.fragment) s.fragmentShader = p.fragment(s.fragmentShader);
   };
-  m.customProgramCacheKey = () => 'ist-' + p.key; return m;
+  m.customProgramCacheKey = () => 'ist-' + p.key + (plain.on ? '-plain' : ''); return m;
 }
 
 // ------------------------------------------------------------------ sheets
@@ -106,22 +136,23 @@ export function stuff(t: Sheets): Stuff {
   const ground = (paint: boolean): THREE.Material => tame(new THREE.MeshStandardMaterial({ roughness: 1, vertexColors: true, ...(paint ? { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 } : {}) }), {
     key: 'ground' + (paint ? 'P' : ''), uniforms: gu,
     vertex: (s) => s.replace('#include <common>', '#include <common>\nattribute vec3 place; varying vec2 vG; flat varying float vL; varying vec3 vN;').replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvG = place.xy; vL = place.z; vN = objectNormal;'),
-    fragment: (s) => mirrors(s, 'uWet > .02').replace('#include <common>', `#include <common>\nuniform highp sampler2DArray tG, tGn; varying vec2 vG; flat varying float vL; varying vec3 vN; ${FRAME}`)
+    fragment: (s) => thin(mirrors(s, 'uWet > .02').replace('#include <common>', `#include <common>\nuniform highp sampler2DArray tG, tGn; varying vec2 vG; flat varying float vL; varying vec3 vN; ${FRAME}`)
       .replace('#include <map_fragment>', /* glsl */ `
         vec3 qg = vec3(vG, vL); vec3 gc = texture(tG, qg).rgb; vec4 gn = texture(tGn, qg); bool road = vL < .5, flatRoof = vL > 10.5 && vL < 11.5;
         float big = blob(vWp.xz * .11) * .6 + blob(vWp.xz * .031 + 7.) * .4; gc *= .80 + .40 * big; if (vL > 1.5 && vL < 2.5) gc = mix(gc, gc * vec3(1.15, 1.02, .72), smoothstep(.45, .8, blob(vWp.xz * .05 + 3.)));
         // rain: everything darker and smoother, water standing where the ground dips
-        float pool = road || vL > 8.5 && vL < 9.5 ? smoothstep(.56, .70, blob(vWp.xz * .22) * .6 + blob(vWp.xz * .9) * .22 + big * .2) : 0.; float wet = uWet * step(.6, vN.y); gc *= mix(1., mix(.52, .36, pool), wet);
+        float pool = uWet > .001 && (road || vL > 8.5 && vL < 9.5) ? smoothstep(.56, .70, blob(vWp.xz * .22) * .6 + blob(vWp.xz * .9) * .22 + big * .2) : 0.; float wet = uWet * step(.6, vN.y); gc *= mix(1., mix(.52, .36, pool), wet);
         diffuseColor.rgb *= gc;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(gn.b, mix(gn.b * .26, .03, pool), wet);')
       .replace('#include <normal_fragment_maps>', /* glsl */ `
         { vec3 n = normalize(vN), T = frameT(n), B = cross(n, T); vec2 k = (gn.xy * 2. - 1.) * (road ? .8 : 1.) * (1. - wet * mix(.45, 1., pool)); if (wet > .01) { float r = uTime * 9.; k += wet * pool * .05 * (vec2(blob(vWp.xz * 9. + r), blob(vWp.zx * 9. - r)) - .5) * 2.; } n = normalize(n + T * k.x * 1.3 + B * k.y * 1.3); normal = normalize((viewMatrix * vec4(n, 0.)).xyz); }`),
+      ['blob(vWp.xz * .11) * .6 + blob(vWp.xz * .031 + 7.) * .4', 'blob(vWp.xz * .05 + 7.)'], ['vec4 gn = texture(tGn, qg);', 'vec4 gn = vec4(.5, .5, .86, 1.);'], ['{ vec3 n = normalize(vN), T = frameT(n)', 'if (uWet > .01) { vec3 n = normalize(vN), T = frameT(n)']),
   });
   // a wall: uv counts bays and floors, 'set' names the four tiles its columns repeat, 'more' the number of bays, a seed, the kind of room behind, the light at night
   const wall = (rail: boolean): THREE.Material => tame(new THREE.MeshStandardMaterial({ roughness: 1, vertexColors: true, ...(rail ? { alphaTest: 0.3, side: THREE.DoubleSide } : {}) }), {
     key: 'wall' + (rail ? 'R' : ''), uniforms: wu,
     vertex: (s) => s.replace('#include <common>', '#include <common>\nattribute vec2 place; attribute vec4 pick, more; varying vec2 vG; flat varying vec4 vSet, vMore; varying vec3 vN;').replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvG = place; vSet = pick; vMore = more; vN = objectNormal;'),
-    fragment: (s) => s.replace('#include <common>', `#include <common>\nuniform highp sampler2DArray tF, tFn, tR, tH; uniform float uDeep; varying vec2 vG; flat varying vec4 vSet, vMore; varying vec3 vN; ${FRAME}
+    fragment: (s) => thin(s.replace('#include <common>', `#include <common>\nuniform highp sampler2DArray tF, tFn, tR, tH; uniform float uDeep; varying vec2 vG; flat varying vec4 vSet, vMore; varying vec3 vN; ${FRAME}
         float layAt(vec2 g){ float c = floor(g.x), id = mod(max(min(c, vMore.x - 1. - c), 0.), 4.); return id < .5 ? vSet.x : id < 1.5 ? vSet.y : id < 2.5 ? vSet.z : vSet.w; }`)
       .replace('#include <map_fragment>', /* glsl */ `
         vec2 gx = dFdx(vG), gy = dFdy(vG), pG = vG; vec3 n0 = normalize(vN), T0 = frameT(n0), v0 = vWp - cameraPosition; float dist0 = length(v0); v0 /= dist0; float into = max(-dot(v0, n0), .16);
@@ -143,6 +174,8 @@ export function stuff(t: Sheets): Stuff {
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(fn.b, .045, glass) * mix(1., .75, uWet * (1. - glass));').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = 0.;').replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularColor = mix(material.specularColor, vec3(.12, .13, .14), glass);')
       .replace('#include <normal_fragment_maps>', '{ vec3 n = normalize(vN), T = frameT(n), B = cross(n, T); vec2 k = fn.xy * 2. - 1.; k *= 1. - .5 * tint_ * step(.8, fn.b); if (glass > .5) k += (vec2(hash1(chance), hash1(chance + 3.)) - .5) * .022; n = normalize(n + (T * k.x + B * k.y) * 1.1); normal = normalize((viewMatrix * vec4(n, 0.)).xyz); }')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += inside;'),
+      ['textureGrad(tF, qf, gx, gy), fn = textureGrad(tFn, qf, gx, gy)', 'texture(tF, qf), fn = texture(tFn, qf)'], [' * (.90 + .16 * blob(vWp.xz * .3 + vWp.y * .4))', ''], ['diffuseColor.rgb *= 1. - .11 * tint_ * smoothstep(.52, .85, blob(vec2(dot(vWp.xz, T0.xz) * 2.1 + vMore.y, vWp.y * .17)));', ''],
+      ['{ vec3 n = normalize(vN), T = frameT(n), B = cross(n, T); vec2 k = fn.xy', 'if (dist0 < 45.) { vec3 n = normalize(vN), T = frameT(n), B = cross(n, T); vec2 k = fn.xy'], ...(rail ? [] : [['textureGrad(tR, vec3(rf, room), gx * .5, gy)', 'textureLod(tR, vec3(rf, room), clamp(log2(dist0 * .12), 0., 7.))']] as [string, string][])),
   });
   const signs = tame(new THREE.MeshStandardMaterial({ map: t.signs, roughness: 0.45, vertexColors: true }), { key: 'signs', fragment: (s) => s.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * uNight * .85;') });
   // what lies on the road: one picture of the sixteen for each quad, its strength in the corner's colour

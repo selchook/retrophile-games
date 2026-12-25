@@ -156,7 +156,9 @@ depth behind their glass, leather, cloth, wood and carbon in the cabin and clock
 glass mirror the street around them. Near houses get balconies, frames, porches and roofs of their own, near
 roads cracks, patches, drains and tyre marks. Three cameras: behind, bonnet, driver's seat. Engines, tyres, wind, rain and the city are synthesised in `audio.ts`; short effects come from Juhani
 Junkala's pack. Landscape on every device: a road needs width, and three mirrors, dials and pedals do not fit
-an upright phone. The picture gives up pixels, then shadows, then traffic on a slow device (`pace.ts`).
+an upright phone. On a slow device the picture gives up pixels, then shadows, the finer layers of every surface and
+the nearest cars' full shapes, then some of the traffic (`pace.ts`, five steps); a browser that draws without a
+graphics card starts at the last step. Streets, solid walls and rules are the same at every step.
 It does not use the player's platform character.
 
 ## Open questions and issues

@@ -17,22 +17,22 @@ export type Ev =
   | { k: 'fixed'; sum: number } | { k: 'whole' } | { k: 'tow'; sum: number; to: Spot } | { k: 'goal' } | { k: 'hour'; h: number } | { k: 'end'; win: boolean };
 
 export const RANKS = [{ goal: 500 }, { goal: 850 }, { goal: 1250 }, { goal: 1750 }] as const;
-/** Real seconds of an hour in the game: a day from seven to midnight takes fourteen minutes. */
-export const HOUR = 50; export const DAWN = 7; export const DUSK = 24;
+/** Real seconds of an hour in the game: a day from eight to midnight takes fourteen minutes. */
+export const HOUR = 52.5; export const DAWN = 8; export const DUSK = 24;
 /** What each car is good for: a share of the pay. */
 export const FIT: Record<CarId, Record<Kind, number>> = { leylak: { ride: 1, parcel: 1, rally: 1.5, photo: 1.3 }, poyraz: { ride: 1.2, parcel: 1.15, rally: 1.1, photo: 1.2 }, mehtap: { ride: 1.9, parcel: 1.1, rally: 1.25, photo: 1.7 }, lodos: { ride: 1.35, parcel: 1.45, rally: 1.1, photo: 1.2 }, kackar: { ride: 1.05, parcel: 1.3, rally: 1.2, photo: 1.6 } };
 export const FINE = { red: 60, wrong: 50, fast: 60, street: 25, people: 40, crash: 40, tow: 250 } as const;
 export const fixPrice = (health: number): number => (health > 0.985 ? 0 : 10 * Math.max(2, Math.round((1 - health) * 26)));
 const round5 = (v: number): number => Math.round(v / 5) * 5, clamp = (v: number, a = 0, b = 1): number => Math.max(a, Math.min(b, v)), smooth = (a: number, b: number, v: number): number => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 /** How good the light is for a picture: best round sunset, good at dusk and in the morning. */
-export function lightFor(h: number, rain: number): number { const sun = Math.exp(-(((h - 17.9) / 0.9) ** 2)), dusk = Math.exp(-(((h - 19) / 0.6) ** 2)), dawn = Math.exp(-(((h - 7.8) / 0.9) ** 2)); return clamp(0.42 + 0.58 * Math.max(sun, dusk * 0.8, dawn * 0.75) - rain * 0.25 + (h > 20 ? 0.08 : 0)); }
+export function lightFor(h: number, rain: number): number { const sun = Math.exp(-(((h - 17.9) / 0.9) ** 2)), dusk = Math.exp(-(((h - 19) / 0.6) ** 2)), dawn = Math.exp(-(((h - 8.2) / 0.9) ** 2)); return clamp(0.42 + 0.58 * Math.max(sun, dusk * 0.8, dawn * 0.75) - rain * 0.25 + (h > 20 ? 0.08 : 0)); }
 
 export class Day {
   hour = DAWN; earned = 0; income = 0; fines = 0; done = 0; best = 0; streak = 0; offers: Offer[] = []; job: Job | null = null; over = false; won = false; /** 0 … 1: how long the car has stood where it should. */ hold = 0; /** Places photographed today. */ shot = new Set<string>(); readonly guide: Guide; stars: number[] = [];
   private ids = 1; private rng: () => number; private wait = 0; private spells: { a: number; b: number; r: number }[] = []; private quiet = 0; private hurt = 0; private roof = 0; private hitCalm = 0; private ran = 0; private dry = 0; private left = false; private word = 0;
   constructor(readonly net: Net, readonly places: Places, readonly o: { seed: number; rank: number; car: CarId; free?: boolean }) {
     let a = (o.seed * 2654435761) >>> 0; this.rng = () => { a = (a + 0x6d2b79f5) >>> 0; let t = Math.imul(a ^ (a >>> 15), a | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; this.guide = new Guide(net);
-    if (this.rng() < 0.45) { const from = 8 + this.rng() * 12; this.spells.push({ a: from, b: from + 1.8 + this.rng() * 3.5, r: 0.45 + this.rng() * 0.55 }); }
+    if (this.rng() < 0.45) { const from = 9 + this.rng() * 11; this.spells.push({ a: from, b: from + 1.8 + this.rng() * 3.5, r: 0.45 + this.rng() * 0.55 }); }
   }
   get goal(): number { return RANKS[Math.min(RANKS.length - 1, this.o.rank)].goal; }
   rainAt(h: number): number { let r = 0; for (const s of this.spells) r = Math.max(r, s.r * smooth(s.a, s.a + 0.6, h) * (1 - smooth(s.b, s.b + 0.8, h))); return r; }
@@ -78,23 +78,23 @@ export class Day {
   private at(s: Spot, me: Me): boolean { const d = Math.hypot(s.x - me.x, s.z - me.z); if (d < 7.5) return true; if (d > 16) return false; const p = this.net.map.along(s.e, s.s), dx = me.x - p.x, dz = me.z - p.z; return Math.abs(dx * p.tx + dz * p.tz) < 7.5 && Math.abs(-dx * p.tz + dz * p.tx) < s.e.w / 2 + 2.5; }
 
   run(dt: number, me: Me, laws: Breach[]): Ev[] {
-    const out: Ev[] = []; if (this.over) return out; const was = this.hour, j = this.job; this.hour += dt / HOUR; if (Math.floor(this.hour) !== Math.floor(was)) out.push({ k: 'hour', h: Math.floor(this.hour) % 24 }); this.quiet -= dt; this.hitCalm -= dt; this.word -= dt; const goal = this.earned >= this.goal;
+    const out: Ev[] = []; if (this.over) return out; const was = this.hour, j = this.job, free = !!this.o.free; if (!free) this.hour += dt / HOUR; if (Math.floor(this.hour) !== Math.floor(was)) out.push({ k: 'hour', h: Math.floor(this.hour) % 24 }); this.quiet -= dt; this.hitCalm -= dt; this.word -= dt; const goal = this.earned >= this.goal;
     for (const b of laws) this.fine(b.k, b.k === 'fast' ? FINE.fast + 20 * Math.floor((b.kmh - b.limit) / 15) : FINE[b.k], out, b.k === 'fast' ? { kmh: b.kmh, limit: b.limit } : {});
     if (me.felled) this.fine('street', FINE.street * me.felled, out); if (me.scared) this.fine('people', FINE.people, out); if (me.knock > 2.6 && this.hitCalm <= 0) { this.hitCalm = 2.5; this.fine('crash', FINE.crash, out); }
     this.guide.update(dt, me.x, me.z, me.yaw);
     // offers come and go
-    if (!j) { this.wait -= dt; if (this.wait <= 0) { this.wait = 0.25; this.offers = this.offers.filter((o) => Math.hypot(o.at.x - me.x, o.at.z - me.z) < (o.kind === 'photo' ? 1500 : 800) && this.hour - o.born < 5); if (this.offers.length < 4) { const n = this.offers.length; this.next(me); this.dry = this.offers.length > n ? 0 : Math.min(20, this.dry + 0.25); } } }
+    if (!j && !free) { this.wait -= dt; if (this.wait <= 0) { this.wait = 0.25; this.offers = this.offers.filter((o) => Math.hypot(o.at.x - me.x, o.at.z - me.z) < (o.kind === 'photo' ? 1500 : 800) && this.hour - o.born < 5); if (this.offers.length < 4) { const n = this.offers.length; this.next(me); this.dry = this.offers.length > n ? 0 : Math.min(20, this.dry + 0.25); } } }
     const spot = j ? j.stops[j.i] ?? null : null, still = Math.abs(me.kmh) < 3.5;
     if (!j) {
       const n = this.near(me.x, me.z), here = n && this.at(n.o.at, me) ? n.o : null; if (here) { this.hold = still ? Math.min(1, this.hold + dt / 0.8) : Math.max(0, this.hold - dt * 2); if (this.hold >= 1) { this.hold = 0; const job = this.take(here, me); out.push({ k: 'take', job }); if (here.kind === 'photo') this.finish(me, out); } }
-      else { const w = this.places.shops.find((s) => this.at(s, me)); const cost = fixPrice(me.health); if (w && (cost || still)) { this.hold = still && !this.left ? Math.min(1, this.hold + dt / 1.4) : Math.max(0, this.hold - dt * 2); if (this.hold >= 1) { this.hold = 0; this.left = true; if (cost) { this.fixed(cost); out.push({ k: 'fixed', sum: cost }); } else out.push({ k: 'whole' }); } } else { this.left = false; this.hold = Math.max(0, this.hold - dt * 2); } }
+      else { const w = this.places.shops.find((s) => this.at(s, me)); const cost = free ? 0 : fixPrice(me.health), need = fixPrice(me.health) > 0; if (w && (need || still)) { this.hold = still && !this.left ? Math.min(1, this.hold + dt / 1.4) : Math.max(0, this.hold - dt * 2); if (this.hold >= 1) { this.hold = 0; this.left = true; if (need) { if (cost) this.fixed(cost); out.push({ k: 'fixed', sum: cost }); } else out.push({ k: 'whole' }); } } else { this.left = false; this.hold = Math.max(0, this.hold - dt * 2); } }
     } else if (spot) {
       if (j.kind !== 'rally' || !me.red) j.t += dt; this.care(j, dt, me, out); const here = this.at(spot, me);
       if (j.kind === 'rally') { if (here) { const off = j.t - j.gates[j.i].t; j.off.push(off); j.i++; out.push({ k: 'gate', job: j, off }); if (j.i >= j.stops.length) this.finish(me, out); else this.guide.set(j.stops[j.i], me.x, me.z, me.yaw); } }
       else { this.hold = here && still ? Math.min(1, this.hold + dt / 0.8) : Math.max(0, this.hold - dt * 2); if (this.hold >= 1) { this.hold = 0; j.i++; const last = j.i >= j.stops.length; out.push({ k: 'stop', job: j, last }); if (last) this.finish(me, out); else this.guide.set(j.stops[j.i], me.x, me.z, me.yaw); } }
     }
     // the car itself: beyond repair by the road, or on its roof
-    this.hurt = me.health < 0.1 ? this.hurt + dt : 0; this.roof = me.onRoof ? this.roof + dt : 0; if (this.hurt > 1.5 || this.roof > 4) { this.hurt = this.roof = 0; const to = [...this.places.shops].sort((a, b) => Math.hypot(a.x - me.x, a.z - me.z) - Math.hypot(b.x - me.x, b.z - me.z))[0]; if (this.job) this.drop(); this.pay(-FINE.tow); this.hour = Math.min(DUSK, this.hour + 0.75); this.offers = []; out.push({ k: 'tow', sum: FINE.tow, to }); }
+    this.hurt = me.health < 0.1 ? this.hurt + dt : 0; this.roof = me.onRoof ? this.roof + dt : 0; if (this.hurt > 1.5 || this.roof > 4) { this.hurt = this.roof = 0; const to = [...this.places.shops].sort((a, b) => Math.hypot(a.x - me.x, a.z - me.z) - Math.hypot(b.x - me.x, b.z - me.z))[0]; if (this.job) this.drop(); const sum = free ? 0 : FINE.tow; this.pay(-sum); if (!free) this.hour = Math.min(DUSK, this.hour + 0.75); this.offers = []; out.push({ k: 'tow', sum, to }); }
     if (!goal && this.earned >= this.goal && !this.ran) { this.ran = 1; out.push({ k: 'goal' }); }
     if (this.hour >= DUSK && (!this.job || this.hour >= DUSK + 1)) { this.over = true; this.won = this.earned >= this.goal; out.push({ k: 'end', win: this.won }); }
     return out;

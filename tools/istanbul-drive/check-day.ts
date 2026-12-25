@@ -23,4 +23,4 @@ for (const id of cars) for (let n = 0; n < N; n++) {
   }
   if (!day.over || day.done < 3 || lost > 3) bad++; console.log(id.padEnd(7), 'seed', n, 'earned', String(day.earned).padStart(5), 'jobs', day.done, JSON.stringify(count), 'stars', stars.join(''), 'pays', pays.join(' '), 'm', lens.join(' '), 'job s', Math.round(tJob), 'between', Math.round(tFree), 'g s', [...G].map((v) => (v / 60).toFixed(1)).join(' '), 'idle s', Math.round(idle / 60), 'lost', lost, 'took', ((performance.now() - t0) / 1000).toFixed(1), 's');
 }
-console.log('a day lasts', Math.round((17 * HOUR) / 60), 'minutes'); if (bad) process.exit(1);
+console.log('a day lasts', Math.round((16 * HOUR) / 60), 'minutes'); if (bad) process.exit(1);

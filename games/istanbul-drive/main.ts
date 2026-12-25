@@ -1,25 +1,53 @@
-import { launch, loadSfx, type GameMeta } from '@core';
+import Phaser from 'phaser';
+import { asset, launch, loadAudio, steeringOption, type GameMeta } from '@core';
 import meta from './game.json';
 import { PlayScene } from './PlayScene';
-import { loadStuff } from './stuff';
+import { makeEngine, makeSounds } from './audio';
+import { CARS, CAR_IDS } from './cars';
 import { loadCar } from './carview';
-import { CAR_IDS } from './cars';
+import { MENU_SPOT, menuStreet } from './menu';
+import { loadMeta } from './meta';
+import { shotKey } from './screens';
+import { STRINGS } from './strings';
+import { loadStuff } from './stuff';
+import { DASH_THEME } from './theme';
 
 launch({
   meta: meta as GameMeta,
-  background: '#0e0d12',
+  jingles: 'action', // the result screen's victory and record jingles (src/core/jingles.ts)
+  // on the road the engine is the music; the scene starts the garage's track itself
+  music: { menu: 'title', play: false },
+  background: '#1a120d',
+  physics: 'none',
+  // touch screens: arrows, a wheel or tilt (one choice for every driving game)
+  menuOption: steeringOption,
+  // analogue triggers and stick are read in the scene (padAxes); these are the buttons
+  gamepad: { a: 'Space', b: 'KeyB', x: 'KeyH', y: 'KeyC', lb: 'KeyQ', rb: 'KeyE', lt: null, rt: null, back: 'KeyM', rs: 'KeyR' },
+  keyHelp: [
+    { keys: ['Up', 'W'], label: 'kh_gas' },
+    { keys: ['Down', 'S'], label: 'kh_brake' },
+    { keys: ['Left Right', 'A D'], label: 'kh_steer' },
+    { keys: ['Space'], label: 'kh_hand' },
+    { keys: ['C'], label: 'kh_cam' },
+    { keys: ['M'], label: 'kh_map' },
+    { keys: ['H'], label: 'kh_horn' },
+    { keys: ['R'], label: 'kh_fix' },
+    { keys: ['Q E'], label: 'kh_gear' },
+    { keys: ['Esc'], label: 'kh_pause' },
+  ],
+  // the day's earnings once more, never the score
+  ads: { double: { grant: (scene) => (scene as PlayScene).again(), show: (run) => run.score > 0 } },
   preload(scene) {
-    loadStuff(scene.load); for (const id of CAR_IDS) loadCar(scene.load, id);
-    loadSfx(scene.load, 'blip', 'sfx-digital/audio/pepsound1');
+    const l = scene.load, m = loadMeta(); loadStuff(l); loadCar(l, 'leylak'); loadCar(l, m.car); // the garage loads the others when they are looked at
+    for (const id of CAR_IDS) l.image(shotKey(id), asset(`ayvago/istanbul-drive/shot-${id}.webp`));
+    // the engines, the road and the city are made in audio.ts; the short ones come from the packs
+    const G = 'oga/junkala-sfx/general-sounds/';
+    loadAudio(l, 'up', G + 'positive-sounds/sfx-sounds-powerup4'); loadAudio(l, 'record', G + 'positive-sounds/sfx-sounds-powerup10'); loadAudio(l, 'buy', G + 'fanfares/sfx-sounds-fanfare3'); loadAudio(l, 'fanfare', G + 'fanfares/sfx-sounds-fanfare1');
+    loadAudio(l, 'move', G + 'menu-sounds/sfx-menu-move1'); loadAudio(l, 'start', G + 'menu-sounds/sfx-menu-select2'); loadAudio(l, 'deny', G + 'negative-sounds/sfx-sounds-error2'); loadAudio(l, 'no', G + 'negative-sounds/sfx-sounds-error1');
+    l.once(Phaser.Loader.Events.COMPLETE, () => { makeSounds(scene.game); makeEngine(scene.game, CARS[m.car].tone); });
   },
-  // Keyboard controls as key caps on desktop (required in 3D games, src/core/key-help.ts): the
-  // menu's HOW TO PLAY box and the pause strip show them; PlayScene calls showKeyHelp(this) once
-  // play starts. Labels are string keys (TR + EN); kh_pause is a core string.
-  // keyHelp: [
-  //   { keys: ['A D', 'Left Right'], label: 'kh_move' },
-  //   { keys: ['Space'], label: 'kh_jump' },
-  //   { keys: ['Esc'], label: 'kh_pause' },
-  // ],
+  menuDecor: (scene) => { menuStreet(scene, MENU_SPOT); },
+  menuTheme: DASH_THEME,
   scenes: [PlayScene],
-  strings: { tr: {}, en: {} },
+  strings: STRINGS,
 });

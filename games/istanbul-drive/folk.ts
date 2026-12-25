@@ -4,6 +4,7 @@
 import { lanesOf, mouth, zebras } from './lanes';
 import { AVENUE, COAST, type CityMap, type Edge } from './map';
 import type { Post, Solids } from './surface';
+import type { Spot } from './places';
 import { benchYaw } from './things';
 import { legOf, type Net } from './route';
 import type { Eye, Racer, Traffic } from './traffic';
@@ -12,7 +13,7 @@ export type Mode = 'walk' | 'corner' | 'kerb' | 'cross' | 'leap' | 'stare' | 'ba
 export interface Soul { id: number; x: number; z: number; yaw: number; v: number; pace: number; kind: number; seed: number; mode: Mode; t: number; e: number; side: number; s: number; dir: number; lat: number; phase: number; /** 0 standing … 1 a brisk walk. */ amp: number; tx: number; tz: number; next: { e: number; side: number; s: number; dir: number } | null; lx: number; lz: number; zebra: number; skip: number; gone: boolean }
 
 export class Folk {
-  readonly souls: Soul[] = []; want = 40; /** People who had to jump, since the last look. */ scared = 0; private ids = 1; private fresh = 0; private rng: () => number; private m = new Map<number, [number, number]>(); private z = new Map<number, number[]>(); private seats = new Map<number, number>(); private posts: Post[] = [];
+  readonly souls: Soul[] = []; /** Those who wait for the player at the kerb: placed and moved by the scene. */ readonly guests: Soul[] = []; want = 40; /** People who had to jump, since the last look. */ scared = 0; private ids = 1; private fresh = 0; private rng: () => number; private m = new Map<number, [number, number]>(); private z = new Map<number, number[]>(); private seats = new Map<number, number>(); private posts: Post[] = [];
   constructor(readonly net: Net, readonly solids: Solids, readonly traffic: Traffic, seed = 3) { let a = seed >>> 0; this.rng = () => { a = (a + 0x6d2b79f5) >>> 0; let t = Math.imul(a ^ (a >>> 15), a | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   private get map(): CityMap { return this.net.map; }
   private ends(e: Edge): [number, number] { let v = this.m.get(e.id); if (!v) this.m.set(e.id, (v = [mouth(this.map, e, 0) + 0.6, e.len - mouth(this.map, e, 1) - 0.6])); return v; }
@@ -35,6 +36,10 @@ export class Folk {
     }
   }
   private count(e: number, s: number): number { return this.souls.filter((q) => q.mode === 'stand' && q.e === e && Math.abs(q.s - s) < 1).length; }
+  /** Somebody at the kerb beside a place where the car will stop. */
+  guest(sp: Spot, seed: number): Soul { const p = this.at(sp.e, sp.dir, sp.s, 0.12), k = (seed * 0.000977 + 0.13) % 1, q: Soul = { id: this.ids++, x: p.x, z: p.z, yaw: Math.atan2(sp.x - p.x, sp.z - p.z), v: 0, pace: 1.3, kind: Math.floor(k * 4), seed: k, mode: 'stare', t: 0, e: sp.e.id, side: sp.dir, s: sp.s, dir: sp.dir, lat: 0.5, phase: 0, amp: 0, tx: p.x, tz: p.z, next: null, lx: 0, lz: 0, zebra: -1, skip: -1, gone: false }; this.guests.push(q); return q; }
+  /** A guest goes: into the car (out of sight), or off along the pavement. */
+  part(q: Soul, walk: boolean): void { const i = this.guests.indexOf(q); if (i >= 0) this.guests.splice(i, 1); if (walk) { q.mode = 'back'; q.t = 0; this.souls.push(q); } }
   fill(eye: Eye): void { this.souls.length = 0; this.seats.clear(); for (let i = 0; i < this.want * 2 && this.souls.length < this.want; i++) this.born(eye, true); }
 
   // ---------------------------------------------------------------- a moment

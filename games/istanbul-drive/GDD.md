@@ -76,7 +76,7 @@ checks in `tools/istanbul-drive/check-*.ts` play it without one.
   minutes). A workshop repairs for ₺20 to 260 and 15 minutes; stop in its column.
 - **Traffic** (`traffic.ts`): saloons, taxis, vans, minibuses and buses keep lane and distance, indicate,
   stop at lights and for people, park at the kerb; somebody is at the wheel, and buses and minibuses carry people. Hit one and it slides away and stands with its hazards on.
-- **People** (`folk.ts`): stroll, talk, look at their phones, wait at the kerb, cross, sit on benches, open umbrellas in the rain. Nobody is ever hit: they jump aside
+- **People** (`folk.ts`): keep to the pavements (a divided street is crossed in two halves), stroll, talk, look at their phones, wait at the kerb, cross, sit on benches, open umbrellas in the rain. Nobody is ever hit: they jump aside
   in time and a hard rule keeps everybody outside the car's outline.
 - **Street furniture** (`surface.ts`): cones, signs, benches, bollards and lamp posts give way when hit hard
   enough and stay down; trees and walls do not. The garden walls and fences in front of the houses

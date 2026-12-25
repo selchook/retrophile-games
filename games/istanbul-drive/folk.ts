@@ -3,8 +3,8 @@
 // they turn and gather speed as a body does, and look ahead for a way round posts and each other. Nobody is ever hit: whoever
 // sees the car coming runs aside, and a hard rule keeps every person outside its outline. Pure simulation, no view (gait.ts moves the limbs).
 import { lanesOf, mouth, zebras } from './lanes';
-import { AVENUE, COAST, type CityMap, type Edge } from './map';
-import type { Post, Solids } from './surface';
+import { AVENUE, COAST, G, type CityMap, type Edge } from './map';
+import type { Post, Solids, Surface } from './surface';
 import type { Spot } from './places';
 import { benchYaw } from './things';
 import { legOf, type Net } from './route';
@@ -16,28 +16,49 @@ export const CAST = ['hoodie', 'shirt', 'suit', 'elder', 'jeans', 'dress', 'coat
 export interface Soul { id: number; x: number; z: number; yaw: number; /** Metres a second, the way it faces. */ v: number; pace: number; /** Its figure in CAST. */ kind: number; seed: number; /** Decides at crossings and corners: a pair shares it. */ fate: number; mode: Mode; t: number; e: number; side: number; s: number; dir: number; lat: number; /** Where it looks, against the way it faces. */ look: number; tx: number; tz: number; next: { e: number; side: number; s: number; dir: number } | null; lx: number; lz: number; zebra: number; skip: number; /** Who it is with. */ mate: number; veer: number; think: number }
 
 export class Folk {
-  readonly souls: Soul[] = []; /** Those who wait for the player at the kerb: placed and moved by the scene. */ readonly guests: Soul[] = []; want = 40; /** People who had to jump, since the last look. */ scared = 0; private ids = 1; private fresh = 0; private rng: () => number; private m = new Map<number, [number, number]>(); private z = new Map<number, number[]>(); private seats = new Map<number, number>(); private posts: Post[] = [];
-  constructor(readonly net: Net, readonly solids: Solids, readonly traffic: Traffic, seed = 3) { let a = seed >>> 0; this.rng = () => { a = (a + 0x6d2b79f5) >>> 0; let t = Math.imul(a ^ (a >>> 15), a | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  readonly souls: Soul[] = []; /** Those who wait for the player at the kerb: placed and moved by the scene. */ readonly guests: Soul[] = []; want = 40; /** People who had to jump, since the last look. */ scared = 0; private ids = 1; private fresh = 0; private rng: () => number; private m = new Map<number, [number, number]>(); private z = new Map<number, number[]>(); private paves = new Map<number, [number, number][]>(); private seats = new Map<number, number>(); private posts: Post[] = [];
+  constructor(readonly net: Net, readonly solids: Solids, readonly traffic: Traffic, readonly ground: Surface, seed = 3) { let a = seed >>> 0; this.rng = () => { a = (a + 0x6d2b79f5) >>> 0; let t = Math.imul(a ^ (a >>> 15), a | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   private get map(): CityMap { return this.net.map; }
   private ends(e: Edge): [number, number] { let v = this.m.get(e.id); if (!v) this.m.set(e.id, (v = [mouth(this.map, e, 0) + 0.6, e.len - mouth(this.map, e, 1) - 0.6])); return v; }
   private stripes(e: Edge): number[] { let v = this.z.get(e.id); if (!v) this.z.set(e.id, (v = zebras(this.map, e))); return v; }
   /** A place on a pavement: side 1 = right of the street's own direction; lat 0 at the kerb … 1 at the houses. */
   private at(e: Edge, side: number, s: number, lat: number): { x: number; z: number; tx: number; tz: number } { const p = this.map.along(e, Math.max(0, Math.min(e.len, s))), o = side * (e.w / 2 + 0.45 + lat * Math.max(0, e.walk - 0.95)); return { x: p.x - p.tz * o, z: p.z + p.tx * o, tx: p.tx, tz: p.tz }; }
+  private dry(x: number, z: number): boolean { const k = this.ground.at(x, z); return k !== G.road && k !== G.median && k !== G.rock && k !== G.none; }
+  /** The stretches of one side that really have a pavement: a divided street has none along its island, only its other half. */
+  private paved(e: Edge, side: number): [number, number][] {
+    const key = e.id * 2 + (side > 0 ? 1 : 0); let v = this.paves.get(key); if (v) return v; this.paves.set(key, (v = [])); const [a, b] = this.ends(e), n = Math.max(2, Math.ceil((b - a) / 3)); let from = NaN;
+    for (let i = 0; i <= n; i++) {
+      const s = a + ((b - a) * i) / n, good = [0, 0.5, 1].every((l) => { const p = this.at(e, side, s, l); return this.dry(p.x, p.z); });
+      if (good && from !== from) from = s; if (from === from && (!good || i === n)) { const to = good ? s : s - (b - a) / n, last = v[v.length - 1]; if (last && from - last[1] < 9) last[1] = to; else v.push([from, to]); from = NaN; } // a driveway does not end it
+    } return (v.splice(0, v.length, ...v.filter((q) => q[1] - q[0] > 5)), v);
+  }
+  private stretch(e: Edge, side: number, s: number): [number, number] | null { return this.paved(e, side).find((q) => s > q[0] - 2.5 && s < q[1] + 2.5) ?? null; }
+  /** What a crossing leads to: the other pavement (at a corner a few steps on), or the other half of a divided street: from its island, or without a stop where there is none. Null = nowhere. */
+  private across(e: Edge, side: number, z: number): { e: Edge; side: number; z: number; then: 'walk' | 'back' | 'kerb' | 'cross' } | null {
+    if (this.stretch(e, -side, z)) return { e, side: -side, z, then: 'walk' }; for (const [a, b] of this.paved(e, -side)) if (z > a - 9 && z < b + 9) return { e, side: -side, z: Math.max(a, Math.min(b, z)), then: 'back' }; const p = this.map.along(e, z), o = -side * (e.w / 2 + 0.6), n = this.map.nearest(p.x - p.tz * o, p.z + p.tx * o, 14, (f) => f !== e && f.cls < 7); if (!n) return null;
+    const f = n.e, t = this.stripes(f).find((q) => Math.abs(q - n.s) < 6); if (t === undefined) return null; const r = this.map.along(f, t), to = -side * (p.tz * r.tz + p.tx * r.tx), s = to > 0 ? -1 : 1; // the halves run side by side
+    return Math.abs(to) > 0.75 && this.stretch(f, -s, t) ? { e: f, side: s, z: t, then: n.off * s > f.w / 2 - 0.1 ? 'kerb' : 'cross' } : null;
+  }
+  /** Back to the nearest pavement. */
+  private home(q: Soul): void {
+    let d0 = 1e9; for (const i of this.map.around(q.x, q.z, 40)) { const e = this.map.edges[i], n = this.ok(e) ? this.map.nearest(q.x, q.z, 40, (f) => f === e) : null; if (n) for (const side of [1, -1]) for (const [a, b] of this.paved(e, side)) { const s = Math.max(a, Math.min(b, n.s)), p = this.at(e, side, s, q.lat), d = Math.hypot(p.x - q.x, p.z - q.z); if (d < d0) { d0 = d; q.e = i; q.side = side; q.s = s; } } }
+    q.mode = d0 < 1e9 ? 'back' : 'stand'; q.t = 0; q.next = null;
+  }
   private ok = (e: Edge): boolean => e.walk > 1.1 && e.cls < 7 && this.ends(e)[1] - this.ends(e)[0] > 6;
 
   // ---------------------------------------------------------------- coming and going
 
   private born(eye: Eye, first: boolean): void {
     const map = this.map, near = [...map.around(eye.x, eye.z, 90)].map((i) => map.edges[i]).filter(this.ok); if (!near.length) return; const fx = Math.sin(eye.yaw), fz = Math.cos(eye.yaw), R = this.rng;
-    for (let k = 0; k < 6; k++) {
-      let e = near[Math.floor(R() * near.length)]; if (e.name !== AVENUE && !COAST.includes(e.name) && R() < 0.5) e = near[Math.floor(R() * near.length)]; const [a, b] = this.ends(e), s = a + (b - a) * R(), side = R() < 0.5 ? 1 : -1, lat = 0.3 + 0.6 * R(), p = this.at(e, side, s, lat), dx = p.x - eye.x, dz = p.z - eye.z, d = Math.hypot(dx, dz); if (d > 88 || d < 6 || (!first && (d < 60 && (dx * fx + dz * fz) / d > 0.35)) || !this.solids.clear(p.x, p.z, 0.45)) continue;
+    for (let k = 0; k < 12; k++) {
+      let e = near[Math.floor(R() * near.length)]; if (e.name !== AVENUE && !COAST.includes(e.name) && R() < 0.5) e = near[Math.floor(R() * near.length)]; const [a, b] = this.ends(e), s = a + (b - a) * R(), side = R() < 0.5 ? 1 : -1, lat = 0.3 + 0.6 * R(), p = this.at(e, side, s, lat), dx = p.x - eye.x, dz = p.z - eye.z, d = Math.hypot(dx, dz); if (d > 88 || d < 6 || (!first && (d < 60 && (dx * fx + dz * fz) / d > 0.35)) || !this.solids.clear(p.x, p.z, 0.45) || !this.stretch(e, side, s)) continue;
       const id = this.ids++, dir = R() < 0.5 ? 1 : -1, run = R() < (COAST.includes(e.name) ? 0.3 : 0.03), kind = run ? RUNNERS + Math.floor(R() * 2) : Math.floor(R() * RUNNERS), pace = run ? 2.5 + 0.5 * R() : (kind === 3 || kind === 7 ? 0.85 : 1.1) + 0.42 * R(), q = this.soul({ id, x: p.x, z: p.z, yaw: Math.atan2(p.tx * dir, p.tz * dir), v: pace, pace, kind, seed: R(), fate: R(), e: e.id, side, s, dir, lat });
       // some wait for the bus, some sit on a bench, some only stand and talk
-      const luck = run ? 1 : R(); if (luck < 0.12) { const st = map.stops.find((o) => { const f = map.edges[o.e], w = this.at(f, o.side, o.s, 0.5); return Math.hypot(w.x - eye.x, w.z - eye.z) < 85 && this.count(o.e, o.s) < 4; }); if (st) { const f = map.edges[st.e], w = this.at(f, st.side, st.s + (R() - 0.5) * 5, 0.25 + 0.3 * R()); q.x = w.x; q.z = w.z; q.yaw = Math.atan2(w.tz * st.side, -w.tx * st.side) + (R() - 0.5); q.mode = 'stand'; q.v = 0; q.e = st.e; q.s = st.s; q.side = st.side; } }
+      const luck = run ? 1 : R(); if (luck < 0.12) { const st = map.stops.find((o) => { const f = map.edges[o.e], w = this.at(f, o.side, o.s, 0.5); return Math.hypot(w.x - eye.x, w.z - eye.z) < 85 && this.count(o.e, o.s) < 4; }); if (st) { const f = map.edges[st.e], w = this.at(f, st.side, st.s + (R() - 0.5) * 5, 0.25 + 0.3 * R()); if (!this.dry(w.x, w.z)) continue; q.x = w.x; q.z = w.z; q.yaw = Math.atan2(w.tz * st.side, -w.tx * st.side) + (R() - 0.5); q.mode = 'stand'; q.v = 0; q.e = st.e; q.s = st.s; q.side = st.side; } }
       else if (luck < 0.26) { const i = map.benches.findIndex((o, j) => Math.hypot(o.x - eye.x, o.z - eye.z) < 85 && !this.seats.has(j)); if (i >= 0) { const o = map.benches[i], turned = benchYaw(map, o.x, o.z); this.seats.set(i, id); q.x = o.x; q.z = o.z; q.yaw = turned; q.v = 0; q.mode = 'sit'; q.kind = kind % SEATED; } } else if (luck < 0.30) { q.mode = 'stand'; q.v = 0; q.yaw += (R() - 0.5) * 3; }
       this.souls.push(q); if (luck < 0.30 || run || luck > 0.62) return;
       // the rest are in twos: they stand and talk, or go side by side
-      const talk = luck < 0.42, m = this.soul({ ...q, id: this.ids++, seed: R(), kind: (kind + 1 + Math.floor(R() * (RUNNERS - 1))) % RUNNERS, mate: id }); q.mate = m.id; m.pace = q.pace = Math.min(q.pace, 1.25); const wide = Math.max(0.5, e.walk - 0.95); if (talk) { q.mode = m.mode = 'stand'; q.v = m.v = 0; const a = R() * 6.28; m.x = q.x + Math.sin(a) * 0.95; m.z = q.z + Math.cos(a) * 0.95; q.yaw = a; m.yaw = a + Math.PI; if (!this.solids.clear(m.x, m.z, 0.4)) { q.mate = -1; q.mode = 'walk'; return; } } else { const o = 0.66 / wide; m.lat = q.lat > 0.5 ? q.lat - o : q.lat + o; if (m.lat < 0 || m.lat > 1) { q.mate = -1; return; } const w = this.at(e, side, s, m.lat); m.x = w.x; m.z = w.z; }
+      const talk = luck < 0.42, m = this.soul({ ...q, id: this.ids++, seed: R(), kind: (kind + 1 + Math.floor(R() * (RUNNERS - 1))) % RUNNERS, mate: id }); q.mate = m.id; m.pace = q.pace = Math.min(q.pace, 1.25); const wide = Math.max(0.5, e.walk - 0.95); if (talk) { q.mode = m.mode = 'stand'; q.v = m.v = 0; const a = R() * 6.28; m.x = q.x + Math.sin(a) * 0.95; m.z = q.z + Math.cos(a) * 0.95; q.yaw = a; m.yaw = a + Math.PI; if (!this.solids.clear(m.x, m.z, 0.4) || !this.dry(m.x, m.z)) { q.mate = -1; q.mode = 'walk'; return; } } else { const o = 0.66 / wide; m.lat = q.lat > 0.5 ? q.lat - o : q.lat + o; if (m.lat < 0 || m.lat > 1) { q.mate = -1; return; } const w = this.at(e, side, s, m.lat); m.x = w.x; m.z = w.z; }
       this.souls.push(m); return;
     }
   }
@@ -46,7 +67,7 @@ export class Folk {
   /** Somebody at the kerb beside a place where the car will stop. */
   guest(sp: Spot, seed: number): Soul { const p = this.at(sp.e, sp.dir, sp.s, 0.12), k = (seed * 0.000977 + 0.13) % 1, q = this.soul({ id: this.ids++, x: p.x, z: p.z, yaw: Math.atan2(sp.x - p.x, sp.z - p.z), kind: Math.floor(k * RUNNERS), seed: k, fate: k, mode: 'stare', e: sp.e.id, side: sp.dir, s: sp.s, dir: sp.dir, tx: p.x, tz: p.z }); this.guests.push(q); return q; }
   /** A guest goes: into the car (out of sight), or off along the pavement. */
-  part(q: Soul, walk: boolean): void { const i = this.guests.indexOf(q); if (i >= 0) this.guests.splice(i, 1); if (walk) { q.mode = 'back'; q.t = 0; this.souls.push(q); } }
+  part(q: Soul, walk: boolean): void { const i = this.guests.indexOf(q); if (i >= 0) this.guests.splice(i, 1); if (walk) { this.home(q); this.souls.push(q); } }
   fill(eye: Eye): void { this.souls.length = 0; this.seats.clear(); for (let i = 0; i < this.want * 2 && this.souls.length < this.want; i++) this.born(eye, true); }
 
   // ---------------------------------------------------------------- a moment
@@ -59,15 +80,15 @@ export class Folk {
       q.t += dt; const e = map.edges[q.e]; let want = 0, gx = q.x, gz = q.z, see = 0; if (me) this.beware(q, me, sp);
       switch (q.mode) {
         case 'walk': {
-          const [a, b] = this.ends(e), h = this.at(e, q.side, q.s, q.lat); q.s += Math.max(-0.5 * dt, Math.min(2 * q.pace * dt, (q.x - h.x) * h.tx + (q.z - h.z) * h.tz)) * 1; want = q.pace * this.beside(q); const p = this.at(e, q.side, q.s + q.dir * (1.3 + q.pace * 0.7), q.lat); gx = p.x; gz = p.z;
-          for (const [n, z] of this.stripes(e).entries()) if (n !== q.skip && Math.abs(q.s - z) < 0.6) { q.skip = n; if (((q.fate * 97 + n * 0.37 + q.e * 0.13) % 1) < 0.5 && q.kind < RUNNERS) { q.mode = 'kerb'; q.t = 0; q.zebra = z; } }
-          if ((q.dir > 0 ? q.s > b : q.s < a) && q.mode === 'walk') this.round(q, e); break;
+          const st = this.stretch(e, q.side, q.s); if (!st) { this.home(q); break; } const [a, b] = st, h = this.at(e, q.side, q.s, q.lat); q.s += q.dir * Math.max(-0.5 * dt, Math.min(2 * q.pace * dt, q.dir * ((q.x - h.x) * h.tx + (q.z - h.z) * h.tz))); want = q.pace * this.beside(q); const p = this.at(e, q.side, q.s + q.dir * (1.3 + q.pace * 0.7), q.lat); gx = p.x; gz = p.z;
+          for (const [n, z] of this.stripes(e).entries()) if (n !== q.skip && Math.abs(q.s - z) < 0.6) { q.skip = n; if (((q.fate * 97 + n * 0.37 + q.e * 0.13) % 1) < 0.7 && q.kind < RUNNERS && this.across(e, q.side, z)) { q.mode = 'kerb'; q.t = 0; q.zebra = z; } }
+          const left = q.dir > 0 ? b - q.s : q.s - a; if (left < 1.8 && q.mode === 'walk') { const n = this.round(q, e); if (!n) { q.dir = -q.dir; q.skip = -1; } else if (left < 0) { q.next = n; q.mode = 'corner'; q.t = 0; } } break;
         }
         case 'corner': { const n = q.next!, f = map.edges[n.e], p = this.at(f, n.side, n.s, q.lat); gx = p.x; gz = p.z; want = q.pace * this.beside(q); if (Math.hypot(p.x - q.x, p.z - q.z) < 0.9 || q.t > 25) { q.e = n.e; q.side = n.side; q.s = n.s; q.dir = n.dir; q.next = null; q.skip = -1; q.mode = 'walk'; } break; }
-        case 'kerb': { const p = map.along(e, q.zebra), o = q.side * (e.w / 2 + 0.4); gx = p.x - p.tz * o; gz = p.z + p.tx * o; const off = ((q.seed * 7) % 1 - 0.5) * 1.6; gx += p.tx * off; gz += p.tz * off; const d = Math.hypot(gx - q.x, gz - q.z); want = d > 0.3 ? Math.min(q.pace, 0.35 + d * 1.4) : 0; if (d < 0.55) { q.yaw = turn(q.yaw, Math.atan2(p.tz * q.side, -p.tx * q.side), dt * 4); see = Math.sin(q.t * 1.6 + q.seed * 6) * 1.1; if (this.lit(e) !== 0) this.step(feet, e.id, q.zebra); if (q.t > 1 && this.clear(e, q, me, sp)) { q.mode = 'cross'; q.t = 0; } else if (q.t > 34) { q.mode = 'walk'; q.s = q.zebra; } } break; }
-        case 'cross': { const p = map.along(e, q.zebra), o = -q.side * (e.w / 2 + 0.6); gx = p.x - p.tz * o; gz = p.z + p.tx * o; const off = ((q.seed * 7) % 1 - 0.5) * 1.6; gx += p.tx * off; gz += p.tz * off; want = q.pace * 1.2; see = Math.sin(q.t * 1.1 + q.seed * 6) * 0.5; this.step(feet, e.id, q.zebra); if (Math.hypot(gx - q.x, gz - q.z) < 0.7) { q.side = -q.side; q.s = q.zebra; q.mode = 'walk'; q.dir = (q.fate * 10) % 1 < 0.5 ? 1 : -1; } break; }
+        case 'kerb': { const p = map.along(e, q.zebra), o = q.side * (e.w / 2 + 0.4); gx = p.x - p.tz * o; gz = p.z + p.tx * o; const off = ((q.seed * 7) % 1 - 0.5) * 1.6; gx += p.tx * off; gz += p.tz * off; const d = Math.hypot(gx - q.x, gz - q.z); want = d > 0.3 ? Math.min(q.pace, 0.35 + d * 1.4) : 0; if (d < 0.55) { q.yaw = turn(q.yaw, Math.atan2(p.tz * q.side, -p.tx * q.side), dt * 4); see = Math.sin(q.t * 1.6 + q.seed * 6) * 1.1; if (this.lit(e) !== 0) this.step(feet, e.id, q.zebra); if (q.t > 1 && this.clear(e, q.zebra, q, me, sp)) { q.mode = 'cross'; q.t = 0; } else if (q.t > 34 && this.stretch(e, q.side, q.zebra)) { q.mode = 'walk'; q.s = q.zebra; } } break; }
+        case 'cross': { const p = map.along(e, q.zebra), o = -q.side * (e.w / 2 + 0.6); gx = p.x - p.tz * o; gz = p.z + p.tx * o; const off = ((q.seed * 7) % 1 - 0.5) * 1.6; gx += p.tx * off; gz += p.tz * off; want = q.pace * 1.2; see = Math.sin(q.t * 1.1 + q.seed * 6) * 0.5; this.step(feet, e.id, q.zebra); if (Math.hypot(gx - q.x, gz - q.z) < 0.7) { const n = this.across(e, q.side, q.zebra); q.side = n?.side ?? -q.side; q.s = n?.z ?? q.zebra; q.mode = n?.then ?? 'walk'; q.t = 0; if (n && n.e !== e) { q.e = n.e.id; q.zebra = n.z; break; } q.dir = (q.fate * 10) % 1 < 0.5 ? 1 : -1; } break; }
         case 'leap': { const g = q.t < 0.62 ? Math.min(1, dt * 11) : Math.min(1, dt * 7), on = q.t < 0.62 ? 1 : 0; q.tx += (q.lx * on - q.tx) * g; q.tz += (q.lz * on - q.tz) * g; q.x += q.tx * dt; q.z += q.tz * dt; q.v = Math.hypot(q.tx, q.tz); if (on) q.yaw = turn(q.yaw, Math.atan2(q.lx, q.lz), dt * 9); if (q.t > 0.95) { q.mode = 'stare'; q.v = 0; q.t = 0; } break; }
-        case 'stare': { if (me) { const to = Math.atan2(me.x - q.x, me.z - q.z); see = wrap(to - q.yaw); if (Math.abs(see) > 0.5) q.yaw = turn(q.yaw, to, dt * 3.2); } if (q.t > 2.6 + q.seed) { q.mode = 'back'; q.t = 0; const n = map.nearest(q.x, q.z, 40, this.ok); if (n) { q.e = n.e.id; q.side = n.off > 0 ? 1 : -1; const [a, b] = this.ends(n.e); q.s = Math.max(a, Math.min(b, n.s)); } else q.mode = 'stand'; } break; }
+        case 'stare': { if (me) { const to = Math.atan2(me.x - q.x, me.z - q.z); see = wrap(to - q.yaw); if (Math.abs(see) > 0.5) q.yaw = turn(q.yaw, to, dt * 3.2); } if (q.t > 2.6 + q.seed) this.home(q); break; }
         case 'back': { const p = this.at(e, q.side, q.s, q.lat); gx = p.x; gz = p.z; want = Math.min(1.7, q.pace * 1.2); if (Math.hypot(gx - q.x, gz - q.z) < 0.7 || q.t > 14) q.mode = 'walk'; break; }
         case 'stand': { const m = q.mate >= 0 ? this.who(q.mate) : null; if (m && m.mode === 'stand') { const to = Math.atan2(m.x - q.x, m.z - q.z); see = wrap(to - q.yaw); if (Math.abs(see) > 0.6) q.yaw = turn(q.yaw, to, dt * 3); } if (q.t > 25 + q.fate * 60) { q.mode = 'back'; q.t = 0; } break; } case 'sit': break;
       }
@@ -100,15 +121,16 @@ export class Folk {
   private step(feet: Map<number, number[]>, e: number, s: number): void { const l = feet.get(e); if (l) l.push(s); else feet.set(e, [s]); }
   /** -1 a crossing without lights, 0 red man, else seconds of green. */
   private lit(e: Edge): number { const d = lanesOf(e, 1) ? 1 : -1, m = Math.max(this.traffic.man(legOf(e, d)), lanesOf(e, -d) ? this.traffic.man(legOf(e, -d)) : -1); return m; }
-  private clear(e: Edge, q: Soul, me: Racer | null, sp: number): boolean {
-    const man = this.lit(e), need = e.w / (q.pace * 1.2) + 0.6; if (man >= 0) { if (man < need) return false; } const p = this.map.along(e, q.zebra), x = p.x, z = p.z; if (me && sp > 1.5) { const dx = x - me.x, dz = z - me.z, d = Math.hypot(dx, dz), to = (dx * me.vx + dz * me.vz) / (d * sp || 1); if (d < 9 || (to > 0.8 && d / sp < need + 0.7 && d < 70)) return false; }
+  private clear(e: Edge, at: number, q: Soul, me: Racer | null, sp: number): boolean {
+    const n = at === q.zebra && e.id === q.e ? this.across(e, q.side, at) : null; if (n?.then === 'cross' && !this.clear(n.e, n.z, q, me, sp)) return false;
+    const man = this.lit(e), need = e.w / (q.pace * 1.2) + 0.6; if (man >= 0) { if (man < need) return false; } const p = this.map.along(e, at), x = p.x, z = p.z; if (me && sp > 1.5) { const dx = x - me.x, dz = z - me.z, d = Math.hypot(dx, dz), to = (dx * me.vx + dz * me.vz) / (d * sp || 1); if (d < 9 || (to > 0.8 && d / sp < need + 0.7 && d < 70)) return false; }
     if (man < 0) for (const c of this.traffic.cars) { const dx = x - c.px, dz = z - c.pz, d = Math.hypot(dx, dz); if (d < 60 && c.v > 1.2 && (dx * Math.sin(c.yaw) + dz * Math.cos(c.yaw)) / (d || 1) > 0.85 && (d < 6 || d / c.v < 1.6)) return false; } return true;
   }
-  /** Round the corner of the block: the pavement of the next street, or back where it came from. */
-  private round(q: Soul, e: Edge): void {
-    const map = this.map, end = q.dir > 0 ? 1 : 0, n = end ? e.b : e.a, out = (f: Edge, away: boolean): number => { const p = map.along(f, away ? Math.min(4, f.len) : Math.max(0, f.len - 4)), k = away ? 1 : -1; return Math.atan2(p.tx * k, p.tz * k); }; const mine = out(e, !end), right = (q.side > 0) === !end; let best: { e: Edge; away: boolean } | null = null, bd = 9;
+  /** Round the corner of the block: the pavement of the next street; null = back where it came from. */
+  private round(q: Soul, e: Edge): Soul['next'] {
+    const map = this.map, end = q.dir > 0 ? 1 : 0, own = this.ends(e), last = this.stretch(e, q.side, q.s); if (last && (end ? own[1] - last[1] : last[0] - own[0]) > 1) return null; const n = end ? e.b : e.a, out = (f: Edge, away: boolean): number => { const p = map.along(f, away ? Math.min(4, f.len) : Math.max(0, f.len - 4)), k = away ? 1 : -1; return Math.atan2(p.tx * k, p.tz * k); }; const mine = out(e, !end), right = (q.side > 0) === !end; let best: { e: Edge; away: boolean } | null = null, bd = 9;
     for (const i of map.nodes[n].edges) { const f = map.edges[i]; for (const away of [true, false]) { if ((away ? f.a : f.b) !== n || (f === e && away === !end)) continue; let d = right ? mine - out(f, away) : out(f, away) - mine; d = ((d % 6.2832) + 6.2832) % 6.2832; if (d < 1e-3) d = 6.28; if (d < bd) { bd = d; best = { e: f, away }; } } }
-    if (best && this.ok(best.e)) { const side = (right ? -1 : 1) * (best.away ? 1 : -1), [a, b] = this.ends(best.e), s = best.away ? a : b, p = this.at(best.e, side, s, q.lat); if (Math.hypot(p.x - q.x, p.z - q.z) < 26) { q.next = { e: best.e.id, side, s, dir: best.away ? 1 : -1 }; q.mode = 'corner'; q.t = 0; return; } } q.dir = -q.dir; q.skip = -1;
+    if (best && this.ok(best.e)) { const side = (right ? -1 : 1) * (best.away ? 1 : -1), [a, b] = this.ends(best.e), s = best.away ? a : b, p = this.at(best.e, side, s, q.lat); const d = Math.hypot(p.x - q.x, p.z - q.z); let wet = 0; for (let i = 0.5; i < d; i++) if (!this.dry(q.x + ((p.x - q.x) * i) / d, q.z + ((p.z - q.z) * i) / d)) wet++; if (d < 26 && wet < 5 && this.stretch(best.e, side, s)) return { e: best.e.id, side, s, dir: best.away ? 1 : -1 }; } return null;
   }
 
   // ---------------------------------------------------------------- out of the way

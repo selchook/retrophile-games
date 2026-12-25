@@ -7,7 +7,7 @@ import { toMap, toVenue, type Venue } from './venues';
 const RISE = 0.155, TREAD = 0.33, WALL = 5;
 export class Floors {
   private near = new Map<number, Venue[]>(); private posts: Post[] = [];
-  constructor(readonly surf: Surface, readonly solids: Solids, readonly venues: readonly Venue[]) { for (const v of venues) for (const a of [-1, 1]) for (const b of [-1, 1]) { const [x, z] = toMap(v, a * 7, b * 9), k = this.key(x, z), l = this.near.get(k); if (!l) this.near.set(k, [v]); else if (!l.includes(v)) l.push(v); } }
+  constructor(readonly surf: Surface, readonly solids: Solids, readonly venues: readonly Venue[]) { for (const v of venues) for (const a of [-7, -3.5, 0, 3.5, 7]) for (const b of [-9, -4.5, 0, 4.5, 8]) { const [x, z] = toMap(v, a, b), k = this.key(x, z), l = this.near.get(k); if (!l) this.near.set(k, [v]); else if (!l.includes(v)) l.push(v); } }
   private key(x: number, z: number): number { return (Math.floor(x / 20) + 1000) * 4096 + Math.floor(z / 20) + 1000; }
   /** The venues that may reach to a point. */
   at(x: number, z: number): readonly Venue[] { return this.near.get(this.key(x, z)) ?? []; }

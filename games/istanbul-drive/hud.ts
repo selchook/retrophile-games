@@ -63,7 +63,7 @@ const HINTS = ['h_seek', 'h_nav', 'h_rules', 'h_map', 'h_shop'], HINTS2 = ['h_wa
 export const wordsOf = (k: string): string[] => { const l: string[] = []; for (let i = 0; t(`${k}_${i}`) !== `${k}_${i}`; i++) l.push(`${k}_${i}`); return l; };
 interface Geo { job: [number, number]; top: [number, number]; nav: [number, number]; map: [number, number, number]; street: [number, number]; limit: [number, number]; dial: [number, number, number]; plan: [number, number]; toast: number; card: [number, number]; hint: [number, number, number] }
 const DESK: Geo = { job: [190, 62], top: [640, 42], nav: [640, 112], map: [122, 590, 98], street: [338, 684], limit: [252, 634], dial: [1140, 588, 116], plan: [990, 654], toast: 176, card: [640, 140], hint: [712, 672, 436] };
-const TOUCH: Geo = { job: [190, 62], top: [640, 42], nav: [640, 112], map: [102, 214, 82], street: [640, 694], limit: [512, 632], dial: [640, 598, 84], plan: [764, 640], toast: 176, card: [640, 140], hint: [640, 204, 520] };
+const TOUCH: Geo = { job: [190, 62], top: [640, 42], nav: [640, 112], map: [102, 214, 82], street: [640, 694], limit: [512, 632], dial: [640, 598, 84], plan: [764, 640], toast: 176, card: [640, 140], hint: [640, 224, 520] };
 const JW = 348, JH = 96, CARD_W = 470, CARD_H = 108;
 
 export function prebakeHud(s: Phaser.Scene): void {

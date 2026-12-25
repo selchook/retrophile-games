@@ -13,6 +13,7 @@ import { Fx } from './fx';
 import type { HeroView } from './hero';
 import type { Racer } from './traffic';
 import { POST } from './surface';
+import { grain } from './sparse';
 import { U } from './stuff';
 
 export type Cam = 'chase' | 'bonnet' | 'seat';
@@ -57,7 +58,7 @@ export class Ride {
   draw(dt: number, hour: number): void {
     const c = this.car, v = this.view, s = c.spec, night = this.city.light.night; this.blink = (this.blink + dt * 1.5) % 1; const on = this.blink < 0.5, back = c.gear < 0; const m = this.legs ? null : this.driver; if (this.boarding) this.climb(dt, (x, z) => this.city.surf.height(x, z)); else if (m) m.update(dt, { steer: c.steer, kmh: c.kmh, ax: c.ax, az: c.az, ay: c.ay, gas: c.pedals.gas, brake: c.pedals.brake, hand: c.pedals.hand, gear: c.gear, ind: this.ind, horn: this.horn, back: this.back }); if (!this.boarding) v.pose(c, dt, this.driver?.hands.turn); if (m && this.hero) this.hero.show(m.w, this.cam === 'seat' ? 0 : this.city.world.camera.position.distanceTo(v.root.position), this.cam !== 'seat', -0.2); this.beams += ((this.lit ? 1 : s.year > '2000' ? 0.1 : 0) - this.beams) * Math.min(1, dt * 6); const stop = back ? c.pedals.gas : c.pedals.brake; v.light({ beam: this.beams, brake: Math.max(stop > 0.05 ? 1 : 0, c.pedals.hand * 0.0), left: this.ind < 0 && on ? 1 : 0, right: this.ind > 0 && on ? 1 : 0, back: back ? 1 : 0 });
     const f = c.ahead - 0.25; U.uBeam.value.set(c.p[0] + c.F[0] * f + c.U[0] * 0.1, c.p[1] + c.F[1] * f + (0.68 - s.cg), c.p[2] + c.F[2] * f, this.lit ? this.beams * (0.25 + 0.75 * night) * (1 - Math.min(0.7, c.harm[0] * 0.6)) : 0); U.uBeamD.value.set(c.F[0], c.F[1] - 0.012, c.F[2]).normalize();
-    v.inside(this.cam === 'seat'); if (this.cam === 'seat') { this.clocks.draw({ kmh: c.kmh, rpm: c.rpm, gear: back ? 'R' : c.manual ? String(c.gear) : c.kmh < 1 && c.pedals.gas < 0.05 ? 'N' : 'D' + c.gear, fuel: this.fuel, hour, left: this.ind < 0 && on, right: this.ind > 0 && on, beam: this.lit, esc: c.escOn || c.absOn, warn: c.health < 0.45, night }, dt); (v.dial.material as THREE.MeshBasicMaterial).color.setScalar(s.tone === 'old' || s.tone === 'truck' ? 0.35 + 0.5 * (1 - night) : 0.62 + 0.38 * (1 - night)); }
+    v.inside(this.cam === 'seat'); v.thin(this.cam === 'chase' ? grain.value : 0); if (this.cam === 'seat') { this.clocks.draw({ kmh: c.kmh, rpm: c.rpm, gear: back ? 'R' : c.manual ? String(c.gear) : c.kmh < 1 && c.pedals.gas < 0.05 ? 'N' : 'D' + c.gear, fuel: this.fuel, hour, left: this.ind < 0 && on, right: this.ind > 0 && on, beam: this.lit, esc: c.escOn || c.absOn, warn: c.health < 0.45, night }, dt); (v.dial.material as THREE.MeshBasicMaterial).color.setScalar(s.tone === 'old' || s.tone === 'truck' ? 0.35 + 0.5 * (1 - night) : 0.62 + 0.38 * (1 - night)); }
   }
   /** The camera. */
   follow(dt: number): void {

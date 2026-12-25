@@ -7,6 +7,7 @@ import type { Paint } from './carview';
 import { City, type Reach } from './city';
 import type { Block } from './drive';
 import { Fleet } from './fleet';
+import { Company } from './company';
 import { Folk } from './folk';
 import { HeroView } from './hero';
 import type { HeroId } from './heroes';
@@ -22,10 +23,10 @@ import { Traffic, type Eye } from './traffic';
 
 const V = new THREE.Vector3(), P = new THREE.Vector3();
 export class Town {
-  readonly world: World3D; readonly city: City; readonly net: Net; readonly traffic: Traffic; readonly fleet: Fleet; readonly folk: Folk; readonly people: FolkView; readonly mirror: Mirror; ride!: Ride; /** The player out of the car. */ readonly outing: Outing; /** Who the player is. */ hero: HeroView; hour = 9; rain = 0; private blocks: Block[] = []; private clock = 1e9; private tick = 0;
+  readonly world: World3D; readonly city: City; readonly net: Net; readonly traffic: Traffic; readonly fleet: Fleet; readonly folk: Folk; readonly people: FolkView; /** Who sits and serves in the houses of taste. */ readonly company: Company; readonly mirror: Mirror; ride!: Ride; /** The player out of the car. */ readonly outing: Outing; /** Who the player is. */ hero: HeroView; hour = 9; rain = 0; private blocks: Block[] = []; private clock = 1e9; private tick = 0;
   constructor(scene: Phaser.Scene, reach: Reach, o: { cars: number; folk: number; seed?: number; who: HeroId }) {
     this.world = new World3D(scene, { fov: 52, near: 0.12, far: 20000, background: null, shadows: true }); const seed = o.seed ?? 5;
-    this.city = new City(this.world, scene.game, setCity(scene.cache.binary.get('ist-map')), reach); this.mirror = new Mirror(this.world); this.net = new Net(this.city.map); this.traffic = new Traffic(this.net, this.city.solids, seed); this.traffic.want = o.cars; this.fleet = new Fleet(this.city, this.traffic); this.folk = new Folk(this.net, this.city.solids, this.traffic, this.city.surf, seed + 2); this.folk.want = o.folk; this.people = new FolkView(this.city, this.folk, scene.game); this.fleet.people = this.people; this.hero = new HeroView(o.who, scene.game); this.outing = new Outing(this);
+    this.city = new City(this.world, scene.game, setCity(scene.cache.binary.get('ist-map')), reach); this.mirror = new Mirror(this.world); this.net = new Net(this.city.map); this.traffic = new Traffic(this.net, this.city.solids, seed); this.traffic.want = o.cars; this.fleet = new Fleet(this.city, this.traffic); this.folk = new Folk(this.net, this.city.solids, this.traffic, this.city.surf, seed + 2); this.folk.want = o.folk; this.people = new FolkView(this.city, this.folk, scene.game); this.fleet.people = this.people; this.company = new Company(this.city.venues.list, (x, z, yaw, s, k) => this.folk.stand(x, z, yaw, s, k), seed); this.people.company = this.company.list; this.hero = new HeroView(o.who, scene.game); this.outing = new Outing(this);
   }
   free(): void { this.outing.drop(); this.city.free(); this.mirror.free(); this.people.free(); this.hero.free(); }
   /** Somebody else gets in. */
@@ -40,7 +41,7 @@ export class Town {
   }
   /** A moment passes; want: where the player on foot wants to go. */
   step(dt: number, want: Want | null = null): void {
-    const r = this.ride, c = r.car, m = this.city.map, O = this.outing; c.blocks = this.traffic.blocks(c.p[0], c.p[2], 16, (x, z) => m.height(x, z), this.blocks); r.run(dt); O.step(dt, want); const me = r.racer, eye: Eye = { x: O.x, z: O.z, yaw: r.facing }; this.traffic.run(dt, eye, me); this.folk.run(dt, eye, me);
+    const r = this.ride, c = r.car, m = this.city.map, O = this.outing; c.blocks = this.traffic.blocks(c.p[0], c.p[2], 16, (x, z) => m.height(x, z), this.blocks); r.run(dt); O.step(dt, want); const me = r.racer, eye: Eye = { x: O.x, z: O.z, yaw: r.facing }; this.traffic.run(dt, eye, me); this.folk.run(dt, eye, me); const V2 = this.world.camera.position, h = O.foot; this.company.run(dt, h ? eye : { x: V2.x, z: V2.z }, this.hour, this.rain, h, STEPS[step()].crowd); const W = this.city.venues.walkers; W.length = 0; if (h) W.push(h); for (const q of this.company.list) if (q.v > 0.2) W.push(q);
   }
   draw(dt: number, ms = 3, cam3?: (c: THREE.PerspectiveCamera) => void): void {
     this.clock += dt; if (this.clock > 0.25) { this.clock = 0; this.city.setTime(this.hour, this.rain); } const r = this.ride, c = r.car, cam = this.world.camera, O = this.outing; r.draw(dt, this.hour); if (O.stage !== 'foot') r.follow(dt); O.draw(dt); O.view(dt, cam); cam3?.(cam); r.fx.update(dt, cam.position, V.set(c.v[0], 0, c.v[2]), O.foot?.room ? 0 : this.rain, r.cam === 'seat'); cam.updateMatrixWorld(); this.render(O.foot ? P.set(O.foot.x, O.foot.y + 0.9, O.foot.z) : P.set(c.p[0], c.p[1], c.p[2]), r.facing, dt, ms);

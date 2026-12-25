@@ -85,7 +85,7 @@ export class Outing {
     if (this.stage === 'in' && !g) { this.stage = 'seat'; r.cam = this.was; if (this.was !== 'chase') r.jump(); }
     if (g) this.leftAt = [g.at[0], g.at[2], g.yaw];
     const f = this.foot; if (f && h) { h.root.position.set(f.x, f.y, f.z); h.root.quaternion.setFromAxisAngle(UP, f.yaw); }
-    if (c) this.carry(dt, c); if (f && h) h.show(f.w, cam.position.distanceTo(h.root.position), !this.cam.tight, f.room ? 0.85 : 1);
+    if (c) this.carry(dt, c); if (f && h) h.show(f.w, cam.position.distanceTo(h.root.position), !this.cam.tight, f.room ? 1 : 0);
   }
   private leftAt: [number, number, number] = [0, 0, 0];
   /** Where a place in the world is in the walker's own frame. */
@@ -112,5 +112,4 @@ export class Outing {
     const k = smooth(this.k), C = this.cam; A.fromArray(C.eye); B.fromArray(C.aim); const q0 = Q.copy(cam.quaternion), fov = cam.fov; const p = cam.position.clone().lerp(A, k); cam.up.copy(UP); cam.position.copy(A); cam.lookAt(B); const q1 = cam.quaternion.clone(); cam.quaternion.copy(q0).slerp(q1, k); cam.position.copy(p); cam.fov = fov + (C.fov - fov) * k; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
   }
   private shade: OnFoot | null = null;
-  free2(): void { this.drop(); }
 }

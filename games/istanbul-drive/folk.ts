@@ -9,11 +9,12 @@ import type { Spot } from './places';
 import { benchYaw } from './things';
 import { legOf, type Net } from './route';
 import type { Eye, Racer, Traffic } from './traffic';
+import type { Inn } from './company';
 
 export type Mode = 'walk' | 'corner' | 'kerb' | 'cross' | 'leap' | 'stare' | 'back' | 'stand' | 'sit';
 /** The figures of people.glb: eight who walk, two who run. */
 export const CAST = ['hoodie', 'shirt', 'suit', 'elder', 'jeans', 'dress', 'coat', 'granny', 'runner', 'jogger'] as const; const RUNNERS = 8, SEATED = 5; // the last two run; the first five wear trousers and may sit down
-export interface Soul { id: number; x: number; z: number; yaw: number; /** Metres a second, the way it faces. */ v: number; pace: number; /** Its figure in CAST. */ kind: number; seed: number; /** Decides at crossings and corners: a pair shares it. */ fate: number; mode: Mode; t: number; e: number; side: number; s: number; dir: number; lat: number; /** Where it looks, against the way it faces. */ look: number; tx: number; tz: number; next: { e: number; side: number; s: number; dir: number } | null; lx: number; lz: number; zebra: number; skip: number; /** Who it is with. */ mate: number; veer: number; think: number }
+export interface Soul { id: number; x: number; z: number; yaw: number; /** Metres a second, the way it faces. */ v: number; pace: number; /** Its figure in CAST. */ kind: number; seed: number; /** Decides at crossings and corners: a pair shares it. */ fate: number; mode: Mode; t: number; e: number; side: number; s: number; dir: number; lat: number; /** Where it looks, against the way it faces. */ look: number; tx: number; tz: number; next: { e: number; side: number; s: number; dir: number } | null; lx: number; lz: number; zebra: number; skip: number; /** Who it is with. */ mate: number; veer: number; think: number; /** In a house of taste (company.ts). */ inn?: Inn }
 
 export class Folk {
   readonly souls: Soul[] = []; /** Those who wait for the player at the kerb: placed and moved by the scene. */ readonly guests: Soul[] = []; want = 40; /** The player on foot: people walk round them, cars let them cross. */ hero: Soul | null = null; /** People who had to jump, since the last look. */ scared = 0; private ids = 1; private fresh = 0; private rng: () => number; private m = new Map<number, [number, number]>(); private z = new Map<number, number[]>(); private paves = new Map<number, [number, number][]>(); private seats = new Map<number, number>(); private posts: Post[] = [];

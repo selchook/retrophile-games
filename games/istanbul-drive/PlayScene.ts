@@ -5,16 +5,23 @@ import { setCity } from './map';
 import { CARS, type CarId } from './cars';
 import { CarView } from './carview';
 import { Car } from './drive';
+import { Fleet } from './fleet';
+import { Folk } from './folk';
+import { FolkView } from './folkview';
+import { Net } from './route';
+import { Traffic } from './traffic';
 
 export class PlayScene extends ArcadeScene {
-  world!: World3D; city!: City;
+  world!: World3D; city!: City; traffic!: Traffic; fleet!: Fleet; folk!: Folk; people!: FolkView;
   createGame(): void {
     this.world = new World3D(this, { fov: 60, near: 0.12, far: 20000, background: null, shadows: true });
-    this.city = new City(this.world, this.game, setCity(this.cache.binary.get('ist-map')), REACH.mid);
+    this.city = new City(this.world, this.game, setCity(this.cache.binary.get('ist-map')), REACH.mid); this.traffic = new Traffic(new Net(this.city.map), this.city.solids, 5); this.traffic.want = 40; this.fleet = new Fleet(this.city, this.traffic); this.folk = new Folk(this.traffic.net, this.city.solids, this.traffic, 3); this.people = new FolkView(this.city, this.folk);
     (window as unknown as { __play: PlayScene }).__play = this;
   }
+  /** Lets the streets round a place live for some seconds. */
+  live(x: number, z: number, yaw: number, sec: number): void { const eye = { x, z, yaw }; this.traffic.cars.length = 0; this.traffic.fill(eye); this.folk.fill(eye); for (let i = 0; i < sec * 30; i++) { this.traffic.run(1 / 30, eye, null); this.folk.run(1 / 30, eye, null); } }
   look(x: number, z: number, yaw: number, up: number, pitch: number, hour: number, rain: number, reach = 170): void {
-    const p = new THREE.Vector3(x, this.city.map.height(x, z), z); this.city.setTime(hour, rain); this.city.settle(p, yaw, reach); const c = this.world.camera; c.position.set(x, p.y + up, z); c.lookAt(x + Math.sin(yaw) * 10, p.y + up + Math.tan(pitch) * 10, z + Math.cos(yaw) * 10); this.city.update(p, yaw, 0.01, 1);
+    const p = new THREE.Vector3(x, this.city.map.height(x, z), z); this.city.setTime(hour, rain); this.city.settle(p, yaw, reach); const c = this.world.camera; c.position.set(x, p.y + up, z); c.lookAt(x + Math.sin(yaw) * 10, p.y + up + Math.tan(pitch) * 10, z + Math.cos(yaw) * 10); this.city.update(p, yaw, 0.01, 1); c.updateMatrixWorld(); this.fleet.update(0.02, c); this.people.update(c);
   }
   /** A car on the road at a place, seen from an angle: distance, height. */
   show(id: CarId, color: number, flake: number, x: number, z: number, yaw: number, from: number, dist: number, up: number, hour: number, rain: number, dents = 0): void {

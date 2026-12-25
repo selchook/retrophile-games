@@ -8,12 +8,13 @@ import { F } from './sheets';
 
 const DIR = 'ayvago/istanbul-drive/';
 const SHEETS = ['facade', 'facade-n', 'facade-m', 'rooms', 'ground', 'ground-n', 'signs', 'trees'] as const;
-export function loadStuff(load: Phaser.Loader.LoaderPlugin): void { for (const k of SHEETS) load.image('ist-' + k, asset(DIR + k + '.webp')); load.binary('ist-map', asset(DIR + 'map.bin')); loadModel(load, 'ist-treekit', asset(DIR + 'trees.glb')); loadModel(load, 'ist-propkit', asset(DIR + 'props.glb')); }
+export function loadStuff(load: Phaser.Loader.LoaderPlugin): void { for (const k of SHEETS) load.image('ist-' + k, asset(DIR + k + '.webp')); load.binary('ist-map', asset(DIR + 'map.bin')); loadModel(load, 'ist-fleet', asset(DIR + 'fleet.glb')); loadModel(load, 'ist-people', asset(DIR + 'people.glb')); loadModel(load, 'ist-treekit', asset(DIR + 'trees.glb')); loadModel(load, 'ist-propkit', asset(DIR + 'props.glb')); }
 
 // ------------------------------------------------------------------ uniforms every surface reads
 
 export const U = {
   uTime: { value: 0 }, uNight: { value: 0 }, uWet: { value: 0 }, uHaze: { value: 0.0003 }, uZen: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uGlow: { value: new THREE.Color() }, uSun: { value: new THREE.Vector3(0, 1, 0) },
+  /** The dipped beams of the player's car: where the lamps are and how strong, which way they point. */ uBeam: { value: new THREE.Vector4() }, uBeamD: { value: new THREE.Vector3(0, 0, 1) },
   uLamps: { value: null as THREE.Texture | null }, uLampAt: { value: new THREE.Vector4(0, 0, 1, 0) }, uLampY: { value: 0 }, // x0, z0, 1 / size, strength; the street's height
 };
 export function setLight(l: Light): void { U.uNight.value = l.night; U.uWet.value = l.wet; U.uHaze.value = l.haze; U.uZen.value.setRGB(...l.zenith); U.uHor.value.setRGB(...l.horizon); U.uGlow.value.setRGB(...l.glow); U.uSun.value.set(...l.dir); U.uLampAt.value.w = l.night; }
@@ -23,11 +24,13 @@ uniform vec3 uZen, uHor, uGlow, uSun;
 vec3 skyAt(vec3 d){ float h = max(d.y, 0.), s = max(dot(d, uSun), 0.); vec3 c = mix(uHor, uZen, 1. - exp(-h * 3.4)); float w = exp(-h * 2.6);
   return mix(c, uGlow, clamp((pow(s, 5.) * .42 + pow(s, 48.) * .4) * w + pow(s, 420.) * .5, 0., 1.)); }`;
 export const COMMON_F = /* glsl */ `
-varying vec3 vWp; uniform float uTime, uNight, uWet, uHaze; uniform sampler2D uLamps; uniform vec4 uLampAt; uniform float uLampY;${SKY_GLSL}
+varying vec3 vWp; uniform float uTime, uNight, uWet, uHaze; uniform sampler2D uLamps; uniform vec4 uLampAt; uniform float uLampY; uniform vec4 uBeam; uniform vec3 uBeamD;${SKY_GLSL}
 float hash1(float n){ return fract(sin(n * 12.9898) * 43758.5453); }
 float hash2(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float blob(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hash2(i), hash2(i + vec2(1., 0.)), f.x), mix(hash2(i + vec2(0., 1.)), hash2(i + vec2(1.)), f.x), f.y); }
 vec3 lampLight(vec3 p){ vec2 u = (p.xz - uLampAt.xy) * uLampAt.z; if (uLampAt.w < .02 || min(u.x, u.y) < 0. || max(u.x, u.y) > 1.) return vec3(0.); return texture2D(uLamps, u).rgb * uLampAt.w * 1.15; }
+vec3 beamLight(vec3 p, vec3 n){ if (uBeam.w < .01) return vec3(0.); vec3 v = p - uBeam.xyz; float d = length(v); v /= max(d, .01); float f = dot(v, uBeamD); if (f < .2 || d > 95.) return vec3(0.); vec3 sd = normalize(vec3(uBeamD.z, 0., -uBeamD.x)); float a = dot(v, sd) / f, h = (v.y - uBeamD.y * f) / f; a += .03;
+  float cut = .012 + .05 * smoothstep(.0, -.30, a), k = exp(-a * a * 5.5) * (.35 + .65 * exp(-a * a * 40.)) * smoothstep(cut + .035, cut - .01, h) * smoothstep(-.75, -.05, h); return vec3(1., .95, .86) * k * max(dot(n, -v), 0.) * uBeam.w * 26. / (1. + d * d * .010) * smoothstep(.6, 3.5, d); }
 vec3 hazed(vec3 c){ vec3 v = vWp - cameraPosition; float d = length(v); v /= max(d, 1e-3); float low = exp(-max(vWp.y, 0.) * .006); return mix(c, skyAt(normalize(vec3(v.x, max(v.y, 0.) * .5 + .012, v.z))), 1. - exp(-pow(d * uHaze, 1.18) * low * 1.15)); }`;
 
 const C = THREE.ShaderChunk as Record<string, string>;
@@ -54,7 +57,7 @@ export function tame<M extends THREE.Material>(m: M, p: Patch): M {
     Object.assign(s.uniforms, U, p.uniforms ?? {});
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;').replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 w_ = vec4(transformed, 1.);\n#ifdef USE_INSTANCING\nw_ = instanceMatrix * w_;\n#endif\nvWp = (modelMatrix * w_).xyz; }');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${COMMON_F}`).replace('#include <tonemapping_fragment>', 'gl_FragColor.rgb = hazed(gl_FragColor.rgb);\n#include <tonemapping_fragment>');
-    if (p.lamps !== 0) s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\nreflectedLight.indirectDiffuse += lampLight(vWp) * diffuseColor.rgb * exp(-max(vWp.y - uLampY, 0.) * .16) * ${(p.lamps ?? 1).toFixed(2)};`);
+    if (p.lamps !== 0) s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\nreflectedLight.indirectDiffuse += lampLight(vWp) * diffuseColor.rgb * exp(-max(vWp.y - uLampY, 0.) * .16) * ${(p.lamps ?? 1).toFixed(2)} + beamLight(vWp, normalize((vec4(normal, 0.) * viewMatrix).xyz)) * diffuseColor.rgb;`);
     if (p.vertex) s.vertexShader = p.vertex(s.vertexShader); if (p.fragment) s.fragmentShader = p.fragment(s.fragmentShader);
   };
   m.customProgramCacheKey = () => 'ist-' + p.key; return m;

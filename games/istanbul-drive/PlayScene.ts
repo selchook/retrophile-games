@@ -98,9 +98,9 @@ export class PlayScene extends ArcadeScene {
     const O = this.town.outing, bar = this.bar!; if (this.moving || this.shotT > 0) return; if (O.stage === 'seat') { const no = O.leave(); if (no) { bar.toast('info', t(no === 'fast' ? 'outFast' : 'outRoom')); this.sfx('deny', { volume: 0.35 }); } else { this.ride.ind = 0; this.keyHint?.close(); } } else if (O.stage === 'foot') { const no = O.back(); if (no) { bar.toast('info', no === 'far' ? t('inFar', { n: Math.round(O.off) }) : t('outRoom')); this.sfx('deny', { volume: 0.35 }); } }
   }
   private keyDown(e: KeyboardEvent): void {
-    const p = this.panel; if (p && !p.closed) { if (p.key(e.code)) e.preventDefault(); return; } if (this.phase !== 'drive' || e.repeat || isModalOpen(this)) return; const c = this.ride.car, m = this.meta; if (this.town.outing.stage !== 'seat' && !['KeyM', 'KeyF', 'KeyK', 'KeyR'].includes(e.code)) return;
+    const p = this.panel; if (p && !p.closed) { if (p.key(e.code)) e.preventDefault(); return; } if (this.phase !== 'drive' || e.repeat || isModalOpen(this)) return; const c = this.ride.car, m = this.meta; if (this.town.outing.stage !== 'seat' && !['KeyM', 'KeyF', 'KeyJ', 'KeyR'].includes(e.code)) return;
     switch (e.code) {
-      case 'KeyC': this.swapCam(); break; case 'KeyM': this.openMap(); break; case 'KeyF': case 'KeyK': this.doorway(); break; case 'KeyR': this.recover(); break; case 'KeyH': case 'KeyJ': this.horn(); break;
+      case 'KeyC': this.swapCam(); break; case 'KeyM': this.openMap(); break; case 'KeyF': case 'KeyJ': this.doorway(); break; case 'KeyR': this.recover(); break; case 'KeyH': this.horn(); break;
       case 'KeyQ': case 'KeyE': c.manual = true; m.manual = true; c.shift(e.code === 'KeyE' ? 1 : -1); break; case 'KeyG': c.manual = false; m.manual = false; break;
     }
   }

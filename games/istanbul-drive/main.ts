@@ -22,8 +22,8 @@ launch({
   physics: 'none',
   // touch screens: arrows, a wheel or tilt (one choice for every driving game)
   menuOption: steeringOption,
-  // analogue triggers and stick are read in the scene (padAxes); these are the buttons
-  gamepad: { a: 'Space', b: 'KeyB', x: 'KeyF', y: 'KeyC', ls: 'KeyH', lb: 'KeyQ', rb: 'KeyE', lt: null, rt: null, back: 'KeyM', rs: 'KeyR' },
+  // analogue triggers and stick are read in the scene (padAxes); these are the buttons (X stays J: out of the car, back in)
+  gamepad: { a: 'Space', b: 'KeyB', y: 'KeyC', ls: 'KeyH', lb: 'KeyQ', rb: 'KeyE', lt: null, rt: null, back: 'KeyM', rs: 'KeyR' },
   keyHelp: [
     { keys: ['Up', 'W'], label: 'kh_gas' },
     { keys: ['Down', 'S'], label: 'kh_brake' },

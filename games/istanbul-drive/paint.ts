@@ -26,12 +26,12 @@ export function leather(c: C, x: number, y: number, w: number, h: number, seed =
   const n = Math.min(5200, (w * h) / 30); for (let i = 0; i < n; i++) { c.fillStyle = R() < 0.5 ? 'rgba(255,220,190,.045)' : 'rgba(0,0,0,.14)'; c.fillRect(x + R() * w, y + R() * h, 1 + R() * 1.6, 1 + R() * 1.2); }
 }
 /** A panel: a walnut frame with chrome hairlines round a field of stitched leather. */
-export function panel(c: C, x: number, y: number, w: number, h: number, o: { frame?: number; r?: number; seed?: number; shadow?: boolean } = {}): void {
-  const f = o.frame ?? 15, r = o.r ?? 24, out = box(x, y, w, h, r), inn = box(x + f, y + f, w - f * 2, h - f * 2, Math.max(4, r - f * 0.7));
+export function panel(c: C, x: number, y: number, w: number, h: number, o: { frame?: number; /** How far in the seam runs. */ seam?: number; r?: number; seed?: number; shadow?: boolean } = {}): void {
+  const m = o.seam ?? 9, f = o.frame ?? 15, r = o.r ?? 24, out = box(x, y, w, h, r), inn = box(x + f, y + f, w - f * 2, h - f * 2, Math.max(4, r - f * 0.7));
   c.save(); if (o.shadow !== false) { c.shadowColor = 'rgba(6,2,0,.62)'; c.shadowBlur = 12; c.shadowOffsetY = 5; } c.fillStyle = css(shade(WALNUT, -0.5)); c.fill(out); c.restore();
   c.save(); c.clip(out); walnut(c, x, y, w, h, o.seed ?? 11); c.restore(); c.lineWidth = 3; c.strokeStyle = chromeFill(c, y, h); c.stroke(box(x + 1.5, y + 1.5, w - 3, h - 3, r - 1));
   c.save(); c.clip(inn); leather(c, x + f, y + f, w - f * 2, h - f * 2, (o.seed ?? 11) + 5); const g = c.createLinearGradient(0, y + f, 0, y + f + 26); g.addColorStop(0, 'rgba(0,0,0,.5)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(x + f, y + f, w, 26); c.restore();
-  c.lineWidth = 2.5; c.strokeStyle = chromeFill(c, y + f, h - f * 2); c.stroke(inn); c.save(); c.setLineDash([7, 5]); c.lineWidth = 1.5; c.strokeStyle = 'rgba(240,214,170,.3)'; c.stroke(box(x + f + 9, y + f + 9, w - f * 2 - 18, h - f * 2 - 18, Math.max(3, r - f - 5))); c.restore();
+  c.lineWidth = 2.5; c.strokeStyle = chromeFill(c, y + f, h - f * 2); c.stroke(inn); c.save(); c.setLineDash([7, 5]); c.lineWidth = 1.5; c.strokeStyle = 'rgba(240,214,170,.3)'; c.stroke(box(x + f + m, y + f + m, w - (f + m) * 2, h - (f + m) * 2, Math.max(3, r - f - 5))); c.restore();
 }
 /** A plaque of the HUD: smoked glass in a chrome frame (its middle runs plain, so it can be stretched). */
 export function plaque(c: C, x: number, y: number, w: number, h: number, r = 12): void {

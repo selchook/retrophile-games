@@ -8,7 +8,7 @@ modes: [solo]
 win: The day's net earnings are at or over the goal of the driver's rank (₺500, 850, 1250 or 1750) at midnight.
 ends_when: A working day ends at midnight (14 minutes of play), or when the job still running then is done, at most one game hour later. Free drive has no end; it is left through the pause menu.
 won_flag: sometimes
-levels: one real quarter of 9 km² (113 km of streets), 4 ranks, 5 cars
+levels: one real quarter of 9 km² (113 km of streets), 165 cafés, restaurants and shops to walk into, 4 ranks, 5 cars
 session: 14–15 min for a working day; free drive as long as one likes
 score: The day's net earnings in lira, pay and tips minus fines and repairs, never below 0.
 issues: 4
@@ -19,7 +19,8 @@ issues: 4
 ## Pitch
 
 Drive a car that behaves like a car through the real streets of Istanbul's Bağdat Avenue and coast
-road, take the jobs the neighbourhood offers, and be at the sea when the light turns gold.
+road, get out where the job asks for it, walk into the cafés and boutiques of the avenue, and be at the sea
+when the light turns gold.
 
 ## Goal
 
@@ -28,9 +29,11 @@ from Rookie to Legend, buy all five cars, better the best day. In free drive: no
 
 ## Core loop
 
-1. The garage (`screens.ts`): pick or buy a car and its colour, start the day or set off freely.
-2. Columns of light stand at the kerb, up to four at a time. Drive into one and stop: the job is taken.
-3. Drive it the way the job wants: smoothly, in time, at a steady pace, or to a view in good light.
+1. The garage (`screens.ts`): pick who drives (Deniz or Ada), pick or buy a car and its colour, start the day or
+   set off freely. The driver stands beside the car, greets, and gets in as the day begins.
+2. Columns of light stand at the kerb, up to five at a time. Drive into one and stop: the job is taken.
+3. Drive it the way the job wants: smoothly, in time, at a steady pace, or to a view in good light. For some of
+   them stop, get out and walk: to the counter of a café, to a guest at a table, to somebody's front door.
 4. One to five stars, pay and tip; a row of good jobs pays more. Fines and repairs are taken off.
 5. At midnight the day's account, then the result screen; the money goes to the wallet, the rank may rise.
 
@@ -38,15 +41,20 @@ from Rookie to Legend, buy all five cars, better the best day. In free drive: no
 
 - **Keyboard:** ↑ or W gas, ↓ or S brake (held at a standstill: reverse), ← → or A D steer, Space
   handbrake, C camera, B look back, M map, H horn, R back on the road, Q / E gears (either one switches
-  to manual), G automatic again, Esc or P pause. Listed in `keyHelp` (`main.ts`).
+  to manual), G automatic again, F out of the car, Esc or P pause. On foot (`footpad.ts`): the arrows or WASD walk where
+  the camera looks from, Shift or Space runs, the mouse held down (or Q / E) looks about, F near the car gets in,
+  R stands beside it again. Listed in `keyHelp` (`main.ts`).
 - **Touch:** the shared car steering (arrows, wheel or tilt, picked on the menu) on the left; pedals `gas`
-  and `brake`, round `camera`, `horn` and `recover` on the right. A tap on the small map opens the big one.
-- **Gamepad:** triggers are analogue gas and brake, the stick steers, A handbrake, B look back, X horn,
-  Y camera, LB / RB gears, Back map, R3 back on the road, Start pause (`main.ts` `gamepad`).
+  and `brake`, round `camera`, `horn` and `recover` on the right, and `walk` while the car stands. On foot a stick rises
+  under the left thumb, the right half of the screen looks about, `dash` runs and `drive` gets back in. A tap on the
+  small map opens the big one.
+- **Gamepad:** triggers are analogue gas and brake, the stick steers, A handbrake, B look back, X out of the car and
+  back in, Y camera, LB / RB gears, L3 horn, Back map, R3 back on the road, Start pause (`main.ts` `gamepad`). On foot
+  the left stick walks, the right one looks about, the right trigger or A runs.
 
 ## Rules and mechanics
 
-The simulation (`drive.ts`, `traffic.ts`, `folk.ts`, `day.ts`, `law.ts`) knows nothing of the screen; the
+The simulation (`drive.ts`, `traffic.ts`, `folk.ts`, `onfoot.ts`, `day.ts`, `law.ts`) knows nothing of the screen; the
 checks in `tools/istanbul-drive/check-*.ts` play it without one.
 
 - **The map** (`map.ts`, `public/assets/ayvago/istanbul-drive/map.bin`): the streets, one-way rules, speed
@@ -70,6 +78,20 @@ checks in `tools/istanbul-drive/check-*.ts` play it without one.
   | Lodos X (2024) | diesel SUV, 8 gears | 2120 kg | all four | ₺4,500 | parcels ×1.45 |
   | Mehtap V12 (2025) | super-luxury limousine, 8 gears | 2480 kg | all four | ₺9,000 | passengers ×1.9 |
 
+- **The driver** (`driver.ts`, `hero.ts`, `heroes.ts`): Deniz or Ada sits in the car in every view. Both hands turn the wheel, by
+  pushing and pulling, and let go and take hold again when it turns far; the right one works the gear lever (or the
+  selector), the left one the indicator and the horn; the feet go from pedal to pedal. The head looks into the
+  bend, at the mirrors and over the shoulder when reversing, and the body leans and nods with the weight of the car.
+- **Out of the car** (`outing.ts`, `boarding.ts`, `onfoot.ts`): the car stands and the door has room. The door opens, the legs
+  swing out, the driver stands up and pushes it shut; the same the other way round. On foot they gather speed and
+  lose it (walk 1.55, jog 3.7, sprint 5.6 m/s while the breath lasts, 2.2 at most indoors), turn wider the
+  faster they go, climb kerbs and steps, and are stopped by walls, tables, trees and cars. People give way and
+  passing cars stop or make them jump back; nobody is ever hit, the player included. The camera follows over the
+  shoulder and never looks through a wall.
+- **Houses of taste** (`venues.ts`, `venueview.ts`): 165 of the shop fronts on Bağdat Avenue are patisserie-cafés (43),
+  restaurants (37), fashion houses (29), tailors (18), shoe and bag shops (20) and jewellers (18), under 32 invented
+  names, each with its own front, lettering, colours, lamps and furnished room; 80 have a terrace. All can be walked
+  into, at any hour. Guests sit and talk, waiters go round, the staff greet whoever comes in (`company.ts`, `manners.ts`).
 - **Damage** is to the car only: dents where it was hit, broken lamps, a bent wheel that pulls, less
   engine power. A diagram beside the instruments shows it. Beyond repair by the road (health under 10%)
   or on its roof for 4 s: the tow truck takes the car to the nearest of four workshops (₺250 and 45
@@ -83,7 +105,7 @@ checks in `tools/istanbul-drive/check-*.ts` play it without one.
   (`fences.ts`) hold a car as they look; hedges only slow it down.
 - **Hours and weather** (`look.ts`): light from morning to night, street lamps, 45% chance of one spell of
   rain in a day, wet roads with less grip and reflections.
-- **Offers** (`day.ts` `stays`): up to four at a time. One goes to someone else after five hours of the day or
+- **Offers** (`day.ts` `stays`): up to five at a time, two of them at most with a part on foot. One goes to someone else after five hours of the day or
   when it is far behind, but never while it is the way's target or within 450 m of the car.
 - **Jobs** (`day.ts`), pay before the car's factor:
   - *Passenger:* ₺70 + 0.14 a metre. Mood falls with hard braking, cornering or gas (over about
@@ -92,6 +114,13 @@ checks in `tools/istanbul-drive/check-*.ts` play it without one.
   - *Regularity run:* ₺70 + 0.13 a metre, three to five gates to pass on time, early is as bad as late. The
     clock stands still at a red light.
   - *Photo:* ₺75, at ten views, each once a day. Judged by the light (best about 17:54) and the car's state.
+  - *Order (on foot):* ₺105 + 0.13 a metre. Collect it at the counter of a café or restaurant, carry it to the car, hand it
+    over at a front door or, one time in three, at a shop's counter. Cared for like a parcel once it is in hand.
+  - *Shopping run (on foot):* ₺165 + 0.13 a metre, between 09:30 and 21:00. Two shops of different kinds, then a door.
+  - *VIP guest (on foot):* ₺125 + 0.15 a metre. Meet the guest at the table or in the shop, walk to the car together; they
+    get in on their side. Then like a passenger, to another café or restaurant or to a known place.
+  Things and people are really there: bags hang from the hands, boxes are held in both, both lie on the seat
+  on the way (`cargo.ts`, `errand.ts`, `escort.ts`). A passenger's mood only counts while they sit in the car.
 - **Stars** pay 35, 65, 90, 100, 100% and tip 0, 0, 5, 22, 45%. From the second job in a row with four stars or
   more each adds 10%, up to 50%.
 - **Fines** (`law.ts`, `day.ts`): red light 60, wrong way 50, speed camera (ten, on the map) 60 and more from
@@ -100,9 +129,9 @@ checks in `tools/istanbul-drive/check-*.ts` play it without one.
 
 ## How a round ends
 
-A working day ends in one place: the clock in `games/istanbul-drive/day.ts:101` (midnight with no job
-running, or 01:00 at the latest) → `finish` at `games/istanbul-drive/PlayScene.ts:184` → the day's account
-→ `endGame({ win, title })` at `games/istanbul-drive/PlayScene.ts:186` when the player presses OK.
+A working day ends in one place: the clock in `games/istanbul-drive/day.ts:123` (midnight with no job
+running, or 01:00 at the latest) → `finish` at `games/istanbul-drive/PlayScene.ts:215` → the day's account
+→ `endGame({ win, title })` at `games/istanbul-drive/PlayScene.ts:217` when the player presses OK.
 
 | Condition at the end of the day | Title | `win` |
 |---|---|---|
@@ -110,7 +139,7 @@ running, or 01:00 at the latest) → `finish` at `games/istanbul-drive/PlayScene
 | net earnings reach the goal, already Legend | GOAL REACHED / HEDEF TAMAM | true |
 | net earnings under the goal | DAY OVER / GÜN BİTTİ | false |
 
-Reaching the goal earlier ends nothing: a banner says so and the day goes on. Leaving through the pause menu
+On foot at midnight the day ends the same way. Reaching the goal earlier ends nothing: a banner says so and the day goes on. Leaving through the pause menu
 ends nothing either: the money earned so far stays in the wallet, the day is not counted and sends no score.
 Free drive never ends. There is no rewarded continue.
 
@@ -119,10 +148,10 @@ Free drive never ends. There is no rewarded continue.
 - Four ranks with goals of ₺500, 850, 1250 and 1750; a day won raises the rank by one, a day lost lowers
   nothing. Better cars pay more for the job they suit, so the wallet is what makes the higher goals easy.
 - No Easy / Normal switch: the choice of car, automatic or manual gears and the helpers of the new cars do that.
-- Saved in the browser (`istanbuldrive:meta`, `meta.ts`): car, cars owned, colours, wallet, rank, days, best
+- Saved in the browser (`istanbuldrive:meta`, `meta.ts`): who drives, car, cars owned, colours, wallet, rank, days, best
   day, camera, gears, free drive's hour and sky, the hints already shown.
-- **Balance** (`check-day.ts`, a test driver at the speed limit without traffic, twelve days per car): ₺765 to
-  2,075 a day and 3 to 7 jobs.
+- **Balance** (`check-day.ts`, a test driver at the speed limit without traffic, who walks the walking jobs too, twelve
+  days per car): ₺430 to 3,060 a day (₺1,375 to 1,935 in the middle, by the car) and 2 to 7 jobs.
 
 ## Scoring and records
 
@@ -132,13 +161,14 @@ wallet is separate; the result screen's 2× reward adds to the wallet only, neve
 ## Modes
 
 Solo: a working day, or free drive with the hour (morning, noon, sunset, night) and the sky (clear, rain)
-of the player's choice, no jobs, pay, fines or score, directions to any place on the map.
+of the player's choice, no jobs, pay, fines or score, directions to any place on the map; the cafés and shops are
+open to stroll into.
 
 ## Content
 
 One hand-checked extract of the real map: 2,372 pieces of street (1,243 of them, 113 km, open to the
 player's jobs), 9,275 buildings, 55 junctions with lights, 128 crossings, 23,000 trees, 3,700 lamps, 75 bus stops, 22 places
-known by name, 10 photo views, 4 workshops, 10 speed cameras. Built by `tools/istanbul-drive/` from public
+known by name, 10 photo views, 4 workshops, 10 speed cameras, 165 cafés, restaurants and shops with rooms to walk into. Built by `tools/istanbul-drive/` from public
 data. The area's mosques stand in their places as part of the city's architecture; they are not
 entered, take no part in jobs and take no damage. Cars, shops and firms are invented; no real make, brand or shop is shown.
 
@@ -154,19 +184,22 @@ still running.
 studio's own work, modelled with Blender and painted by script. The cars have cut panel gaps, lamps with
 depth behind their glass, leather, cloth, wood and carbon in the cabin and clocks and screens that work; paint and
 glass mirror the street around them. The people's steps are worked out, not played back (`gait.ts`): a foot is set down and
-stays where it is until it is lifted, and hips, knees, trunk and arms follow from that at any speed. Near houses get balconies, frames, porches and roofs of their own, near
-roads cracks, patches, drains and tyre marks. Three cameras: behind, bonnet, driver's seat. Engines, tyres, wind, rain and the city are synthesised in `audio.ts`; short effects come from Juhani
+stays where it is until it is lifted, and hips, knees, trunk and arms follow from that at any speed; the driver's hands
+find the wheel, the lever, the door and what they carry in the same way. Near houses get balconies, frames, porches and roofs of their own, near
+roads cracks, patches, drains and tyre marks. The avenue's houses of taste have carved, tiled or panelled fronts, raised letters, awnings,
+chandeliers, cake counters, dressed figures and set tables, with the light of their lamps worked out beforehand. Four cameras: behind,
+bonnet, driver's seat, and over the shoulder on foot. Engines, tyres, wind, rain and the city are synthesised in `audio.ts`; short effects come from Juhani
 Junkala's pack. Landscape on every device: a road needs width, and three mirrors, dials and pedals do not fit
 an upright phone. On a slow device the picture gives up pixels, then shadows, the finer layers of every surface and
 the nearest cars' full shapes, then some of the traffic (`pace.ts`, five steps); a browser that draws without a
 graphics card starts at the last step. Streets, solid walls and rules are the same at every step.
-It does not use the player's platform character.
+It does not use the player's platform character: the two drivers are figures of this game.
 
 ## Open questions and issues
 
 1. The balance was measured with a test driver without traffic, not with players: the goals of the two upper
-   ranks may need a second look (`games/istanbul-drive/day.ts:19`).
-2. The money of a day left through the pause menu stays in the wallet (`games/istanbul-drive/PlayScene.ts:165`):
+   ranks may need a second look (`games/istanbul-drive/day.ts:22`).
+2. The money of a day left through the pause menu stays in the wallet (`games/istanbul-drive/PlayScene.ts:195`):
    friendly to short visits, but a day can be left just before a loss.
 3. Building heights are from the map where it has them and estimated elsewhere; a facade is a type, not a
    portrait of the real house.

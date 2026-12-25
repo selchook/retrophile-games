@@ -2422,35 +2422,50 @@ const CARD = {
       await sleep(1500);
     }`,
   },
-  // the old red saloon on the coast road before sunset, seen from its left shoulder with the sea on the
-  // right: a drive of a few seconds by the test driver, then time all but stops.
+  // the avenue before sunset: the old red saloon at the kerb, its driver on the way back to it from a café
+  // with a bag in hand, guests on the terrace. The town runs a little, the driver takes a few steps, then
+  // time stands still.
   'istanbul-drive': {
     stage: `async () => {
       const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       for (let i = 0; i < 600 && !(window.__play && window.__play.panel); i++) await sleep(100);
-      const p = window.__play;
+      const p = window.__play, T = p.town, O = T.outing;
       await p.need('leylak');
+      p.updateGame = () => {};
       p.hold(0);
-      const frame = p.updateGame.bind(p);
-      let slow = 0.0005;
-      p.updateGame = (t, d) => frame(t, d * slow);
-      p.go('leylak', 0xb22222, 0, 1608, 1120, 18.3, 0);
+      const v = T.city.venues.list[52], k = p.places.kerb(v), sin = Math.sin(k.yaw), cos = Math.cos(k.yaw);
+      p.go('leylak', 0xb22222, 0, k.x, k.z, 18.1, 0);
       p.keyHint?.close();
-      p.auto(2200, 1390);
-      const T = p.town, r = p.ride, c = r.car;
-      for (let i = 0; i < 90; i++) { p.pilot.drive(c, 1 / 30); T.step(1 / 30); r.follow(1 / 30); if (i % 15 === 0) { T.render(T.world.camera.position, c.yaw, 1 / 30, 8); await sleep(0); } }
-      p.pilot = null;
-      r.follow = () => {
-        const cam = T.world.camera, a = c.yaw + 2.5;
+      T.enter(k.x - sin * 0.4, k.z - cos * 0.4, k.yaw, 12);
+      T.ride.car.pedals.hand = 1;
+      for (let i = 0; i < 20; i++) T.step(1 / 30);
+      O.wait();
+      const m = T.ride.racer, at = (ahead, left) => [m.x + sin * ahead + cos * left, m.z + cos * ahead - sin * left];
+      const f = O.foot, yaw = m.yaw + 1.35, [x, z] = at(2.45, -2.45), y = T.ride.car.p[1] - 0.5;
+      f.put(x - Math.sin(yaw) * 2, z - Math.cos(yaw) * 2, yaw);
+      O.lay('bag', v.name, '#7a1218', '#d9b45a', [x, 0, z], 0);
+      O.hand.push(O.ready);
+      O.ready = null;
+      const place = (cam) => {
+        const [cx, cz] = at(5.7, 1.9), [ax, az] = at(0, -1.5);
         cam.up.set(0, 1, 0);
-        cam.position.set(c.p[0] + Math.sin(a) * 6.4, c.p[1] + 1.15, c.p[2] + Math.cos(a) * 6.4);
-        cam.lookAt(c.p[0] + Math.sin(c.yaw) * 1.4, c.p[1] + 0.3, c.p[2] + Math.cos(c.yaw) * 1.4);
-        cam.fov = 46;
+        cam.position.set(cx, y + 1.3, cz);
+        cam.lookAt(ax, y + 1.15, az);
+        cam.fov = 50;
         cam.updateProjectionMatrix();
         cam.updateMatrixWorld();
       };
-      p.keyHint?.close();
-      await sleep(6000);
+      T.draw(1 / 60, 40, place);
+      for (let i = 0; i < 54; i++) {
+        O.step(1 / 30, { x: Math.sin(yaw), z: Math.cos(yaw), run: false });
+        T.step(1 / 30);
+        T.draw(1 / 30, 12, place);
+        if (i % 9 === 0) await sleep(0);
+      }
+      // the last of the houses are built, the picture is drawn once more and then kept: no frame costs anything
+      let left = 8;
+      p.updateGame = () => { if (left-- > 0) T.draw(0.00001, 40, place); else T.world.render = () => {}; };
+      for (let i = 0; i < 600 && left > -2; i++) await sleep(100);
     }`,
   },
   // Purple Sector's cards: the autopilot races to the bend before Saltwind Bay's grandstand, where a

@@ -43,7 +43,7 @@ def mini(d, name):
     return b
 nodes = {}; at0 = ((0, 0, 0), None)
 for name in args[1:] or fleet.ALL:
-    t0 = time.time(); make, near, far = fleet.ALL[name]; fleet.K[0] = 1.25; d = make(); sh, m = d['shell'], d['meshes']; finish(sh, m, near * .6); m = one(m); shade(m, ['trim'], .3, .5, 22); nodes[name] = (m, *at0)
+    t0 = time.time(); make, near, far = fleet.ALL[name]; fleet.K[0] = 1.25; d = make(); sh, m = d['shell'], d['meshes']; finish(sh, m, near * .6); late = m.pop('late'); m = one(m); shade(m, ['trim'], .3, .5, 22); a = late.arrays(); m['trim'].add(*a); nodes[name] = (m, *at0)
     # from afar: the shell and its windows alone, wheels in one piece with it
     fleet.K[0] = 2.6; d = make(); sh = d['shell']; sh.out = [q for q in sh.out if len(q.T) > 14]; g = Set()
     for q in sh.out: q.skirt = 0; q.dens = min(q.dens, .7)

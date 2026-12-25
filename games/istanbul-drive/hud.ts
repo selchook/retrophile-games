@@ -9,7 +9,7 @@ import type { CarSpec } from './cars';
 import type { CarView } from './carview';
 import type { Day, Kind, Offer } from './day';
 import type { Guide, TurnKind } from './guide';
-import { AMBER, GREEN, INK, KIND_COLOR, PAPER, PETROL, RED, SIGN, bezel, box, chromeFill, css, icon, plaque, shade, signplate, type Icon } from './paint';
+import { AMBER, GREEN, INK, KIND_COLOR, PAPER, PETROL, RED, SIGN, bezel, box, chromeFill, css, icon, plaque, signplate, type Icon } from './paint';
 import type { Name } from './places';
 import { WHO } from './strings';
 

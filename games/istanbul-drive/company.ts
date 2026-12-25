@@ -16,8 +16,8 @@ interface Rover { q: Guest; way: [number, number][]; next: number; wait: number;
 interface Room { v: Venue; all: Guest[]; tables: { l: Guest[]; t: number; who: number }[]; rovers: Rover[]; staff: Guest[] }
 
 const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v));
-const CELL = 0.2, BODY = 0.235, WHITE = 0xe9e8e4, BLACK = 0x17181d;
-const UNIFORM: Record<Kind, [number, number]> = { kafe: [0x2d3a35, BLACK], lokanta: [WHITE, BLACK], butik: [0x1b1c21, BLACK], terzi: [0x2b3446, 0x23262d], canta: [0x26221f, 0x1c1a19], mucevher: [0x15161b, 0x15161b] };
+const CELL = 0.2, BODY = 0.235, WHITE = 0xe9e8e4, BLACK = 0x26282f;
+const UNIFORM: Record<Kind, [number, number]> = { kafe: [0x2d3a35, BLACK], lokanta: [WHITE, BLACK], butik: [0x33343c, BLACK], terzi: [0x3a4660, 0x2c3140], canta: [0x4a3f38, 0x2b2725], mucevher: [0x2b2d38, 0x26272f] };
 
 // ---------------------------------------------------------------- the floor plan
 

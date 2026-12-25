@@ -1,7 +1,7 @@
 // Istanbul Drive: builds one chunk of the city: ground with its kerbs, road paint, houses, and for the chunks near by
 // the balconies, shop signs and awnings. Only arrays of numbers here; city.ts turns them into meshes.
 import { ShapeUtils, Vector2 } from 'three';
-import { AVENUE, CityMap, COAST, G, LIFT, MOSQUE, STATION, rnd, type Edge, type House } from './map';
+import { CityMap, G, LIFT, MOSQUE, STATION, rnd, type Edge, type House } from './map';
 import { isMajor, laneAt, laneW, lanesOf, lit, mouth, parkW, stopLine, zebras } from './lanes';
 import type { Surface } from './surface';
 import { F, S, SPAN } from './sheets';
@@ -180,7 +180,7 @@ export class Builder {
     let inR = 1e9; for (const q of sides) inR = Math.min(inR, Math.abs((h.cx - q.ax) * q.nx + (h.cz - q.az) * q.nz)); const R = Math.max(2.2, Math.min(9, inR * 0.86)), lead = [0.55, 0.62, 0.70], m = b.walls, stone = [1, 0.98, 0.94];
     const turn = (x: number, z: number, prof: [number, number][], n: number, sheet: number, c: readonly number[]): void => { const k = g.size; prof.forEach(([r, yy], j) => { const p = prof[Math.max(0, j - 1)], q = prof[Math.min(prof.length - 1, j + 1)], dr = q[0] - p[0], dy = q[1] - p[1], l = Math.hypot(dr, dy) || 1; for (let i = 0; i <= n; i++) { const a = (i / n) * Math.PI * 2; g.v(x + Math.cos(a) * r, yy, z + Math.sin(a) * r, (Math.cos(a) * dy) / l, -dr / l, (Math.sin(a) * dy) / l, (i / n) * 8, yy / 4, sheet, c); } }); for (let j = 0; j + 1 < prof.length; j++) for (let i = 0; i < n; i++) { const a = k + j * (n + 1) + i; g.quad(a, a + n + 1, a + n + 2, a + 1); } };
     turn(h.cx, h.cz, [[R * 1.02, y], [R * 1.02, y + R * 0.32], [R * 1.06, y + R * 0.34]], 24, S.concrete, stone); turn(h.cx, h.cz, Array.from({ length: 9 }, (_, i) => { const a = (i / 8) * (Math.PI / 2); return [Math.max(0.02, Math.cos(a) * R), y + R * 0.34 + Math.sin(a) * R * 0.86] as [number, number]; }), 24, S.bitumen, lead); turn(h.cx, h.cz, [[0.10, y + R * 1.18], [0.10, y + R * 1.18 + 1.1], [0.01, y + R * 1.18 + 1.4]], 6, S.paint, [0.9, 0.72, 0.3]);
-    const q = sides.reduce((p, s) => (s.l > p.l ? s : p)), H = y + Math.max(16, R * 3.2), mx = q.ax + q.nx * -0.2, mz = q.az + q.nz * -0.2; turn(mx, mz, [[1.05, y - 9], [1.05, y + 1.5], [0.72, y + 3], [0.66, H - 7], [1.15, H - 6.4], [1.15, H - 5.4], [0.58, H - 5.4], [0.56, H]], 14, S.concrete, stone); turn(mx, mz, [[0.72, H], [0.03, H + 5]], 14, S.bitumen, lead); void m;
+    const q = sides.reduce((p, s) => (s.l > p.l ? s : p)), H = y + Math.max(16, R * 3.2), mx = q.ax + q.nx * -0.2, mz = q.az + q.nz * -0.2; turn(mx, mz, [[1.05, y - 9], [1.05, y + 1.5], [0.72, y + 3], [0.66, H - 7], [1.15, H - 6.4], [1.15, H - 5.4], [0.58, H - 5.4], [0.56, H]], 14, S.concrete, stone); turn(mx, mz, [[0.72, H], [0.03, H + 5]], 14, S.bitumen, lead);
   }
   /** A roof on posts: stations' platforms, petrol stations. */
   private canopy(b: Built, h: House, y: number): void {

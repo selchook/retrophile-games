@@ -3,12 +3,13 @@
 // next turn, the round map with the street's name and its limit, the speedometer with the revs, the gear and what is
 // bent; then, when they matter, the offer one stands by, what the passenger says, fines and tips, hints and shouts.
 import Phaser from 'phaser';
-import { bake, bakePara, fitWidth, FmtLine, getLang, glyphAtlas, GlyphText, labelAt, labelTexture, labelWidth, loc, Para, t, upper, type LabelStyle } from '@core';
-import { NORTH, pin, type Atlas, type Mark, type View } from './atlas';
+import { bake, bakePara, fitWidth, getLang, glyphAtlas, GlyphText, labelAt, labelTexture, labelWidth, loc, Para, t, type LabelStyle } from '@core';
+import { pin, type Atlas, type Mark, type View } from './atlas';
 import type { CarSpec } from './cars';
+import type { CarView } from './carview';
 import type { Day, Kind, Offer } from './day';
 import type { Guide, TurnKind } from './guide';
-import { AMBER, GREEN, INK, KIND_COLOR, PAPER, PETROL, RED, SIGN, bezel, box, chromeFill, css, icon, plaque, shade, signplate, type C, type Icon } from './paint';
+import { AMBER, GREEN, INK, KIND_COLOR, PAPER, PETROL, RED, SIGN, bezel, box, chromeFill, css, icon, plaque, shade, signplate, type Icon } from './paint';
 import type { Name } from './places';
 import { WHO } from './strings';
 
@@ -102,12 +103,16 @@ export class PlayHud {
     // the sign with the next turn
     const n = (this.nav = s.add.container(g.nav[0], g.nav[1])); root.add(n); img(n, 0, 0, sign(s, 400, 62)); this.navPic = img(n, -168, 0, iconKey(s, 'ahead', 46, '#ffffff', '#1d4f9e')); this.navFar = new GlyphText(s, -138, 1, '', S_FAR, 0, NUM); n.add(this.navFar); this.navTo = new Line(s, n, 184, 0, S_SIGN, 200, 1); n.setAlpha(0);
     // the round map
-    const [mx, my, mr] = g.map; this.canvas = (s.textures.exists('ist-mini') ? s.textures.get('ist-mini') : s.textures.createCanvas('ist-mini', 200, 200)) as Phaser.Textures.CanvasTexture; this.map = img(root as Phaser.GameObjects.Container, mx, my, 'ist-mini').setDisplaySize(mr * 2, mr * 2); img(root, mx, my, rimKey(s, mr)); this.tap = s.add.zone(mx, my, mr * 2, mr * 2).setInteractive({ useHandCursor: true }).setDepth(DEPTH + 1); this.street = ((): Line => { img(root, g.street[0], g.street[1], plate(s, 250, 40)); return new Line(s, root, g.street[0], g.street[1], S_TEXT, 226, 0.5); })(); this.limit = img(root, g.limit[0], g.limit[1], limitKey(s, 50));
+    const group = (from: number): Phaser.GameObjects.Container => { const l = root.list.slice(from), c = s.add.container(0, 0); root.add(c); c.add(l); return c; }, m0 = root.length;
+    const [mx, my, mr] = g.map; this.canvas = (s.textures.exists('ist-mini') ? s.textures.get('ist-mini') : s.textures.createCanvas('ist-mini', 200, 200)) as Phaser.Textures.CanvasTexture; this.map = img(root as Phaser.GameObjects.Container, mx, my, 'ist-mini').setDisplaySize(mr * 2, mr * 2); img(root, mx, my, rimKey(s, mr)); this.mapBox = group(m0); this.tap = s.add.zone(mx, my, mr * 2, mr * 2).setInteractive({ useHandCursor: true }).setDepth(DEPTH + 1); this.street = ((): Line => { img(root, g.street[0], g.street[1], plate(s, 250, 40)); return new Line(s, root, g.street[0], g.street[1], S_TEXT, 226, 0.5); })(); this.limit = img(root, g.limit[0], g.limit[1], limitKey(s, 50));
     // the dial
-    const [dx, dy, r] = g.dial; this.max = spec.top <= 180 ? 180 : spec.top <= 200 ? 160 : 260; img(root, dx, dy, dialKey(s, r, this.max)); this.revs = s.add.graphics(); root.add(this.revs); const q = r / 116; img(root, dx, dy - r * 0.27, gearKey(s)).setScale(q); this.gear = new GlyphText(s, dx, dy - r * 0.27, '', S_GEAR, 0.5, NUM).setScale(q); this.kmh = new GlyphText(s, dx, dy + r * 0.4, '', S_KMH, 0.5, NUM).setScale(q); this.kmhRed = new GlyphText(s, dx, dy + r * 0.4, '', S_RED, 0.5, NUM).setScale(q); root.add([this.gear, this.kmh, this.kmhRed]); this.needle = img(root, dx, dy, needleKey(s, r)); for (const k of [-1, 1]) this.blink.push(img(root, dx + k * r * 0.42, dy - r * 0.27, arrowKey(s)).setFlipX(k > 0).setScale(q).setVisible(false));
+    const d0 = root.length, [dx, dy, r] = g.dial; this.max = spec.top <= 180 ? 180 : spec.top <= 200 ? 160 : 260; img(root, dx, dy, dialKey(s, r, this.max)); this.revs = s.add.graphics(); root.add(this.revs); const q = r / 116; img(root, dx, dy - r * 0.27, gearKey(s)).setScale(q); this.gear = new GlyphText(s, dx, dy - r * 0.27, '', S_GEAR, 0.5, NUM).setScale(q); this.kmh = new GlyphText(s, dx, dy + r * 0.4, '', S_KMH, 0.5, NUM).setScale(q); this.kmhRed = new GlyphText(s, dx, dy + r * 0.4, '', S_RED, 0.5, NUM).setScale(q); root.add([this.gear, this.kmh, this.kmhRed]); this.needle = img(root, dx, dy, needleKey(s, r)); for (const k of [-1, 1]) this.blink.push(img(root, dx + k * r * 0.42, dy - r * 0.27, arrowKey(s)).setFlipX(k > 0).setScale(q).setVisible(false)); this.dialBox = group(d0);
     img(root, g.plan[0], g.plan[1], plate(s, 58, 98)); for (let i = 0; i < 4; i++) this.parts.push(img(root, g.plan[0], g.plan[1], partKey(s, i))); img(root, g.plan[0], g.plan[1], planKey(s));
-    const wr = (this.wrong = s.add.container(640, g.toast + 6)); root.add(wr); img(wr, 0, 0, sign(s, 330, 60, RED)); wr.add(fitWidth(labelAt(s, 0, 0, t('wrongWay'), S_WRONG, 0.5), 296)); wr.setVisible(false); void upper;
+    const wr = (this.wrong = s.add.container(640, g.toast + 6)); root.add(wr); img(wr, 0, 0, sign(s, 330, 60, RED)); wr.add(fitWidth(labelAt(s, 0, 0, t('wrongWay'), S_WRONG, 0.5), 296)); wr.setVisible(false);
   }
+  private mapBox: Phaser.GameObjects.Container; private dialBox: Phaser.GameObjects.Container;
+  /** From the driver's seat the car's own clocks do the work, and the map on its screen (touch keeps the round one: a tap on it opens the map). */
+  seat(on: boolean, screen: boolean): void { this.dialBox.setVisible(!on); this.mapBox.setVisible(!on || !screen || this.g === TOUCH); }
   destroy(): void { this.root.destroy(); this.tap.destroy(); }
   show(on: boolean): void { this.root.setVisible(on); this.tap.setVisible(on).setActive(on); if (this.tap.input) this.tap.input.enabled = on; }
 
@@ -126,13 +131,18 @@ export class PlayHud {
   private guide(g: Guide, dt: number): void { const u = g.turn, on = !!u && !!g.way; this.nav.setAlpha(Phaser.Math.Clamp(this.nav.alpha + (on ? dt : -dt) * 5, 0, 1)); if (!u || !on) return; this.navPic.setTexture(iconKey(this.s, TURNS[u.kind], 46, '#ffffff', '#1d4f9e')); this.navFar.setText(far(u.dist)); this.navTo.set(u.kind === 'arrive' || u.kind === 'ahead' ? named(g.to!.name) : u.name || t('side')); }
   private dial(dt: number, l: Look, health: number): void {
     const [x, y, r] = this.g.dial, k = Math.min(1.03, l.kmh / this.max); this.angle += (k - this.angle) * Math.min(1, dt * 14); this.needle.setRotation(ANG(this.angle)); const over = l.kmh > l.limit + 9, v = String(Math.round(l.kmh)); this.kmh.setText(over ? '' : v); this.kmhRed.setText(over ? v : ''); this.gear.setText(l.gear); this.revK += (Math.min(1, l.rpm / (this.spec.red * 1.05)) - this.revK) * Math.min(1, dt * 18); const g = this.revs, R = (r - 13) * 0.95; g.clear(); g.lineStyle(r * 0.065, this.revK > 0.9 ? 0xd2301f : this.revK > 0.72 ? 0xe79a2b : 0x2f8f86, 1); g.beginPath(); g.arc(x, y, R, ANG(0), ANG(Math.max(0.01, this.revK))); g.strokePath();
-    this.blink[0].setVisible(l.ind < 0 && l.on); this.blink[1].setVisible(l.ind > 0 && l.on); l.harm.forEach((h, i) => this.parts[i].setTint(h < 0.04 ? 0xdfe6ea : h < 0.25 ? 0xf3d06a : h < 0.6 ? 0xf0913c : 0xe0412e)); void health; void shade;
+    this.blink[0].setVisible(l.ind < 0 && l.on); this.blink[1].setVisible(l.ind > 0 && l.on); l.harm.forEach((h, i) => this.parts[i].setTint(h < 0.04 ? 0xdfe6ea : h < 0.25 ? 0xf3d06a : h < 0.6 ? 0xf0913c : 0xe0412e));
   }
   private mini(dt: number, l: Look): void {
     this.mapT += dt; const size = 200, turn = (): number => l.yaw + Math.PI; if (this.mapT < 0.085) { this.map.setRotation(turn() - this.drawn); return; } this.mapT = 0; const c = this.canvas.getContext(), k = 0.62 - Math.min(0.2, l.kmh * 0.0018), ahead = 26 / k, v: View = { x: l.x + Math.sin(l.yaw) * ahead * 0.5, z: l.z + Math.cos(l.yaw) * ahead * 0.5, k, up: l.yaw, w: size, h: size };
     c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, size, size); c.beginPath(); c.arc(size / 2, size / 2, size / 2 - 1, 0, T); c.clip(); this.atlas.draw(c, v); const g = this.day.guide; if (g.way) this.atlas.way(c, v, g.pts, l);
     const R = size / 2 - 17; for (const m of l.marks) { let [px, py] = this.atlas.at(v, m.x, m.z); const dx = px - size / 2, dy = py - size / 2, q = Math.hypot(dx, dy); if (q > R) { if (!m.far) continue; px = size / 2 + (dx / q) * R; py = size / 2 + (dy / q) * R; } pin(c, px, py, m.big ? 15 : 11.5, m.kind, m.color); }
-    const [ax, ay] = this.atlas.at(v, l.x, l.z); c.shadowColor = 'rgba(0,0,0,.5)'; c.shadowBlur = 4; icon(c, 'me', ax, ay, 34, '#c22c1e', '#ffffff'); c.restore(); this.canvas.refresh(); this.drawn = turn(); this.map.setRotation(0); void NORTH;
+    const [ax, ay] = this.atlas.at(v, l.x, l.z); c.shadowColor = 'rgba(0,0,0,.5)'; c.shadowBlur = 4; icon(c, 'me', ax, ay, 34, '#c22c1e', '#ffffff'); c.restore(); this.canvas.refresh(); this.drawn = turn(); this.map.setRotation(0); this.fresh = true;
+  }
+  private fresh = false;
+  /** The same map on the screen of the dashboard. */
+  onScreen(s: NonNullable<CarView['screen']>, time: string, night: number): void {
+    if (!this.fresh) return; this.fresh = false; const { c, map } = s, W = c.canvas.width, H = c.canvas.height, w = 172, h = (w * H) / W, src = this.canvas.getSourceImage() as HTMLCanvasElement; c.save(); c.fillStyle = '#10161b'; c.fillRect(0, 0, W, H); c.globalAlpha = 1 - night * 0.45; c.drawImage(src, 100 - w / 2, 100 - h / 2, w, h, 0, 0, W, H); c.globalAlpha = 1; c.fillStyle = 'rgba(12,18,24,.78)'; c.fillRect(0, 0, W, 20); c.fillStyle = '#e8eef2'; c.font = '800 14px Nunito, sans-serif'; c.textBaseline = 'middle'; c.fillText(time, 9, 11); c.restore(); map.needsUpdate = true;
   }
 
   // ---------------------------------------------------------------- what comes and goes
@@ -163,4 +173,3 @@ export class PlayHud {
   }
 }
 const labelWidthOf = (text: string): number => labelWidth(text, S_NAME);
-void FmtLine;

@@ -5,7 +5,7 @@
 // Display face: Sansita Swashed Black (SIL OFL, covers Turkish).
 import { STEERING_PIECES, type BorderStyle, type HudSkin, type MenuTheme, type SkinPainter } from '@core';
 import { SANSITA_SWASHED } from '@core/fonts/sansita-swashed';
-import { AMBER, GREEN, INK, LEATHER, PAPER, PETROL, RED, badge, box, bumper, bumperCorner, chromeFill, css, panel, plaque, shade } from './paint';
+import { GREEN, INK, LEATHER, PAPER, PETROL, RED, badge, box, bumper, bumperCorner, chromeFill, css, panel, plaque, shade } from './paint';
 import { prebakeHud } from './hud';
 import { prebakeScreens, screenCards } from './screens';
 

@@ -14,7 +14,7 @@ import { CARS, type CarId } from './cars';
 import { carKey, loadCar } from './carview';
 import { Day, RANKS, fixPrice, type Ev, type Me } from './day';
 import type { Soul } from './folk';
-import { PIN_OF, PlayHud, named, wordsOf } from './hud';
+import { PIN_OF, PlayHud, clock, named, wordsOf } from './hud';
 import { Law, type Breach } from './law';
 import { G } from './map';
 import { Marks, type Mark3 } from './marks';
@@ -25,7 +25,6 @@ import { Pilot } from './pilot';
 import { Places, spotAt, type Spot } from './places';
 import type { Ride } from './ride';
 import { DayEnd, FreePanel, GARAGE_SHIFT, Garage, MapScreen, type Panel, type ScreenHost } from './screens';
-import { WHO } from './strings';
 import { POST } from './surface';
 import { Town } from './town';
 
@@ -40,12 +39,12 @@ export class PlayScene extends ArcadeScene {
   protected useHud = false;
   phase: Phase = 'garage'; world!: World3D; town!: Town; meta!: Meta; day!: Day; places!: Places; law!: Law; panel: Panel | null = null; bar: PlayHud | null = null; /** Tests and store art: drives by itself. */ pilot: Pilot | null = null;
   private controls!: Controls; private pad: CarSteering | null = null; private host!: ScreenHost; private loops!: Loops; private marks!: Marks; private pace!: Pace; private keys!: { hand: Phaser.Input.Keyboard.Key; look: Phaser.Input.Keyboard.Key }; private keyHint: KeyHelpHint | null = null; private veil!: Phaser.GameObjects.Rectangle;
-  private t = 0; private wantCar: CarId | null = null; private free = false; private flyT = 0; private laws: Breach[] = []; private marks2: Mark[] = []; private marks3: Mark3[] = []; private guests = new Map<Spot, Soul>(); private moving = false; private out = 0; private wet = 0; private seenIn = true; private hintT = 0; private braked = 0; private shotT = 0; private snap: Phaser.GameObjects.Container | null = null; private odo0 = 0; private gullT = 4; private gear = 1; private tick = false; private gate = 0; private saidLimit = 0; private blow = 0; private hornT = 0; private shopNear: { cost: number } | null = null;
+  private t = 0; private wantCar: CarId | null = null; private free = false; private flyT = 0; private laws: Breach[] = []; private marks2: Mark[] = []; private marks3: Mark3[] = []; private guests = new Map<Spot, Soul>(); private moving = false; private out = 0; private wet = 0; private seenIn = true; private hintT = 0; private braked = 0; private shotT = 0; private snap: Phaser.GameObjects.Container | null = null; private odo0 = 0; private gullT = 4; private gear = 1; private tick = false;  private blow = 0; private hornT = 0; private shopNear: { cost: number } | null = null;
 
   get ride(): Ride { return this.town.ride; }
 
   createGame(): void {
-    this.phase = 'garage'; this.panel = null; this.bar = null; this.pilot = null; this.pad = null; this.keyHint = null; this.t = 0; this.wantCar = null; this.free = false; this.flyT = 0; this.laws = []; this.guests.clear(); this.moving = false; this.out = this.wet = 0; this.seenIn = true; this.hintT = 0; this.braked = 0; this.shotT = 0; this.snap = null; this.gullT = 4; this.gear = 1; this.gate = 0; this.saidLimit = 0; this.shopNear = null;
+    this.phase = 'garage'; this.panel = null; this.bar = null; this.pilot = null; this.pad = null; this.keyHint = null; this.t = 0; this.wantCar = null; this.free = false; this.flyT = 0; this.laws = []; this.guests.clear(); this.moving = false; this.out = this.wet = 0; this.seenIn = true; this.hintT = 0; this.braked = 0; this.shotT = 0; this.snap = null; this.gullT = 4; this.gear = 1; this.shopNear = null;
     this.meta = loadMeta(); if (!hasModel(carKey(this.meta.car))) this.meta.car = 'leylak'; this.controls = new Controls(this, {}); const touch = this.controls.touchUi; startPace(touch); const st = STEPS[step()];
     this.town = new Town(this, st.reach, { cars: Math.round((touch ? 26 : 38) * st.crowd), folk: Math.round((touch ? 26 : 40) * st.crowd), quality: st.scale }); this.world = this.town.world; this.places = new Places(this.town.net); this.law = new Law(this.town.net, this.town.traffic, this.places); this.day = this.newDay(false); this.marks = new Marks(this.town.city); plan ??= new Atlas(this.town.city.map); this.pace = new Pace(); this.loops = new Loops(this); this.applyPace();
     this.host = { sfx: (k, v) => this.sfx(k, { volume: v ?? 0.5 }), touch }; const { width: W, height: H } = this.scale; this.veil = this.add.rectangle(0, 0, W, H, 0x0a0503, 1).setOrigin(0).setDepth(9350).setScrollFactor(0).setAlpha(0);
@@ -151,7 +150,7 @@ export class PlayScene extends ArcadeScene {
     const me = this.me(), fx = c.p[0] + c.F[0] * c.ahead, fz = c.p[2] + c.F[2] * c.ahead; this.laws.length = 0; this.law.run(dt, fx, fz, c.yaw, Math.abs(c.kmh), this.laws); for (const e of d.run(dt, me, this.free ? [] : this.laws)) this.event(e); if (this.phase !== 'drive') return; this.setScore(Math.round(d.earned)); r.ind = d.guide.signal(Math.abs(c.speed)); if (r.car.gear < 0) r.ind = 0;
     this.border(dt, map.inside(c.p[0], c.p[2])); this.signs(dt); this.knocks(); T.draw(dt, 3, this.shotT > 0 ? (q) => this.pose(q) : undefined); this.marks.update(dt, this.shotT > 0 ? [] : this.marks3, this.shotT > 0 ? null : d.guide); this.photo(dt);
     const blink = (this.time.now % 667) < 333, near = d.job ? null : d.near(c.p[0], c.p[2]), show = near && near.d < 45 ? near.o : null; bar.offer(show, d.hold, !show && this.shopNear ? this.shopNear : undefined);
-    bar.update(dt, { x: c.p[0], z: c.p[2], yaw: c.yaw, kmh: Math.abs(c.kmh), rpm: c.rpm, gear: c.gear < 0 ? 'R' : Math.abs(c.kmh) < 1 && c.pedals.gas < 0.05 ? 'N' : c.manual ? String(c.gear) : 'D' + c.gear, harm: c.harm, ind: r.ind, on: blink, helped: c.escOn, street: this.law.name, limit: this.law.limit, wrong: this.law.wrong, marks: this.marks2 }, c.health); this.sounds(dt); this.hints(dt);
+    bar.update(dt, { x: c.p[0], z: c.p[2], yaw: c.yaw, kmh: Math.abs(c.kmh), rpm: c.rpm, gear: c.gear < 0 ? 'R' : Math.abs(c.kmh) < 1 && c.pedals.gas < 0.05 ? 'N' : c.manual ? String(c.gear) : 'D' + c.gear, harm: c.harm, ind: r.ind, on: blink, helped: c.escOn, street: this.law.name, limit: this.law.limit, wrong: this.law.wrong, marks: this.marks2 }, c.health); bar.seat(r.cam === 'seat', !!r.view.screen); if (r.cam === 'seat' && r.view.screen) bar.onScreen(r.view.screen, clock(d.hour), this.town.city.light.night); this.sounds(dt); this.hints(dt);
   }
   private me(): Me { const r = this.ride, c = r.car; let knock = 0, felled = 0; for (const k of r.bumps) { if (k.what !== 'ground') knock = Math.max(knock, k.dv); if (k.post?.down && k.post.kind !== POST.cone) felled++; } const scared = this.town.folk.scared; this.town.folk.scared = 0; const leg = this.law.leg; return { x: c.p[0], z: c.p[2], yaw: c.yaw, kmh: c.kmh, ax: c.ax, az: c.az, health: c.health, knock, felled, scared, onRoof: c.U[1] < 0.2 && Math.hypot(c.v[0], c.v[2]) < 1.5, red: leg >= 0 && this.town.traffic.light(leg) === 0 && Math.abs(c.kmh) < 4 }; }
   /** The edge of the map, and the sea: a word first, then back to the street. */
@@ -166,7 +165,7 @@ export class PlayScene extends ArcadeScene {
   private event(e: Ev): void {
     const bar = this.bar!, m = this.meta;
     switch (e.k) {
-      case 'take': { const j = e.job; for (const [sp, q] of this.guests) if (sp === j.at) { this.town.folk.part(q, false); this.guests.delete(sp); } if (j.kind === 'photo') { this.shotT = 2.8; this.say(`w_take_photo`); break; } this.sfx('ist-door', { volume: 0.7 }); this.time.delayedCall(180, () => this.sfx('up', { volume: 0.4 })); const to = j.stops[j.stops.length - 1]; this.say('w_take_' + j.kind, { to: named(to.name) }); break; }
+      case 'take': { const j = e.job; for (const [sp, q] of this.guests) if (sp === j.at) { this.town.folk.part(q, false); this.guests.delete(sp); } if (j.kind === 'photo') { this.shotT = 2.8; this.shotA = this.angle(); this.say(`w_take_photo`); break; } this.sfx('ist-door', { volume: 0.7 }); this.time.delayedCall(180, () => this.sfx('up', { volume: 0.4 })); const to = j.stops[j.stops.length - 1]; this.say('w_take_' + j.kind, { to: named(to.name) }); break; }
       case 'stop': this.sfx('ist-door', { volume: 0.7 }); if (e.job.kind === 'ride') { const q = this.town.folk.guest(e.job.stops[e.job.i - 1] ?? e.job.at, e.job.who); this.town.folk.part(q, true); } if (!e.last) { bar.toast('good', t('stopOk'), `${e.job.i}/${e.job.stops.length}`); this.sfx('ist-gate', { volume: 0.5 }); } break;
       case 'gate': { const a = Math.abs(e.off); bar.toast(a < 2 ? 'good' : a < 5 ? 'gold' : 'bad', t(a < 1.2 ? 'onTime' : e.off > 0 ? 'late' : 'early'), `${e.off >= 0 ? '+' : '−'}${a.toFixed(1)}`); this.sfx('ist-gate', { volume: 0.6, rate: a < 2 ? 1.12 : 0.9 }); break; }
       case 'word': if (e.job.kind === 'parcel' && e.say === 'knock') bar.say(t('w_pk_knock')); else this.say('w_' + e.say); break;
@@ -205,7 +204,12 @@ export class PlayScene extends ArcadeScene {
   // ---------------------------------------------------------------- the photograph
 
   /** For a picture the camera stands before the car. */
-  private pose(c: THREE.PerspectiveCamera): void { const r = this.ride, s = CARS[r.id], a = r.car.yaw + 0.72, d = 4.2 + s.len * 0.5; c.position.set(r.car.p[0] + Math.sin(a) * d, r.car.p[1] - s.cg + 1.25, r.car.p[2] + Math.cos(a) * d); c.position.y = Math.max(c.position.y, this.town.city.surf.height(c.position.x, c.position.z) + 0.7); c.up.set(0, 1, 0); c.lookAt(r.car.p[0], r.car.p[1] - s.cg + s.high * 0.55, r.car.p[2]); c.fov = 42; c.updateProjectionMatrix(); }
+  private pose(c: THREE.PerspectiveCamera): void { const r = this.ride, s = CARS[r.id], a = r.car.yaw + this.shotA, d = 4.2 + s.len * 0.5; c.position.set(r.car.p[0] + Math.sin(a) * d, r.car.p[1] - s.cg + 1.25, r.car.p[2] + Math.cos(a) * d); c.position.y = Math.max(c.position.y, this.town.city.surf.height(c.position.x, c.position.z) + 0.7); c.up.set(0, 1, 0); c.lookAt(r.car.p[0], r.car.p[1] - s.cg + s.high * 0.55, r.car.p[2]); c.fov = 42; c.updateProjectionMatrix(); }
+  private shotA = 0.72;
+  /** From where the sea is behind the car (or at least grass and trees), its face to the camera if it can be. */
+  private angle(): number {
+    const c = this.ride.car, s = this.town.city.surf, d0 = 4.2 + CARS[this.ride.id].len * 0.5; let best = 0.72, q = -1e9; for (const a of [0.72, -0.72, 2.4, -2.4]) { const y = c.yaw + a, sx = Math.sin(y), sz = Math.cos(y); let v = Math.abs(a) < 1 ? 0.7 : 0; if (s.at(c.p[0] + sx * d0, c.p[2] + sz * d0) === G.plot) v -= 2; for (const d of [30, 60, 110, 180, 280]) { const x = c.p[0] - sx * d, z = c.p[2] - sz * d, g = s.at(x, z); v += g === G.none ? (z > c.p[2] ? 1 : 0) : g === G.sand || g === G.pier || g === G.rock ? 0.6 : g === G.grass ? 0.3 : 0; } if (v > q) { q = v; best = a; } } return best;
+  }
   private photo(dt: number): void {
     if (this.shotT <= 0) return; const was = this.shotT; this.shotT -= dt; this.bar!.root.setVisible(this.shotT <= 0); if (this.shotT <= 0) this.ride.jump(); if (!(was > 1.7 && this.shotT <= 1.7)) return; flash(this, 0xffffff, 190); this.sfx('ist-shutter', { volume: 0.8 });
     // the very picture on the screen, in a white frame

@@ -67,7 +67,7 @@ export function tame<M extends THREE.Material>(m: M, p: Patch): M {
     Object.assign(s.uniforms, U, p.uniforms ?? {});
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;').replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 w_ = vec4(transformed, 1.);\n#ifdef USE_INSTANCING\nw_ = instanceMatrix * w_;\n#endif\nvWp = (modelMatrix * w_).xyz; }');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${COMMON_F}`).replace('#include <tonemapping_fragment>', 'gl_FragColor.rgb = hazed(gl_FragColor.rgb);\n#include <tonemapping_fragment>');
-    if (p.lamps !== 0) s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\nreflectedLight.indirectDiffuse += lampLight(vWp) * diffuseColor.rgb * exp(-max(vWp.y - uLampY, 0.) * .16) * ${(p.lamps ?? 1).toFixed(2)} + beamLight(vWp, normalize((vec4(normal, 0.) * viewMatrix).xyz)) * diffuseColor.rgb;`);
+    if (p.lamps !== 0) s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\nreflectedLight.indirectDiffuse += lampLight(vWp) * diffuseColor.rgb * exp(-max(vWp.y - uLampY, 0.) * .16) * ${(p.lamps ?? 1).toFixed(2)} + beamLight(vWp, normalize((vec4(normal, 0.) * viewMatrix).xyz)) * diffuseColor.rgb;\n#ifdef STANDARD\nreflectedLight.indirectDiffuse *= 1. - .8 * metalnessFactor;\n#endif`);
     if (p.vertex) s.vertexShader = p.vertex(s.vertexShader); if (p.fragment) s.fragmentShader = p.fragment(s.fragmentShader);
   };
   m.customProgramCacheKey = () => 'ist-' + p.key; return m;

@@ -46,7 +46,7 @@ export class Ride {
   /** The camera. */
   follow(dt: number): void {
     const c = this.car, s = c.spec, cam = this.city.world.camera, sp = Math.hypot(c.v[0], c.v[2]), k = (r: number): number => (this.cut ? 1 : 1 - Math.exp(-dt * r)); this.jolt *= Math.exp(-dt * 5); const rough = c.wheels.some((w) => w.cls === 3 || w.cls === 4 || w.cls === 10) ? Math.min(1, sp / 12) : 0, sh = this.jolt * 0.10 + rough * 0.012 + Math.max(0, sp - 35) * 0.0004, sx = (Math.random() - 0.5) * sh, sy = (Math.random() - 0.5) * sh;
-    const rev = c.speed < -2.5 && this.cam !== 'seat'; this.look += ((this.back ? 1 : 0) - this.look) * (this.back !== this.look > 0.5 ? 1 : k(20));
+    this.look += ((this.back ? 1 : 0) - this.look) * (this.back !== this.look > 0.5 ? 1 : k(20));
     if (this.cam === 'chase') {
       const going = sp > 2.5 && c.speed > 0 ? c.yaw + wrap(Math.atan2(c.v[0], c.v[2]) - c.yaw) * 0.55 : c.yaw; this.hd += wrap(going - this.hd) * k(2.6 + Math.min(4, sp * 0.22)); this.py += (c.p[1] - this.py) * k(9); this.pull += (Math.max(-6, Math.min(9, c.az)) - this.pull) * k(3); const a = this.hd + this.look * Math.PI, dist = 3.9 + s.len * 0.64 + this.pull * 0.05 + sp * 0.008, up = 1.12 + s.high * 0.66, x = c.p[0] - Math.sin(a) * dist, z = c.p[2] - Math.cos(a) * dist, free = Math.max(0.32, this.city.solids.sight(c.p[0], c.p[2], x, z) - 0.06); A.set(c.p[0] - Math.sin(a) * dist * free, this.py - s.cg + up + (1 - free) * 0.7, c.p[2] - Math.cos(a) * dist * free); A.y = Math.max(A.y, this.city.surf.height(A.x, A.z) + 0.5);
       cam.position.set(A.x + sx, A.y + sy, A.z); cam.up.copy(UP); cam.lookAt(c.p[0] + Math.sin(a) * 2.2, this.py - s.cg + s.high * 0.62 + 0.28, c.p[2] + Math.cos(a) * 2.2); cam.fov = 49 + Math.min(11, sp * 0.24);
@@ -54,7 +54,7 @@ export class Ride {
       const off = s.base * (0.5 - s.front), seat = SEAT[this.id], P = this.cam === 'seat' ? A.set(seat[0], seat[1] - s.cg, seat[2] + off) : A.set(0, s.high * 0.72 - s.cg + 0.12, c.ahead - s.nose - 0.35); P.x += Math.max(-0.03, Math.min(0.03, -c.ax * 0.004)); P.z += Math.max(-0.05, Math.min(0.04, -c.az * 0.005)); P.applyQuaternion(this.view.root.quaternion).add(this.view.root.position); cam.position.set(P.x + sx * 0.4, P.y + sy * 0.4, P.z);
       const turn = this.look > 0.5 ? (this.cam === 'seat' ? Math.PI * 0.88 : Math.PI) : 0; this.pull += (Math.max(-0.42, Math.min(0.42, c.steer * 0.9)) - this.pull) * k(4); const y = turn + (turn ? 0 : this.pull * (this.cam === 'seat' ? 1 : 0.6)), pitch = this.cam === 'seat' ? (s.tone === 'old' ? -0.17 : s.tone === 'truck' ? -0.16 : -0.075) : -0.05; B.set(Math.sin(y), pitch, Math.cos(y)).applyQuaternion(this.view.root.quaternion).add(cam.position); cam.up.set(c.U[0], c.U[1], c.U[2]).lerp(UP, 0.45).normalize(); cam.lookAt(B); cam.fov = this.cam === 'seat' ? 60 : 54 + Math.min(8, sp * 0.16);
     }
-    void rev; this.cut = false; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+    this.cut = false; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
   }
   /** Which way the camera looks. */
   get facing(): number { const e = this.city.world.camera.matrixWorld.elements; return Math.atan2(-e[8], -e[10]); }

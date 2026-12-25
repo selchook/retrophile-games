@@ -4,7 +4,7 @@
 import type { Block } from './drive';
 import { overlap } from './drive';
 import { isMajor, laneAt, lanesOf, lit, narrow, parkW, PARK_W, stopLine, zebras } from './lanes';
-import { AVENUE, CityMap, rnd, type Edge } from './map';
+import { AVENUE, CityMap, rnd } from './map';
 import { legOf, Net } from './route';
 import type { Solids } from './surface';
 
@@ -29,7 +29,7 @@ const PEERS: Motor[] = [];
 
 export class Traffic {
   readonly cars: Motor[] = []; time = 0; /** Cars asked for. */ want = 30; readonly heads: { x: number; z: number; yaw: number; leg: number; kind: 'signal0' | 'signal1' | 'walker'; cl: Cluster; group: number }[] = []; readonly parked = new Map<number, Motor | null>(); /** Someone presses the horn at the player. */ honks: Motor[] = [];
-  private on = new Map<number, Motor[]>(); private busy = new Map<number, Motor[]>(); private curves = new Map<number, Curve>(); private clash = new Map<string, boolean>(); private clusters: Cluster[] = []; private cl = new Map<number, Cluster>(); private ids = 1; private at = { x: 0, z: 0, tx: 0, tz: 1 }; private fresh = 0; private rng: () => number; /** People on or about to step on a crossing: street id to places on it. */ readonly feet = new Map<number, number[]>(); private pk = new Map<number, Motor[]>(); private line = new Map<number, number>();
+  private on = new Map<number, Motor[]>(); private busy = new Map<number, Motor[]>(); private curves = new Map<number, Curve>(); private clash = new Map<string, boolean>(); private clusters: Cluster[] = []; private cl = new Map<number, Cluster>(); private ids = 1; private at = { x: 0, z: 0, tx: 0, tz: 1 }; private fresh = 0; private rng: () => number; /** People on or about to step on a crossing: street id to places on it. */ readonly feet = new Map<number, number[]>(); private line = new Map<number, number>();
   constructor(readonly net: Net, readonly solids: Solids | null, seed = 1) { let a = seed >>> 0; this.rng = () => { a = (a + 0x6d2b79f5) >>> 0; let t = Math.imul(a ^ (a >>> 15), a | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; this.lights(); }
   get map(): CityMap { return this.net.map; }
 
@@ -141,7 +141,7 @@ export class Traffic {
   private yields(leg: number): boolean { let v = this.gives.get(leg); if (v === undefined) { const N = this.map.nodes[this.nodeOf(leg)], mine = this.rank(leg, 0); v = false; for (const id of N.edges) for (const d of [1, -1]) { const e = this.map.edges[id], l = legOf(e, d); if (l !== leg && e.net && lanesOf(e, d) && (d > 0 ? e.b : e.a) === this.nodeOf(leg) && id !== leg >> 1 && this.rank(l, 0) > mine + 1) v = true; } this.gives.set(leg, v); } return v; }
   /** Whether a car may enter the junction now. */
   private may(m: Motor, c: Curve, me: Racer | null): boolean {
-    const net = this.net, node = this.nodeOf(m.leg), N = this.map.nodes[node], li = this.light(m.leg), mine = this.rank(m.leg, c.bend); for (const o of this.busy.get(node) ?? PEERS) { const q = o.turn ?? o.plan; if (o !== m && q && this.crosses(c, q) && !(m.wait > 14 && o.wait > 6)) return false; }
+    const node = this.nodeOf(m.leg), N = this.map.nodes[node], li = this.light(m.leg), mine = this.rank(m.leg, c.bend); for (const o of this.busy.get(node) ?? PEERS) { const q = o.turn ?? o.plan; if (o !== m && q && this.crosses(c, q) && !(m.wait > 14 && o.wait > 6)) return false; }
     if (N.edges.length > 2) { let room = -c.len; for (const o of this.on.get(c.to) ?? PEERS) if (Math.abs(o.off - this.offOf(c.to, c.into)) < 1.6) { room = o.s - this.s0(c.to) - o.hl; if (o.v < 2 && room < KINDS[m.kind].len + 1.5) return false; break; } for (const o of this.busy.get(node) ?? PEERS) if (o !== m && o.turn === c && o.v < 1.5) return false; }
     // someone has waited here for much longer: let them go first
     if (li < 0) for (const id of N.edges) for (const d of [1, -1]) { const e = this.map.edges[id], leg = legOf(e, d); if (e.net && (d > 0 ? e.b : e.a) === node) for (const o of this.on.get(leg) ?? PEERS) if (o !== m && !o.go && !o.loose && o.path.length && o.v < 0.3 && o.wait > (leg === m.leg ? 5 : 16) && o.wait > m.wait + 2 && this.s1(leg) - o.s - o.hl < 5 && this.crosses(c, this.curve(leg, o.lane, o.path[0], this.into(leg, o.lane, o.path[0])))) return false; }

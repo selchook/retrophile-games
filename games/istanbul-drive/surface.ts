@@ -53,6 +53,8 @@ export class Solids {
     const l = Math.hypot(bx - ax, bz - az); if (l < 0.05) return; const w: Wall = { ax, az, bx, bz, nx: ((bz - az) / l) * s, nz: (-(bx - ax) / l) * s, h, soft }, seen = new Set<number>();
     for (let k = 0, n = Math.ceil(l / 6); k <= n; k++) for (const [p, q] of [[0, 0], [3, 0], [-3, 0], [0, 3], [0, -3]]) { const c = this.key(ax + ((bx - ax) * k) / n + p, az + ((bz - az) * k) / n + q); if (!seen.has(c)) { seen.add(c); const a = this.walls.get(c); if (a) a.push(w); else this.walls.set(c, [w]); } }
   }
+  /** A fence holds from both sides. */
+  fence(ax: number, az: number, bx: number, bz: number, h: number, soft: number): void { this.wall(ax, az, bx, bz, 1, h, soft); this.wall(ax, az, bx, bz, -1, h, soft); }
   post(p: Post): Post { const c = this.key(p.x, p.z), a = this.posts.get(c); if (a) a.push(p); else this.posts.set(c, [p]); return p; }
   wallsAt(x: number, z: number): readonly Wall[] { return this.walls.get(this.key(x, z)) ?? []; }
   postsNear(x: number, z: number, r: number, out: Post[]): Post[] { out.length = 0; const S = this.S; for (let a = Math.floor((x - r) / S); a <= Math.floor((x + r) / S); a++) for (let b = Math.floor((z - r) / S); b <= Math.floor((z + r) / S); b++) for (const p of this.posts.get(this.key(a * S + 1, b * S + 1)) ?? []) if (!p.down && Math.hypot(p.x - x, p.z - z) < r + p.r) out.push(p); return out; }

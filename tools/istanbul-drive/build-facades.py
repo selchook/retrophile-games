@@ -2,9 +2,11 @@
 # height, colour, roughness and glass, from which shade, normals and masks follow; then the rooms behind the
 # glass. Everything here is the studio's own drawing.
 #   python3 tools/istanbul-drive/build-facades.py public/assets/ayvago/istanbul-drive
-# facade.webp (colour), facade-n.webp (normal x, normal y, roughness), facade-m.webp (tint, glass, see-through),
-# rooms.webp: strips of square tiles from the top.
+# facade.webp (colour), facade-n.webp (normal x, normal y, roughness), facade-m.webp (tint, glass, see-through or, for
+# the walls, the relief's height from 0.20 m behind the wall to 0.07 m before it): square tiles in rows of four from
+# the top; rooms.webp: a strip of them.
 import math, sys
+from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 from scipy import ndimage
@@ -22,7 +24,7 @@ GRAIN = noise(N, 128, 1, 3); BLOT = noise(N, 3, 2, 5); STREAK = ndimage.gaussian
 class Tile:
     def __init__(s, wall=(0.80, 0.79, 0.77), rough=0.88, tint=1.0, dirt=1.0):
         s.h = np.zeros((N, N)) + (GRAIN - 0.5) * 0.004; s.c = np.ones((N, N, 3)) * wall; s.c *= (1 + (GRAIN[..., None] - 0.5) * 0.10) * (1 + (BLOT[..., None] - 0.5) * 0.13 * dirt); s.c *= 1 - np.clip(STREAK - 0.52, 0, 1)[..., None] * 0.9 * dirt
-        s.r = np.full((N, N), rough); s.t = np.full((N, N), float(tint)); s.g = np.zeros((N, N)); s.a = np.ones((N, N))
+        s.r = np.full((N, N), rough); s.t = np.full((N, N), float(tint)); s.g = np.zeros((N, N)); s.a = np.ones((N, N)); s.rail = False
     def box(s, x0, y0, x1, y1):
         """Metres from the bay's lower left corner, to a slice of the picture."""
         f = lambda v, l: int(round(min(max(v / l, 0), 1) * N)); return slice(N - f(y1, H), N - f(y0, H)), slice(f(x0, W), f(x1, W))
@@ -40,11 +42,27 @@ class Tile:
         for i in range(sash):
             a, b = x0 + m + i * w + fw, x0 + m + (i + 1) * w - fw * (0.55 if i < sash - 1 else 1); a = a if i == 0 else a - fw * 0.45; top = y1 - m - fw
             if transom: s.glass(a, top - transom + fw * 0.5, b, top, -depth); top -= transom + fw * 0.5
-            s.glass(a, y0 + m + fw, b, top, -depth); s.rect(a, y0 + m + fw, b, y0 + m + fw + 0.004, None, (0.4, 0.4, 0.4), 0.5)
-        if sill: s.rect(x0 - 0.07, y0 - 0.07, x1 + 0.07, y0 + 0.005, 0.07, (0.78, 0.77, 0.75), 0.6)
+            s.rect(a - 0.012, y0 + m + fw - 0.012, b + 0.012, top + 0.012, -depth + 0.02, (0.10, 0.10, 0.10), 0.7); s.glass(a, y0 + m + fw, b, top, -depth)
+        if sill: s.rect(x0 - 0.07, y0 - 0.06, x1 + 0.07, y0 + 0.012, 0.07, (0.82, 0.81, 0.79), 0.5); s.drip(x0 - 0.05, x1 + 0.05, y0 - 0.06)
+    def drip(s, x0, x1, y):
+        """Rain runs off the ends of a sill and leaves its tracks."""
+        g = np.random.default_rng(int(x0 * 997 + y * 131)); px, py = N / W, N / H
+        for x in list(g.uniform(x0, x1, 5)) + [x0 + 0.01, x1 - 0.01, x0 + 0.03, x1 - 0.03]:
+            l, w = g.uniform(0.25, 0.8), g.uniform(0.012, 0.04); i0, i1 = int((x - w) * px) % N, int((x + w) * px) % N; j0, j1 = int(N - y * py), int(min(N, N - (y - l) * py))
+            if i1 <= i0 or j1 <= j0: continue
+            f = np.linspace(1, 0, j1 - j0)[:, None] * np.sin(np.linspace(0, math.pi, i1 - i0))[None]; s.c[j0:j1, i0:i1] *= (1 - 0.17 * f)[..., None]
+    def cooler(s, x, y):
+        """The outdoor half of an air conditioner on its brackets, 0.8 m wide."""
+        s.rect(x + 0.08, y - 0.05, x + 0.72, y, 0.03, (0.45, 0.45, 0.45), 0.6); s.rect(x, y, x + 0.80, y + 0.56, 0.07, (0.88, 0.88, 0.86), 0.45); yy, xx = np.mgrid[0:N, 0:N]; X, Y = xx / N * W, (N - yy) / N * H; d = np.hypot(X - x - 0.30, Y - y - 0.28)
+        m = d < 0.235; s.h[m] = 0.045; s.c[m] = np.where((np.sin(d[m] * 260) > 0.1)[:, None], 0.30, 0.10); m = d < 0.05; s.c[m] = 0.5; s.rect(x + 0.60, y + 0.06, x + 0.76, y + 0.5, 0.068, (0.72, 0.72, 0.71), 0.5); s.rect(x + 0.80, y + 0.12, x + 0.86, y + 0.16, 0.03, (0.9, 0.9, 0.88), 0.5); s.rect(x + 0.84, y - 0.5, x + 0.87, y + 0.16, 0.03, (0.85, 0.85, 0.82), 0.5)
+    def pipe(s, x):
+        """A downpipe from the roof."""
+        px = N / W; i0, i1 = int((x - 0.05) * px), int((x + 0.05) * px); f = np.linspace(-1, 1, i1 - i0); s.h[:, i0:i1] = 0.02 + 0.05 * np.sqrt(1 - f * f * 0.98); s.c[:, i0:i1] = (np.array((0.80, 0.79, 0.76))[None] * (0.72 + 0.28 * np.sqrt(1 - f * f * 0.98))[:, None])[None]; s.t[:, i0:i1] = 0.35; s.r[:, i0:i1] = 0.5
+        for y in (0.4, 1.9): s.rect(x - 0.075, y, x + 0.075, y + 0.04, 0.07, (0.62, 0.61, 0.6), 0.5)
+    # thin bars stay out of the relief: a look that steps through it would miss every other one
     def bars(s, x0, y0, x1, y1, step=0.11, c=(0.12, 0.12, 0.13)):
-        for x in np.arange(x0, x1, step): s.rect(x, y0, x + 0.018, y1, 0.05, c, 0.5)
-        for y in (y0 + 0.05, (y0 + y1) / 2, y1 - 0.07): s.rect(x0, y, x1, y + 0.022, 0.055, c, 0.5)
+        for x in np.arange(x0, x1, step): s.rect(x, y0, x + 0.018, y1, None, c, 0.5)
+        for y in (y0 + 0.05, (y0 + y1) / 2, y1 - 0.07): s.rect(x0, y, x1, y + 0.022, None, c, 0.5)
     def joints(s, xs, ys, w=0.008, d=-0.012, k=0.62):
         for x in xs: b = s.box(x - w / 2, 0, x + w / 2, H); s.h[b] = d; s.c[b] *= k
         for y in ys: b = s.box(0, y - w / 2, W, y + w / 2); s.h[b] = d; s.c[b] *= k
@@ -56,11 +74,11 @@ class Tile:
         c = s.c * (1 - np.clip(occ, 0, 0.62))[..., None] * (1 - np.clip(up, 0, 0.45) * (1 - s.g * 0.5))[..., None]; k = 90.0; g = ndimage.gaussian_filter(h, 1.6, mode='wrap'); nx = -ndimage.sobel(g, 1, mode='wrap') / 8 * k; ny = ndimage.sobel(g, 0, mode='wrap') / 8 * k; q = np.sqrt(nx * nx + ny * ny + 1)
         dn = lambda a: a.reshape(S, N // S, S, N // S, -1).mean((1, 3)); to8 = lambda a: (np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8)
         srgb = lambda a: np.where(a <= 0.0031308, a * 12.92, 1.055 * np.clip(a, 1e-6, 1) ** (1 / 2.4) - 0.055)
-        return to8(srgb(dn(np.clip(c, 0, 1) ** 2.2))), to8(np.concatenate([dn(nx / q * 0.5 + 0.5), dn(ny / q * 0.5 + 0.5), dn(s.r)], -1)), to8(np.concatenate([dn(s.t), dn(s.g), dn(s.a)], -1))
+        return to8(srgb(dn(np.clip(c, 0, 1) ** 2.2))), to8(np.concatenate([dn(nx / q * 0.5 + 0.5), dn(ny / q * 0.5 + 0.5), dn(s.r)], -1)), to8(np.concatenate([dn(s.t), dn(s.g), dn(s.a if s.rail else (np.clip(h, -0.20, 0.07) + 0.20) / 0.27)], -1))
 
 WHITE, DARK, WOOD, STEEL = (0.90, 0.90, 0.89), (0.13, 0.135, 0.145), (0.46, 0.29, 0.17), (0.55, 0.56, 0.58)
 tiles, names = [], []
-def add(name, t): names.append(name); tiles.append(t.done())
+def add(name, t): names.append(name); tiles.append(t)
 
 # --- plaster flats of the seventies to nineties
 t = Tile(); t.rect(0, 0, W, 0.05, 0.02, (0.72, 0.71, 0.69), 0.85, 0.7); add('plain', t)
@@ -68,11 +86,11 @@ def slab(t): t.rect(0, 0, W, 0.10, 0.025, (0.74, 0.73, 0.71), 0.85, 0.65)
 t = Tile(); slab(t); t.window(0.70, 0.95, 2.50, 2.45, 2); add('two', t)
 t = Tile(); slab(t); t.window(0.35, 0.90, 2.85, 2.45, 3); t.rect(0.30, 2.45, 2.90, 2.62, 0.04, (0.84, 0.84, 0.83), 0.5); add('three', t)
 t = Tile(); slab(t); t.rect(0.25, 0.10, 2.95, 2.55, -0.06, (0.70, 0.69, 0.67), 0.85, 0.8); t.window(0.35, 0.10, 1.95, 2.45, 2, sill=False, transom=0.45); t.window(2.05, 0.95, 2.85, 2.45, 1); add('door', t)
-t = Tile(); slab(t); t.window(1.10, 1.45, 1.80, 2.25, 1); t.rect(2.35, 0.65, 2.95, 1.10, 0.22, (0.86, 0.86, 0.84), 0.6); t.rect(2.43, 0.70, 2.80, 1.05, 0.20, (0.35, 0.36, 0.37), 0.6); add('small', t)       # and an air conditioner
+t = Tile(); slab(t); t.window(1.10, 1.45, 1.80, 2.25, 1); t.cooler(2.12, 0.62); t.pipe(0.45); add('small', t)       # and an air conditioner
 
 # --- glass mosaic, the coat of the sixties and seventies
 def btb(c):
-    t = Tile(c, 0.42, 0.85, 0.6); k = R.random((160, 160, 1)) * 0.22 + 0.89; px = N / 160; idx = (np.arange(N) / px).astype(int); t.c *= k[idx][:, idx]; f = (np.arange(N) / px) % 1; j = (f < 0.13); t.c[j] *= 0.80; t.c[:, j] *= 0.80; t.h[j] -= 0.004; t.h[:, j] -= 0.004; return t
+    t = Tile(c, 0.42, 0.85, 0.35); k = R.random((128, 128, 1)) * 0.10 + 0.95; px = N / 128; idx = (np.arange(N) / px).astype(int); t.c *= k[idx][:, idx]; f = (np.arange(N) / px) % 1; j = (f < 0.13); t.c[j] *= 0.93; t.c[:, j] *= 0.93; t.h[j] -= 0.0007; t.h[:, j] -= 0.0007; return t
 t = btb((0.80, 0.80, 0.78)); add('mosaic', t)
 t = btb((0.80, 0.80, 0.78)); slab(t); t.window(0.40, 0.90, 2.80, 2.45, 3, frame=(0.80, 0.80, 0.79)); add('mosaic-w', t)
 
@@ -87,6 +105,24 @@ t = Tile((0.2, 0.2, 0.21), 0.4, 0, 0.3); t.rect(0, 0, W, H, 0, DARK, 0.4)
 for x in (0.04, 1.62): t.glass(x, 0.62, x + 1.54, 2.96, -0.03)
 t.rect(0.04, 0.04, W - 0.04, 0.58, -0.02, (0.24, 0.27, 0.30), 0.2); add('curtain', t)
 t = Tile((0.74, 0.74, 0.73), 0.7, 0.8, 0.7); t.window(0.0, 0.95, W, 2.35, 3, (0.32, 0.33, 0.35), 0.04, 0.10, True); add('ribbon', t)
+
+# --- more of the same street: a cooler under the window, a balcony closed with glass, a bathroom on the yard's side
+t = Tile(); slab(t); t.window(0.70, 0.98, 2.50, 2.45, 2, transom=0.42); t.cooler(1.55, 0.24); add('two-ac', t)
+t = Tile(); slab(t); t.rect(0.0, 0.10, W, 0.95, 0.03, (0.80, 0.79, 0.77), 0.8, 1.0); t.rect(0.0, 0.93, W, 1.0, 0.07, (0.84, 0.83, 0.81), 0.5); t.rect(0.0, 1.0, W, 2.72, -0.02, WHITE, 0.4)
+for i in range(5): t.glass(0.04 + i * 0.632, 1.05, 0.04 + i * 0.632 + 0.585, 2.22, -0.05); t.glass(0.04 + i * 0.632, 2.28, 0.04 + i * 0.632 + 0.585, 2.67, -0.05)
+add('glazed', t)
+t = Tile(); slab(t); t.window(0.35, 1.45, 0.95, 2.35, 1); t.window(1.75, 0.95, 2.95, 2.35, 2); t.pipe(1.35); add('bath', t)
+def travertine():
+    t = Tile((0.80, 0.735, 0.63), 0.6, 0.45, 0.5); v = ndimage.gaussian_filter1d(noise(N, 90, 71, 4), 46, axis=1, mode='wrap'); v = (v - v.mean()) / v.std(); t.c *= (1 + v * 0.032)[..., None]; g = np.random.default_rng(72).random((8, 6)); jy = np.minimum((np.arange(N) / N * 5).astype(int), 4); t.c *= (0.93 + 0.13 * g[jy][:, np.minimum((np.arange(N) / N * 4).astype(int), 3)])[..., None]; pit = (v < -2.35); t.c[pit] *= 0.82; t.h[pit] -= 0.004; t.joints((0.0, 0.8, 1.6, 2.4, 3.2), (0.0, 0.6, 1.2, 1.8, 2.4), 0.006); return t
+t = travertine(); add('travert', t)
+t = travertine(); t.window(0.45, 0.55, 2.75, 2.50, 2, DARK, 0.05, 0.16, True); add('travert-w', t)
+t = travertine(); t.window(0.30, 0.06, 2.90, 2.50, 3, DARK, 0.05, 0.16, False); add('travert-d', t)
+def bricks():
+    t = Tile((0.56, 0.385, 0.30), 0.8, 0.0, 0.5); rows_, cols = 40, 14; j = np.arange(N) / N * rows_; r_ = j.astype(int); g = np.random.default_rng(73).random((rows_, cols * 2 + 2))
+    for a in range(rows_): i = (np.arange(N) / N * cols + (a % 2) * 0.5); k = i.astype(int) % cols; m = r_ == a; t.c[m] *= (0.84 + 0.30 * g[a][k])[None, :, None]; e = (i % 1 < 0.035); b = m[:, None] & e[None]; t.c[b] = 0.50; t.h[b] = -0.006
+    e = (j % 1) < 0.13; t.c[e] = 0.50; t.h[e] = -0.006; return t
+t = bricks(); add('brick', t)
+t = bricks(); t.rect(0.42, 0.62, 2.78, 2.62, 0.04, (0.80, 0.79, 0.77), 0.7); t.window(0.52, 0.72, 2.68, 2.52, 2, DARK, 0.05, 0.13, False); t.rect(0, 2.84, W, 3.0, 0.03, (0.74, 0.73, 0.71), 0.7); add('brick-w', t)
 
 # --- the wooden mansions
 def boards(): t = Tile((0.90, 0.89, 0.85), 0.72, 0.9, 0.6); [t.rect(0, y, W, y + 0.012, -0.012, (0.55, 0.54, 0.51), 0.8, 0.8) for y in np.arange(0, 3, 0.16)]; return t
@@ -124,13 +160,18 @@ add('shop-wood', shop((0.30, 0.18, 0.10), (0.24, 0.14, 0.08), 0.55, True, 2, (0.
 t = shop(DARK, (0.10, 0.10, 0.11), 0.06, False, 3); add('shop-open', t)
 
 # --- balcony fronts, one bay wide and 1.05 m high in the lower part; clear where the air is
-def rail(): t = Tile((0.5, 0.5, 0.5), 0.5, 0, 0); t.a[:] = 0; t.t[:] = 0; return t
+def rail(): t = Tile((0.5, 0.5, 0.5), 0.5, 0, 0); t.rail = True; t.a[:] = 0; t.t[:] = 0; return t
 def solid(q, *b, **k): q.rect(*b, a=1.0, **k)
 t = rail(); solid(t, 0, 0, W, 0.16, h=0, c=(0.80, 0.79, 0.77), r=0.8, t=0.8); [solid(t, x, 0.16, x + 0.022, 1.02, h=0.02, c=(0.16, 0.16, 0.17), r=0.5) for x in np.arange(0.03, W, 0.107)]; solid(t, 0, 1.0, W, 1.06, h=0.03, c=(0.16, 0.16, 0.17), r=0.4); add('rail-bars', t)
 t = rail(); solid(t, 0, 0, W, 0.20, h=0, c=(0.30, 0.30, 0.31), r=0.6); t.rect(0, 0.20, W, 1.04, 0, (0.60, 0.70, 0.72), 0.05, 0, 0.5, 0.36, 0); solid(t, 0, 1.03, W, 1.07, h=0.02, c=STEEL, r=0.25); [solid(t, x, 0.2, x + 0.03, 1.04, h=0.02, c=STEEL, r=0.25) for x in (0.0, 1.6, 3.17)]; add('rail-glass', t)
 t = rail(); solid(t, 0, 0, W, 0.95, h=0, c=(0.80, 0.79, 0.77), r=0.85, t=1.0); solid(t, 0, 0.93, W, 1.05, h=0.05, c=(0.72, 0.71, 0.70), r=0.7, t=0.5); t.c[:] *= (1 - np.clip(STREAK - 0.5, 0, 1) * 0.9)[..., None]; add('rail-wall', t)
+t = rail(); solid(t, 0, 0, W, 0.16, h=0, c=(0.84, 0.83, 0.81), r=0.8, t=0.6)
+for x in np.arange(0.05, W, 0.128): solid(t, x, 0.16, x + 0.020, 1.0, h=0.02, c=(0.88, 0.88, 0.87), r=0.4); solid(t, x - 0.018, 0.54, x + 0.038, 0.60, h=0.03, c=(0.88, 0.88, 0.87), r=0.4)
+for y in (0.24, 0.86, 1.0): solid(t, 0, y, W, y + (0.05 if y > 0.9 else 0.022), h=0.03, c=(0.90, 0.90, 0.89), r=0.35)
+add('rail-white', t)
+with ThreadPoolExecutor(4) as ex: tiles = list(ex.map(Tile.done, tiles))
 print(len(tiles), names)
-for i, f in enumerate(('facade', 'facade-n', 'facade-m')): Image.fromarray(np.concatenate([q[i] for q in tiles])).save(f'{OUT}/{f}.webp', quality=(84, 88, 90)[i], method=6)
+for i, f in enumerate(('facade', 'facade-n', 'facade-m')): Image.fromarray(np.concatenate([np.concatenate([(tiles[j + k] if j + k < len(tiles) else tiles[0])[i] for k in range(4)], 1) for j in range(0, len(tiles), 4)])).save(f'{OUT}/{f}.webp', quality=(84, 88, 90)[i], method=6)
 
 # ------------------------------------------------------------------ the rooms behind the glass (seen as a flat picture some way in)
 

@@ -5,6 +5,7 @@ import { THREE, World3D, model } from '@core/three';
 import { Builder, style, type Built, type Mesh, type Thing } from './build';
 import { lightAt, type Light } from './look';
 import { CityMap, G, rnd } from './map';
+import { Fences } from './fences';
 import { POST, Solids, Surface, type Post } from './surface';
 import { Things, benchYaw } from './things';
 import { COMMON_F, SKY_GLSL, U, setLight, sheets, stuff, tame, type Sheets, type Stuff } from './stuff';
@@ -29,20 +30,20 @@ interface Chunk { c: number; level: 0 | 1 | 2; group: THREE.Group | null; things
 export function kitGeo(key: string, node: string): THREE.BufferGeometry { const m = model(key, { shadows: false }).getObjectByName(node) as THREE.Mesh | undefined; if (!m) throw new Error(`no ${node} in ${key}`); const g = m.isMesh ? m.geometry : (m.children[0] as THREE.Mesh).geometry; return g; }
 
 export class City {
-  readonly surf: Surface; readonly solids: Solids; readonly things: Things; readonly sheets: Sheets; readonly stuff: Stuff; light: Light; hour = 9; rain = 0;
+  readonly surf: Surface; readonly solids: Solids; readonly things: Things; readonly fences: Fences; readonly sheets: Sheets; readonly stuff: Stuff; light: Light; hour = 9; rain = 0;
   readonly sun: THREE.DirectionalLight; readonly wide: THREE.DirectionalLight; private builder: Builder; private chunks = new Map<number, Chunk>(); private job: { c: Chunk; level: 1 | 2; gen: Generator<void, Built> } | null = null;
   private trees: [Pool, Pool][] = []; readonly pools = new Map<string, Pool>(); private at = new THREE.Vector3(1e9, 0, 0); private yaw = 0; private loaded: THREE.DataTexture; private lampTex: THREE.DataTexture; private envAt = -99; private envRain = -1; private farJob: Generator<void> | null; private lampSpot = new THREE.Vector2(1e9, 0); private lampPix = new Uint8Array(256 * 256 * 4); private wideAt = new THREE.Vector3(1e9, 0, 0); readonly props: THREE.Material; readonly leaves: THREE.Material; private sky: THREE.Mesh; private sea: THREE.Mesh;
   /** Signals' colours: 0 red, 1 amber, 2 green for a head; set by the traffic. */ onFill: (() => void) | null = null;
 
   constructor(readonly world: World3D, readonly game: Phaser.Game, readonly map: CityMap, public reach: Reach) {
-    const sc = world.scene, r = world.renderer; r.toneMapping = THREE.ACESFilmicToneMapping; r.shadowMap.type = THREE.PCFSoftShadowMap; this.surf = new Surface(map); this.solids = new Solids(map); this.things = new Things(map, this.surf, this.solids); this.builder = new Builder(map, this.surf); this.sheets = sheets(game, Math.min(8, r.capabilities.getMaxAnisotropy())); this.stuff = stuff(this.sheets);
+    const sc = world.scene, r = world.renderer; r.toneMapping = THREE.ACESFilmicToneMapping; r.shadowMap.type = THREE.PCFSoftShadowMap; this.surf = new Surface(map); this.solids = new Solids(map); this.things = new Things(map, this.surf, this.solids); this.fences = new Fences(map, this.surf, this.solids); this.builder = new Builder(map, this.surf, this.fences); this.sheets = sheets(game, Math.min(8, r.capabilities.getMaxAnisotropy())); this.stuff = stuff(this.sheets);
     const lamp = (e: number, size: number, far: number): THREE.DirectionalLight => { const l = new THREE.DirectionalLight(0xffffff, 1); l.castShadow = true; Object.assign(l.shadow.camera, { left: -e, right: e, top: e, bottom: -e, near: 1, far }); l.shadow.mapSize.set(size, size); sc.add(l, l.target); return l; };
     this.sun = lamp(46, reach.shadow, 420); this.sun.shadow.bias = -0.0004; this.sun.shadow.normalBias = 0.035; this.wide = lamp(300, reach.shadow, 1400); this.wide.shadow.bias = -0.0009; this.wide.shadow.normalBias = 0.35; this.wide.shadow.autoUpdate = false;
     const tl = new THREE.Texture(game.textures.get('ist-trees').getSourceImage() as HTMLImageElement); tl.flipY = false; tl.colorSpace = THREE.SRGBColorSpace; tl.anisotropy = 4; tl.needsUpdate = true;
     this.leaves = tame(new THREE.MeshStandardMaterial({ map: tl, vertexColors: true, roughness: 0.82, side: THREE.DoubleSide, alphaTest: 0.42, alphaToCoverage: true }), {
       key: 'leaves', vertex: (s) => s.replace('#include <begin_vertex>', `#include <begin_vertex>\n#ifdef USE_INSTANCING\n{ float ph = instanceMatrix[3].x * .37 + instanceMatrix[3].z * .23, sway = max(position.y - .25, 0.) * (.0045 + .004 * uWet); transformed.x += sin(uTime * 1.3 + ph + position.y * 3.) * sway; transformed.z += cos(uTime * 1.1 + ph * 1.7 + position.x * 9.) * sway; }\n#endif`).replace('#include <common>', '#include <common>\nuniform float uTime, uWet;'),
       fragment: (s) => s.replace('#include <map_fragment>', '#include <map_fragment>\n{ vec2 tw = fwidth(vMapUv) * vec2(1024., 512.); diffuseColor.a *= 1. + clamp(log2(max(tw.x, tw.y)), 0., 4.) * .28; }').replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;')
-        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{ vec3 sv = normalize((viewMatrix * vec4(uSun, 0.)).xyz); float thru = pow(max(dot(normalize(vViewPosition), -sv), 0.), 3.); totalEmissiveRadiance += diffuseColor.rgb * vec3(.85, 1.05, .35) * thru * .30 * (1. - uNight) * (1. - uWet); }'),
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{ vec3 sv = normalize((viewMatrix * vec4(uSun, 0.)).xyz); float thru = pow(max(dot(normalize(vViewPosition), -sv), 0.), 3.); totalEmissiveRadiance += diffuseColor.rgb * vec3(.85, 1.05, .35) * thru * .30 * (1. - uNight) * (1. - uWet); }').replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularColor *= .5; material.specularF90 = .10;'), // leaves have no glare along their edge
     });
     this.props = tame(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 }), {
       key: 'props', vertex: (s) => s.replace('#include <common>', '#include <common>\nattribute vec2 uv; varying vec2 vK; varying vec3 vI;').replace('attribute vec2 uv;', '').replace('#include <color_vertex>', 'vColor = color;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvK = uv; vI = vec3(1.);\n#ifdef USE_INSTANCING_COLOR\nvI = instanceColor;\n#endif'),
@@ -121,7 +122,7 @@ export class City {
   }
   private place(k: Chunk, b: Built, level: 1 | 2): void {
     const [ox, oz] = this.map.corner(k.c), g = new THREE.Group(), add = (m: Mesh, kind: 'ground' | 'wall' | 'sign', mat: THREE.Material, cast: boolean): void => { const e = this.geo(m, kind); if (!e) return; const o = new THREE.Mesh(e, mat); o.castShadow = cast; o.receiveShadow = true; o.position.set(ox, 0, oz); o.updateMatrix(); o.matrixAutoUpdate = false; g.add(o); };
-    add(b.ground, 'ground', this.stuff.ground, false); add(b.paint, 'ground', this.stuff.paint, false); add(b.walls, 'wall', this.stuff.walls, true); add(b.rails, 'wall', this.stuff.rails, true); add(b.signs, 'sign', this.stuff.signs, false); add(b.trim, 'ground', this.stuff.ground, true);
+    add(b.ground, 'ground', this.stuff.ground, false); add(b.paint, 'ground', this.stuff.paint, false); add(b.wear, 'ground', this.stuff.wear, false); add(b.walls, 'wall', this.stuff.walls, true); add(b.rails, 'wall', this.stuff.rails, true); add(b.signs, 'sign', this.stuff.signs, false); add(b.trim, 'ground', this.stuff.ground, true);
     this.drop(k); k.group = g; k.level = level; k.things = b.things; this.world.scene.add(g); (this.loaded.image.data as Uint8Array)[k.c] = 255; this.loaded.needsUpdate = true; this.wide.shadow.needsUpdate = true; this.at.x += level === 2 ? 1e6 : 0;
   }
   private drop(k: Chunk): void { if (!k.group) return; k.group.traverse((o) => (o as THREE.Mesh).geometry?.dispose()); this.world.scene.remove(k.group); k.group = null; }

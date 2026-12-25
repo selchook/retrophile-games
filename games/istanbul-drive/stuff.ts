@@ -7,8 +7,8 @@ import type { Light } from './look';
 import { F, GROUND_ROW, ROW } from './sheets';
 
 const DIR = 'ayvago/istanbul-drive/';
-const SHEETS = ['facade', 'facade-n', 'facade-m', 'rooms', 'ground', 'ground-n', 'signs', 'trees', 'decals', 'people', 'people-n'] as const;
-export function loadStuff(load: Phaser.Loader.LoaderPlugin): void { for (const k of SHEETS) load.image('ist-' + k, asset(DIR + k + '.webp')); load.binary('ist-map', asset(DIR + 'map.bin')); loadModel(load, 'ist-fleet', asset(DIR + 'fleet.glb')); loadModel(load, 'ist-peoplekit', asset(DIR + 'people.glb')); loadModel(load, 'ist-treekit', asset(DIR + 'trees.glb')); loadModel(load, 'ist-propkit', asset(DIR + 'props.glb')); }
+const SHEETS = ['facade', 'facade-n', 'facade-m', 'rooms', 'ground', 'ground-n', 'signs', 'trees', 'decals', 'people', 'people-n', 'venue', 'venue-n'] as const;
+export function loadStuff(load: Phaser.Loader.LoaderPlugin): void { for (const k of SHEETS) load.image('ist-' + k, asset(DIR + k + '.webp')); load.binary('ist-map', asset(DIR + 'map.bin')); load.binary('ist-venues', asset(DIR + 'venues.bin')); loadModel(load, 'ist-fleet', asset(DIR + 'fleet.glb')); loadModel(load, 'ist-peoplekit', asset(DIR + 'people.glb')); loadModel(load, 'ist-treekit', asset(DIR + 'trees.glb')); loadModel(load, 'ist-propkit', asset(DIR + 'props.glb')); }
 
 // ------------------------------------------------------------------ uniforms every surface reads
 
@@ -68,7 +68,7 @@ if (!C.lights_fragment_begin.includes('NEAR_FAR')) {
 }
 
 /** What shiny things mirror: the street as it was drawn into the cube round the player's car (mirror.ts), its tone curve undone; without the cube the plain sky over a street. */
-const AROUND = /* glsl */ `
+export const AROUND = /* glsl */ `
 uniform samplerCube uAround; uniform vec2 uSee;
 vec3 around(vec3 r, vec3 sky, float rough){ if (uSee.x < .01) return sky; vec3 y = min(pow(textureLod(uAround, r, clamp(rough * 9., 0., 5.5)).rgb, vec3(2.2)), vec3(.965)), a = 1. - .983729 * y, b = .0245786 - .432951 * y; vec3 v = (sqrt(b * b + 4. * a * (.000090537 + .238081 * y)) - b) / (2. * a) * uSee.y; return mix(v, sky, smoothstep(.45, .8, rough)); }
 `, IBL = (when: string): string => { const c = (THREE.ShaderChunk as Record<string, string>).envmap_physical_pars_fragment, o = c.replace(/(vec3 getIBLRadiance[\s\S]*?return )envMapColor\.rgb/, (_m, a: string) => a.replace(/return $/, '') + `vec3 seen = envMapColor.rgb; if (${when}) seen = around( reflectVec, seen, roughness ); return seen`); if (o === c) throw new Error('reflection shader changed'); return AROUND + o; };
@@ -85,7 +85,7 @@ clearcoatRadiance += shine(geometryViewDir, geometryClearcoatNormal, material.cl
 #endif
 #endif`;
 /** Swaps the costly lines of a shader for cheap ones when the picture is plain; every line must be there. */
-const thin = (s: string, ...swaps: [string, string][]): string => { if (plain.on) for (const [a, b] of swaps) { if (!s.includes(a)) throw new Error('nothing to thin: ' + a.slice(0, 40)); s = s.replace(a, () => b); } return s; };
+export const thin = (s: string, ...swaps: [string, string][]): string => { if (plain.on) for (const [a, b] of swaps) { if (!s.includes(a)) throw new Error('nothing to thin: ' + a.slice(0, 40)); s = s.replace(a, () => b); } return s; };
 /** `when`: a condition in the shader for mirroring what stands around and not only the sky. */
 export const mirrors = (s: string, when = 'true'): string => s.replace('#include <envmap_physical_pars_fragment>', () => IBL(when));
 
@@ -105,12 +105,12 @@ export function tame<M extends THREE.Material>(m: M, p: Patch): M {
 
 // ------------------------------------------------------------------ sheets
 
-const pixels = (game: Phaser.Game, key: string): { d: Uint8ClampedArray; w: number; h: number } => { const im = game.textures.get(key).getSourceImage() as HTMLImageElement, c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d', { willReadFrequently: true })!; g.drawImage(im, 0, 0); return { d: g.getImageData(0, 0, c.width, c.height).data, w: c.width, h: c.height }; };
-function array(data: Uint8Array, w: number, n: number, srgb: boolean, aniso: number, wrap = true): THREE.DataArrayTexture {
+export const pixels = (game: Phaser.Game, key: string): { d: Uint8ClampedArray; w: number; h: number } => { const im = game.textures.get(key).getSourceImage() as HTMLImageElement, c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d', { willReadFrequently: true })!; g.drawImage(im, 0, 0); return { d: g.getImageData(0, 0, c.width, c.height).data, w: c.width, h: c.height }; };
+export function array(data: Uint8Array, w: number, n: number, srgb: boolean, aniso: number, wrap = true): THREE.DataArrayTexture {
   const t = new THREE.DataArrayTexture(data as Uint8Array<ArrayBuffer>, w, w, n); t.format = THREE.RGBAFormat; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = wrap ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = aniso; t.needsUpdate = true; return t;
 }
 /** Square tiles in rows of `row` from the top; their lines are turned so that v runs up. */
-function strip(p: { d: Uint8ClampedArray; w: number; h: number }, put: (i: number, o: number, r: number, g: number, b: number, a: number) => void, row = 1): number { const w = p.w / row, n = Math.round(p.h / w) * row; for (let l = 0; l < n; l++) for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) { const s = ((Math.floor(l / row) * w + y) * p.w + (l % row) * w + x) * 4, o = ((l * w + (w - 1 - y)) * w + x) * 4; put(l, o, p.d[s], p.d[s + 1], p.d[s + 2], p.d[s + 3]); } return n; }
+export function strip(p: { d: Uint8ClampedArray; w: number; h: number }, put: (i: number, o: number, r: number, g: number, b: number, a: number) => void, row = 1): number { const w = p.w / row, n = Math.round(p.h / w) * row; for (let l = 0; l < n; l++) for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) { const s = ((Math.floor(l / row) * w + y) * p.w + (l % row) * w + x) * 4, o = ((l * w + (w - 1 - y)) * w + x) * 4; put(l, o, p.d[s], p.d[s + 1], p.d[s + 2], p.d[s + 3]); } return n; }
 export interface Sheets { facade: THREE.DataArrayTexture; relief: THREE.DataArrayTexture; deep: THREE.DataArrayTexture; rooms: THREE.DataArrayTexture; ground: THREE.DataArrayTexture; groundN: THREE.DataArrayTexture; decals: THREE.DataArrayTexture; signs: THREE.Texture }
 let raw: { a: Uint8Array; b: Uint8Array; h: Uint8Array; r: Uint8Array; g: Uint8Array; n: Uint8Array; d: Uint8Array; nf: number; nr: number; ng: number } | null = null;
 /** Unpacks the pictures once a visit; each world gets textures of its own from it (a world frees what it used). */

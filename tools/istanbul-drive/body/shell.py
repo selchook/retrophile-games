@@ -30,9 +30,10 @@ class Shape:
         f = smin(s.lower(p), s.cabin(p), s.k['join']); return s.extra(s, p, f) if s.extra else f
 
 class Piece:
-    def __init__(s, V, T, mat='paint', col=(1, 1, 1), glow=0, rough=.5, lift=0.0, skirt=0.0, dens=1.0, flat=None, gaps=False): s.V, s.T, s.mat, s.col, s.glow, s.rough, s.lift, s.skirt, s.dens, s.flat, s.gaps = V, T, mat, col, glow, rough, lift, skirt, dens, flat, gaps
+    def __init__(s, V, T, mat='paint', col=(1, 1, 1), glow=0, rough=.5, lift=0.0, skirt=0.0, dens=1.0, flat=None, gaps=False, on=True): s.V, s.T, s.mat, s.col, s.glow, s.rough, s.lift, s.skirt, s.dens, s.flat, s.gaps, s.on = V, T, mat, col, glow, rough, lift, skirt, dens, flat, gaps, on # on: both sides, or -1: only the right-hand one
 
 class Shell:
+    few = () # how far a moulding may cut a bend, and its longest piece: sparse()'s own unless set
     def __init__(s, shape, lo, hi, vox=.015):
         s.f = shape; s.V, s.T = skin(shape, lo, hi, vox); s.whole = (s.V, s.T); s.out = []; s.vox = vox; s.lines = []; s.low = -9; s.base = BVHTree.FromPolygons(s.V.tolist(), s.T.tolist())
     def take(s, g, **k):
@@ -45,7 +46,7 @@ class Shell:
     def gap(s, line, w=.0065): s.lines.append((line.kind, line.pts, w))
     def cast(s, kind, a, b, tree=None):
         """Where a look along an axis at (a, b) meets the body, and the way the surface faces there."""
-        e = -1 if a < 0 and kind != 'side' and tree is None else 1; a = a * e; o, d = {'side': ((2, b, a), (-1, 0, 0)), 'front': ((a, b, 4), (0, 0, -1)), 'rear': ((a, b, -4), (0, 0, 1)), 'top': ((a, 3, b), (0, -1, 0))}[kind]; h = (tree or s.base).ray_cast(Vector(o), Vector(d)); return (None, None) if h[0] is None else (np.array(h[0]) * (e, 1, 1), np.array(h[1]) * (e, 1, 1))
+        e = -1 if a < 0 and kind != 'side' and tree is None else 1; a = a * e; o, d = {'side': ((2, b, a), (-1, 0, 0)), 'front': ((a, b, 9), (0, 0, -1)), 'rear': ((a, b, -9), (0, 0, 1)), 'top': ((a, 5, b), (0, -1, 0))}[kind]; h = (tree or s.base).ray_cast(Vector(o), Vector(d)); return (None, None) if h[0] is None else (np.array(h[0]) * (e, 1, 1), np.array(h[1]) * (e, 1, 1))
     def stripe(s, kind, pts, w, m, col=BLACK, glow=0, rough=.5, lift=.002, bow=0.0, step=.03, tree=None, both=True, closed=False):
         """A band laid on the body along a line drawn in the side, front, rear or top view; bow: how far its middle stands up."""
         P = np.asarray(pts, float); P = np.concatenate([P, P[:1]]) if closed else P; o = [P[0]]
@@ -97,7 +98,7 @@ class Shell:
     def sweep(s, kind, pts, prof, m, col=BLACK, glow=0, rough=.5, closed=False, both=True, step=.025, away=None, tree=None, sharp=40, ends=False, taper=None, shut=False):
         """A moulding: the outline `prof` (across the line, up from the body) drawn along a line on the body. away: a field in the view; + in the outline points where it grows. shut: the outline closes."""
         u = {'side': (2, 1), 'front': (0, 1), 'rear': (0, 1), 'top': (0, 2)}[kind]; got = []
-        for H, N in s.trace(kind, pts, step, tree, closed): H, N = sparse(H, N); got += s.along(H, N, prof, m, col, glow, rough, both, closed and np.linalg.norm(H[0] - H[-1]) < 1e-3, away and (lambda p: away(p[:, u[0]], p[:, u[1]])), sharp, ends, taper, shut)
+        for H, N in s.trace(kind, pts, step, tree, closed): H, N = sparse(H, N, *s.few); got += s.along(H, N, prof, m, col, glow, rough, both, closed and np.linalg.norm(H[0] - H[-1]) < 1e-3, away and (lambda p: away(p[:, u[0]], p[:, u[1]])), sharp, ends, taper, shut)
         return got
     def along(s, H, N, prof, m=None, col=BLACK, glow=0, rough=.5, both=True, loop=False, away=None, sharp=40, ends=False, taper=None, shut=False):
         """The same along points in space, each with its way up."""
@@ -140,7 +141,7 @@ class Mesh:
     def __init__(s): s.p, s.n, s.c, s.u, s.i, s.k = [], [], [], [], [], 0
     def add(s, V, N, C, U, T, both=False):
         V, N, T = np.asarray(V, float), np.asarray(N, float), np.asarray(T, int); C = np.broadcast_to(np.asarray(C, float), (len(V), 3)); U = np.broadcast_to(np.asarray(U, float), (len(V), 2))
-        for e in ((1, -1) if both else (1,)): F = np.array([e, 1, 1]); s.p.append(V * F); s.n.append(N * F); s.c.append(C); s.u.append(U); s.i.append((T if e > 0 else T[:, ::-1]) + s.k); s.k += len(V)
+        for e in ((-1,) if both == -1 else (1, -1) if both else (1,)): F = np.array([e, 1, 1]); s.p.append(V * F); s.n.append(N * F); s.c.append(C); s.u.append(U); s.i.append((T if e > 0 else T[:, ::-1]) + s.k); s.k += len(V)
     def arrays(s): return tuple(np.concatenate(a) if a else np.zeros((0, 3)) for a in (s.p, s.n, s.c, s.u, s.i))
 
 def part_mesh(part, mesh, sharp=38, glow=0, rough=.5, both=False):
@@ -157,8 +158,8 @@ def part_mesh(part, mesh, sharp=38, glow=0, rough=.5, both=False):
         fi = fs[a:b]; h = H[fi]; w = (h @ h.T > cosv).astype(float); n = w @ N[fi]; out[order[a:b]] = n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
     P = V[T].reshape(-1, 3); CC = np.repeat(C, 3, 0); UU = np.repeat(U, 3, 0); mesh.add(P, out, CC, UU, np.arange(m * 3).reshape(-1, 3), both)
 
-def finish(sh, meshes, budget, gapdark=.12, gaps=True, grooves=False, edges=3):
-    """Thins the pieces to about `budget` triangles for the half, shades them by the field, gives them edges."""
+def finish(sh, meshes, budget, gapdark=.12, gaps=True, grooves=False, edges=3, plain=False):
+    """Thins the pieces to about `budget` triangles for the half, shades them by the field, gives them edges. plain: the gaps between panels cut with fewer faces."""
     f = sh.f; P = [Piece(sh.V, sh.T, 'paint', (1, 1, 1), 0, .3, 0, .018)] + sh.out; area = lambda V, T: .5 * np.linalg.norm(np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]), axis=1).sum() if len(T) else 0; tot = sum(area(q.V, q.T) * q.dens for q in P)
     cuts = []
     if grooves: # the gaps are cut out of the metal; what runs down their sides comes after
@@ -171,16 +172,17 @@ def finish(sh, meshes, budget, gapdark=.12, gaps=True, grooves=False, edges=3):
     for q in P:
         if not len(q.T): continue
         V, T = thin(q.V, q.T, max(40, int(budget * area(q.V, q.T) * q.dens / tot) + len(rim(q.T)) // edges)); V, T = clean(V, T); E = rim(T); edge = np.zeros(len(V), bool); edge[E.reshape(-1)] = True; seam = np.abs(V[:, 0]) < 6e-4; W = pull(f, V, 2, .01); W[seam, 0] = 0; V = np.where(edge[:, None], V, W); N = grad(f, V, 4e-3); N[seam, 0] = 0; N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
-        X = V + N * q.lift; c = q.col(V) if callable(q.col) else q.col; u = (q.glow, q.rough); meshes[q.mat].add(X, N if q.flat is None else np.broadcast_to(np.array(q.flat, float), N.shape), c, u, T, True)
+        X = V + N * q.lift; c = q.col(V) if callable(q.col) else q.col; u = (q.glow, q.rough); meshes[q.mat].add(X, N if q.flat is None else np.broadcast_to(np.array(q.flat, float), N.shape), c, u, T, q.on)
         if q.skirt:
             E = E[~(seam[E[:, 0]] & seam[E[:, 1]])]
-            if len(E): a, b = X[E[:, 0]], X[E[:, 1]]; na, nb = N[E[:, 0]], N[E[:, 1]]; o = np.cross(b - a, na); o /= np.maximum(np.linalg.norm(o, axis=1, keepdims=True), 1e-9) * (1 if q.skirt > 0 else -1); k = len(E); Q = np.concatenate([a, b, b - nb * q.skirt, a - na * q.skirt]); i = np.arange(k); col = np.asarray(c if np.ndim(c) == 1 else (1, 1, 1)) * (.55 if q.mat == 'paint' else .6); lowc = col * gapdark * 2; meshes[q.mat].add(Q, np.concatenate([o] * 4), np.concatenate([np.tile(col, (2 * k, 1)), np.tile(lowc, (2 * k, 1))]), u, np.concatenate([np.stack([i, i + k * 3, i + k * 2], 1), np.stack([i, i + k * 2, i + k], 1)]), True)
+            if len(E): a, b = X[E[:, 0]], X[E[:, 1]]; na, nb = N[E[:, 0]], N[E[:, 1]]; o = np.cross(b - a, na); o /= np.maximum(np.linalg.norm(o, axis=1, keepdims=True), 1e-9) * (1 if q.skirt > 0 else -1); k = len(E); Q = np.concatenate([a, b, b - nb * q.skirt, a - na * q.skirt]); i = np.arange(k); col = np.asarray(c if np.ndim(c) == 1 else (1, 1, 1)) * (.55 if q.mat == 'paint' else .6); lowc = col * gapdark * 2; meshes[q.mat].add(Q, np.concatenate([o] * 4), np.concatenate([np.tile(col, (2 * k, 1)), np.tile(lowc, (2 * k, 1))]), u, np.concatenate([np.stack([i, i + k * 3, i + k * 2], 1), np.stack([i, i + k * 2, i + k], 1)]), q.on)
     if cuts:
+        dark = (.95, .30, .0) if plain else (.95, .42, .13, .05, .02, .0); turn = lambda w: [(w + .0062, -.0002), (w + .0004, -.0018), (w, -.016)] if plain else roll(.0055, .016, .003, w)
         for i, (kind, H, N, w) in enumerate(cuts):
-            H, N = sparse(H, N); sh.along(H, N, [(-w / 2 - .003, -.013), (w / 2 + .003, -.013)], meshes['trim'], (.004, .004, .004), 0, .95)
+            H, N = sparse(H, N, *((.0008, .16) if plain else ())); sh.along(H, N, [(-w / 2 - .003, -.013), (w / 2 + .003, -.013)], meshes['trim'], (.004, .004, .004), 0, .95)
             for e in (1, -1):
-                for V, NN, T in sh.along(H, N, [(a * e, b) for a, b in roll(.0055, .016, .003, w / 2)]):
-                    Q = np.concatenate([V, NN, np.tile(np.repeat((.95, .42, .13, .05, .02, .0), 2)[1:-1], len(V) // 10)[:, None]], 1)
+                for V, NN, T in sh.along(H, N, [(a * e, b) for a, b in turn(w / 2)]):
+                    Q = np.concatenate([V, NN, np.tile(np.repeat(dark, 2)[1:-1], len(V) // (2 * len(dark) - 2))[:, None]], 1)
                     for j, (_, H2, _, w2) in enumerate(cuts):
                         if j != i and len(T): Q, T = cut(Q, T, reach(H2, Q[:, :3]) - w2 / 2)[1]
                     if len(T): I, T = np.unique(T, return_inverse=True); T = T.reshape(-1, 3); Q = Q[I]; meshes['paint'].add(Q[:, :3], Q[:, 3:6] / np.maximum(np.linalg.norm(Q[:, 3:6], axis=1, keepdims=True), 1e-9), np.repeat(Q[:, 6:], 3, 1), (0, .3), T, True)
@@ -234,3 +236,16 @@ def write(path, nodes):
     while len(out) % 4: out.append(0)
     g = {'asset': {'version': '2.0', 'generator': 'tools/istanbul-drive'}, 'extensionsUsed': ['KHR_mesh_quantization'], 'extensionsRequired': ['KHR_mesh_quantization'], 'scene': 0, 'scenes': [{'nodes': list(range(len(tree)))}], 'nodes': tree, 'meshes': meshes, 'materials': [{'name': m} for m in mats], 'accessors': accs, 'bufferViews': views, 'buffers': [{'byteLength': len(out)}]}; j = json.dumps(g, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4)
     open(path, 'wb').write(struct.pack('<III', 0x46546C67, 2, 28 + len(j) + len(out)) + struct.pack('<II', len(j), 0x4E4F534A) + j + struct.pack('<II', len(out), 0x004E4942) + bytes(out)); return tot
+def glb(path, nodes):
+    """nodes: {name: {attribute: one row per corner of each triangle}} -> a small binary glTF for figures with bones; returns its size."""
+    out = bytearray(); views, accs, meshes, tree = [], [], [], []
+    def put(x, comp, kind, norm=False, target=34962, box=False):
+        while len(out) % 4: out.append(0)
+        views.append({'buffer': 0, 'byteOffset': len(out), 'byteLength': x.nbytes, 'target': target, **({'byteStride': x.nbytes // len(x)} if target == 34962 else {})}); out.extend(x.tobytes()); accs.append({'bufferView': len(views) - 1, 'componentType': comp, 'count': len(x), 'type': kind, **({'normalized': True} if norm else {}), **({'min': x[:, :3].min(0).tolist(), 'max': x[:, :3].max(0).tolist()} if box else {})}); return len(accs) - 1
+    pad = lambda x: np.concatenate([x, np.zeros((len(x), 1), x.dtype)], 1)
+    for name, a in nodes.items():
+        c = np.zeros((len(a['POSITION']), 4), np.uint8); c[:, :3] = np.asarray(a['COLOR_0'])[:, None] if np.ndim(a['COLOR_0']) == 1 else a['COLOR_0']; c[:, 3] = 255
+        cols = [pad(np.round(a['POSITION'] / SCALE).astype(np.int16)), pad(np.round(np.clip(a['NORMAL'], -1, 1) * 127).astype(np.int8)), np.round(np.clip(a['TEXCOORD_0'], 0, 1) * 65535).astype(np.uint16), a['JOINTS_0'].astype(np.uint8), a['WEIGHTS_0'].astype(np.uint8), c]; _, first, inv = np.unique(np.concatenate([x.astype(np.int64) for x in cols], 1), axis=0, return_index=True, return_inverse=True); t = inv.reshape(-1, 3); t = t[(t[:, 0] != t[:, 1]) & (t[:, 1] != t[:, 2]) & (t[:, 0] != t[:, 2])]; seen = {}; order = [seen.setdefault(int(i), len(seen)) for i in t.reshape(-1)]; keep = first[list(seen)]; p, n, u, j, w, c = (x[keep] for x in cols)
+        meshes.append({'name': name, 'primitives': [{'attributes': {'POSITION': put(p, 5122, 'VEC3', box=True), 'NORMAL': put(n, 5120, 'VEC3', True), 'TEXCOORD_0': put(u, 5123, 'VEC2', True), 'JOINTS_0': put(j, 5121, 'VEC4'), 'WEIGHTS_0': put(w, 5121, 'VEC4', True), 'COLOR_0': put(c, 5121, 'VEC4', True)}, 'indices': put(np.array(order, np.uint16).reshape(-1, 1), 5123, 'SCALAR', target=34963), 'material': 0}]}); tree.append({'name': name, 'mesh': len(meshes) - 1, 'scale': [SCALE] * 3})
+    while len(out) % 4: out.append(0)
+    g = {'asset': {'version': '2.0', 'generator': 'tools/istanbul-drive'}, 'extensionsUsed': ['KHR_mesh_quantization'], 'extensionsRequired': ['KHR_mesh_quantization'], 'scene': 0, 'scenes': [{'nodes': list(range(len(tree)))}], 'nodes': tree, 'meshes': meshes, 'materials': [{'name': 'folk'}], 'accessors': accs, 'bufferViews': views, 'buffers': [{'byteLength': len(out)}]}; j = json.dumps(g, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4); data = struct.pack('<III', 0x46546C67, 2, 28 + len(j) + len(out)) + struct.pack('<II', len(j), 0x4E4F534A) + j + struct.pack('<II', len(out), 0x004E4942) + bytes(out); open(path, 'wb').write(data); return len(data)

@@ -7,8 +7,8 @@ import type { Light } from './look';
 import { F, GROUND_ROW, ROW } from './sheets';
 
 const DIR = 'ayvago/istanbul-drive/';
-const SHEETS = ['facade', 'facade-n', 'facade-m', 'rooms', 'ground', 'ground-n', 'signs', 'trees', 'decals'] as const;
-export function loadStuff(load: Phaser.Loader.LoaderPlugin): void { for (const k of SHEETS) load.image('ist-' + k, asset(DIR + k + '.webp')); load.binary('ist-map', asset(DIR + 'map.bin')); loadModel(load, 'ist-fleet', asset(DIR + 'fleet.glb')); loadModel(load, 'ist-people', asset(DIR + 'people.glb')); loadModel(load, 'ist-treekit', asset(DIR + 'trees.glb')); loadModel(load, 'ist-propkit', asset(DIR + 'props.glb')); }
+const SHEETS = ['facade', 'facade-n', 'facade-m', 'rooms', 'ground', 'ground-n', 'signs', 'trees', 'decals', 'people', 'people-n'] as const;
+export function loadStuff(load: Phaser.Loader.LoaderPlugin): void { for (const k of SHEETS) load.image('ist-' + k, asset(DIR + k + '.webp')); load.binary('ist-map', asset(DIR + 'map.bin')); loadModel(load, 'ist-fleet', asset(DIR + 'fleet.glb')); loadModel(load, 'ist-peoplekit', asset(DIR + 'people.glb')); loadModel(load, 'ist-treekit', asset(DIR + 'trees.glb')); loadModel(load, 'ist-propkit', asset(DIR + 'props.glb')); }
 
 // ------------------------------------------------------------------ uniforms every surface reads
 

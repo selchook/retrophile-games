@@ -1,6 +1,7 @@
 // Istanbul Drive: people on foot. They stroll along the pavements, go round corners, wait at zebra crossings and cross
-// when it is safe, stand at the bus stops and sit on the benches. Nobody is ever hit: whoever sees the car coming leaps
-// aside, and a hard rule keeps every person outside its outline. Pure simulation, no view.
+// when it is safe, stand at the bus stops, talk in twos and sit on the benches; by the sea some run. They go where they face:
+// they turn and gather speed as a body does, and look ahead for a way round posts and each other. Nobody is ever hit: whoever
+// sees the car coming runs aside, and a hard rule keeps every person outside its outline. Pure simulation, no view (gait.ts moves the limbs).
 import { lanesOf, mouth, zebras } from './lanes';
 import { AVENUE, COAST, type CityMap, type Edge } from './map';
 import type { Post, Solids } from './surface';
@@ -10,7 +11,9 @@ import { legOf, type Net } from './route';
 import type { Eye, Racer, Traffic } from './traffic';
 
 export type Mode = 'walk' | 'corner' | 'kerb' | 'cross' | 'leap' | 'stare' | 'back' | 'stand' | 'sit';
-export interface Soul { id: number; x: number; z: number; yaw: number; v: number; pace: number; kind: number; seed: number; mode: Mode; t: number; e: number; side: number; s: number; dir: number; lat: number; phase: number; /** 0 standing … 1 a brisk walk. */ amp: number; tx: number; tz: number; next: { e: number; side: number; s: number; dir: number } | null; lx: number; lz: number; zebra: number; skip: number; gone: boolean }
+/** The figures of people.glb: eight who walk, two who run. */
+export const CAST = ['hoodie', 'shirt', 'suit', 'elder', 'jeans', 'dress', 'coat', 'granny', 'runner', 'jogger'] as const; const RUNNERS = 8, SEATED = 5; // the last two run; the first five wear trousers and may sit down
+export interface Soul { id: number; x: number; z: number; yaw: number; /** Metres a second, the way it faces. */ v: number; pace: number; /** Its figure in CAST. */ kind: number; seed: number; /** Decides at crossings and corners: a pair shares it. */ fate: number; mode: Mode; t: number; e: number; side: number; s: number; dir: number; lat: number; /** Where it looks, against the way it faces. */ look: number; tx: number; tz: number; next: { e: number; side: number; s: number; dir: number } | null; lx: number; lz: number; zebra: number; skip: number; /** Who it is with. */ mate: number; veer: number; think: number }
 
 export class Folk {
   readonly souls: Soul[] = []; /** Those who wait for the player at the kerb: placed and moved by the scene. */ readonly guests: Soul[] = []; want = 40; /** People who had to jump, since the last look. */ scared = 0; private ids = 1; private fresh = 0; private rng: () => number; private m = new Map<number, [number, number]>(); private z = new Map<number, number[]>(); private seats = new Map<number, number>(); private posts: Post[] = [];
@@ -28,16 +31,20 @@ export class Folk {
     const map = this.map, near = [...map.around(eye.x, eye.z, 90)].map((i) => map.edges[i]).filter(this.ok); if (!near.length) return; const fx = Math.sin(eye.yaw), fz = Math.cos(eye.yaw), R = this.rng;
     for (let k = 0; k < 6; k++) {
       let e = near[Math.floor(R() * near.length)]; if (e.name !== AVENUE && !COAST.includes(e.name) && R() < 0.5) e = near[Math.floor(R() * near.length)]; const [a, b] = this.ends(e), s = a + (b - a) * R(), side = R() < 0.5 ? 1 : -1, lat = 0.3 + 0.6 * R(), p = this.at(e, side, s, lat), dx = p.x - eye.x, dz = p.z - eye.z, d = Math.hypot(dx, dz); if (d > 88 || d < 6 || (!first && (d < 60 && (dx * fx + dz * fz) / d > 0.35)) || !this.solids.clear(p.x, p.z, 0.45)) continue;
-      const id = this.ids++, seed = R(), dir = R() < 0.5 ? 1 : -1, q: Soul = { id, x: p.x, z: p.z, yaw: Math.atan2(p.tx * dir, p.tz * dir), v: 0, pace: 1.05 + 0.5 * R(), kind: Math.floor(R() * 4), seed, mode: 'walk', t: 0, e: e.id, side, s, dir, lat, phase: R() * 6, amp: 0, tx: 0, tz: 0, next: null, lx: 0, lz: 0, zebra: -1, skip: -1, gone: false };
+      const id = this.ids++, dir = R() < 0.5 ? 1 : -1, run = R() < (COAST.includes(e.name) ? 0.3 : 0.03), kind = run ? RUNNERS + Math.floor(R() * 2) : Math.floor(R() * RUNNERS), pace = run ? 2.5 + 0.5 * R() : (kind === 3 || kind === 7 ? 0.85 : 1.1) + 0.42 * R(), q = this.soul({ id, x: p.x, z: p.z, yaw: Math.atan2(p.tx * dir, p.tz * dir), v: pace, pace, kind, seed: R(), fate: R(), e: e.id, side, s, dir, lat });
       // some wait for the bus, some sit on a bench, some only stand and talk
-      const luck = R(); if (luck < 0.12) { const st = map.stops.find((o) => { const f = map.edges[o.e], w = this.at(f, o.side, o.s, 0.5); return Math.hypot(w.x - eye.x, w.z - eye.z) < 85 && this.count(o.e, o.s) < 4; }); if (st) { const f = map.edges[st.e], w = this.at(f, st.side, st.s + (R() - 0.5) * 5, 0.25 + 0.3 * R()); q.x = w.x; q.z = w.z; q.yaw = Math.atan2(w.tz * st.side, -w.tx * st.side) + (R() - 0.5); q.mode = 'stand'; q.e = st.e; q.s = st.s; q.side = st.side; } }
-      else if (luck < 0.26) { const i = map.benches.findIndex((o, j) => Math.hypot(o.x - eye.x, o.z - eye.z) < 85 && !this.seats.has(j)); if (i >= 0) { const o = map.benches[i], turned = benchYaw(map, o.x, o.z); this.seats.set(i, id); q.x = o.x; q.z = o.z; q.yaw = turned; q.mode = 'sit'; q.next = null; } } else if (luck < 0.33) q.mode = 'stand';
-      this.souls.push(q); return;
+      const luck = run ? 1 : R(); if (luck < 0.12) { const st = map.stops.find((o) => { const f = map.edges[o.e], w = this.at(f, o.side, o.s, 0.5); return Math.hypot(w.x - eye.x, w.z - eye.z) < 85 && this.count(o.e, o.s) < 4; }); if (st) { const f = map.edges[st.e], w = this.at(f, st.side, st.s + (R() - 0.5) * 5, 0.25 + 0.3 * R()); q.x = w.x; q.z = w.z; q.yaw = Math.atan2(w.tz * st.side, -w.tx * st.side) + (R() - 0.5); q.mode = 'stand'; q.v = 0; q.e = st.e; q.s = st.s; q.side = st.side; } }
+      else if (luck < 0.26) { const i = map.benches.findIndex((o, j) => Math.hypot(o.x - eye.x, o.z - eye.z) < 85 && !this.seats.has(j)); if (i >= 0) { const o = map.benches[i], turned = benchYaw(map, o.x, o.z); this.seats.set(i, id); q.x = o.x; q.z = o.z; q.yaw = turned; q.v = 0; q.mode = 'sit'; q.kind = kind % SEATED; } } else if (luck < 0.30) { q.mode = 'stand'; q.v = 0; q.yaw += (R() - 0.5) * 3; }
+      this.souls.push(q); if (luck < 0.30 || run || luck > 0.62) return;
+      // the rest are in twos: they stand and talk, or go side by side
+      const talk = luck < 0.42, m = this.soul({ ...q, id: this.ids++, seed: R(), kind: (kind + 1 + Math.floor(R() * (RUNNERS - 1))) % RUNNERS, mate: id }); q.mate = m.id; m.pace = q.pace = Math.min(q.pace, 1.25); const wide = Math.max(0.5, e.walk - 0.95); if (talk) { q.mode = m.mode = 'stand'; q.v = m.v = 0; const a = R() * 6.28; m.x = q.x + Math.sin(a) * 0.95; m.z = q.z + Math.cos(a) * 0.95; q.yaw = a; m.yaw = a + Math.PI; if (!this.solids.clear(m.x, m.z, 0.4)) { q.mate = -1; q.mode = 'walk'; return; } } else { const o = 0.66 / wide; m.lat = q.lat > 0.5 ? q.lat - o : q.lat + o; if (m.lat < 0 || m.lat > 1) { q.mate = -1; return; } const w = this.at(e, side, s, m.lat); m.x = w.x; m.z = w.z; }
+      this.souls.push(m); return;
     }
   }
+  private soul(o: Partial<Soul>): Soul { return { id: 0, x: 0, z: 0, yaw: 0, v: 0, pace: 1.3, kind: 0, seed: 0.5, fate: 0.5, mode: 'walk', t: 0, e: 0, side: 1, s: 0, dir: 1, lat: 0.5, look: 0, tx: 0, tz: 0, next: null, lx: 0, lz: 0, zebra: -1, skip: -1, mate: -1, veer: 0, think: 0, ...o }; }
   private count(e: number, s: number): number { return this.souls.filter((q) => q.mode === 'stand' && q.e === e && Math.abs(q.s - s) < 1).length; }
   /** Somebody at the kerb beside a place where the car will stop. */
-  guest(sp: Spot, seed: number): Soul { const p = this.at(sp.e, sp.dir, sp.s, 0.12), k = (seed * 0.000977 + 0.13) % 1, q: Soul = { id: this.ids++, x: p.x, z: p.z, yaw: Math.atan2(sp.x - p.x, sp.z - p.z), v: 0, pace: 1.3, kind: Math.floor(k * 4), seed: k, mode: 'stare', t: 0, e: sp.e.id, side: sp.dir, s: sp.s, dir: sp.dir, lat: 0.5, phase: 0, amp: 0, tx: p.x, tz: p.z, next: null, lx: 0, lz: 0, zebra: -1, skip: -1, gone: false }; this.guests.push(q); return q; }
+  guest(sp: Spot, seed: number): Soul { const p = this.at(sp.e, sp.dir, sp.s, 0.12), k = (seed * 0.000977 + 0.13) % 1, q = this.soul({ id: this.ids++, x: p.x, z: p.z, yaw: Math.atan2(sp.x - p.x, sp.z - p.z), kind: Math.floor(k * RUNNERS), seed: k, fate: k, mode: 'stare', e: sp.e.id, side: sp.dir, s: sp.s, dir: sp.dir, tx: p.x, tz: p.z }); this.guests.push(q); return q; }
   /** A guest goes: into the car (out of sight), or off along the pavement. */
   part(q: Soul, walk: boolean): void { const i = this.guests.indexOf(q); if (i >= 0) this.guests.splice(i, 1); if (walk) { q.mode = 'back'; q.t = 0; this.souls.push(q); } }
   fill(eye: Eye): void { this.souls.length = 0; this.seats.clear(); for (let i = 0; i < this.want * 2 && this.souls.length < this.want; i++) this.born(eye, true); }
@@ -49,26 +56,45 @@ export class Folk {
     for (let i = this.souls.length - 1; i >= 0; i--) { const q = this.souls[i], d = Math.hypot(q.x - eye.x, q.z - eye.z); if (d > 105 || (this.souls.length > this.want && d > 45)) { this.souls.splice(i, 1); for (const [k, v] of this.seats) if (v === q.id) this.seats.delete(k); } }
     const sp = me ? Math.hypot(me.vx, me.vz) : 0;
     for (const q of this.souls) {
-      q.t += dt; const e = map.edges[q.e]; let want = 0, gx = q.x, gz = q.z; if (me) this.beware(q, me, sp);
+      q.t += dt; const e = map.edges[q.e]; let want = 0, gx = q.x, gz = q.z, see = 0; if (me) this.beware(q, me, sp);
       switch (q.mode) {
         case 'walk': {
-          const [a, b] = this.ends(e); q.s += q.dir * q.pace * dt; want = q.pace; const p = this.at(e, q.side, q.s, q.lat); gx = p.x; gz = p.z;
-          for (const [n, z] of this.stripes(e).entries()) if (n !== q.skip && Math.abs(q.s - z) < 0.6) { q.skip = n; if (((q.seed * 97 + n * 0.37 + q.id * 0.13) % 1) < 0.5) { q.mode = 'kerb'; q.t = 0; q.zebra = z; } }
+          const [a, b] = this.ends(e), h = this.at(e, q.side, q.s, q.lat); q.s += Math.max(-0.5 * dt, Math.min(2 * q.pace * dt, (q.x - h.x) * h.tx + (q.z - h.z) * h.tz)) * 1; want = q.pace * this.beside(q); const p = this.at(e, q.side, q.s + q.dir * (1.3 + q.pace * 0.7), q.lat); gx = p.x; gz = p.z;
+          for (const [n, z] of this.stripes(e).entries()) if (n !== q.skip && Math.abs(q.s - z) < 0.6) { q.skip = n; if (((q.fate * 97 + n * 0.37 + q.e * 0.13) % 1) < 0.5 && q.kind < RUNNERS) { q.mode = 'kerb'; q.t = 0; q.zebra = z; } }
           if ((q.dir > 0 ? q.s > b : q.s < a) && q.mode === 'walk') this.round(q, e); break;
         }
-        case 'corner': { const n = q.next!, f = map.edges[n.e], p = this.at(f, n.side, n.s, q.lat); gx = p.x; gz = p.z; want = q.pace; if (Math.hypot(p.x - q.x, p.z - q.z) < 0.5 || q.t > 25) { q.e = n.e; q.side = n.side; q.s = n.s; q.dir = n.dir; q.next = null; q.skip = -1; q.mode = 'walk'; } break; }
-        case 'kerb': { const p = map.along(e, q.zebra), o = q.side * (e.w / 2 + 0.4); gx = p.x - p.tz * o; gz = p.z + p.tx * o; const d = Math.hypot(gx - q.x, gz - q.z); want = d > 0.35 ? q.pace : 0; if (d < 0.5) { if (this.lit(e) !== 0) this.step(feet, e.id, q.zebra); if (q.t > 1 && this.clear(e, q, me, sp)) { q.mode = 'cross'; q.t = 0; } else if (q.t > 34) { q.mode = 'walk'; q.s = q.zebra; } } break; }
-        case 'cross': { const p = map.along(e, q.zebra), o = -q.side * (e.w / 2 + 0.6); gx = p.x - p.tz * o; gz = p.z + p.tx * o; want = q.pace * 1.25; this.step(feet, e.id, q.zebra); if (Math.hypot(gx - q.x, gz - q.z) < 0.5) { q.side = -q.side; q.s = q.zebra; q.mode = 'walk'; q.dir = q.seed * 10 % 1 < 0.5 ? 1 : -1; } break; }
-        case 'leap': { q.x += q.lx * dt; q.z += q.lz * dt; const k = Math.exp(-dt * 2.6); q.lx *= k; q.lz *= k; if (q.t > 0.65) { q.mode = 'stare'; q.t = 0; } break; }
-        case 'stare': { if (me) q.yaw = turn(q.yaw, Math.atan2(me.x - q.x, me.z - q.z), dt * 5); if (q.t > 2.2) { q.mode = 'back'; q.t = 0; const n = map.nearest(q.x, q.z, 40, this.ok); if (n) { q.e = n.e.id; q.side = n.off > 0 ? 1 : -1; const [a, b] = this.ends(n.e); q.s = Math.max(a, Math.min(b, n.s)); } else q.mode = 'stand'; } break; }
-        case 'back': { const p = this.at(e, q.side, q.s, q.lat); gx = p.x; gz = p.z; want = q.pace * 1.3; if (Math.hypot(gx - q.x, gz - q.z) < 0.4 || q.t > 14) q.mode = 'walk'; break; }
-        case 'stand': if (q.t > 25 + q.seed * 60) { q.mode = 'back'; q.t = 0; } break; case 'sit': break;
+        case 'corner': { const n = q.next!, f = map.edges[n.e], p = this.at(f, n.side, n.s, q.lat); gx = p.x; gz = p.z; want = q.pace * this.beside(q); if (Math.hypot(p.x - q.x, p.z - q.z) < 0.9 || q.t > 25) { q.e = n.e; q.side = n.side; q.s = n.s; q.dir = n.dir; q.next = null; q.skip = -1; q.mode = 'walk'; } break; }
+        case 'kerb': { const p = map.along(e, q.zebra), o = q.side * (e.w / 2 + 0.4); gx = p.x - p.tz * o; gz = p.z + p.tx * o; const off = ((q.seed * 7) % 1 - 0.5) * 1.6; gx += p.tx * off; gz += p.tz * off; const d = Math.hypot(gx - q.x, gz - q.z); want = d > 0.3 ? Math.min(q.pace, 0.35 + d * 1.4) : 0; if (d < 0.55) { q.yaw = turn(q.yaw, Math.atan2(p.tz * q.side, -p.tx * q.side), dt * 4); see = Math.sin(q.t * 1.6 + q.seed * 6) * 1.1; if (this.lit(e) !== 0) this.step(feet, e.id, q.zebra); if (q.t > 1 && this.clear(e, q, me, sp)) { q.mode = 'cross'; q.t = 0; } else if (q.t > 34) { q.mode = 'walk'; q.s = q.zebra; } } break; }
+        case 'cross': { const p = map.along(e, q.zebra), o = -q.side * (e.w / 2 + 0.6); gx = p.x - p.tz * o; gz = p.z + p.tx * o; const off = ((q.seed * 7) % 1 - 0.5) * 1.6; gx += p.tx * off; gz += p.tz * off; want = q.pace * 1.2; see = Math.sin(q.t * 1.1 + q.seed * 6) * 0.5; this.step(feet, e.id, q.zebra); if (Math.hypot(gx - q.x, gz - q.z) < 0.7) { q.side = -q.side; q.s = q.zebra; q.mode = 'walk'; q.dir = (q.fate * 10) % 1 < 0.5 ? 1 : -1; } break; }
+        case 'leap': { const g = q.t < 0.62 ? Math.min(1, dt * 11) : Math.min(1, dt * 7), on = q.t < 0.62 ? 1 : 0; q.tx += (q.lx * on - q.tx) * g; q.tz += (q.lz * on - q.tz) * g; q.x += q.tx * dt; q.z += q.tz * dt; q.v = Math.hypot(q.tx, q.tz); if (on) q.yaw = turn(q.yaw, Math.atan2(q.lx, q.lz), dt * 9); if (q.t > 0.95) { q.mode = 'stare'; q.v = 0; q.t = 0; } break; }
+        case 'stare': { if (me) { const to = Math.atan2(me.x - q.x, me.z - q.z); see = wrap(to - q.yaw); if (Math.abs(see) > 0.5) q.yaw = turn(q.yaw, to, dt * 3.2); } if (q.t > 2.6 + q.seed) { q.mode = 'back'; q.t = 0; const n = map.nearest(q.x, q.z, 40, this.ok); if (n) { q.e = n.e.id; q.side = n.off > 0 ? 1 : -1; const [a, b] = this.ends(n.e); q.s = Math.max(a, Math.min(b, n.s)); } else q.mode = 'stand'; } break; }
+        case 'back': { const p = this.at(e, q.side, q.s, q.lat); gx = p.x; gz = p.z; want = Math.min(1.7, q.pace * 1.2); if (Math.hypot(gx - q.x, gz - q.z) < 0.7 || q.t > 14) q.mode = 'walk'; break; }
+        case 'stand': { const m = q.mate >= 0 ? this.who(q.mate) : null; if (m && m.mode === 'stand') { const to = Math.atan2(m.x - q.x, m.z - q.z); see = wrap(to - q.yaw); if (Math.abs(see) > 0.6) q.yaw = turn(q.yaw, to, dt * 3); } if (q.t > 25 + q.fate * 60) { q.mode = 'back'; q.t = 0; } break; } case 'sit': break;
       }
-      // the step itself: towards the goal, round the posts in the way
-      q.v += (want - q.v) * Math.min(1, dt * 5); q.amp += ((q.mode === 'leap' ? 0 : Math.min(1.25, q.v / 1.3)) - q.amp) * Math.min(1, dt * 7); if (want > 0) { const dx = gx - q.x, dz = gz - q.z, d = Math.hypot(dx, dz), v = Math.min(q.v * (d > 1 ? 1.35 : 1), d / dt); if (d > 0.02) { q.x += (dx / d) * v * dt; q.z += (dz / d) * v * dt; q.yaw = turn(q.yaw, q.mode === 'walk' && d < 0.6 ? this.along(e, q) : Math.atan2(dx, dz), dt * 7); } } q.phase += (q.v * dt * Math.PI) / 0.72;
-      if (want > 0) for (const o of this.solids.postsNear(q.x, q.z, 0.45, this.posts)) { const dx = q.x - o.x, dz = q.z - o.z, d = Math.hypot(dx, dz) || 0.01, out = 0.45 + o.r - d, fx = Math.sin(q.yaw), fz = Math.cos(q.yaw), k = dx * fz - dz * fx >= 0 ? 1 : -1; q.x += (dx / d) * out * 0.5 + fz * k * out * 0.4; q.z += (dz / d) * out * 0.5 - fx * k * out * 0.4; }
+      // the step itself: it turns towards the goal, or the way round what stands before it, and goes where it faces
+      if (q.mode !== 'leap') {
+        const dx = gx - q.x, dz = gz - q.z, d = Math.hypot(dx, dz); let to = d > 0.02 ? Math.atan2(dx, dz) : q.yaw; if (want > 0) { q.think -= dt; if (q.think <= 0) { q.think = 0.12 + 0.05 * q.seed; q.veer = this.wayRound(q, to, Math.min(d, 1.1 + want * 1.1)); } to += q.veer; if (q.mode === 'walk' && !q.veer && d < 1) to = this.along(e, q); }
+        const off = wrap(to - q.yaw), pull = want > 0 ? want * Math.max(0, Math.cos(Math.min(1.571, Math.abs(off)))) ** 0.8 : 0; q.v += Math.max(-3.2 * dt, Math.min((want > 2 ? 2.6 : 1.7) * dt, pull - q.v)); if (want > 0) q.yaw += Math.max(-1, Math.min(1, off * 3.4 / (q.v > 0.4 ? 2.8 : 3.8))) * (q.v > 0.4 ? 2.8 : 3.8) * dt; const v = Math.min(q.v, want > 0 && d < 0.3 ? d / dt : 9); q.x += Math.sin(q.yaw) * v * dt; q.z += Math.cos(q.yaw) * v * dt;
+        for (const o of this.solids.postsNear(q.x, q.z, 0.30, this.posts)) { const px = q.x - o.x, pz = q.z - o.z, l = Math.hypot(px, pz) || 0.01, out = 0.30 + o.r - l; q.x += (px / l) * out; q.z += (pz / l) * out; }
+        for (const o of this.souls) { if (o === q) continue; const px = q.x - o.x, pz = q.z - o.z; if (Math.abs(px) > 0.5 || Math.abs(pz) > 0.5) continue; const l = Math.hypot(px, pz) || 0.01, out = 0.46 - l; if (out > 0 && q.mode !== 'sit') { q.x += (px / l) * out * Math.min(1, dt * 6); q.z += (pz / l) * out * Math.min(1, dt * 6); } }
+      }
+      // a car that comes fast and near is worth a look
+      if (me && sp > 6 && q.mode !== 'leap' && q.mode !== 'kerb') { const dx = me.x - q.x, dz = me.z - q.z, l = Math.hypot(dx, dz); if (l < 7 + sp * 0.35 && (q.seed * 17) % 1 < 0.55) see = wrap(Math.atan2(dx, dz) - q.yaw); } if (Math.abs(see) > 1.9) see = 0; q.look = see;
       if (me) this.keepOut(q, me);
     }
+  }
+  private who(id: number): Soul | null { return this.souls.find((o) => o.id === id) ?? null; }
+  /** Two who go together keep level: who is ahead slows, who is behind hurries. */
+  private beside(q: Soul): number { if (q.mate < 0) return 1; const m = this.who(q.mate); if (!m || m.mode !== q.mode) { if (!m) q.mate = -1; return 1; } const f = (m.x - q.x) * Math.sin(q.yaw) + (m.z - q.z) * Math.cos(q.yaw); return Math.abs(f) > 6 ? 1 : Math.max(0.6, Math.min(1.25, 1 + f * 0.35)); }
+  /** The smallest turn that leaves the next steps free of posts, walls and people, theirs reckoned on. */
+  private wayRound(q: Soul, to: number, far: number): number {
+    const near: Soul[] = []; for (const o of this.souls) if (o !== q && Math.abs(o.x - q.x) < 3.2 && Math.abs(o.z - q.z) < 3.2) near.push(o); const posts = this.solids.postsNear(q.x, q.z, far + 0.4, this.posts); if (!near.length && !posts.length) return 0; let best = 0, least = 1e9; const v = Math.max(0.6, q.v);
+    for (const a of [0, 0.3, -0.3, 0.6, -0.6, 0.95, -0.95]) {
+      const s = Math.sin(to + a), c = Math.cos(to + a); let cost = Math.abs(a) * 1.1 + Math.abs(a - q.veer) * 0.35 + (a < 0 ? 0 : 0.04); if (a && !this.solids.clear(q.x + s * 0.9, q.z + c * 0.9, 0.38)) cost += 4;
+      for (const o of posts) { const dx = o.x - q.x, dz = o.z - q.z, f = Math.max(0, Math.min(far, dx * s + dz * c)), l = Math.hypot(dx - s * f, dz - c * f) - o.r; if (l < 0.42) cost += (0.42 - l) * 9; }
+      for (const o of near) { const with_ = o.id === q.mate, ox = Math.sin(o.yaw) * o.v - s * v, oz = Math.cos(o.yaw) * o.v - c * v, dx = o.x - q.x, dz = o.z - q.z, vv = ox * ox + oz * oz, t = vv > 0.02 ? Math.max(0, Math.min(1.7, -(dx * ox + dz * oz) / vv)) : 0, l = Math.hypot(dx + ox * t, dz + oz * t), r = with_ ? 0.42 : 0.62; if (l < r) cost += ((r - l) * 5) / (0.6 + t * 0.5); }
+      if (cost < least) { least = cost; best = a; }
+    } return best;
   }
   private along(e: Edge, q: Soul): number { const p = this.map.along(e, Math.max(0, Math.min(e.len, q.s))); return Math.atan2(p.tx * q.dir, p.tz * q.dir); }
   private step(feet: Map<number, number[]>, e: number, s: number): void { const l = feet.get(e); if (l) l.push(s); else feet.set(e, [s]); }
@@ -89,7 +115,7 @@ export class Folk {
 
   private beware(q: Soul, me: Racer, sp: number): void {
     if (sp < 2.2 || q.mode === 'leap') return; const dx = q.x - me.x, dz = q.z - me.z, d = Math.hypot(dx, dz); if (d > 5 + sp * 1.0) return; const ux = me.vx / sp, uz = me.vz / sp, fwd = dx * ux + dz * uz, off = dx * uz - dz * ux; if (fwd < -me.hl || fwd > me.hl + 0.6 + sp * 0.95 || Math.abs(off) > me.hw + 0.75) return;
-    const s = off >= 0 ? 1 : -1, v = 5.2 + Math.max(0, me.hw + 0.8 - Math.abs(off)) * 1.6; for (const k of [s, -s]) { const nx = q.x + uz * k * 2.2, nz = q.z - ux * k * 2.2; if (this.solids.clear(nx, nz, 0.35) || k === -s) { q.lx = uz * k * v; q.lz = -ux * k * v; break; } } q.mode = 'leap'; q.t = 0; q.next = null; q.yaw = Math.atan2(q.lx, q.lz); this.scared++; for (const [k, w] of this.seats) if (w === q.id) this.seats.delete(k);
+    const s = off >= 0 ? 1 : -1, v = 3.4 + Math.max(0, me.hw + 0.8 - Math.abs(off)) * 1.1; for (const k of [s, -s]) { const nx = q.x + uz * k * 2.2, nz = q.z - ux * k * 2.2; if (this.solids.clear(nx, nz, 0.35) || k === -s) { q.lx = uz * k * v; q.lz = -ux * k * v; break; } } q.mode = 'leap'; q.t = 0; q.next = null; q.tx = Math.sin(q.yaw) * q.v; q.tz = Math.cos(q.yaw) * q.v; q.mate = -1; this.scared++; for (const [k, w] of this.seats) if (w === q.id) this.seats.delete(k);
   }
   /** Whatever else happens: outside the car's outline, always. */
   private keepOut(q: Soul, me: Racer): void {
@@ -98,3 +124,4 @@ export class Folk {
   }
 }
 function turn(a: number, b: number, k: number): number { const d = Math.atan2(Math.sin(b - a), Math.cos(b - a)); return a + d * Math.min(1, k); }
+function wrap(a: number): number { return Math.atan2(Math.sin(a), Math.cos(a)); }

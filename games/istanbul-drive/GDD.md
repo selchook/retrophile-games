@@ -75,8 +75,8 @@ checks in `tools/istanbul-drive/check-*.ts` play it without one.
   or on its roof for 4 s: the tow truck takes the car to the nearest of four workshops (₺250 and 45
   minutes). A workshop repairs for ₺20 to 260 and 15 minutes; stop in its column.
 - **Traffic** (`traffic.ts`): saloons, taxis, vans, minibuses and buses keep lane and distance, indicate,
-  stop at lights and for people, park at the kerb. Hit one and it slides away and stands with its hazards on.
-- **People** (`folk.ts`): stroll, wait at the kerb, cross, sit on benches. Nobody is ever hit: they jump aside
+  stop at lights and for people, park at the kerb; somebody is at the wheel, and buses and minibuses carry people. Hit one and it slides away and stands with its hazards on.
+- **People** (`folk.ts`): stroll, talk, look at their phones, wait at the kerb, cross, sit on benches, open umbrellas in the rain. Nobody is ever hit: they jump aside
   in time and a hard rule keeps everybody outside the car's outline.
 - **Street furniture** (`surface.ts`): cones, signs, benches, bollards and lamp posts give way when hit hard
   enough and stay down; trees and walls do not. The garden walls and fences in front of the houses
@@ -153,7 +153,8 @@ still running.
 (`theme.ts`, Sansita Swashed). Cars, traffic, people, trees, street furniture, facades and ground are the
 studio's own work, modelled with Blender and painted by script. The cars have cut panel gaps, lamps with
 depth behind their glass, leather, cloth, wood and carbon in the cabin and clocks and screens that work; paint and
-glass mirror the street around them. Near houses get balconies, frames, porches and roofs of their own, near
+glass mirror the street around them. The people's steps are worked out, not played back (`gait.ts`): a foot is set down and
+stays where it is until it is lifted, and hips, knees, trunk and arms follow from that at any speed. Near houses get balconies, frames, porches and roofs of their own, near
 roads cracks, patches, drains and tyre marks. Three cameras: behind, bonnet, driver's seat. Engines, tyres, wind, rain and the city are synthesised in `audio.ts`; short effects come from Juhani
 Junkala's pack. Landscape on every device: a road needs width, and three mirrors, dials and pedals do not fit
 an upright phone. On a slow device the picture gives up pixels, then shadows, the finer layers of every surface and

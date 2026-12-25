@@ -10,9 +10,14 @@ export function laneAt(e: Edge, dir: number, lane: number): number { const w = l
 /** Two cars cannot pass each other here: the traffic uses it one way only. */
 export const narrow = (e: Edge): boolean => e.lf + e.lb === 2 && e.lb === 1 && laneW(e) < 1.95;
 export const lanesOf = (e: Edge, dir: number): number => (dir > 0 ? e.lf : e.lb);
+/** Two streets that leave a junction side by side share their ground for a while: how far from it a car on one is clear of the other. */
+function apart(map: CityMap, e: Edge, end: 0 | 1, o: Edge, at: number): number {
+  const p = map.along(e, end ? e.len : 0), q = map.along(o, at ? o.len : 0), u = end ? -1 : 1, v = at ? -1 : 1; if ((p.tx * q.tx + p.tz * q.tz) * u * v < 0.5) return 0; const most = Math.min(16, e.len * 0.45, o.len * 0.45); let s = 2;
+  for (; s < most; s += 1) { const a = map.along(e, end ? e.len - s : s), b = map.along(o, at ? o.len - s : s); if (Math.abs((a.x - b.x) * b.tz - (a.z - b.z) * b.tx) > 2.6) break; } return s;
+}
 /** How far a street's own surface reaches past a node before the junction ends: marks and stop lines keep clear of it. */
 export function mouth(map: CityMap, e: Edge, end: 0 | 1): number {
-  const n = map.nodes[end ? e.b : e.a]; let r = 0, k = 0; for (const id of n.edges) { const o = map.edges[id]; if (id === e.id || o.cls === 7) continue; k++; const at = o.a === (end ? e.b : e.a) ? 0 : 1, p = map.along(o, at ? o.len : 0), q = map.along(e, end ? e.len : 0), cross = Math.abs(p.tx * q.tz - p.tz * q.tx); if (cross > 0.35) r = Math.max(r, o.w / 2 / Math.max(0.5, cross)); else r = Math.max(r, 0.5); }
+  const n = map.nodes[end ? e.b : e.a]; let r = 0, k = 0; for (const id of n.edges) { const o = map.edges[id]; if (id === e.id || o.cls === 7) continue; k++; const at = o.a === (end ? e.b : e.a) ? 0 : 1, p = map.along(o, at ? o.len : 0), q = map.along(e, end ? e.len : 0), cross = Math.abs(p.tx * q.tz - p.tz * q.tx); if (cross > 0.35) r = Math.max(r, o.w / 2 / Math.max(0.5, cross)); else r = Math.max(r, 0.5, apart(map, e, end, o, at)); }
   return k < 1 ? 0 : k === 1 && r <= 0.5 ? 0 : Math.min(r + 1.2, e.len * 0.45);
 }
 

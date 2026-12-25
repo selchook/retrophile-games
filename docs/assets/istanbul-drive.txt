@@ -1,0 +1,19 @@
+ayvago/istanbul-drive/map.bin 966KB the real quarter (streets, buildings, parks, shore, stations, piers) from OpenStreetMap, ODbL 1.0: this game only, see LICENSES.md; layout in games/istanbul-drive/map.ts
+ayvago/istanbul-drive/car-kackar.glb 1263KB body cabin steer wheel dial plate0 plate1 far (off-roader; uv.x the material, uv.y/250 the roughness)
+ayvago/istanbul-drive/car-leylak.glb 1274KB the same parts (seventies saloon)
+ayvago/istanbul-drive/car-lodos.glb 1591KB the same parts (SUV)
+ayvago/istanbul-drive/car-mehtap.glb 1609KB the same parts (limousine)
+ayvago/istanbul-drive/car-poyraz.glb 1537KB the same parts (modern saloon)
+ayvago/istanbul-drive/fleet.glb 1743KB sedan hatch cross van minibus bus, each with -far -mini -wheel; taxi (the roof sign)
+ayvago/istanbul-drive/people.glb 152KB man woman coat elder (posed by the game's shader)
+ayvago/istanbul-drive/props.glb 331KB lamp0-2 signal0 signal1 walker sign_50 sign_70 sign_30 sign_noentry sign_stop sign_cross sign_way post bench bin bollard cone shelter table parasol planter tank dish cooler yacht cruiser fisher ferry
+ayvago/istanbul-drive/trees.glb 133KB plane pine cypress palm lime shrub, two of each
+ayvago/istanbul-drive/trees.webp 101KB leaves and bark
+ayvago/istanbul-drive/ground.webp 175KB 512x7680 (15 layers of 512x512: asphalt, paving, grass, sand ...)
+ayvago/istanbul-drive/ground-n.webp 507KB 512x7680 (the same layers: relief and roughness)
+ayvago/istanbul-drive/facade.webp 94KB 256x7424 (29 layers of 256x256: walls, windows, balconies, shop fronts)
+ayvago/istanbul-drive/facade-n.webp 39KB 256x7424 (relief)
+ayvago/istanbul-drive/facade-m.webp 26KB 256x7424 (glass, light, paint)
+ayvago/istanbul-drive/rooms.webp 30KB 256x3072 (12 layers: rooms and shops behind the glass)
+ayvago/istanbul-drive/signs.webp 129KB 1024x1280 (invented shop signs)
+ayvago/istanbul-drive/shot-<car>.webp 5-7KB each (the garage's pictures of the five cars)

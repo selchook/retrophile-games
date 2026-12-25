@@ -11,12 +11,12 @@ export interface Spot { e: Edge; s: number; dir: 1 | -1; x: number; z: number; y
 const P = (x: number, z: number, tr: string, en = tr): [number, number, Name] => [x, z, { tr, en }];
 export const PLACES = [
   P(-2215, -1440, 'Kalamış Marina'), P(-2257, -1652, 'Kalamış Parkı', 'Kalamış Park'), P(-1860, -1127, 'Behice Yazgan Parkı', 'Behice Yazgan Park'), P(-1146, -962, 'Çamlık Parkı', 'Çamlık Park'), P(-778, -1576, 'Özgürlük Parkı', 'Özgürlük Park'), P(-594, -540, 'Göztepe 60. Yıl Parkı', 'Göztepe 60th Year Park'), P(-484, -1006, 'Özgecan Aslan Parkı', 'Özgecan Aslan Park'), P(-743, -93, 'Dalyan Parkı', 'Dalyan Park'),
-  P(-603, 87, 'Caddebostan Plajı', 'Caddebostan Beach'), P(1346, 1154, 'Caddebostan Sahil Parkı', 'Caddebostan Coast Park'), P(1793, 1139, 'Bostancı Halk Plajı', 'Bostancı Public Beach'), P(1577, 1244, 'Bostancı Kayıkçı Limanı', 'Bostancı Boatmen’s Harbour'), P(2317, 1412, 'Bostancı Deniz Otobüsü İskelesi', 'Bostancı Sea Bus Pier'), P(2456, 1466, 'Bostancı Vapur İskelesi', 'Bostancı Ferry Pier'),
-  P(1497, 622, 'Suadiye'), P(965, 262, 'Şaşkınbakkal'), P(-174, -224, 'Caddebostan'), P(-811, -985, 'Çiftehavuzlar'), P(-1183, -1213, 'Selamiçeşme'), P(-2087, -1521, 'Kalamış'), P(2673, 759, 'Bostancı'), P(604, -420, 'Erenköy'),
+  P(-540, 0, 'Caddebostan Plajı', 'Caddebostan Beach'), P(1346, 1154, 'Suadiye Sahil Parkı', 'Suadiye Coast Park'), P(1793, 1139, 'Bostancı Halk Plajı', 'Bostancı Public Beach'), P(1577, 1244, 'Bostancı Kayıkçı Limanı', 'Bostancı Boatmen’s Harbour'), P(2317, 1412, 'Bostancı Deniz Otobüsü İskelesi', 'Bostancı Sea Bus Pier'), P(2456, 1466, 'Bostancı Vapur İskelesi', 'Bostancı Ferry Pier'),
+  P(1497, 622, 'Suadiye'), P(965, 262, 'Şaşkınbakkal'), P(-174, -224, 'Caddebostan'), P(-811, -985, 'Çiftehavuzlar'), P(-1183, -1213, 'Selamiçeşme'), P(-2087, -1521, 'Kalamış'), P(2340, 1172, 'Bostancı'), P(604, -420, 'Erenköy'),
 ];
 /** Where a car looks good: the sea behind it, a park, an old mansion, the plane trees. */
 export const VIEWS = [
-  P(-2215, -1440, 'Kalamış Marina'), P(-755, -380, 'Gül Bahçesi', 'the Rose Garden'), P(-743, -93, 'Dalyan Parkı', 'Dalyan Park'), P(-603, 87, 'Caddebostan Plajı', 'Caddebostan Beach'), P(1346, 1154, 'Sahil Parkı', 'the Coast Park'), P(1577, 1244, 'Kayıkçı Limanı', 'the Boatmen’s Harbour'), P(2456, 1466, 'Vapur İskelesi', 'the Ferry Pier'), P(965, 262, 'Çınarların Altı', 'Under the Plane Trees'), P(-1183, -1213, 'Selamiçeşme'), P(-778, -1576, 'Özgürlük Parkı', 'Özgürlük Park'),
+  P(-2215, -1440, 'Kalamış Marina'), P(-755, -380, 'Gül Bahçesi', 'the Rose Garden'), P(-743, -93, 'Dalyan Parkı', 'Dalyan Park'), P(-540, 0, 'Caddebostan Plajı', 'Caddebostan Beach'), P(1346, 1154, 'Sahil Parkı', 'the Coast Park'), P(1577, 1244, 'Kayıkçı Limanı', 'the Boatmen’s Harbour'), P(2456, 1466, 'Vapur İskelesi', 'the Ferry Pier'), P(965, 262, 'Çınarların Altı', 'Under the Plane Trees'), P(-1183, -1213, 'Selamiçeşme'), P(-778, -1576, 'Özgürlük Parkı', 'Özgürlük Park'),
 ];
 const SHOPS: [number, number][] = [[-1500, -1040], [120, -420], [1480, 160], [2330, 860]];
 

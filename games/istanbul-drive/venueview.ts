@@ -3,6 +3,7 @@
 // the name over the door. Every house of a kind shares its shape; its cloth, woodwork, metal and stone are its own.
 import { THREE } from '@core/three';
 import type { City } from './city';
+import { Sparse, grain } from './sparse';
 import { array, AROUND, pixels, strip, tame, thin, COMMON_F, U } from './stuff';
 import { PARTS, toVenue, type Kit, type Mark, type Part, type Plan, type Venue } from './venues';
 
@@ -13,7 +14,7 @@ const col = (h: string): THREE.Color => new THREE.Color(h);
 interface Shown { v: Venue; group: THREE.Group; mat: THREE.Material; pane: THREE.ShaderMaterial; parts: Partial<Record<Part, THREE.Object3D[]>>; open: [number, number]; u: { uOpen: { value: THREE.Vector2 } } }
 
 export class Venues {
-  /** Who else may open a door: places of people on foot, set by the town. */ walkers: { x: number; z: number }[] = []; private shapes = new Map<string, THREE.BufferGeometry>(); private shown = new Map<number, Shown>(); private tex: THREE.DataArrayTexture; private nor: THREE.DataArrayTexture; private from = new Map<string, number>(); private first: number[]; private firstI: number[]; private glyph: number[]; private glyphI: number[];
+  /** Who else may open a door: places of people on foot, set by the town. */ walkers: { x: number; z: number }[] = []; private shapes = new Map<string, THREE.BufferGeometry>(); private thin = new Sparse(); private shown = new Map<number, Shown>(); private tex: THREE.DataArrayTexture; private nor: THREE.DataArrayTexture; private from = new Map<string, number>(); private first: number[]; private firstI: number[]; private glyph: number[]; private glyphI: number[];
   constructor(private city: City, readonly kit: Kit, readonly list: readonly Venue[]) {
     if (!raw) { const c = pixels(city.game, 'ist-venue'), n = pixels(city.game, 'ist-venue-n'), a = new Uint8Array(c.w * c.h * 4), b = new Uint8Array(n.w * n.h * 4), put = (t: Uint8Array) => (_i: number, o: number, x: number, y: number, z: number): void => { t[o] = x; t[o + 1] = y; t[o + 2] = z; t[o + 3] = 255; }; strip(c, put(a), ROWS); strip(n, put(b), ROWS); raw = { a: a.subarray(0, (c.w / ROWS) ** 2 * 4 * N), b: b.subarray(0, (n.w / ROWS) ** 2 * 4 * N) }; for (const k of ['venue', 'venue-n']) city.game.textures.remove('ist-' + k); }
     this.tex = array(raw.a, 512, N, true, 4); this.nor = array(raw.b, 256, N, false, 1);
@@ -37,7 +38,7 @@ export class Venues {
       }
       for (let i = 0; i < m; i++) b.i[oi + i] = K.i[fi + i] + o; o += n; oi += m;
     }
-    const g = this.geometry(b, part === 'front'); this.shapes.set(key, g); return g;
+    const g = this.geometry(b, part === 'front'), kind = g.attributes.kind, door = g.attributes.leaf; this.shapes.set(key, g); this.thin.add(g, 1.7, (i) => kind.getY(i) * 8 + kind.getX(i) + (door ? door.getX(i) * 2048 : 0), grain.value); return g;
   }
   /** The name over the door in solid letters, and its first letter on the sign that hangs out. */
   private name(plan: Plan, mark: Mark, id: number): THREE.BufferGeometry {
@@ -101,7 +102,7 @@ export class Venues {
   private hide(s: Shown): void { this.city.world.scene.remove(s.group); s.mat.dispose(); s.pane.dispose(); }
   /** Once a frame: c = the camera, p = the player. */
   update(dt: number, c: THREE.Vector3, p: THREE.Vector3): void {
-    const k = Math.min(1, Math.max(0.32, this.city.reach.small / 240)); let build = 1;
+    const k = Math.min(1, Math.max(0.32, this.city.reach.small / 240)); let build = 1; this.thin.tick(grain.value);
     for (const v of this.list) {
       const dx = v.x - c.x, dz = v.z - c.z, d = Math.hypot(dx, dz), on = d < 480 && this.city.close(v.house.cx, v.house.cz); let s = this.shown.get(v.id); if (!on) { if (s) { this.hide(s); this.shown.delete(v.id); } continue; } if (!s) this.shown.set(v.id, (s = this.show(v)));
       const [, lz] = toVenue(v, c.x, c.z), front = lz > -v.plan.d - 1;

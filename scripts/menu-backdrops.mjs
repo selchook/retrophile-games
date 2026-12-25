@@ -6,7 +6,9 @@
 // Opens each game with ?nointro&menubackdrop (the Menu scene builds only its backdrop: menuDecor,
 // the theme's vignette and frame) in every orientation it plays in, waits `--at` seconds after the
 // menu opened, and writes public/games/<slug>/menu-backdrop-<landscape|portrait>.webp (960×540 or
-// 540×960, at most 110 KB). Without slugs: every Phaser game. `npm run validate:platform` checks
+// 540×960, at most 110 KB). A game with several scenes (game.json `menuScenes`, src/core/menu-scene.ts)
+// gets one per scene: the first under the plain name, the others as menu-backdrop-<…>-<scene>.webp.
+// Without slugs: every Phaser game. `npm run validate:platform` checks
 // they exist at their size.
 import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
@@ -48,14 +50,16 @@ for (const slug of slugs) {
   const meta = JSON.parse(readFileSync(join(root, 'games', slug, 'game.json'), 'utf8'));
   const o = meta.orientation ?? 'adaptive';
   const orients = o === 'adaptive' ? ['landscape', 'portrait'] : [o];
-  for (const orient of orients) {
+  const scenes = meta.menuScenes?.length ? meta.menuScenes : [''];
+  for (const [orient, scene] of orients.flatMap((q) => scenes.map((s) => [q, s]))) {
+    const name = `menu-backdrop-${orient}${scene && scene !== scenes[0] ? `-${scene}` : ''}`;
     const [w, h] = SIZE[orient];
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1 });
     const page = await ctx.newPage();
     const errors = [];
     page.on('pageerror', (e) => errors.push(String(e.message).split('\n')[0]));
     try {
-      await page.goto(`${BASE}/games/${slug}/?nointro&menubackdrop&orient=${orient}&lang=en`);
+      await page.goto(`${BASE}/games/${slug}/?nointro&menubackdrop=${scene}&orient=${orient}&lang=en`);
       await page.waitForFunction(() => window.__ayvago?.game.scene.isActive('Menu'), null, { timeout: dev ? 90000 : 45000 });
       await page.waitForTimeout(at * 1000);
       const png = await page.locator('canvas').first().screenshot();
@@ -77,12 +81,12 @@ for (const slug of slugs) {
       }, { src: 'data:image/png;base64,' + png.toString('base64'), ow, oh, budget: BUDGET });
       const buf = Buffer.from(webp.split(',')[1], 'base64');
       mkdirSync(join(root, 'public', 'games', slug), { recursive: true });
-      writeFileSync(join(root, 'public', 'games', slug, `menu-backdrop-${orient}.webp`), buf);
-      if (errors.length) { failed++; console.log(`FAIL  ${slug} ${orient}  ${errors[0]}`); }
-      else console.log(`ok    ${slug} ${orient}  ${Math.round(buf.length / 1024)} KB`);
+      writeFileSync(join(root, 'public', 'games', slug, `${name}.webp`), buf);
+      if (errors.length) { failed++; console.log(`FAIL  ${slug} ${name.slice(14)}  ${errors[0]}`); }
+      else console.log(`ok    ${slug} ${name.slice(14)}  ${Math.round(buf.length / 1024)} KB`);
     } catch (e) {
       failed++;
-      console.log(`FAIL  ${slug} ${orient}  ${String(e.message).split('\n')[0]}`);
+      console.log(`FAIL  ${slug} ${name.slice(14)}  ${String(e.message).split('\n')[0]}`);
     }
     await ctx.close();
   }

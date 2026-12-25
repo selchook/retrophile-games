@@ -25,6 +25,11 @@ export interface GameMeta {
   version: string;
   credits?: string[];
   /**
+   * The scenes behind the menu, when a game has several (menu-scene.ts): `menuDecor` builds the one
+   * `menuScene()` names, another one on every visit, each with its own still for the boot screen.
+   */
+  menuScenes?: string[];
+  /**
    * Online play (core/net.ts): true = two-player rooms; a number (2 to 4) = a table with that many
    * seats in the platform's lobby (protocol 2.3). At three or four seats the host fills empty
    * seats with bots; two seats (Tavla) are a duel without bots, and a two-player game at a table

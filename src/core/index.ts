@@ -41,6 +41,7 @@ export type { CharacterId, CharacterPose, CharacterPart, CharacterRig } from './
 export type { NetHandler } from './net';
 export type { TableSettings, RefereeAct, RefereeResult, RefereeState } from './ayvago/adapter';
 export { percentText } from './boot-screen';
+export { menuScene } from './menu-scene';
 export type { GameDefinition, GameMeta, Genre, AdsOptions, RunOutcome, Orientation, OrientationSetting, ModeBoard } from './registry';
 export { currentGame, gameOrientation, isLandscape, isAdaptive, isPhone, resolveOrientation } from './registry';
 export * as rng from './rng';

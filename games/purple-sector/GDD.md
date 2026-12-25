@@ -202,7 +202,7 @@ Hot laps are an out lap and three laps. A season is eight times a flying lap and
 
 - 3D (three.js) with the studio's own car (three levels of detail), trees, skies, ground and buildings
   (`docs/assets/purple-sector.txt`, `tools/purple-sector/`); terrain, kerbs, stands, pit buildings and the sights
-  of each circuit are built in code (`land.ts`, `ground.ts`, `scenery.ts`, `sights.ts`).
+  of each circuit are built in code (`land.ts`, `ground.ts`, `scenery.ts`, `stands.ts`, `sights.ts`).
 - The car has the proportions of a real top-class open-wheeler since 1.2 (owner request; the published rules
   were the guide, no real team's car): a high, flat, square-shouldered deck from the dashboard to the front axle,
   a broad nose with a blunt tip 1.2 m ahead of it, a full-width front wing with tall endplates, and fins over the
@@ -218,6 +218,17 @@ Hot laps are an out lap and three laps. A season is eight times a flying lap and
   (`cars.ts` `display`), so the dash at the foot of the screen steps aside (`hud.ts` `cockpit`). On a computer
   at full quality the mirrors show the road behind (`mirrors.ts`); elsewhere the glass reflects the sky.
 - Six liveries, helmets, carbon and rubber are drawn by shaders and small painted sheets (`carskin.ts`).
+- The stands are full of people since 1.5 (owner request): 9,000 to 12,000 on every circuit, in the stands, on
+  grass banks and in the pit lane, from eight figures rendered from three sides in 21 moments
+  (`tools/purple-sector/build-crowd.py`) that sit, clap, film, wave and jump. A car that comes by at speed brings
+  them up, the start, a gained place and the flag excite everyone, a wave runs along the stands in quiet laps, and in
+  the rain umbrellas open where there is no roof (`crowd.ts`, `stands.ts`; `view.ts` `excite`). About 270 cloth
+  flags with the teams' and the game's own designs wave in hands, on poles and on the roofs (`flags.ts`); a marshal
+  waves the chequered one at the line. No national flags.
+- On the grid the steering wheel, the driver's hands and the front wheels already follow the player's input (1.5,
+  `race.ts` `tick`); the car stands still until the lights go out.
+- Behind the menu one car takes a slow lap of a circuit, another one on every visit (1.5, owner request;
+  `menu.ts`, `game.json` `menuScenes`), seen by five calm cameras that keep it clear of the panels.
 - A device that falls under about 26 frames a second gets a lighter picture by itself, in three steps
   (`pace.ts`): a softer picture first, then no sun shadows (the patches under the cars stay).
 - A timing-screen theme in carbon and purple, Exo 2 for the display face; the race tower, sector strip,

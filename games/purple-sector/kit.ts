@@ -6,7 +6,7 @@ import type { SkyId } from './circuits';
 import { skyKey } from './looks';
 
 const DIR = 'ayvago/purple-sector/';
-const PICS = ['trees', 'asphalt', 'grass', 'gravel', 'crowd', 'facade', 'windows'] as const;
+const PICS = ['trees', 'asphalt', 'grass', 'gravel', 'crowd', 'crowd-kind', 'facade', 'windows'] as const;
 export type Pic = (typeof PICS)[number];
 const SKIES: (SkyId | 'storm')[] = ['fair', 'coast', 'dusk', 'night', 'alpine', 'spring', 'grey', 'autumn', 'storm'];
 

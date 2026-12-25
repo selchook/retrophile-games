@@ -7,12 +7,7 @@ import { TIMING_THEME } from './theme';
 import { loadKit } from './kit';
 import { makeSounds } from './audio';
 import { loadEngine } from './engine';
-import { loadMeta } from './meta';
-import { NO_INPUT, Session } from './race';
-import { circuit } from './circuits';
-import { trackOf } from './track';
-import { RaceView, newWorld } from './view';
-import { TUNING } from './defs';
+import { menuLap } from './menu';
 
 launch({
   meta: meta as GameMeta,
@@ -58,15 +53,7 @@ launch({
   menuDecor(scene) {
     // the core paints the game's own screens under the boot screen in a solo game only; online here, while the players wait
     if (net.active) TIMING_THEME.prebake?.(scene);
-    // behind the menu: a race at Saltwind Bay that never ends, the camera on the car in the middle of it
-    const s = new Session({ track: trackOf(circuit('saltwind')), kind: 'race', laps: 999, team: loadMeta().team, tyre: 'medium', weather: 'dry', tune: TUNING.normal, seed: 21, brakeHelp: true, manual: false, playerName: '' });
-    for (let i = 0; i < 60 * 9; i++) s.update(1 / 60, NO_INPUT);
-    s.autopilot(true, 0.9);
-    for (let i = 0; i < 60 * 7; i++) s.update(1 / 60, NO_INPUT);
-    const world = newWorld(scene), view = new RaceView(world, scene, s, { low: true, quality: 0.8 });
-    view.aid = 0; view.cam = 'far'; view.show = 'drive'; view.cut(); view.update(1 / 60);
-    world.onFrame = (dt) => { const d = Math.min(dt, 0.05); s.update(d, NO_INPUT); s.drain(); view.update(d); view.keepPace(); };
-    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { world.onFrame = null; });
+    menuLap(scene);
   },
   menuTheme: TIMING_THEME,
   scenes: [PlayScene],

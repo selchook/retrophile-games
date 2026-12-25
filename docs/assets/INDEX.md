@@ -183,7 +183,8 @@ see [LICENSES.md](LICENSES.md#owner-supplied-assets)):
 three levels of detail (`body0`–`body2`, near and far wheels, fins over the front tyres, a rear wing flap that opens, a steering
 wheel with a display, a driver in a helmet and a pair of arms in racing gloves that the game poses on
 the wheel; the livery is worked out by the game's shader), the suit's cloth, a sheet of trees, nine skies, ground textures, a
-crowd and building facades. `engine` (ogg + mp3) is the sound of a racing V8 cut from a CC0 recording: five loops that
+building facades and the spectators (`build-crowd.py`: eight of Istanbul Drive's people posed and rendered from three
+sides in 21 moments, dyed and moved by `games/purple-sector/crowd.ts`). `engine` (ogg + mp3) is the sound of a racing V8 cut from a CC0 recording: five loops that
 play in step (idle, low, middle and high revs, throttle shut), four gear changes and six cracks; play it through
 `games/purple-sector/engine.ts`. Free to use in any Ayvago game.
 

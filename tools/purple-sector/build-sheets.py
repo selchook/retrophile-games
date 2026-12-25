@@ -4,7 +4,8 @@
     python3 tools/purple-sector/build-sheets.py <tree dir of build-trees.py> public/assets/ayvago/purple-sector
 
 trees.webp (6 x 2 cells of 256 x 384), sky-<mood>.webp (the sky's upper half: u = azimuth,
-v = (elevation / 90) ^ 0.6 from the bottom), ground textures that tile, the crowd and the facades.
+v = (elevation / 90) ^ 0.6 from the bottom), ground textures that tile and the facades. The people in
+the stands come from build-crowd.py.
 """
 import sys, os, glob, math
 import numpy as np
@@ -75,22 +76,8 @@ blade = periodic(n, .9, 6, 20); r = np.random.default_rng(8).standard_normal((n,
 ground('grass.webp', (.50, .60, .30), [((.10, .115, .055), st * .75 + fine * .35), ((.05, .055, .02), mid * .7 + big * .6), ((.16, .13, .04), np.clip(big - .7, 0, 2) * .5)], 76)
 peb = periodic(n, .1, 11, 34, 90); peb2 = periodic(n, .1, 12, 20, 60); ground('gravel.webp', (.66, .60, .50), [((.13, .125, .115), np.tanh(peb * 1.3) + .55 * np.tanh(peb2)), ((.05, .045, .035), big), ((-.16, -.16, -.15), np.clip(-peb - 1, 0, 2))], 76)
 
-# ---------------------------------------------------------------- the crowd: rows of people on steps (tiles in u)
-r = np.random.default_rng(12); cw, ch, rows = 1024, 256, 8; im = Image.new('RGB', (cw * 2, ch * 2), '#3a3f49'); dr = ImageDraw.Draw(im); rh = ch * 2 / rows
-SHIRTS = ['#e8e8ec', '#d94848', '#2f64c8', '#f0b429', '#2f9e62', '#8a4fd0', '#1f2430', '#ef7d3a', '#4fb7d6', '#d95f9d', '#c8ccd4', '#6d7686']; SKIN = ['#f0c9a4', '#d9a679', '#a9744b', '#7b4f32', '#f4d7bd']; HAIR = ['#2a1c14', '#5a3b22', '#111318', '#b98a4a', '#8d8d92', '#d7413b', '#2f64c8', '#f5f5f5']
-for row in range(rows):
-    y = row * rh; dr.rectangle([0, y, cw * 2, y + rh * .22], fill='#565d69'); dr.rectangle([0, y + rh * .22, cw * 2, y + rh], fill='#2c313a'); x = r.uniform(0, 14)
-    while x < cw * 2 - 16:
-        if r.random() < .90:
-            c = SHIRTS[r.integers(len(SHIRTS))]; hh = r.uniform(.0, .12) * rh; top = y + rh * .20 - hh; w2 = r.uniform(15, 20); cx = x + 12
-            dr.rounded_rectangle([cx - w2 / 2, top + rh * .33, cx + w2 / 2, y + rh * 1.02], 5, fill=c)
-            if r.random() < .12: ax = cx + r.choice([-1, 1]) * w2 * .5; dr.line([ax, top + rh * .45, ax + r.uniform(-4, 4), top - rh * .02], fill=c, width=5); (r.random() < .5) and dr.rectangle([ax - 1, top - rh * .16, ax + 15, top + rh * .02], fill=SHIRTS[r.integers(len(SHIRTS))])
-            dr.ellipse([cx - 6.4, top + rh * .06, cx + 6.4, top + rh * .36], fill=SKIN[r.integers(len(SKIN))]); dr.pieslice([cx - 7, top + rh * .02, cx + 7, top + rh * .34], 180, 360, fill=HAIR[r.integers(len(HAIR))])
-        x += r.uniform(19, 25)
-save(im.resize((cw, ch), Image.LANCZOS), 'crowd.webp', 78)
-
 # ---------------------------------------------------------------- facades (day | lit windows): 4 styles side by side, 256 px each
-fw, fh = 1024, 512; day = Image.new('RGB', (fw, fh)); lit = Image.new('RGB', (fw, fh)); dd, dl = ImageDraw.Draw(day), ImageDraw.Draw(lit)
+r = np.random.default_rng(12); fw, fh = 1024, 512; day = Image.new('RGB', (fw, fh)); lit = Image.new('RGB', (fw, fh)); dd, dl = ImageDraw.Draw(day), ImageDraw.Draw(lit)
 STY = [('#c9bfae', '#51606f', 8, 16, .50, .60), ('#8f9aa5', '#2f4152', 12, 16, .84, .74), ('#b9836a', '#39434d', 8, 16, .44, .66), ('#dcdcd8', '#465e74', 6, 16, .90, .52)]
 for i, (wall, glass, nx, ny, a, b) in enumerate(STY):
     x0 = i * 256; dd.rectangle([x0, 0, x0 + 255, fh], fill=wall); dl.rectangle([x0, 0, x0 + 255, fh], fill='#000000'); cw2, ch2 = 256 / nx, fh / ny

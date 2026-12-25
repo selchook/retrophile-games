@@ -50,6 +50,16 @@ if (!C.lights_fragment_begin.includes('NEAR_FAR')) {
 		#endif` + src.slice(end);
 }
 
+/** What a car's skin mirrors besides the sky: the houses of a street that slide past, their lit windows, the road below. */
+const STREET = /* glsl */ `
+vec3 street(vec3 r, vec3 sky, float rough){
+  float f = max(length(r.xz), .02), up = r.y / f; vec2 o = vWp.xz + r.xz / f * 14.; float y = vWp.y - uLampY + .5 + up * 14., e = .5 + rough * 14.; vec2 c = floor(o / 9.); float tall = 5. + 12. * hash2(c), L = dot(uHor, vec3(.3, .5, .2));
+  vec3 day = vec3(L) * vec3(1.06, 1., .90) * (.34 + .30 * hash2(c + 5.) + .55 * step(.5, hash2(c + 9.)) * smoothstep(0., .25, uSun.y) * (1. - uWet)); float win = smoothstep(.35, .5, fract((o.x + o.y) * .42)) * smoothstep(.35, .5, fract(y * .34)) * (1. - smoothstep(.05, .3, rough)); day *= 1. - .45 * win; day += vec3(.55, .34, .15) * uNight * (win * step(.55, hash2(floor(vec2((o.x + o.y) * .42, y * .34)) + c)) + smoothstep(3.6, 2.6, y) * .5);
+  vec3 col = mix(sky, day, (1. - smoothstep(tall - e, tall + e, y)) * .92); vec3 road = vec3(L) * (.36 - .12 * uWet); return mix(road * smoothstep(-.02, .5, -1. / min(up, -.05) * .06 + .10), col, smoothstep(-.07 - rough * .4, .02 + rough * .4, up)); }
+`, IBL = (when: string): string => { const c = (THREE.ShaderChunk as Record<string, string>).envmap_physical_pars_fragment, o = c.replace(/(vec3 getIBLRadiance[\s\S]*?return )envMapColor\.rgb/, (_m, a: string) => a.replace(/return $/, '') + `vec3 seen = envMapColor.rgb; if (${when}) seen = street( reflectVec, seen, roughness ); return seen`); if (o === c) throw new Error('reflection shader changed'); return STREET + o; };
+/** `when`: a condition in the shader for mirroring the street and not only the sky. */
+export const mirrors = (s: string, when = 'true'): string => s.replace('#include <envmap_physical_pars_fragment>', () => IBL(when));
+
 type Patch = { vertex?: (s: string) => string; fragment?: (s: string) => string; uniforms?: Record<string, { value: unknown }>; key: string; /** 0: the lamps' light does not reach it. */ lamps?: number };
 /** Gives a three.js material the city's light and haze, and whatever else it needs. */
 export function tame<M extends THREE.Material>(m: M, p: Patch): M {
@@ -93,17 +103,17 @@ export function stuff(t: Sheets): Stuff {
   const ground = (paint: boolean): THREE.Material => tame(new THREE.MeshStandardMaterial({ roughness: 1, vertexColors: true, ...(paint ? { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 } : {}) }), {
     key: 'ground' + (paint ? 'P' : ''), uniforms: gu,
     vertex: (s) => s.replace('#include <common>', '#include <common>\nattribute vec3 place; varying vec2 vG; flat varying float vL; varying vec3 vN;').replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvG = place.xy; vL = place.z; vN = objectNormal;'),
-    fragment: (s) => s.replace('#include <common>', `#include <common>\nuniform highp sampler2DArray tG, tGn; varying vec2 vG; flat varying float vL; varying vec3 vN; ${FRAME}`)
+    fragment: (s) => mirrors(s, 'uWet > .02').replace('#include <common>', `#include <common>\nuniform highp sampler2DArray tG, tGn; varying vec2 vG; flat varying float vL; varying vec3 vN; ${FRAME}`)
       .replace('#include <map_fragment>', /* glsl */ `
         vec3 qg = vec3(vG, vL); vec3 gc = texture(tG, qg).rgb; vec4 gn = texture(tGn, qg); bool road = vL < .5, flatRoof = vL > 10.5 && vL < 11.5;
         if (road) { float pt = step(.80, hash2(floor(vWp.xz * .13))) * step(.5, blob(vWp.xz * .19 + 31.)); gc = mix(vec3(.118, .118, .122), gc, .26) * mix(1., .80, pt); }
         float big = blob(vWp.xz * .11) * .6 + blob(vWp.xz * .031 + 7.) * .4; gc *= .80 + .40 * big; if (vL > 1.5 && vL < 2.5) gc = mix(gc, gc * vec3(1.15, 1.02, .72), smoothstep(.45, .8, blob(vWp.xz * .05 + 3.)));
         // rain: everything darker and smoother, water standing where the ground dips
-        float pool = road || vL > 8.5 && vL < 9.5 ? smoothstep(.56, .70, blob(vWp.xz * .22) * .6 + blob(vWp.xz * .9) * .22 + big * .2) : 0.; float wet = uWet * step(.6, vN.y); gc *= mix(1., mix(.62, .45, pool), wet);
+        float pool = road || vL > 8.5 && vL < 9.5 ? smoothstep(.56, .70, blob(vWp.xz * .22) * .6 + blob(vWp.xz * .9) * .22 + big * .2) : 0.; float wet = uWet * step(.6, vN.y); gc *= mix(1., mix(.52, .36, pool), wet);
         diffuseColor.rgb *= gc;`)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(gn.b, mix(gn.b * .30, .03, pool), wet);')
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(gn.b, mix(gn.b * .26, .03, pool), wet);')
       .replace('#include <normal_fragment_maps>', /* glsl */ `
-        { vec3 n = normalize(vN), T = frameT(n), B = cross(n, T); vec2 k = (gn.xy * 2. - 1.) * (1. - wet * mix(.45, 1., pool)); if (wet > .01) { float r = uTime * 9.; k += wet * pool * .05 * (vec2(blob(vWp.xz * 9. + r), blob(vWp.zx * 9. - r)) - .5) * 2.; } n = normalize(n + T * k.x * 1.3 + B * k.y * 1.3); normal = normalize((viewMatrix * vec4(n, 0.)).xyz); }`),
+        { vec3 n = normalize(vN), T = frameT(n), B = cross(n, T); vec2 k = (gn.xy * 2. - 1.) * (road ? .42 : 1.) * (1. - wet * mix(.45, 1., pool)); if (wet > .01) { float r = uTime * 9.; k += wet * pool * .05 * (vec2(blob(vWp.xz * 9. + r), blob(vWp.zx * 9. - r)) - .5) * 2.; } n = normalize(n + T * k.x * 1.3 + B * k.y * 1.3); normal = normalize((viewMatrix * vec4(n, 0.)).xyz); }`),
   });
   // a wall: uv counts bays and floors, 'set' names the four tiles its columns repeat, 'more' the number of bays, a seed, the kind of room behind, the light at night
   const wall = (rail: boolean): THREE.Material => tame(new THREE.MeshStandardMaterial({ roughness: 1, vertexColors: true, ...(rail ? { alphaTest: 0.3, side: THREE.DoubleSide } : {}) }), {

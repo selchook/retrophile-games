@@ -234,14 +234,16 @@ export class PlayScene extends ArcadeScene {
   }
   /** Each thing is said once in the life of a driver. */
   private hints(dt: number): void {
-    this.hintT -= dt; if (this.hintT > 0 || this.moving || this.shotT > 0) return; const m = this.meta, d = this.day, once = (k: string): boolean => { if (m.hints.includes(k)) return false; m.hints.push(k); saveMeta(m); this.bar!.hint(k); this.hintT = 11; return true; };
+    this.hintT -= dt; if (this.hintT > 0 || this.moving || this.shotT > 0 || this.bar!.busy) return; const m = this.meta, d = this.day, once = (k: string): boolean => { if (m.hints.includes(k)) return false; m.hints.push(k); saveMeta(m); this.bar!.hint(k); this.hintT = 11; return true; };
     if (this.free) { once('h_map'); return; } if (d.job) { if (once('h_nav')) return; if (d.job.t > 25) once('h_rules'); return; } if (once('h_seek')) return; if (this.ride.car.health < 0.6) once('h_shop'); if (d.done > 1) once('h_map');
   }
 
   // ---------------------------------------------------------------- tests and store art
 
   /** Straight to the wheel: a car, a place, an hour, a sky. */
-  go(id: CarId, color: number, flake: number, x: number, z: number, hour: number, rain: number, warm = 6): void { const sp = spotAt(this.town.net, x, z, undefined, 300)!; this.town.hour = hour; this.town.rain = rain; this.town.take(id, { color, flake }); this.meta.car = id; if (this.phase === 'garage' || this.phase === 'free') { this.begin(true); this.flyT = 0.999; } this.free = true; this.day.hour = hour; this.day.rainAt = () => rain; this.town.enter(sp.x, sp.z, sp.yaw, warm); this.pace.rest(); }
+  go(id: CarId, color: number, flake: number, x: number, z: number, hour: number, rain: number, warm = 6): void { const sp = spotAt(this.town.net, x, z, undefined, 300)!; this.town.hour = hour; this.town.rain = rain; this.town.take(id, { color, flake }); this.meta.car = id; if (this.phase === 'garage' || this.phase === 'free') { this.begin(true); this.flyT = 0.999; } this.free = true; this.day.hour = this.town.hour = hour; this.town.rain = rain; this.day.rainAt = () => rain; this.town.relight(); this.town.enter(sp.x, sp.z, sp.yaw, warm); this.pace.rest(); }
+  /** Fetches a car's model. */
+  need(id: CarId): Promise<void> { if (!hasModel(carKey(id))) { loadCar(this.load, id); this.load.start(); } return new Promise((ok) => { const look = (): void => { if (hasModel(carKey(id))) ok(); else setTimeout(look, 80); }; look(); }); }
   /** The test driver takes over for a drive to a place. */
   auto(x: number, z: number): boolean { const T = this.town, m = T.city.map, c = this.ride.car, h = m.nearest(c.p[0], c.p[2], 60, (e) => e.net)!, g = m.nearest(x, z, 160, (e) => e.net)!, d = h.e.lf ? 1 : -1, w = T.net.way(h.e, h.s, d, g.e, g.s); this.pilot = w ? new Pilot(T.net, w, 0) : null; return !!w; }
   hold(l: number): void { holdPace(l); this.applyPace(); }

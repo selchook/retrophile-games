@@ -52,10 +52,10 @@ export class Day {
     // where to: often a place everybody knows
     const n = kind === 'parcel' ? 1 + Math.floor(R() * (this.o.car === 'lodos' ? 3 : 2.4)) : 1, stops: Spot[] = []; let from = at, len = 0, time = 0, way: Way | null = null;
     for (let k = 0; k < n; k++) {
-      let to: Spot | null = null; for (let i = 0; i < 14 && !to; i++) { const c = R() < (kind === 'parcel' ? 0.35 : 0.7) ? this.places.known[Math.floor(R() * this.places.known.length)] : this.places.street(R), d = Math.hypot(c.x - from.x, c.z - from.z), most = n > 1 ? 420 : 820, least = n > 1 ? 140 : 300; if (d < least || d > most || c.e === from.e) continue; const w = this.net.way(from.e, from.s, from.dir, c.e, c.s); if (!w || w.len > most * 1.45) continue; to = c; way = w; }
+      let to: Spot | null = null; for (let i = 0; i < 14 && !to; i++) { const c = R() < (kind === 'parcel' ? 0.35 : 0.7) ? this.places.known[Math.floor(R() * this.places.known.length)] : this.places.street(R), d = Math.hypot(c.x - from.x, c.z - from.z), far = kind === 'rally', most = n > 1 ? 420 : far ? 1300 : 820, least = n > 1 ? 140 : far ? 550 : 300; if (d < least || d > most || c.e === from.e) continue; const w = this.net.way(from.e, from.s, from.dir, c.e, c.s); if (!w || w.len > most * 1.45) continue; to = c; way = w; }
       if (!to || !way) return; len += way.len; time += way.time; stops.push(to); from = to;
     }
-    let gates: Offer['gates'] = []; if (kind === 'rally' && way) { const G = this.gates(way, stops[0]); stops.length = 0; stops.push(...G.spots); gates = G.at; time = gates[gates.length - 1].t; if (stops.length < 3) return; }
+    let gates: Offer['gates'] = []; if (kind === 'rally' && way) { const G = this.gates(way, stops[0]); stops.length = 0; stops.push(...G.spots); gates = G.at; time = gates[gates.length - 1].t; if (stops.length < 3 || gates[0].d / gates[0].t < 7.2) return; }
     const base = kind === 'ride' ? 70 + len * 0.14 : kind === 'parcel' ? 50 + len * 0.12 + 25 * n : 70 + len * 0.13; this.offers.push({ id: this.ids++, kind, at, stops, len, time, pay: round5(base * FIT[this.o.car][kind]), who: Math.floor(R() * 1e6), gates, born: this.hour });
   }
   /** Gates along a way for the regularity run: every three to four hundred metres, at a steady pace. */

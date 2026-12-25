@@ -5,20 +5,11 @@ import { asset } from '@core';
 import { THREE, hasModel, loadModel, model } from '@core/three';
 import { CARS, type CarId } from './cars';
 import type { Car } from './drive';
-import { tame } from './stuff';
+import { mirrors, tame } from './stuff';
 
 const DIR = 'ayvago/istanbul-drive/';
 export const carKey = (id: CarId): string => 'ist-car-' + id;
 export function loadCar(load: Phaser.Loader.LoaderPlugin, id: CarId): void { if (!hasModel(carKey(id))) loadModel(load, carKey(id), asset(`${DIR}car-${id}.glb`)); }
-
-/** What a car's skin mirrors besides the sky: the houses of a street that slide past, their lit windows, the road below. */
-const STREET = /* glsl */ `
-vec3 street(vec3 r, vec3 sky, float rough){
-  float f = max(length(r.xz), .02), up = r.y / f; vec2 o = vWp.xz + r.xz / f * 14.; float y = vWp.y - uLampY + .5 + up * 14., e = .5 + rough * 14.; vec2 c = floor(o / 9.); float tall = 5. + 12. * hash2(c), L = dot(uHor, vec3(.3, .5, .2));
-  vec3 day = vec3(L) * vec3(1.06, 1., .90) * (.34 + .30 * hash2(c + 5.) + .55 * step(.5, hash2(c + 9.)) * smoothstep(0., .25, uSun.y) * (1. - uWet)); float win = smoothstep(.35, .5, fract((o.x + o.y) * .42)) * smoothstep(.35, .5, fract(y * .34)) * (1. - smoothstep(.05, .3, rough)); day *= 1. - .45 * win; day += vec3(.55, .34, .15) * uNight * (win * step(.55, hash2(floor(vec2((o.x + o.y) * .42, y * .34)) + c)) + smoothstep(3.6, 2.6, y) * .5);
-  vec3 col = mix(sky, day, (1. - smoothstep(tall - e, tall + e, y)) * .92); vec3 road = vec3(L) * (.36 - .12 * uWet); return mix(road * smoothstep(-.02, .5, -1. / min(up, -.05) * .06 + .10), col, smoothstep(-.07 - rough * .4, .02 + rough * .4, up)); }
-`, IBL = ((c: string): string => { const o = c.replace(/(vec3 getIBLRadiance[\s\S]*?return )envMapColor\.rgb/, '$1street( reflectVec, envMapColor.rgb, roughness )'); if (o === c) throw new Error('reflection shader changed'); return STREET + o; })((THREE.ShaderChunk as Record<string, string>).envmap_physical_pars_fragment);
-export const mirrors = (s: string): string => s.replace('#include <envmap_physical_pars_fragment>', IBL);
 
 export interface Paint { color: number; /** 0 solid, 1 metallic. */ flake: number; second?: number }
 /** What the lamps of a car do: dipped beams, brakes, indicators left and right, reverse. */

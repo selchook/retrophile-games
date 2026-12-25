@@ -59,7 +59,7 @@ export class Atlas {
   /** The small picture, enlarged: quick, for a map on the move. */
   sketch(c: C, v: View): void { this.work(1e9); c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = INKS.sea; c.fillRect(0, 0, v.w, v.h); this.aim(c, v); c.imageSmoothingQuality = 'high'; c.drawImage(this.base!, this.bx, this.bz, this.bw, this.bh); c.restore(); }
   /** What lies outside the part one can drive in goes pale. */
-  veil(c: C, v: View): void { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); this.aim(c, v); const p = new Path2D(); p.rect(v.x - 2e4, v.z - 2e4, 4e4, 4e4); p.addPath(this.play); c.fillStyle = 'rgba(226,214,186,.72)'; c.fill(p, 'evenodd'); c.strokeStyle = 'rgba(150,60,30,.55)'; c.lineWidth = 2 / v.k; c.setLineDash([10 / v.k, 7 / v.k]); c.stroke(this.play); c.restore(); }
+  veil(c: C, v: View): void { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); this.aim(c, v); const p = new Path2D(); p.rect(v.x - 2e4, v.z - 2e4, 4e4, 4e4); p.addPath(this.play); c.fillStyle = 'rgba(120,96,66,.30)'; c.fill(p, 'evenodd'); c.strokeStyle = 'rgba(150,60,30,.55)'; c.lineWidth = 2 / v.k; c.setLineDash([10 / v.k, 7 / v.k]); c.stroke(this.play); c.restore(); }
   /** The way still ahead. */
   way(c: C, v: View, pts: { x: number; z: number }[], from?: { x: number; z: number }): void { if (pts.length < 2) return; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); this.aim(c, v); c.lineCap = c.lineJoin = 'round'; const p = new Path2D(); if (from) p.moveTo(from.x, from.z); pts.forEach((q, i) => (i || from ? p.lineTo(q.x, q.z) : p.moveTo(q.x, q.z))); c.strokeStyle = INKS.wayCase; c.lineWidth = Math.max(9, 7.5 / v.k); c.stroke(p); c.strokeStyle = INKS.way; c.lineWidth = Math.max(5.5, 4.6 / v.k); c.stroke(p); c.restore(); }
   /** Where a place is in the picture. */

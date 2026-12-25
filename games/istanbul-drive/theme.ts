@@ -32,7 +32,7 @@ export const DASH_THEME: MenuTheme = {
   palette: { primary: RED, secondary: PETROL, board: LEATHER, trim: 0xd7dde1, label: '#fff8e8', labelStroke: INK, muted: '#d8c3a2', accent: '#ffcf6b', heading: '#f3c27a', body: '#f1e4cb', icon: 0xfff8e8, shade: 0x120a06 },
   logo: { fill: ['#ffffff', '#dfe7eb', '#8b979f', '#59646c', '#eef3f5', '#a8b3ba'], outline: INK, rim: '#e8b04b', depth: '#7d1a14', size: 150, lineHeight: 0.9, emblem: { draw: badge, size: 262, overlap: 0.24 } },
   skin: painter, pieces: [...STEERING_PIECES],
-  frame: { border: BORDER, notes: paintCard, vignette: 0.4, dim: 0.06 },
+  frame: { border: BORDER, notes: paintCard, vignette: 0.24, dim: 0 },
   overlays: { card: paintCard, ink: '#f1e4cb', lose: '#f0dcb8', win: '#ffcf6b', adColor: GREEN, titles: ['endWin', 'endLose', 'endRank'] },
   hud: HUD_SKIN,
   get cards() { return screenCards(); },

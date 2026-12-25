@@ -1,9 +1,8 @@
 // Istanbul Drive: the traffic on screen: bodies in three grades of detail, wheels that roll and steer, lamps, the light
 // they throw on the road at night, and the signal heads at the junctions.
 import { THREE, model } from '@core/three';
-import { mirrors } from './carview';
 import type { City } from './city';
-import { tame } from './stuff';
+import { mirrors, tame } from './stuff';
 import { KINDS, type Kind, type Motor, type Traffic } from './traffic';
 
 const NAMES = Object.keys(KINDS) as Kind[], M = new THREE.Matrix4(), W = new THREE.Matrix4(), T = new THREE.Matrix4(), C = new THREE.Color(), E = new THREE.Euler(0, 0, 0, 'YXZ'), Q = new THREE.Quaternion(), P = new THREE.Vector3(), ONE = new THREE.Vector3(1, 1, 1);

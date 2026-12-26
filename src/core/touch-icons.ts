@@ -13,7 +13,7 @@ export type TouchIcon =
   | 'ally' | 'left' | 'right' | 'breathe' | 'stroke' | 'manual' | 'stun' | 'drop'
   | 'launch' | 'nudge' | 'kick' | 'undo' | 'hint' | 'giveup' | 'auto' | 'restart'
   | 'home' | 'shop' | 'tasks' | 'runs' | 'pairs' | 'discard' | 'finish' | 'go' | 'sail' | 'pit'
-  | 'walk' | 'drive' | 'gearup' | 'geardown';
+  | 'walk' | 'drive' | 'gearup' | 'geardown' | 'sit';
 
 export const TOUCH_ICONS: readonly TouchIcon[] = [
   'gas', 'brake', 'boost', 'lights', 'map', 'collect', 'recover', 'camera', 'jump', 'fire', 'horn',
@@ -21,7 +21,7 @@ export const TOUCH_ICONS: readonly TouchIcon[] = [
   'ally', 'left', 'right', 'breathe', 'stroke', 'manual', 'stun', 'drop',
   'launch', 'nudge', 'kick', 'undo', 'hint', 'giveup', 'auto', 'restart',
   'home', 'shop', 'tasks', 'runs', 'pairs', 'discard', 'finish', 'go', 'sail', 'pit',
-  'walk', 'drive', 'gearup', 'geardown',
+  'walk', 'drive', 'gearup', 'geardown', 'sit',
 ];
 
 /** A touch button's opacity at rest; it is solid (1) while held. */
@@ -89,6 +89,7 @@ export const TOUCH_COLORS: Record<TouchIcon, number> = {
   sail: 0x1f9e78,
   pit: 0x2b56c4,
   walk: 0x1f8f8a,
+  sit: 0x8a5a3c,
   drive: 0x2fae5a,
   gearup: 0x2fae5a,
   geardown: 0xc4483c,
@@ -155,6 +156,16 @@ const GLYPHS: Record<TouchIcon, Glyph> = {
     line(g, u, 10, [[47, 58], [42, 74], [28, 87]]);
     line(g, u, 7.5, [[53, 35], [66, 48], [78, 52]]);
     line(g, u, 7.5, [[50, 35], [35, 43], [31, 58]]);
+  },
+  // take a seat: somebody on a bench, seen from the side
+  sit: (g, u) => {
+    g.beginPath(); g.arc(41 * u, 17 * u, 9.5 * u, 0, Math.PI * 2); g.fill();
+    line(g, u, 14, [[40, 36], [41, 55]]);
+    line(g, u, 11, [[42, 60], [63, 60], [65, 83]]);
+    line(g, u, 7.5, [[42, 37], [50, 49], [62, 50]]);
+    line(g, u, 7, [[22, 38], [24, 70], [54, 72]]);
+    line(g, u, 7, [[27, 72], [25, 88]]);
+    line(g, u, 7, [[50, 73], [50, 88]]);
   },
   // back at the wheel: a steering wheel with three spokes
   drive: (g, u) => {

@@ -47,6 +47,7 @@ launch({
     loadAudio(l, 'up', G + 'positive-sounds/sfx-sounds-powerup4'); loadAudio(l, 'record', G + 'positive-sounds/sfx-sounds-powerup10'); loadAudio(l, 'buy', G + 'fanfares/sfx-sounds-fanfare3'); loadAudio(l, 'fanfare', G + 'fanfares/sfx-sounds-fanfare1');
     loadAudio(l, 'move', G + 'menu-sounds/sfx-menu-move1'); loadAudio(l, 'start', G + 'menu-sounds/sfx-menu-select2'); loadAudio(l, 'deny', G + 'negative-sounds/sfx-sounds-error2'); loadAudio(l, 'no', G + 'negative-sounds/sfx-sounds-error1');
     for (let i = 0; i < 4; i++) { loadSfx(l, 'ist-step' + i, `sfx-impact/audio/footstep_concrete_00${i}`); loadSfx(l, 'ist-floor' + i, `sfx-impact/audio/footstep_wood_00${i}`); }
+    loadSfx(l, 'ist-thud', 'sfx-impact/audio/impactsoft_heavy_001'); loadSfx(l, 'ist-brush', 'sfx-impact/audio/impactsoft_medium_002');
     l.once(Phaser.Loader.Events.COMPLETE, () => { makeSounds(scene.game); makeEngine(scene.game, CARS[m.car].tone); });
   },
   menuDecor: (scene) => { menuStreet(scene, MENU_SPOT); },

@@ -43,15 +43,15 @@ from Rookie to Legend, buy all five cars, better the best day. In free drive: no
 - **Keyboard:** ↑ or W gas, ↓ or S brake (held at a standstill: reverse), ← → or A D steer, Space
   handbrake, C camera, B look back, M map, H horn, R back on the road, Q / E gears (either one switches
   to manual), G automatic again, F out of the car, Esc or P pause. On foot (`footpad.ts`): the arrows or WASD walk where
-  the camera looks from, Shift or Space runs, the mouse held down (or Q / E) looks about, F near the car gets in,
-  R stands beside it again. Listed in `keyHelp` (`main.ts`).
+  the camera looks from, Shift runs, Space jumps, the mouse held down (or Q / E) looks about, F near the car gets in and
+  before a bench sits down (F again, Space or a step gets up), R stands beside the car again. Listed in `keyHelp` (`main.ts`).
 - **Touch:** the shared car steering (arrows, wheel or tilt, picked on the menu) on the left; pedals `gas`
   and `brake`, round `camera`, `horn` and `recover` on the right, and `walk` while the car stands. On foot a stick rises
-  under the left thumb, the right half of the screen looks about, `dash` runs and `drive` gets back in. A tap on the
-  small map opens the big one.
+  under the left thumb, the right half of the screen looks about, `dash` runs, `jump` jumps, and `drive` gets back in; before a
+  bench the same button shows `sit`. A tap on the small map opens the big one.
 - **Gamepad:** triggers are analogue gas and brake, the stick steers, A handbrake, B look back, X out of the car and
   back in, Y camera, LB / RB gears, L3 horn, Back map, R3 back on the road, Start pause (`main.ts` `gamepad`). On foot
-  the left stick walks, the right one looks about, the right trigger or A runs.
+  the left stick walks, the right one looks about, the right trigger runs, A jumps, X gets in or sits down.
 
 ## Rules and mechanics
 
@@ -90,9 +90,21 @@ checks in `tools/istanbul-drive/check-*.ts` play it without one.
   swing out over the sill, the driver ducks under the roof, stands up and pushes it shut; the other way round they take
   the handle, step in, sit down and pull it shut. Guests do the same on their side. On foot they gather speed and
   lose it (walk 1.55, jog 3.7, sprint 5.6 m/s while the breath lasts, 2.2 at most indoors), turn step by step, wider the
-  faster they go, climb kerbs and steps, and are stopped by walls, tables, trees and cars. People give way and
-  passing cars stop or make them jump back; nobody is ever hit, the player included. The camera follows over the
-  shoulder and never looks through a wall.
+  faster they go, climb kerbs and steps, and are stopped by walls, tables, trees and cars. The camera follows over the
+  shoulder and never looks through a wall; on a bench it comes round to the sitter's face.
+- **A body with weight** (`onfoot.ts`, `gait.ts`): the player's body is moved by speeds and forces, not by a script.
+  - *Jump:* off the ground at 2.75 m/s from a stand and 3.05 m/s at a run (some 40 to 47 cm high, a fifth less speed
+    indoors), it flies as gravity has it, hardly steers in the air, and the knees take the landing: the harder, the deeper.
+  - *Running into something:* what the wall, the table or the car takes of the speed goes through the body. From 1.9 m/s
+    lost the chest gives and the arms fly; from 4.3 m/s (a sprint straight into a wall) it sits down hard, gets on one
+    knee and up again after about 2.3 s. Nobody is hurt and nothing is lost by it but time.
+  - *People:* a shoulder that brushes somebody pushes both; they step to the side they are on already, and say so when it
+    was hard. People give way to a runner.
+  - *Cars:* a slow one makes them step back with a hand up, one that comes faster than 8 m/s makes them roll out of its way
+    (not with their hands full). No car ever hits anybody, the player included.
+  - *Loose parts:* trunk, shoulders, arms and the hem of coats and skirts hang on springs: they lag behind a start, swing on
+    after a stop, lean into a bend; a long sprint leaves them short of breath.
+- **Benches:** any free bench by the road can be sat on, with empty hands. Pedestrians leave that bench alone meanwhile.
 - **Houses of taste** (`venues.ts`, `venueview.ts`): 165 of the shop fronts on Bağdat Avenue are patisserie-cafés (43),
   restaurants (37), fashion houses (29), tailors (18), shoe and bag shops (20) and jewellers (18), under 32 invented
   names, each with its own front, lettering, colours, lamps and furnished room; 80 have a terrace. All can be walked
@@ -103,8 +115,10 @@ checks in `tools/istanbul-drive/check-*.ts` play it without one.
   minutes). A workshop repairs for ₺20 to 260 and 15 minutes; stop in its column.
 - **Traffic** (`traffic.ts`): saloons, taxis, vans, minibuses and buses keep lane and distance, indicate,
   stop at lights and for people, park at the kerb; somebody is at the wheel, and buses and minibuses carry people. Hit one and it slides away and stands with its hazards on.
-- **People** (`folk.ts`): keep to the pavements (a divided street is crossed in two halves), stroll, talk, look at their phones, wait at the kerb, cross, sit on benches, open umbrellas in the rain. Nobody is ever hit: they jump aside
-  in time and a hard rule keeps everybody outside the car's outline.
+- **People** (`folk.ts`, `folkview.ts`): ten figures in clothes of many colours (a student in a fisherman's sweater with a backpack, a man with a beard
+  and rolled sleeves, a business suit, an old gentleman in a flat cap, a woman in jeans, a dotted summer dress, a trouser suit, a
+  grandmother in a long skirt, two runners), each with a face, a build, an age and a walk of their own. They keep to the pavements (a divided street is crossed in two halves), stroll, talk, look at their phones, wait at the kerb, cross, sit on benches, open umbrellas in the rain. Nobody is ever hit: they jump aside in time,
+  the nimble ones in a roll, and a hard rule keeps everybody outside the car's outline.
 - **Street furniture** (`surface.ts`): cones, signs, benches, bollards and lamp posts give way when hit hard
   enough and stay down; trees and walls do not. The garden walls and fences in front of the houses
   (`fences.ts`) hold a car as they look; hedges only slow it down.
@@ -135,8 +149,8 @@ checks in `tools/istanbul-drive/check-*.ts` play it without one.
 ## How a round ends
 
 A working day ends in one place: the clock in `games/istanbul-drive/day.ts:123` (midnight with no job
-running, or 01:00 at the latest) → `finish` at `games/istanbul-drive/PlayScene.ts:219` → the day's account
-→ `endGame({ win, title })` at `games/istanbul-drive/PlayScene.ts:221` when the player presses OK.
+running, or 01:00 at the latest) → `finish` at `games/istanbul-drive/PlayScene.ts:227` → the day's account
+→ `endGame({ win, title })` at `games/istanbul-drive/PlayScene.ts:229` when the player presses OK.
 
 | Condition at the end of the day | Title | `win` |
 |---|---|---|
@@ -185,12 +199,14 @@ still running.
 ## Presentation
 
 3D (three.js), modern style, dressed as a classic dashboard: walnut, chrome, stitched leather and cream dials
-(`theme.ts`, Sansita Swashed). Cars, traffic, people, trees, street furniture, facades and ground are the
-studio's own work, modelled with Blender and painted by script. The cars have cut panel gaps, lamps with
+(`theme.ts`, Sansita Swashed). Cars, traffic, trees, street furniture, facades and ground are the
+studio's own work, modelled with Blender and painted by script. The people, the two drivers included, are dressed by the studio's scripts
+from the CC0 bodies, clothes, hair and skins of MakeHuman and its community, with bags, caps, gloves, dyes and patterns of our own. The cars have cut panel gaps, lamps with
 depth behind their glass, leather, cloth, wood and carbon in the cabin and clocks and screens that work; paint and
-glass mirror the street around them. The people's steps are worked out, not played back (`gait.ts`): a foot is set down and
-stays where it is until it is lifted, and hips, knees, trunk and arms follow from that at any speed; the driver's hands
-find the wheel, the lever, the door and what they carry in the same way. Near houses get balconies, frames, porches and roofs of their own, near
+glass mirror the street around them. The people move the way people were recorded (`clips.ts`, `motion.ts`: 19 movements of Quaternius' CC0 Universal Animation Library, from
+standing, talking, walking, jogging and sprinting to sitting down, landing, rolling and getting up), and the game sets those movements on
+the ground (`gait.ts`): a foot is set down and stays where it is until it is lifted, at any speed, on kerbs and steps, and hips and
+knees follow from that; the driver's hands find the wheel, the lever, the door and what they carry in the same way. Near houses get balconies, frames, porches and roofs of their own, near
 roads cracks, patches, drains and tyre marks. The avenue's houses of taste have carved, tiled or panelled fronts, raised letters, awnings,
 chandeliers, cake counters, dressed figures and set tables, with the light of their lamps worked out beforehand. Four cameras: behind,
 bonnet, driver's seat, and over the shoulder on foot. Engines, tyres, wind, rain and the city are synthesised in `audio.ts`; short effects come from Juhani
@@ -204,7 +220,7 @@ It does not use the player's platform character: the two drivers are figures of 
 
 1. The balance was measured with a test driver without traffic, not with players: the goals of the two upper
    ranks may need a second look (`games/istanbul-drive/day.ts:22`).
-2. The money of a day left through the pause menu stays in the wallet (`games/istanbul-drive/PlayScene.ts:199`):
+2. The money of a day left through the pause menu stays in the wallet (`games/istanbul-drive/PlayScene.ts:207`):
    friendly to short visits, but a day can be left just before a loss.
 3. Building heights are from the map where it has them and estimated elsewhere; a facade is a type, not a
    portrait of the real house.

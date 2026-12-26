@@ -2,7 +2,7 @@
 // of people walk about (it stands for the first 45 s): nobody may ever stand inside its outline or in a house, streets must really be crossed, and who walks
 // or stands does so on a pavement, not on the asphalt (the divided part of the avenue has none along its island; on a narrow one people step off to pass),
 // and goes as fast as the legs say.
-//   npx tsx tools/istanbul-drive/check-folk.ts
+//   npx tsx tools/istanbul-drive/check-folk.ts [avenue shops coast divided]
 import { fenced } from './fenced';
 import { readFileSync } from 'node:fs';
 import { CARS } from '../../games/istanbul-drive/cars';
@@ -11,10 +11,11 @@ import { Folk } from '../../games/istanbul-drive/folk';
 import { G, setCity } from '../../games/istanbul-drive/map';
 import { Net } from '../../games/istanbul-drive/route';
 import { Solids, Surface } from '../../games/istanbul-drive/surface';
+import { Things } from '../../games/istanbul-drive/things';
 import { Traffic } from '../../games/istanbul-drive/traffic';
 
-const raw = readFileSync(new URL('../../public/assets/ayvago/istanbul-drive/map.bin', import.meta.url)), map = setCity(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength) as ArrayBuffer), surf = new Surface(map), solids = new Solids(map), net = new Net(map); let bad = 0; fenced(map, surf, solids);
-for (const [name, x, z] of [['avenue', 1262, 512], ['shops', 620, 14], ['coast', 1113, 938], ['divided', -2032, -1935]] as [string, number, number][]) {
+const raw = readFileSync(new URL('../../public/assets/ayvago/istanbul-drive/map.bin', import.meta.url)), map = setCity(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength) as ArrayBuffer), surf = new Surface(map), solids = new Solids(map), net = new Net(map); let bad = 0; fenced(map, surf, solids); const things = new Things(map, surf, solids); for (let c = 0; c < map.nx * map.ny; c++) things.chunk(c); // benches to sit on, bins and signs to walk round
+for (const [name, x, z] of [['avenue', 1262, 512], ['shops', 620, 14], ['coast', 1113, 938], ['divided', -2032, -1935]] as [string, number, number][]) { if (process.argv.length > 2 && !process.argv.includes(name)) continue;
   let inside = 0, walls = 0, crossed = 0, leaps = 0, ms = 0, seen = 0, jump = 0, road = 0, km = 0, strides = 0, treads = 0; const modes = new Map<string, number>(), lost = new Map<string, number>();
   const quiet = name === 'coast' || name === 'divided', seeds = quiet ? [9, 21, 33, 41, 52, 63] : [9, 21, 33]; // few cross there: twice as long a look
   for (const seed of seeds) {

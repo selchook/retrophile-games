@@ -13,6 +13,10 @@ painted into a tile of two pictures. Writes
 
 the player's two figures (heroes.py) instead: finer, each in files of its own (hero-NAME.glb, .webp, -n.webp), with thirty more
 bones for the joints of the fingers; games/istanbul-drive/heroes.ts gets their joints.
+
+    ... -- --gloves <clone> <out>
+
+their leather gloves (body/gloves.py): gloves.glb, gloves.webp, gloves-n.webp.
 """
 import json, math, os, subprocess, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path.join(HERE, '..', 'purple-sector')]; sys.dont_write_bytecode = True
@@ -170,6 +174,8 @@ if ARGS[0] == '--fine': TILE, STEPS, SHARE = 1024, (('', 16400), ('-mid', 4200),
 if ARGS[0] == '--part':
     bpy.ops.wm.read_factory_settings(use_empty=True); b = Base(ARGS[1])
     for n in ARGS[3:]: figure(n, b, ARGS[2])
+elif ARGS[0] == '--gloves': # their leather gloves alone
+    from body import gloves; bpy.ops.wm.read_factory_settings(use_empty=True); b = Base(ARGS[1]); gloves.build({n: HEROES[n](b) for n in HEROES}, ARGS[2], globals())
 elif ARGS[0] == '--join': join(ARGS[1], ARGS[2])
 elif ARGS[0] == '--alone': alone(ARGS[1], ARGS[2])
 else:

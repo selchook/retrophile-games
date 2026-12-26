@@ -10,7 +10,7 @@ import { ArcadeScene, CarSteering, Controls, TOUCH_COLORS, flash, isModalOpen, p
 import { THREE, hasModel, type World3D } from '@core/three';
 import { Atlas, type Mark } from './atlas';
 import { HORN, Loops } from './audio';
-import { hasHero, loadHero } from './hero';
+import { hasGloves, hasHero, loadGloves, loadHero } from './hero';
 import { CARS, type CarId } from './cars';
 import { carKey, loadCar } from './carview';
 import { wayIn } from './build';
@@ -34,6 +34,7 @@ import { POST } from './surface';
 import { Town } from './town';
 import { U } from './stuff';
 
+const LOOK = new THREE.Vector3(), EYE = new THREE.Vector3();
 type Phase = 'garage' | 'free' | 'fly' | 'drive' | 'end';
 /** Where the garage is: the shops of Caddebostan. */
 export const HOME = { x: -169, z: -247, hour: 8.6 };
@@ -50,9 +51,9 @@ export class PlayScene extends ArcadeScene {
   get ride(): Ride { return this.town.ride; }
 
   createGame(): void {
-    this.phase = 'garage'; this.panel = null; this.bar = null; this.pilot = null; this.pad = null; this.feet = null; this.keyHint = null; this.t = 0; this.wantCar = null; this.free = false; this.flyT = 0; this.laws = []; this.guests.clear(); this.moving = false; this.out = this.wet = 0; this.seenIn = true; this.hintT = 0; this.braked = 0; this.shotT = 0; this.snap = null; this.gullT = 4; this.gear = 1; this.shopNear = null;
+    this.phase = 'garage'; this.panel = null; this.bar = null; this.pilot = null; this.pad = null; this.feet = null; this.keyHint = null; this.t = 0; this.wantCar = null; this.free = false; this.flyT = 0; this.laws = []; this.guests.clear(); this.moving = false; this.out = this.wet = 0; this.seenIn = true; this.hintT = 0; this.braked = 0; this.shotT = 0; this.handsT = this.near = 0; this.snap = null; this.gullT = 4; this.gear = 1; this.shopNear = null;
     this.meta = loadMeta(); if (!hasModel(carKey(this.meta.car))) this.meta.car = 'leylak'; this.controls = new Controls(this, {}); const touch = this.controls.touchUi; startPace(touch); const st = STEPS[step()];
-    this.town = new Town(this, st.reach, { cars: Math.round((touch ? 26 : 38) * st.crowd), folk: Math.round((touch ? 26 : 40) * st.crowd), who: this.meta.who }); this.world = this.town.world; const city = this.town.city; this.places = new Places(this.town.net, { venues: city.venues.list, solids: city.solids, door: (h) => wayIn(city.map, city.surf, h) }); this.errands = new Errands(this.town, this.places); this.law = new Law(this.town.net, this.town.traffic, this.places); this.day = this.newDay(false); this.marks = new Marks(this.town.city); plan ??= new Atlas(this.town.city.map); this.pace = new Pace(); this.loops = new Loops(this); this.applyPace();
+    this.town = new Town(this, st.reach, { cars: Math.round((touch ? 26 : 38) * st.crowd), folk: Math.round((touch ? 26 : 40) * st.crowd), who: this.meta.who, gloves: this.meta.gloves }); this.world = this.town.world; const city = this.town.city; this.places = new Places(this.town.net, { venues: city.venues.list, solids: city.solids, door: (h) => wayIn(city.map, city.surf, h) }); this.errands = new Errands(this.town, this.places); this.law = new Law(this.town.net, this.town.traffic, this.places); this.day = this.newDay(false); this.marks = new Marks(this.town.city); plan ??= new Atlas(this.town.city.map); this.pace = new Pace(); this.loops = new Loops(this); this.applyPace();
     this.host = { sfx: (k, v) => this.sfx(k, { volume: v ?? 0.5 }), touch }; const { width: W, height: H } = this.scale; this.veil = this.add.rectangle(0, 0, W, H, 0x0a0503, 1).setOrigin(0).setDepth(9350).setScrollFactor(0).setAlpha(0);
     const kb = this.input.keyboard!; kb.on('keydown', (e: KeyboardEvent) => this.keyDown(e)); this.keys = { hand: kb.addKey('SPACE', false), look: kb.addKey('B', false) }; this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { this.keep(); this.marks.free(); this.ride.free(); this.town.free(); });
     this.town.hour = HOME.hour; this.town.rain = 0; this.town.take(this.meta.car, paintOf(this.meta)); this.goHome(); this.openGarage(); (window as unknown as { __play: PlayScene }).__play = this;
@@ -72,6 +73,7 @@ export class PlayScene extends ArcadeScene {
       paint: () => { this.ride.view.paint.color.set(paintOf(this.meta, this.ride.id).color); (this.ride.view.paint.userData.flake as { value: number }).value = paintOf(this.meta, this.ride.id).flake; if (this.meta.owned.includes(this.ride.id)) saveMeta(this.meta); },
       buy: (id) => { const c = CARS[id]; if (this.meta.owned.includes(id) || this.meta.wallet < c.price) return false; this.meta.wallet -= c.price; this.meta.owned.push(id); this.meta.car = id; saveMeta(this.meta); this.sfx('ist-coin', { volume: 0.6 }); return true; },
       who: (id) => { this.meta.who = id; saveMeta(this.meta); if (!hasHero(this.game, id)) { loadHero(this.load, id); this.load.start(); } this.sfx('ui-click', { volume: 0.5 }); },
+      gloves: (k) => { this.meta.gloves = k; saveMeta(this.meta); if (k && !hasGloves(this.game)) { loadGloves(this.load); this.load.start(); } this.sfx('ui-click', { volume: 0.5 }); this.handsT = 3.6; },
       day: () => this.begin(false), free: () => this.openFree(),
     }));
   }
@@ -136,14 +138,15 @@ export class PlayScene extends ArcadeScene {
 
   /** The camera walks to and fro before the parked car. */
   private stroll(c: THREE.PerspectiveCamera): void {
-    const r = this.ride, k = this.t * 0.16, s = CARS[r.id], a = r.car.yaw + 0.62 + 0.3 * Math.sin(k), d = 4.5 + s.len * 0.46 + 0.5 * Math.sin(k * 0.7 + 1); c.position.set(r.car.p[0] + Math.sin(a) * d, r.car.p[1] - s.cg + 1.18 + 0.28 * Math.sin(k * 0.53), r.car.p[2] + Math.cos(a) * d); c.up.set(0, 1, 0); c.lookAt(r.car.p[0], r.car.p[1] - s.cg + s.high * 0.47, r.car.p[2]); c.fov = 38; c.updateProjectionMatrix();
+    const r = this.ride, k = this.t * 0.16, s = CARS[r.id], a = r.car.yaw + 0.62 + 0.3 * Math.sin(k), d = 4.5 + s.len * 0.46 + 0.5 * Math.sin(k * 0.7 + 1); c.position.set(r.car.p[0] + Math.sin(a) * d, r.car.p[1] - s.cg + 1.18 + 0.28 * Math.sin(k * 0.53), r.car.p[2] + Math.cos(a) * d); c.up.set(0, 1, 0); const L = LOOK.set(r.car.p[0], r.car.p[1] - s.cg + s.high * 0.47, r.car.p[2]), f = this.town.outing.foot; if (f && this.near > 0.002) { const e = this.near * this.near * (3 - 2 * this.near), fx = Math.sin(f.yaw), fz = Math.cos(f.yaw), y = f.y + f.w.b.J[1 * 3 + 1] + 0.14; c.position.lerp(EYE.set(f.x + fx * 1.18 + fz * 0.10, y + 0.26, f.z + fz * 1.18 - fx * 0.10), e); L.lerp(EYE.set(f.x + fx * 0.3, y, f.z + fz * 0.3), e); } c.lookAt(L); c.fov = 38; c.updateProjectionMatrix();
   }
   private idle(dt: number): void {
-    const w = this.wantCar; if (w && hasModel(carKey(w))) { this.wantCar = null; if (w !== this.ride.id) { this.town.take(w, paintOf(this.meta, w)); this.odo0 = this.ride.car.odo; this.town.outing.wait(); } } const who = this.meta.who; if (who !== this.town.hero.id && hasHero(this.game, who)) { this.town.cast(this, who); this.town.outing.wait(); this.waveT = 0.35; } this.nod(dt); const p = this.ride.car.pedals; p.gas = 0; p.brake = 0; p.hand = 1; p.steer = -0.55; this.town.step(dt); this.town.draw(dt, 5, (c) => this.stroll(c)); this.loops.quiet(); this.ambience(0.6);
+    const w = this.wantCar; if (w && hasModel(carKey(w))) { this.wantCar = null; if (w !== this.ride.id) { this.town.take(w, paintOf(this.meta, w)); this.odo0 = this.ride.car.odo; this.town.outing.wait(); } } const who = this.meta.who; if (who !== this.town.hero.id && hasHero(this.game, who)) { this.town.cast(this, who); this.town.outing.wait(); this.waveT = 0.35; } const gl = this.meta.gloves; if (gl !== this.town.hero.gloves && (!gl || hasGloves(this.game))) { this.town.hero.glove(this.game, gl); this.handsT = Math.max(this.handsT, 3); } this.handsT = Math.max(0, this.handsT - dt); this.near += ((this.handsT > 0.5 && this.town.outing.foot ? 1 : 0) - this.near) * Math.min(1, dt * 4.5); this.nod(dt); const p = this.ride.car.pedals; p.gas = 0; p.brake = 0; p.hand = 1; p.steer = -0.55; this.town.step(dt); this.town.draw(dt, 5, (c) => this.stroll(c)); this.loops.quiet(); this.ambience(0.6);
   }
+  /** The driver shows their hands: seconds left; how far the camera has come to them. */ private handsT = 0; private near = 0;
   private waveT = 1.2; /** The day has only just begun: the driver is still getting in. */ private fresh = false;
   /** The driver beside the car: a look at the camera, a wave now and then. */
-  private nod(dt: number): void { const f = this.town.outing.foot; if (!f) return; const c = this.world.camera.position, off = Math.atan2(c.x - f.x, c.z - f.z) - f.yaw, a = Math.atan2(Math.sin(off), Math.cos(off)); this.waveT -= dt; if (this.waveT < -1.9) this.waveT = 9 + Math.random() * 8; f.act = this.waveT < 0 ? 'hello' : 'none'; f.look = this.waveT < 2 || (this.t * 0.21) % 1 < 0.55 ? Math.max(-0.95, Math.min(0.95, a)) : 0.5 * Math.sin(this.t * 0.5); }
+  private nod(dt: number): void { const f = this.town.outing.foot; if (!f) return; if (this.handsT > 0.35) { f.act = 'show'; f.look = 0; this.waveT = 9; return; } const c = this.world.camera.position, off = Math.atan2(c.x - f.x, c.z - f.z) - f.yaw, a = Math.atan2(Math.sin(off), Math.cos(off)); this.waveT -= dt; if (this.waveT < -1.9) this.waveT = 9 + Math.random() * 8; f.act = this.waveT < 0 ? 'hello' : 'none'; f.look = this.waveT < 2 || (this.t * 0.21) % 1 < 0.55 ? Math.max(-0.95, Math.min(0.95, a)) : 0.5 * Math.sin(this.t * 0.5); }
   /** From the kerb into the driver's view. */
   private fly(dt: number): void {
     this.flyT = Math.min(1, this.flyT + dt / 1.7); const k = ease(this.flyT), p = this.ride.car.pedals; p.gas = p.brake = 0; p.hand = 1; p.steer *= Math.exp(-dt * 4); this.shift(1 - k); this.town.step(dt); this.town.draw(dt, 5, (c) => { A.copy(c.position); Q0.copy(c.quaternion); const f = c.fov; this.stroll(c); B.copy(c.position); C1.copy(this.ride.view.root.position); const q = c.quaternion.clone(); c.position.lerpVectors(B, A, k); const far = c.position.distanceTo(C1), want = 3.2 + (B.distanceTo(C1) - 3.2) * (1 - k * 0.4); if (this.ride.cam === 'chase' && far < want) c.position.sub(C1).setLength(want).add(C1); c.position.y = Math.max(c.position.y, B.y); if (k > 0.98) c.position.copy(A); c.quaternion.copy(q).slerp(Q0, k); c.fov = 38 + (f - 38) * k; c.updateProjectionMatrix(); });

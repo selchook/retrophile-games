@@ -2433,7 +2433,7 @@ const CARD = {
       await p.need('leylak');
       p.updateGame = () => {};
       p.hold(0);
-      const v = T.city.venues.list[52], k = p.places.kerb(v), sin = Math.sin(k.yaw), cos = Math.cos(k.yaw);
+      const v = T.city.venues.list.filter((q) => q.name === 'SİS & ŞEKER').sort((a, b) => Math.hypot(a.x + 336, a.z + 678) - Math.hypot(b.x + 336, b.z + 678))[0], k = p.places.kerb(v), sin = Math.sin(k.yaw), cos = Math.cos(k.yaw);
       p.go('leylak', 0xb22222, 0, k.x, k.z, 18.1, 0);
       p.keyHint?.close();
       T.enter(k.x - sin * 0.4, k.z - cos * 0.4, k.yaw, 12);

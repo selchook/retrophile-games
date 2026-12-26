@@ -40,10 +40,11 @@ the friend, among ten computer rivals.
 
 ## Controls
 
-- **Keyboard:** ↑ or W throttle, ↓ or S brake, ← → or A D steer, Space boost, 1 2 3 4 call a pit stop
+- **Keyboard:** ↑ or W throttle, ↓ or S brake, ← → steer, Space boost, 1 2 3 4 call a pit stop
   for soft, medium, hard or rain tyres (the same key again cancels), F the engineer's choice, C the
-  camera, B look back, R back on the road, + and − gears (also E and Q; the first press takes the box over,
-  G gives it back to the automatic), Esc or P pause. Listed in `keyHelp` (`main.ts`) and shown beside the dash
+  camera, B look back, R back on the road, Q gear up and A gear down (1.7, owner request; + and − do the same; the
+  first press takes the box over, G gives it back to the automatic), Esc or P pause. A sits under Q, so A and D do
+  not steer. Listed in `keyHelp` (`main.ts`) and shown beside the dash
   in the first race.
 - **Touch:** the shared car steering (arrows, wheel or tilt, picked on the menu) on the left; pedals
   `gas` and `brake`, round `boost`, `camera` and `pit` on the right, and `gearup` / `geardown` while the garage's
@@ -51,7 +52,7 @@ the friend, among ten computer rivals.
 - **Online:** no pause; the pause button's corner holds the quick chat (T on the keyboard). While its panel is
   open the car is driven for the player at an easy pace.
 - **Gamepad:** right and left trigger are analogue throttle and brake, the stick steers, A boost,
-  B look back, X pit, Y camera, LB / RB gears, Back recover, Start pause (`main.ts` `gamepad`). Not
+  B look back, X pit, Y camera, LB / RB gear down / up, Back recover, Start pause (`main.ts` `gamepad`). Not
   listed in `game.json` `controls`.
 
 ## Rules and mechanics
@@ -87,16 +88,26 @@ simulation runs in steps of 1/60 s and knows nothing of the screen.
   sharply in the last quarter.
 - **Pit stop:** call it at any point of the lap; the car turns in by itself, the lane drives itself, the
   stop takes 4.4 s (`stop.ts`: 2.5 s before 1.6, longer so that the crew's work can be seen; the same for every car)
-  and longer for repairs: 1.4 to 3 s for a new front wing, up to 4.5 s for bent suspension (`repair` in
+  and longer for repairs: 1.4 to 3 s for a new front wing, 1 to 3 s for a new rear wing, up to 4.5 s for bent suspension (`repair` in
   `damage.ts`). New tyres and a whole car. No stop on the last lap.
 - **Weather:** dry, wet, rain that comes, rain that stops. A shower builds up (1.6, owner request; `soak` in `race.ts`):
   the sky darkens for 22 s, single drops fall, then steady rain, a downpour about three quarters of a minute after the
   first drop, and the road takes the water in slowly. The engineer announces the clouds, the first drops and the moment
   the road wants rain tyres. It dies away over half a minute. A drying road favours whoever changes first.
-- **Contacts, Adaptive and online** (`body.ts`, `clash` in `race.ts`): cars are boxes with mass and spin.
-  Speed, angle and the corner that touches decide the push, the spin and the damage; walls work the same.
-- **Damage, Adaptive and online** (`damage.ts`), always to the car, never to a person:
-  1. *Front wing*: half, then all of it breaks off. Less grip, most of all in fast bends.
+- **Contacts** (1.7, owner request; `body.ts`, `clash` in `race.ts`): every car, the rivals' too, is a body with mass
+  and spin on four tyres. In a hit the two swap momentum at the point where they touch: speed, angle and the corner
+  decide the push and the spin, nothing is won in it (`crash-check.ts` proves momentum and energy over 20,000 random
+  hits). A hard one throws a car off its line: it is *adrift*, a free body whose tyres slide, bite again when it
+  straightens and lose more on grass and gravel; it rocks on its springs, smokes, leaves four black lines and can
+  meet a barrier or another car on the way. Barriers work the same, whichever end hits.
+- **Getting back** (`rescue.ts`): a rival has no magic. Its driver steers into the slide, brakes when it cannot be
+  caught, comes to a stop, looks for traffic, turns or backs out and drives back to the line; or the car is broken
+  and stays where it stopped, retired. The others see it: they lift and go round. A retired car leaves the road only
+  when nobody can see it.
+- **Damage** (`damage.ts`), always to a car, never to a person; in Easy the player's car takes none, the rivals' do:
+  1. *Front wing*: half, then all of it breaks off. Less grip, most of all in fast bends. *Rear wing* (1.7): a hard hit
+     from behind, or a barrier met backwards, takes it off: the tail slides in fast bends and there is no wing to open
+     on the straights.
   2. *Tyre*: a hard touch on a wheel can puncture it; it goes flat in about seven seconds, the car slows down
      and pulls to that side, and can limp to the pits.
   3. *Suspension*: bends by degrees. The steering wheel sits crooked, the car pulls and shakes; a long repair.
@@ -105,10 +116,11 @@ simulation runs in steps of 1/60 s and knows nothing of the screen.
      a wheel never comes off.
   The rivals break in the same way and retire too (about one in four races). A diagram of the car beside the dash
   shows what is broken, and the engineer says it.
-- **Contacts, Easy:** arcade. Cars bounce off each other and off the walls and drive on; nothing breaks.
+- **Contacts, Easy:** arcade for the player's car only: it takes about half of a push, is never thrown off and never
+  breaks, and bounces off walls. A rival that is hit slides, spins and may lose a part like in Adaptive.
 - **Reverse:** holding the brake at a standstill rolls the car back; the tail goes to the side the wheel is turned to
   (1.6: it used to go the other way).
-- A car that is stuck or faces the wrong way for 2.6 s is put back on the road.
+- A player's car that is stuck or faces the wrong way for 2.6 s, or gets nowhere for 6 s, is put back on the road.
 - **Track limits:** all four wheels beyond the white line at speed. In a race every third warning adds
   3 s to the final time; in qualifying and hot laps the lap is deleted.
 - **Rivals** (`ai` in `race.ts`): each uses a share of the car's grip between `tail` and `best` by skill,
@@ -121,14 +133,14 @@ simulation runs in steps of 1/60 s and knows nothing of the screen.
     53–70% and 86–97% (`learn`, `tuneFor`). Only the rivals change: the car, the damage and the lap times are the
     same for everybody. The result shows the pace of the next race, 1 to 10.
   - *Easy* (arcade, not ranked): rivals at 60–73% with 0.5 mistakes, 5% more grip and 3% more power for the
-    player, a start that never spins and no damage.
+    player, a start that never spins and no damage to the player's car.
 
 ## How a round ends
 
-Solo endings go through one call, `over` at `games/purple-sector/PlayScene.ts:430`, which calls
+Solo endings go through one call, `over` at `games/purple-sector/PlayScene.ts:437`, which calls
 `endGame({ win, title, board })` when the player presses CONTINUE on the last results panel
-(`results`, `games/purple-sector/PlayScene.ts:404`). Online endings go through `overDuel` at
-`games/purple-sector/PlayScene.ts:218`, or through the core when the friend leaves.
+(`results`, `games/purple-sector/PlayScene.ts:411`). Online endings go through `overDuel` at
+`games/purple-sector/PlayScene.ts:221`, or through the core when the friend leaves.
 
 | Mode (board) | Condition | Title | `win` |
 |---|---|---|---|
@@ -250,8 +262,12 @@ Hot laps are an out lap and three laps. A season is eight times a flying lap and
   bends, but no longer slides back.
 - From the cockpit the driver's gloved hands hold the steering wheel and the arms follow it
   (`driver.ts`); the wheel's own display shows gear, speed, revs, clock, place, lap, battery, wing and tyre
-  (`cars.ts` `display`), so the dash at the foot of the screen steps aside (`hud.ts` `cockpit`). On a computer
-  at full quality the mirrors show the road behind (`mirrors.ts`); elsewhere the glass reflects the sky.
+  (`cars.ts` `display`), so the dash at the foot of the screen steps aside (`hud.ts` `cockpit`). The mirrors show the
+  road behind on every device (1.7, owner request: phones had plain grey glass; `mirrors.ts`): a smaller picture every
+  third frame on a phone, less often on a device that falls behind. From outside the glass reflects the sky.
+- Every wheel follows the ground under it (1.7, `springs.ts`): over grass, gravel and kerbs each one rises and drops on
+  its own and the body rolls and pitches after them. The fins over the front tyres are bolted to the wheel, so they
+  move with it (they used to stand still).
 - Six liveries, helmets, carbon and rubber are drawn by shaders and small painted sheets (`carskin.ts`).
 - The stands are full of people since 1.5 (owner request): 9,000 to 12,000 on every circuit, in the stands, on
   grass banks and in the pit lane, from eight figures rendered from three sides in 21 moments
@@ -284,7 +300,7 @@ Hot laps are an out lap and three laps. A season is eight times a flying lap and
 - The fastest Adaptive rivals drive at 97% of the grip. A pilot above that still wins most rounds; worth a look
   if the leaderboard bunches at the top (`games/purple-sector/adapt.ts` `HIGH`).
 - RETRY from the pause in a season drives the same round again from the same grid
-  (`games/purple-sector/PlayScene.ts:82`), so a patient player can polish every round. Accepted: a season is
+  (`games/purple-sector/PlayScene.ts:85`), so a patient player can polish every round. Accepted: a season is
   long, and a crash in the seventh round should not spoil it.
 - Changing the difficulty on the menu changes which season is running; both are kept, but nothing on the
   calendar says which one is shown (`games/purple-sector/meta.ts` `seasonOf`).

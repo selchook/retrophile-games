@@ -12,7 +12,7 @@ import {
 import { PIT_IN, PIT_OUT, PIT_SPEED, STEP, type Track } from './track';
 import { NEUTRAL, type Trim } from './setup';
 import { FITTED, NOSE_ON, stopTime } from './stop';
-import { extraDrag, gripLeft, harm, leak, mend, needsPit, newParts, pull, repair, sideOf, strike, type Blow, type Broke, type Cap, type Parts } from './damage';
+import { TAIL_GONE, extraDrag, gripLeft, harm, leak, mend, needsPit, newParts, pull, repair, sideOf, strike, type Blow, type Broke, type Cap, type Parts } from './damage';
 import { LOCK, adrift, barrier, coast, free, held, jolt, kin, meet, part, roll, settle, spill, type Hands, type Kin, type Knock, type Meet } from './body';
 import { breadth, gather, rejoined } from './rescue';
 
@@ -260,10 +260,10 @@ export class Session {
     for (const o of this.cars) { if (o === c || o.mode === 'pit' || o.out) continue; const ds = this.track.diff(c.s, o.s); if (ds > 4 && ds < 48 && Math.abs(o.d - c.d) < 2.2) t = Math.max(t, (1 - (ds - 4) / 44) * (1 - Math.abs(o.d - c.d) / 2.6) * 1.25); }
     return Math.min(1, t);
   }
-  /** The rear wing opens by itself in its zones: alone on the lap always, in a race within a second of the car ahead. */
+  /** The rear wing (while it is on the car) opens by itself in its zones: alone on the lap always, in a race within a second of the car ahead. */
   private wingOf(c: Car): void {
     const z = this.track.wingZone(c.s), was = c.wing;
-    if (z < 0) { c.wingOk = -1; c.wing = false; } else {
+    if (z < 0 || c.parts.tail >= TAIL_GONE) { c.wingOk = -1; c.wing = false; } else {
       if (c.wingOk !== z * 2 && c.wingOk !== z * 2 + 1) c.wingOk = z * 2 + (this.wet < 0.4 && (this.o.kind !== 'race' || (c.laps >= 1 && this.gapAhead(c) < 1)) ? 1 : 0);
       c.wing = c.wingOk === z * 2 + 1 && c.brake < 0.1 && c.gas > 0.3 && c.v > 45;
     }

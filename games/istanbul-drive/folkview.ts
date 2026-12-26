@@ -30,10 +30,10 @@ export const CLOTH = (s: string): string => s.replace('#include <common>', '#inc
 /** The light of the lamps in a room, warm, from above; k: 0 out of doors, 1 within. */
 export const ROOMS = (k: string): string => `{ float in_ = clamp(${k}, 0., 1.); vec3 wn_ = inverseTransformDirection(normal, viewMatrix); reflectedLight.indirectDiffuse = mix(reflectedLight.indirectDiffuse, reflectedLight.indirectDiffuse * .62 + diffuseColor.rgb * mix(vec3(1., .83, .62), vec3(1., .74, .47), uNight) * mix(.17, .50, uNight) * (.58 + .36 * wn_.y + .28 * dot(wn_.xz, vec2(.86, .5))) + .012 * in_, in_); }`;
 export function cloth(game: Phaser.Game, key: string): THREE.Texture { const t = new THREE.Texture(game.textures.get(key).getSourceImage() as HTMLImageElement); t.flipY = false; t.anisotropy = 4; t.needsUpdate = true; return t; }
-/** The parts of a figure's mesh as the shaders want them: real positions, what each corner belongs to, how far it moves when the hand closes. */
+/** The parts of a figure's mesh as the shaders want them: real positions, what each corner belongs to. */
 export function limbs(o: THREE.Mesh): THREE.BufferGeometry {
-  const src = (o.isMesh ? o : (o.children[0] as THREE.Mesh)).geometry, g = src.clone(), p = src.attributes.position, c = src.attributes.color, f = src.attributes._fist, n = p.count, u = o.scale.x, a = new Float32Array(n * 3), kind = new Uint8Array(n); for (let i = 0; i < n; i++) { a[i * 3] = p.getX(i) * u; a[i * 3 + 1] = p.getY(i) * u; a[i * 3 + 2] = p.getZ(i) * u; kind[i] = Math.round((c.getX(i) * 255) / 32); } g.setAttribute('position', new THREE.BufferAttribute(a, 3)); g.setAttribute('aKind', new THREE.BufferAttribute(kind, 1)); g.deleteAttribute('color');
-  if (f) { const q = new Float32Array(n * 3); for (let i = 0; i < n; i++) { q[i * 3] = f.getX(i) * u; q[i * 3 + 1] = f.getY(i) * u; q[i * 3 + 2] = f.getZ(i) * u; } g.setAttribute('aFist', new THREE.BufferAttribute(q, 3)); g.deleteAttribute('_fist'); } return g;
+  const src = (o.isMesh ? o : (o.children[0] as THREE.Mesh)).geometry, g = src.clone(), p = src.attributes.position, c = src.attributes.color, n = p.count, u = o.scale.x, a = new Float32Array(n * 3), kind = new Uint8Array(n); for (let i = 0; i < n; i++) { a[i * 3] = p.getX(i) * u; a[i * 3 + 1] = p.getY(i) * u; a[i * 3 + 2] = p.getZ(i) * u; kind[i] = Math.round((c.getX(i) * 255) / 32); } g.setAttribute('position', new THREE.BufferAttribute(a, 3)); g.setAttribute('aKind', new THREE.BufferAttribute(kind, 1)); g.deleteAttribute('color');
+  return g;
 }
 
 interface Kind { b: Build; steps: { mesh: THREE.InstancedMesh; row: THREE.InstancedBufferAttribute; n: number }[] }

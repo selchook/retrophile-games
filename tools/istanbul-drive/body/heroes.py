@@ -19,11 +19,11 @@ def zipped(d, ease=.015, seed=31):
     c = d.solid('jcollar', rows, lambda v: d.nearest(v), TOP, (.58, .58, .58), .9, loop=False, caps=(False, False)); c.shade(1 - .2 * np.clip(np.cos(np.arctan2(c.v[:, 0], c.v[:, 2] - cz) * 70) * 2, 0, 1)); d.add(c); return p
 
 def deniz(base):
-    d = Dress(body(base, 'male', .12, -.38, .22, 1.80, fist=True)); face(d, stub=.62, brow=1.); hands(d); hair(d, 'short', 3); t, worn = seams(d, d.trousers(ease=.006, width=lambda k: .071 - .012 * k, seed=21, taper=.22, hull=.72, stack=.9)); t.paint(worn * .35, (1.45, 1.38, 1.30)); d.hemmed(t)
+    d = Dress(body(base, 'male', .12, -.38, .22, 1.80, fingers=True)); face(d, stub=.62, brow=1.); hands(d); hair(d, 'short', 3); t, worn = seams(d, d.trousers(ease=.006, width=lambda k: .071 - .012 * k, seed=21, taper=.22, hull=.72, stack=.9)); t.paint(worn * .35, (1.45, 1.38, 1.30)); d.hemmed(t)
     w = d.top('shirt', -.080, .02, neckline(.030, .010, .5, side=.074, back=.058), .005, .003, .10, kind=ASIS, seed=22, share=.7); w.under = True; w.c[:] = (.80, .79, .76); w.shade(1 - .10 * bump(np.hypot(w.v[:, 0] / .074, (w.v[:, 1] - d.j[B['neck']][1] + .03) / .05), 1.15, .1)); zipped(d); shoes(d, 'sneaker', sole=(.86, .85, .82)); return d
 
 def ada(base):
-    d = Dress(body(base, 'female', .10, -.38, .10, 1.71, fist=True)); face(d, brow=.85, lips=(.90, .42, .42)); hands(d); hair(d, 'tail', 12); t, worn = seams(d, d.trousers(ease=.003, width=lambda k: .059 - .010 * k, seed=23, taper=.35, hull=.62, stack=.55, end=.97)); t.paint(worn * .35, (1.45, 1.38, 1.30)); d.hemmed(t)
+    d = Dress(body(base, 'female', .10, -.38, .10, 1.71, fingers=True)); face(d, brow=.85, lips=(.90, .42, .42)); hands(d); hair(d, 'tail', 12); t, worn = seams(d, d.trousers(ease=.003, width=lambda k: .059 - .010 * k, seed=23, taper=.35, hull=.62, stack=.55, end=.97)); t.paint(worn * .35, (1.45, 1.38, 1.30)); d.hemmed(t)
     y = d.j[B['neck']][1]; w = d.top('knit', -.05, .02, neckline(.045, .02, .7, side=.080), .002, .002, .10, kind=ASIS, seed=24, share=.7, fold=.35); w.under = True; w.c[:] = (.84, .82, .78); yb = d.j[B['waist']][1] - .01; ub, ut = d.y(yb), d.y(y)
     jacket(d, 'jacket', .0, .985, lambda u: np.interp(u, [ut - .1, ut + .05, ub - .02, ub + .05, ub + .4], [.082, .080, .020, .022, .070]), TOP, ub, ut, .014, .006, .062, .03, 25, True, 1); shoes(d, 'boot', sole=(.05, .04, .04)); return d
 

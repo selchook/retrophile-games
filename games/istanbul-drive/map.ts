@@ -57,11 +57,11 @@ export class CityMap {
     const se = get('stopE'), ss = get('stopS'), sd = get('stopD'); for (let i = 0; i < se.length; i++) this.stops.push({ e: se[i], s: ss[i] / 10, side: sd[i] });
     // houses; the file counts rows of chunks from the south, the game from the north
     const flip = (c: number): number => (this.ny - 1 - Math.floor(c / this.nx)) * this.nx + (c % this.nx), total = this.nx * this.ny;
-    const hr = run('house', 100), hc = get('houseC'), hf = get('houseF'), hu = get('houseU'), hs = get('houseR'), hn = get('houseS'), shop = get('shop'); this.houseOf = Array.from({ length: total }, () => []); let id = 0, sp = 0;
+    const hr = run('house', 100), hc = get('houseC'), hf = get('houseF'), hu = get('houseU'), hs = get('houseR'), hn = get('houseS'), shop = get('shop'); this.houseOf = Array.from({ length: total }, () => []); let id = 0, sp = 0, no = -1; const hi = get('houseI');
     for (let c = 0; c < total; c++) for (let k = 0; k < hc[c]; k++, id++) {
       const x = hr.x.slice(hr.at[id], hr.at[id + 1]), z = hr.z.slice(hr.at[id], hr.at[id + 1]); let cx = 0, cz = 0, r = 0; for (let j = 0; j < x.length; j++) { cx += x[j] / x.length; cz += z[j] / x.length; } for (let j = 0; j < x.length; j++) r = Math.max(r, Math.hypot(x[j] - cx, z[j] - cz));
       const shops: number[] = []; for (let j = 0; j < hn[id]; j++) shops.push(shop[sp++]);
-      const h: House = { id, x, z, floors: hf[id], use: hu[id] & 15, roof: (hu[id] >> 4) & 3, inner: !!((hu[id] >> 6) & 1), ave: !!(hu[id] >> 7), seed: hs[id] / 65535, shops, cx, cz, r }; this.houses.push(h); this.houseOf[flip(c)].push(h);
+      no += hi[id]; const h: House = { id: no, x, z, floors: hf[id], use: hu[id] & 15, roof: (hu[id] >> 4) & 3, inner: !!((hu[id] >> 6) & 1), ave: !!(hu[id] >> 7), seed: hs[id] / 65535, shops, cx, cz, r }; this.houses.push(h); this.houseOf[flip(c)].push(h);
     }
     this.names = new Map((m.places as [number, string][]).map(([i, s]) => [i, s]));
     const gr = run('ring', 64, false), gc = get('groundC'), gn = get('groundN'), pk = get('pieceK'), pr = get('pieceR'); this.pieces = Array.from({ length: total }, () => null); let q = 0, r = 0;

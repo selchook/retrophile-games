@@ -66,7 +66,7 @@ const rowH = (): number => (big() ? 30 : 23);
 const towerH = (n: number): number => HEAD + n * rowH() + 8;
 const PAD = 10;
 /** The picture from the footwell: bottom left, on touch screens above the steering. */
-export const pedalRect = (touch: boolean): { x: number; y: number; w: number; h: number } => (touch ? { x: 14, y: 346, w: 178, h: 128 } : { x: 14, y: 548, w: 220, h: 158 });
+export const pedalRect = (touch: boolean): { x: number; y: number; w: number; h: number } => (touch ? { x: 14, y: 393, w: 178, h: 128 } : { x: 14, y: 548, w: 220, h: 158 });
 function rim(s: Phaser.Scene, w: number, h: number): string { return bake(s, `ps-rim-${w}x${h}`, w + PAD * 2, h + PAD * 2, (c) => { plate(c, PAD, PAD, w, h, 12); c.globalCompositeOperation = 'destination-out'; c.fillStyle = '#000'; const x = PAD + 4, y = PAD + 4, a = w - 8, b = h - 8, q = 10; c.beginPath(); c.moveTo(x + q, y); c.lineTo(x + a, y); c.lineTo(x + a, y + b - q); c.lineTo(x + a - q, y + b); c.lineTo(x, y + b); c.lineTo(x, y + q); c.closePath(); c.fill(); }); }
 /** The tower on hot laps: three laps, the purple time and the best. */
 const TRIAL_ROWS = 5;

@@ -1,4 +1,4 @@
-// Purple Sector: what comes off a car: halves of the front wing, a wheel that rolls away until it falls
+// Purple Sector: what comes off a car: halves of the front wing, the rear wing, a wheel that rolls away until it falls
 // over, and carbon splinters. Each piece flies, bounces on the road and off the barriers, comes to rest
 // and is swept up after a while. cars.ts draws the wheels (each takes the place of the one it was among
 // the instanced ones); the wing halves and the splinters are drawn here.
@@ -10,11 +10,13 @@ import type { Track } from './track';
 const WING_Z = 2.08, CUT = 0.19;
 /** The middle of a wing half, in the car's space (left). */
 const HALF = { x: 0.58, y: 0.2, z: 2.48 };
+/** The middle of the rear wing. */
+export const REAR_WING = { x: 0, y: 0.62, z: -2.24 };
 /** The triangles of `g` that pass `keep` (by their middle), as a geometry of its own; null when none do. */
-function pick(g: THREE.BufferGeometry, keep: (x: number, z: number) => boolean): THREE.BufferGeometry | null {
+function pick(g: THREE.BufferGeometry, keep: (x: number, z: number, y: number) => boolean): THREE.BufferGeometry | null {
   const p = g.getAttribute('position'), ix = g.index!, map = new Map<number, number>(), out: number[] = [], from: number[] = [];
   for (let i = 0; i < ix.count; i += 3) {
-    const t = [ix.getX(i), ix.getX(i + 1), ix.getX(i + 2)]; if (!keep((p.getX(t[0]) + p.getX(t[1]) + p.getX(t[2])) / 3, (p.getZ(t[0]) + p.getZ(t[1]) + p.getZ(t[2])) / 3)) continue;
+    const t = [ix.getX(i), ix.getX(i + 1), ix.getX(i + 2)]; if (!keep((p.getX(t[0]) + p.getX(t[1]) + p.getX(t[2])) / 3, (p.getZ(t[0]) + p.getZ(t[1]) + p.getZ(t[2])) / 3, (p.getY(t[0]) + p.getY(t[1]) + p.getY(t[2])) / 3)) continue;
     for (const v of t) { let n = map.get(v); if (n === undefined) { map.set(v, n = from.length); from.push(v); } out.push(n); }
   }
   if (!out.length) return null; const r = new THREE.BufferGeometry(); r.setIndex(out);
@@ -22,8 +24,11 @@ function pick(g: THREE.BufferGeometry, keep: (x: number, z: number) => boolean):
   return r;
 }
 const ofWing = (x: number, z: number, side: number): boolean => z > WING_Z && x * side > CUT;
-/** The body without its front wing: `gone` 1 the left half, 2 the right half, 3 both. */
-export const wingless = (g: THREE.BufferGeometry, gone: number): THREE.BufferGeometry => pick(g, (x, z) => !((gone & 1 && ofWing(x, z, 1)) || (gone & 2 && ofWing(x, z, -1)))) ?? g.clone();
+/** The planes of the rear wing and its end plates; the pillar that carries them stays on the gearbox. */
+const ofTail = (x: number, z: number, y: number): boolean => z < -1.76 && (y > 0.66 || (Math.abs(x) > 0.34 && y > 0.28 && z < -1.93));
+/** The body without its wings: `gone` 1 the left half of the front one, 2 the right half, 4 the rear one. */
+export const wingless = (g: THREE.BufferGeometry, gone: number): THREE.BufferGeometry => pick(g, (x, z, y) => !((gone & 1 && ofWing(x, z, 1)) || (gone & 2 && ofWing(x, z, -1)) || (gone & 4 && ofTail(x, z, y)))) ?? g.clone();
+export const rearWing = (g: THREE.BufferGeometry): THREE.BufferGeometry | null => pick(g, ofTail);
 export const wingHalf = (g: THREE.BufferGeometry, side: number): THREE.BufferGeometry | null => pick(g, (x, z) => ofWing(x, z, side));
 
 /** A piece in flight: place, speed, and how it turns. */
@@ -51,10 +56,10 @@ export class Wreck {
     }
     if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true; this.mesh.visible = this.live = true;
   }
-  /** Half of a front wing, from a car at (x, y, z) heading `h`; `parts` are its meshes in the car's space. */
-  half(parts: THREE.Mesh[], side: number, x: number, y: number, z: number, h: number, vx: number, vz: number, s: number): void {
-    const o = new THREE.Object3D(), cx = HALF.x * side, sn = Math.sin(h), cs = Math.cos(h); for (const m of parts) { m.position.set(-cx, -HALF.y, -HALF.z); m.castShadow = true; o.add(m); }
-    o.rotation.y = h; this.w.scene.add(o); this.halves.push({ o, x: x + sn * HALF.z + cs * cx, y: y + HALF.y, z: z + cs * HALF.z - sn * cx, vx: vx * 0.72 + cs * side * 2.5 + some(2), vy: 2 + Math.random() * 2.5, vz: vz * 0.72 - sn * side * 2.5 + some(2), s, age: 0, rest: false, floor: y, ax: spinAxis(), w: 4 + Math.random() * 5 });
+  /** Half of a front wing (or, with `side` 0, the rear wing), from a car at (x, y, z) heading `h`; `parts` are its meshes in the car's space, `mid` is their middle. */
+  half(parts: THREE.Mesh[], side: number, x: number, y: number, z: number, h: number, vx: number, vz: number, s: number, mid = HALF): void {
+    const o = new THREE.Object3D(), cx = mid.x * side, sn = Math.sin(h), cs = Math.cos(h); for (const m of parts) { m.position.set(-cx, -mid.y, -mid.z); m.castShadow = true; o.add(m); }
+    o.rotation.y = h; this.w.scene.add(o); this.halves.push({ o, x: x + sn * mid.z + cs * cx, y: y + mid.y, z: z + cs * mid.z - sn * cx, vx: vx * 0.72 + cs * side * 2.5 + some(2), vy: 2 + Math.random() * 2.5, vz: vz * 0.72 - sn * side * 2.5 + some(2), s, age: 0, rest: false, floor: y, ax: spinAxis(), w: 4 + Math.random() * 5 });
     if (this.halves.length > 6) this.drop(this.halves.shift()!);
   }
   /** A wheel leaves its axle. */

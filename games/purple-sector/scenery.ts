@@ -235,7 +235,7 @@ export class Scenery {
     // shade on the ground: a soft patch thrown away from the sun
     const len = clamp(1 / Math.tan((Math.max(12, l.sun.el) * Math.PI) / 180), 0.6, 3.2), sg = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), near = list.filter((e) => L.distance(e.x, e.z) < 130), sm = new THREE.InstancedMesh(sg, new THREE.MeshBasicMaterial({ map: paint(64, 64, (c) => { const r = c.createRadialGradient(32, 32, 2, 32, 32, 32); r.addColorStop(0, 'rgba(0,0,0,.95)'); r.addColorStop(0.5, 'rgba(0,0,0,.6)'); r.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = r; c.fillRect(0, 0, 64, 64); }), color: 0x000000, transparent: true, depthWrite: false, opacity: l.night ? 0.35 : 0.5, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), near.length), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), n3 = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), az = Math.atan2(-sd.x, -sd.z);
     near.forEach((e, i) => { const W = e.h * 0.42, S = W + e.h * len * 0.42, cx = e.x + Math.sin(az) * S * 0.4, cz = e.z + Math.cos(az) * S * 0.4, d = 4; n3.set(L.height(cx - d, cz) - L.height(cx + d, cz), 2 * d, L.height(cx, cz - d) - L.height(cx, cz + d)).normalize(); Q.setFromUnitVectors(up, n3).multiply(new THREE.Quaternion().setFromAxisAngle(up, az)); M.compose(new THREE.Vector3(cx, L.height(cx, cz) + 0.12, cz), Q, new THREE.Vector3(W, 1, S)); sm.setMatrixAt(i, M); });
-    sm.renderOrder = 3; sm.frustumCulled = false; this.w.scene.add(sm); this.shade = sm;
+    sm.renderOrder = 3; sm.frustumCulled = false; sm.name = 'shade'; this.w.scene.add(sm); this.shade = sm;
   }
   treeU!: Record<string, THREE.IUniform>; count = 0; private shade: THREE.InstancedMesh | null = null;
 

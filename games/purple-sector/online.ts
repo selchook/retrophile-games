@@ -7,7 +7,7 @@
 //   room   'hi' (car and tyre) · 'pick' (circuit, laps, weather) · 'go' (the race) · 'ping' / 'pong'
 //   grid   'set' (the guest's circuit is built) · 'grid' (seconds to the lights, one way's delay)
 //   race   's' (cars) · 'end' (the host's table: both close the round from it)
-import { packParts, unpackParts, flat, wingGone, type Broke } from './damage';
+import { TAIL_GONE, packParts, unpackParts, flat, wingGone, type Broke } from './damage';
 import { TYRES, clamp, wrapPi } from './defs';
 import { adrift } from './body';
 import type { Car, Session } from './race';
@@ -72,9 +72,9 @@ export class Link {
   }
   /** New damage on a car driven elsewhere: the same noises and bits as here. */
   private parts(c: Car, a: number[]): void {
-    const p = c.parts, wing = wingGone(p), air = p.air.slice(), bent = p.bent.slice(), lost = p.lost; unpackParts(a, p); c.damage = Math.max(p.wing * 0.4, flat(p) * 0.3, Math.max(...p.bent) * 0.45, p.lost >= 0 ? 1 : 0);
+    const p = c.parts, wing = wingGone(p), tail = p.tail >= TAIL_GONE, air = p.air.slice(), bent = p.bent.slice(), lost = p.lost; unpackParts(a, p); c.damage = Math.max(p.wing * 0.4, p.tail * 0.4, flat(p) * 0.3, Math.max(...p.bent) * 0.45, p.lost >= 0 ? 1 : 0);
     const say = (what: Broke, corner: number): void => this.ss.ev({ t: 'broke', car: c.id, what, corner });
-    if (wingGone(p) > wing) say('wing', p.side > 0 ? 0 : 1); for (let i = 0; i < 4; i++) { if (!air[i] && p.air[i]) say('flat', i); if (bent[i] < 0.2 && p.bent[i] >= 0.2) say('bent', i); } if (lost < 0 && p.lost >= 0) say('wheel', p.lost);
+    if (wingGone(p) > wing) say('wing', p.side > 0 ? 0 : 1); if (!tail && p.tail >= TAIL_GONE) say('tail', 2); for (let i = 0; i < 4; i++) { if (!air[i] && p.air[i]) say('flat', i); if (bent[i] < 0.2 && p.bent[i] >= 0.2) say('bent', i); } if (lost < 0 && p.lost >= 0) say('wheel', p.lost);
   }
 
   /** Seconds since the race was settled for one of the two (retired, or both over the line), or since the first of them finished. */

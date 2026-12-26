@@ -40,7 +40,7 @@ export type Ev =
   | { t: 'light'; n: number } | { t: 'go' } | { t: 'launch'; good: number }
   | { t: 'sector'; i: number; time: number; tone: Tone; gap: number } | { t: 'lap'; time: number; tone: Tone; valid: boolean; gap: number; n: number }
   | { t: 'fastest'; car: number; time: number } | { t: 'place'; from: number; to: number } | { t: 'lastLap' } | { t: 'finish'; place: number } | { t: 'chequer'; car: number }
-  | { t: 'wall'; hit: number } | { t: 'bump'; hit: number; car: number; other: number; x: number; z: number } | { t: 'broke'; car: number; what: Broke; corner: number } | { t: 'out'; car: number } | { t: 'off' } | { t: 'limits'; n: number } | { t: 'penalty'; sec: number } | { t: 'void' }
+  | { t: 'wall'; hit: number } | { t: 'bump'; hit: number; car: number; /** The other car; the same one again: a rival and the barrier. */ other: number; x: number; z: number } | { t: 'broke'; car: number; what: Broke; corner: number } | { t: 'out'; car: number } | { t: 'off' } | { t: 'limits'; n: number } | { t: 'penalty'; sec: number } | { t: 'void' }
   | { t: 'pitCall'; on: boolean } | { t: 'pitIn' } | { t: 'pitStop'; tyre: TyreId } | { t: 'pitOut' } | { t: 'cloud' } | { t: 'rain'; on: boolean } | { t: 'soaked' } | { t: 'wing'; on: boolean } | { t: 'recover' } | { t: 'shift'; up: boolean } | { t: 'tyresGone' };
 
 export interface Car {
@@ -343,8 +343,9 @@ export class Session {
   private hitWall(c: Car): void {
     const q = barrier(c, this.track); if (!q) return;
     if (c.human && c.hitT <= 0 && q.hit > 1.2) { this.ev({ t: 'wall', hit: q.hit }); c.hitT = 0.35; }
+    if (!c.human && c.hitT <= 0 && q.hit > 3) { const l = q.corner < 2 ? 2.6 : -2.5, b = q.corner % 2 ? -0.9 : 0.9, sn = Math.sin(c.h), cs = Math.cos(c.h); this.ev({ t: 'bump', hit: q.hit, car: c.id, other: c.id, x: c.x + sn * l + cs * b, z: c.z + cs * l - sn * b }); c.hitT = 0.3; }
     if (c.mode === 'ai' && q.hit > 9) c.numb = Math.max(c.numb, 0.5);
-    if (q.hit > 3 && c.strikeT <= 0) { this.blow(c, q.corner, q.hit, q.nose ? 'nose' : 'wheel', this.o.kind === 'race' ? 'all' : 'keep'); c.strikeT = 0.15; }
+    if (q.hit > 3 && c.strikeT <= 0) { this.blow(c, q.corner, q.hit, q.nose ? 'nose' : q.tail ? 'tail' : 'wheel', this.o.kind === 'race' ? 'all' : 'keep'); c.strikeT = 0.15; }
   }
   private blow(c: Car, corner: number, hit: number, on: Blow['on'], cap: Cap): void {
     // Easy is an arcade race for the player: their car takes any hit

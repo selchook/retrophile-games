@@ -31,7 +31,11 @@ export function strip(rows: number, cols: number, pos: Float32Array, up = true):
 
 export interface RoadU { uCar: { value: THREE.Vector4 }; uAid: { value: number }; uWet: { value: number }; uRain: { value: number }; uTime: { value: number }; /** The cars in the wet road (rain.ts, Sheen). */ uRef: { value: THREE.Texture | null }; uRefM: { value: THREE.Matrix4 }; uRefA: { value: number } }
 
+/** A strip whose rows run along the lap (`s`, metres) or across the map (`z`): the mirrors draw only the rows they can see. */
+export interface Rows { g: THREE.BufferGeometry; cols: number; by: 's' | 'z'; at: ArrayLike<number> }
+
 export class Ground {
+  readonly rows: Rows[] = [];
   readonly u: RoadU = { uCar: { value: new THREE.Vector4(0, 0, 0, 0) }, uAid: { value: 0 }, uWet: { value: 0 }, uRain: { value: 0 }, uTime: { value: 0 }, uRef: { value: null }, uRefM: { value: new THREE.Matrix4() }, uRefA: { value: 0 } };
   readonly look: Look; readonly fine: Fine; readonly sun: THREE.DirectionalLight; private hemi: THREE.HemisphereLight;
   private domes: THREE.Mesh[] = []; private stormy = 0; private dir: THREE.Vector3;
@@ -133,7 +137,7 @@ export class Ground {
         ${stripes ? `{ vec2 f=vec2(vW.x*.94+vW.z*.34, -vW.x*.34+vW.z*.94); vec2 cell=floor(f/vec2(230.,150.)); float h=fract(sin(dot(cell,vec2(12.98,78.2)))*43758.5); vec2 r=fract(f/vec2(230.,150.)); float in1=smoothstep(.02,.03,r.x)*smoothstep(.98,.97,r.x)*smoothstep(.03,.05,r.y)*smoothstep(.97,.95,r.y); float row=floor(f.y/7.5); float hr=fract(sin(row*17.3+h*9.)*917.3); float furrow=smoothstep(.0,.12,abs(fract(f.y/1.5)-.5)-.12); vec3 t=hr<.2?vec3(.86,.05,.08):hr<.4?vec3(.95,.62,.05):hr<.58?vec3(.82,.12,.42):hr<.74?vec3(.92,.88,.80):hr<.88?vec3(.42,.10,.55):vec3(.95,.30,.06); t=mix(vec3(.10,.16,.05),t*(.55+.6*a.g/.6),furrow); if(h>.38) diffuseColor.rgb=mix(diffuseColor.rgb,t,in1*vTul); }` : ''}`);
       if (stripes) { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aT; varying float vTul;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvTul=aT;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vTul;'); } };
     if (stripes) { const a = new Float32Array(N); for (let q = 0; q < N; q++) { const i = L.near[q], w = Math.max(this.track.wallL[i], this.track.wallR[i]); a[q] = smooth(w + 14, w + 24, L.dist[q]); } g.setAttribute('aT', new THREE.BufferAttribute(a, 1)); }
-    const o = new THREE.Mesh(g, m); o.receiveShadow = true; o.renderOrder = 2; this.w.scene.add(o);
+    const o = new THREE.Mesh(g, m); o.receiveShadow = true; o.renderOrder = 2; this.w.scene.add(o); this.rows.push({ g, cols: L.nx, by: 'z', at: Array.from({ length: L.nz }, (_, j) => L.z0 + j * CELL) });
   }
 
   private water(level: number): void {
@@ -188,7 +192,7 @@ export class Ground {
         .replace('#include <opaque_fragment>', `if(uRefA>.01&&gFilm>.03){ vec4 q4=uRefM*vec4(vW,1.); vec2 p=q4.xy/q4.w+gRip*vec2(.05,.09); float sm=mix(.030,.007,gPud); vec4 r=vec4(0.); for(int i=0;i<6;i++){ float f=(float(i)-2.5)/2.5; r+=texture2D(uRef,p+vec2((a1.g-.5)*sm*.7*f,f*sm)); } r/=6.; float N=clamp(dot(normalize(vViewPosition),normal),0.,1.); float F=.045+.955*pow(1.-N,5.); outgoingLight+=(pow(max(r.rgb,0.),vec3(2.2))*(F*1.25+.05)-reflectedLight.indirectSpecular*r.a*.92-outgoingLight*r.a*.22)*uRefA*gFilm*mix(.62,1.,gPud); outgoingLight=max(outgoingLight,vec3(0.)); }\n#include <opaque_fragment>`)
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=gGlow;');
     };
-    const o = new THREE.Mesh(g, m); o.receiveShadow = true; o.renderOrder = 0; o.frustumCulled = false; this.w.scene.add(o);
+    const o = new THREE.Mesh(g, m); o.receiveShadow = true; o.renderOrder = 0; o.frustumCulled = false; this.w.scene.add(o); this.rows.push({ g, cols, by: 's', at: f.s });
   }
 
   /** How much the outside of a bend is trap (gravel or paint) at a point, 0..1. */
@@ -215,7 +219,7 @@ export class Ground {
         const s = f.s[i], w = t.read(wall, s) - t.hw, k = t.read(kerb, s), tr = this.trapAt(s, side), ext = clamp(t.read(room, s) - t.hw - w - 0.4, 0.3, 9), es = [0, 0.6, 1.2, Math.min(2.6, w), w, w + ext, w + ext + 0.4], ys = [0, 0.055 * smooth(0.1, 0.6, k), 0.015, 0, 0, 0, -2.4];
         for (let j = 0; j < cols; j++) { const q = i * cols + j, d = side * (t.hw + es[j]); pos[q * 3] = f.x[i] + f.cx[i] * d; pos[q * 3 + 1] = f.y[i] + ys[j]; pos[q * 3 + 2] = f.z[i] + f.cz[i] * d; at[q * 4] = s; at[q * 4 + 1] = es[j]; at[q * 4 + 2] = k; at[q * 4 + 3] = tr; }
       }
-      const g = strip(rows, cols, pos, side > 0); g.setAttribute('aV', new THREE.BufferAttribute(at, 4)); g.computeVertexNormals(); const o = new THREE.Mesh(g, m); o.receiveShadow = true; o.renderOrder = 1; o.frustumCulled = false; this.w.scene.add(o);
+      const g = strip(rows, cols, pos, side > 0); g.setAttribute('aV', new THREE.BufferAttribute(at, 4)); g.computeVertexNormals(); const o = new THREE.Mesh(g, m); o.receiveShadow = true; o.renderOrder = 1; o.frustumCulled = false; this.w.scene.add(o); this.rows.push({ g, cols, by: 's', at: f.s });
     }
   }
 

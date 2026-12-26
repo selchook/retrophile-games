@@ -18,6 +18,7 @@ import { Loops } from './audio';
 import { ENGINE, Engines } from './engine';
 import { botInput } from './bot';
 import { CIRCUITS, FACTS, circuit, purpleTime, type CircuitId } from './circuits';
+import { adrift } from './body';
 import { needsPit, wingGone } from './damage';
 import { FIELD, TEAMS, TUNING, TYRE, TYRES, clamp, lapText, rivals, type TeamId, type Tune, type TyreId } from './defs';
 import { CHAT_SIZE, PIT_KEYS, S_TAG, S_BAD, S_GO, S_PURPLE, S_SHOUT, PlayHud, Radio, S_WIPE, curtainKey, type TowerRow, pedalRect } from './hud';
@@ -52,7 +53,7 @@ export class PlayScene extends ArcadeScene {
   ss!: Session; view!: RaceView; plan!: Plan;
   panel: Panel | null = null;
   bar: PlayHud | null = null;
-  private host!: ScreenHost; private controls!: Controls; private pads = new Map<string, CarSteering>(); private pad: CarSteering | null = null; private radio!: Radio; private loops!: Loops; private engines!: Engines; private keyHint: KeyHelpHint | null = null;
+  private host!: ScreenHost; private controls!: Controls; private arrows!: { left: Phaser.Input.Keyboard.Key; right: Phaser.Input.Keyboard.Key }; private pads = new Map<string, CarSteering>(); private pad: CarSteering | null = null; private radio!: Radio; private loops!: Loops; private engines!: Engines; private keyHint: KeyHelpHint | null = null;
   /** The clock on the steering wheel's display wears the last sector's colour. */
   private tone = '#ffffff';
   private phaseT = 0; private parked = false; private mode: Mode = 'race';
@@ -75,6 +76,8 @@ export class PlayScene extends ArcadeScene {
     this.world = newWorld(this); this.radio = new Radio(this); this.loops = new Loops(this); this.engines = new Engines(this);
     const { width: W, height: H } = this.scale; this.curtain = this.add.container(W * 3, H / 2).setDepth(9350).setScrollFactor(0).setVisible(false);
     const kb = this.input.keyboard!; kb.on('keydown', (e: KeyboardEvent) => this.keyDown(e)); this.back = kb.addKey('B', false);
+    // the arrows alone steer: A is the gear below Q
+    this.arrows = { left: kb.addKey('LEFT', true, false), right: kb.addKey('RIGHT', true, false) };
     this.input.on('pointerup', () => this.skip());
     const menu = this.scene.get('Menu'); const fresh = (): void => { again = false; }; menu?.events.off('create', fresh).once('create', fresh);
     this.hooks(); if (net.active) { TIMING_THEME.prebake?.(this); this.enterRoom(); return; }
@@ -310,7 +313,7 @@ export class PlayScene extends ArcadeScene {
     const s = this.ss, c = this.controls, p = this.pad, i = this.once; if (this.bot !== null) return { ...botInput(s, this.bot, this.bot > 0.9), up: i.up, down: i.down, recover: i.recover };
     if (this.chat?.isOpen) return { ...botInput(s, 0.75, false), up: false, down: false, recover: false };
     const ax = padAxes(), pad = padConnected() && inputMode() === 'gamepad', stick = pad && Math.hypot(ax.lx, ax.ly) > 0.12;
-    let steer = p ? p.steer(dt, stick ? 0 : c.axisX) : c.axisX; if (stick) steer = Math.sign(ax.lx) * Math.abs(ax.lx) ** 1.4;
+    const turn = (this.arrows.right.isDown ? 1 : 0) - (this.arrows.left.isDown ? 1 : 0); let steer = p ? p.steer(dt, stick ? 0 : turn) : turn; if (stick) steer = Math.sign(ax.lx) * Math.abs(ax.lx) ** 1.4;
     i.steer = clamp(steer, -1, 1); i.gas = pad && ax.rt > 0.04 ? Math.min(1, ax.rt * 1.1) : p?.isDown('gas') || (c.up && !stick) ? 1 : 0; i.brake = pad && ax.lt > 0.04 ? Math.min(1, ax.lt * 1.1) : p?.isDown('brake') || (c.down && !stick) ? 1 : 0; i.boost = c.a || !!p?.isDown('boost'); return i;
   }
 
@@ -335,7 +338,11 @@ export class PlayScene extends ArcadeScene {
       case 'lastLap': if (race) { R.shout(t('lastLap'), S_SHOUT, 900); this.sfx('lap', { volume: 0.5, exact: true }); if (this.strip) this.pitStrip(false); } break;
       case 'finish': this.finish(); break;
       case 'wall': { const k = clamp(e.hit / 14, 0.12, 1); this.sfx(k > 0.35 ? 'ps-knock' : 'ps-scrape', { volume: 0.25 + k * 0.6 }); v.shake(0.06 + k * 0.4); this.sparks(k); padRumble(60 + k * 160, 0.3 + k * 0.6); if (k > 0.5) { this.clean = false; R.say('eWall', undefined, 1); } break; }
-      case 'bump': { const k = clamp(e.hit / 9, 0.12, 1); this.sfx('ps-knock', { volume: 0.2 + k * 0.5 }); v.shake(0.05 + k * 0.25); this.sparks(k * 0.6); padRumble(70, 0.3 + k * 0.4); break; }
+      case 'bump': {   // two cars (or a rival and the barrier: the same car twice): sparks and splinters fly from where they touched
+        const k = clamp(e.hit / 14, 0.1, 1), a = s.cars[e.car], o = s.cars[e.other], me = a === s.me || o === s.me, d = me ? 0 : Math.hypot(e.x - s.me.x, e.z - s.me.z), near = 1 / (1 + (d / 26) ** 1.6), vx = (Math.sin(a.dir) * a.v + Math.sin(o.dir) * o.v) / 2, vz = (Math.cos(a.dir) * a.v + Math.cos(o.dir) * o.v) / 2;
+        if (d < 220) { v.fx.sparks(e.x, a.y + 0.2, e.z, vx, vz, Math.round(3 + k * 26)); if (e.hit > 6) v.cars.wreck.burst(e.x, a.y + 0.2, e.z, vx, vz, a.s, Math.round(2 + k * (this.host.touch ? 5 : 12)), TEAMS[(Math.random() < 0.5 ? a : o).team].main); }
+        if (near > 0.07) this.sfx(k > 0.3 ? 'ps-knock' : 'ps-scrape', { volume: (0.2 + k * 0.6) * near }); if (me) { v.shake(0.04 + k * 0.42); padRumble(60 + k * 160, 0.3 + k * 0.6); } break;
+      }
       case 'broke': this.broke(e.car, e.what); break;
       case 'out': {
         const c = s.cars[e.car]; if (c !== s.me) { R.say('eOther', { name: c.who.name }, 1, 3); break; }
@@ -361,9 +368,9 @@ export class PlayScene extends ArcadeScene {
   /** Something broke: the noise of it (a rival's from where it is), and what the engineer makes of ours. */
   private broke(id: number, what: Broke): void {
     const s = this.ss, c = s.cars[id], me = c === s.me, d = me ? 0 : Math.hypot(c.x - s.me.x, c.z - s.me.z), near = 1 / (1 + (d / 24) ** 1.6); if (near < 0.06) return;
-    this.sfx({ wing: 'ps-crack', flat: 'ps-pop', bent: 'ps-crack', wheel: 'ps-bang' }[what], { volume: { wing: 0.75, flat: 0.8, bent: 0.45, wheel: 0.95 }[what] * near }); if (!me) return;
+    this.sfx({ wing: 'ps-crack', tail: 'ps-crack', flat: 'ps-pop', bent: 'ps-crack', wheel: 'ps-bang' }[what], { volume: { wing: 0.75, tail: 0.85, flat: 0.8, bent: 0.45, wheel: 0.95 }[what] * near }); if (!me) return;
     this.clean = false; this.view.shake(what === 'wheel' ? 0.9 : 0.4); if (what === 'wheel') return; padRumble(220, 0.9);
-    this.radio.say(what === 'flat' ? 'eFlat' : what === 'bent' ? 'eBent' : wingGone(c.parts) === 2 ? 'eNose2' : 'eNose1', undefined, what === 'flat' ? 5 : 4, 3.4); this.fixT = 3.6;
+    this.radio.say(what === 'flat' ? 'eFlat' : what === 'bent' ? 'eBent' : what === 'tail' ? 'eTail' : wingGone(c.parts) === 2 ? 'eNose2' : 'eNose1', undefined, what === 'flat' ? 5 : 4, 3.4); this.fixT = 3.6;
   }
 
   private sparks(k: number): void { const c = this.ss.me; this.view.fx.sparks(c.x, c.y, c.z, Math.sin(c.dir) * c.v, Math.cos(c.dir) * c.v, Math.round(4 + k * 26)); }
@@ -441,7 +448,9 @@ export class PlayScene extends ArcadeScene {
     if (seen) {
       const q = clamp(c.v / 88, 0, 1); L.set('wind', 0.26 * q * q * hush, 0.7 + q * 0.6); if (c.ground === 1 && c.v > 8) L.set('kerb', 0.3 * hush, clamp(c.v / 34, 0.5, 2.6)); if (c.ground === 2 && c.v > 4) L.set('gravel', clamp(c.v / 30, 0.1, 0.42) * hush, 0.7 + q * 0.6);
       const p = c.parts, air = Math.max(...p.air), bent = Math.max(...p.bent, p.lost >= 0 ? 1 : 0); if (air > 0.2 && c.v > 3) L.set('flap', 0.34 * air * hush, clamp(c.v / 26, 0.35, 1.7)); if (bent > 0.2 && c.v > 6) L.set('rattle', 0.16 * bent * hush, clamp(c.v / 45, 0.5, 1.5));
-      if (c.slip > 0.22 && c.v > 8 && c.ground < 2) L.set('squeal', clamp((c.slip - 0.22) * 0.32, 0, 0.17) * (1 - 0.7 * s.wet) * hush, 0.85 + c.slip * 0.3);
+      // tyres that slide: ours, or those of a car that spins near us
+      let cry = c.slip > 0.22 && c.v > 8 && c.ground < 2 ? clamp((c.slip - 0.22) * 0.32, 0, 0.17) : 0, tone = 0.85 + c.slip * 0.3; for (const o of s.cars) { if (o === c || o.gone || !adrift(o) || o.v < 6 || o.ground === 2) continue; const q = (clamp(o.slip * 0.3, 0, 0.2) * clamp(o.v / 25, 0, 1)) / (1 + (Math.hypot(o.x - c.x, o.z - c.z) / 22) ** 1.7); if (q > cry) { cry = q; tone = 0.8 + clamp(o.v / 90, 0, 0.4); } }
+      if (cry > 0.004) L.set('squeal', cry * (1 - 0.7 * s.wet) * hush, tone);
     }
   }
 
@@ -459,7 +468,7 @@ export class PlayScene extends ArcadeScene {
     // by the sign on the key, wherever the layout has it (on a Turkish keyboard + is Shift+4, and * is beside -)
     if (e.key === '+' || e.key === '=' || (e.key === '*' && e.code === 'Minus')) { this.gear(1); return; } if (e.key === '-' || e.key === '_' || e.key === '−') { this.gear(-1); return; }
     const n = PIT_KEYS.indexOf(e.code); if (n >= 0) { this.callPit(TYRES[n]); return; }
-    if (e.code === 'KeyF' || e.code === 'KeyJ') this.callPit(this.ss.me.pitCall ? this.ss.me.pitTyre : this.pitAdvice()); else if (e.code === 'KeyC') this.nextCam(); else if (e.code === 'KeyR') this.once.recover = true; else if (e.code === 'KeyE') this.gear(1); else if (e.code === 'KeyQ') this.gear(-1); else if (e.code === 'KeyG') this.gears(!this.ss.o.manual);
+    if (e.code === 'KeyF' || e.code === 'KeyJ') this.callPit(this.ss.me.pitCall ? this.ss.me.pitTyre : this.pitAdvice()); else if (e.code === 'KeyC') this.nextCam(); else if (e.code === 'KeyR') this.once.recover = true; else if (e.code === 'KeyQ') this.gear(1); else if (e.code === 'KeyA') this.gear(-1); else if (e.code === 'KeyG') this.gears(!this.ss.o.manual);
   }
 
   private hooks(): void {

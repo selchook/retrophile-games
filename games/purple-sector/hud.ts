@@ -11,7 +11,7 @@ import { t, isLandscape, isPhone, bake, bakePara, labelAt, fitWidth, labelTextur
 import { makeArt } from './art';
 import { GREEN, INK, LILAC, PURPLE, RED, TONE, YELLOW, css, lean, mapPath, plate, sectorStrip, weave } from './paint';
 import { FIELD, KMH, TEAMS, clamp, damp, gapText, lapText, type TyreId } from './defs';
-import { flat as airless, sideOf, wingGone } from './damage';
+import { TAIL_GONE, flat as airless, sideOf, wingGone } from './damage';
 import type { CircuitDef } from './circuits';
 import type { Car, Session, Tone } from './race';
 
@@ -37,7 +37,7 @@ const big = (): boolean => !isLandscape() || isPhone();
 const S_ROW = (): LabelStyle => flat(big() ? 22 : 17, '#ffffff');
 const S_WING = flat(16, '#ffffff'), S_PIT = flat(22, '#ffffff');
 
-export const TALK = ['eLights', 'eGood', 'eBad', 'eFast', 'eLast', 'eNose1', 'eNose2', 'eFlat', 'eBent', 'eFix', 'eFixKey', 'eWheel', 'eVoid', 'eTyres', 'eRain', 'eTyresKey', 'eRainKey', 'eDry', 'ePit', 'ePitOff', 'ePitIn', 'ePitOut', 'ePitLate', 'eRecover', 'eWing', 'eBoost', 'eWall', 'eWrong', 'eDone', 'ready'];
+export const TALK = ['eLights', 'eGood', 'eBad', 'eFast', 'eLast', 'eNose1', 'eNose2', 'eTail', 'eFlat', 'eBent', 'eFix', 'eFixKey', 'eWheel', 'eVoid', 'eTyres', 'eRain', 'eTyresKey', 'eRainKey', 'eDry', 'ePit', 'ePitOff', 'ePitIn', 'ePitOut', 'ePitLate', 'eRecover', 'eWing', 'eBoost', 'eWall', 'eWrong', 'eDone', 'ready'];
 const talkW = (): number => (isLandscape() ? 560 : 540);
 
 export function prebakePlay(s: Phaser.Scene): void {
@@ -213,6 +213,7 @@ export class PlayHud {
     const blink = this.hurtT > 0 && Math.sin(this.hurtT * 22) > 0.2, tone = (q: number): number => (blink && q > 0.02 ? 0xffffff : q < 0.02 ? CALM : q < 0.4 ? YELLOW : RED), n = wingGone(p);
     // the wing in two halves, then the wheels where they stand: bent ones turned, a missing one an empty outline
     for (const sd of [1, -1]) { const x = sd > 0 ? -25 : 4, off = n === 2 || (n === 1 && p.side === sd); if (off) g.lineStyle(1.5, RED, 0.9).strokeRoundedRect(x, -43, 21, 6, 2); else g.fillStyle(tone(n ? 0.02 : p.wing * 0.9), 1).fillRoundedRect(x, -43, 21, 6, 2); }
+    if (p.tail >= TAIL_GONE) g.lineStyle(1.5, RED, 0.9).strokeRoundedRect(-16, 38, 32, 6, 2); else g.fillStyle(tone(p.tail * 0.9), 1).fillRoundedRect(-16, 38, 32, 6, 2);
     for (let i = 0; i < 4; i++) {
       const sd = sideOf(i), x = -sd * 21, y = i < 2 ? -23 : 29, w = i < 2 ? 9 : 11, h = 21, q = Math.max(p.air[i], p.bent[i]), a = p.bent[i] * 0.5 * -sd;
       const at = [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]].map(([u, v]) => new Phaser.Math.Vector2(x + u * Math.cos(a) - v * Math.sin(a), y + u * Math.sin(a) + v * Math.cos(a)));
@@ -237,13 +238,13 @@ export class PlayHud {
   }
 }
 const CALM = 0x9d8bc4;
-/** The body of the car from above, without its wheels and its front wing. */
+/** The body of the car from above, without its wheels and its wings. */
 function carPlan(s: Phaser.Scene): string {
   return bake(s, 'ps-carplan', CAR_W, CAR_H, (c) => {
     c.translate(CAR_W / 2, CAR_H / 2 - 2); c.fillStyle = '#6b5a92'; c.strokeStyle = '#6b5a92'; c.lineWidth = 2;
     for (const y of [-26, -20, 26, 32]) { c.beginPath(); c.moveTo(-20, y); c.lineTo(20, y); c.stroke(); }
     c.beginPath(); c.moveTo(-2.5, -44); c.lineTo(2.5, -44); c.lineTo(5, -14); c.lineTo(12, -6); c.lineTo(13, 14); c.lineTo(6, 34); c.lineTo(-6, 34); c.lineTo(-13, 14); c.lineTo(-12, -6); c.lineTo(-5, -14); c.closePath(); c.fill();
-    c.fillRect(-15, 40, 30, 5); c.fillStyle = '#1a1326'; c.beginPath(); c.ellipse(0, -4, 4, 7, 0, 0, 7); c.fill();
+    c.fillStyle = '#1a1326'; c.beginPath(); c.ellipse(0, -4, 4, 7, 0, 0, 7); c.fill();
   });
 }
 const TINT = TEAMS.map((q) => Phaser.Display.Color.HexStringToColor(q.main).color);

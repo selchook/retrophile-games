@@ -1,6 +1,7 @@
 // Purple Sector: what the cars throw up: water, tyre smoke, dust and sparks (one draw call), and rubber
 // on the road. The rain itself is in rain.ts.
 import { THREE, type World3D } from '@core/three';
+import { adrift } from './body';
 import { sideOf, wingGone } from './damage';
 import type { Car } from './race';
 import { clamp } from './defs';
@@ -31,17 +32,19 @@ export class Fx {
     const rnd = Math.random;
     for (const c of cars) {
       if (c.gone || (c.x - eye.x) ** 2 + (c.z - eye.z) ** 2 > 130 * 130) continue; const sn = Math.sin(c.h), cs = Math.cos(c.h), at = (l: number, w: number): [number, number] => [c.x + sn * l + cs * w, c.z + cs * l - sn * w], vx = Math.sin(c.dir) * c.v, vz = Math.cos(c.dir) * c.v;
-      const near = (c.x - eye.x) ** 2 + (c.z - eye.z) ** 2 < 45 * 45, thin = near && !this.low ? 0.5 : 1, spray = wet > 0.12 && c.v > 10 && c.mode !== 'pit' ? clamp((wet - 0.12) / 0.5, 0, 1) * clamp((c.v - 10) / 55, 0, 1) : 0; let q = (this.acc[c.id] ?? 0) + dt * (this.low ? 26 + 14 * spray : spray > 0 ? (near ? 60 + 170 * spray : 30 + 50 * spray) : 46); const n = Math.floor(q); q -= n; this.acc[c.id] = q;
+      const lost = adrift(c) && c.v > 4, near = (c.x - eye.x) ** 2 + (c.z - eye.z) ** 2 < 45 * 45, thin = near && !this.low ? 0.5 : 1, spray = wet > 0.12 && c.v > 10 && c.mode !== 'pit' ? clamp((wet - 0.12) / 0.5, 0, 1) * clamp((c.v - 10) / 55, 0, 1) : 0; let q = (this.acc[c.id] ?? 0) + dt * (this.low ? 26 + 14 * spray : spray > 0 ? (near ? 60 + 170 * spray : 30 + 50 * spray) : 46) * (lost ? 1.8 : 1); const n = Math.floor(q); q -= n; this.acc[c.id] = q;
       for (let i = 0; i < n; i++) {
-        const side = rnd() < 0.5 ? 1 : -1, [x, z] = at(-1.9, side * 0.75);
+        const side = rnd() < 0.5 ? 1 : -1, [x, z] = at(lost && rnd() < 0.5 ? 1.72 : -1.9, side * 0.75);
         // the tyres pump water off the road: a white fan low behind each of them, and what the wing lifts into a plume that hangs in the air
         if (spray > 0) {
           const f = rnd(), grey = 0.9 + rnd() * 0.16, r = air.r * 1.28 * grey, g = air.g * 1.28 * grey, b = air.b * 1.26 * grey;
           if (f < 0.42) { const front = rnd() < 0.3, [wx, wz] = at((front ? 1.45 : -1.85) - rnd() * 0.3, side * (0.82 + rnd() * 0.12)); this.put(2, wx, c.y + 0.12 + rnd() * 0.12, wz, vx * 0.72 + cs * side * (1 + rnd() * 2.6), 1.2 + rnd() * 3.4 * spray, vz * 0.72 - sn * side * (1 + rnd() * 2.6), r, g, b, 0.5 * spray * thin, 0.24, 1.9 * spray, 0.26 + rnd() * 0.24); }
           else { const [wx, wz] = at(-2.2 - rnd() * 0.5, (rnd() - 0.5) * 1.5); this.put(0, wx, c.y + 0.35 + rnd() * 0.5, wz, vx * 0.42 + (rnd() - 0.5) * 3, 1.3 + rnd() * 3 * spray, vz * 0.42 + (rnd() - 0.5) * 3, r, g, b, 0.3 * spray * thin, 0.7 + rnd() * 0.5, 4.4 * spray, 0.7 + rnd() * 0.8); }
         }
+        // a car that slides through gravel or grass throws it up in a sheet
+        else if (c.ground === 2 && lost && rnd() < 0.45) this.put(2, x, c.y + 0.1, z, vx * 0.7 + (rnd() - 0.5) * 5, 2 + rnd() * 4.5, vz * 0.7 + (rnd() - 0.5) * 5, dust[0] * 0.7, dust[1] * 0.7, dust[2] * 0.7, 0.85, 0.07 + rnd() * 0.09, 0, 0.5 + rnd() * 0.5);
         else if (c.ground === 2 && c.v > 6) this.put(0, x, c.y + 0.2, z, vx * 0.3 + (rnd() - 0.5) * 3, 1 + rnd() * 1.6, vz * 0.3 + (rnd() - 0.5) * 3, dust[0], dust[1], dust[2], 0.36, 0.7, 2.6, 0.7 + rnd() * 0.6);
-        else if ((c.slip > 0.45 || (c.spin > 0.45 && c.v < 30)) && c.v > 2) this.put(0, x, c.y + 0.18, z, vx * 0.25 + (rnd() - 0.5) * 2, 0.7 + rnd(), vz * 0.25 + (rnd() - 0.5) * 2, 0.86, 0.86, 0.88, 0.22 * clamp(Math.max(c.slip, c.spin), 0, 1), 0.6, 2.4, 0.6 + rnd() * 0.7);
+        else if ((c.slip > 0.45 || (c.spin > 0.45 && c.v < 30)) && c.v > 2) this.put(0, x, c.y + 0.18, z, vx * 0.25 + (rnd() - 0.5) * 2, 0.7 + rnd(), vz * 0.25 + (rnd() - 0.5) * 2, 0.86, 0.86, 0.88, (lost ? 0.36 : 0.22) * clamp(Math.max(c.slip, c.spin), 0, 1), 0.6, 2.4, 0.6 + rnd() * 0.7);
       }
       // what is broken: a bare corner and a hanging wing throw sparks, a tyre without air smokes, a stopped wreck steams
       if (c.damage > 0) {
@@ -52,8 +55,8 @@ export class Fx {
       }
       if (c.v > 68 && wet < 0.3 && rnd() < dt * (c.boosting ? 5 : 1.6)) { const [x, z] = at(-1.2, (rnd() - 0.5) * 0.6); this.sparks(x, c.y, z, vx, vz, 7); }
       // rubber on the road
-      const slide = wet < 0.4 && c.ground === 0 && (c.slip > 0.5 || (c.spin > 0.5 && c.v < 24)) ? clamp(Math.max(c.slip, c.spin) * 0.55, 0, 0.5) : 0, prev = this.last.get(c.id); const now = [1, -1].map((w) => { const [x, z] = at(-1.62, w * 0.765); return { x, y: c.y + 0.02, z, h: c.h }; });
-      if (slide > 0 && prev) { if (Math.hypot(now[0].x - prev[0].x, now[0].z - prev[0].z) > 0.55) { for (const w of [0, 1]) { const p = prev[w], r = now[w], k = this.sk = (this.sk + 1) % this.skN, W = 0.17, ca = Math.cos(p.h) * W, sa = -Math.sin(p.h) * W, cb = Math.cos(r.h) * W, sb = -Math.sin(r.h) * W; if (Math.hypot(p.x - r.x, p.z - r.z) < 5) { this.sPos.set([p.x + ca, p.y, p.z + sa, p.x - ca, p.y, p.z - sa, r.x + cb, r.y, r.z + sb, r.x - cb, r.y, r.z - sb], k * 12); this.sAl.fill(slide, k * 4, k * 4 + 4); this.skDirty = true; } } this.last.set(c.id, now); } } else if (slide > 0) this.last.set(c.id, now); else this.last.delete(c.id);
+      const slide = wet < 0.4 && c.ground === 0 && (c.slip > 0.5 || (c.spin > 0.5 && c.v < 24)) ? clamp(Math.max(c.slip, c.spin) * 0.55, 0, 0.5) : 0, prev = this.last.get(c.id); const now = (lost ? [2, -2, 1, -1] : [1, -1]).map((w) => { const [x, z] = at(Math.abs(w) > 1 ? 1.72 : -1.62, Math.sign(w) * 0.765); return { x, y: c.y + 0.02, z, h: lost ? c.dir : c.h }; });
+      if (slide > 0 && prev && prev.length === now.length) { if (Math.hypot(now[0].x - prev[0].x, now[0].z - prev[0].z) > 0.55) { for (let w = 0; w < now.length; w++) { const p = prev[w], r = now[w], k = this.sk = (this.sk + 1) % this.skN, W = 0.17, ca = Math.cos(p.h) * W, sa = -Math.sin(p.h) * W, cb = Math.cos(r.h) * W, sb = -Math.sin(r.h) * W; if (Math.hypot(p.x - r.x, p.z - r.z) < 5) { this.sPos.set([p.x + ca, p.y, p.z + sa, p.x - ca, p.y, p.z - sa, r.x + cb, r.y, r.z + sb, r.x - cb, r.y, r.z - sb], k * 12); this.sAl.fill(slide, k * 4, k * 4 + 4); this.skDirty = true; } } this.last.set(c.id, now); } } else if (slide > 0) this.last.set(c.id, now); else this.last.delete(c.id);
     }
   }
 

@@ -34,7 +34,7 @@ export class RaceView {
   constructor(readonly world: World3D, scene: Phaser.Scene, readonly session: Session, o: { low?: boolean; focus?: Car; /** Render scale at the best step. */ quality?: number } = {}) {
     const t = session.track, land = landOf(t); this.wide = scene.scale.width > scene.scale.height; this.size = scene.scale; const low = o.low ?? !this.wide;
     this.ground = new Ground(this.world, scene.game, t, land, low); this.scenery = new Scenery(this.world, scene.game, t, land, this.ground.look, this.ground.fine, low);
-    this.cars = new CarViews(this.world, scene.game, session.cars, low, t); this.crew = new CrewView(this.world, scene.game, low); this.fx = new Fx(this.world, low); this.rain = new Rain(this.world, low, !!this.ground.look.night, session.cars.length); if (!low && t.def.rain > 0) { this.sheen = new Sheen(this.world); Object.assign(this.ground.u, this.sheen.u); } this.focus = o.focus ?? session.me; this.quality = o.quality ?? 1; this.low = low; this.economy();
+    this.cars = new CarViews(this.world, scene.game, session.cars, low, t); this.crew = new CrewView(this.world, scene.game, low); this.fx = new Fx(this.world, low); this.rain = new Rain(this.world, low, !!this.ground.look.night, session.cars.length); if (!low && t.def.rain > 0) { this.sheen = new Sheen(this.world); Object.assign(this.ground.u, this.sheen.u); } this.focus = o.focus ?? session.me; this.quality = o.quality ?? 1; this.low = low; if (low) this.small = this.world.scene.children.filter((q) => q.name === 'flags' || q.name === 'shade' || q.name === 'umbrellas'); this.economy();
   }
   /** How far the camera has swung round the car in the pits, 0..1, and by what angle. */ private orbit = 0; private swing = 1;
   /** Where the picture from the footwell goes (seen from the cockpit only); null: none. */ pedals: Rect | null = null; private foot: PedalCam | null = null; /** The driver beside the car: in the garage. */ pilot: Pilot | null = null;
@@ -42,6 +42,7 @@ export class RaceView {
   /** Puts the driver beside the car, or sends them away. */
   attend(on: boolean): void { this.pilot = on ? this.pilot ?? new Pilot() : null; this.crew.extras = this.pilot ? [this.pilot] : []; this.cars.empty = on; }
   private stand(p: Pilot, c: Car, t: Track, eye: THREE.Vector3): void { const side = 1.75, turn = 0.62, sn = Math.sin(c.h), cs = Math.cos(c.h); this.body.makeRotationY(c.h + turn).setPosition(c.x + sn * 0.55 + cs * side, c.y + 0.55 * t.slope(c.s) + 0.004, c.z + cs * 0.55 - sn * side); p.at.copy(this.body); this.at.copy(eye).applyMatrix4(this.body.invert()); p.tint = driverWear(c.team); p.update(this.t, [this.at.x, this.at.y, this.at.z]); }
+  /** Too small to tell in a phone's mirrors. */ private small: THREE.Object3D[] = [];
   private pace = new Pace(); private quality: number; private low: boolean;
   /** Once per drawn frame: a device that falls behind gets a lighter picture. */
   keepPace(): void { if (this.pace.frame()) this.economy(); }
@@ -81,8 +82,8 @@ export class RaceView {
     const len = s.track.len, wave = this.hype < 0.12 ? ((this.t % 46) * 24) % len : -1e5; this.scenery.watch(s.cars, this.world.camera.position, this.hype, wave > len / 2 ? wave - len : wave - 190, s.cars.some((c) => c.done > 0));
   }
 
-  /** What is behind the car, in the cockpit's mirrors (at full quality only). */
-  private behind(c: Car, t: Track): void { const m = this.cars.live(this.cars.cockpit && !this.low && step() === 0); m?.draw(this.world, c, Math.atan(t.slope(c.s))); }
+  /** What is behind the car, in the cockpit's mirrors. */
+  private behind(c: Car, t: Track): void { this.cars.live(this.cars.cockpit)?.draw(this.world, c, Math.atan(t.slope(c.s)), step(), this.small, this.ground.rows); }
 
   /** Someone else holds the camera (the menu's slow lap). */
   private nod = new THREE.Vector3(); private body = new THREE.Matrix4(); private at = new THREE.Vector3();

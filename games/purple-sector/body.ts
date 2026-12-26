@@ -85,7 +85,7 @@ export function part(a: Car, b: Car, m: Meet, ka: Kin, kb: Kin, out: Knock): boo
 
 // ------------------------------------------------------------------ the barrier
 
-export interface Touch { corner: number; /** Speed into the barrier at that corner. */ hit: number; /** Head on (else the car's side takes it). */ nose: boolean; hard: boolean }
+export interface Touch { corner: number; /** Speed into the barrier at that corner. */ hit: number; /** Head on (else the car's side takes it). */ nose: boolean; /** Tail first. */ tail: boolean; hard: boolean }
 
 /** Keeps a car inside the barriers; what it touched, if it moved into it. */
 export function barrier(c: Car, tr: Track): Touch | null {
@@ -104,7 +104,7 @@ export function barrier(c: Car, tr: Track): Touch | null {
   }
   const back = !hard && c.v < 0, sp = Math.hypot(u, d); c.dir = wrapPi(th + Math.atan2(d, u) + (back ? Math.PI : 0)); c.v = back ? -sp : sp; if (hard) c.spinV = clamp(w, -9, 9);
   if (!hard) c.h = c.dir + clamp(wrapPi(c.h - c.dir), -0.25, 0.25) * 0.5;
-  return { corner: at, hit, nose: at < 2 && Math.abs(se) > 0.75, hard };
+  return { corner: at, hit, nose: at < 2 && Math.abs(se) > 0.75, tail: at > 1 && Math.abs(se) > 0.75, hard };
 }
 
 /** Sends a car into a slide of its own making: `spin` (rad/s) on top of its motion. */

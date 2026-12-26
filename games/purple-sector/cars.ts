@@ -63,6 +63,17 @@ export class CarViews {
   private tail(k: Look): THREE.Mesh[] {
     const r: THREE.Mesh[] = []; meshes(this.src.getObjectByName('body1')!).forEach((m, i) => { const name = (m.material as THREE.Material).name; if (!/^(paint|carbon)/.test(name)) return; const q = this.shape(`tail|${i}`, () => rearWing(m.geometry) ?? new THREE.BufferGeometry()); if (q.index) r.push(new THREE.Mesh(q, name.startsWith('paint') ? k.skin.mid : this.weave)); }); return r;
   }
+  /** Cuts one piece ahead of time, so the first crash does not wait for it. Once a frame, while the cars stand on the grid. */
+  ready(): void {
+    if (!this.cuts) {
+      const c: (() => void)[] = this.cuts = []; const solid = (m: THREE.Mesh): boolean => /^(paint|carbon)/.test((m.material as THREE.Material).name);
+      meshes(this.src.getObjectByName('body1')!).forEach((m, i) => { if (!solid(m)) return; c.push(() => { this.shape(`tail|${i}`, () => rearWing(m.geometry) ?? new THREE.BufferGeometry()); }); for (const n of [1, 2]) c.push(() => { this.shape(`half|${i}|${n}`, () => wingHalf(m.geometry, n === 1 ? 1 : -1) ?? new THREE.BufferGeometry()); }); });
+      for (const gone of [4, 1, 2, 3]) this.looks[0].bodies.forEach((_, lod) => meshes(this.src.getObjectByName('body' + lod)!).forEach((m, i) => { if (solid(m)) c.push(() => { this.shape(`${lod}|${i}|${gone}`, () => wingless(m.geometry, gone)); }); }));
+      c.reverse();
+    }
+    this.cuts.pop()?.();
+  }
+  private cuts: (() => void)[] | null = null;
   private shape(key: string, make: () => THREE.BufferGeometry): THREE.BufferGeometry { let g = this.shapes.get(key); if (!g) { this.shapes.set(key, g = make()); this.store.add(new THREE.Mesh(g, this.weave)); } return g; }
   /** Takes the wing's halves off a car (or puts a new wing on) and lets what broke off fly. */
   private dress(c: Car, k: Look, gone: number, seen: boolean): void {

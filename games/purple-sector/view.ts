@@ -57,7 +57,7 @@ export class RaceView {
     const s = this.session, c = this.focus, t = s.track, cam = this.world.camera; this.t += dt;
     const g = this.ground; g.update(dt); g.weather(s.cloud, s.rain, s.wet);
     const drive = this.show === 'drive' || this.show === 'back'; g.u.uAid.value = drive && c.human && c.mode !== 'pit' ? this.aid : 0; g.u.uCar.value.set(c.s, c.v, c.d, clamp(60 + c.v * 1.9, 70, 190));
-    this.cars.cockpit = this.show === 'drive' && this.cam === 'cockpit';
+    this.cars.cockpit = this.show === 'drive' && this.cam === 'cockpit'; if (s.phase === 'grid') this.cars.ready();
     this.camera(dt, c, t, cam);
     this.vel.copy(cam.position).sub(this.old).divideScalar(Math.max(dt, 1e-3)); this.old.copy(cam.position); if (this.vel.lengthSq() > 120 * 120) this.vel.set(0, 0, 0);
     if (this.pilot) this.stand(this.pilot, c, t, cam.position); if (this.pedals && this.cars.cockpit && !this.director && step() === 0) { this.foot ??= new PedalCam(this.world, this.crew); this.foot.update(dt, c, this.pedals, this.size.width, this.size.height); } else this.foot?.hide();

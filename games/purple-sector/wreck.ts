@@ -13,10 +13,10 @@ const HALF = { x: 0.58, y: 0.2, z: 2.48 };
 /** The middle of the rear wing. */
 export const REAR_WING = { x: 0, y: 0.62, z: -2.24 };
 /** The triangles of `g` that pass `keep` (by their middle), as a geometry of its own; null when none do. */
-function pick(g: THREE.BufferGeometry, keep: (x: number, z: number, y: number) => boolean): THREE.BufferGeometry | null {
+function pick(g: THREE.BufferGeometry, keep: (x: number, z: number, tri: number) => boolean): THREE.BufferGeometry | null {
   const p = g.getAttribute('position'), ix = g.index!, map = new Map<number, number>(), out: number[] = [], from: number[] = [];
   for (let i = 0; i < ix.count; i += 3) {
-    const t = [ix.getX(i), ix.getX(i + 1), ix.getX(i + 2)]; if (!keep((p.getX(t[0]) + p.getX(t[1]) + p.getX(t[2])) / 3, (p.getZ(t[0]) + p.getZ(t[1]) + p.getZ(t[2])) / 3, (p.getY(t[0]) + p.getY(t[1]) + p.getY(t[2])) / 3)) continue;
+    const t = [ix.getX(i), ix.getX(i + 1), ix.getX(i + 2)]; if (!keep((p.getX(t[0]) + p.getX(t[1]) + p.getX(t[2])) / 3, (p.getZ(t[0]) + p.getZ(t[1]) + p.getZ(t[2])) / 3, i / 3)) continue;
     for (const v of t) { let n = map.get(v); if (n === undefined) { map.set(v, n = from.length); from.push(v); } out.push(n); }
   }
   if (!out.length) return null; const r = new THREE.BufferGeometry(); r.setIndex(out);
@@ -24,11 +24,24 @@ function pick(g: THREE.BufferGeometry, keep: (x: number, z: number, y: number) =
   return r;
 }
 const ofWing = (x: number, z: number, side: number): boolean => z > WING_Z && x * side > CUT;
-/** The planes of the rear wing and its end plates; the pillar that carries them stays on the gearbox. */
-const ofTail = (x: number, z: number, y: number): boolean => z < -1.76 && (y > 0.66 || (Math.abs(x) > 0.34 && y > 0.28 && z < -1.93));
+/** The triangles of the rear wing: its planes and end plates, whole pieces of the model (so the engine cover keeps its
+ *  edge), and the upper part of the two pillars that carry them: their stumps stay on the gearbox. */
+const tails = new WeakMap<THREE.BufferGeometry, Uint8Array>();
+function tailOf(g: THREE.BufferGeometry): Uint8Array {
+  const had = tails.get(g); if (had) return had; const p = g.getAttribute('position'), ix = g.index!, at = new Map<number, number>(), up: number[] = [], id = new Int32Array(p.count).fill(-1), top = (a: number): number => { while (up[a] !== a) a = up[a] = up[up[a]]; return a; };
+  // corners at one place belong together; only the back of the car matters
+  for (let i = 0; i < p.count; i++) { if (p.getZ(i) > -0.4) continue; const k = (Math.round((p.getX(i) + 4) * 2000) * 32768 + Math.round((p.getY(i) + 4) * 2000)) * 32768 + Math.round((p.getZ(i) + 4) * 2000); let q = at.get(k); if (q === undefined) { q = up.length; up.push(q); at.set(k, q); } id[i] = q; }
+  const n = ix.count / 3, out = new Uint8Array(n); for (let i = 0; i < n; i++) { const a = id[ix.getX(i * 3)], b = id[ix.getX(i * 3 + 1)], c = id[ix.getX(i * 3 + 2)]; if (a < 0 || b < 0 || c < 0) continue; up[top(b)] = top(a); up[top(c)] = top(a); }
+  const box = new Map<number, number[]>(); for (let i = 0; i < p.count; i++) { if (id[i] < 0) continue; const k = top(id[i]), v = [p.getX(i), p.getY(i), p.getZ(i)]; let e = box.get(k); if (!e) box.set(k, e = [9, 9, 9, -9, -9, -9]); for (let j = 0; j < 3; j++) { e[j] = Math.min(e[j], v[j]); e[j + 3] = Math.max(e[j + 3], v[j]); } }
+  for (let i = 0; i < n; i++) {
+    const v = ix.getX(i * 3); if (id[v] < 0) continue; const [x0, y0, z0, x1, y1, z1] = box.get(top(id[v]))!, wide = Math.max(-x0, x1) > 0.34;
+    if (z0 < -1.92 && ((wide && y0 > 0.28) || y0 > 0.75)) out[i] = 1; else if (!wide && x1 - x0 < 0.05 && z1 - z0 < 0.4 && y1 > 0.85) out[i] = (p.getY(v) + p.getY(ix.getX(i * 3 + 1)) + p.getY(ix.getX(i * 3 + 2))) / 3 > 0.62 ? 1 : 0;
+  }
+  tails.set(g, out); return out;
+}
 /** The body without its wings: `gone` 1 the left half of the front one, 2 the right half, 4 the rear one. */
-export const wingless = (g: THREE.BufferGeometry, gone: number): THREE.BufferGeometry => pick(g, (x, z, y) => !((gone & 1 && ofWing(x, z, 1)) || (gone & 2 && ofWing(x, z, -1)) || (gone & 4 && ofTail(x, z, y)))) ?? g.clone();
-export const rearWing = (g: THREE.BufferGeometry): THREE.BufferGeometry | null => pick(g, ofTail);
+export const wingless = (g: THREE.BufferGeometry, gone: number): THREE.BufferGeometry => { const tail = gone & 4 ? tailOf(g) : null; return pick(g, (x, z, i) => !((gone & 1 && ofWing(x, z, 1)) || (gone & 2 && ofWing(x, z, -1)) || tail?.[i])) ?? g.clone(); };
+export const rearWing = (g: THREE.BufferGeometry): THREE.BufferGeometry | null => { const tail = tailOf(g); return pick(g, (_x, _z, i) => !!tail[i]); };
 export const wingHalf = (g: THREE.BufferGeometry, side: number): THREE.BufferGeometry | null => pick(g, (x, z) => ofWing(x, z, side));
 
 /** A piece in flight: place, speed, and how it turns. */

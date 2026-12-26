@@ -27,7 +27,7 @@ export class Mason {
   }
   /** A box: centre of its foot (l, w, y), size along l, w and up. `faces`: colours of single faces. */
   box(at: Spot, l: number, w: number, y: number, L: number, W: number, H: number, color: number | string, o: { lay?: string; top?: number | string; uvW?: number; uvH?: number; u0?: number; noTop?: boolean; low?: number } = {}): void {
-    const a = L / 2, b = W / 2, lay = o.lay ?? 'flat', t = o.lay ? 'flat' : lay, u0 = o.u0 ?? 0, k = o.low ?? 0.82, uv = (len: number): number[] => [u0, 0, u0 + (o.uvW ? len / o.uvW : 1), o.uvH ? H / o.uvH : 1];
+    const a = L / 2, b = W / 2, lay = o.lay ?? 'flat', t = o.lay && o.lay !== 'room' ? 'flat' : lay, u0 = o.u0 ?? 0, k = o.low ?? 0.82, uv = (len: number): number[] => [u0, 0, u0 + (o.uvW ? len / o.uvW : 1), o.uvH ? H / o.uvH : 1];
     const P = (dl: number, dw: number, dy: number): number[] => [l + dl, w + dw, y + dy];
     this.face(lay, at, [P(a, -b, 0), P(a, b, 0), P(a, b, H), P(a, -b, H)], color, uv(W), k);
     this.face(lay, at, [P(-a, b, 0), P(-a, -b, 0), P(-a, -b, H), P(-a, b, H)], color, uv(W), k);
@@ -37,9 +37,9 @@ export class Mason {
     if (y > 1.5) this.face(t, at, [P(-a, b, 0), P(a, b, 0), P(a, -b, 0), P(-a, -b, 0)], color, [0, 0, 1, 1], 0.6);
   }
   /** A tube or cone standing at (l, w, y): radius below and above, height, number of sides. */
-  tube(at: Spot, l: number, w: number, y: number, r0: number, r1: number, H: number, color: number | string, n = 8, cap = true): void {
+  tube(at: Spot, l: number, w: number, y: number, r0: number, r1: number, H: number, color: number | string, n = 8, cap = true, lay = 'flat'): void {
     const P = (r: number, a: number, dy: number): number[] => [l + Math.cos(a) * r, w + Math.sin(a) * r, y + dy];
-    for (let i = 0; i < n; i++) { const a = (i / n) * TAU, b = ((i + 1) / n) * TAU; this.face('flat', at, [P(r0, a, 0), P(r0, b, 0), P(r1, b, H), P(r1, a, H)], color, [0, 0, 1, 1], 0.86); if (cap && r1 > 0.05) this.face('flat', at, [P(0, 0, H), P(r1, a, H), P(r1, b, H), P(r1, b, H)], color); }
+    for (let i = 0; i < n; i++) { const a = (i / n) * TAU, b = ((i + 1) / n) * TAU; this.face(lay, at, [P(r0, a, 0), P(r0, b, 0), P(r1, b, H), P(r1, a, H)], color, [0, 0, 1, 1], 0.86); if (cap && r1 > 0.05) this.face(lay, at, [P(0, 0, H), P(r1, a, H), P(r1, b, H), P(r1, b, H)], color); }
   }
   /** A beam between two points (l, w, y); thin ones (wires) go to their own layer, which casts no shadow. */
   beam(at: Spot, a: number[], b: number[], t: number, color: number | string): void {

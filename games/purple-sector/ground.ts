@@ -6,6 +6,7 @@ import { clamp, lerp, seeded, smooth, wrapPi } from './defs';
 import { CELL, type Land } from './land';
 import { LOOKS, skyKey, type Look } from './looks';
 import { owns, paint, tex } from './kit';
+import { MIRRORED } from './rain';
 import { PIT_IN, PIT_OUT, STEP, type Track } from './track';
 
 const R = Math.PI / 180;
@@ -28,10 +29,14 @@ export function strip(rows: number, cols: number, pos: Float32Array, up = true):
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(new THREE.BufferAttribute(idx, 1)); return g;
 }
 
-export interface RoadU { uCar: { value: THREE.Vector4 }; uAid: { value: number }; uWet: { value: number }; uTime: { value: number } }
+export interface RoadU { uCar: { value: THREE.Vector4 }; uAid: { value: number }; uWet: { value: number }; uRain: { value: number }; uTime: { value: number }; /** The cars in the wet road (rain.ts, Sheen). */ uRef: { value: THREE.Texture | null }; uRefM: { value: THREE.Matrix4 }; uRefA: { value: number } }
+
+/** A strip whose rows run along the lap (`s`, metres) or across the map (`z`): the mirrors draw only the rows they can see. */
+export interface Rows { g: THREE.BufferGeometry; cols: number; by: 's' | 'z'; at: ArrayLike<number> }
 
 export class Ground {
-  readonly u: RoadU = { uCar: { value: new THREE.Vector4(0, 0, 0, 0) }, uAid: { value: 0 }, uWet: { value: 0 }, uTime: { value: 0 } };
+  readonly rows: Rows[] = [];
+  readonly u: RoadU = { uCar: { value: new THREE.Vector4(0, 0, 0, 0) }, uAid: { value: 0 }, uWet: { value: 0 }, uRain: { value: 0 }, uTime: { value: 0 }, uRef: { value: null }, uRefM: { value: new THREE.Matrix4() }, uRefA: { value: 0 } };
   readonly look: Look; readonly fine: Fine; readonly sun: THREE.DirectionalLight; private hemi: THREE.HemisphereLight;
   private domes: THREE.Mesh[] = []; private stormy = 0; private dir: THREE.Vector3;
 
@@ -39,9 +44,9 @@ export class Ground {
     const l = this.look = LOOKS[track.def.id], sc = w.scene; this.fine = fineLine(track); this.dir = sunDir(l);
     w.renderer.toneMapping = THREE.ACESFilmicToneMapping; w.renderer.toneMappingExposure = l.exposure * 1.12;
     sc.fog = new THREE.Fog(l.haze, l.hazeNear, l.hazeFar);
-    this.hemi = new THREE.HemisphereLight(l.sky, new THREE.Color(l.bounce).lerp(new THREE.Color(0x77736c), 0.55), l.ambient * 1.5); sc.add(this.hemi);
-    const sun = this.sun = new THREE.DirectionalLight(l.sun.color, l.sun.power), e = 34; sun.position.copy(this.dir).multiplyScalar(90); sun.castShadow = true;
-    Object.assign(sun.shadow.camera, { left: -e, right: e, top: e, bottom: -e, near: 10, far: 200 }); sun.shadow.mapSize.set(low ? 1024 : 2048, low ? 1024 : 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03; sun.shadow.radius = 3; sc.add(sun, sun.target); w.sun = sun;
+    this.hemi = new THREE.HemisphereLight(l.sky, new THREE.Color(l.bounce).lerp(new THREE.Color(0x77736c), 0.55), l.ambient * 1.5); this.hemi.layers.enable(MIRRORED); sc.add(this.hemi);
+    const sun = this.sun = new THREE.DirectionalLight(l.sun.color, l.sun.power), e = 34; sun.position.copy(this.dir).multiplyScalar(90); sun.castShadow = true; sun.layers.enable(MIRRORED);
+    Object.assign(sun.shadow.camera, { left: -e, right: e, top: e, bottom: -e, near: 10, far: 200 }); sun.shadow.mapSize.set(low ? 1024 : 2048, low ? 1024 : 2048); sun.shadow.bias = -0.0002; sun.shadow.normalBias = 0.018; sun.shadow.radius = 3; sc.add(sun, sun.target); w.sun = sun;
     this.sky(); this.terrain(); this.buildRoad(); this.verges(); this.barriers();
     if (land.sea !== null) this.water(land.sea);
     this.reflections();
@@ -93,15 +98,17 @@ export class Ground {
     room.add(new THREE.Mesh(new THREE.SphereGeometry(20, 48, 24), m)); this.w.setEnvironment(room, 0.01); this.w.scene.environmentIntensity = this.look.night ? 1.1 : 0.85;
   }
 
-  /** Rain clouds over the circuit (0..1): sky, light and haze follow. */
-  weather(rain: number, wet: number): void {
-    this.u.uWet.value = wet; const l = this.look, storm = this.domes.length > 2 ? this.domes[1] : null;
-    if (Math.abs(rain - this.stormy) < 0.004 && this.u.uTime.value > 0.2) return;
-    const crossed = rain > 0.5 !== this.stormy > 0.5; this.stormy = rain;
-    if (storm) { storm.visible = rain > 0.01; (storm.material as THREE.ShaderMaterial).uniforms.a.value = rain * (l.night ? 0.45 : 1); }
-    const hz = new THREE.Color(l.haze).lerp(new THREE.Color(l.night ? 0x2c2740 : 0x98a3ab), rain * 0.9), f = this.w.scene.fog as THREE.Fog; f.color.copy(hz); f.near = lerp(l.hazeNear, 60, rain); f.far = lerp(l.hazeFar, 620, rain);
+  /** The colour of the air now. */
+  readonly air = new THREE.Color(); private poured = -1;
+  /** The cloud comes first and takes the sun and its shadows, the rain then closes the view in, the road gets wet last: each 0..1. */
+  weather(cloud: number, rain: number, wet: number): void {
+    this.u.uWet.value = wet; this.u.uRain.value = rain; const l = this.look, storm = this.domes.length > 2 ? this.domes[1] : null;
+    if (Math.abs(cloud - this.stormy) < 0.004 && Math.abs(rain - this.poured) < 0.004 && this.u.uTime.value > 0.2) return;
+    const crossed = cloud > 0.5 !== this.stormy > 0.5; this.stormy = cloud; this.poured = rain; const dark = cloud * lerp(0.8, 1, rain);
+    if (storm) { storm.visible = cloud > 0.01; (storm.material as THREE.ShaderMaterial).uniforms.a.value = smooth(0, 1, cloud) * (l.night ? 0.45 : 1); }
+    const hz = this.air.set(l.haze).lerp(new THREE.Color(l.night ? 0x2c2740 : 0x8f9aa2), cloud * 0.55 + rain * 0.38), f = this.w.scene.fog as THREE.Fog; f.color.copy(hz); f.near = lerp(l.hazeNear, lerp(l.hazeNear * 0.7, 22, rain), cloud); f.far = lerp(l.hazeFar, lerp(l.hazeFar * 0.75, 470, rain), cloud);
     for (const d of this.domes) (d.material as THREE.ShaderMaterial).uniforms.haze.value.copy(hz);
-    this.sun.intensity = l.sun.power * lerp(1, l.night ? 0.8 : 0.28, rain); this.sun.color.set(l.sun.color).lerp(new THREE.Color(0xdfe6ea), rain); this.hemi.intensity = l.ambient * 1.5 * lerp(1, l.night ? 1 : 1.12, rain); this.hemi.color.set(l.sky).lerp(new THREE.Color(0xaeb9c2), rain * (l.night ? 0.2 : 1));
+    this.sun.intensity = l.sun.power * lerp(1, l.night ? 0.75 : 0.24, dark); this.sun.shadow.intensity = lerp(1, l.night ? 0.8 : 0.35, dark); this.sun.color.set(l.sun.color).lerp(new THREE.Color(0xd3dde4), cloud); this.hemi.intensity = l.ambient * 1.5 * lerp(1, l.night ? 1.05 : 1.2, dark); this.hemi.color.set(l.sky).lerp(new THREE.Color(0xa3b0bb), cloud * (l.night ? 0.2 : 1)); this.w.scene.environmentIntensity = (l.night ? 1.1 : 0.85) * lerp(1, l.night ? 1 : 1.12, dark);
     if (crossed) this.reflections();
   }
 
@@ -130,7 +137,7 @@ export class Ground {
         ${stripes ? `{ vec2 f=vec2(vW.x*.94+vW.z*.34, -vW.x*.34+vW.z*.94); vec2 cell=floor(f/vec2(230.,150.)); float h=fract(sin(dot(cell,vec2(12.98,78.2)))*43758.5); vec2 r=fract(f/vec2(230.,150.)); float in1=smoothstep(.02,.03,r.x)*smoothstep(.98,.97,r.x)*smoothstep(.03,.05,r.y)*smoothstep(.97,.95,r.y); float row=floor(f.y/7.5); float hr=fract(sin(row*17.3+h*9.)*917.3); float furrow=smoothstep(.0,.12,abs(fract(f.y/1.5)-.5)-.12); vec3 t=hr<.2?vec3(.86,.05,.08):hr<.4?vec3(.95,.62,.05):hr<.58?vec3(.82,.12,.42):hr<.74?vec3(.92,.88,.80):hr<.88?vec3(.42,.10,.55):vec3(.95,.30,.06); t=mix(vec3(.10,.16,.05),t*(.55+.6*a.g/.6),furrow); if(h>.38) diffuseColor.rgb=mix(diffuseColor.rgb,t,in1*vTul); }` : ''}`);
       if (stripes) { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aT; varying float vTul;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvTul=aT;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vTul;'); } };
     if (stripes) { const a = new Float32Array(N); for (let q = 0; q < N; q++) { const i = L.near[q], w = Math.max(this.track.wallL[i], this.track.wallR[i]); a[q] = smooth(w + 14, w + 24, L.dist[q]); } g.setAttribute('aT', new THREE.BufferAttribute(a, 1)); }
-    const o = new THREE.Mesh(g, m); o.receiveShadow = true; o.renderOrder = 2; this.w.scene.add(o);
+    const o = new THREE.Mesh(g, m); o.receiveShadow = true; o.renderOrder = 2; this.w.scene.add(o); this.rows.push({ g, cols: L.nx, by: 'z', at: Array.from({ length: L.nz }, (_, j) => L.z0 + j * CELL) });
   }
 
   private water(level: number): void {
@@ -152,14 +159,25 @@ export class Ground {
     const m = new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0 }), asp = tex(this.game, 'ps-asphalt', { repeat: true, aniso: 8 }), side = -t.def.pit; owns(m, asp);
     m.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, this.u, { uA: { value: asp }, uTint: { value: rgb(l.asphalt) }, uHw: { value: t.hw }, uLen: { value: t.len }, uSide: { value: side }, uNight: { value: l.night ? 1 : 0 } });
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aR; attribute vec2 aQ; varying vec4 vR; varying vec2 vQ;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvR=aR; vQ=aQ;');
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aR; attribute vec2 aQ; varying vec4 vR; varying vec2 vQ; varying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvR=aR; vQ=aQ; vW=position;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-        varying vec4 vR; varying vec2 vQ; uniform sampler2D uA; uniform vec3 uTint; uniform float uHw,uLen,uSide,uAid,uWet,uNight,uTime; uniform vec4 uCar; float gPud=0.; vec3 gGlow=vec3(0.);
+        varying vec4 vR; varying vec2 vQ; varying vec3 vW; uniform sampler2D uA,uRef; uniform mat4 uRefM; uniform vec3 uTint; uniform float uHw,uLen,uSide,uAid,uWet,uRain,uNight,uTime,uRefA; uniform vec4 uCar; float gPud=0.,gDamp=0.,gFilm=0.; vec2 gRip=vec2(0.); vec3 gGlow=vec3(0.);
+        vec3 h3(vec2 p){ vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973)); q+=dot(q,q.yxz+33.33); return fract((q.xxy+q.yzz)*q.zyx); }
+        // a drop's dark spot on dry asphalt: one to a cell, there once cover has reached its number
+        float spot(vec2 p,float cover){ vec2 c=floor(p); vec3 h=h3(c); float r=length(fract(p)-.3-.4*h.xy); float R=.13+.17*h.z; return step(fract(h.x*7.7+h.y*3.1),cover)*smoothstep(R,R*.62,r); }
+        // rings running out from where drops fall into standing water
+        vec2 ring(vec2 p,float t){ vec2 c=floor(p); vec3 h=h3(c); float k=t*(.85+.4*h.z)+h.x*9.; vec3 g=h3(c+floor(k)*3.7); k=fract(k); vec2 d=fract(p)-.32-.36*g.xy; float r=length(d); float q=r-k*.34; float w=sin(q*62.)*smoothstep(.09,.0,abs(q))*(1.-k)*(1.-k)*step(g.z,uRain*1.1); return d/max(r,.02)*w; }
         float bar(float x,float c,float h){ float w=fwidth(x)+1e-4; return clamp((h-abs(x-c))/w+.5,0.,1.); }`)
         .replace('#include <map_fragment>', `float s=vR.x, d=vR.y; vec2 uv=vec2(d,s);
         vec3 a1=texture2D(uA,uv*.31).rgb, a2=texture2D(uA,uv.yx*.043+.2).rgb, a3=texture2D(uA,vec2(d*.021,s*.0045)).rgb; vec3 col=uTint*(.42+.62*a1.g)*(.72+.62*a2.g)*(.62+.72*a3.g);
         col*=1.-.10*bar(d+1.6,0.,.03)*step(.45,fract(s*.00171)); float q=d-vR.z; float rub=exp(-q*q*.42)*(.13+.33*vQ.x); rub+=exp(-pow(abs(q)-.78,2.)*9.)*(.06+.16*vQ.x); col*=1.-clamp(rub,0.,.6);
-        gPud=uWet*smoothstep(.50,.62,a2.g*.55+a3.g*.45+(uWet-.6)*.16+smoothstep(uHw-2.2,uHw,abs(d))*.05); col*=mix(1.,.50,uWet*.85);
+        if(uWet>.002){
+          float eye=length(vViewPosition),near=1.-smoothstep(12.,34.,eye); float cover=clamp(uWet/.26,0.,1.); gDamp=cover;
+          if(near>.01&&cover<.995){ float c2=cover*1.15; float sp=1.-(1.-spot(vW.xz*7.,c2))*(1.-spot(vW.zx*11.+5.3,c2))*(1.-spot(vW.xz*17.+1.7,c2)); gDamp=mix(cover,max(sp,smoothstep(.55,1.,cover)),near); }
+          gFilm=smoothstep(.12,.85,uWet); float line=exp(-q*q*.34)*(1.-smoothstep(.0,.35,uRain))*smoothstep(.95,.35,uWet); gDamp*=1.-line*.85; gFilm*=1.-line;
+          gPud=gFilm*smoothstep(.50,.62,a2.g*.55+a3.g*.45+(uWet-.6)*.20+smoothstep(uHw-2.2,uHw,abs(d))*.06-exp(-q*q*.5)*.03);
+          if(uRain>.02&&eye<30.&&gFilm>.05){ float fa=1.-smoothstep(9.,30.,eye); gRip=(ring(vW.xz*3.1,uTime*2.1)+ring(vW.zx*4.7+3.1,uTime*2.6)+ring(vW.xz*7.3+8.9,uTime*3.1)*.7)*fa*(.35+.65*gPud)*gFilm; }
+          gRip+=(a1.rg-a1.g*.5-.25)*.05*gFilm*(1.-gPud); col*=mix(1.,.46,gDamp*(.82+.1*gFilm)); }
         float white=bar(abs(d),uHw-.17,.085); float z=uLen-s;
         if(s<1.25){ float ch=mod(floor(d/.62)+floor(s/.625),2.); col=mix(col,vec3(ch*.86+.02),bar(s,.62,.62)); }
         if(z<104.&&z>1.){ float i=floor((z-2.)/8.2); float zz=z-(7.+8.2*i)+3.15; float sd=mod(i,2.)<.5?uSide:-uSide; float x=d-sd*3.1; if(i<12.){ white=max(white,bar(zz,0.,.09)*bar(x,0.,1.35)); white=max(white,bar(abs(x),1.30,.055)*bar(zz,.75,.8)); } }
@@ -169,10 +187,12 @@ export class Ground {
             float y=fract((s+abs(q)*.9)/3.2); float ar=bar(q,0.,.40)*clamp((.56-abs(y-.42))/(fwidth(s)/3.2+.01)*.6,0.,1.); float av=smoothstep(.55,1.6,fwidth(s)); ar=mix(ar,bar(q,0.,.40)*.62,av); col=mix(col,lc*.95,ar*vis*.72); gGlow=lc*ar*vis*.20; } }
         if(uNight>.5){ float p=fract(s/46.)-.5; float pool=exp(-p*p*34.)*exp(-pow((d-uHw*sign(uSide))*.10,2.)); gGlow+=col*vec3(1.,.82,.60)*pool*1.9; }
         diffuseColor.rgb*=col;`)
-        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(mix(.86,.52,uWet),.07,gPud);')
+        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(mix(mix(.86,.62,gDamp),.27,gFilm),.045,gPud);')
+        .replace('#include <normal_fragment_maps>', 'if(gFilm>.01) normal=normalize(normal+(viewMatrix*vec4(gRip.x,0.,gRip.y,0.)).xyz*.55);')
+        .replace('#include <opaque_fragment>', `if(uRefA>.01&&gFilm>.03){ vec4 q4=uRefM*vec4(vW,1.); vec2 p=q4.xy/q4.w+gRip*vec2(.05,.09); float sm=mix(.030,.007,gPud); vec4 r=vec4(0.); for(int i=0;i<6;i++){ float f=(float(i)-2.5)/2.5; r+=texture2D(uRef,p+vec2((a1.g-.5)*sm*.7*f,f*sm)); } r/=6.; float N=clamp(dot(normalize(vViewPosition),normal),0.,1.); float F=.045+.955*pow(1.-N,5.); outgoingLight+=(pow(max(r.rgb,0.),vec3(2.2))*(F*1.25+.05)-reflectedLight.indirectSpecular*r.a*.92-outgoingLight*r.a*.22)*uRefA*gFilm*mix(.62,1.,gPud); outgoingLight=max(outgoingLight,vec3(0.)); }\n#include <opaque_fragment>`)
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=gGlow;');
     };
-    const o = new THREE.Mesh(g, m); o.receiveShadow = true; o.renderOrder = 0; o.frustumCulled = false; this.w.scene.add(o);
+    const o = new THREE.Mesh(g, m); o.receiveShadow = true; o.renderOrder = 0; o.frustumCulled = false; this.w.scene.add(o); this.rows.push({ g, cols, by: 's', at: f.s });
   }
 
   /** How much the outside of a bend is trap (gravel or paint) at a point, 0..1. */
@@ -191,7 +211,7 @@ export class Ground {
         if(uTar>.5){ float st=step(.5,fract((s+e*1.4)/9.)); pit=mix(pit,mix(uKa*.55,vec3(.75),.12)*(.6+.5*p1.g),st*.55*smoothstep(1.4,1.6,e)*(1.-uStreet)); }
         float edge=e-1.9-(p2.g-.5)*2.6*(1.-uTar); float mt=clamp(tr*1.6-.25,0.,1.)*smoothstep(0.,.35,edge); mt=max(mt,uStreet); vec3 col=mix(gr,pit,mt);
         float kw=1.2*step(.12,kb); float w=fwidth(e)+1e-4; float on=clamp((kw-e)/w+.5,0.,1.)*step(.05,kw); float fs=fwidth(s)/2.6; float ph=abs(fract(s/5.2)-.5)*2.; float st=clamp((ph-.5)/(fs*1.2+.02)+.5,0.,1.); vec3 kc=mix(uKa,uKb,st)*(.72+.34*p1.g); col=mix(col,kc,on);
-        col*=mix(1.,.66,uWet); diffuseColor.rgb*=col;`);
+        col*=mix(1.,.64,clamp(uWet/.3,0.,1.)); diffuseColor.rgb*=col;`);
     };
     for (const side of [1, -1]) {
       const wall = side > 0 ? t.wallL : t.wallR, kerb = side > 0 ? t.kerbL : t.kerbR, room = side > 0 ? t.roomL : t.roomR, cols = 7, rows = f.n + 1, pos = new Float32Array(rows * cols * 3), at = new Float32Array(rows * cols * 4);
@@ -199,7 +219,7 @@ export class Ground {
         const s = f.s[i], w = t.read(wall, s) - t.hw, k = t.read(kerb, s), tr = this.trapAt(s, side), ext = clamp(t.read(room, s) - t.hw - w - 0.4, 0.3, 9), es = [0, 0.6, 1.2, Math.min(2.6, w), w, w + ext, w + ext + 0.4], ys = [0, 0.055 * smooth(0.1, 0.6, k), 0.015, 0, 0, 0, -2.4];
         for (let j = 0; j < cols; j++) { const q = i * cols + j, d = side * (t.hw + es[j]); pos[q * 3] = f.x[i] + f.cx[i] * d; pos[q * 3 + 1] = f.y[i] + ys[j]; pos[q * 3 + 2] = f.z[i] + f.cz[i] * d; at[q * 4] = s; at[q * 4 + 1] = es[j]; at[q * 4 + 2] = k; at[q * 4 + 3] = tr; }
       }
-      const g = strip(rows, cols, pos, side > 0); g.setAttribute('aV', new THREE.BufferAttribute(at, 4)); g.computeVertexNormals(); const o = new THREE.Mesh(g, m); o.receiveShadow = true; o.renderOrder = 1; o.frustumCulled = false; this.w.scene.add(o);
+      const g = strip(rows, cols, pos, side > 0); g.setAttribute('aV', new THREE.BufferAttribute(at, 4)); g.computeVertexNormals(); const o = new THREE.Mesh(g, m); o.receiveShadow = true; o.renderOrder = 1; o.frustumCulled = false; this.w.scene.add(o); this.rows.push({ g, cols, by: 's', at: f.s });
     }
   }
 
@@ -231,7 +251,7 @@ export class Ground {
       }
     }
     const mk = (P: number[], U: number[], I: number[], m: THREE.Material): THREE.Mesh => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); const o = new THREE.Mesh(g, m); o.frustumCulled = false; this.w.scene.add(o); return o; };
-    const o = mk(pos, uv, idx, new THREE.MeshLambertMaterial({ map })); o.receiveShadow = true;
+    const o = mk(pos, uv, idx, new THREE.MeshLambertMaterial({ map })); o.receiveShadow = true; o.layers.enable(MIRRORED);
     if (fp.length) { const q = mk(fp, fu, fi, new THREE.MeshLambertMaterial({ map: mesh, transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity: 0.75 })); q.renderOrder = 20; }
   }
 

@@ -3,7 +3,7 @@
 // sheet a car, woven carbon, rubber with the compound's band, the driver's suit and gloves, the steering
 // wheel's face and its display. Models and suit.webp: tools/purple-sector/build-car.py.
 import { THREE } from '@core/three';
-import type { TeamDef } from './defs';
+import { suitOf, type TeamDef } from './defs';
 import { owns, paint } from './kit';
 
 type C2 = CanvasRenderingContext2D;
@@ -122,7 +122,7 @@ export function lacquer(team: TeamDef, no: number, big: boolean, low: boolean, s
   const suit = new THREE.MeshStandardMaterial({ map: suitPic, bumpMap: suitPic, bumpScale: 2.6, roughness: 0.82 });
   suit.onBeforeCompile = (s) => { Object.assign(s.uniforms, su); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 cSuit, cTrim, cGlove; float edge(float v, float at){ return clamp((v - at) / max(fwidth(v), .04) + .5, 0., 1.); }').replace('#include <map_fragment>', 'vec3 q = texture2D(map, vMapUv).rgb; diffuseColor.rgb = mix(mix(cSuit, cTrim, edge(q.b, .25)), cGlove, edge(q.b, .75)) * q.g * 1.25;'); };
   suit.customProgramCacheKey = () => 'ps-suit';
-  const dress = (t: TeamDef, n: number): void => { ink(u.cA.value, t.main); ink(u.cB.value, t.second); ink(u.cC.value, t.third); u.kind.value = Math.max(0, ids.indexOf(t.id)); drawMarks((sheet.image as HTMLCanvasElement).getContext('2d')!, t, n); sheet.needsUpdate = true; const s = t.id === 'coral' ? t.third : t.id === 'quince' ? t.second : t.main; su.cSuit.value.set(s); su.cTrim.value.set(t.id === 'quince' ? t.main : t.id === 'coral' ? t.main : t.second); };
+  const dress = (t: TeamDef, n: number): void => { ink(u.cA.value, t.main); ink(u.cB.value, t.second); ink(u.cC.value, t.third); u.kind.value = Math.max(0, ids.indexOf(t.id)); drawMarks((sheet.image as HTMLCanvasElement).getContext('2d')!, t, n); sheet.needsUpdate = true; const [cloth, trim] = suitOf(t); su.cSuit.value.set(cloth); su.cTrim.value.set(trim); };
   dress(team, no); return { body, mid, far, helmet, suit, dress };
 }
 

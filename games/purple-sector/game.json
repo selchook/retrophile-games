@@ -13,7 +13,7 @@
   "orientation": "landscape",
   "controls": ["touch", "keyboard"],
   "multiplayer": true,
-  "version": "1.5.0",
+  "version": "1.7.0",
   "menuScenes": ["saltwind", "pinewood", "copper", "lantern", "highmoor", "tulip", "harbor", "crown"],
   "credits": [
     "3D car, trees, skies and circuits: Ayvago Games",

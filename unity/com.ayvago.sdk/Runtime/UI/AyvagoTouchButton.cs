@@ -56,6 +56,8 @@ namespace Ayvago
         Pit,
         Walk,
         Drive,
+        GearUp,
+        GearDown,
     }
 
     /// <summary>
@@ -145,6 +147,8 @@ namespace Ayvago
                 case AyvagoTouchIcon.Pit: return AyvagoUI.Hex("#2b56c4");
                 case AyvagoTouchIcon.Walk: return AyvagoUI.Hex("#1f8f8a");
                 case AyvagoTouchIcon.Drive: return AyvagoUI.Hex("#2fae5a");
+                case AyvagoTouchIcon.GearUp: return AyvagoUI.Hex("#2fae5a");
+                case AyvagoTouchIcon.GearDown: return AyvagoUI.Hex("#c4483c");
                 default: return AyvagoUI.Hex("#4a5a78");
             }
         }

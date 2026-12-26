@@ -1,5 +1,8 @@
 ayvago/purple-sector/asphalt.webp 69KB 512x512
 ayvago/purple-sector/car.glb 3693KB body0 body1 body2 (three levels of detail), flap0, head, chest, crew (a driver's arms), arms (the same, finer and jointed by driver.ts), wheel (the steering wheel), glass (mirrors), lamp, front0 rear0 front1 rear1, guard0 guard1 (the fins over the front tyres, left and right)
+ayvago/purple-sector/crew.glb 888KB mech0 mech1 mech2 (a member of a pit crew in helmet, overall, gloves and boots, three levels of detail), pilot0 pilot1 pilot2 (the driver on foot); every corner belongs to up to four of the 23 bones listed in games/purple-sector/figures.ts, posed by rig.ts; the vertex colour's red says which cloth to dye (crewview.ts)
+ayvago/purple-sector/crew.webp 108KB 2048x1024 (their cloth, helmets, gloves and boots, light and folds baked in)
+ayvago/purple-sector/crew-n.webp 140KB 2048x1024 (the same, folds and seams as a normal map)
 ayvago/purple-sector/crowd.webp 853KB 2048x2048 (the spectators: 8 people x 3 sides x 21 moments, cells of 64x128; red the sky's light, green the sun from the left, blue from the right, alpha the outline)
 ayvago/purple-sector/crowd-kind.webp 231KB 1024x1024 (the same cells at half size, what is dyed: red the shirt, green the skin, blue the hair or cap)
 ayvago/purple-sector/engine.mp3 204KB 14.9 s mono: idle, low, mid, high, off (loops of 2.351 s in step, 490 beats a second), shift0-3, pop0-5 (places in games/purple-sector/engine.ts)

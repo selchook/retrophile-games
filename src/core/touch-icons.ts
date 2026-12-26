@@ -13,7 +13,7 @@ export type TouchIcon =
   | 'ally' | 'left' | 'right' | 'breathe' | 'stroke' | 'manual' | 'stun' | 'drop'
   | 'launch' | 'nudge' | 'kick' | 'undo' | 'hint' | 'giveup' | 'auto' | 'restart'
   | 'home' | 'shop' | 'tasks' | 'runs' | 'pairs' | 'discard' | 'finish' | 'go' | 'sail' | 'pit'
-  | 'walk' | 'drive';
+  | 'walk' | 'drive' | 'gearup' | 'geardown';
 
 export const TOUCH_ICONS: readonly TouchIcon[] = [
   'gas', 'brake', 'boost', 'lights', 'map', 'collect', 'recover', 'camera', 'jump', 'fire', 'horn',
@@ -21,7 +21,7 @@ export const TOUCH_ICONS: readonly TouchIcon[] = [
   'ally', 'left', 'right', 'breathe', 'stroke', 'manual', 'stun', 'drop',
   'launch', 'nudge', 'kick', 'undo', 'hint', 'giveup', 'auto', 'restart',
   'home', 'shop', 'tasks', 'runs', 'pairs', 'discard', 'finish', 'go', 'sail', 'pit',
-  'walk', 'drive',
+  'walk', 'drive', 'gearup', 'geardown',
 ];
 
 /** A touch button's opacity at rest; it is solid (1) while held. */
@@ -39,7 +39,8 @@ export const TOUCH_REST_ALPHA = 0.7;
  * gold finishes the hand (goes out, declares the win); a green play triangle starts what was
  * planned (GO: the walkers set off, the machine runs); a green balloon sail opens or closes a
  * boat's spinnaker; a deep blue wheel under a wrench calls a pit stop; a teal walker gets out of
- * the car and a green steering wheel gets back in.
+ * the car and a green steering wheel gets back in; a cog with a plus (green) or a minus (red) is
+ * the next gear up or down.
  */
 export const TOUCH_COLORS: Record<TouchIcon, number> = {
   gas: 0x2fae5a,
@@ -89,6 +90,8 @@ export const TOUCH_COLORS: Record<TouchIcon, number> = {
   pit: 0x2b56c4,
   walk: 0x1f8f8a,
   drive: 0x2fae5a,
+  gearup: 0x2fae5a,
+  geardown: 0xc4483c,
 };
 
 export function isTouchIcon(v: unknown): v is TouchIcon {
@@ -127,6 +130,21 @@ function line(g: CanvasRenderingContext2D, u: number, w: number, pts: number[][]
   g.stroke();
 }
 
+/** A cogwheel with a plus or a minus cut out of it. */
+function cog(g: CanvasRenderingContext2D, u: number, up: boolean): void {
+  g.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const a = (i * Math.PI) / 5;
+    for (const [d, r] of [[-0.2, 34], [-0.13, 43], [0.13, 43], [0.2, 34]]) g.lineTo((50 + Math.sin(a + d) * r) * u, (50 - Math.cos(a + d) * r) * u);
+  }
+  g.closePath();
+  g.fill();
+  cut(g, () => {
+    rr(g, 24 * u, 42 * u, 52 * u, 16 * u, 3 * u);
+    if (up) rr(g, 42 * u, 24 * u, 16 * u, 52 * u, 3 * u);
+  });
+}
+
 // Every glyph is drawn white in a 100 x 100 box (u = size / 100), inside 8..92.
 const GLYPHS: Record<TouchIcon, Glyph> = {
   // out of the car, on foot: somebody walking, seen from the side
@@ -146,6 +164,9 @@ const GLYPHS: Record<TouchIcon, Glyph> = {
     line(g, u, 9, [[18, 47], [50, 50], [82, 47]]);
     line(g, u, 10, [[50, 54], [50, 82]]);
   },
+  // the next gear up, the next gear down
+  gearup: (g, u) => cog(g, u, true),
+  geardown: (g, u) => cog(g, u, false),
   // the accelerator: a tall pedal with grooves, on its floor plate
   gas: (g, u) => {
     g.save();

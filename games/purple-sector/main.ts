@@ -21,13 +21,14 @@ launch({
   // touch screens: arrows, a wheel or tilt (one choice for every driving game)
   menuOption: steeringOption,
   // analogue triggers and stick are read in the scene (padAxes); these are the buttons
-  gamepad: { a: 'Space', b: 'KeyB', y: 'KeyC', lb: 'KeyQ', rb: 'KeyE', lt: null, rt: null, back: 'KeyR' },
+  gamepad: { a: 'Space', b: 'KeyB', y: 'KeyC', lb: 'KeyA', rb: 'KeyQ', lt: null, rt: null, back: 'KeyR' },
   // desktop: the keys along the bottom of the first race and of the pause (src/core/key-help.ts)
   keyHelp: [
     { keys: ['Up', 'W'], label: 'kh_gas' },
     { keys: ['Down', 'S'], label: 'kh_brake' },
-    { keys: ['Left Right', 'A D'], label: 'kh_steer' },
+    { keys: ['Left Right'], label: 'kh_steer' },
     { keys: ['Space'], label: 'kh_boost' },
+    { keys: ['Q A', '+ -'], label: 'kh_gears' },
     { keys: ['1 2 3 4'], label: 'kh_pit' },
     { keys: ['C'], label: 'kh_cam' },
     { keys: ['B'], label: 'kh_back' },

@@ -382,7 +382,8 @@ holds.
     tile and card games (okey, rummy) three rising tiles for SORT RUNS, two alike tiles for SORT PAIRS,
     a tile flying off for DISCARD (throw) a crown for FINISH (go out), a play triangle for
     GO (set things moving), a balloon sail over a hull for SAIL (a spinnaker), a wheel with a wrench for PIT (a pit stop),
-    somebody walking for WALK (out of the vehicle, on foot) and a steering wheel for DRIVE (back at the wheel). The symbol sits on a solid disc (or a
+    somebody walking for WALK (out of the vehicle, on foot), a steering wheel for DRIVE (back at the wheel) and a cog
+    with a plus or a minus for GEAR UP and GEAR DOWN. The symbol sits on a solid disc (or a
     rounded pedal) in the colour that says what the button does: green drives, red stops, orange
     boosts, amber lights, blue shows the way and moves, violet picks up and drops, teal resets,
     slate for the camera and the horn, crimson hits, cyan dodges, indigo dashes, gold for a

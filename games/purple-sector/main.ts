@@ -28,6 +28,7 @@ launch({
     { keys: ['Down', 'S'], label: 'kh_brake' },
     { keys: ['Left Right', 'A D'], label: 'kh_steer' },
     { keys: ['Space'], label: 'kh_boost' },
+    { keys: ['+ -', 'E Q'], label: 'kh_gears' },
     { keys: ['1 2 3 4'], label: 'kh_pit' },
     { keys: ['C'], label: 'kh_cam' },
     { keys: ['B'], label: 'kh_back' },

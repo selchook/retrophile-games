@@ -20,7 +20,7 @@ import { botInput } from './bot';
 import { CIRCUITS, FACTS, circuit, purpleTime, type CircuitId } from './circuits';
 import { needsPit, wingGone } from './damage';
 import { FIELD, TEAMS, TUNING, TYRE, TYRES, clamp, lapText, rivals, type TeamId, type Tune, type TyreId } from './defs';
-import { CHAT_SIZE, PIT_KEYS, S_TAG, S_BAD, S_GO, S_PURPLE, S_SHOUT, PlayHud, Radio, S_WIPE, curtainKey, type TowerRow } from './hud';
+import { CHAT_SIZE, PIT_KEYS, S_TAG, S_BAD, S_GO, S_PURPLE, S_SHOUT, PlayHud, Radio, S_WIPE, curtainKey, type TowerRow, pedalRect } from './hud';
 import { SEASON_LAPS, bookRound, loadGhost, loadMeta, newSeason, saveGhost, saveMeta, seasonOf, setSeason, skyOf, standings, type Meta, type Mode } from './meta';
 import { SLATE, TONE } from './paint';
 import type { EndRow } from './online';
@@ -28,14 +28,15 @@ import { Room, type Go } from './room';
 import type { Broke } from './damage';
 import { NO_INPUT, Session, type Ev, type Input, type Kind, type Tone, type Weather } from './race';
 import { beatPurple, raceScore, trialScore, type RaceScore } from './score';
-import { FinalScreen, GARAGE_SHIFT, GridScreen, HubScreen, ResultScreen, RoomScreen, SeasonScreen, SetupScreen, TrialScreen, adviceFor, type FinishRow, type LapRow, type Pace, type Panel, type ScreenHost } from './screens';
+import { FinalScreen, GARAGE_SHIFT, GridScreen, HubScreen, ResultScreen, RoomScreen, SeasonScreen, SetupScreen, TrialScreen, TrimScreen, adviceFor, type FinishRow, type LapRow, type Pace, type Panel, type ScreenHost } from './screens';
+import { setupAdvice, trimFor, type SetupId } from './setup';
 import { TIMING_THEME } from './theme';
 import { trackOf } from './track';
 import { hold } from './pace';
 import { CAMS, RaceView, newWorld } from './view';
 
 type Phase = 'garage' | 'screen' | 'intro' | 'run' | 'after' | 'end';
-interface Plan { kind: Kind; id: CircuitId; laps: number; weather: Weather; tyre: TyreId; team: TeamId; seed: number; grid?: number[]; /** Online: the race both screens agreed on. */ go?: Go }
+interface Plan { kind: Kind; id: CircuitId; laps: number; weather: Weather; tyre: TyreId; team: TeamId; seed: number; /** The car's set-up (Hybrid when missing). */ set?: SetupId; grid?: number[]; /** Online: the race both screens agreed on. */ go?: Go }
 
 const SPOT = new THREE.Vector3();
 
@@ -67,7 +68,7 @@ export class PlayScene extends ArcadeScene {
   createGame(): void {
     this.room = null; this.chat = null; this.tag = null; this.table = null; this.told = 0; this.clockAt = performance.now();
     this.meta = loadMeta(); this.retune(); this.mode = this.meta.mode;
-    this.phase = 'garage'; this.panel = null; this.bar = null; this.pads = new Map(); this.pad = null; this.keyHint = null; this.phaseT = 0; this.parked = false; this.pending = null; this.wiping = false; this.later = []; this.strip = null;
+    this.phase = 'garage'; this.panel = null; this.bar = null; this.pads = new Map(); this.pad = null; this.keyHint = null; this.keysUp = null; this.phaseT = 0; this.parked = false; this.pending = null; this.wiping = false; this.later = []; this.strip = null;
     this.once = { ...NO_INPUT }; this.bot = null; this.said = new Set();
     this.controls = new Controls(this, {});
     this.host = { sfx: (k, v) => this.sfx(k, { volume: v ?? 0.5 }), touch: this.controls.touchUi, pause: () => this.pauseGame() };
@@ -90,14 +91,14 @@ export class PlayScene extends ArcadeScene {
   private showcase(): void {
     const se = this.mode === 'season' && !this.room ? seasonOf(this.meta) : null;
     this.build({ kind: 'trial', id: se ? CIRCUITS[se.round].id : this.room?.sheet.circuit ?? this.meta.circuit, laps: 1, weather: 'dry', tyre: 'soft', team: this.room?.mine.team ?? this.meta.team, seed: 1 });
-    this.ss.park(); this.view.show = 'fly'; this.view.cut(); this.view.update(1 / 60); this.parked = true;
+    this.ss.park(); this.view.attend(true); this.view.show = 'fly'; this.view.cut(); this.view.update(1 / 60); this.parked = true;
   }
 
   private build(p: Plan): void {
     if (this.view) this.world.clear();
     this.bar?.destroy(); this.bar = null; this.plan = p; this.parked = false; this.clean = true; this.laps = []; this.trace = null; this.record = false; this.ghostBest = Infinity; this.lapSeen = null; this.tvT = 0; this.wrongT = 0; this.wingT = 0; this.fixT = 0;
     const g = p.go, seat = net.seat;
-    this.ss = new Session({ track: trackOf(circuit(p.id)), kind: p.kind, laps: p.laps, team: p.team, tyre: p.tyre, weather: p.weather, tune: this.tune, seed: p.seed, grid: p.grid, brakeHelp: this.meta.help, manual: this.meta.manual && !this.host.touch, playerName: t('you'), duel: g && { seat, teams: g.teams, names: seat ? [this.peerName, t('you')] : [t('you'), this.peerName], first: g.first } });
+    this.ss = new Session({ track: trackOf(circuit(p.id)), kind: p.kind, laps: p.laps, team: p.team, tyre: p.tyre, weather: p.weather, tune: this.tune, seed: p.seed, grid: p.grid, brakeHelp: this.meta.help, manual: this.meta.manual, trim: trimFor(p.id, isEasy() ? 'hybrid' : p.set ?? 'hybrid'), playerName: t('you'), duel: g && { seat, teams: g.teams, names: seat ? [this.peerName, t('you')] : [t('you'), this.peerName], first: g.first } });
     if (g) { this.ss.cars[1 - seat].tyre = g.tyres[1 - seat]; this.table = null; this.told = 0; }
     this.view = new RaceView(this.world, this, this.ss, { low: this.host.touch }); this.tone = '#ffffff'; this.view.cam = this.meta.cam; this.view.aid = this.meta.line;
     if (g) this.room!.built(this.ss, () => (performance.now() - this.clockAt) / 1000);
@@ -137,8 +138,15 @@ export class PlayScene extends ArcadeScene {
     playMusic(this, 'select', 0.16);
     this.toScreen(() => new SetupScreen(this, this.host, this.meta, m === 'trial', { back: () => this.openHub(), saved: () => this.save(), start: () => {
       const q = this.meta, seed = 1 + Math.floor(Math.random() * 1e6);
-      this.launchPlan(m === 'trial' ? { kind: 'trial', id: q.circuit, laps: 3, weather: 'dry', tyre: 'soft', team: q.team, seed } : { kind: 'race', id: q.circuit, laps: q.laps, weather: q.weather, tyre: q.tyre, team: q.team, seed });
+      this.openTrim(q.circuit, m === 'trial' ? 'dry' : q.weather, m === 'trial' ? 'bTrial' : 'bStart', false, () => this.openMode(m), (set) => this.launchPlan(m === 'trial' ? { kind: 'trial', id: q.circuit, laps: 3, weather: 'dry', tyre: 'soft', team: q.team, seed, set } : { kind: 'race', id: q.circuit, laps: q.laps, weather: q.weather, tyre: q.tyre, team: q.team, seed, set }));
     } }));
+  }
+  /** The engineer's sheet, then `go` with the set-up chosen. Easy skips it: that car is the neutral one. */
+  private openTrim(id: CircuitId, sky: Weather, label: string, fixed: boolean, back: () => void, go: (set: SetupId) => void): void {
+    if (isEasy()) { go('hybrid'); return; }
+    // in the dry the choice made here last time, else the engineer's
+    const m = this.meta; let set: SetupId = (sky === 'dry' ? m.sets[id] : null) ?? setupAdvice(id, sky);
+    this.toScreen(() => new TrimScreen(this, this.host, id, sky, set, label, fixed, { back, pick: (v) => { set = v; }, start: () => { if (sky === 'dry') { m.sets[id] = set; this.save(); } go(set); } }));
   }
 
   private openSeason(): void {
@@ -146,8 +154,9 @@ export class PlayScene extends ArcadeScene {
     const s = se, id = CIRCUITS[s.round].id, sky = skyOf(s); playMusic(this, 'select', 0.16);
     this.toScreen(() => new SeasonScreen(this, this.host, s, sky, {
       back: () => this.openHub(),
-      quali: () => this.launchPlan({ kind: 'quali', id, laps: 1, weather: sky === 'rainLater' ? 'dry' : sky, tyre: sky === 'wet' || sky === 'dryLater' ? 'rain' : 'soft', team: s.team, seed: s.seed + s.round * 31 }),
-      grid: () => this.openGrid(), skip: () => { this.setGrid(0); this.openGrid(); },
+      // the set-up is chosen once a round: before qualifying, or before the grid of a round without it
+      quali: () => this.openTrim(id, sky, 'bQuali', true, () => this.openSeason(), (set) => { s.set = set; this.save(); this.launchPlan({ kind: 'quali', id, laps: 1, weather: sky === 'rainLater' ? 'dry' : sky, tyre: sky === 'wet' || sky === 'dryLater' ? 'rain' : 'soft', team: s.team, seed: s.seed + s.round * 31, set }); }),
+      grid: () => this.openGrid(), skip: () => this.openTrim(id, sky, 'bGo', false, () => this.openSeason(), (set) => { s.set = set; this.setGrid(0); this.openGrid(); }),
       fresh: () => { setSeason(this.meta, newSeason(this.meta.team)); this.save(); this.openSeason(); },
     }));
   }
@@ -161,7 +170,7 @@ export class PlayScene extends ArcadeScene {
   private openGrid(): void {
     const s = seasonOf(this.meta)!, id = CIRCUITS[s.round].id, sky = skyOf(s), names = [null, ...rivals(s.team)], times = new Map(this.rivalLaps().map((r) => [r.id, r.time])); if (this.lapSeen) times.set(0, this.lapSeen);
     const advice = adviceFor(id, sky, SEASON_LAPS); let tyre = advice;
-    this.toScreen(() => new GridScreen(this, this.host, s.grid!.map((q) => ({ id: q, name: names[q]?.name ?? null, team: names[q]?.team ?? s.team, time: times.get(q) ?? 0 })), id, sky, advice, tyre, { tyre: (v) => { tyre = v; }, start: () => this.launchPlan({ kind: 'race', id, laps: SEASON_LAPS, weather: sky, tyre, team: s.team, seed: s.seed + s.round * 977, grid: s.grid! }) }));
+    this.toScreen(() => new GridScreen(this, this.host, s.grid!.map((q) => ({ id: q, name: names[q]?.name ?? null, team: names[q]?.team ?? s.team, time: times.get(q) ?? 0 })), id, sky, advice, tyre, { tyre: (v) => { tyre = v; }, start: () => this.launchPlan({ kind: 'race', id, laps: SEASON_LAPS, weather: sky, tyre, team: s.team, seed: s.seed + s.round * 977, grid: s.grid!, set: s.set ?? 'hybrid' }) }));
   }
 
   // ---------------------------------------------------------------- online
@@ -170,7 +179,7 @@ export class PlayScene extends ArcadeScene {
   private enterRoom(): void {
     const room = this.room = new Room(this, this.meta, {
       changed: () => { if (this.panel instanceof RoomScreen) this.panel.refresh(); },
-      go: (g) => this.launchPlan({ kind: 'race', id: g.id, laps: g.laps, weather: g.weather, tyre: g.tyres[net.seat], team: g.teams[net.seat], seed: g.seed, go: g }),
+      go: (g) => this.launchPlan({ kind: 'race', id: g.id, laps: g.laps, weather: g.weather, tyre: g.tyres[net.seat], team: g.teams[net.seat], seed: g.seed, go: g, set: room.set }),
       end: (rows) => this.closeRace(rows), done: () => this.overDuel(),
     });
     this.showcase(); this.shift(0); playMusic(this, 'select', 0.16);
@@ -233,16 +242,19 @@ export class PlayScene extends ArcadeScene {
     return a.sort((x, y) => x.time - y.time).map((r) => ({ id: r.id, code: r.code, color: r.color, value: r.time > 9e5 ? '-' : f(r.time) }));
   }
 
-  private takeWheel(): void { for (const s of this.pads.values()) s.end(); this.pad = this.steering(this.plan.kind === 'race'); this.pad.begin(); this.keyHint?.close(); this.keyHint = showKeyHelp(this, isLandscape() ? { x: 222, maxW: 400, bottom: 22 } : {}) ?? null; }
+  /** The first-time keys lie where the picture from the footwell goes: it waits until they have faded. */
+  private keysUp: Phaser.Time.TimerEvent | null = null;
+  private takeWheel(): void { for (const s of this.pads.values()) s.end(); this.pad = this.steering(this.plan.kind === 'race'); this.pad.begin(); this.keyHint?.close(); this.keyHint = showKeyHelp(this, isLandscape() ? { x: 222, maxW: 400, bottom: 22 } : {}) ?? null; this.keysUp?.remove(); this.keysUp = this.keyHint ? this.time.delayedCall(10500, () => { this.keysUp = null; }) : null; }
 
   /** The shared car steering and, under the right thumb, the pedals, the boost, the pit call and the camera. */
   private steering(race: boolean): CarSteering {
-    const k = race ? 'race' : 'lap'; let s = this.pads.get(k); if (s) return s;
+    const gears = this.meta.manual, k = (race ? 'race' : 'lap') + (gears ? '-m' : ''); let s = this.pads.get(k); if (s) return s;
     const { width: W, height: H } = this.scale, land = isLandscape(), C = TOUCH_COLORS;
     const b: CarPadButton[] = land
       ? [{ id: 'gas', shape: 'pedal', x: W - 92, y: H - 128, w: 138, h: 208, color: C.gas, icon: 'gas', hit: 14 }, { id: 'brake', shape: 'pedal', x: W - 244, y: H - 108, w: 128, h: 168, color: C.brake, icon: 'brake', hit: 12 }, { id: 'boost', shape: 'round', x: W - 226, y: H - 262, r: 56, color: C.boost, icon: 'boost', hit: 10, holds: 'gas' }, { id: 'cam', shape: 'round', x: W - 46, y: 286, r: 36, color: C.camera, icon: 'camera', hit: 12 }]
       : [{ id: 'gas', shape: 'pedal', x: W - 80, y: H - 128, w: 126, h: 206, color: C.gas, icon: 'gas', hit: 12 }, { id: 'brake', shape: 'pedal', x: W - 216, y: H - 106, w: 116, h: 162, color: C.brake, icon: 'brake', hit: 10 }, { id: 'boost', shape: 'round', x: W - 76, y: H - 300, r: 54, color: C.boost, icon: 'boost', hit: 10, holds: 'gas' }, { id: 'cam', shape: 'round', x: W - 50, y: 312, r: 36, color: C.camera, icon: 'camera', hit: 12 }];
     if (race) b.push(land ? { id: 'pit', shape: 'round', x: W - 96, y: H - 296, r: 44, color: C.pit, icon: 'pit', hit: 10 } : { id: 'pit', shape: 'round', x: 76, y: H - 300, r: 50, color: C.pit, icon: 'pit', hit: 10 });
+    if (gears) b.push({ id: 'up', shape: 'round', x: W - 344, y: H - 292, r: 42, color: C.gearup, icon: 'gearup', hit: 9 }, { id: 'down', shape: 'round', x: W - 356, y: H - 186, r: 42, color: C.geardown, icon: 'geardown', hit: 9 });
     s = new CarSteering(this, { touch: this.controls.touchUi, buttons: b, ramp: 0.2, keyRamp: 0.16, tiltLock: 28, ...(land ? {} : { steer: { x: 178 } }) }); s.pad?.setVisible(false); this.pads.set(k, s); return s;
   }
 
@@ -258,13 +270,13 @@ export class PlayScene extends ArcadeScene {
     this.ss.callPit(id);
   }
   /** What the engineer would put on now. */
-  private pitAdvice(): TyreId { const s = this.ss, km = ((this.plan.laps - Math.max(0, s.me.laps) - 1) * s.track.len) / 1000; return s.wet > 0.45 || s.rain > 0.5 ? 'rain' : km * TYRE.soft.wear < 0.95 ? 'soft' : km * TYRE.medium.wear < 0.95 ? 'medium' : 'hard'; }
+  private pitAdvice(): TyreId { const s = this.ss, km = ((this.plan.laps - Math.max(0, s.me.laps) - 1) * s.track.len) / 1000; return s.wet > 0.4 || s.rain > 0.35 ? 'rain' : km * TYRE.soft.wear < 0.95 ? 'soft' : km * TYRE.medium.wear < 0.95 ? 'medium' : 'hard'; }
 
   // ---------------------------------------------------------------- the frame
 
   updateGame(_t: number, delta: number): void {
     // online the race clock keeps real time, however slow the pictures come: both screens run the same race
-    const at = performance.now(), dt = this.room?.link ? Math.min(0.25, (at - this.clockAt) / 1000) : delta / 1000; this.clockAt = at; this.pad?.update(dt); this.radio.update(dt); this.step(dt); if (this.isOver) return; this.view.update(dt); this.view.keepPace(); if (this.room) this.duel(dt); this.sounds(dt); this.loops.update(dt);
+    const at = performance.now(), dt = this.room?.link ? Math.min(0.25, (at - this.clockAt) / 1000) : delta / 1000; this.clockAt = at; this.pad?.update(dt); this.radio.update(dt); this.step(dt); if (this.isOver) return; this.view.update(dt); for (const q of this.view.crew.cues.splice(0)) { if (q === 'gun') for (let i = 0; i < 4; i++) this.sfx('ps-gun', { volume: this.view.cam === 'cockpit' ? 0.42 : 0.34, rate: 0.93 + i * 0.045, delay: i * 0.032 }); else this.sfx(q === 'jack' ? 'ps-jack' : q === 'fuel' ? 'ps-fuel' : 'ps-knock', { volume: q === 'fuel' ? 0.30 : 0.55 }); } this.view.keepPace(); if (this.room) this.duel(dt); this.sounds(dt); this.loops.update(dt);
   }
 
   private step(dt: number): void {
@@ -281,13 +293,13 @@ export class PlayScene extends ArcadeScene {
       if (this.plan.kind !== 'race' && s.me.mode === 'ai' && !s.me.done && s.time > 1.9) { s.autopilot(false); this.pad?.centre(); }
       const inp = this.hands(dt); this.view.show = this.back.isDown && !this.panel ? 'back' : 'drive';
       s.update(dt, inp); this.once.up = inp.up; this.once.down = inp.down; this.once.recover = inp.recover; for (const e of s.drain()) this.tell(e); this.coach(dt); if (s.me.out && s.me.outT > 1.2) this.finish();
-      if (this.pad?.take('cam')) this.nextCam(); if (this.pad?.take('pit')) { if (s.me.pitCall) this.callPit(s.me.pitTyre); else this.pitStrip(!this.strip); }
+      if (this.pad?.take('up')) this.gear(1); if (this.pad?.take('down')) this.gear(-1); if (this.pad?.take('cam')) this.nextCam(); if (this.pad?.take('pit')) { if (s.me.pitCall) this.callPit(s.me.pitTyre); else this.pitStrip(!this.strip); }
     } else {
       s.update(dt, NO_INPUT); s.drain(); this.broadcast(dt); if (this.phaseT > 1.6 && !this.room) this.bar?.setVisible(false); if (!this.room && this.phaseT > (s.me.out ? 4.2 : this.plan.kind === 'race' ? 7 : 3.4)) this.results();
     }
     if (this.plan.kind === 'trial') this.view.ghost(this.phase === 'run' ? this.trace : null, s.me.laps >= 0 ? s.time - s.me.lapStart : -1);
     this.bar?.update(dt);
-    const wheel = this.view.cam === 'cockpit' && this.view.show === 'drive'; this.bar?.cockpit(wheel);
+    const wheel = this.view.cam === 'cockpit' && this.view.show === 'drive'; this.bar?.cockpit(wheel); this.view.pedals = wheel && isLandscape() && !this.panel && !!this.bar && !this.keysUp && (this.phase === 'run' || s.phase === 'grid') ? pedalRect(this.host.touch) : null; this.bar?.feet(this.view.feet, this.host.touch);
     if (wheel) { const c = s.me, race = this.plan.kind === 'race'; this.view.cars.display({ gear: c.gear < 0 ? 'R' : c.mode === 'hold' ? 'N' : String(c.gear + 1), speed: Math.round(Math.abs(c.v) * 3.6), rev: clamp((c.rpm - 0.45) / 0.55, 0, 1), clock: c.laps >= 0 || race ? lapText(Math.max(0.001, s.time - (c.laps < 0 ? 0 : c.lapStart)), 1) : '-:--.-', tone: this.tone, lap: `${clamp(c.laps + 1, 1, this.plan.laps)}/${this.plan.laps}`, place: race ? String(s.place) : '-', tyre: TYRE[c.tyre].letter, tyreColor: TYRE[c.tyre].color, wear: c.wear, charge: c.battery, wing: c.wing }); }
   }
 
@@ -301,6 +313,10 @@ export class PlayScene extends ArcadeScene {
     let steer = p ? p.steer(dt, stick ? 0 : c.axisX) : c.axisX; if (stick) steer = Math.sign(ax.lx) * Math.abs(ax.lx) ** 1.4;
     i.steer = clamp(steer, -1, 1); i.gas = pad && ax.rt > 0.04 ? Math.min(1, ax.rt * 1.1) : p?.isDown('gas') || (c.up && !stick) ? 1 : 0; i.brake = pad && ax.lt > 0.04 ? Math.min(1, ax.lt * 1.1) : p?.isDown('brake') || (c.down && !stick) ? 1 : 0; i.boost = c.a || !!p?.isDown('boost'); return i;
   }
+
+  /** A gear up or down. With the automatic on, the first press takes the gears over (and says how to hand them back). */
+  private gear(n: 1 | -1): void { if (!this.ss.o.manual) this.gears(true); if (n > 0) this.once.up = true; else this.once.down = true; }
+  private gears(manual: boolean): void { if (this.ss.o.manual === manual) return; this.ss.o.manual = this.meta.manual = manual; this.save(); this.radio.say(manual ? 'eManual' : 'eAuto', undefined, 3, 4); this.sfx('move', { volume: 0.35 }); }
 
   private nextCam(): void { const v = this.view; v.cam = CAMS[(CAMS.indexOf(v.cam) + 1) % CAMS.length]; v.cut(); this.meta.cam = v.cam; this.save(); this.sfx('move', { volume: 0.35 }); }
 
@@ -330,9 +346,11 @@ export class PlayScene extends ArcadeScene {
       case 'void': R.shout(t('voided'), S_BAD, 700); R.say('eVoid', undefined, 3); this.sfx('deny', { volume: 0.5 }); break;
       case 'pitCall': R.say(e.on ? 'ePit' : 'ePitOff', undefined, 3); this.sfx('ps-talk', { volume: 0.4 }); break;
       case 'pitIn': R.say('ePitIn', undefined, 3); this.pitStrip(false); break;
-      case 'pitStop': this.sfx('ps-gun', { volume: 0.6 }); break;
+      case 'pitStop': break;
       case 'pitOut': R.say('ePitOut', undefined, 3, 2.6); break;
-      case 'rain': R.say(e.on ? (this.host.touch ? 'eRain' : 'eRainKey') : 'eDry', undefined, 3, 4.5); if (e.on) this.sfx('ps-talk', { volume: 0.4 }); break;
+      case 'cloud': R.say('eCloud', undefined, 2, 4); this.sfx('ps-talk', { volume: 0.4 }); break;
+      case 'rain': R.say(e.on ? 'eDrops' : 'eDry', undefined, 3, 4.5); break;
+      case 'soaked': if (s.me.tyre === 'rain' || s.me.pitCall) break; R.say(this.host.touch ? 'eRain' : 'eRainKey', undefined, 4, 5); this.sfx('ps-talk', { volume: 0.4 }); break;
       case 'tyresGone': if (s.me.laps < this.plan.laps - 1) R.say(this.host.touch ? 'eTyres' : 'eTyresKey', undefined, 3, 4.5); break;
       case 'recover': R.say('eRecover', undefined, 2, 2); v.cut(); break;
       case 'shift': break; // heard from the engine (engine.ts)
@@ -438,8 +456,10 @@ export class PlayScene extends ArcadeScene {
     if (e.repeat) return;
     if (this.phase === 'intro' || this.phase === 'after') { if (e.code === 'Enter' || e.code === 'Space') this.skip(); return; }
     if (this.phase !== 'run') return;
+    // by the sign on the key, wherever the layout has it (on a Turkish keyboard + is Shift+4, and * is beside -)
+    if (e.key === '+' || e.key === '=' || (e.key === '*' && e.code === 'Minus')) { this.gear(1); return; } if (e.key === '-' || e.key === '_' || e.key === '−') { this.gear(-1); return; }
     const n = PIT_KEYS.indexOf(e.code); if (n >= 0) { this.callPit(TYRES[n]); return; }
-    if (e.code === 'KeyF' || e.code === 'KeyJ') this.callPit(this.ss.me.pitCall ? this.ss.me.pitTyre : this.pitAdvice()); else if (e.code === 'KeyC') this.nextCam(); else if (e.code === 'KeyR') this.once.recover = true; else if (e.code === 'KeyE') this.once.up = true; else if (e.code === 'KeyQ') this.once.down = true;
+    if (e.code === 'KeyF' || e.code === 'KeyJ') this.callPit(this.ss.me.pitCall ? this.ss.me.pitTyre : this.pitAdvice()); else if (e.code === 'KeyC') this.nextCam(); else if (e.code === 'KeyR') this.once.recover = true; else if (e.code === 'KeyE') this.gear(1); else if (e.code === 'KeyQ') this.gear(-1); else if (e.code === 'KeyG') this.gears(!this.ss.o.manual);
   }
 
   private hooks(): void {

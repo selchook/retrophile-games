@@ -169,18 +169,18 @@ export class Track {
   }
 
   /** The speeds along the line for a given grip: what the bends and the brakes before them allow. */
-  profile(grip: number): Float32Array {
+  profile(grip: number, down = 1, drag = 1): Float32Array {
     const { n } = this, out = new Float32Array(n);
-    for (let i = 0; i < n; i++) out[i] = Math.min(100, cornerSpeed(this.lk[i], grip));
-    for (let r = 0; r < 2; r++) for (let i = n - 1; i >= 0; i--) { const b = out[this.at(i + 1)], a = brakeLimit(b, grip) * 0.9 * this.share(i, b, grip) + CAR.drag * b * b; out[i] = Math.min(out[i], Math.sqrt(b * b + 2 * a * STEP)); }
+    for (let i = 0; i < n; i++) out[i] = Math.min(100, cornerSpeed(this.lk[i], grip, down));
+    for (let r = 0; r < 2; r++) for (let i = n - 1; i >= 0; i--) { const b = out[this.at(i + 1)], a = brakeLimit(b, grip, down) * 0.9 * this.share(i, b, grip, down) + CAR.drag * drag * b * b; out[i] = Math.min(out[i], Math.sqrt(b * b + 2 * a * STEP)); }
     return out;
   }
   /** What is left of the tyres for braking or pulling at speed v on the line. */
-  private share(i: number, v: number, grip: number): number { const q = clamp((Math.abs(this.lk[i]) * v * v) / latLimit(v, grip), 0, 1); return Math.sqrt(Math.max(0.05, 1 - q * q * 0.95)); }
+  private share(i: number, v: number, grip: number, down: number): number { const q = clamp((Math.abs(this.lk[i]) * v * v) / latLimit(v, grip, down), 0, 1); return Math.sqrt(Math.max(0.05, 1 - q * q * 0.95)); }
   /** The same with the engine's part: the speeds of a perfect lap. */
-  private perfect(grip: number): Float32Array {
-    const { n } = this, out = this.profile(grip);
-    for (let r = 0; r < 2; r++) for (let i = 0; i < n; i++) { const b = out[this.at(i - 1)], a = Math.min(CAR.power / Math.max(8, b), tractLimit(b, grip) * this.share(i, b, grip)) - CAR.drag * b * b - CAR.roll; out[i] = Math.min(out[i], Math.sqrt(Math.max(9, b * b + 2 * a * STEP))); }
+  private perfect(grip: number, down = 1, drag = 1): Float32Array {
+    const { n } = this, out = this.profile(grip, down, drag);
+    for (let r = 0; r < 2; r++) for (let i = 0; i < n; i++) { const b = out[this.at(i - 1)], a = Math.min(CAR.power / Math.max(8, b), tractLimit(b, grip, down) * this.share(i, b, grip, down)) - CAR.drag * drag * b * b - CAR.roll; out[i] = Math.min(out[i], Math.sqrt(Math.max(9, b * b + 2 * a * STEP))); }
     return out;
   }
   private speeds(): void { this.v.set(this.perfect(1)); for (let g = 0; g < LEVELS; g++) this.limits.push(this.profile(0.5 + g * 0.08)); }
@@ -189,6 +189,8 @@ export class Track {
   limit(s: number, grip: number): number { const f = clamp((grip - 0.5) / 0.08, 0, LEVELS - 1.001), i = Math.floor(f); return lerp(this.read(this.limits[i], s), this.read(this.limits[i + 1], s), f - i); }
   /** Lap time of a perfect lap with a given grip. */
   lapAt(grip: number): number { return this.lapOf(this.perfect(grip)); }
+  /** The same with a set-up: lap time and top speed (m/s). */
+  lapWith(t: { down: number; drag: number }, grip = 1): { time: number; top: number } { const v = this.perfect(grip, t.down, t.drag); return { time: this.lapOf(v), top: Math.max(...v) }; }
   private lapOf(v: Float32Array): number { let t = 0; for (let i = 0; i < this.n; i++) t += STEP * (1 - this.k[i] * this.line[i]) / v[i]; return t; }
   private sectorEnd(share: number): number { let t = 0; const all = this.ideal; for (let i = 0; i < this.n; i++) { t += STEP * (1 - this.k[i] * this.line[i]) / this.v[i]; if (t >= all * share) return i * STEP; } return this.len * share; }
 

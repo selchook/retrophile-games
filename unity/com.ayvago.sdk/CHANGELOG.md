@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.6 (2026-12-26)
+
+- **Two new touch icons:** `gearup` and `geardown` (a cog with a plus or a minus: `AyvagoTouchIcon.GearUp`,
+  `AyvagoTouchIcon.GearDown`), for games with manual gears.
+
 ## 0.4.5 (2026-12-25)
 
 - **Two new touch icons:** `walk` (somebody walking: out of the vehicle, on foot) and `drive` (a steering wheel: back at

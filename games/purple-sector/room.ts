@@ -9,13 +9,14 @@ import { TEAMS, TYRES, clamp, type TeamId, type TyreId } from './defs';
 import { LAPS, WEATHERS, type Meta } from './meta';
 import { Link, codeOf, readTable, type CarsMsg, type EndRow } from './online';
 import type { Session, Weather } from './race';
+import type { SetupId } from './setup';
 
 /** A race as the host starts it: circuit, laps, weather, seed, both teams and tyres, who stands in front. */
 export interface Go { id: (typeof CIRCUITS)[number]['id']; laps: number; weather: Weather; seed: number; teams: [TeamId, TeamId]; tyres: [TyreId, TyreId]; first: 0 | 1 }
 interface Side { team: TeamId; tyre: TyreId }
 interface On { changed(): void; go(g: Go): void; end(rows: EndRow[]): void; /** The other player left the result. */ done(): void }
 
-let kept: { sheet: Pick<Meta, 'circuit' | 'laps' | 'weather' | 'tyre'>; team: TeamId } | null = null;
+let kept: { sheet: Pick<Meta, 'circuit' | 'laps' | 'weather' | 'tyre'>; team: TeamId; set: SetupId } | null = null;
 const team = (i: unknown): TeamId => TEAMS[clamp(Math.floor(Number(i) || 0), 0, TEAMS.length - 1)].id, tyre = (i: unknown): TyreId => TYRES[clamp(Math.floor(Number(i) || 0), 0, 3)];
 
 export class Room {
@@ -23,8 +24,10 @@ export class Room {
   /** What the setup screen shows and changes. */
   readonly sheet: Meta;
   mine: Side; theirs: Side | null = null;
+  /** This player's set-up: a matter of the own car, the other screen never needs to know. */
+  set: SetupId = kept?.set ?? 'hybrid';
   link: Link | null = null;
-  private one = 0.05; private rtt: number[] = []; private set = false; private waited = 0; private gridT = 0; private live = 0; private tick: number;
+  private one = 0.05; private rtt: number[] = []; private here = false; private waited = 0; private gridT = 0; private live = 0; private tick: number;
 
   constructor(scene: Phaser.Scene, meta: Meta, private on: On) {
     this.sheet = { ...meta, ...(kept?.sheet ?? {}) }; this.mine = { team: kept?.team ?? meta.team, tyre: this.sheet.tyre };
@@ -37,7 +40,7 @@ export class Room {
     hear('ping', (d) => net.send('pong', { a: d.a }));
     hear('pong', (d) => { const q = performance.now() - Number(d.a); if (q >= 0 && q < 5000) { this.rtt.push(q); if (this.rtt.length > 12) this.rtt.shift(); this.one = Math.min(...this.rtt) / 2000; if (this.link) this.link.one = this.one; } });
     hear('go', (d) => { if (this.host) return; const q = d as { m?: unknown[]; y?: unknown[]; s?: unknown; f?: unknown }; this.read(d); this.start({ id: this.sheet.circuit, laps: this.sheet.laps, weather: this.sheet.weather, seed: Math.floor(Number(q.s) || 1), teams: [team(q.m?.[0]), team(q.m?.[1])], tyres: [tyre(q.y?.[0]), tyre(q.y?.[1])], first: q.f === 1 ? 1 : 0 }); });
-    hear('set', () => { this.set = true; });
+    hear('set', () => { this.here = true; });
     hear('grid', (d) => { const s = this.link?.ss; if (this.host || !s || s.phase !== 'grid') return; this.one = this.link!.one = clamp(Number(d.r) || 0, 0, 1); const to = Math.max(0.02, (Number(d.g) || 0) - this.one); if (Math.abs(s.toGo - to) > 0.03) s.syncStart(to); });
     hear('s', (d) => this.link?.take(d as unknown as CarsMsg));
     hear('end', (d) => { const rows = readTable(d, this.link?.ss.cars.length ?? 0); if (rows) this.on.end(rows); });
@@ -62,14 +65,14 @@ export class Room {
     if (!this.host || !this.theirs || this.live) return; const q = this.sheet, g: Go = { id: q.circuit, laps: q.laps, weather: q.weather, seed: net.seed % 1e6 || 1, teams: [this.mine.team, this.theirs.team], tyres: [this.mine.tyre, this.theirs.tyre], first: net.starter };
     net.send('go', { ...this.sheetMsg(), s: g.seed, m: g.teams.map((k) => TEAMS.findIndex((d) => d.id === k)), y: g.tyres.map((k) => TYRES.indexOf(k)), f: g.first }); this.start(g);
   }
-  private start(g: Go): void { if (this.live) return; this.live = 1; const { circuit, laps, weather, tyre: y } = this.sheet; kept = { sheet: { circuit, laps, weather, tyre: y }, team: this.mine.team }; this.on.go(g); }
+  private start(g: Go): void { if (this.live) return; this.live = 1; const { circuit, laps, weather, tyre: y } = this.sheet; kept = { sheet: { circuit, laps, weather, tyre: y }, team: this.mine.team, set: this.set }; this.on.go(g); }
 
   /** The circuit stands: the lights wait for both. */
   built(ss: Session, since: () => number): void { ss.cars[1 - this.seat].who.code = codeOf(net.peerName) || 'P2'; this.link = new Link(this.seat, ss, (k, d) => net.send(k, d), since); this.link.one = this.one; ss.syncStart(600); if (!this.host) net.send('set', {}); }
   /** Every frame from the grid on. The host lets the lights begin once both circuits stand (or after 25 s) and passes on the countdown. */
   update(dt: number): void {
     const l = this.link; if (!l) return; l.update(dt); const s = l.ss; if (s.phase !== 'grid') return; this.waited += dt; if (!this.host) return;
-    if (s.toGo > 100 && (this.set || this.waited > 25)) s.syncStart(8.4); if (s.toGo < 100 && (this.gridT -= dt) <= 0) { this.gridT = 0.25; net.send('grid', { g: Math.round(s.toGo * 1000) / 1000, r: Math.round(this.one * 1000) / 1000 }); }
+    if (s.toGo > 100 && (this.here || this.waited > 25)) s.syncStart(8.4); if (s.toGo < 100 && (this.gridT -= dt) <= 0) { this.gridT = 0.25; net.send('grid', { g: Math.round(s.toGo * 1000) / 1000, r: Math.round(this.one * 1000) / 1000 }); }
   }
   /** The table that closes the race, for the other screen too. */
   close(): EndRow[] { const o = this.link!.table(); net.send('end', { o }); return o; }

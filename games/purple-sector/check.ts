@@ -6,6 +6,7 @@ import { botInput } from './bot';
 import { CIRCUITS, FACTS, purpleTime } from './circuits';
 import { CAR, TUNING, clamp, lapText, latLimit, tyreGrip, wrapPi, type Tune, type TyreId } from './defs';
 import { NO_INPUT, Session, type Input, type SessionOpts, type Weather } from './race';
+import { SETUPS, setupAdvice, setupFacts, trimFor, type SetupId } from './setup';
 import { trackOf, type Track } from './track';
 
 declare const process: { argv: string[]; exitCode?: number };
@@ -36,6 +37,15 @@ function drive(track: Track, tune: Tune, hands: Hands, o: Partial<SessionOpts>, 
 const place = (r: Run): number => r.s.classify().findIndex((x) => x.car.human) + 1;
 const spread = (r: Run): string => { const c = r.s.classify(); return (c[c.length - 1].time - c[0].time).toFixed(0); };
 
+/** Backwards with the wheel turned: the tail goes to the side the wheel is turned to, the nose swings the other way. */
+function reverse(track: Track): void {
+  for (const steer of [1, -1]) {
+    const s = new Session({ track, kind: 'trial', laps: 1, tune: TUNING.normal, brakeHelp: false, ...base }), c = s.me; for (let i = 0; i < 900 && c.v > -1; i++) s.update(1 / 60, { ...NO_INPUT, brake: 1 }); const h = c.h, x = c.x, z = c.z;
+    for (let i = 0; i < 50; i++) s.update(1 / 60, { ...NO_INPUT, brake: 1, steer }); const left = (c.x - x) * Math.cos(h) - (c.z - z) * Math.sin(h), turn = wrapPi(c.h - h);
+    if (!(c.v < -1) || Math.sign(-left) !== steer || Math.sign(turn) !== steer) fail(`reverse, wheel ${steer > 0 ? 'right' : 'left'}: v ${c.v.toFixed(1)}, moved left ${left.toFixed(2)}, nose turned left ${turn.toFixed(2)}`);
+  }
+}
+
 const ids = process.argv.slice(2);
 for (const c of CIRCUITS) {
   if (ids.length && !ids.includes(c.id)) continue;
@@ -46,6 +56,13 @@ for (const c of CIRCUITS) {
     console.log(`  hot laps ${name}  best ${lapText(r.s.me.best)} (${pct(r.s.me.best)})  walls ${r.wall}  off ${r.off}  limits ${r.limits}  ${r.s.me.best < purpleTime(c.id) ? 'PURPLE' : ''}`);
     if (name !== 'keyboard' && r.wall) fail('the pilot hit a wall'); if (!isFinite(r.s.me.best)) fail(name + ' has no valid lap');
   }
+  // the set-ups: what the engineer's sheet says is what the circuit gives, and the advice is the quickest one
+  const lap = (q: SetupId): { time: number; top: number; wall: number } => { let time = 0, top = 0, wall = 0; for (const k of [0.96, 0.97, 0.98]) { const r = drive(track, N, (s) => { top = Math.max(top, s.me.v * 3.6); return botInput(s, k, false); }, { kind: 'trial', laps: 2, trim: trimFor(c.id, q) }); time += r.s.me.best / 3; wall += r.wall; } return { time, top, wall }; };
+  const base3 = lap('hybrid'), sheet = SETUPS.map((q) => { const w = lap(q), say = setupFacts(c.id, q), by = w.time - base3.time; if (Math.abs(by - say.lap) > 0.03 || Math.abs(w.top - say.top) > 2) fail(`setup ${q}: lap ${by.toFixed(2)}, top ${w.top.toFixed(0)}`); if (w.wall) fail(`the pilot hits a wall with ${q}`); return { q, by, wet: track.lapWith(trimFor(c.id, q), 0.8 * trimFor(c.id, q).rain).time - track.lapWith(trimFor(c.id, 'hybrid'), 0.8).time }; });
+  console.log(`  set-ups   ${sheet.map((q) => `${q.q} ${q.by.toFixed(2)} (wet ${q.wet.toFixed(2)})`).join('  ')}  advice ${setupAdvice(c.id, 'dry')}`);
+  if (sheet.find((q) => q.q === setupAdvice(c.id, 'dry'))!.by > Math.min(...sheet.map((q) => q.by)) + 0.02) fail('the advice is not the quickest set-up');
+  if (sheet[0].wet > -0.05) fail('Cornering is not the car for the rain');
+  reverse(track);
   const out: string[] = [];
   for (const [n, tune, hands, help] of [['N .98', N, (s: Session) => botInput(s, 0.98), false], ['N .95', N, (s: Session) => botInput(s, 0.95), false], ['N .90', N, (s: Session) => botInput(s, 0.9), false], ['N keys', N, keyboard(), true], ['E keys', E, keyboard(), true]] as [string, Tune, Hands, boolean][]) { const r = drive(track, tune, hands, { brakeHelp: help }); out.push(`${n} P${place(r)} (${r.passes} passes, ${spread(r)} s, walls ${r.wall}, bumps ${r.bumps}, limits ${r.limits}, ${r.ms.toFixed(1)} ms/s)`); }
   console.log('  race 3   ' + out.join('\n           '));

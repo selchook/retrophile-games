@@ -46,7 +46,7 @@ export class Scenery {
     m.build(w.scene, {
       flat, thin: flat, seats: new THREE.MeshLambertMaterial({ map: paint(64, 64, seatPicture, { repeat: true }), vertexColors: true, alphaTest: 0.5 }), ads: new THREE.MeshLambertMaterial({ map: ads, vertexColors: true, ...glow, ...(night ? { emissiveMap: ads } : {}) }),
       house: new THREE.MeshLambertMaterial({ map: facade, vertexColors: true, ...(night ? { emissive: new THREE.Color(0xffffff), emissiveMap: tex(game, 'ps-windows', { repeat: true, aniso: 4 }), emissiveIntensity: 1.5 } : {}) }),
-      glass: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.12, metalness: 0.3 }), glow: new THREE.MeshBasicMaterial({ vertexColors: true }),
+      glass: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.12, metalness: 0.3 }), glow: new THREE.MeshBasicMaterial({ vertexColors: true }), room: new THREE.MeshBasicMaterial({ vertexColors: true }),
     }, (l) => l !== 'glow' && l !== 'ads' && l !== 'thin' && l !== 'seats' && !(night && l === 'house'));
     this.crowd = new Crowd(w.scene, tex(game, 'ps-crowd', { linear: true, aniso: 2 }), tex(game, 'ps-crowd-kind', { linear: true }), look); for (const g of this.people.groups) this.crowd.add(g);
     this.flags = new Flags(w.scene, look, this.people.flags); this.chequered(); this.umbrellas = new Umbrellas(w.scene, this.people.dry);
@@ -63,7 +63,7 @@ export class Scenery {
   // ---------------------------------------------------------------- pits
 
   private pits(m: Mason): void {
-    const t = this.track, side = t.def.pit, f = this.fine, rows: number[] = [];
+    this.m0 = m;    const t = this.track, side = t.def.pit, f = this.fine, rows: number[] = [];
     for (let ds = -PIT_IN; ds <= PIT_OUT; ds += 2) rows.push(ds);
     // the lane and the apron of the boxes
     const cols = 6, pos = new Float32Array(rows.length * cols * 3), at = new Float32Array(rows.length * cols * 2); void f;
@@ -89,9 +89,11 @@ export class Scenery {
     const step = 24, base = (l: number): number => l;
     // the building is level while the lane may slope: what hangs on it follows the building, what stands on the lane reaches up to it
     const level = this.spot((a + b) / 2, side * face).y, up = (l: number): number => level - this.spot(l, side * face).y, low = Math.max(up(a), up(b), 0) + 2.5;
-    L(a, b, face + 1.6, face + deep, -low, 4.2, dark); L(a, b, face, face + 1.8, 3.3, 4.6, wall0);
+    L(a, b, face + 6.4, face + deep, -low, 4.2, dark); L(a, b, face, face + 6.4, 3.3, 4.6, wall0);
     for (let i = 0; i <= 8; i++) { const l = base(a + 0.5 + i * ((b - a - 1) / 8)); L(l - 0.6, l + 0.6, face, face + 1.8, -1, up(l) + 3.4, wall0); }
-    TEAMS.forEach((team, i) => { const c = -112 + i * step; L(c - 9.4, c + 9.4, face - 0.06, face + 0.2, up(c) + 3.42, up(c) + 4.48, team.main); for (const q of [-9.15, 9.15]) L(c + q - 0.25, c + q + 0.25, face + 0.4, face + 1.7, -0.3, up(c + q) + 3.3, team.second); for (const q of [-5, 4]) L(c + q - 1.2, c + q + 1.2, face + 0.7, face + 1.5, 0, 1.0, team.main); });
+    TEAMS.forEach((team, i) => { const c = -112 + i * step; L(c - 9.4, c + 9.4, face - 0.06, face + 0.2, up(c) + 3.42, up(c) + 4.48, team.main); for (const q of [-9.15, 9.15]) L(c + q - 0.25, c + q + 0.25, face + 0.4, face + 1.7, -0.3, up(c + q) + 3.3, team.second); this.garage(L, c, face, up, team, i); });
+    // between the garages, and at both ends
+    for (let i = 0; i <= 6; i++) { const c0 = i ? -112 + (i - 1) * step + 9.4 : a, c1 = i < 6 ? -112 + i * step - 9.4 : b; for (let l = c0; l < c1 - 0.1; l += 6) L(l, Math.min(c1, l + 6), face + 0.05, face + 6.4, -low, Math.min(up(l), up(Math.min(c1, l + 6))) + 3.4, wall0); }
     L(a + 2, b - 2, face + 2.4, face + deep - 1, 4.6, 7.6, 0x6f93ad, { lay: 'glass' }); L(a - 1, b + 1, face - 1.8, face + deep, 7.6, 8.1, 0xf4f5f7);
     for (let l = a + 6; l < b; l += 12) L(l - 0.12, l + 0.12, face - 1.5, face - 1.2, up(l) + 4.5, up(l) + 7.6, 0xc7ccd3); L(a + 1, b - 1, face - 1.5, face - 1.35, 5.3, 5.42, 0xc7ccd3);
     { const l0 = b + 4, l1 = b + 16; L(l0, l1, face + 1, face + 13, -2.5, 12, wall0); L(l0 - 1, l1 + 1, face, face + 14, 12, 15.4, 0x5b7f9a, { lay: 'glass' }); L(l0 - 1.6, l1 + 1.6, face - 0.6, face + 14.6, 15.4, 16, 0x8a3ff0); const s = this.spot((l0 + l1) / 2, side * (face + 7)); m.tube(s, 0, 0, 16, 0.12, 0.05, 9, 0xd0d4da, 6); }
@@ -102,6 +104,20 @@ export class Scenery {
     // flags on the roof
     for (let i = 0; i < 14; i++) { const p = t.point(a + 8 + i * 15, side * (face - 1.4)); this.people.pole(p.x, level + 8, p.z, 4.6, 1.5, i % 7 === 3 ? DESIGNS.purple : i % 7 === 6 ? DESIGNS.ayvago : (i - Math.floor(i / 7)) % 6); }
   }
+
+  /** Inside a team's garage: lit panels in its colours, tool cabinets, screens, racks of tyres under lamps. */
+  private garage(L: (l0: number, l1: number, w0: number, w1: number, y0: number, y1: number, col: number | string, o?: { lay?: string; top?: number | string }) => void, c: number, face: number, up: (l: number) => number, team: (typeof TEAMS)[number], n: number): void {
+    const R = { lay: 'room' }, k = new THREE.Color(), tone = (x: number | string, b: number): string => `#${k.set(x).multiplyScalar(b).getHexString()}`, W = 9.35, top = up(c) + 3.32, back = face + 6.3, B = (l0: number, l1: number, d0: number, d1: number, y0: number, y1: number, col: number | string, b = 1, cap = b * 1.25): void => L(c + l0, c + l1, face + d0, face + d1, y0, y1, tone(col, b), { ...R, top: tone(col, cap) });
+    B(-W, W, 0.0, 6.4, -0.6, 0.03, 0x8d939b, 0.6, 0.62); L(c - W, c + W, back, back + 0.1, 0, top, tone(0xaab0b8, 0.75), R); B(-W, W, 6.2, 6.3, 1.32, 1.62, team.main, 0.95); B(-W, W, 6.2, 6.3, 1.66, 1.74, team.second, 0.95);
+    for (const e of [-1, 1]) { B(Math.min(e * W, e * (W - 0.12)), Math.max(e * W, e * (W - 0.12)), 0.1, 6.3, 0, top, 0x9da3ab, 0.55); B(Math.min(e * (W - 0.12), e * (W - 0.16)), Math.max(e * (W - 0.12), e * (W - 0.16)), 0.3, 6.2, 1.32, 1.62, team.main, 0.7); }
+    B(-W, W, 0.2, 6.3, top - 0.10, top - 0.02, 0x5a5f67, 0.55); for (const d of [1.5, 3.6, 5.4]) for (const l of [-6.6, -2.2, 2.2, 6.6]) B(l - 1.5, l + 1.5, d - 0.09, d + 0.09, top - 0.16, top - 0.08, 0xffffff, 1);
+    // cabinets with their drawers along the back, a worktop, screens above
+    for (let q = 0; q < 6; q++) { const l = -4.9 + q * 1.62; B(l, l + 1.5, 5.45, 6.2, 0.10, 0.92, team.main, 0.62); B(l - 0.02, l + 1.52, 5.40, 6.2, 0.92, 0.97, 0x24272d, 0.9, 1.3); for (let r = 0; r < 4; r++) B(l + 0.08, l + 1.42, 5.42, 5.45, 0.17 + r * 0.19, 0.18 + r * 0.19, 0x14161a, 1); B(l + 0.5, l + 1.0, 5.40, 5.45, 0.82, 0.85, 0xc9ced6, 0.9); }
+    for (let q = 0; q < 4; q++) { const l = -3.9 + q * 2.0; B(l, l + 1.5, 6.10, 6.2, 1.86, 2.72, 0x14161b, 1); const hue = ['#1f6f8f', '#2b7a4b', '#7a3fb0', '#1f6f8f'][(q + n) % 4]; B(l + 0.06, l + 1.44, 6.07, 6.10, 1.92, 2.66, hue, 0.95); for (let r = 0; r < 4; r++) B(l + 0.16, l + 0.45 + ((q * 7 + r * 5 + n * 3) % 8) * 0.11, 6.05, 6.07, 2.03 + r * 0.15, 2.08 + r * 0.15, 0xe8f2ff, 0.95); }
+    // tyres in their racks by the side walls
+    for (const e of [-1, 1]) for (let q = 0; q < 3; q++) for (let r = 0; r < 3; r++) { const l = e * (W - 0.75), d = 2.0 + q * 0.95, s = this.spot(c + l, this.track.def.pit * (face + d)), band = ['#e8433a', '#f2c230', '#e9e9ec'][(q + (e > 0 ? 1 : 0)) % 3]; this.m0!.tube(s, 0, 0, 0.14 + r * 0.42, 0.355, 0.355, 0.36, tone(0x24262b, 0.8 + r * 0.12), 14, false, 'room'); this.m0!.tube(s, 0, 0, 0.502 + r * 0.42, 0.34, 0.20, 0.012, tone(0x2b2e34, 1.2), 14, false, 'room'); this.m0!.tube(s, 0, 0, 0.516 + r * 0.42, 0.30, 0.285, 0.004, tone(band, 0.95), 14, false, 'room'); }
+  }
+  private m0: Mason | null = null;
 
   // ---------------------------------------------------------------- stands
 

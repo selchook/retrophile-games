@@ -164,14 +164,15 @@ def join(tmp, out):
     open(os.path.join(HERE, '..', '..', 'games', 'istanbul-drive', 'figures.ts'), 'w').write('// Written by tools/istanbul-drive/build-people.py: the bones and where each figure of people.glb has its joints (metres, facing +z, feet on y = 0).\nexport const BONES = ' + json.dumps(list(BONES)).replace('"', "'") + ' as const;\nexport const FIGURES: Record<string, { tall: number; joints: number[] }> = {\n' + ''.join(f"  {n}: {{ tall: {f['tall']}, joints: {json.dumps(f['joints'])} }},\n" for n, f in fig.items()) + '};\n')
     print('people.glb', size // 1024, 'KB', *(os.path.getsize(os.path.join(out, f)) // 1024 for f in ('people.webp', 'people-n.webp')), 'KB', flush=True)
 
-if ARGS[0] == '--fine': TILE, STEPS = 1024, (('', 15000), ('-mid', 4200), ('-far', 1000)); FINE.update(hands=(5, 2300), face=(5, 1500), hair=(2, 700), shoeL=(1.6, 420), eyeL=(3, 60), eyeR=(3, 60), zipL=(1, 160), zipR=(1, 160)); ARGS = ARGS[1:]
-if ARGS[0] == '--part':
-    bpy.ops.wm.read_factory_settings(use_empty=True); b = Base(ARGS[1])
-    for n in ARGS[3:]: figure(n, b, ARGS[2])
-elif ARGS[0] == '--join': join(ARGS[1], ARGS[2])
-elif ARGS[0] == '--alone': alone(ARGS[1], ARGS[2])
-else:
-    fine = ARGS[0] == '--heroes'; ARGS = ARGS[fine:]; names, how = list(HEROES if fine else ALL), ['--fine'] * fine
-    with tempfile.TemporaryDirectory() as tmp:
-        run = lambda *a: subprocess.Popen([bpy.app.binary_path, '-b', '-noaudio', '--python-exit-code', '1', '--python', os.path.abspath(__file__), '--', *how, *a]); jobs = [run('--part', os.path.abspath(ARGS[0]), tmp, *names[i::4]) for i in range(4) if names[i::4]]
-        if any([j.wait() for j in jobs]) or run('--alone' if fine else '--join', tmp, os.path.abspath(ARGS[1])).wait(): sys.exit(1)
+if __name__ == '__main__': # (tools/purple-sector/build-crew.py dresses its people with the same functions)
+    if ARGS[0] == '--fine': TILE, STEPS = 1024, (('', 15000), ('-mid', 4200), ('-far', 1000)); FINE.update(hands=(5, 2300), face=(5, 1500), hair=(2, 700), shoeL=(1.6, 420), eyeL=(3, 60), eyeR=(3, 60), zipL=(1, 160), zipR=(1, 160)); ARGS = ARGS[1:]
+    if ARGS[0] == '--part':
+        bpy.ops.wm.read_factory_settings(use_empty=True); b = Base(ARGS[1])
+        for n in ARGS[3:]: figure(n, b, ARGS[2])
+    elif ARGS[0] == '--join': join(ARGS[1], ARGS[2])
+    elif ARGS[0] == '--alone': alone(ARGS[1], ARGS[2])
+    else:
+        fine = ARGS[0] == '--heroes'; ARGS = ARGS[fine:]; names, how = list(HEROES if fine else ALL), ['--fine'] * fine
+        with tempfile.TemporaryDirectory() as tmp:
+            run = lambda *a: subprocess.Popen([bpy.app.binary_path, '-b', '-noaudio', '--python-exit-code', '1', '--python', os.path.abspath(__file__), '--', *how, *a]); jobs = [run('--part', os.path.abspath(ARGS[0]), tmp, *names[i::4]) for i in range(4) if names[i::4]]
+            if any([j.wait() for j in jobs]) or run('--alone' if fine else '--join', tmp, os.path.abspath(ARGS[1])).wait(): sys.exit(1)

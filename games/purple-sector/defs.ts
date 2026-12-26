@@ -31,6 +31,8 @@ export const TEAMS: TeamDef[] = [
   { id: 'ember', name: 'Atelier Ember', main: '#23252b', second: '#ff4f9a', third: '#ffd9e8', ink: '#ff4f9a' },
   { id: 'forest', name: 'Meridian Engineering', main: '#8c2435', second: '#f3dfb6', third: '#3a0d16', ink: '#f3dfb6' },
 ];
+/** The driver's overall: its cloth and its trim. */
+export const suitOf = (t: TeamDef): [string, string] => [t.id === 'coral' ? t.third : t.id === 'quince' ? t.second : t.main, t.id === 'quince' || t.id === 'coral' ? t.main : t.second];
 export const team = (id: string): TeamDef => TEAMS.find((x) => x.id === id) ?? TEAMS[0];
 
 export interface DriverDef { name: string; code: string; team: TeamId; no: number; /** 0..1: how close to the car's limit. */ skill: number; /** 0..1: how willing to pull out and pass. */ nerve: number }
@@ -102,12 +104,13 @@ export const CAR = {
   /** The tightest turn at walking pace (1/m). */
   lock: 0.125,
 } as const;
-export const latLimit = (v: number, grip: number): number => G * (CAR.mu + CAR.aero * v * v) * grip;
-export const brakeLimit = (v: number, grip: number): number => G * (CAR.brakeMu + CAR.brakeAero * v * v) * grip;
-export const tractLimit = (v: number, grip: number): number => G * (CAR.tractMu + CAR.tractAero * v * v) * grip;
+/** `down`: the share of the downforce the car is set up with (setup.ts). */
+export const latLimit = (v: number, grip: number, down = 1): number => G * (CAR.mu + CAR.aero * down * v * v) * grip;
+export const brakeLimit = (v: number, grip: number, down = 1): number => G * (CAR.brakeMu + CAR.brakeAero * down * v * v) * grip;
+export const tractLimit = (v: number, grip: number, down = 1): number => G * (CAR.tractMu + CAR.tractAero * down * v * v) * grip;
 /** The fastest speed round a bend of curvature k. */
-export function cornerSpeed(k: number, grip: number): number {
-  const q = Math.abs(k) - G * CAR.aero * grip;
+export function cornerSpeed(k: number, grip: number, down = 1): number {
+  const q = Math.abs(k) - G * CAR.aero * down * grip;
   return q <= 1.2e-3 ? 120 : Math.min(120, Math.sqrt((G * CAR.mu * grip) / q));
 }
 

@@ -114,7 +114,7 @@ export function bank(k0: Site, s0: number, s1: number, side: number, grass: THRE
 export function crews(k0: Site, face: number, wallD: number): void {
   const { t, people } = k0, side = t.def.pit, r = seeded(t.def.seed + 77), group: Fan[] = [];
   TEAMS.forEach((tm, i) => { const c = t.box(i), legs = i === 2 ? '#22304e' : '#1e2026', cap = tm.second;
-    for (const [l, d] of [[-7.6, 0.4], [-6.4, 1.2], [-2.2, 1.0], [1.4, 0.7], [2.6, 1.3], [7.2, 0.6], [8.0, 1.4]]) { if (r() < 0.15) continue; const s = c + l + (r() - 0.5) * 0.6, p = t.point(s, side * (face - d)); people.crew(group, { x: p.x, y: p.y + 0.02, z: p.z, h: t.heading(s) - side * (Math.PI / 2), s }, tm.main, legs, cap, 0.35); }
+    for (const [l, d] of [[-7.4, 0.5], [-5.9, -3.9], [-2.6, -4.6], [0.4, -4.3], [2.9, -3.8], [5.8, -4.4], [7.9, 0.7]]) { if (r() < 0.15) continue; const s = c + l + (r() - 0.5) * 0.6, p = t.point(s, side * (face - d)); people.crew(group, { x: p.x, y: p.y + 0.02, z: p.z, h: t.heading(s) - side * (Math.PI / 2), s }, tm.main, legs, cap, 0.35); }
     for (const l of [-1.7, -0.6, 0.6, 1.7]) { const s = c + l, p = t.point(s, side * (wallD + 1.62)); people.crew(group, { x: p.x, y: p.y + 0.62, z: p.z, h: t.heading(s) - side * (Math.PI / 2), s }, tm.main, legs, cap, 0.1, true); } });
   people.groups.push(group);
 }

@@ -13,7 +13,7 @@ import { NORTH, pin, type Atlas, type View } from './atlas';
 import { CARS, CAR_IDS, type CarId } from './cars';
 import { RANKS, type Day } from './day';
 import type { Guide } from './guide';
-import { HERO_IDS } from './hero';
+import { GLOVES, HERO_IDS } from './hero';
 import type { HeroId } from './heroes';
 import { ABC, Line, PIN_OF, S_CAP, S_NAME, S_NUM, S_SMALL, S_TEXT, cash, far, iconKey, named, pinKey } from './hud';
 import { HOURS, PAINTS, type Meta } from './meta';
@@ -26,7 +26,7 @@ const flat = (size: number, color: string, body = false): LabelStyle => ({ size,
 const S_TITLE: LabelStyle = { size: 42, fill: ['#ffffff', '#ffe6b6', '#e9a94a'], stroke: INK, strokeWidth: 7 }, S_HEAD = flat(20, '#f3c27a'), S_NOTE = flat(19, '#e9d9bb', true), S_BTN: LabelStyle = { size: 31 }, S_BTN2: LabelStyle = { size: 24 }, S_ROW = flat(22, PAPER, true), S_VAL = flat(26, PAPER), S_GOLD = flat(28, '#ffcf6b'), S_NET = flat(38, '#ffcf6b'), S_RANK: LabelStyle = { size: 30, fill: ['#fff7d8', '#ffd66b', '#f09a2c'], stroke: INK, strokeWidth: 7 };
 const NUM = '0123456789 .,:+-−/₺%', PAD = 12;
 interface Box { x: number; y: number; w: number; h: number }
-const HUB: Box = { x: 334, y: 360, w: 612, h: 660 }, END: Box = { x: 640, y: 356, w: 640, h: 600 }, TAB = { w: 112, h: 92 }, FACE = { w: 76, h: 80 }, START = { w: 306, h: 80 }, SECOND = { w: 214, h: 66 }, DOT = 54, CHIP = { w: 170, h: 84 }, BACK = 62;
+const HUB: Box = { x: 334, y: 360, w: 612, h: 660 }, END: Box = { x: 640, y: 356, w: 640, h: 600 }, TAB = { w: 112, h: 92 }, FACE = { w: 76, h: 80 }, START = { w: 306, h: 80 }, SECOND = { w: 214, h: 66 }, DOT = 54, GLOVE = 64, CHIP = { w: 170, h: 84 }, BACK = 62;
 /** How far the live picture moves to stand beside the garage's board (share of the screen). */
 export const GARAGE_SHIFT = { x: 0.235, y: 0.02 };
 export const screenCards = (): { w: number; h: number }[] => [{ w: END.w, h: END.h }];
@@ -37,16 +37,22 @@ const barKey = (s: Phaser.Scene, fill: boolean): string => bake(s, 'ist-stat-' +
 const dotKey = (s: Phaser.Scene, col: number, flake: number): string => bake(s, `ist-dot-${col}`, 40, 40, (c) => { const g = c.createRadialGradient(15, 12, 2, 20, 20, 19); g.addColorStop(0, css(shade(col, flake ? 0.75 : 0.5))); g.addColorStop(0.4, css(shade(col, 0.08))); g.addColorStop(1, css(shade(col, -0.45))); c.fillStyle = g; c.beginPath(); c.arc(20, 20, 16, 0, 7); c.fill(); });
 const chipKey = (s: Phaser.Scene, w: number, h: number): string => bake(s, `ist-pl-${w}x${h}`, w + PAD * 2, h + PAD * 2, (c) => plaque(c, PAD, PAD, w, h, 14));
 const ruleKey = (s: Phaser.Scene, w: number): string => bake(s, 'ist-rule-' + w, w, 4, (c) => { c.fillStyle = chromeFill(c, 0, 4); c.globalAlpha = 0.6; c.fillRect(0, 0, w, 3); });
+/** A hand held up, bare or gloved. */
+const gloveKey = (s: Phaser.Scene, k: number): string => bake(s, `ist-glove-${k}`, 44, 48, (c) => {
+  const g = GLOVES[k], col = k ? g.dye : 0xdcab88, path = (w: number, style: string): void => { c.strokeStyle = style; c.fillStyle = style; c.lineCap = 'round'; c.lineJoin = 'round'; for (const [x0, y0, x1, y1, t] of [[14, 25, 11.5, 10, 6.2], [19.6, 23, 19, 5.5, 6.4], [25.4, 23, 26.6, 6.5, 6.2], [30.6, 26, 33.4, 11.5, 5.4], [14, 34, 5, 24.5, 6.4]]) { c.lineWidth = t + w; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); } c.lineWidth = w + 3; c.beginPath(); c.moveTo(12.6, 25); c.lineTo(32, 26); c.lineTo(31.5, 36); c.lineTo(29, 44); c.lineTo(16, 44); c.lineTo(13, 36); c.closePath(); c.stroke(); c.fill(); };
+  path(3.2, 'rgba(10,8,6,.75)'); const f = c.createLinearGradient(6, 4, 38, 46); f.addColorStop(0, css(shade(col, k ? 0.34 : 0.25))); f.addColorStop(0.55, css(col)); f.addColorStop(1, css(shade(col, -0.3))); path(0, f as unknown as string); if (!k) return;
+  const thread = css(g.thread); c.strokeStyle = thread; c.lineWidth = 1.1; c.setLineDash([2, 1.5]); c.beginPath(); c.ellipse(22.4, 32.5, 4.6, 5.6, 0, 0, 7); c.stroke(); c.beginPath(); c.moveTo(14.5, 40.6); c.lineTo(30.5, 40.6); c.stroke(); c.setLineDash([]); c.fillStyle = 'rgba(0,0,0,.55)'; c.beginPath(); c.ellipse(22.4, 32.5, 3.2, 4.2, 0, 0, 7); c.fill(); for (const [x, y] of [[13.6, 22], [19.6, 19.6], [25.6, 20], [31, 23]]) { c.beginPath(); c.arc(x, y, 1.35, 0, 7); c.fill(); } c.fillStyle = '#efe2c4'; c.beginPath(); c.arc(24.5, 43.4, 1.7, 0, 7); c.fill();
+});
 export const shotKey = (id: CarId): string => 'ist-shot-' + id, faceKey = (id: HeroId): string => 'ist-face-' + id;
 
 // ------------------------------------------------------------------ painted ahead
 
 export function prebakeScreens(s: Phaser.Scene): void {
   skinTexture(s, 'board', HUB.w, HUB.h); for (const c of screenCards()) themeCard(s, 0, 0, c.w, c.h).destroy();
-  bakeButton(s, 'plate', TAB.w, TAB.h, SLATE, false, true); bakeButton(s, 'plate', FACE.w, FACE.h, SLATE, false, true); bakeButton(s, 'button', START.w, START.h, RED, true, true); for (const c of [PETROL, GREEN, SLATE, RED]) bakeButton(s, 'button', SECOND.w, SECOND.h, c, true, true); bakeButton(s, 'round', DOT, DOT, SLATE, false, true); bakeButton(s, 'round', BACK, BACK, SLATE, false, true); for (const c of [SLATE, RED]) bakeButton(s, 'plate', CHIP.w, CHIP.h, c, false, true);
-  const put = (st: LabelStyle, ...k: string[]): void => { for (const q of k) labelTexture(s, t(q), st); }; for (const id of CAR_IDS) { labelTexture(s, CARS[id].name, S_TITLE); bakePara(s, t('c_' + id), S_NOTE, 520); } put(S_TITLE, 'fTitle', 'mTitle'); put(S_BTN, 'gStart', 'fGo'); put(S_BTN2, 'gFree', 'gBuy', 'mGo', 'mStop', 'eOk', 'mMe'); put(S_HEAD, 'paint', 'fWhen', 'fSky'); put(S_ROW, ...STATS, 'gOwned', 'h0', 'h1', 'h2', 'h3', 'dry', 'wet', 'eJobs', 'eStars', 'eIn', 'eOut', 'eNet', 'eGoal', 'eWallet'); put(S_NAME, 'gWho', 'rank0', 'rank1', 'rank2', 'rank3');
+  bakeButton(s, 'plate', TAB.w, TAB.h, SLATE, false, true); bakeButton(s, 'plate', FACE.w, FACE.h, SLATE, false, true); bakeButton(s, 'button', START.w, START.h, RED, true, true); for (const c of [PETROL, GREEN, SLATE, RED]) bakeButton(s, 'button', SECOND.w, SECOND.h, c, true, true); bakeButton(s, 'round', DOT, DOT, SLATE, false, true); bakeButton(s, 'round', GLOVE, GLOVE, SLATE, false, true); bakeButton(s, 'round', BACK, BACK, SLATE, false, true); for (const c of [SLATE, RED]) bakeButton(s, 'plate', CHIP.w, CHIP.h, c, false, true);
+  const put = (st: LabelStyle, ...k: string[]): void => { for (const q of k) labelTexture(s, t(q), st); }; for (const id of CAR_IDS) { labelTexture(s, CARS[id].name, S_TITLE); bakePara(s, t('c_' + id), S_NOTE, 520); } put(S_TITLE, 'fTitle', 'mTitle'); put(S_BTN, 'gStart', 'fGo'); put(S_BTN2, 'gFree', 'gBuy', 'mGo', 'mStop', 'eOk', 'mMe'); put(S_HEAD, 'paint', 'fWhen', 'fSky'); put(S_ROW, ...STATS, 'gOwned', 'h0', 'h1', 'h2', 'h3', 'dry', 'wet', 'eJobs', 'eStars', 'eIn', 'eOut', 'eNet', 'eGoal', 'eWallet'); put(S_NAME, 'gWho', 'gGloves', 'rank0', 'rank1', 'rank2', 'rank3');
   for (const k of ['gHow', 'fHow']) bakePara(s, t(k), S_SMALL, 520); bakeFmt(s, 'yr', ['n'], S_CAP, ABC); bakeFmt(s, 'gGoal', ['n'], S_ROW, NUM); bakeFmt(s, 'gNeed', ['n'], S_NOTE); bakeFmt(s, 'eDay', ['n'], S_TITLE, NUM); bakeFmt(s, 'eRank', ['name'], S_RANK, ABC); for (const st of [S_VAL, S_GOLD, S_NET, S_NUM]) glyphAtlas(s, st, NUM);
-  barKey(s, true); barKey(s, false); for (const id of CAR_IDS) for (const p of PAINTS[id]) dotKey(s, p.color, p.flake); chipKey(s, 214, 54); chipKey(s, 250, 54); chipKey(s, 128, 54); chipKey(s, 620, 92); chipKey(s, 200, 54); chipKey(s, 420, 34); ruleKey(s, 524); iconKey(s, 'lock', 24, '#ffcf6b'); iconKey(s, 'coin', 34, '#ffcf6b'); iconKey(s, 'star', 34, '#ffcf6b'); iconKey(s, 'left', 40); for (const k of [...SKY, 'rain', 'cloud'] as Icon[]) iconKey(s, k, 40, '#ffd97a'); iconKey(s, 'arrow', 34);
+  barKey(s, true); barKey(s, false); for (const id of CAR_IDS) for (const p of PAINTS[id]) dotKey(s, p.color, p.flake); GLOVES.forEach((_, k) => gloveKey(s, k)); chipKey(s, 214, 54); chipKey(s, 250, 54); chipKey(s, 128, 54); chipKey(s, 620, 92); chipKey(s, 200, 54); chipKey(s, 420, 34); ruleKey(s, 524); iconKey(s, 'lock', 24, '#ffcf6b'); iconKey(s, 'coin', 34, '#ffcf6b'); iconKey(s, 'star', 34, '#ffcf6b'); iconKey(s, 'left', 40); for (const k of [...SKY, 'rain', 'cloud'] as Icon[]) iconKey(s, k, 40, '#ffd97a'); iconKey(s, 'arrow', 34);
 }
 
 // ------------------------------------------------------------------ the panel frame
@@ -84,7 +90,7 @@ export class Panel {
 
 // ------------------------------------------------------------------ the garage
 
-export interface HubActions { who(id: HeroId): void; car(id: CarId): void; paint(i: number): void; buy(id: CarId): boolean; day(): void; free(): void }
+export interface HubActions { who(id: HeroId): void; /** Which gloves (hero.ts). */ gloves(k: number): void; car(id: CarId): void; paint(i: number): void; buy(id: CarId): boolean; day(): void; free(): void }
 export class Garage extends Panel {
   private at: CarId; private tabs = new Map<CarId, { b: KitButton; tag: Phaser.GameObjects.Container }>(); private page: Phaser.GameObjects.Container; private purse: GlyphText; private start!: KitButton; private buy: KitButton | null = null; private bars: Phaser.GameObjects.Image[] = []; private fixed: number;
   constructor(s: Phaser.Scene, host: ScreenHost, private m: Meta, private act: HubActions) {
@@ -96,6 +102,8 @@ export class Garage extends Panel {
     CAR_IDS.forEach((id, i) => { const x = 722 + i * 119, b = this.btn(x, 640, { ...TAB, kind: 'plate', color: SLATE }, () => this.pick(id)), c = s.add.image(0, -8, shotKey(id)); c.setScale(94 / c.width); const tag = s.add.container(0, 28); b.addContent(c); b.addContent(tag); this.tabs.set(id, { b, tag }); });
     // who drives
     this.pic(1034, 126, chipKey(s, 128, 54)); this.label(1034, 126, t('gWho'), S_NAME, 0.5, 108); const faces = HERO_IDS.map((id, i) => { const b = this.btn(1146 + i * 86, 126, { ...FACE, kind: 'plate', color: SLATE }, () => { if (m.who === id) return; this.act.who(id); faces.forEach((q, j) => q.setLook(SLATE, HERO_IDS[j] === id)); }), c = s.add.image(0, FACE.h / 2 - 5, faceKey(id)).setOrigin(0.5, 1); c.setScale((FACE.h - 8) / c.height); b.addContent(c); b.setLook(SLATE, m.who === id); return b; });
+    // what they wear on their hands
+    this.pic(916, 552, chipKey(s, 128, 54)); this.label(916, 552, t('gGloves'), S_NAME, 0.5, 108); const gloves = GLOVES.map((_, k) => { const b = this.btn(1018 + k * 72, 552, { w: GLOVE, h: GLOVE, kind: 'round', color: SLATE, on: m.gloves === k }, () => { if (m.gloves === k) return; this.act.gloves(k); gloves.forEach((q, j) => q.setLook(SLATE, j === k)); }); b.setHit(72, 80); b.addContent(s.add.image(0, 0, gloveKey(s, k))); return b; });
     this.fixed = this.spots.length; this.show(); this.focusOn(this.start);
   }
   /** Up from the cars leads to what is done with the one in view: buy it, or start the day. */

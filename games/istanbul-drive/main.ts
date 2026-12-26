@@ -6,7 +6,7 @@ import { makeEngine, makeSounds } from './audio';
 import { CARS, CAR_IDS } from './cars';
 import { loadCar } from './carview';
 import { MENU_SPOT, menuStreet } from './menu';
-import { HERO_IDS, loadHero } from './hero';
+import { HERO_IDS, loadGloves, loadHero } from './hero';
 import { loadMeta } from './meta';
 import { faceKey, shotKey } from './screens';
 import { STRINGS } from './strings';
@@ -40,7 +40,7 @@ launch({
   // the day's earnings once more, never the score
   ads: { double: { grant: (scene) => (scene as PlayScene).again(), show: (run) => run.score > 0 } },
   preload(scene) {
-    const l = scene.load, m = loadMeta(); loadStuff(l); loadCar(l, 'leylak'); loadCar(l, m.car); loadHero(l, m.who); // the garage loads the others when they are looked at
+    const l = scene.load, m = loadMeta(); loadStuff(l); loadCar(l, 'leylak'); loadCar(l, m.car); loadHero(l, m.who); if (m.gloves) loadGloves(l); // the garage loads the others when they are looked at
     for (const id of CAR_IDS) l.image(shotKey(id), asset(`ayvago/istanbul-drive/shot-${id}.webp`)); for (const id of HERO_IDS) l.image(faceKey(id), asset(`ayvago/istanbul-drive/face-${id}.webp`));
     // the engines, the road and the city are made in audio.ts; the short ones come from the packs
     const G = 'oga/junkala-sfx/general-sounds/';

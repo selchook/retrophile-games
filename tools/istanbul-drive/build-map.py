@@ -197,6 +197,23 @@ def houses(raw, play, asphalt, avenue, E):
         out.append(dict(g=g if inner else rect if full > 0.72 else g.simplify(1.5), fl=fl, use=use, roof=roof, shops=shops, name=name(q) or '', inner=inner, seed=int(r * 65535), ave=inner and g.distance(avenue) < 26))
     return out
 
+def off_the_road(B, E):
+    """No house stands in a road: the widths of the roads are estimates, so what reaches over a kerb, or leaves less than a narrow
+    pavement beside it, is cut off in line with the street. A house that would lose most of itself goes."""
+    main = unary_union([e['g'].buffer(e['w'] / 2) for e in E if e['cls'] != 'service']); r = 4.2; closed = main.buffer(r, quad_segs=6).buffer(-r, quad_segs=6)
+    bend = [p.buffer(0.5) for p in polys(closed.difference(main)) if p.area < 46 and p.area / max(p.length, 1) ** 2 > 0.006]   # the rounded corners of ground()
+    band = [e['g'].buffer(e['w'] / 2 + (0.35 if e['cls'] == 'service' else 0.45 if e['walk'] < 0.4 else min(e['walk'], 1.3)), quad_segs=5) for e in E] + bend; tree = STRtree(band); out = []; cut = gone = 0
+    for b in B:
+        g = b['g']; near = [band[i] for i in tree.query(g, 'intersects')] if b['roof'] != 3 else []
+        if near:
+            c = max(polys(g.difference(unary_union(near))), key=lambda p: p.area, default=None)
+            c = c and max(polys(c.buffer(-1.1, join_style=2).buffer(1.1, join_style=2).intersection(c)), key=lambda p: p.area, default=None)   # no thin wedges
+            c = c and max(polys(shapely.set_precision(Polygon(c.exterior).simplify(0.3), 0.05)), key=lambda p: p.area, default=None)
+            if c is None or c.area < 14 or c.area < g.area * 0.35: gone += 1; continue
+            if c.area < g.area - 0.1: cut += 1; b = dict(b, g=shapely.geometry.polygon.orient(c), roof=0 if b['roof'] == 1 and c.area < c.minimum_rotated_rectangle.area * 0.93 else b['roof'])
+        out.append(b)
+    print('houses cut back from the road', cut, 'gone', gone); return out
+
 # ------------------------------------------------------------------ the ground, chunk by chunk
 
 def ground(a):
@@ -204,10 +221,10 @@ def ground(a):
     cx, cy, d = a; b = box(X0 + cx * CH, Y0 + cy * CH, X0 + (cx + 1) * CH, Y0 + (cy + 1) * CH); m = b.buffer(24, join_style=2); snap = lambda g: unary_union(polys(shapely.set_precision(unary_union(polys(g)), 0.01))); U = lambda l: snap(unary_union([snap(g.intersection(m)) for g in l])) if l else Polygon()
     main = U([LineString(p).buffer(w / 2, cap_style=2 if e else 1, join_style=1, quad_segs=5) for p, w, e in d['road']])
     # corners where kerbs meet are rounded, narrow strips between two carriageways stay
-    r = 4.2; closed = main.buffer(r, quad_segs=6).buffer(-r, quad_segs=6); add = [p for p in polys(closed.difference(main)) if p.area < 46 and p.area / max(p.length, 1) ** 2 > 0.006]; main = snap(unary_union([main, *add]).buffer(0.02))
+    r = 4.2; closed = main.buffer(r, quad_segs=6).buffer(-r, quad_segs=6); add = [p for p in polys(closed.difference(main)) if p.area < 46 and p.area / max(p.length, 1) ** 2 > 0.006]; house = U(d['house']); main = snap(unary_union([main, *(p.difference(house.buffer(0.4)) for p in add)]).buffer(0.02))
     small = U([LineString(p).buffer(w / 2, cap_style=2 if e else 1, join_style=1, quad_segs=3) for p, w, e in d['lane']]); small = snap(small.difference(main))
     land = snap(m.difference(U(d['sea']))) if d['sea'] else m; land = snap(unary_union([land, U(d['pier'])])) if d['pier'] else land
-    house = U(d['house']); road = snap(snap(unary_union([main, small])).intersection(land))
+    road = snap(snap(unary_union([main, small])).intersection(land))
     walk = U([LineString(p).buffer(w / 2, join_style=1, quad_segs=4) for p, w in d['walk']])
     left = snap(land.difference(road)); out = []
     def take(cls, g, simp=0.06):
@@ -239,7 +256,9 @@ def main():
     raw = houses_raw(play); H0 = [g for q, g in raw if play.buffer(40).intersects(g)]
     edges = load_roads(play, H0); nodes, E = graph(edges, play); print('edges', len(edges), '->', len(E), 'nodes', len(nodes), 'in the net', sum(e['net'] for e in E), 'km', round(sum(e['g'].length for e in E if e['net']) / 1000, 1))
     asphalt = unary_union([e['g'].buffer(e['w'] / 2, cap_style=2) for e in E if e['cls'] != 'service' and play.intersects(e['g'])])
-    B = houses(raw, play, asphalt, ave, E); print('houses', len(B), 'inner', sum(b['inner'] for b in B), 'with shops', sum(bool(b['shops']) for b in B), 'floors', C.Counter(b['fl'] for b in B if b['inner']).most_common(12))
+    B = houses(raw, play, asphalt, ave, E)
+    for i, b in enumerate(sorted(B, key=lambda b: chunk_at(b['g']))): b['id'] = i   # numbered before anything is cut: a house keeps its looks
+    B = off_the_road(B, E); print('houses', len(B), 'inner', sum(b['inner'] for b in B), 'with shops', sum(bool(b['shops']) for b in B), 'floors', C.Counter(b['fl'] for b in B if b['inner']).most_common(12))
     lu, la, inf = rows('land_use'), rows('land'), rows('infrastructure')
     P = lambda l, ok: [p for q in l if ok(q) for p in polys(geo(q)) if zone.intersects(p)]
     green = P(lu, lambda q: q['subtype'] in ('park', 'managed', 'horticulture', 'recreation', 'cemetery') and q['class'] not in ('pitch', 'track', 'marina', 'recreation_ground', 'playground')) + P(la, lambda q: q['subtype'] in ('forest', 'grass', 'shrub'))

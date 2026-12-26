@@ -29,8 +29,9 @@ from Rookie to Legend, buy all five cars, better the best day. In free drive: no
 
 ## Core loop
 
-1. The garage (`screens.ts`): pick who drives (Deniz or Ada), pick or buy a car and its colour, start the day or
-   set off freely. The driver stands beside the car, greets, and gets in as the day begins.
+1. The garage (`screens.ts`): pick who drives (Deniz or Ada) and their leather gloves (none, black, tan or wine; free,
+   only looks), pick or buy a car and its colour, start the day or set off freely. The driver stands beside the car,
+   greets, holds both hands up when the gloves change, and gets in as the day begins.
 2. Columns of light stand at the kerb, up to five at a time. Drive into one and stop: the job is taken.
 3. Drive it the way the job wants: smoothly, in time, at a steady pace, or to a view in good light. For some of
    them stop, get out and walk: to the counter of a café, to a guest at a table, to somebody's front door.
@@ -59,32 +60,36 @@ checks in `tools/istanbul-drive/check-*.ts` play it without one.
 
 - **The map** (`map.ts`, `public/assets/ayvago/istanbul-drive/map.bin`): the streets, one-way rules, speed
   limits, buildings, parks, shore, stations, crossings and piers between Fenerbahçe and Bostancı as
-  OpenStreetMap has them, heights from SRTM. Bağdat Avenue is one way towards Kadıköy, the coast road
+  OpenStreetMap has them, heights from SRTM. Road widths are estimates, so a house that would stand on the asphalt is
+  cut back in line with the street (507 of them). Bağdat Avenue is one way towards Kadıköy, the coast road
   one way towards Bostancı. Floors that the map does not know, trees, lamps and shops are filled in by rule.
   At the edge of the area a word, and after 4.5 s outside the car is put back; in the sea after 0.9 s.
 - **The car** (`drive.ts`, 240 steps a second): a stiff body with six degrees of freedom on four wheels. Each
   wheel has its own spring, damper, brake and tyre; grip falls beyond the peak slip and is shared between
   steering and braking. Engine torque curve, clutch, gearbox, differentials, engine braking, stall-free
-  idle. ABS, traction and stability control only in the three new cars. Weight moves under braking and in
-  bends; the car can slide, lift a wheel and roll over. 13 kinds of ground with their own grip, dry and wet
+  idle. ABS, traction and stability control in every car (gentler in the two old ones), and the front wheels never turn
+  far past what their tyres can hold: a street corner taken at full lock slides about 5°, dry or wet. Weight moves
+  under braking and in bends; the car can still slide on the handbrake, lift a wheel and roll over. 13 kinds of ground with their own grip, dry and wet
   (asphalt 1.00 / 0.74, sand 0.50, grass 0.56 / 0.42), times each car's worth off the road.
 - **The five cars** (`cars.ts`), the studio's own designs:
 
   | Car | Kind | Weight | Drive | Price | Best at |
   |---|---|---|---|---|---|
-  | Leylak 1300 (1973) | retro saloon, 4 gears, no helpers | 1010 kg | rear | owned | regularity runs ×1.5 |
+  | Leylak 1300 (1973) | retro saloon, 4 gears, good modern tyres | 1010 kg | rear | owned | regularity runs ×1.5 |
   | Kaçkar 4x4 (1998) | off-roader on a frame, 6 gears | 1880 kg | all four | ₺1,200 | photos ×1.6, sand and grass |
   | Poyraz GT (2025) | modern turbo saloon, 8 gears | 1540 kg | rear | ₺2,800 | every job a little |
   | Lodos X (2024) | diesel SUV, 8 gears | 2120 kg | all four | ₺4,500 | parcels ×1.45 |
   | Mehtap V12 (2025) | super-luxury limousine, 8 gears | 2480 kg | all four | ₺9,000 | passengers ×1.9 |
 
-- **The driver** (`driver.ts`, `hero.ts`, `heroes.ts`): Deniz or Ada sits in the car in every view. Both hands turn the wheel, by
-  pushing and pulling, and let go and take hold again when it turns far; the right one works the gear lever (or the
+- **The driver** (`driver.ts`, `hero.ts`, `heroes.ts`, `fingers.ts`): Deniz or Ada sits in the car in every view. Both hands turn the wheel, by
+  pushing and pulling, and let go and take hold again when it turns far; every finger closes until it lies on the rim,
+  the lever or the stalk, and loosens when the wheel runs back; the right one works the gear lever (or the
   selector), the left one the indicator and the horn; the feet go from pedal to pedal. The head looks into the
   bend, at the mirrors and over the shoulder when reversing, and the body leans and nods with the weight of the car.
-- **Out of the car** (`outing.ts`, `boarding.ts`, `onfoot.ts`): the car stands and the door has room. The door opens, the legs
-  swing out, the driver stands up and pushes it shut; the same the other way round. On foot they gather speed and
-  lose it (walk 1.55, jog 3.7, sprint 5.6 m/s while the breath lasts, 2.2 at most indoors), turn wider the
+- **Out of the car** (`outing.ts`, `boarding.ts`, `onfoot.ts`): the car stands and the door has room. A hand opens the door, the legs
+  swing out over the sill, the driver ducks under the roof, stands up and pushes it shut; the other way round they take
+  the handle, step in, sit down and pull it shut. Guests do the same on their side. On foot they gather speed and
+  lose it (walk 1.55, jog 3.7, sprint 5.6 m/s while the breath lasts, 2.2 at most indoors), turn step by step, wider the
   faster they go, climb kerbs and steps, and are stopped by walls, tables, trees and cars. People give way and
   passing cars stop or make them jump back; nobody is ever hit, the player included. The camera follows over the
   shoulder and never looks through a wall.
@@ -130,8 +135,8 @@ checks in `tools/istanbul-drive/check-*.ts` play it without one.
 ## How a round ends
 
 A working day ends in one place: the clock in `games/istanbul-drive/day.ts:123` (midnight with no job
-running, or 01:00 at the latest) → `finish` at `games/istanbul-drive/PlayScene.ts:215` → the day's account
-→ `endGame({ win, title })` at `games/istanbul-drive/PlayScene.ts:217` when the player presses OK.
+running, or 01:00 at the latest) → `finish` at `games/istanbul-drive/PlayScene.ts:219` → the day's account
+→ `endGame({ win, title })` at `games/istanbul-drive/PlayScene.ts:221` when the player presses OK.
 
 | Condition at the end of the day | Title | `win` |
 |---|---|---|
@@ -147,11 +152,11 @@ Free drive never ends. There is no rewarded continue.
 
 - Four ranks with goals of ₺500, 850, 1250 and 1750; a day won raises the rank by one, a day lost lowers
   nothing. Better cars pay more for the job they suit, so the wallet is what makes the higher goals easy.
-- No Easy / Normal switch: the choice of car, automatic or manual gears and the helpers of the new cars do that.
-- Saved in the browser (`istanbuldrive:meta`, `meta.ts`): who drives, car, cars owned, colours, wallet, rank, days, best
+- No Easy / Normal switch: the choice of car, and automatic or manual gears do that.
+- Saved in the browser (`istanbuldrive:meta`, `meta.ts`): who drives, their gloves, car, cars owned, colours, wallet, rank, days, best
   day, camera, gears, free drive's hour and sky, the hints already shown.
 - **Balance** (`check-day.ts`, a test driver at the speed limit without traffic, who walks the walking jobs too, twelve
-  days per car): ₺430 to 3,060 a day (₺1,375 to 1,935 in the middle, by the car) and 2 to 7 jobs.
+  days per car): ₺730 to 2,715 a day (₺1,295 to 2,065 in the middle, by the car) and 3 to 7 jobs.
 
 ## Scoring and records
 
@@ -199,7 +204,7 @@ It does not use the player's platform character: the two drivers are figures of 
 
 1. The balance was measured with a test driver without traffic, not with players: the goals of the two upper
    ranks may need a second look (`games/istanbul-drive/day.ts:22`).
-2. The money of a day left through the pause menu stays in the wallet (`games/istanbul-drive/PlayScene.ts:195`):
+2. The money of a day left through the pause menu stays in the wallet (`games/istanbul-drive/PlayScene.ts:199`):
    friendly to short visits, but a day can be left just before a loss.
 3. Building heights are from the map where it has them and estimated elsewhere; a facade is a type, not a
    portrait of the real house.

@@ -918,7 +918,7 @@ export const ARCADE_GAMES: SeedGame[] = [
       maxPerSecond: 1000,
       maxScore: 15000,
     },
-    version: '1.2.0',
+    version: '1.3.0',
     addedAt: '2026-12-25',
   }),
   arcadeGame({

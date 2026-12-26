@@ -15,6 +15,8 @@ T = lambda g: shapely.transform(g, lambda a: (a - [LON, LAT]) * [KX, KY])
 rows = lambda n: [q for q in pq.read_table(f'{RAW}/{n}.parquet').to_pylist() if all(s['dataset'] == 'OpenStreetMap' for s in q['sources'] or [])]
 geo = lambda q: T(shapely.from_wkb(q['geometry']))
 name = lambda q: (q.get('names') or {}).get('primary')
+def chunk_at(g):                          # the chunk a shape's middle lies in
+    c = g.centroid; return int((min(max(c.y, Y0), Y0 + NY * CH - 1) - Y0) // CH) * NX + int((min(max(c.x, X0), X0 + NX * CH - 1) - X0) // CH)
 def polys(g):
     if g is None or g.is_empty: return []
     if g.geom_type == 'Polygon': return [g]

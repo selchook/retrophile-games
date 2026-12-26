@@ -121,10 +121,9 @@ def write(play, sea, nodes, E, B, G, hts, isl, X, out):
     p.add('stopE', [c[0] for c in X['stops']], 'u2'); p.add('stopS', [round(c[1] * 10) for c in X['stops']], 'u2'); p.add('stopD', [c[2] for c in X['stops']], 'i1')
     at = lambda x, y: int((y - Y0) // CH) * NX + int((x - X0) // CH)
     # houses, sorted by chunk
-    H = []
-    for b in B:
-        c = b['g'].centroid; H.append((max(0, min(NX * NY - 1, at(min(max(c.x, X0), X0 + NX * CH - 1), min(max(c.y, Y0), Y0 + NY * CH - 1)))), b))
+    H = [(chunk_at(b['g']), b) for b in B]
     H.sort(key=lambda h: h[0]); p.add('houseC', np.bincount([h[0] for h in H], minlength=NX * NY), 'u2'); hn = sorted({h[1]['name'] for h in H}); hi = {n: i for i, n in enumerate(hn)}
+    p.add('houseI', np.diff([h[1]['id'] for h in H], prepend=-1), 'i2')   # its number: what its looks are drawn from
     p.add('houseF', [h[1]['fl'] for h in H], 'u1'); p.add('houseU', [h[1]['use'] | h[1]['roof'] << 4 | int(h[1]['inner']) << 6 | int(h[1]['ave']) << 7 for h in H], 'u1'); p.add('houseR', [h[1]['seed'] for h in H], 'u2'); p.add('houseS', [len(h[1]['shops']) for h in H], 'u1'); p.add('shop', [s for h in H for s in h[1]['shops']], 'u1')
     run('house', [np.array(h[1]['g'].exterior.coords)[:-1] for h in H])
     # the ground
@@ -137,7 +136,7 @@ def write(play, sea, nodes, E, B, G, hts, isl, X, out):
     p.add('wallK', [w[0] for w in X['walls']], 'u1'); run('wall', [w[1] for w in X['walls']]); o('bench', X['benches'], [('X', lambda t: round(t[0] * 100), 'i4'), ('Y', lambda t: round(t[1] * 100), 'i4')])
     run('play', [np.array(play.simplify(1).exterior.coords)[:-1]]); r = [np.array(g.intersection(play.buffer(500)).coords) for g in rails() if g.intersection(play.buffer(500)).geom_type == 'LineString']; run('rail', [a for a in r if len(a) > 1])
     coast = [np.array(l.coords) for l in lines(sea.intersection(play.buffer(420)).boundary.difference(play.buffer(418).boundary.buffer(1)).simplify(0.3))]; run('coast', [a for a in coast if len(a) > 1])
-    named = [(i, h[1]) for i, h in enumerate(H) if h[1]['inner'] and (h[1]['use'] in (8, 9) or 'Köşk' in h[1]['name']) and h[1]['name']]   # sights only: no shop's or firm's name
+    named = [(h[1]['id'], h[1]) for h in H if h[1]['inner'] and (h[1]['use'] in (8, 9) or 'Köşk' in h[1]['name']) and h[1]['name']]   # sights only: no shop's or firm's name
     meta = dict(source='© OpenStreetMap contributors, ODbL 1.0 (openstreetmap.org/copyright), via Overture Maps 2026-12-16; heights: SRTM (public domain)', chunk=CH, x0=X0, y0=Y0, nx=NX, ny=NY, ts=TS, tx=TX, ty=TY, isle={k: round(v, 3) for k, v in isl.items() if k != 'h'}, streets=names, places=[(i, h['name']) for i, h in named])
     a, b = p.write(out + '/map.bin', meta); print('map.bin', a, '->', b); 
     size = {k: v[2] * int(v[0][-1]) for k, v in p.h.items()}; print({k: v for k, v in sorted(size.items(), key=lambda x: -x[1])[:14]})

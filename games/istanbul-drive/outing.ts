@@ -54,7 +54,7 @@ export class Outing {
     const f = this.foot, r = this.town.ride, c = r.car; if (this.stage !== 'foot' || !f || this.pass) return null; if (f.goal) return null; if (this.off > 7) return 'far'; if (!this.free()) return 'room'; const s = Boarding.beside(r.id, r.frame), m = r.racer, fx = Math.sin(m.yaw), fz = Math.cos(m.yaw), own = (x: number, z: number): [number, number] => [(x - m.x) * fx + (z - m.z) * fz, (x - m.x) * fz - (z - m.z) * fx], way = (a: number, b: number): { x: number; z: number } => ({ x: m.x + fx * a + fz * b, z: m.z + fz * a - fx * b }), [a, b] = own(f.x, f.z), L = m.hl + 0.55, W = m.hw + 0.45, via: { x: number; z: number }[] = [];
     // round the car by the shorter end
     if (b < m.hw - 0.05) { const [ta] = own(s.x, s.z), head = Math.abs(L - a) + Math.abs(L - ta) < Math.abs(-L - a) + Math.abs(-L - ta) ? 1 : -1; if (b < -m.hw + 0.1 && Math.abs(a) < L - 0.1) via.push(way(head * L, -W)); via.push(way(head * L, W)); }
-    f.to([...via, s], s.yaw, () => { const h = r.board(-1); h.meet(f.x, f.z, f.yaw, r.frame, this.floors.ground); r.hero!.root.position.set(f.x, f.y, f.z); this.foot = null; this.stage = 'in'; }); c.pedals.gas = 0; return null;
+    f.to([...via, s], s.yaw, () => { const h = r.board(-1); h.meet(f.x, f.z, f.yaw, f.w.prints(), r.frame, this.floors.ground); r.hero!.root.position.set(f.x, f.y, f.z); this.foot = null; this.stage = 'in'; }); c.pedals.gas = 0; return null;
   }
   /** Beside the car again, whatever happened. */
   rescue(): void { const f = this.foot; if (!f) return; const r = this.town.ride, s = Boarding.beside(r.id, r.frame); f.put(s.x, s.z, s.yaw); this.cam.start(r.car.yaw); }
@@ -77,7 +77,7 @@ export class Outing {
 
   step(dt: number, want: Want | null): void {
     this.t += dt; const T = this.town, f = this.foot; if (this.stage === 'seat') { T.traffic.walker = null; T.folk.hero = null; return; } const P = T.ride.car.pedals; P.gas = 0; P.brake = 0; P.hand = 1; const q = (this.body ??= T.folk.stand(0, 0, 0, 0.5)); const g = T.ride.boarding;
-    if (f) { if (this.pass) { const p = this.pass, dx = p.at[0] - f.x, dz = p.at[2] - f.z; if (Math.hypot(dx, dz) > 0.2) f.yaw += wrap(Math.atan2(dx, dz) + (p.things[0]?.kind === 'box' || p.things.length > 1 ? 0 : 0.35) - f.yaw) * Math.min(1, dt * 5); }
+    if (f) { f.facing = null; if (this.pass) { const p = this.pass, dx = p.at[0] - f.x, dz = p.at[2] - f.z; if (Math.hypot(dx, dz) > 0.2) f.facing = Math.atan2(dx, dz) + (p.things[0]?.kind === 'box' || p.things.length > 1 ? 0 : 0.35); }
       const x0 = f.x, z0 = f.z; f.step(dt, this.pass || !want ? STILL : want, this.all(f.x, f.z)); this.jostle(f, dt); if (T.city.surf.at(f.x, f.z) === G.none && T.city.surf.at(x0, z0) !== G.none) { f.x = x0; f.z = z0; f.v = 0; } // not into the sea
       if (f.tread) this.heard.push('step'); q.x = f.x; q.z = f.z; q.yaw = f.yaw; q.v = f.v; }
     else if (g) { q.x = g.at[0]; q.z = g.at[2]; q.yaw = g.yaw; q.v = 0; }

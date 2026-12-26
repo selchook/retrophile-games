@@ -49,7 +49,7 @@ def split(mesh, P, f, belt, cabin):
         if q[:, 0].max() < .4: continue
         w = i[q[:, 0] > .3]; lo, hi = q.min(0), q.max(0)
         if not cabin and lo[0] > .5 and d[i].min() < -.012 and lo[2] > z1 - .50 and hi[2] < z1 + .22 and lo[1] > belt - .14 and hi[1] < belt + .42: kind[k] = 1; continue # the mirror
-        if lo[0] > .4 and d[i].max() < .135 and (far[i] < .05).mean() >= .75 and hi[1] < top + .03: kind[k] = 1; continue
+        if lo[0] > .4 and d[i].max() < .135 and (far[i] < .05).mean() >= .75 and hi[1] < top + .03 and lo[2] > P[:, 0].min() - .03: kind[k] = 1; continue
         if np.percentile(d[w], 95) < .062 or lo[0] > .4 and d[i].max() < .135: kind[k] = 2
     K = kind[L]; T1 = [t[K[t[:, 0]] == 1]]; T0 = [t[K[t[:, 0]] == 0]]; T = t[K[t[:, 0]] == 2]
     for a, b in zip(P, np.roll(P, -1, 0)):

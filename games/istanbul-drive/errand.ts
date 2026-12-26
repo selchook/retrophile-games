@@ -35,7 +35,7 @@ export class Errands {
     if (this.host) this.meet(dt, this.host.q);
     this.gone = this.gone.filter((q) => Math.hypot(q.x - O.x, q.z - O.z) < 48); for (const q of this.gone) { q.inn.t += dt; const off = this.toward(q); q.look = Math.max(-1.1, Math.min(1.1, off)) * (O.foot ? 1 : 0.6); }
     const e = T.escort; if (e) { if (!j && e.leg === 'ride') T.escort = null; else if (e.leg === 'off' || (!j && (e.leg === 'wait' || e.leg === 'follow' || e.leg === 'come'))) { if (e.leg !== 'off') this.free(e.q); T.escort = null; } }
-    const L = T.others; L.length = 0; if (T.escort && !T.escort.aboard) L.push(T.escort.q); if (this.host) L.push(this.host.q); L.push(...this.gone);
+    const L = T.others; L.length = 0; if (T.escort && !T.escort.seated) L.push(T.escort.q); if (this.host) L.push(this.host.q); L.push(...this.gone);
     // somebody says hello inside
     const r = O.foot?.room ?? null; if (r !== this.room) { this.room = r; if (r && !step && this.t - (this.greeted.get(r.id) ?? -1e9) > 90) { this.greeted.set(r.id, this.t); this.said.push('w_in_' + (r.kind === 'kafe' || r.kind === 'lokanta' ? r.kind : 'shop')); } }
   }

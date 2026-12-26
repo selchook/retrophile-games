@@ -5220,12 +5220,12 @@
       ],
       "controls": {
         "keyboard": {
-          "en": "Up or W is the gas, Down or S the brake; hold it at a standstill to reverse. Left and Right (or A and D) steer, Space pulls the handbrake. C changes the camera, B looks back, H sounds the horn, M opens the map. Q and E change gear by hand, G goes back to automatic. F gets out of a standing car and back in. On foot the same keys walk, Shift runs and dragging the mouse looks about. R puts the car back on the road, Esc pauses.",
-          "tr": "Yukarı ok ya da W gaz, Aşağı ok ya da S fren; dururken basılı tutarsan geri gider. Sol ve Sağ ok (ya da A ve D) direksiyon, Boşluk el freni. C kamerayı değiştirir, B arkaya bakar, H korna çalar, M haritayı açar. Q ve E ile vitesi elle değiştirirsin, G otomatiğe döner. F ile duran arabadan iner, yine F ile binersin. Yürürken aynı tuşlar yön verir, Shift koşturur, fareyi basılı sürükleyince etrafa bakarsın. R arabayı yola geri koyar, Esc duraklatır."
+          "en": "Up or W is the gas, Down or S the brake; hold it at a standstill to reverse. Left and Right (or A and D) steer, Space pulls the handbrake. C changes the camera, B looks back, H sounds the horn, M opens the map. Q and E change gear by hand, G goes back to automatic. F gets out of a standing car and back in. On foot the same keys walk, Shift runs, Space jumps and dragging the mouse looks about; F before a bench sits you down. R puts the car back on the road, Esc pauses.",
+          "tr": "Yukarı ok ya da W gaz, Aşağı ok ya da S fren; dururken basılı tutarsan geri gider. Sol ve Sağ ok (ya da A ve D) direksiyon, Boşluk el freni. C kamera, B arkaya bakış, H korna, M harita. Q ve E vitesi elle değiştirir, G otomatiğe döner. F ile duran arabadan iner, yine F ile binersin. Yürürken aynı tuşlar yön verir, Shift koşturur, Boşluk zıplatır, fareyi basılı sürükleyince etrafa bakarsın; bankın önünde F ile oturursun. R arabayı yola geri koyar, Esc duraklatır."
         },
         "touch": {
-          "en": "Hold the phone sideways. Steer on the left with arrows, an on-screen wheel or by tilting the phone; you pick one on the menu. The gas and brake pedals are on the right, with buttons for the camera, the horn and getting back on the road. When the car stands, the walking figure gets you out. On foot, move with your left thumb, look about with the right one, and use the buttons to run and to get back in. Tap the small map to open the big one.",
-          "tr": "Telefonu yan tut. Solda oklarla, ekrandaki direksiyonla ya da telefonu eğerek yön verirsin; hangisi olacağını menüde seçersin. Gaz ve fren pedalları sağda; yanlarında kamera, korna ve yola dönme düğmeleri var. Araba dururken yürüyen adam düğmesiyle inersin. Yürürken sol başparmağınla ilerler, sağ başparmağınla etrafa bakarsın; koşma ve arabaya binme düğmeleri sağdadır. Büyük haritayı açmak için küçük haritaya dokun."
+          "en": "Hold the phone sideways. Steer on the left with arrows, an on-screen wheel or by tilting the phone; you pick one on the menu. The gas and brake pedals are on the right, with buttons for the camera, the horn and getting back on the road. When the car stands, the walking figure gets you out. On foot, move with your left thumb, look about with the right one, and use the buttons to run, to jump and to get back in; before a bench the last one sits you down. Tap the small map to open the big one.",
+          "tr": "Telefonu yan tut. Solda oklarla, ekrandaki direksiyonla ya da telefonu eğerek yön verirsin; hangisi olacağını menüde seçersin. Gaz ve fren pedalları sağda; yanlarında kamera, korna ve yola dönme düğmeleri var. Araba dururken yürüyen adam düğmesiyle inersin. Yürürken sol başparmağınla ilerler, sağ başparmağınla etrafa bakarsın; koşma, zıplama ve arabaya binme düğmeleri sağdadır; bir bankın önünde binme düğmesi oturma düğmesi olur. Büyük haritayı açmak için küçük haritaya dokun."
         }
       },
       "tips": [
@@ -5272,8 +5272,8 @@
           "tr": "Oyuna özel tasarlanmış beş araba; her birinin motoru, vitesi, yayları ve sürücü koltuğu kendine özgü"
         },
         {
-          "en": "Traffic that keeps the rules, 55 junctions with lights, and people who always step aside in time",
-          "tr": "Kurallara uyan trafik, ışıklı 55 kavşak ve her zaman vaktinde kenara çekilen yayalar"
+          "en": "Traffic that keeps the rules, 55 junctions with lights, and people of every age who stroll, chat, jog, sit down and always step aside in time",
+          "tr": "Kurallara uyan trafik, ışıklı 55 kavşak; gezinen, sohbet eden, koşan, oturan ve her zaman vaktinde kenara çekilen her yaştan insan"
         },
         {
           "en": "Morning, golden evening and night, with rain that changes the grip",
@@ -5297,8 +5297,8 @@
             "tr": "Arabadan inebiliyor muyum?"
           },
           "a": {
-            "en": "Yes, whenever the car stands and the door has room. You can walk and run along the pavements, go into every café and shop with an open front on the avenue, and some jobs ask for it. The names of the places are invented.",
-            "tr": "Evet, araba dururken ve kapıyı açacak yer varken. Kaldırımlarda yürüyüp koşabilir, caddedeki bütün kafe ve mağazalara girebilirsin; bazı işler de bunu ister. Mekân adları uydurmadır."
+            "en": "Yes, whenever the car stands and the door has room. You can walk, run and jump along the pavements, rest on a bench, and go into every café and shop with an open front on the avenue; some jobs ask for it. Your body has weight: sprint into a wall and it sits you down for a moment, without harm.",
+            "tr": "Evet, araba dururken ve kapıyı açacak yer varken. Kaldırımlarda yürüyüp koşabilir, zıplayabilir, bir bankta dinlenebilir, caddedeki bütün kafe ve mağazalara girebilirsin; bazı işler de bunu ister. Bedeninin bir ağırlığı var: duvara son hız koşarsan bir an yere oturursun, ama canın yanmaz."
           }
         },
         {

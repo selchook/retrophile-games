@@ -199,7 +199,7 @@ export class City {
   touch(): void { this.at.set(1e9, 0, 0); }
   private gone(x: number, z: number): boolean { return this.solids.fallen.has(Math.round(x * 10) + ',' + Math.round(z * 10)); }
   /** What a post looks like, to let it tumble. */
-  nameOf(q: Post): { name: string; yaw: number; hinged: boolean } | null { if (q.kind === POST.lamp) return { name: 'lamp' + this.map.lamps.kind[q.id], yaw: this.map.lamps.a[q.id] + Math.PI / 2, hinged: true }; if (q.kind === POST.bench) { const b = this.map.benches[q.id]; return { name: 'bench', yaw: benchYaw(this.map, b.x, b.z), hinged: false }; } const i = this.things.of.get(q); return i ? { name: i.kind, yaw: i.yaw, hinged: i.kind.startsWith('sign') || i.kind === 'shelter' || i.kind === 'bollard' } : null; }
+  nameOf(q: Post): { name: string; yaw: number; hinged: boolean } | null { if (q.kind === POST.lamp) return { name: 'lamp' + this.map.lamps.kind[q.id], yaw: this.map.lamps.a[q.id] + Math.PI / 2, hinged: true }; if (q.kind === POST.bench && !this.things.of.has(q)) { const b = this.map.benches[q.id]; return { name: 'bench', yaw: benchYaw(this.map, b.x, b.z), hinged: false }; } const i = this.things.of.get(q); return i ? { name: i.kind, yaw: i.yaw, hinged: i.kind.startsWith('sign') || i.kind === 'shelter' || i.kind === 'bollard' } : null; }
   /** How much care goes into the picture: how far one sees, shadows or none (then one softer sun and not two lamps for two maps), plain surfaces, how sharp the ground stays far ahead. */
   care(o: { reach: Reach; shadows: boolean; plain: boolean; sharp: number }): void {
     this.reach = o.reach; this.sun.castShadow = this.wide.castShadow = this.wide.visible = o.shadows; if (o.shadows) this.wide.shadow.needsUpdate = true;

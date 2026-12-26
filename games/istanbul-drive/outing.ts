@@ -6,6 +6,7 @@ import { Cargo, type Goods } from './cargo';
 import type { Block } from './drive';
 import { Floors } from './floors';
 import type { Soul } from './folk';
+import { benchYaw } from './things';
 import { G } from './map';
 import { OnFoot, Shoulder, type Want } from './onfoot';
 import type { Cam } from './ride';
@@ -23,7 +24,7 @@ const STILL: Want = { x: 0, z: 0, run: false };
 const BESIDE = [[0.05, 0.02, 0.16], [-0.04, 0.02, -0.02]];
 
 export class Outing {
-  stage: Stage = 'seat'; foot: OnFoot | null = null; readonly cam = new Shoulder(); readonly floors: Floors; /** In hand (right, left), on the seat, ready on a counter, given away. */ readonly hand: Cargo[] = []; readonly car: Cargo[] = []; ready: Cargo | null = null; private given: Given[] = []; /** What lies in the car comes along when the player gets out: this is where it goes. */ bring = false; pass: Pass | null = null; /** How much of the picture is the walker's: 0 the car's, 1 theirs. */ private k = 0; private was: Cam = 'chase'; private blocks: Block[] = []; /** Doors falling shut and opening, footsteps: read once by the scene. */ heard: ('door' | 'open' | 'step')[] = []; private body: Soul | null = null; private t = 0;
+  stage: Stage = 'seat'; foot: OnFoot | null = null; readonly cam = new Shoulder(); readonly floors: Floors; /** In hand (right, left), on the seat, ready on a counter, given away. */ readonly hand: Cargo[] = []; readonly car: Cargo[] = []; ready: Cargo | null = null; private given: Given[] = []; /** What lies in the car comes along when the player gets out: this is where it goes. */ bring = false; pass: Pass | null = null; /** How much of the picture is the walker's: 0 the car's, 1 theirs. */ private k = 0; private was: Cam = 'chase'; private blocks: Block[] = []; /** Doors falling shut and opening, footsteps: read once by the scene. */ heard: ('door' | 'open' | 'step')[] = []; /** What the body went through, how hard: read once by the scene. */ felt: ['jump' | 'land' | 'thud' | 'sit' | 'brush', number][] = []; private body: Soul | null = null; private t = 0;
   constructor(readonly town: Town) { this.floors = new Floors(town.city.surf, town.city.solids, town.city.venues.list); }
   /** Where the player is, whichever way they go about. */
   get x(): number { return this.foot ? this.foot.x : this.town.ride.car.p[0]; }
@@ -56,6 +57,12 @@ export class Outing {
     if (b < m.hw - 0.05) { const [ta] = own(s.x, s.z), head = Math.abs(L - a) + Math.abs(L - ta) < Math.abs(-L - a) + Math.abs(-L - ta) ? 1 : -1; if (b < -m.hw + 0.1 && Math.abs(a) < L - 0.1) via.push(way(head * L, -W)); via.push(way(head * L, W)); }
     f.to([...via, s], s.yaw, () => { const h = r.board(-1); h.meet(f.x, f.z, f.yaw, f.w.prints(), r.frame, this.floors.ground); r.hero!.root.position.set(f.x, f.y, f.z); this.foot = null; this.stage = 'in'; }); c.pedals.gas = 0; return null;
   }
+  /** A bench to sit down on, right here: not while something is in hand. */
+  get bench(): number { const f = this.foot; return this.stage === 'foot' && f && f.state === 'free' && !f.goal && !this.pass && !this.hand.length && !f.room ? this.town.folk.bench(f.x, f.z, 1.7) : -1; }
+  get seated(): boolean { const s = this.foot?.state; return s === 'bench'; }
+  private seat_ = -1;
+  /** Sits down on it, or gets up again. */
+  rest(): void { const f = this.foot; if (!f) return; if (f.state === 'bench') { f.rise(); return; } const i = this.bench; if (i < 0) return; const b = this.town.city.map.benches[i]; this.seat_ = i; this.town.folk.keep(i, true); f.sit({ x: b.x, z: b.z, yaw: benchYaw(this.town.city.map, b.x, b.z), y: 0.555 }); }
   /** Beside the car again, whatever happened. */
   rescue(): void { const f = this.foot; if (!f) return; const r = this.town.ride, s = Boarding.beside(r.id, r.frame); f.put(s.x, s.z, s.yaw); this.cam.start(r.car.yaw); }
   /** Back at the wheel at once: the car was carried off, the day is over. */
@@ -77,14 +84,16 @@ export class Outing {
 
   step(dt: number, want: Want | null): void {
     this.t += dt; const T = this.town, f = this.foot; if (this.stage === 'seat') { T.traffic.walker = null; T.folk.hero = null; return; } const P = T.ride.car.pedals; P.gas = 0; P.brake = 0; P.hand = 1; const q = (this.body ??= T.folk.stand(0, 0, 0, 0.5)); const g = T.ride.boarding;
-    if (f) { f.facing = null; if (this.pass) { const p = this.pass, dx = p.at[0] - f.x, dz = p.at[2] - f.z; if (Math.hypot(dx, dz) > 0.2) f.facing = Math.atan2(dx, dz) + (p.things[0]?.kind === 'box' || p.things.length > 1 ? 0 : 0.35); }
+    if (f) { f.facing = null; f.laden = this.hand.length > 0; if (this.seat_ >= 0 && !f.bench) { T.folk.keep(this.seat_, false); this.seat_ = -1; } if (this.pass) { const p = this.pass, dx = p.at[0] - f.x, dz = p.at[2] - f.z; if (Math.hypot(dx, dz) > 0.2) f.facing = Math.atan2(dx, dz) + (p.things[0]?.kind === 'box' || p.things.length > 1 ? 0 : 0.35); }
       const x0 = f.x, z0 = f.z; f.step(dt, this.pass || !want ? STILL : want, this.all(f.x, f.z)); this.jostle(f, dt); if (T.city.surf.at(f.x, f.z) === G.none && T.city.surf.at(x0, z0) !== G.none) { f.x = x0; f.z = z0; f.v = 0; } // not into the sea
-      if (f.tread) this.heard.push('step'); q.x = f.x; q.z = f.z; q.yaw = f.yaw; q.v = f.v; }
+      if (f.tread) this.heard.push('step'); this.felt.push(...f.noise.splice(0)); q.x = f.x; q.z = f.z; q.yaw = f.yaw; q.v = f.v; }
     else if (g) { q.x = g.at[0]; q.z = g.at[2]; q.yaw = g.yaw; q.v = 0; }
     T.folk.hero = q; T.traffic.walker = { x: q.x, z: q.z, yaw: q.yaw, vx: Math.sin(q.yaw) * q.v, vz: Math.cos(q.yaw) * q.v, hl: 0.3, hw: 0.3 };
   }
   /** Shoulder to shoulder: people give way a little, and so does the player. */
-  private jostle(f: OnFoot, dt: number): void { for (const l of [this.town.folk.souls, this.town.folk.guests, this.town.company.list, this.town.people.extra]) for (const o of l) { const dx = f.x - o.x, dz = f.z - o.z; if (Math.abs(dx) > 0.5 || Math.abs(dz) > 0.5) continue; const d = Math.hypot(dx, dz) || 0.01, out = 0.45 - d; if (out <= 0) continue; const k = Math.min(1, dt * 9) * out; f.x += (dx / d) * k; f.z += (dz / d) * k; if (l === this.town.folk.souls && o.mode !== 'sit') { o.x -= (dx / d) * k; o.z -= (dz / d) * k; if (f.v > 2.4 && o.mode !== 'leap' && o.mode !== 'cross') { o.mode = 'stare'; o.t = 0; o.next = null; f.v *= 0.6; } } } }
+  private jostle(f: OnFoot, dt: number): void { if (f.bench) return; const s = Math.sin(f.yaw) * f.v, c = Math.cos(f.yaw) * f.v; for (const l of [this.town.folk.souls, this.town.folk.guests, this.town.company.list, this.town.people.extra]) for (const o of l) { const dx = f.x - o.x, dz = f.z - o.z; if (Math.abs(dx) > 0.5 || Math.abs(dz) > 0.5) continue; const d = Math.hypot(dx, dz) || 0.01, out = 0.45 - d; if (out <= 0) continue; const nx = -dx / d, nz = -dz / d, px = Math.cos(f.yaw), pz = -Math.sin(f.yaw), by = nx * px + nz * pz + (o.seed - 0.5) * 0.3 >= 0 ? 1 : -1, wx = nx * 0.45 + px * by * 0.9, wz = nz * 0.45 + pz * by * 0.9 /* they give way to the side they are on already */, sits = o.mode === 'sit' || !!o.inn?.chair, hit = s * nx + c * nz - (sits ? 0 : (Math.sin(o.yaw) * nx + Math.cos(o.yaw) * nz) * o.v); if (hit > 0.7 && this.t - this.met > 0.45 && f.state !== 'down') { this.met = this.t; this.felt.push(['brush', hit]); f.brush(hit, -nx, -nz); if (!sits) this.town.folk.jolt(o, wx * hit * 0.6, wz * hit * 0.6); else o.blow = [nx * hit * 0.3, nz * hit * 0.3]; }
+    const k = Math.min(1, dt * 9) * out; f.x += (dx / d) * k; f.z += (dz / d) * k; if (l === this.town.folk.souls && o.mode !== 'sit') { o.x += wx * k; o.z += wz * k; f.x -= px * by * k * 0.4; f.z -= pz * by * k * 0.4; if (f.v > 2.4 && o.mode !== 'leap' && o.mode !== 'cross') { o.mode = 'stare'; o.t = 0; o.next = null; } } } }
+  private met = -9;
 
   /** The figure and what it carries, after the car has been drawn. */
   draw(dt: number): void {

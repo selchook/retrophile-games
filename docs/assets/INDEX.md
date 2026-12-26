@@ -191,8 +191,10 @@ play in step (idle, low, middle and high revs, throttle shut), four gear changes
 
 **Studio-made models and textures** (`public/assets/ayvago/istanbul-drive`, original work, list in
 [istanbul-drive.txt](istanbul-drive.txt), built by `tools/istanbul-drive/` with Blender and Python): five cars
-of our own design with cabins, dials and plates, six kinds of traffic with cabins, ten dressed people with bones (their naked bodies are MakeHuman's, CC0), two drivers with
-fingers and faces of their own (the same base), street furniture, traffic lights and signs, boats, trees, ground, road marks, facades, rooms, invented
+of our own design with cabins, dials and plates, six kinds of traffic with cabins, ten people with bones and two drivers with
+fingers and faces of their own (bodies, clothes, hair and skins from MakeHuman and its community's CC0 asset packs, thinned, dyed and
+completed by our scripts), the 19 recorded movements they are set in motion with (`games/istanbul-drive/clips.ts`, from Quaternius' CC0
+Universal Animation Library), street furniture, traffic lights and signs, boats, trees, ground, road marks, facades, rooms, invented
 shop signs, and the fronts, rooms, furniture and lettering of six kinds of cafés, restaurants and fashion shops. Free to use in any Ayvago game, **except `map.bin`**: the map of
 the quarter is OpenStreetMap data under the ODbL, for this game only ([LICENSES.md](LICENSES.md)).
 

@@ -12,11 +12,7 @@ painted into a tile of two pictures. Writes
     ... -- --heroes <clone> <out>
 
 the player's two figures (heroes.py) instead: finer, each in files of its own (hero-NAME.glb, .webp, -n.webp), with thirty more
-bones for the joints of the fingers; games/istanbul-drive/heroes.ts gets their joints.
-
-    ... -- --gloves <clone> <out>
-
-their leather gloves (body/gloves.py): gloves.glb, gloves.webp, gloves-n.webp.
+bones for the joints of the fingers; games/istanbul-drive/heroes.ts gets their joints. Their gloves: build-gloves.py.
 """
 import json, math, os, subprocess, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path.join(HERE, '..', 'purple-sector')]; sys.dont_write_bytecode = True
@@ -29,7 +25,7 @@ from body.heroes import HEROES
 from body.human import Base, BONES
 from body.wear import normals, smooth
 
-ARGS = sys.argv[sys.argv.index('--') + 1:]; TILE, COLS = 512, 5; STEPS = (('', 5000), ('-mid', 1300), ('-far', 340)); SHARE = .13
+ARGS = sys.argv[sys.argv.index('--') + 1:]; TILE, COLS = 512, 5; STEPS = (('', 5000), ('-mid', 1300), ('-far', 340))
 # how much of the triangles a part gets for its size, and at least how many
 FINE = dict(face=(5, 420), core=(.3, 60), eyeL=(3, 26), eyeR=(3, 26), hands=(4.5, 380), hair=(1.9, 200), shoeL=(1.6, 150), soleL=(.7, 60), collar=(5, 250), jcollar=(4, 210), lapelL=(1.4, 30), lapelR=(1.4, 30), tash=(2, 24), button=(1, 6), scarf=(1.3, 110), knot=(2, 16), bag=(.9, 60), pack=(.5, 70), pocket=(.5, 40), belt=(1, 48))
 
@@ -119,7 +115,9 @@ def figure(name, base, tmp):
     if 'fingers' in d.h: # every joint of the hands moves by itself
         for q in parts: q['w'] = np.concatenate([q['w'], knuckled(d, q['v'], q['n'], q['w']) if q['name'] == 'hands' else np.zeros((len(q['v']), 30))], 1)
         for q in parts: [q['w'].__setitem__((slice(None), BONES.index('han' + e)), q['w'][:, BONES.index('han' + e)] - q['w'][:, 23 + 15 * i:38 + 15 * i].sum(1)) for i, e in enumerate('LR')]
-    fine = np.array([q['area'] * FINE.get(q['name'], (1, 0))[0] for q in parts]); least = np.array([FINE.get(q['name'], (1, 24))[1] for q in parts]); want = np.maximum(fine / fine.sum() * STEPS[0][1], np.minimum(least, STEPS[0][1] * SHARE)); want *= STEPS[0][1] / want.sum(); V, T, P, Wt, at = [], [], [], [], 0
+    most, some, F = STEPS[0][1], .13, FINE
+    if 'fingers' in d.h: most, some, F = most + 1400, .21, {**FINE, 'hands': (5, 3400)} # hands that bend at every joint want more
+    fine = np.array([q['area'] * F.get(q['name'], (1, 0))[0] for q in parts]); least = np.array([F.get(q['name'], (1, 24))[1] for q in parts]); want = np.maximum(fine / fine.sum() * most, np.minimum(least, most * some)); want *= most / want.sum(); V, T, P, Wt, at = [], [], [], [], 0
     for i, q in enumerate(parts): a, b, _, w = thin(q['v'], q['t'], max(8, want[i]), q['w'], edge=q['edge']); V.append(a); Wt.append(w); T.append(b + at); P += [i] * len(b); at += len(a)
     V, T, P = np.concatenate(V), np.concatenate(T), np.array(P); U = unwrap(V, T, P, np.array([q['share'] for q in parts])); src = [(tree(q['v'], q['t']), (q['t'], q['v'])) for q in parts]
     def dress(V, T, P): # which way the corners face: as the dense mesh does there
@@ -146,11 +144,18 @@ def figure(name, base, tmp):
             if tgt[i] < 5: continue
             u, q = np.unique(T[P == i], return_inverse=True); a, b, uv, x = thin(V[u], q.reshape(-1, 3), tgt[i], w[u], U[P == i]); A.append(a); H.append(x); C.append(b + at); E.append(uv); G += [i] * len(b); at += len(a)
         A, C, E, G = np.concatenate(A), np.concatenate(C), np.concatenate(E), np.array(G); steps.append((A, C, E, G, dress(A, C, G), np.concatenate(H)))
-    np.savez(os.path.join(tmp, name + '.npz'), **({'fingers': json.dumps(tell(d.h['fingers']))} if 'fingers' in d.h else {}), pic=pic, J=J, tall=d.h['tall'], kind=[q['kind'] for q in parts], **{f'{x}{i}': a for i, s in enumerate(steps) for x, a in zip('VTUPnw', s)}); print('FIGURE', name, [len(s[1]) for s in steps], round(m.mean(), 2), {q['name']: int((P == i).sum()) for i, q in enumerate(parts)}, flush=True)
+    fists = []
+    if 'fist' in d.h: # how the corners of the hands move when they close
+        q = next(q for q in parts if q['name'] == 'hands'); F = d.h['fist']; H = np.nonzero(np.linalg.norm(F, axis=1) > 1e-6)[0]; D = np.linalg.norm(q['v'][:, None].astype(np.float32) - (d.v[H] + [0, d.lift, 0]).astype(np.float32)[None], axis=2); k = np.argsort(D, axis=1)[:, :3]; x = 1 / (np.take_along_axis(D, k, 1) + 1e-5); x /= x.sum(1, keepdims=True); g = (F[H][k] * x[..., None]).sum(1) * (q['w'][:, [BONES.index('hanL'), BONES.index('hanR')]].sum(1) > .3)[:, None]; i = parts.index(q)
+        for V, T, _, P, n, _ in steps:
+            G = np.zeros_like(V); m = np.unique(T[P == i])
+            if len(m): G[m], = carry(src[i][0], V[m], n[m], src[i][1], g)
+            fists.append(G)
+    np.savez(os.path.join(tmp, name + '.npz'), **{f'g{i}': g for i, g in enumerate(fists)}, **({'fingers': json.dumps(tell(d.h['fingers']))} if 'fingers' in d.h else {}), pic=pic, J=J, tall=d.h['tall'], kind=[q['kind'] for q in parts], **{f'{x}{i}': a for i, s in enumerate(steps) for x, a in zip('VTUPnw', s)}); print('FIGURE', name, [len(s[1]) for s in steps], round(m.mean(), 2), {q['name']: int((P == i).sum()) for i, q in enumerate(parts)}, flush=True)
 
 def corners(z, k, cell=(0, 0, 1, 1)):
     x, y, cols, rows = cell; V, T, U, P, N, W = (z[f'{q}{k}'] for q in 'VTUPnw'); c = T.reshape(-1); uv = (U.reshape(-1, 2) + (x, y)) / (cols, rows); w = W[c]; o = np.argsort(-w, axis=1)[:, :4]; w4 = np.take_along_axis(w, o, 1); w4 = w4 / np.maximum(w4.sum(1, keepdims=True), 1e-9); q = np.round(w4 * 255).astype(int); q[:, 0] += 255 - q.sum(1)
-    return dict(POSITION=V[c], NORMAL=N[c], TEXCOORD_0=uv, JOINTS_0=np.where(q > 0, o, 0), WEIGHTS_0=q, COLOR_0=np.repeat(z['kind'][P], 3) * 32)
+    return dict(POSITION=V[c], NORMAL=N[c], TEXCOORD_0=uv, JOINTS_0=np.where(q > 0, o, 0), WEIGHTS_0=q, COLOR_0=np.repeat(z['kind'][P], 3) * 32, **({'_FIST': z[f'g{k}'][c]} if f'g{k}' in z else {}))
 def pictures(S, out, name):
     from PIL import Image
     a = lambda x: Image.fromarray(np.round(np.clip(x, 0, 1) * 255).astype(np.uint8)); a(S[..., :3]).save(os.path.join(out, name + '.webp'), quality=84, method=6); a(S[..., 3:]).save(os.path.join(out, name + '-n.webp'), quality=82, method=6); return sum(os.path.getsize(os.path.join(out, name + f)) for f in ('.webp', '-n.webp')) // 1024
@@ -170,16 +175,15 @@ def join(tmp, out):
     open(os.path.join(HERE, '..', '..', 'games', 'istanbul-drive', 'figures.ts'), 'w').write('// Written by tools/istanbul-drive/build-people.py: the bones and where each figure of people.glb has its joints (metres, facing +z, feet on y = 0).\nexport const BONES = ' + json.dumps(list(BONES)).replace('"', "'") + ' as const;\nexport const FIGURES: Record<string, { tall: number; joints: number[] }> = {\n' + ''.join(f"  {n}: {{ tall: {f['tall']}, joints: {json.dumps(f['joints'])} }},\n" for n, f in fig.items()) + '};\n')
     print('people.glb', size // 1024, 'KB', *(os.path.getsize(os.path.join(out, f)) // 1024 for f in ('people.webp', 'people-n.webp')), 'KB', flush=True)
 
-if ARGS[0] == '--fine': TILE, STEPS, SHARE = 1024, (('', 16400), ('-mid', 4200), ('-far', 1000)), .21; FINE.update(hands=(5, 3400), face=(5, 1500), hair=(2, 700), shoeL=(1.6, 420), eyeL=(3, 60), eyeR=(3, 60), zipL=(1, 160), zipR=(1, 160)); ARGS = ARGS[1:]
-if ARGS[0] == '--part':
-    bpy.ops.wm.read_factory_settings(use_empty=True); b = Base(ARGS[1])
-    for n in ARGS[3:]: figure(n, b, ARGS[2])
-elif ARGS[0] == '--gloves': # their leather gloves alone
-    from body import gloves; bpy.ops.wm.read_factory_settings(use_empty=True); b = Base(ARGS[1]); gloves.build({n: HEROES[n](b) for n in HEROES}, ARGS[2], globals())
-elif ARGS[0] == '--join': join(ARGS[1], ARGS[2])
-elif ARGS[0] == '--alone': alone(ARGS[1], ARGS[2])
-else:
-    fine = ARGS[0] == '--heroes'; ARGS = ARGS[fine:]; names, how = list(HEROES if fine else ALL), ['--fine'] * fine
-    with tempfile.TemporaryDirectory() as tmp:
-        run = lambda *a: subprocess.Popen([bpy.app.binary_path, '-b', '-noaudio', '--python-exit-code', '1', '--python', os.path.abspath(__file__), '--', *how, *a]); jobs = [run('--part', os.path.abspath(ARGS[0]), tmp, *names[i::4]) for i in range(4) if names[i::4]]
-        if any([j.wait() for j in jobs]) or run('--alone' if fine else '--join', tmp, os.path.abspath(ARGS[1])).wait(): sys.exit(1)
+if __name__ == '__main__': # (tools/purple-sector/build-crew.py dresses its people with the same functions)
+    if ARGS[0] == '--fine': TILE, STEPS = 1024, (('', 15000), ('-mid', 4200), ('-far', 1000)); FINE.update(hands=(5, 2300), face=(5, 1500), hair=(2, 700), shoeL=(1.6, 420), eyeL=(3, 60), eyeR=(3, 60), zipL=(1, 160), zipR=(1, 160)); ARGS = ARGS[1:]
+    if ARGS[0] == '--part':
+        bpy.ops.wm.read_factory_settings(use_empty=True); b = Base(ARGS[1])
+        for n in ARGS[3:]: figure(n, b, ARGS[2])
+    elif ARGS[0] == '--join': join(ARGS[1], ARGS[2])
+    elif ARGS[0] == '--alone': alone(ARGS[1], ARGS[2])
+    else:
+        fine = ARGS[0] == '--heroes'; ARGS = ARGS[fine:]; names, how = list(HEROES if fine else ALL), ['--fine'] * fine
+        with tempfile.TemporaryDirectory() as tmp:
+            run = lambda *a: subprocess.Popen([bpy.app.binary_path, '-b', '-noaudio', '--python-exit-code', '1', '--python', os.path.abspath(__file__), '--', *how, *a]); jobs = [run('--part', os.path.abspath(ARGS[0]), tmp, *names[i::4]) for i in range(4) if names[i::4]]
+            if any([j.wait() for j in jobs]) or run('--alone' if fine else '--join', tmp, os.path.abspath(ARGS[1])).wait(): sys.exit(1)

@@ -40,9 +40,11 @@ class Base:
         return d
 
 REST = dict(index=(17, 26, 16), middl=(23, 30, 18), ring_=(28, 32, 20), pinky=(31, 32, 20), thumb=(4, 8, 8), close=20) # how far the fingers bend, degrees a joint
+FIST = dict(index=(40, 62, 40), middl=(46, 64, 40), ring_=(50, 64, 40), pinky=(52, 62, 40), thumb=(14, 34, 40), close=44) # round something three centimetres thick
 FINGERS = [f'{f}_0{k}_{q}' for q in 'lr' for f in ('thumb', 'index', 'middle', 'ring', 'pinky') for k in (1, 2, 3)] # the joints of a hero's fingers, after BONES
-def body(base, sex, old=0., weight=0., muscle=0., tall=1.75, race=(('caucasian', 1.),), extra=(), arms=9, legs=1.6, fingers=False):
-    """weight and muscle from -1 to 1; extra: more targets with their share; fingers: also the joints of every finger, for hands that can take hold of things."""
+def body(base, sex, old=0., weight=0., muscle=0., tall=1.75, race=(('caucasian', 1.),), extra=(), arms=9, legs=1.6, fist=False, fingers=False):
+    """weight and muscle from -1 to 1; extra: more targets with their share; fist: also how the hands close (tools/purple-sector/build-crew.py);
+    fingers: also the joints of every finger, for hands that can take hold of things."""
     v = base.v.copy()
     for age, ka in (('young', 1 - old), ('old', old)):
         if ka <= 0: continue
@@ -86,7 +88,7 @@ def body(base, sex, old=0., weight=0., muscle=0., tall=1.75, race=(('caucasian',
         elif b[-1] in 'LR' and b[:3] != 'skt': j[B[b]] = J2({'cla': 'clavicle', 'uar': 'upperarm', 'far': 'lowerarm', 'han': 'hand', 'thi': 'thigh', 'cal': 'calf', 'foo': 'foot', 'bal': 'ball'}[b[:3]] + '_' + b[-1].lower())
     j[B['sktF']] = j[B['sktB']] = (j[B['thiL']] + j[B['thiR']]) / 2; W = np.zeros((len(v), len(BONES)))
     for i, b in enumerate(base.full): k2 = b.rsplit('_', 1); q = FROM.get(b) or (FROM[k2[0]] + k2[1].upper() if k2[0] in FROM else 'han' + b[-1].upper()); W[:, B[q]] += base.w[:, i]
-    y0 = p[:nb, 1].min(); p[:, 1] -= y0; j[:, 1] -= y0; return dict(v=p, j=j, w=W, base=base, sex=sex, tall=tall, **({} if not fingers else dict(fingers=knuckles(base, p, P, A, head, J, y0))))
+    y0 = p[:nb, 1].min(); p[:, 1] -= y0; j[:, 1] -= y0; return dict(v=p, j=j, w=W, base=base, sex=sex, tall=tall, **({} if not fist else dict(fist=pose(FIST)[0] - (0, y0, 0) - p, knuckles={b: P[b] - (0, y0, 0) for b in P if b[:5] in REST})), **({} if not fingers else dict(fingers=knuckles(base, p, P, A, head, J, y0))))
 
 def knuckles(base, p, P, A, head, J, y0):
     """The fingers of the left hand as they rest (the right hand is its mirror image): three joints and the tip of each, the line each bends

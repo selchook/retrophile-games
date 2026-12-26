@@ -1,8 +1,10 @@
 // Purple Sector: one session on a circuit, without any drawing. Twelve cars, the player's physics, the
 // rivals' driving, traffic, contacts, tyres, weather, the pit lane, track limits and the timing.
 // The player's car lives in the world (x, z, heading) and is projected on the lap every step; the
-// rivals live on the lap itself (distance s, offset d). A session is a race (standing start), one
-// qualifying lap or hot laps (both flying starts, alone on the road).
+// rivals live on the lap itself (distance s, offset d) for as long as nothing hits them. A car that is hit
+// hard, whoever drives it, becomes a free body on four tyres (body.ts) until its driver has it back in
+// hand (rescue.ts for the rivals). A session is a race (standing start), one qualifying lap or hot laps
+// (both flying starts, alone on the road).
 import {
   CAR, FIELD, G, GEARS, LIMIT_PENALTY, PLAYER_NO, TEAMS, TYRES, brakeLimit, clamp, damp, duelRivals, gearOf, latLimit, lerp, rivals, seeded, smooth, tractLimit, tyreGrip, wrapPi, TYRE,
   type DriverDef, type TeamId, type Tune, type TyreId,
@@ -10,8 +12,9 @@ import {
 import { PIT_IN, PIT_OUT, PIT_SPEED, STEP, type Track } from './track';
 import { NEUTRAL, type Trim } from './setup';
 import { FITTED, NOSE_ON, stopTime } from './stop';
-import { extraDrag, gripLeft, harm, leak, mend, needsPit, newParts, pull, repair, sideOf, strike, type Broke, type Cap, type Parts } from './damage';
-import { barrier, slide, spill } from './body';
+import { extraDrag, gripLeft, harm, leak, mend, needsPit, newParts, pull, repair, sideOf, strike, type Blow, type Broke, type Cap, type Parts } from './damage';
+import { LOCK, adrift, barrier, coast, free, held, jolt, kin, meet, part, roll, settle, spill, type Hands, type Kin, type Knock, type Meet } from './body';
+import { breadth, gather, rejoined } from './rescue';
 
 export type Kind = 'race' | 'quali' | 'trial';
 export type Weather = 'dry' | 'wet' | 'rainLater' | 'dryLater';
@@ -28,7 +31,7 @@ export interface SessionOpts {
   duel?: { seat: 0 | 1; teams: [TeamId, TeamId]; names: [string, string]; first: 0 | 1 };
 }
 /** A car driven on the other screen: its last message, and how far the picture still is from it. */
-export interface Net { t: number; dist: number; d: number; v: number; dv: number; ax: number; yaw: number; es: number; ed: number; ey: number }
+export interface Net { t: number; dist: number; d: number; v: number; dv: number; ax: number; yaw: number; /** How fast that angle grows. */ w: number; es: number; ed: number; ey: number }
 export interface Input { steer: number; gas: number; brake: number; boost: boolean; up?: boolean; down?: boolean; recover?: boolean }
 export const NO_INPUT: Input = { steer: 0, gas: 0, brake: 0, boost: false };
 
@@ -37,7 +40,7 @@ export type Ev =
   | { t: 'light'; n: number } | { t: 'go' } | { t: 'launch'; good: number }
   | { t: 'sector'; i: number; time: number; tone: Tone; gap: number } | { t: 'lap'; time: number; tone: Tone; valid: boolean; gap: number; n: number }
   | { t: 'fastest'; car: number; time: number } | { t: 'place'; from: number; to: number } | { t: 'lastLap' } | { t: 'finish'; place: number } | { t: 'chequer'; car: number }
-  | { t: 'wall'; hit: number } | { t: 'bump'; hit: number; car: number; other: number } | { t: 'broke'; car: number; what: Broke; corner: number } | { t: 'out'; car: number } | { t: 'off' } | { t: 'limits'; n: number } | { t: 'penalty'; sec: number } | { t: 'void' }
+  | { t: 'wall'; hit: number } | { t: 'bump'; hit: number; car: number; other: number; x: number; z: number } | { t: 'broke'; car: number; what: Broke; corner: number } | { t: 'out'; car: number } | { t: 'off' } | { t: 'limits'; n: number } | { t: 'penalty'; sec: number } | { t: 'void' }
   | { t: 'pitCall'; on: boolean } | { t: 'pitIn' } | { t: 'pitStop'; tyre: TyreId } | { t: 'pitOut' } | { t: 'cloud' } | { t: 'rain'; on: boolean } | { t: 'soaked' } | { t: 'wing'; on: boolean } | { t: 'recover' } | { t: 'shift'; up: boolean } | { t: 'tyresGone' };
 
 export interface Car {
@@ -66,10 +69,14 @@ export interface Car {
   hitT: number; stuck: number;
   /** What is broken, the slide after a hit (seconds left, turn rate), and out of the race (a wheel came off): since when, taken off the road. */
   parts: Parts; loose: number; spinV: number; strikeT: number; out: boolean; outT: number; gone: boolean;
+  /** The body on its springs after a shock: how high, how far over (left side up) and nose up, and how fast. */
+  bob: { up: number; upV: number; roll: number; rollV: number; pitch: number; pitchV: number };
   /** A rival about to brake too late: seconds left for it to happen. */
   locks: number;
-  /** A rival's angle to the road while it gathers itself after a slide. */
+  /** A rival's angle to the road just after it has its car back. */
   yaw: number;
+  /** A rival and the car that got away from it (rescue.ts): what it is doing about it and since when, the wheels locked for so long, a pause, tries to get going. */
+  save: number; saveT: number; numb: number; wait: number; tries: number;
   /** Online: driven elsewhere. */
   net: Net | null;
 }
@@ -100,7 +107,7 @@ export class Session {
   warnings = 0;
   place = 1;
   private rnd: () => number;
-  private offT = 0; private limitT = 0; private rainAt = Infinity; private dryAt = Infinity; private gasT = -1; private bog = 0; private goT = -1; private sling = 0;
+  private offT = 0; private limitT = 0; private rainAt = Infinity; private dryAt = Infinity; private gasT = -1; private bog = 0; private goT = -1; private sling = 0; private farD = Infinity; private farT = 0;
   private acc = 0;
   /** The set-up of the player's car. */
   readonly trim: Trim;
@@ -122,8 +129,8 @@ export class Session {
         pace: this.paceOf(who), pass: null, passT: 0, think: this.rnd() * 0.3, slipT: 0, slipSide: 1, bias: (this.rnd() - 0.5) * 0.7,
         lapStart: 0, sectorStart: 0, next: 0, laps: -1, last: 0, best: Infinity, bestS: [Infinity, Infinity, Infinity], valid: true, done: 0, penalty: 0, marks: new Float32Array(len).fill(-1), mark: 0,
         pitCall: false, pitTyre: 'medium', pitT: 0, stops: 0, pitFrom: 0, pitFix: 0, hitT: 0, stuck: 0,
-        parts: newParts(), loose: 0, spinV: 0, strikeT: 0, out: false, outT: 0, gone: false, locks: 0, yaw: 0,
-        net: o.duel && id !== seat && (seat === 1 || id < 2) ? { t: -1, dist: 0, d: 0, v: 0, dv: 0, ax: 0, yaw: 0, es: 0, ed: 0, ey: 0 } : null,
+        parts: newParts(), loose: 0, spinV: 0, strikeT: 0, out: false, outT: 0, gone: false, locks: 0, yaw: 0, bob: { up: 0, upV: 0, roll: 0, rollV: 0, pitch: 0, pitchV: 0 }, save: 0, saveT: 0, numb: 0, wait: 0, tries: 0,
+        net: o.duel && id !== seat && (seat === 1 || id < 2) ? { t: -1, dist: 0, d: 0, v: 0, dv: 0, ax: 0, yaw: 0, w: 0, es: 0, ed: 0, ey: 0 } : null,
       });
     });
     this.me = this.cars[seat];
@@ -210,18 +217,18 @@ export class Session {
     this.weather(dt);
     for (const c of this.cars) {
       if (c.net) this.follow(c, dt);
-      else if (c.out || c.loose > 0) this.tumble(c, c.mode === 'drive' && !c.out ? inp.brake : 0.3, dt);
+      else if (adrift(c)) this.tumble(c, inp, dt);
       else if (c.mode === 'drive') { this.drive(c, inp, dt / 2); if (c.loose <= 0) this.drive(c, inp, dt / 2); if (inp.up || inp.down) this.shift(c, inp.up ? 1 : -1); }
       else if (c.mode === 'ai') this.steerAi(c, dt);
       else if (c.mode === 'pit') this.pit(c, dt);
-      if (c.hitT > 0) c.hitT -= dt; if (c.strikeT > 0) c.strikeT -= dt; if (c.damage > 0) { leak(c.parts, dt); c.damage = harm(c.parts); }
+      settle(c, dt); if (c.hitT > 0) c.hitT -= dt; if (c.strikeT > 0) c.strikeT -= dt; if (c.damage > 0) { leak(c.parts, dt); c.damage = harm(c.parts); }
     }
-    if (this.o.tune.sim) this.clash(); else this.contacts();
+    this.clash();
     for (const c of this.cars) { this.wearTyres(c, dt); this.timing(c); }
     this.sort();
     const p = this.placeOf(this.me);
     if (p !== this.place) { if (this.time > 6 && this.me.done === 0 && !this.me.out && this.o.kind === 'race' && this.phase === 'run') this.ev({ t: 'place', from: this.place, to: p }); this.place = p; }
-    if (this.me.mode === 'drive' && !this.me.out && this.me.loose <= 0) this.watch(dt, inp);
+    if (this.me.mode === 'drive' && !this.me.out) { if (this.me.loose <= 0) this.watch(dt, inp); this.ahead(dt, inp); }
     if (this.o.kind === 'trial' && this.me.laps >= 0 && this.me.done === 0) { const i = Math.floor((this.time - this.me.lapStart) * 10); while (this.trace.length / 3 <= i) this.trace.push(Math.round(this.me.s * 10), Math.round(this.me.d * 20), Math.round(wrapPi(this.me.h - tr.heading(this.me.s)) * 200)); }
   }
 
@@ -336,24 +343,43 @@ export class Session {
   private hitWall(c: Car): void {
     const q = barrier(c, this.track); if (!q) return;
     if (c.human && c.hitT <= 0 && q.hit > 1.2) { this.ev({ t: 'wall', hit: q.hit }); c.hitT = 0.35; }
+    if (c.mode === 'ai' && q.hit > 9) c.numb = Math.max(c.numb, 0.5);
     if (q.hit > 3 && c.strikeT <= 0) { this.blow(c, q.corner, q.hit, q.nose ? 'nose' : 'wheel', this.o.kind === 'race' ? 'all' : 'keep'); c.strikeT = 0.15; }
   }
-  private blow(c: Car, corner: number, hit: number, on: 'nose' | 'wheel' | 'tail', cap: Cap): void {
-    if (c.net || c.out || c.done) return;
-    for (const what of strike(c.parts, { corner, hit, on, cap }, this.rnd)) { this.ev({ t: 'broke', car: c.id, what, corner }); if (what === 'wheel') { c.out = true; c.outT = 0; c.pitCall = false; c.boosting = c.wing = false; if (c.loose <= 0) spill(c, sideOf(corner) * 1.4, 0.5); this.ev({ t: 'out', car: c.id }); } }
+  private blow(c: Car, corner: number, hit: number, on: Blow['on'], cap: Cap): void {
+    // Easy is an arcade race for the player: their car takes any hit
+    if (c.net || c.out || c.done || (c.human && !this.o.tune.sim)) return;
+    for (const what of strike(c.parts, { corner, hit, on, cap }, this.rnd)) { this.ev({ t: 'broke', car: c.id, what, corner }); if (what === 'wheel') { c.out = true; c.outT = 0; c.pitCall = false; c.boosting = c.wing = false; if (c.loose <= 0) spill(c, this.track, sideOf(corner) * 1.4, 0.5); this.ev({ t: 'out', car: c.id }); } }
     c.damage = harm(c.parts);
   }
-  /** A car that slides: nobody steers until its tyres grip again; without a wheel it slides to a stop and stays there. */
-  private tumble(c: Car, brake: number, dt: number): void {
-    const tr = this.track, trap = tr.def.trap; c.gas = 0; c.brake = brake; c.boosting = c.wing = false; c.tow = 0; c.rpm = damp(c.rpm, c.out ? 0 : 0.3, 3, dt); c.steer = damp(c.steer, 0, 5, dt);
+  /** A car that got away from its driver: a free body on its four tyres until it is back in hand. */
+  private tumble(c: Car, inp: Input, dt: number): void {
+    const tr = this.track, mine = c.mode === 'drive' && !c.out, tune = this.o.tune; c.boosting = c.wing = false; c.tow = 0; c.spin *= 1 - 8 * dt; let h: Hands | null;
+    if (c.out) h = { turn: clamp(roll(c) * 0.7 + (Math.sign(c.d) || 1) * 0.05, -LOCK, LOCK), gas: 0, brake: c.v < 12 ? 0.7 : 0.35 };
+    else if (mine) h = this.fight(c, inp);
+    else { h = gather(c, tr, this.cars, tr.limit(c.s + c.v * 0.12, tyreGrip(c.tyre, c.wear, this.wet) * c.pace * 0.9), dt, this.rnd); if (!h) { this.retire(c); h = { turn: 0, gas: 0, brake: 1 }; } }
+    c.gas = Math.max(0, h.gas); c.brake = h.brake; const road = { wet: this.wet, grip: c.human ? tune.grip : 1, power: c.human ? tune.power : 1, down: c.human ? this.trim.down : 1 };
     for (let i = 0; i < 2; i++) {
-      const over = Math.abs(c.d) - tr.hw; c.ground = over > -0.1 ? 2 : 0;
-      const back = slide(c, dt / 2, brake, tyreGrip(c.tyre, c.wear, this.wet) * (over > 0 ? 0.75 : 1), over > 0 ? (trap === 'tarmac' ? 0.8 : trap === 'grass' ? 2.5 : 7) : 0); this.place3(c); this.hitWall(c);
-      if (back) { if (c.mode === 'ai') { const th = tr.heading(c.s), rel = wrapPi(c.dir - th); c.yaw = wrapPi(c.h - th); c.dv = c.v * Math.sin(rel); c.v = Math.max(0, c.v * Math.cos(rel)); c.pass = null; c.slipT = 0; c.think = 0.4; } c.gear = gearOf(Math.max(0, c.v), c.gear); break; }
+      coast(c, tr, h, road, dt / 2); this.place3(c); this.hitWall(c); if (c.out) continue;
+      const slow = c.v < 3.5 && Math.abs(c.spinV) < 1.2; if (mine ? c.loose <= 0.002 && (slow || held(c, tr, 1.5)) : rejoined(c, tr)) { this.regain(c); break; }
     }
-    // a wreck on the road is lifted away; one beside it stays
-    if (c.out) { if (c.v < 0.6) { c.v = 0; c.spinV = 0; c.outT += dt; } if (!c.human && c.outT > 3.5 && Math.abs(c.d) < tr.hw + 0.9) c.gone = true; }
+    c.gear = gearOf(Math.max(0, c.v * Math.cos(c.h - c.dir)), c.gear); c.rpm = damp(c.rpm, c.out ? 0 : clamp(Math.max(0.24, c.gas * 0.7, c.v / GEARS[c.gear]), 0, 1), 6, dt);
+    // a wreck in the way is lifted off the road once everybody is past; one beside it stays
+    if (c.out) { c.outT += c.v < 0.6 ? dt : 0; if (!c.human && c.outT > 3.5 && Math.abs(c.d) < tr.hw + 0.9 && (c.outT > 14 || this.cars.every((o) => !o.human || Math.abs(tr.diff(o.s, c.s)) > 170))) c.gone = true; }
   }
+  /** The player in a slide: the wheel is theirs, with a little of the catching done for them, and the throttle waits until the tail is back. */
+  private fight(c: Car, inp: Input): Hands {
+    const off = Math.abs(wrapPi(c.h - c.dir)), v = Math.max(3, c.v), full = Math.min(CAR.lock * 1.15, (latLimit(v, tyreGrip(c.tyre, c.wear, this.wet)) * 1.1) / (v * v)), own = Math.atan(3.34 * full) + 0.07;
+    return { turn: clamp(roll(c) * 0.92 - inp.steer * own + (c.damage > 0 ? pull(c.parts) * 0.1 : 0), -LOCK, LOCK), gas: inp.gas * (c.v < 6 ? 1 : 1 - smooth(0.12, 0.45, off)) * (inp.brake > 0.05 ? 0 : 1), brake: Math.max(inp.brake, off > 1.1 && inp.gas < 0.3 ? 0.5 : 0) };
+  }
+  /** The driver has the car back: the lap (or the player's own physics) goes on from exactly here. */
+  private regain(c: Car): void {
+    c.loose = 0; const off = wrapPi(c.h - c.dir);
+    if (c.mode === 'ai') { const rel = wrapPi(c.dir - this.track.heading(c.s)); c.yaw = off; c.dv = c.v * Math.sin(rel); c.v = Math.max(0, c.v * Math.cos(rel)); c.pass = null; c.slipT = 0; c.think = 0.4; c.save = c.saveT = c.tries = c.numb = 0; }
+    else if (c.v < 3.5) { c.v *= Math.cos(off); c.dir = c.h; } c.spinV = 0;
+  }
+  /** A rival that cannot go on. */
+  private retire(c: Car): void { c.out = true; c.outT = 0; c.pitCall = false; this.ev({ t: 'out', car: c.id }); }
 
   /** Stuck cars, track limits, the wrong way. */
   private watch(dt: number, inp: Input): void {
@@ -370,8 +396,13 @@ export class Session {
     c.stuck = (Math.abs(c.v) < 2.5 && trying && this.time > 5) || wrong ? c.stuck + dt : 0;
     if (inp.recover || c.stuck > 2.6) this.recover(c);
   }
+  /** Trying and trying and getting no further (dug in, up against a barrier): the marshals put the car back on the road. */
+  private ahead(dt: number, inp: Input): void {
+    const c = this.me; this.farD = Math.min(this.farD, c.dist + 10); if (c.dist > this.farD + 3) { this.farD = c.dist; this.farT = 0; } else if (inp.gas > 0.3 || inp.brake > 0.3) this.farT += dt;
+    if (this.farT > 6 && this.time > 8) this.recover(c);
+  }
   /** Back on the road, slowly. */
-  recover(c: Car): void { if (c.mode !== 'drive' || c.out) return; c.loose = 0; c.spinV = 0; c.d = clamp(this.track.read(this.track.line, c.s), -2, 2); c.v = 14; c.stuck = 0; c.hitT = 1; this.toWorld(c); c.slip = 0; this.ev({ t: 'recover' }); }
+  recover(c: Car): void { if (c.mode !== 'drive' || c.out) return; c.loose = 0; c.spinV = 0; Object.assign(c.bob, { up: 0, upV: 0, roll: 0, rollV: 0, pitch: 0, pitchV: 0 }); c.d = clamp(this.track.read(this.track.line, c.s), -2, 2); c.v = 14; c.stuck = 0; c.hitT = 1; this.farD = c.dist; this.farT = 0; this.toWorld(c); c.slip = 0; this.ev({ t: 'recover' }); }
   /** The autopilot takes the player's car (after the flag, in the menu show and in tests) or gives it back. */
   autopilot(on: boolean, pace = 0.86): void {
     const c = this.me; if (c.out) return; if (c.mode === 'pit' || c.mode === 'hold') { if (on) c.pace = pace; return; }
@@ -381,23 +412,32 @@ export class Session {
 
   // ---------------------------------------------------------------- the rivals
 
+  /** How fast a car crosses the road (to the left). */
+  private sideways(o: Car): number { return o.net ? o.net.dv : o.mode === 'ai' && !adrift(o) ? o.dv : o.v * Math.sin(wrapPi(o.dir - this.track.heading(o.s))); }
   private steerAi(c: Car, dt: number): void {
     const tr = this.track, room = tr.hw - 1.12, grip = tyreGrip(c.tyre, c.wear, this.wet) * c.pace * (c.damage > 0 ? gripLeft(c.parts, c.v) : 1), v = c.v;
     if (c.stuck < 0) { c.stuck += dt; if (c.stuck < 0) return; }   // reaction to the lights
     c.think -= dt; c.passT -= dt; c.tow = damp(c.tow, this.towOf(c), 5, dt); this.wingOf(c);
     const start = c.dist < 260 && c.laps < 1;
-    let lo = -room, hi = room, ahead: Car | null = null, gap = Infinity;
+    let lo = -room, hi = room, ahead: Car | null = null, gap = Infinity, trouble = false, toL = 9, toR = 9;
     for (const o of this.cars) {
       if (o === c || o.mode === 'pit' || o.gone) continue;
       const ds = tr.diff(c.s, o.s);
-      if (Math.abs(ds) < 6.4 + Math.max(0, (ds > 0 ? v - o.v : o.v - v)) * 0.25) { if (o.d > c.d) hi = Math.min(hi, o.d - 2.25); else lo = Math.max(lo, o.d + 2.25); }
-      if (ds > 0 && ds < 14 + v * 1.15 && ds < gap && Math.abs(o.d - c.d) < 2.7) { gap = ds; ahead = o; }
+      // a car in trouble ahead: off the throttle, and round it on the side with room, seen from further away
+      if (adrift(o)) {
+        if (ds < -7 || ds > 20 + v * 1.7) continue; trouble = true; const wide = breadth(o, tr) + 1.35, at = o.d + clamp(o.v * Math.sin(wrapPi(o.dir - tr.heading(o.s))) * clamp(ds / Math.max(8, v), 0, 0.7), -4, 4), left = at + wide <= room, right = at - wide >= -room;
+        if (Math.abs(at) < tr.hw + wide - 0.6 && ds < 9 + v * 1.1) { if (left && (!right || c.d >= at)) lo = Math.max(lo, at + wide); else if (right) hi = Math.min(hi, at - wide); }
+        if (ds > 0 && ds < gap && Math.abs(at - c.d) < wide - 0.1) { gap = ds; ahead = o; } continue;
+      }
+      if (Math.abs(ds) < 6.4 + Math.max(0, (ds > 0 ? v - o.v : o.v - v)) * 0.25) { const near = Math.max(0.25, (Math.abs(o.d - c.d) - 2.2) * 2.4), od = o.d + clamp(this.sideways(o), -4, 4) * 0.3; if (o.d > c.d) { hi = Math.min(hi, od - 2.25); toL = Math.min(toL, near); } else { lo = Math.max(lo, od + 2.25); toR = Math.min(toR, near); } }
+      if (ds > 0 && ds < 14 + v * 1.15 && ds < gap && Math.min(Math.abs(o.d - c.d), Math.abs(o.d - c.d + clamp(this.sideways(o), -4, 4) * 0.4)) < 2.7) { gap = ds; ahead = o; }
     }
     const look = c.s + v * 0.34, lineD = tr.read(tr.line, look), bend = Math.abs(tr.read(tr.lk, c.s + v * 0.5));
     let want = start ? lerp(c.d, lineD, smooth(60, 260, c.dist)) : lineD + c.bias * (1 - smooth(0.002, 0.008, bend));
     let vmax = tr.limit(c.s + v * 0.03, grip);
     // off the line a bend is slower
     vmax *= 1 - clamp(Math.abs(c.d - tr.read(tr.line, c.s)) - 0.8, 0, 6) * 0.011 * smooth(0.003, 0.01, bend);
+    if (trouble) vmax = Math.min(vmax * 0.9, Math.max(v - 14 * dt, 45));
     // passing: pull out when faster and there is room; the inside of the next bend first
     if (ahead && c.think <= 0) {
       c.think = 0.22 + this.rnd() * 0.2;
@@ -413,23 +453,23 @@ export class Session {
     if (c.pass !== null) { if (c.passT <= 0 || (!ahead && c.passT < 1.2)) c.pass = null; else want = lerp(c.pass, lineD, smooth(0.004, 0.014, bend) * 0.45); }
     // a mistake: too deep into a bend, wide on the way out
     if (c.slipT > 0) { c.slipT -= dt; want = lineD - c.slipSide * 3.4 * Math.min(1, c.slipT); vmax *= 0.9; c.slip = 0.7; }
-    else if (!start && !c.human && bend > 0.007 && this.rnd() < (this.o.tune.slips / 60) * dt * 6 * (1.35 - c.who.skill)) { c.slipT = 1.5; c.slipSide = Math.sign(tr.read(tr.lk, c.s + v * 0.5)) || 1; if (this.o.tune.sim && this.rnd() < SPIN * (1.5 - c.who.skill)) { if (this.rnd() < BIG) c.locks = 20; else spill(c, c.slipSide * (1.6 + this.rnd() * 2.6), 0.6 + this.rnd() * 0.5); } }
+    else if (!start && !c.human && bend > 0.007 && this.rnd() < (this.o.tune.slips / 60) * dt * 6 * (1.35 - c.who.skill)) { c.slipT = 1.5; c.slipSide = Math.sign(tr.read(tr.lk, c.s + v * 0.5)) || 1; if (this.o.tune.sim && this.rnd() < SPIN * (1.5 - c.who.skill)) { if (this.rnd() < BIG) c.locks = 20; else { spill(c, tr, c.slipSide * (1.6 + this.rnd() * 2.6), 0.4); return; } } }
     if (c.locks > 0) c.locks -= dt;
     want = lo > hi ? (lo + hi) / 2 : clamp(want, lo, hi); want = clamp(want, -room, room);
     // behind a car: keep off its gearbox
-    if (ahead && Math.abs(ahead.d - c.d) < 2.05) { const free = gap - 6.1; vmax = Math.min(vmax, Math.max(3, ahead.v + (free - 0.5) * 1.25 + (c.pass !== null ? 2.4 : 0))); }
-    // gathering itself after a slide, or still beside the road
-    if (c.yaw) { c.yaw *= Math.exp(-1.9 * dt); if (Math.abs(c.yaw) > 0.4) vmax = Math.min(vmax, 8); else if (Math.abs(c.yaw) < 0.01) c.yaw = 0; } if (Math.abs(c.d) > tr.hw + 0.6) vmax = Math.min(vmax, 20);
+    if (ahead && Math.abs(ahead.d - c.d) < (adrift(ahead) ? breadth(ahead, tr) + 1.2 : 2.05)) { const free = gap - 6.1; vmax = Math.min(vmax, Math.max(3, Math.min(ahead.v + (free - 0.5) * 1.25, Math.sqrt(ahead.v ** 2 + 52 * Math.max(0, free - 0.4))) + (c.pass !== null ? 2.4 : 0))); }
+    // still beside the road
+    if (c.yaw) { c.yaw *= Math.exp(-4 * dt); if (Math.abs(c.yaw) < 0.003) c.yaw = 0; } if (Math.abs(c.d) > tr.hw + 0.6) vmax = Math.min(vmax, 20);
     // pedals
     let gas = 1, brake = 0; const full = this.engine(c, 1, dt, 1), tract = tractLimit(v, tyreGrip(c.tyre, c.wear, this.wet) * lerp(1, c.pace, 0.45)) * (start ? 0.93 : 1);
     const ang = tr.read(tr.lk, c.s) * v * v, use = clamp(Math.abs(ang) / latLimit(v, grip), 0, 1), pull = Math.min(full, tract * Math.sqrt(Math.max(0.12, 1 - use * use * 0.9)));
     let ax: number;
-    if (v > vmax + 0.02) { const need = (v - vmax) / dt; ax = -Math.min(need, brakeLimit(v, grip) * 1.08); brake = clamp(-ax / brakeLimit(v, grip), 0, 1); gas = 0; c.battery = Math.min(1, c.battery + brake * dt * 0.135); if (c.locks > 0 && v > 54 && brake > 0.5) { c.locks = 0; spill(c, (this.rnd() - 0.5) * 2.4, 2.4); return; } }
+    if (v > vmax + 0.02) { const need = (v - vmax) / dt; ax = -Math.min(need, brakeLimit(v, grip) * 1.08); brake = clamp(-ax / brakeLimit(v, grip), 0, 1); gas = 0; c.battery = Math.min(1, c.battery + brake * dt * 0.135); if (c.locks > 0 && v > 54 && brake > 0.5) { c.locks = 0; spill(c, tr, (this.rnd() - 0.5) * 1.6, 0.4); c.numb = 1.9 + this.rnd() * 0.6; return; } }
     else { ax = Math.min(pull - G * tr.slope(c.s), (vmax - v) / dt); gas = clamp(ax / Math.max(0.5, pull), 0.25, 1); }
     c.v = Math.max(0, v + ax * dt);
     // sideways: smooth, no faster than the tyres would
-    const lim = Math.min(5.5, 0.6 + v * 0.075), dv = clamp((want - c.d) * 1.9 + (tr.read(tr.line, c.s + v * 0.1) - tr.read(tr.line, c.s)) * (c.pass === null && c.slipT <= 0 ? 6 : 0), -lim, lim);
-    c.dv = damp(c.dv, dv, 5.5, dt); { const far = Math.max(room + 1, Math.abs(c.d)); c.d = clamp(c.d + c.dv * dt, -far, far); }
+    const lim = Math.min(5.5, 0.6 + v * 0.075), dv = clamp((want - c.d) * 1.9 + (tr.read(tr.line, c.s + v * 0.1) - tr.read(tr.line, c.s)) * (c.pass === null && c.slipT <= 0 ? 6 : 0), -Math.min(lim, toR), Math.min(lim, toL));
+    c.dv = damp(c.dv, dv, c.dv > toL || c.dv < -toR ? 14 : 5.5, dt); { const far = Math.max(room + 1, Math.abs(c.d)); c.d = clamp(c.d + c.dv * dt, -far, far); }
     const k = tr.read(tr.k, c.s), ds = (c.v * dt) / Math.max(0.4, 1 - k * c.d); c.dist += ds; c.s = tr.wrap(c.s + ds);
     const p = tr.point(c.s, c.d); c.x = p.x; c.y = p.y; c.z = p.z;
     c.dir = wrapPi(tr.heading(c.s) + Math.atan2(c.dv, Math.max(8, c.v))); c.h = c.dir + 0.05 * (ang / 40) + (c.slipT > 0 ? c.slipSide * 0.08 * c.slipT : 0) + c.yaw;
@@ -483,51 +523,40 @@ export class Session {
 
   // ---------------------------------------------------------------- contacts
 
-  /** The simulation: how squarely two cars meet decides who slows, who turns and what breaks. */
+  private at: Meet = { x: 0, z: 0, nx: 0, nz: 0, deep: 0 }; private knock: Knock = { hit: 0, push: 0, rub: 0 }; private ka: Kin = { vx: 0, vz: 0, w: 0 }; private kb: Kin = { vx: 0, vz: 0, w: 0 };
+  /** Two cars in one place: they part by what they weigh, how they met and where (body.ts); then each of them drives on, is thrown off, or breaks. */
   private clash(): void {
-    const cars = this.cars, tr = this.track, L = 5.44, W = 1.98;
-    const lean = (c: Car): [number, number, number] => { const e = wrapPi(c.h - tr.heading(c.s)), ce = Math.abs(Math.cos(e)), se = Math.abs(Math.sin(e)), k = se > 0.35 ? 0.43 : 0.5; return [(L * ce + W * se) * k, (L * se + W * ce) * k, c.net ? c.net.dv : c.mode === 'ai' && c.loose <= 0 && !c.out ? c.dv : c.v * Math.sin(wrapPi(c.dir - tr.heading(c.s)))]; };
+    const cars = this.cars, tr = this.track, m = this.at, q = this.knock, ka = this.ka, kb = this.kb;
     for (let i = 0; i < cars.length; i++) for (let j = i + 1; j < cars.length; j++) {
-      const a = cars[i], b = cars[j]; if (a.mode === 'pit' || b.mode === 'pit' || a.gone || b.gone || this.silent(a) || this.silent(b)) continue;
-      const ds = tr.diff(a.s, b.s), dd = b.d - a.d; if (Math.abs(ds) > 6 || Math.abs(dd) > 6) continue;
-      const [la, wa, va] = lean(a), [lb, wb, vb] = lean(b), ps = la + lb - Math.abs(ds), pd = wa + wb - Math.abs(dd); if (ps <= 0 || pd <= 0) continue;
-      const me = a.human || b.human, duel = a.id < 2 && b.id < 2 && !!this.o.duel, mild = (Math.min(a.dist, b.dist) < 600 ? 0.4 : 1) * (me ? 1 : 0.7), cap: Cap = duel ? 'wing' : a.out || b.out ? 'keep' : 'all';
-      if (ps < pd * 2.4 && Math.abs(ds) > 3.2) {   // nose to tail
-        const rear = ds > 0 ? a : b, front = ds > 0 ? b : a, dvv = rear.v - front.v, off = (rear === a ? dd : -dd); this.shove(rear, -ps * (front.net ? 1 : 0.6), 0); this.shove(front, ps * 0.4, 0); if (dvv <= 0) continue;
-        const m = rear.v * 0.52 + front.v * 0.48, fv = Math.min(front.v + dvv * 0.55, m + 1.5), rv = m - 1.2 - dvv * 0.12; if (!front.net) front.v = fv; if (!rear.net) rear.v = Math.max(0, rv);
-        if (me && dvv > 1.5) this.bump(a, b, dvv);
-        if (dvv > 3 && rear.strikeT <= 0) { this.blow(rear, off > 0 ? 0 : 1, dvv * mild, 'nose', cap); rear.strikeT = 0.3; if (front.strikeT <= 0) { this.blow(front, off > 0 ? 3 : 2, dvv * mild * 0.8, 'tail', cap); front.strikeT = 0.3; } }
-        // off centre, the one in front is turned round
-        if (dvv > 7 && Math.abs(off) > 0.5 && !front.net && !front.done) spill(front, -Math.sign(off) * Math.min(3, dvv * 0.16), 0.5);
-      } else {                                      // wheel to wheel
-        const sg = Math.sign(dd) || 1, rel = a.v - b.v, hit = Math.max(0, (va - vb) * sg) + Math.abs(rel) * 0.1, half = a.net || b.net ? 1 : 0.5; this.shove(a, 0, -sg * pd * half); this.shove(b, 0, sg * pd * half); if (!a.net) a.v = Math.max(0, a.v - 0.02 * Math.abs(rel)); if (!b.net) b.v = Math.max(0, b.v - 0.02 * Math.abs(rel));
-        const push = 0.012 + Math.min(0.02, hit * 0.002); for (const [c, q] of [[a, -sg], [b, sg]] as const) { if (c.net || c.loose > 0 || c.out) continue; if (c.mode === 'drive') { c.dir = wrapPi(c.dir + q * push); c.h = wrapPi(c.h + q * push * 1.6); } else c.dv += q * 0.6; }
-        if (me) this.bump(a, b, 1 + Math.abs(rel) * 0.2 + pd * 4 + hit * 0.5);
-        if (hit > 3) { const ahead = ds > 0 ? b : a; for (const [c, q] of [[a, sg], [b, -sg]] as const) if (c.strikeT <= 0) { this.blow(c, (c === ahead ? 2 : 0) + (q > 0 ? 0 : 1), hit * mild, 'wheel', cap); c.strikeT = 0.3; } }
-      }
+      const a = cars[i], b = cars[j]; if (a.mode === 'pit' || b.mode === 'pit' || a.gone || b.gone || this.silent(a) || this.silent(b) || Math.abs(tr.diff(a.s, b.s)) > 7 || !meet(a, b, m)) continue;
+      const both = !!a.net && !!b.net; if (!both) { const half = a.net || b.net ? 1 : 0.5, deep = Math.max(0, m.deep - 0.01) * half; this.nudge(a, -m.nx * deep, -m.nz * deep); this.nudge(b, m.nx * deep, m.nz * deep); }
+      kin(a, tr, ka); kin(b, tr, kb); const ax = ka.vx, az = ka.vz, aw = ka.w, bx = kb.vx, bz = kb.vz, bw = kb.w; if (!part(a, b, m, ka, kb, q)) continue;
+      // cars that drive in a pack on the lap lean on each other more gently than their lanes say; the first corners break less
+      const me = a.human || b.human, pack = !me && !adrift(a) && !adrift(b), early = Math.min(a.dist, b.dist) < 600 ? 0.5 : 1, mild = pack ? early * 0.65 : 1, hit = q.hit * mild;
+      if (mild < 1) { ka.vx = ax + (ka.vx - ax) * mild; ka.vz = az + (ka.vz - az) * mild; ka.w = aw + (ka.w - aw) * mild; kb.vx = bx + (kb.vx - bx) * mild; kb.vz = bz + (kb.vz - bz) * mild; kb.w = bw + (kb.w - bw) * mild; }
+      const duel = a.id < 2 && b.id < 2 && !!this.o.duel, cap: Cap = duel ? 'wing' : a.out || b.out ? 'keep' : 'all';
+      const hurt = q.hit * (me ? early : pack ? mild : 0.8); this.take(a, ka, ax, az, aw, m, hit, q.rub, hurt, cap, pack); this.take(b, kb, bx, bz, bw, m, hit, q.rub, hurt, cap, pack); if (me || hit > 2.5) this.bump(a, b, hit + Math.min(4, q.rub * 0.12) + 0.6, m);
     }
   }
-  /** Easy: a push, never damage. */
-  private contacts(): void {
-    const cars = this.cars, tr = this.track, L = 5.44, W = 1.98;   // the car: 5.38 m from the nose to the rear wing
-    for (let i = 0; i < cars.length; i++) for (let j = i + 1; j < cars.length; j++) {
-      const a = cars[i], b = cars[j]; if (a.mode === 'pit' || b.mode === 'pit') continue;
-      const ds = tr.diff(a.s, b.s), dd = b.d - a.d, ps = L - Math.abs(ds), pd = W - Math.abs(dd); if (ps <= 0 || pd <= 0) continue;
-      const rel = a.v - b.v, me = a.human || b.human;
-      if (ps < pd * 2.4 && Math.abs(ds) > 3.2) {   // nose to tail
-        const rear = ds > 0 ? a : b, front = ds > 0 ? b : a, dvv = rear.v - front.v; this.shove(rear, -ps * 0.6, 0); this.shove(front, ps * 0.4, 0);
-        if (dvv > 0) { const m = (rear.v * 0.52 + front.v * 0.48); front.v = Math.min(front.v + dvv * 0.55, m + 1.5); rear.v = m - 1.2 - dvv * 0.12; if (me && dvv > 1.5) { this.bump(a, b, dvv); } }
-      } else {                                      // side by side
-        const sg = Math.sign(dd) || 1, soft = 0.5; this.shove(a, 0, -sg * pd * soft); this.shove(b, 0, sg * pd * soft); a.v -= 0.02 * Math.abs(rel); b.v -= 0.02 * Math.abs(rel);
-        for (const [c, q] of [[a, -sg], [b, sg]] as const) { if (c.mode === 'drive') { c.dir = wrapPi(c.dir + q * 0.012); c.h = wrapPi(c.h + q * 0.02); } else c.dv += q * 0.6; }
-        if (me) this.bump(a, b, 1 + Math.abs(rel) * 0.2 + pd * 4);
-      }
+  /** One side of a hit: `k` is the car's motion after it, the numbers beside it the one before. */
+  private take(c: Car, k: Kin, vx: number, vz: number, w: number, m: Meet, hit: number, rub: number, hurt: number, cap: Cap, pack: boolean): void {
+    const sn = Math.sin(c.h), cs = Math.cos(c.h), dx = k.vx - vx, dz = k.vz - vz, ahead = dx * sn + dz * cs, side = dx * cs - dz * sn, turn = k.w - w, x = m.x - c.x, z = m.z - c.z, l = x * sn + z * cs, b = x * cs - z * sn;
+    // the springs: thrown over by a push from the side, up when wheels climb each other or a nose goes under a tail
+    if (hit > 1) jolt(c, Math.abs(b) > 0.6 && Math.abs(l) > 0.7 && rub > 9 && hit > 2 ? Math.min(2, rub * 0.035 + hit * 0.05) : l < -2 && hit > 8 ? Math.min(1.8, hit * 0.08) : 0, clamp(side * 0.32, -1.8, 1.8), clamp(ahead * 0.1 + (l < -2 ? -hit * 0.06 : 0), -1.5, 1.5));
+    if (c.net) return; const soft = c.human && !this.o.tune.sim;
+    if (!soft && (adrift(c) || (pack ? hit > 4 : Math.abs(turn) > (c.human ? 0.42 : 0.5) || Math.abs(side) > 1.7))) { free(c, k, hit < 2.5 && adrift(c) ? 0 : clamp(0.12 + Math.abs(turn) * 0.1, 0.15, 0.5)); if (c.mode === 'ai' && hit > 10) c.numb = Math.max(c.numb, Math.min(0.6, hit * 0.03)); }
+    else if (c.mode === 'ai') { const h = this.track.heading(c.s), s = Math.sin(h), q = Math.cos(h); c.v = Math.max(0, k.vx * s + k.vz * q); c.dv = clamp(k.vx * q - k.vz * s, -8, 8); c.yaw = clamp(c.yaw + turn * 0.05, -0.12, 0.12); }
+    else {   // the player keeps the wheel: a push, a twitch (Easy takes the sting out of it)
+      const e = soft ? 0.55 : 1, nx = vx + dx * e, nz = vz + dz * e, back = c.v < 0, v = Math.hypot(nx, nz); if (v > 0.3) c.dir = wrapPi((soft ? Math.atan2(vx, vz) + clamp(wrapPi(Math.atan2(nx, nz) - Math.atan2(vx, vz)), -0.09, 0.09) : Math.atan2(nx, nz)) + (back ? Math.PI : 0)); c.v = back ? -v : v; c.h = wrapPi(c.h + clamp(turn * 0.05, -0.08, 0.08));
     }
+    if (hurt > 3 && c.strikeT <= 0) { const on: Blow['on'] = l > 2 ? 'nose' : l < -2.1 ? 'tail' : 'wheel'; this.blow(c, (l < 0 ? 2 : 0) + (b > 0 ? 0 : 1), on === 'wheel' && Math.abs(l) < 0.7 ? hurt * 0.5 : hurt, on, cap); c.strikeT = 0.2; }
   }
-  private bump(a: Car, b: Car, hit: number): void { const m = a.human ? a : b; if (m.hitT <= 0) { this.ev({ t: 'bump', hit, car: a.id, other: b.id }); m.hitT = 0.3; } }
+  private bump(a: Car, b: Car, hit: number, m: Meet): void { const c = a.human ? a : b; if (c.hitT <= 0) { this.ev({ t: 'bump', hit, car: a.id, other: b.id, x: m.x, z: m.z }); c.hitT = 0.3; } }
+  /** Moves a car by so much of the ground (two cars out of each other). */
+  private nudge(c: Car, x: number, z: number): void { const h = this.track.heading(c.s), s = Math.sin(h), k = Math.cos(h); this.shove(c, x * s + z * k, x * k - z * s); }
   private shove(c: Car, ds: number, dd: number): void {
     if (c.net) return;
-    if (c.mode === 'drive' || c.loose > 0 || c.out) { const h = this.track.heading(c.s); c.x += Math.sin(h) * ds + Math.cos(h) * dd; c.z += Math.cos(h) * ds - Math.sin(h) * dd; this.place3(c); }
+    if (c.mode === 'drive' || adrift(c)) { const h = this.track.heading(c.s); c.x += Math.sin(h) * ds + Math.cos(h) * dd; c.z += Math.cos(h) * ds - Math.sin(h) * dd; this.place3(c); }
     else { c.s = this.track.wrap(c.s + ds); c.dist += ds; c.d = clamp(c.d + dd, -this.track.hw - 1, this.track.hw + 1); }
   }
 
@@ -539,18 +568,18 @@ export class Session {
   silent(c: Car): boolean { return !!c.net && this.time - c.net.t > 1.2 && this.phase === 'run'; }
   /** Where a car is by now, from its last message. */
   private guess(n: Net): { dist: number; d: number; v: number } {
-    const tr = this.track, age = clamp(this.time - n.t, 0, 0.7), v = Math.max(0, n.v + n.ax * age), s = n.dist, d0 = n.d + n.dv * age, side = tr.read(d0 > 0 ? tr.wallL : tr.wallR, s) - 1;
+    const tr = this.track, age = clamp(this.time - n.t, 0, 0.7), v = n.v < 0 ? n.v : Math.max(0, n.v + n.ax * age), s = n.dist, d0 = n.d + n.dv * age, side = tr.read(d0 > 0 ? tr.wallL : tr.wallR, s) - 1;
     return { dist: n.dist + (((n.v + v) / 2) * age) / Math.max(0.4, 1 - tr.read(tr.k, s) * n.d), d: Math.abs(n.d) > side ? n.d : clamp(d0, -side, side), v };
   }
   /** A message about a car: what the picture is off by melts away over the next moments. */
-  hear(c: Car, m: Pick<Net, 't' | 'dist' | 'd' | 'v' | 'dv' | 'ax' | 'yaw'>): void {
+  hear(c: Car, m: Pick<Net, 't' | 'dist' | 'd' | 'v' | 'dv' | 'ax' | 'yaw' | 'w'>): void {
     const n = c.net; if (!n || m.t < n.t) return; const first = n.t < 0; Object.assign(n, m); const g = this.guess(n);
-    n.es = c.dist - g.dist; n.ed = c.d - g.d; n.ey = wrapPi(wrapPi(c.h - this.track.heading(c.s)) - n.yaw); if (first || Math.abs(n.es) > 25 || Math.abs(n.ed) > 6) n.es = n.ed = n.ey = 0;
+    n.es = c.dist - g.dist; n.ed = c.d - g.d; n.ey = wrapPi(wrapPi(c.h - this.track.heading(c.s)) - n.yaw - n.w * clamp(this.time - n.t, 0, 0.35)); if (first || Math.abs(n.es) > 25 || Math.abs(n.ed) > 6) n.es = n.ed = n.ey = 0;
   }
   private follow(c: Car, dt: number): void {
     const n = c.net!, tr = this.track, k = Math.exp(-7 * dt); if (n.t < 0) return; n.es *= k; n.ed *= k; n.ey *= k;
     const g = this.guess(n), th = tr.heading((c.s = tr.wrap(c.dist = g.dist + n.es))), p = tr.point(c.s, (c.d = g.d + n.ed)); c.x = p.x; c.y = p.y; c.z = p.z; c.v = g.v; c.dv = n.dv; c.ax = damp(c.ax, n.ax, 10, dt); c.ay = damp(c.ay, tr.read(tr.k, c.s) * c.v * c.v, 10, dt);
-    c.h = wrapPi(th + n.yaw + n.ey); c.dir = wrapPi(th + Math.atan2(n.dv, Math.max(8, c.v))); if (c.mode !== 'pit') { const over = Math.abs(c.d) - tr.hw; c.ground = over > 0.4 ? 2 : over > -0.5 ? 1 : 0; } c.gear = gearOf(c.v, c.gear); c.rpm = damp(c.rpm, clamp(c.v / GEARS[c.gear], 0.3, 1), 40, dt);
+    c.h = wrapPi(th + n.yaw + n.w * clamp(this.time - n.t, 0, 0.35) + n.ey); c.dir = wrapPi(th + Math.atan2(n.dv, Math.max(8, c.v))); if (c.mode !== 'pit') { const over = Math.abs(c.d) - tr.hw; c.ground = over > 0.4 ? 2 : over > -0.5 ? 1 : 0; } c.gear = gearOf(c.v, c.gear); c.rpm = damp(c.rpm, clamp(c.v / GEARS[c.gear], 0.3, 1), 40, dt);
   }
   /** Seconds to the lights on the guest's screen, from the host's. */
   syncStart(toGo: number): void { this.toGo = toGo; }

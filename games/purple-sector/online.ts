@@ -9,6 +9,7 @@
 //   race   's' (cars) · 'end' (the host's table: both close the round from it)
 import { packParts, unpackParts, flat, wingGone, type Broke } from './damage';
 import { TYRES, clamp, wrapPi } from './defs';
+import { adrift } from './body';
 import type { Car, Session } from './race';
 
 export const SEND_MS = 50;
@@ -18,8 +19,8 @@ export interface CarsMsg { t: number; a: number[]; r?: number[]; p?: number[][] 
 
 const r1 = (v: number): number => Math.round(v * 10) / 10, r2 = (v: number): number => Math.round(v * 100) / 100, r3 = (v: number): number => Math.round(v * 1000) / 1000;
 const num = (v: unknown, lo: number, hi: number): number => { const n = Number(v); return Number.isFinite(n) ? clamp(n, lo, hi) : 0; };
-/** Numbers a moving car takes: distance, offset, speed, sideways speed, acceleration, angle to the road, steering, flags. */
-const N = 8;
+/** Numbers a moving car takes: distance, offset, speed, sideways speed, acceleration, angle to the road and how fast it grows, steering, flags. */
+const N = 9;
 const F = { boost: 1, wing: 2, out: 4, gone: 8, pit: 16, brake: 32, gas: 64 } as const;
 
 export class Link {
@@ -45,9 +46,9 @@ export class Link {
   }
 
   private move(c: Car): number[] {
-    const e = wrapPi(c.h - this.ss.track.heading(c.s)), rail = c.mode === 'ai' && c.loose <= 0 && !c.out, dv = c.mode === 'pit' || rail ? c.dv : c.v * Math.sin(wrapPi(c.dir - this.ss.track.heading(c.s)));
+    const tr = this.ss.track, e = wrapPi(c.h - tr.heading(c.s)), lost = adrift(c), rail = c.mode === 'ai' && !lost, rel = wrapPi(c.dir - tr.heading(c.s)), dv = c.mode === 'pit' || rail ? c.dv : c.v * Math.sin(rel), v = lost ? c.v * Math.cos(rel) : c.v;
     const flags = (c.boosting ? F.boost : 0) | (c.wing ? F.wing : 0) | (c.out ? F.out : 0) | (c.gone ? F.gone : 0) | (c.mode === 'pit' ? F.pit : 0) | (c.brake > 0.1 ? F.brake : 0) | (c.gas > 0.3 ? F.gas : 0);
-    return [r2(c.dist), r2(c.d), r2(c.v), r2(dv), r1(c.ax), r3(e), r2(c.steer), flags * 4 + TYRES.indexOf(c.tyre)];
+    return [r2(c.dist), r2(c.d), r2(v), r2(dv), lost ? 0 : r1(c.ax), r3(e), lost ? r2(c.spinV - tr.read(tr.k, c.s) * v) : 0, r2(c.steer), flags * 4 + TYRES.indexOf(c.tyre)];
   }
   private mine(): number[] { const c = this.ss.me; return [...this.move(c), r3(c.done), isFinite(c.best) ? r3(c.best) : 0, c.penalty, r2(c.wear), c.stops, ...packParts(c.parts)]; }
 
@@ -64,9 +65,9 @@ export class Link {
     if (this.seat === 1 && Array.isArray(m.p)) for (const q of m.p) { const o = Array.isArray(q) ? s.cars[q[0]] : undefined; if (o?.net && o.id > 1) this.parts(o, q.slice(1)); }
   }
   private place(c: Car, a: number[], o: number, t: number): void {
-    if (!c?.net || a.length < o + N) return; const f = Math.round(num(a[o + 7], 0, 1023)), b = f >> 2, len = this.ss.track.len;
-    this.ss.hear(c, { t, dist: num(a[o], -600, len * 12), d: num(a[o + 1], -40, 40), v: num(a[o + 2], 0, 110), dv: num(a[o + 3], -40, 40), ax: num(a[o + 4], -60, 25), yaw: num(a[o + 5], -Math.PI, Math.PI) });
-    c.steer = num(a[o + 6], -1, 1); c.tyre = TYRES[f & 3]; c.boosting = !!(b & F.boost); c.wing = !!(b & F.wing); c.mode = b & F.pit ? 'pit' : 'ai'; c.brake = b & F.brake ? 0.8 : 0; c.gas = b & F.gas ? 1 : 0; c.gone = !!(b & F.gone);
+    if (!c?.net || a.length < o + N) return; const f = Math.round(num(a[o + 8], 0, 1023)), b = f >> 2, len = this.ss.track.len;
+    this.ss.hear(c, { t, dist: num(a[o], -600, len * 12), d: num(a[o + 1], -40, 40), v: num(a[o + 2], -60, 110), dv: num(a[o + 3], -40, 40), ax: num(a[o + 4], -60, 25), yaw: num(a[o + 5], -Math.PI, Math.PI), w: num(a[o + 6], -9, 9) });
+    c.steer = num(a[o + 7], -1, 1); c.tyre = TYRES[f & 3]; c.boosting = !!(b & F.boost); c.wing = !!(b & F.wing); c.mode = b & F.pit ? 'pit' : 'ai'; c.brake = b & F.brake ? 0.8 : 0; c.gas = b & F.gas ? 1 : 0; c.gone = !!(b & F.gone);
     if (b & F.out && !c.out) { c.out = true; this.ss.ev({ t: 'out', car: c.id }); }
   }
   /** New damage on a car driven elsewhere: the same noises and bits as here. */
